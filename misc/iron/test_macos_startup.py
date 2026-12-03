@@ -15,6 +15,30 @@ def reference(path):
     return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
+# Output of a binary that cannot run the embedded display cases, and why (main/main.cpp, argument checks).
+EMBEDDED_UNSUPPORTED = (
+    ("--embedded is only supported on macOS", "this is not a macOS binary"),
+    (
+        '"--embedded" requires "--remote-debug <uri>", "--wid <window_id>", and "--editor-pid <pid>"',
+        "this is an editor binary, which only starts embedded mode for a running editor (it needs --wid and --editor-pid); "
+        "run the embedded cases with the game binary of the embedded app layout",
+    ),
+)
+
+
+def embedded_unsupported(output):
+    """Why the binary cannot run embedded mode here, or None when it got past the argument checks."""
+    for marker, reason in EMBEDDED_UNSUPPORTED:
+        if marker in output:
+            return reason
+    return None
+
+
+def skip_case(report, name, command, reason):
+    report["cases"].append({"name": name, "command": command, "status": "skip", "reason": reason})
+    print(name, "SKIP:", reason, flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -92,6 +116,12 @@ def main():
     with log.open("w") as output:
         result = subprocess.run(command, stdout=output, stderr=subprocess.STDOUT, timeout=60)
     output = log.read_text()
+    unsupported = embedded_unsupported(output)
+    if unsupported:
+        # Not a failure of the engine: the binary cannot start embedded mode in this layout. Say so, do not print False.
+        for name in ("embedded-missing-host", "embedded-healthy", "embedded-invalid-loop", "embedded-invalid-scene"):
+            skip_case(report, name, command, unsupported)
+        return finish(report, work)
     passed = (
         result.returncode > 0
         and "Embedded display requires an active debugger connection" in output
@@ -161,8 +191,16 @@ def main():
             "status": "pass" if passed else "fail",
         })
         print("embedded-" + label, result.returncode, passed, flush=True)
-    report["status"] = "pass" if all(case["status"] == "pass" for case in report["cases"]) else "fail"
+    return finish(report, work)
+
+
+def finish(report, work):
+    skipped = [case["name"] for case in report["cases"] if case["status"] == "skip"]
+    report["status"] = "pass" if all(case["status"] in ("pass", "skip") for case in report["cases"]) else "fail"
+    report["skipped"] = skipped
     (work / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    if skipped:
+        print(f"{len(skipped)} case(s) skipped, not verified: {', '.join(skipped)}", flush=True)
     return int(report["status"] != "pass")
 
 
