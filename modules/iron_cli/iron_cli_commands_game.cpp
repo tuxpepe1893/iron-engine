@@ -47,7 +47,6 @@
 #include "core/io/file_access.h"
 #include "core/io/json.h"
 #include "core/io/resource_loader.h"
-#include "core/io/tcp_server.h"
 #include "core/os/os.h"
 
 #include "modules/modules_enabled.gen.h" // For mcp.
@@ -74,6 +73,7 @@ using namespace IronCLIArgs;
 namespace {
 
 const char *const TOKEN_ENV = "IRON_ENGINE_MCP_BRIDGE_TOKEN";
+const char *const PORT_FILE_ENV = "IRON_ENGINE_MCP_BRIDGE_PORT_FILE";
 
 struct GameState {
 	int64_t pid = 0;
@@ -92,6 +92,10 @@ String _iron_dir() {
 
 String _state_path() {
 	return _iron_dir().path_join("game.json");
+}
+
+String _port_file_path() {
+	return _iron_dir().path_join("game.port");
 }
 
 String _default_log_path() {
@@ -123,6 +127,10 @@ void _remove_state() {
 	const String path = _state_path();
 	if (FileAccess::exists(path)) {
 		DirAccess::remove_absolute(path);
+	}
+	const String port_file = _port_file_path();
+	if (FileAccess::exists(port_file)) {
+		DirAccess::remove_absolute(port_file);
 	}
 }
 
@@ -269,15 +277,6 @@ bool _wait_for_exit(int64_t p_pid, double p_seconds) {
 	return true;
 }
 
-int _find_free_port() {
-	Ref<TCPServer> probe;
-	probe.instantiate();
-	if (probe->listen(0, IPAddress("127.0.0.1")) != OK) {
-		return 0;
-	}
-	return probe->get_local_port();
-}
-
 String _log_tail(const String &p_path, int p_lines) {
 	if (!FileAccess::exists(p_path)) {
 		return String();
@@ -411,12 +410,11 @@ void cmd_game_start(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 			return;
 		}
 	}
+	// Port 0 lets the game bind any free port itself and report it through a port file, so the token is only ever
+	// sent to the port the game really holds (there is no probe-then-release gap another process could use).
 	int port = (int)integer(p_inv, "port", 0);
-	if (port == 0) {
-		port = _find_free_port();
-	}
-	if (port <= 0 || port > 65535) {
-		r.fail("failed", "Could not find a free local port for the game bridge");
+	if (port < 0 || port > 65535) {
+		r.fail("invalid_value", "--port must be between 0 and 65535");
 		return;
 	}
 	uint8_t token_bytes[32];
@@ -468,12 +466,45 @@ void cmd_game_start(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	if (FileAccess::exists(log_path)) {
 		DirAccess::remove_absolute(log_path);
 	}
+	const String port_file = _port_file_path();
+	if (FileAccess::exists(port_file)) {
+		DirAccess::remove_absolute(port_file);
+	}
 	ProcessID pid = 0;
 	OS::get_singleton()->set_environment(TOKEN_ENV, token);
+	OS::get_singleton()->set_environment(PORT_FILE_ENV, port_file);
 	Error err = _spawn_detached(IronCLI::get_engine_path(), args, pid);
 	OS::get_singleton()->unset_environment(TOKEN_ENV);
+	OS::get_singleton()->unset_environment(PORT_FILE_ENV);
 	if (err != OK) {
 		r.fail("failed", vformat("Could not start the game (error %d)", (int)err));
+		return;
+	}
+	const double timeout = number(p_inv, "timeout", 60);
+	const uint64_t deadline = OS::get_singleton()->get_ticks_msec() + (uint64_t)(timeout * 1000.0);
+	// Learn the port the game bound.
+	while (port == 0) {
+		if (FileAccess::exists(port_file)) {
+			const String text = FileAccess::get_file_as_string(port_file).strip_edges();
+			if (text.is_valid_int() && text.to_int() > 0 && text.to_int() <= 65535) {
+				port = (int)text.to_int();
+				break;
+			}
+		}
+		if (!_pid_alive((int64_t)pid) || OS::get_singleton()->get_ticks_msec() >= deadline) {
+			break;
+		}
+		OS::get_singleton()->delay_usec(50000);
+	}
+	if (port == 0) {
+		const bool exited = !_pid_alive((int64_t)pid);
+		if (!exited) {
+			_kill_pid((int64_t)pid);
+		}
+		Dictionary out;
+		out["log_tail"] = _log_tail(log_path, 30);
+		r.result = out;
+		r.fail(exited ? "process_failed" : "timeout", exited ? "The game exited before its bridge was listening (see log_tail)" : "The game did not report its bridge port in time");
 		return;
 	}
 	GameState state;
@@ -495,8 +526,6 @@ void cmd_game_start(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	}
 
 	// Wait until the game answers on its bridge (project loaded, main loop running).
-	const double timeout = number(p_inv, "timeout", 60);
-	const uint64_t deadline = OS::get_singleton()->get_ticks_msec() + (uint64_t)(timeout * 1000.0);
 	bool ready = false;
 	MCPBridge *bridge = MCPBridge::get_singleton();
 	while (true) {
@@ -924,7 +953,7 @@ void iron_cli_register_game_commands() {
 		c.flags.push_back(choice("render", { "auto", "headless", "background", "window" }, "auto (default): background when a display is available, else headless. background renders in a hidden window with dummy audio (needed for `game capture`); window is a normal window; headless draws nothing.", "auto"));
 		c.flags.push_back(flag("fixed-fps", IronCLI::ARG_INT, "Simulate a fixed frame rate (deterministic timing)."));
 		c.flags.push_back(flag("quit-after", IronCLI::ARG_INT, "Quit after this many main-loop iterations."));
-		c.flags.push_back(flag("port", IronCLI::ARG_INT, "Bridge port on 127.0.0.1 (default: a free port).", 0));
+		c.flags.push_back(flag("port", IronCLI::ARG_INT, "Bridge port on 127.0.0.1 (default 0: the game binds any free port and reports it back).", 0));
 		c.flags.push_back(flag("engine-arg", IronCLI::ARG_LIST, "Extra engine command-line argument for the game (repeatable)."));
 		c.flags.push_back(timeout_flag(60, "for the game's bridge to come up"));
 		c.examples.push_back("iron game start --render background");

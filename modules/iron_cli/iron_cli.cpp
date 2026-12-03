@@ -1642,12 +1642,19 @@ String IronCLI::find_project_upwards(const String &p_from) {
 }
 
 String IronCLI::to_res_path(const String &p_path) {
-	if (p_path.begins_with("res://") || p_path.begins_with("uid://") || p_path.begins_with("user://")) {
+	if (p_path.begins_with("uid://") || p_path.begins_with("user://")) {
 		return p_path;
 	}
 	String root = project_dir;
 	String abs = p_path;
-	if (abs.is_relative_path()) {
+	if (p_path.begins_with("res://")) {
+		// res:// paths without ".." segments are returned as they are. With them, resolve against the project
+		// directory so that `res://../x` is seen as the outside path it really is (and rejected by callers).
+		if (!p_path.contains("..") || root.is_empty()) {
+			return p_path;
+		}
+		abs = root.path_join(p_path.substr(6));
+	} else if (abs.is_relative_path()) {
 		String cwd = OS::get_singleton()->get_cwd();
 		if (!root.is_empty() && !(cwd + "/").begins_with(root.trim_suffix("/") + "/")) {
 			abs = root.path_join(p_path);
@@ -1677,7 +1684,17 @@ String IronCLI::to_global_path(const String &p_path) {
 }
 
 bool IronCLI::is_inside_project(const String &p_path) {
-	return to_res_path(p_path).begins_with("res://");
+	const String res = to_res_path(p_path);
+	if (!res.begins_with("res://")) {
+		return false;
+	}
+	// A ".." segment that survived to_res_path (no project directory known) can still leave the project.
+	for (const String &seg : res.substr(6).split("/")) {
+		if (seg == "..") {
+			return false;
+		}
+	}
+	return true;
 }
 
 // ============================================================================

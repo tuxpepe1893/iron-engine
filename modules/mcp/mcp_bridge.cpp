@@ -44,6 +44,7 @@
 #include "core/input/input_enums.h"
 #include "core/input/input_event.h"
 #include "core/input/input_map.h"
+#include "core/io/file_access.h"
 #include "core/io/json.h"
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
@@ -160,6 +161,16 @@ Error MCPBridge::start_listening(int p_port) {
 	}
 	port = server->get_local_port();
 	fprintf(stderr, "[MCP] Game bridge listening on 127.0.0.1:%d\n", port);
+	// With port 0 the controller cannot know the port in advance: it reads the one we bound from this file, so the
+	// token is never sent to a port that was merely free a moment ago.
+	const String port_file = OS::get_singleton()->get_environment("IRON_ENGINE_MCP_BRIDGE_PORT_FILE");
+	if (!port_file.is_empty()) {
+		OS::get_singleton()->unset_environment("IRON_ENGINE_MCP_BRIDGE_PORT_FILE");
+		Ref<FileAccess> f = FileAccess::open(port_file, FileAccess::WRITE);
+		if (f.is_valid()) {
+			f->store_string(itos(port));
+		}
+	}
 	return OK;
 }
 

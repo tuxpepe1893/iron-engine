@@ -271,8 +271,18 @@ def main():
         r.iron("project", "settings", "unset", "custom/spawn", cwd=project)
         r.iron("project", "settings", "get", "custom/spawn", cwd=project, expect="not_found")
         assert "1.2.3" in (project / "project.iron").read_text()
+        # Input actions need real InputEvent objects, which `project settings set` cannot build.
+        added = r.iron("project", "input", "add", "jump", "--key", "Space", "--mouse-button", "left", "--deadzone", "0.4", cwd=project)["result"]
+        assert added["events"] == ["key:Space", "mouse:left"] and not added["replaced"], added
+        saved = (project / "project.iron").read_text()
+        assert "Object(InputEventKey" in saved and "Object(InputEventMouseButton" in saved, saved
+        replaced = r.iron("project", "input", "add", "jump", "--key", "W", cwd=project)["result"]
+        assert replaced["replaced"], replaced
+        r.iron("project", "input", "add", "jump", "--key", "NoSuchKey", cwd=project, expect="invalid_value")
+        r.iron("project", "input", "add", "jump", cwd=project, expect="usage")
+        r.iron("project", "settings", "unset", "input/jump", cwd=project)
 
-    r.step("project: create, info, settings get/set/list/unset", project_group)
+    r.step("project: create, info, settings get/set/list/unset, input add", project_group)
 
     # ------------------------------------------------------------------ scenes and resources
 
@@ -431,6 +441,10 @@ def main():
         assert missing["error"]["details"]["available"], missing
         r.iron("script", "new", "res://scripts/Bad Name.cs", cwd=project, expect="invalid_value")
         r.iron("script", "new", "res://scripts/Ghost.gd", cwd=project, expect="usage")
+        # A res:// path must not climb out of the project (nor must scene new).
+        r.iron("script", "new", "res://../Escape.cs", cwd=project, expect="usage")
+        r.iron("scene", "new", "res://../Escape.tscn", cwd=project, expect="invalid_value")
+        assert not (project.parent / "Escape.cs").exists() and not (project.parent / "Escape.tscn").exists(), "path escaped the project"
         r.iron("script", "new", "res://scripts/Probe", "--base", "Node3D", cwd=project)
         probe = project / "scripts/Probe.cs"
         text = probe.read_text()

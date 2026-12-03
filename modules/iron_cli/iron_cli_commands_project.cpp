@@ -37,8 +37,11 @@
 #include "core/io/config_file.h"
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
+#include "core/input/input_event.h"
+#include "core/input/input_map.h"
 #include "core/io/resource_saver.h"
 #include "core/object/class_db.h"
+#include "core/os/keyboard.h"
 #include "core/os/os.h"
 #include "core/version.h"
 #include "editor/editor_node.h"
@@ -317,6 +320,104 @@ void cmd_settings_set(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	r.result = d;
 }
 
+void cmd_input_add(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
+	const String action = str(p_inv, "action");
+	if (action.is_empty()) {
+		r.fail("invalid_value", "Give the input action name, e.g. jump");
+		return;
+	}
+	const float deadzone = (float)number(p_inv, "deadzone", 0.5);
+	Array events;
+	Array added;
+	Array keys = p_inv.args.get("key", Array());
+	for (int i = 0; i < keys.size(); i++) {
+		const String name = String(keys[i]).strip_edges();
+		const Key code = find_keycode(name);
+		if (code == Key::NONE) {
+			r.fail("invalid_value", "Unknown key name: " + name + " (examples: W, Space, Escape, Up, Shift)");
+			return;
+		}
+		Ref<InputEventKey> ev;
+		ev.instantiate();
+		ev->set_keycode(code);
+		events.push_back(ev);
+		added.push_back("key:" + name);
+	}
+	Array mouse = p_inv.args.get("mouse-button", Array());
+	for (int i = 0; i < mouse.size(); i++) {
+		const String name = String(mouse[i]).strip_edges().to_lower();
+		MouseButton button = MouseButton::NONE;
+		if (name == "left") {
+			button = MouseButton::LEFT;
+		} else if (name == "right") {
+			button = MouseButton::RIGHT;
+		} else if (name == "middle") {
+			button = MouseButton::MIDDLE;
+		} else {
+			r.fail("invalid_value", "Mouse button must be left, right or middle: " + name);
+			return;
+		}
+		Ref<InputEventMouseButton> ev;
+		ev.instantiate();
+		ev->set_button_index(button);
+		events.push_back(ev);
+		added.push_back("mouse:" + name);
+	}
+	Array joy = p_inv.args.get("joy-button", Array());
+	for (int i = 0; i < joy.size(); i++) {
+		const String text = String(joy[i]).strip_edges();
+		if (!text.is_valid_int()) {
+			r.fail("invalid_value", "A joypad button is a number: " + text);
+			return;
+		}
+		Ref<InputEventJoypadButton> ev;
+		ev.instantiate();
+		ev->set_button_index((JoyButton)text.to_int());
+		events.push_back(ev);
+		added.push_back("joy:" + text);
+	}
+	if (events.is_empty()) {
+		r.fail("usage", "Give at least one event: --key W, --mouse-button left or --joy-button 0");
+		return;
+	}
+
+	ProjectSettings *ps = ProjectSettings::get_singleton();
+	const String key = "input/" + action;
+	const bool existed = ps->has_setting(key);
+	Dictionary entry;
+	entry["deadzone"] = deadzone;
+	entry["events"] = events;
+	ps->set_setting(key, entry);
+	const bool save = boolean(p_inv, "save", true);
+	if (save) {
+		Error e = ps->save();
+		if (e != OK) {
+			r.fail("io_error", "Cannot save the project file: " + itos(e));
+			return;
+		}
+	}
+	// Also make the action usable in this process (inside `iron shell`).
+	InputMap *map = InputMap::get_singleton();
+	if (map) {
+		if (map->has_action(action)) {
+			map->action_set_deadzone(action, deadzone);
+			map->action_erase_events(action);
+		} else {
+			map->add_action(action, deadzone);
+		}
+		for (int i = 0; i < events.size(); i++) {
+			map->action_add_event(action, events[i]);
+		}
+	}
+	Dictionary d;
+	d["action"] = action;
+	d["deadzone"] = deadzone;
+	d["events"] = added;
+	d["replaced"] = existed;
+	d["saved"] = save;
+	r.result = d;
+}
+
 void cmd_settings_unset(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	ProjectSettings *ps = ProjectSettings::get_singleton();
 	String key = str(p_inv, "key");
@@ -439,6 +540,25 @@ void iron_cli_register_project_commands() {
 		c.examples.push_back("iron project settings set my_game/spawn 'Vector3(0, 1, 0)'");
 		c.output = "{name, value, type, builtin, changed, previous, saved}";
 		c.handler = cmd_settings_set;
+		IronCLI::add_command(c);
+	}
+	{
+		IronCLI::CommandSpec c;
+		c.name = "project input add";
+		c.group = "project";
+		c.summary = "Create or replace an input action with keyboard, mouse or joypad bindings and save project.iron.";
+		c.description = "`project settings set input/<action>` cannot build InputEvent objects; this command does. It replaces the events of an existing action.";
+		c.needs_project = true;
+		c.positionals.push_back(pos("action", IronCLI::ARG_STRING, "Input action name, e.g. jump or move_left."));
+		c.flags.push_back(flag("key", IronCLI::ARG_LIST, "Keyboard key name (repeatable), e.g. W, Space, Up, Shift."));
+		c.flags.push_back(flag("mouse-button", IronCLI::ARG_LIST, "Mouse button: left, right or middle (repeatable)."));
+		c.flags.push_back(flag("joy-button", IronCLI::ARG_LIST, "Joypad button index (repeatable)."));
+		c.flags.push_back(flag("deadzone", IronCLI::ARG_FLOAT, "Analog deadzone.", 0.5));
+		c.flags.push_back(flag("save", IronCLI::ARG_BOOL, "Save project.iron (--no-save keeps the change in memory).", true));
+		c.examples.push_back("iron project input add jump --key Space --joy-button 0");
+		c.examples.push_back("iron project input add shoot --mouse-button left --key Ctrl");
+		c.output = "{action, deadzone, events: [\"key:W\", ...], replaced, saved}";
+		c.handler = cmd_input_add;
 		IronCLI::add_command(c);
 	}
 	{

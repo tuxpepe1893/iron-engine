@@ -437,7 +437,7 @@ TEST_CASE("[IronCLI] help --json describes every public command completely") {
 	}
 	// The command set promised to agents.
 	for (const char *required : { "help", "version", "doctor", "project create", "project info", "project settings get",
-				 "project settings set", "project settings list", "project settings unset", "editor", "run", "import", "build",
+				 "project settings set", "project settings list", "project settings unset", "project input add", "editor", "run", "import", "build",
 				 "export presets", "export", "test engine", "test project", "scene new", "scene tree", "scene add-node",
 				 "scene remove-node", "scene set", "scene get", "scene instance", "scene list", "scene save", "node get",
 				 "node set", "resource create", "resource info", "resource set", "resource list", "class list", "class info",
