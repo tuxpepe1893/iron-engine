@@ -605,13 +605,14 @@ MCPTools::ToolResult MCPTools::execute_tool(const String &p_name, const Dictiona
 // the file (the next tool call, the editor's save and the running game all see the edit).
 static void _scene_file_changed(const String &p_path) {
 #ifdef TOOLS_ENABLED
-	if (EditorInterface::get_singleton()) {
+	// `iron --cli` has an EditorInterface but no EditorNode (EditorNode::get_editor_data() would dereference null).
+	if (EditorInterface::get_singleton() && EditorNode::get_singleton()) {
 		for (const String &open : EditorInterface::get_singleton()->get_open_scenes()) {
 			if (open == p_path) {
 				// Reloads the tab from the file (unsaved edits to that scene in the editor are replaced); the editor
 				// refreshes the cached PackedScene on the way. It does nothing while the editor is changing scenes, so
 				// then fall through and refresh the cache alone.
-				if (!EditorNode::get_singleton() || !EditorNode::get_singleton()->is_changing_scene()) {
+				if (!EditorNode::get_singleton()->is_changing_scene()) {
 					EditorInterface::get_singleton()->reload_scene_from_path(p_path);
 					return;
 				}
@@ -689,7 +690,10 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 		return result;
 	}
 
-	Node *root = scene->instantiate();
+	// Same edit state as `iron scene ...`: instantiate() without one drops the base scene of an inherited scene when the
+	// scene is packed again, so the saved file no longer inherits.
+	const bool inherited = scene->get_state().is_valid() && scene->get_state()->get_base_scene_state().is_valid();
+	Node *root = scene->instantiate(inherited ? PackedScene::GEN_EDIT_STATE_MAIN_INHERITED : PackedScene::GEN_EDIT_STATE_MAIN);
 	if (!root) {
 		result.set_error("Failed to instantiate scene: " + normalized_scene, "call_failed");
 		return result;
@@ -783,7 +787,7 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 			if (!parent || sub.is_null()) {
 				result.set_error(!parent ? "Parent not found: " + parent_path : "Instance scene not found: " + instance_path, "not_found");
 			} else {
-				Node *instance = sub->instantiate();
+				Node *instance = sub->instantiate(PackedScene::GEN_EDIT_STATE_INSTANCE);
 				if (!instance) {
 					result.set_error("Failed to instantiate scene: " + instance_path, "call_failed");
 				} else {
@@ -857,6 +861,9 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 			result.set_error("Node not found: " + (!node ? node_path : target_path), "not_found");
 		} else if (node == root) {
 			result.set_error("Cannot reparent the scene root", "invalid_value");
+		} else if (node == new_parent || node->is_ancestor_of(new_parent)) {
+			// Moving a node under itself or its own child would detach the whole subtree from the scene, and the save would lose it.
+			result.set_error("Cannot reparent '" + node_path + "' under '" + target_path + "': the new parent is inside the moved node's subtree", "invalid_value");
 		} else {
 			node->get_parent()->remove_child(node);
 			new_parent->add_child(node);

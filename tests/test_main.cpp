@@ -80,6 +80,51 @@
 
 #include "modules/modules_tests.gen.h" // IWYU pragma: keep // TODO: Migrate module tests to compilation files.
 
+// Removes the temporary directory of this process (and the files the tests left in it).
+static void _remove_temp_root() {
+	const String temp_root = TestUtils::get_temp_root();
+	Ref<DirAccess> da = DirAccess::open(temp_root);
+	if (da.is_valid()) {
+		da->erase_contents_recursive();
+		da.unref();
+		DirAccess::remove_absolute(temp_root);
+	}
+}
+
+// Removes the temporary directories of test processes that crashed or were killed before they could clean up.
+// A directory belongs to a live process while /proc/<process id> exists; where /proc is not available
+// (not Linux) nothing is removed.
+static void _remove_stale_temp_roots() {
+	if (!DirAccess::dir_exists_absolute("/proc/self")) {
+		return;
+	}
+	const String temp_base = TestUtils::get_temp_root().get_base_dir();
+	const String own_name = TestUtils::get_temp_root().get_file();
+	Ref<DirAccess> da = DirAccess::open(temp_base);
+	if (da.is_null()) {
+		return;
+	}
+	Vector<String> stale;
+	da->list_dir_begin();
+	for (String name = da->get_next(); !name.is_empty(); name = da->get_next()) {
+		if (!da->current_is_dir() || name == own_name || !name.is_valid_int()) {
+			continue;
+		}
+		if (!DirAccess::dir_exists_absolute("/proc/" + name)) {
+			stale.push_back(name);
+		}
+	}
+	da->list_dir_end();
+	for (const String &name : stale) {
+		Ref<DirAccess> stale_dir = DirAccess::open(temp_base.path_join(name));
+		if (stale_dir.is_valid()) {
+			stale_dir->erase_contents_recursive();
+			stale_dir.unref();
+			DirAccess::remove_absolute(temp_base.path_join(name));
+		}
+	}
+}
+
 int test_main(int argc, char *argv[]) {
 	ForceLink::force_link_tests();
 
@@ -97,6 +142,8 @@ int test_main(int argc, char *argv[]) {
 	WorkerThreadPool::get_singleton()->init();
 
 	{
+		// Every process has its own temporary directory, so a run that overlaps with this one is not affected.
+		_remove_stale_temp_roots();
 		const String test_path = TestUtils::get_temp_path("");
 		Ref<DirAccess> da = DirAccess::open(test_path); // get_temp_path() automatically creates the folder.
 		ERR_FAIL_COND_V(da.is_null(), 0);
@@ -116,6 +163,7 @@ int test_main(int argc, char *argv[]) {
 		}
 		if (!run_tests) {
 			delete test_commands;
+			_remove_temp_root();
 			return res;
 		}
 	}
@@ -152,7 +200,9 @@ int test_main(int argc, char *argv[]) {
 		delete[] doctest_args;
 	}
 
-	return test_context.run();
+	const int result = test_context.run();
+	_remove_temp_root();
+	return result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

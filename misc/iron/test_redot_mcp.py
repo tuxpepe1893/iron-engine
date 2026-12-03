@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -275,7 +276,14 @@ def main():
         print(
             "IRON_MCP_PASS: initialization, tool inventory, scene/resource edits, C# preservation, root boundary, clean EOF shutdown"
         )
-    for check in (check_integer_arguments_and_results, check_open_scene_edits, check_error_codes, check_scene_groups):
+    for check in (
+        check_integer_arguments_and_results,
+        check_open_scene_edits,
+        check_error_codes,
+        check_scene_groups,
+        check_scene_reparent,
+        check_scene_action_keeps_inheritance,
+    ):
         check(args.engine.resolve())
         print(f"IRON_MCP_PASS: {check.__name__}")
 
@@ -631,6 +639,140 @@ def check_scene_groups(engine):
         assert "groups" not in next(child for child in tree["children"] if child["name"] == "Enemy"), tree
         text = (project / "main.tscn").read_text()
         assert 'groups=["heroes"]' in text and "metadata" not in text, text
+        assert not any(marker in stderr for marker in ("ERROR:", "leaked", "not have been freed")), stderr
+
+
+def check_scene_reparent(engine):
+    """#235: reparenting a node under itself or its own child is an error and the file stays as it was."""
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-reparent-") as temp:
+        project = make_project(Path(temp) / "game", "Reparent")
+        scene = "res://main.tscn"
+        before = (project / "main.tscn").read_text()
+
+        def reparent(node, target):
+            return (
+                "scene_action",
+                {"action": "reparent", "scene_path": scene, "node_path": node, "target_node": target},
+            )
+
+        refused = [("A", "A/B"), ("A", "A/C"), ("A", "A")]
+        calls = [reparent(node, target) for node, target in refused]
+        # Moves outside the subtree work and keep the moved node's children: A (with B and C) under Hero.
+        calls.append(reparent("A", "Hero"))
+        calls.append(("iron_cli", {"command": "scene tree", "args": {"scene": scene}}))
+        results, stderr, _ = run_session(engine, project, calls)
+        for (node, target), result in zip(refused, results):
+            assert result.get("isError") is True, (node, target, result)
+            error = result["structured"]["error"]
+            assert error["code"] == "invalid_value" and "subtree" in error["message"], result
+        text = (project / "main.tscn").read_text()
+        assert not results[3].get("isError"), results[3]
+        for line in (
+            'name="A" type="Node2D" parent="Hero"',
+            'name="B" type="Node2D" parent="Hero/A"',
+            'name="C" type="Node2D" parent="Hero/A"',
+        ):
+            assert line in text, (line, text)
+        assert before != text
+        # The same refusals, with the file compared byte for byte, in a session that saves nothing else.
+        (project / "main.tscn").write_text(before)
+        results, stderr2, _ = run_session(engine, project, [reparent(node, target) for node, target in refused])
+        assert all(result.get("isError") for result in results), results
+        assert (project / "main.tscn").read_text() == before
+        assert not any(marker in stderr + stderr2 for marker in ("ERROR:", "leaked", "not have been freed")), stderr
+
+
+BASE_SCENE = """[gd_scene format=3]
+
+[node name="Base" type="Node2D"]
+position = Vector2(1, 1)
+
+[node name="Child" type="Node2D" parent="."]
+position = Vector2(2, 2)
+"""
+
+# An inherited scene: one property of the base's root and one of the base's child are overridden.
+INHERITED_SCENE = """[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://base.tscn" id="1"]
+
+[node name="Inherited" instance=ExtResource("1")]
+position = Vector2(5, 5)
+
+[node name="Child" parent="." index="0"]
+position = Vector2(9, 9)
+
+[node name="Extra" type="Node2D" parent="."]
+"""
+
+# A scene that instances the base with editable children and overrides a property of the inner node.
+# The baseline kept this data too; the scene guards against a future regression only.
+COMPOSITE_SCENE = """[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://base.tscn" id="1"]
+
+[node name="Composite" type="Node2D"]
+
+[node name="Inst" parent="." instance=ExtResource("1")]
+position = Vector2(3, 3)
+
+[node name="Child" parent="Inst" index="0"]
+position = Vector2(7, 7)
+
+[node name="Label" type="Node2D" parent="."]
+
+[editable path="Inst"]
+"""
+
+
+def check_scene_action_keeps_inheritance(engine):
+    """An unrelated scene_action edit keeps the inheritance and the overrides of the scene it re-saves."""
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-inherit-") as temp:
+        project = make_project(Path(temp) / "game", "Inherit")
+        (project / "base.tscn").write_text(BASE_SCENE)
+        (project / "inherited.tscn").write_text(INHERITED_SCENE)
+        (project / "composite.tscn").write_text(COMPOSITE_SCENE)
+        calls = [
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": "res://inherited.tscn",
+                    "node_path": "Extra",
+                    "property": "visible",
+                    "value": False,
+                },
+            ),
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": "res://composite.tscn",
+                    "node_path": "Label",
+                    "property": "visible",
+                    "value": False,
+                },
+            ),
+        ]
+        results, stderr, _ = run_session(engine, project, calls)
+        assert not any(result.get("isError") for result in results), results
+        inherited = (project / "inherited.tscn").read_text()
+        # The node lines also carry a unique_id and an index, so the checks match the parts that matter.
+        assert re.search(r'\[node name="Inherited"[^\]]* instance=ExtResource\(', inherited), inherited
+        assert "type=" not in re.search(r'\[node name="Inherited"[^\]]*\]', inherited).group(0), inherited
+        assert "position = Vector2(5, 5)" in inherited, inherited
+        assert '[node name="Child" parent="." index="0"]\nposition = Vector2(9, 9)' in inherited, inherited
+        assert re.search(r'\[node name="Extra" type="Node2D" parent="\."[^\]]*\]\nvisible = false', inherited), (
+            inherited
+        )
+        composite = (project / "composite.tscn").read_text()
+        assert re.search(r'\[node name="Inst" parent="\."[^\]]* instance=ExtResource\(', composite), composite
+        assert "position = Vector2(3, 3)" in composite, composite
+        assert '[node name="Child" parent="Inst" index="0"]\nposition = Vector2(7, 7)' in composite, composite
+        assert '[editable path="Inst"]' in composite, composite
+        assert re.search(r'\[node name="Label" type="Node2D" parent="\."[^\]]*\]\nvisible = false', composite), (
+            composite
+        )
         assert not any(marker in stderr for marker in ("ERROR:", "leaked", "not have been freed")), stderr
 
 

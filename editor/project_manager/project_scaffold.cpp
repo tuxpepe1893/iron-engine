@@ -228,35 +228,11 @@ String llms_md(const Options &p_options) {
 // Git
 // ---------------------------------------------------------------------------------------------------------------------
 
-// OS::execute() with a pipe (needed to keep git's output off our stdout) runs the command through `sh -c` on Unix and
-// wraps every argument in double quotes without escaping it. A directory, file name or co-author with $, `, \ or "
-// would be expanded or run by that shell, so the characters that stay special inside double quotes are escaped here.
-// Windows quotes the command line itself.
-static String _exec_argument(const String &p_argument) {
-#ifdef WINDOWS_ENABLED
-	return p_argument;
-#else
-	String out;
-	for (int i = 0; i < p_argument.length(); i++) {
-		const char32_t c = p_argument[i];
-		if (c == '$' || c == '`' || c == '\\' || c == '"') {
-			out += String::chr('\\');
-		}
-		out += String::chr(c);
-	}
-	return out;
-#endif
-}
-
 static bool _run(const String &p_exe, const List<String> &p_args, String *r_output = nullptr) {
 	String out;
 	int exit_code = -1;
-	List<String> args;
-	for (const String &a : p_args) {
-		args.push_back(_exec_argument(a));
-	}
 	// stderr is read as well so that nothing reaches the console of the CLI or the MCP server.
-	Error err = OS::get_singleton()->execute(_exec_argument(p_exe), args, &out, &exit_code, true);
+	Error err = OS::get_singleton()->execute(p_exe, p_args, &out, &exit_code, true);
 	if (r_output) {
 		*r_output = out.strip_edges();
 	}
