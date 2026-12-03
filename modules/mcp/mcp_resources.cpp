@@ -255,6 +255,30 @@ static String _argument(const Dictionary &p_arguments, const String &p_name, con
 	return value.strip_edges();
 }
 
+String MCPResources::make_slug(const String &p_name) {
+	String slug;
+	bool pending_dash = false;
+	const String lower = p_name.to_lower();
+	for (int i = 0; i < lower.length(); i++) {
+		const char32_t c = lower[i];
+		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+			if (pending_dash && !slug.is_empty()) {
+				slug += "-";
+			}
+			pending_dash = false;
+			slug += String::chr(c);
+		} else {
+			pending_dash = true;
+		}
+	}
+	if (slug.length() > 48) {
+		slug = slug.substr(0, 48);
+	}
+	// A '-' in the input is a separator like any other character, so none is left at either end.
+	slug = slug.trim_suffix("-");
+	return slug.is_empty() ? String("feature") : slug;
+}
+
 Error MCPResources::get_prompt(const String &p_name, const Dictionary &p_arguments, Dictionary &r_result, String &r_error) {
 	String text;
 	String description;
@@ -265,7 +289,7 @@ Error MCPResources::get_prompt(const String &p_name, const Dictionary &p_argumen
 			return ERR_INVALID_PARAMETER;
 		}
 		String details = _argument(p_arguments, "description");
-		String slug = name.to_lower().replace(" ", "-");
+		String slug = make_slug(name);
 		description = "Build the feature '" + name + "' in a git worktree";
 		text = "Implement the feature \"" + name + "\" in this Iron Engine project" + (details.is_empty() ? "." : ": " + details) + "\n\n"
 			   "Work in an isolated git worktree so the parent project stays untouched until the feature works:\n"
