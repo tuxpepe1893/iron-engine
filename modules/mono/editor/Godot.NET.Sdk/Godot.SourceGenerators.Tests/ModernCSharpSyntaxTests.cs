@@ -118,18 +118,18 @@ public class ModernCSharpSyntaxTests
     [Fact]
     public void NetworkingGeneratorHandlesModernSyntax()
     {
-        var (output, generatorDiagnostics, sources) = Generate("ModernSyntax.cs", new IronNetworkingGenerator());
+        var (output, generatorDiagnostics, sources) = Generate("ModernSyntax.cs", ScriptGenerators);
         Assert.True(generatorDiagnostics.All(d => d.Severity != DiagnosticSeverity.Error),
             "Generator diagnostics:" + System.Environment.NewLine + Describe(generatorDiagnostics));
         Assert.Contains("IronNetworking.generated.cs", sources.Keys);
         var generated = sources["IronNetworking.generated.cs"];
-        // Both [Sync] members (one with the field keyword, one a partial property) and both RPCs are registered.
-        Assert.Contains("Score", generated);
-        Assert.Contains("Speed", generated);
-        Assert.Contains("Announce", generated);
-        Assert.Contains("Report", generated);
-        var errors = output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error &&
-            !d.Id.StartsWith("CS0", StringComparison.Ordinal)).ToList();
+        // Both [Sync] members (one with the field keyword, one a partial property) and both RPCs are registered. All the script
+        // generators run (the user code uses the signal names they emit) and the output must compile without any error.
+        Assert.Contains("SyncMember<global::ModernSyntax.ModernNetwork, int>(\"Score\"", generated);
+        Assert.Contains("SyncMember<global::ModernSyntax.ModernNetwork, float>(\"Speed\"", generated);
+        Assert.Contains("typeof(global::ModernSyntax.ModernNetwork), \"Announce\"", generated);
+        Assert.Contains("typeof(global::ModernSyntax.ModernNetwork), \"Report\"", generated);
+        var errors = output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
         Assert.True(errors.Count == 0, "Compile errors after generation:" + System.Environment.NewLine + Describe(errors));
     }
 

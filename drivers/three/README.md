@@ -120,7 +120,7 @@ cast shadow) under Xvfb and asserts the pixel colors of each region (`--engine` 
 
 What `js/*.js` implements today:
 
-* Lights (`js/lights.js`): directional (shadow map fitted to the view, at most two shadowed directional lights), omni and spot
+* Lights (`js/lights.js`): directional (shadow map fitted to the view, at most `rendering/three/max_shadowed_directional_lights` shadowed directional lights, default 2), omni and spot
   lights with shadow maps, shadow bias, normal bias, blur and opacity, light color and energy.
 * Environment (`js/environment.js`): clear color, canvas and sky backgrounds (`ProceduralSkyMaterial`,
   `PhysicalSkyMaterial`, `PanoramaSkyMaterial`), ambient light (color, sky or background sourced), reflections and

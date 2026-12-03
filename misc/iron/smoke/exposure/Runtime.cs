@@ -146,7 +146,7 @@ public partial class Runtime : Node
         var counters = Box2D.SpaceGetCounters(space2);
         var profile = Box2D.SpaceGetProfile(space2);
         GD.Print($"physics: Box2D substeps {Box2D.SpaceGetSubsteps(space2)} bodies {counters.BodyCount}, Box3D substeps {Box3D.SpaceGetSubsteps(space3)}");
-        _ = profile;
+        Check(profile.Solve >= 0 && profile.Collide >= 0 && profile.Step >= 0 && profile.SolverSetup >= 0 && profile.SensorHits >= 0, "Box2D.SpaceGetProfile has negative timings");
     }
 
     private async Task PhysicsQueries()
@@ -333,7 +333,12 @@ public partial class Runtime : Node
 
     private static async Task NetworkingSubsystem()
     {
-        int port = 42000 + System.Environment.ProcessId % 2000;
+        // ENet listens on UDP: ask the OS for a free port instead of guessing one.
+        int port;
+        using (var probe = new System.Net.Sockets.UdpClient(0))
+        {
+            port = ((System.Net.IPEndPoint)probe.Client.LocalEndPoint!).Port;
+        }
         Networking.CreateLobby(new LobbyConfig { Name = "exposure", Port = port, MaxPlayers = 4, Hidden = true });
         Check(Networking.IsActive && Networking.IsHost, "Networking.CreateLobby did not start a host session");
         Check(Networking.MaxPlayers == 4 && Networking.ServerName == "exposure", "lobby data");
