@@ -80,7 +80,11 @@ def main():
             assert iron("game", "stop")["result"]["stopped"] is False
 
             # -- start: detached, listening on loopback, token in a 0600 file
-            started = iron("game", "start", "--render", "background", "--timeout", "120")["result"]
+            try:
+                started = iron("game", "start", "--render", "background", "--timeout", "120", timeout=90)["result"]
+            except subprocess.TimeoutExpired:
+                # A reader of the CLI's stdout only sees EOF once the game exits when the game inherited the pipe (#220).
+                raise AssertionError("`iron game start` did not return: the game holds the CLI's stdout pipe open")
             pids.append(started["pid"])
             assert started["pid"] > 0 and started["port"] > 0 and started["render"] == "background", started
             # The detached game must not hold the CLI's stdout/stderr pipes (#220): `$(iron game start)` would never return.
