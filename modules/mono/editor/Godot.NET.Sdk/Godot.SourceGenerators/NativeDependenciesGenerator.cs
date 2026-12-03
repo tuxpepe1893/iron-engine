@@ -30,7 +30,7 @@ namespace Godot.SourceGenerators
         public const string UnresolvedKey = "Iron.NativeDependencies.Unresolved";
 
         /// <summary>How many syntax trees were bound since the process started. Lets tests see which edits are cached.</summary>
-        public static long TreesBound => Interlocked.Read(ref _treesBound);
+        internal static long TreesBound => Interlocked.Read(ref _treesBound);
 
         private static long _treesBound;
         private static long _unidentifiedReferences;

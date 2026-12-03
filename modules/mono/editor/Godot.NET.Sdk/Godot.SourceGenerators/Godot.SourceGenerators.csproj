@@ -22,6 +22,9 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Godot.SourceGenerators.Tests" />
+  </ItemGroup>
   <!-- Analyzer release tracking -->
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
