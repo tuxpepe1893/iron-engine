@@ -188,7 +188,7 @@ static HashMap<String, String> _common_values(const Options &p_options) {
 
 // The text of a double-quoted shell word. $, `, \ and " are escaped so the directory name stays one literal word; "!" is
 // single-quoted because an interactive bash would expand it as history even inside double quotes.
-static String _escape_double_quoted(const String &p_text) {
+String escape_double_quoted(const String &p_text) {
 	String out;
 	for (int i = 0; i < p_text.length(); i++) {
 		const char32_t c = p_text[i];
@@ -213,7 +213,7 @@ String agents_md(const Options &p_options) {
 		dir = "project";
 	}
 	// Every path that contains the directory name is quoted: "New Game Project" is a valid (and the default) name.
-	const String worktree = "../" + _escape_double_quoted(dir) + "-worktrees/<topic>";
+	const String worktree = "../" + escape_double_quoted(dir) + "-worktrees/<topic>";
 	HashMap<String, String> values = _common_values(p_options);
 	values["worktree"] = "\"" + worktree + "\"";
 	values["worktree_dir"] = "\"" + worktree + "/\"";
@@ -394,18 +394,16 @@ static String _unquote_git_path(const String &p_line) {
 	return String::utf8((const char *)out.ptr(), out.size());
 }
 
-// Stages what the initial commit contains: the files this call and the caller wrote, or everything not ignored with
-// Options::commit_existing_files. Returns false when nothing could be staged.
-static bool _stage_for_initial_commit(const String &p_git, const String &p_dir, const Options &p_options, Result &r) {
-	if (p_options.commit_existing_files) {
-		if (_git(p_git, p_dir, { "add", "-A" })) {
-			return true;
-		}
-		r.warnings.push_back("`git add -A` failed; no initial commit was made.");
-		r.git_message += " No initial commit: git add failed.";
-		return false;
-	}
+// Names that look like secrets (.env, *.pem, *.key). A project's own .gitignore may not list them, and the generated one
+// is never written over it, so Options::commit_existing_files still leaves them out of the initial commit.
+static bool _looks_like_secret(const String &p_path) {
+	const String file = p_path.get_file();
+	return file == ".env" || file.ends_with(".pem") || file.ends_with(".key");
+}
 
+// Stages what the initial commit contains: the files this call and the caller wrote, or with
+// Options::commit_existing_files everything not ignored except secrets. Returns false when nothing could be staged.
+static bool _stage_for_initial_commit(const String &p_git, const String &p_dir, const Options &p_options, Result &r) {
 	HashSet<String> wanted;
 	for (const String &path : r.created) {
 		wanted.insert(_relative_to(p_dir, path));
@@ -425,7 +423,7 @@ static bool _stage_for_initial_commit(const String &p_git, const String &p_dir, 
 	Vector<String> to_add;
 	for (String line : listing.split("\n", false)) {
 		line = _unquote_git_path(line.trim_suffix("\r"));
-		if (wanted.has(line)) {
+		if (p_options.commit_existing_files ? !_looks_like_secret(line) : wanted.has(line)) {
 			to_add.push_back(line);
 		} else {
 			r.untracked_count++;
@@ -543,8 +541,8 @@ static void _git_setup(const String &p_dir, const Options &p_options, Result &r)
 		r.git_committed = true;
 		r.git_message += " Made the initial commit.";
 		if (r.untracked_count > 0) {
-			r.git_message += vformat(" The %d other files that were already in the folder were left untracked (not committed).", r.untracked_count);
-			r.warnings.push_back(vformat("The folder already held %d files (for example %s). They were not committed: review them and `git add` what belongs in the repository. Secrets such as .env stay out of it.", r.untracked_count, String(", ").join(r.untracked.slice(0, 3))));
+			r.git_message += r.untracked_count == 1 ? String(" The 1 other file that was already in the folder was left untracked (not committed).") : vformat(" The %d other files that were already in the folder were left untracked (not committed).", r.untracked_count);
+			r.warnings.push_back(vformat("%d file(s) were not committed (for example %s). Review them and `git add` what belongs in the repository. Secrets such as .env stay out of it.", r.untracked_count, String(", ").join(r.untracked.slice(0, 3))));
 		}
 	} else {
 		r.warnings.push_back("The initial commit failed (git identity or commit signing); the files are staged. Commit them yourself.");

@@ -617,6 +617,52 @@ TEST_CASE("[ProjectScaffold] commit_existing_files commits everything that is no
 	CHECK(d.untracked_count == 1);
 }
 
+TEST_CASE("[ProjectScaffold] commit_existing_files leaves out secrets that the own .gitignore does not ignore") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String dir = fresh_dir("commitsecrets");
+	IsolatedGit isolated(dir + "-config", true);
+	DirAccess::make_dir_recursive_absolute(dir.path_join("keys"));
+	for (const String &name : { ".gitignore", ".env", "code.cs", "keys/server.pem", "keys/server.key" }) {
+		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
+		f->store_string(name == ".gitignore" ? "mine\n" : "x");
+	}
+	IronProjectScaffold::Options options;
+	options.commit_existing_files = true;
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, options);
+	CHECK(r.git_committed);
+	const Vector<String> tracked = git_output(dir, { "ls-files" }).split("\n");
+	CHECK(tracked.has("code.cs"));
+	CHECK(tracked.has(".gitignore"));
+	CHECK(tracked.has("AGENTS.md"));
+	CHECK_FALSE(tracked.has(".env"));
+	CHECK_FALSE(tracked.has("keys/server.pem"));
+	CHECK_FALSE(tracked.has("keys/server.key"));
+	CHECK(r.untracked_count == 3);
+	CHECK(r.untracked.has(".env"));
+	CHECK_FALSE(r.warnings.is_empty());
+}
+
+TEST_CASE("[ProjectScaffold] The message is singular for one left-out file and a ! in the name is quoted the same everywhere") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String dir = fresh_dir("singular");
+	IsolatedGit isolated(dir + "-config", true);
+	DirAccess::make_dir_recursive_absolute(dir);
+	{
+		Ref<FileAccess> f = FileAccess::open(dir.path_join("notes.txt"), FileAccess::WRITE);
+		f->store_string("x");
+	}
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, IronProjectScaffold::Options());
+	CHECK(r.git_message.contains("The 1 other file that was already in the folder was left untracked"));
+	CHECK_FALSE(r.git_message.contains("1 other files"));
+	CHECK(IronProjectScaffold::escape_double_quoted("a !x $b") == "a \"'!'\"x \\$b");
+}
+
 TEST_CASE("[ProjectScaffold] The project manager options hold the written files and the name") {
 	Vector<String> written = { "/p/project.iron", "/p/icon.svg" };
 	IronProjectScaffold::Options options = IronProjectScaffold::project_manager_options("  New Game Project ", written);

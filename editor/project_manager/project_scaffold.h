@@ -89,6 +89,10 @@ Options project_manager_options(const String &p_project_name, const Vector<Strin
 // The single entry point. Creates the directory if needed; failures are reported in Result::warnings.
 Result apply(const String &p_dir, const Options &p_options);
 
+// The text of a double-quoted shell word: $, `, \ and " are escaped, "!" is single-quoted (history expansion). Used by
+// AGENTS.md and by the next_steps of the CLI, so both quote a directory name the same way.
+String escape_double_quoted(const String &p_text);
+
 String agents_md(const Options &p_options);
 String llms_md(const Options &p_options);
 String claude_md();

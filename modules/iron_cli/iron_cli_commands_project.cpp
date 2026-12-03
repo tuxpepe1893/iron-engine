@@ -123,15 +123,7 @@ String _shell_word(const String &p_path) {
 	if (!quote) {
 		return p_path;
 	}
-	String word = "\"";
-	for (int i = 0; i < p_path.length(); i++) {
-		const char32_t c = p_path[i];
-		if (c == '$' || c == '`' || c == '\\' || c == '"') {
-			word += String::chr('\\');
-		}
-		word += String::chr(c);
-	}
-	return word + "\"";
+	return "\"" + IronProjectScaffold::escape_double_quoted(p_path) + "\"";
 }
 
 void cmd_project_create(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
