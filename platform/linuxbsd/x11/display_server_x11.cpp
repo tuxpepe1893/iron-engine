@@ -7244,6 +7244,8 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 		vulkan_env.apply(GLOBAL_GET("rendering/gl_compatibility/vulkan_icd"));
 
 		gl_manager_egl = memnew(GLManagerEGL_X11);
+		// The fallback below reports a failed attempt, as a warning. Keep the EGL errors out of the log.
+		gl_manager_egl->set_quiet_failures(true);
 		String vulkan_error;
 		if (gl_manager_egl->initialize() != OK || gl_manager_egl->open_display(x11_display) != OK) {
 			vulkan_error = "the EGL display could not be created";
@@ -7264,6 +7266,7 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 		vulkan_env.restore();
 
 		if (vulkan_error.is_empty()) {
+			gl_manager_egl->set_quiet_failures(false);
 			driver_found = true;
 			RasterizerGLES3::make_current(false);
 		} else {

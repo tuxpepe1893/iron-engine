@@ -74,6 +74,8 @@ private:
 	// On EGL the default swap interval is 1 and thus vsync is on by default.
 	bool use_vsync = true;
 
+	bool quiet_failures = false;
+
 	virtual const char *_get_platform_extension_name() const = 0;
 	virtual EGLenum _get_platform_extension_enum() const = 0;
 	virtual EGLenum _get_platform_api_enum() const = 0;
@@ -119,6 +121,10 @@ public:
 	bool is_zink_display(String &r_description);
 
 	Error initialize(void *p_native_display = nullptr);
+
+	// When true, initialize() and open_display() log why they failed only with print_verbose instead of
+	// printing errors. For callers that have a fallback and report the failure themselves.
+	void set_quiet_failures(bool p_quiet) { quiet_failures = p_quiet; }
 
 	EGLManager();
 	virtual ~EGLManager();
