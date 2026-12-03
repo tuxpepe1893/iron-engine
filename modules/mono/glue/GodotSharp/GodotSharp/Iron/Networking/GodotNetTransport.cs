@@ -217,10 +217,33 @@ public sealed class GodotNetTransport : INetTransport
         // poll reports it), would only log errors; drop sends until it is connected.
         if (_closed || _multiplayer.MultiplayerPeer != _peer || _peer.GetConnectionStatus() != MultiplayerPeer.ConnectionStatus.Connected)
             return;
+        // The peer-wide status says nothing about one remote peer. ENet hands out its disconnect events one per
+        // poll step, but handles a peer's disconnect command (which frees its channels) when the datagram arrives, so
+        // when two peers leave in the same poll the second is already a zombie while the listener is still handling
+        // the first one's departure and the peer is still listed. Sending to it would log "Unable to send packet on
+        // channel 0, max channels: 0".
+        if (_peer is ENetMultiplayerPeer enet && !IsEnetPeerSendable(enet, peerId))
+        {
+            System.Diagnostics.Debug.WriteLine($"Iron.Networking: dropped a send to peer {peerId}: its ENet connection is closing.");
+            return;
+        }
         var mode = (flags & NetFlags.Reliable) == 0 && (flags & NetFlags.Unreliable) != 0
             ? MultiplayerPeer.TransferModeEnum.Unreliable
             : MultiplayerPeer.TransferModeEnum.Reliable;
         _multiplayer.SendBytes(data.ToArray(), peerId, mode, 0);
+    }
+
+    private bool IsEnetPeerSendable(ENetMultiplayerPeer enet, int peerId)
+    {
+        // Unicast only. NetworkSystem always sends to one peer at a time (Broadcast loops over its connections). Target 0
+        // goes through enet_host_broadcast, which skips peers that are gone; a negative target ("all but one") would
+        // still reach a closing peer, so it is passed through unchanged and is not used by Iron.Networking.
+        if (peerId <= 0)
+            return true;
+        // Once the peer-disconnected signal fired the peer is gone from ENet's table (and from _connected).
+        if (!_connected.Contains(peerId))
+            return false;
+        return enet.GetPeer(peerId) is { } packetPeer && packetPeer.GetState() == ENetPacketPeer.PeerState.Connected;
     }
 
     /// <inheritdoc />

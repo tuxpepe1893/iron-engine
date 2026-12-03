@@ -10,6 +10,8 @@ implementation: pass --webrtc-extension with the addons/webrtc_native folder of 
 (https://github.com/godotengine/webrtc-native).
 --suite=webrtc-loopback runs the WebRTC transport in one process (WebSocket signaling plus in-process
 WebRTCPeerConnectionLoopback connections), which needs no extension.
+--suite=leave-together runs an ENet server and three client transports in one process; two clients close in the same
+frame and the server must not log send errors for the peer whose disconnect it has not been told about yet.
 --suite=dedicated-server starts the project with --dedicated-server and --server-* options, joins it with clients
 and drives its console over stdin (status, kick, ban, unban, quit), then runs `iron server --wait` through the CLI.
 --suite=voice runs voice chat between a host and a client (--transport applies): tones are captured through
@@ -33,7 +35,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 HERE = Path(__file__).resolve().parent
-PROJECT_FILES = ("project.iron", "NetTest.csproj", "Main.tscn", "NetTest.cs", "NetBall.cs", "WebRtcLoopbackTest.cs", "DedicatedClient.cs", "VoiceTest.cs", "VoiceTalker.cs")
+PROJECT_FILES = ("project.iron", "NetTest.csproj", "Main.tscn", "NetTest.cs", "NetBall.cs", "WebRtcLoopbackTest.cs", "LeaveTogetherTest.cs", "DedicatedClient.cs", "VoiceTest.cs", "VoiceTalker.cs")
 ROLES = ("host", "c1", "c2", "c3")
 CLIENT_CHECKS = ("content", "spawn", "sync", "interpolate", "transform", "proxy", "rpc-broadcast", "rpc-godot-call", "rpc-generic", "request")
 EXPECTED = {
@@ -45,6 +47,7 @@ EXPECTED = {
 SINGLE_SUITES = {
     # suite: (role, checks)
     "webrtc-loopback": ("webrtc", ("unavailable-reported", "connect", "packets", "address", "kick", "client-close", "connect-failed", "rejoin")),
+    "leave-together": ("leave", ("connect", "leave-together", "stayer-notified")),
 }
 
 

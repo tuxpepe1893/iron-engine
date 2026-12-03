@@ -50,6 +50,11 @@ public partial class NetTest : Node, INetworkListener
             AddChild(new WebRtcLoopbackTest { Port = _port });
             return;
         }
+        if (_role == "leave-together")
+        {
+            AddChild(new LeaveTogetherTest { Port = _port });
+            return;
+        }
         if (_role is "vhost" or "vclient")
         {
             AddChild(new VoiceTest
