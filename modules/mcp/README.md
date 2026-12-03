@@ -8,7 +8,7 @@ Every tool with an `action` argument declares it as a JSON-schema enum; an unkno
 
 | Tool | Purpose |
 | --- | --- |
-| `scene_action`, `resource_action`, `code_intel`, `project_config` | Scenes, resources, scripts, project settings and running the game. `scene_action` reads the scene file from disk, writes it back and, when the scene is open in the editor, reloads it there; `groups` (an array of names) goes with `add` and `instance`, and `set_prop` with `property: "groups"` leaves the node in exactly those groups. `resource_action` creates, inspects, modifies and duplicates resources and reads import settings (`inspect_asset`); it does not change imports (use `iron_cli` `import`). |
+| `scene_action`, `resource_action`, `code_intel`, `project_config` | Scenes, resources, scripts, project settings and running the game. `scene_action` reads the scene file from disk, writes it back and, when the scene is open in the editor, reloads it there (unsaved editor changes to that scene are replaced); `groups` (an array of names) goes with `add` and `instance`, and `set_prop` with `property: "groups"` leaves the node in exactly those groups. `resource_action` creates, inspects, modifies and duplicates resources and reads import settings (`inspect_asset`); it does not change imports (use `iron_cli` `import`). |
 | `game_control` | Running game: `capture`, `click`, `type`, `trigger_action`, `inspect_live`, `wait`, `input`, `wait_frames`, `pause`, `time_scale` (property get/set and method calls on the live game go through `engine_api` with `context=game`) |
 | `engine_api` | Reflection and calls on any class, node, resource or autoload (see below) |
 | `ui_action` | Panorama UI |

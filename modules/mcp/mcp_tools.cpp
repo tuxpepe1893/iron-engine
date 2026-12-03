@@ -66,6 +66,7 @@
 #ifdef TOOLS_ENABLED
 #include "editor/doc/doc_tools.h"
 #include "editor/editor_interface.h"
+#include "editor/editor_node.h"
 #endif
 
 #include <functional>
@@ -607,9 +608,14 @@ static void _scene_file_changed(const String &p_path) {
 	if (EditorInterface::get_singleton()) {
 		for (const String &open : EditorInterface::get_singleton()->get_open_scenes()) {
 			if (open == p_path) {
-				// Reloads the tab from the file; the editor refreshes the cached PackedScene on the way.
-				EditorInterface::get_singleton()->reload_scene_from_path(p_path);
-				return;
+				// Reloads the tab from the file (unsaved edits to that scene in the editor are replaced); the editor
+				// refreshes the cached PackedScene on the way. It does nothing while the editor is changing scenes, so
+				// then fall through and refresh the cache alone.
+				if (!EditorNode::get_singleton() || !EditorNode::get_singleton()->is_changing_scene()) {
+					EditorInterface::get_singleton()->reload_scene_from_path(p_path);
+					return;
+				}
+				break;
 			}
 		}
 	}
