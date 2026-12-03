@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -256,6 +257,7 @@ def main():
         check_error_codes,
         check_scene_groups,
         check_scene_reparent,
+        check_scene_action_keeps_inheritance,
     ):
         check(args.engine.resolve())
         print(f"IRON_MCP_PASS: {check.__name__}")
@@ -653,6 +655,100 @@ def check_scene_reparent(engine):
         assert all(result.get("isError") for result in results), results
         assert (project / "main.tscn").read_text() == before
         assert not any(marker in stderr + stderr2 for marker in ("ERROR:", "leaked", "not have been freed")), stderr
+
+
+BASE_SCENE = """[gd_scene format=3]
+
+[node name="Base" type="Node2D"]
+position = Vector2(1, 1)
+
+[node name="Child" type="Node2D" parent="."]
+position = Vector2(2, 2)
+"""
+
+# An inherited scene: one property of the base's root and one of the base's child are overridden.
+INHERITED_SCENE = """[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://base.tscn" id="1"]
+
+[node name="Inherited" instance=ExtResource("1")]
+position = Vector2(5, 5)
+
+[node name="Child" parent="." index="0"]
+position = Vector2(9, 9)
+
+[node name="Extra" type="Node2D" parent="."]
+"""
+
+# A scene that instances the base with editable children and overrides a property of the inner node.
+# The baseline kept this data too; the scene guards against a future regression only.
+COMPOSITE_SCENE = """[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://base.tscn" id="1"]
+
+[node name="Composite" type="Node2D"]
+
+[node name="Inst" parent="." instance=ExtResource("1")]
+position = Vector2(3, 3)
+
+[node name="Child" parent="Inst" index="0"]
+position = Vector2(7, 7)
+
+[node name="Label" type="Node2D" parent="."]
+
+[editable path="Inst"]
+"""
+
+
+def check_scene_action_keeps_inheritance(engine):
+    """An unrelated scene_action edit keeps the inheritance and the overrides of the scene it re-saves."""
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-inherit-") as temp:
+        project = make_project(Path(temp) / "game", "Inherit")
+        (project / "base.tscn").write_text(BASE_SCENE)
+        (project / "inherited.tscn").write_text(INHERITED_SCENE)
+        (project / "composite.tscn").write_text(COMPOSITE_SCENE)
+        calls = [
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": "res://inherited.tscn",
+                    "node_path": "Extra",
+                    "property": "visible",
+                    "value": False,
+                },
+            ),
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": "res://composite.tscn",
+                    "node_path": "Label",
+                    "property": "visible",
+                    "value": False,
+                },
+            ),
+        ]
+        results, stderr, _ = run_session(engine, project, calls)
+        assert not any(result.get("isError") for result in results), results
+        inherited = (project / "inherited.tscn").read_text()
+        # The node lines also carry a unique_id and an index, so the checks match the parts that matter.
+        assert re.search(r'\[node name="Inherited"[^\]]* instance=ExtResource\(', inherited), inherited
+        assert "type=" not in re.search(r'\[node name="Inherited"[^\]]*\]', inherited).group(0), inherited
+        assert "position = Vector2(5, 5)" in inherited, inherited
+        assert '[node name="Child" parent="." index="0"]\nposition = Vector2(9, 9)' in inherited, inherited
+        assert re.search(r'\[node name="Extra" type="Node2D" parent="\."[^\]]*\]\nvisible = false', inherited), (
+            inherited
+        )
+        composite = (project / "composite.tscn").read_text()
+        assert re.search(r'\[node name="Inst" parent="\."[^\]]* instance=ExtResource\(', composite), composite
+        assert "position = Vector2(3, 3)" in composite, composite
+        assert '[node name="Child" parent="Inst" index="0"]\nposition = Vector2(7, 7)' in composite, composite
+        assert '[editable path="Inst"]' in composite, composite
+        assert re.search(r'\[node name="Label" type="Node2D" parent="\."[^\]]*\]\nvisible = false', composite), (
+            composite
+        )
+        assert not any(marker in stderr for marker in ("ERROR:", "leaked", "not have been freed")), stderr
 
 
 if __name__ == "__main__":

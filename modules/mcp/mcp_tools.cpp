@@ -690,7 +690,10 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 		return result;
 	}
 
-	Node *root = scene->instantiate();
+	// Same edit state as `iron scene ...`: instantiate() without one drops the base scene of an inherited scene when the
+	// scene is packed again, so the saved file no longer inherits.
+	const bool inherited = scene->get_state().is_valid() && scene->get_state()->get_base_scene_state().is_valid();
+	Node *root = scene->instantiate(inherited ? PackedScene::GEN_EDIT_STATE_MAIN_INHERITED : PackedScene::GEN_EDIT_STATE_MAIN);
 	if (!root) {
 		result.set_error("Failed to instantiate scene: " + normalized_scene, "call_failed");
 		return result;
@@ -784,7 +787,7 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 			if (!parent || sub.is_null()) {
 				result.set_error(!parent ? "Parent not found: " + parent_path : "Instance scene not found: " + instance_path, "not_found");
 			} else {
-				Node *instance = sub->instantiate();
+				Node *instance = sub->instantiate(PackedScene::GEN_EDIT_STATE_INSTANCE);
 				if (!instance) {
 					result.set_error("Failed to instantiate scene: " + instance_path, "call_failed");
 				} else {
