@@ -1,23 +1,31 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="Mode7ScanlineOverride" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		The transform, pivot and color of one row anchor of a [Mode7Sprite2D].
 	</brief_description>
 	<description>
+		A [Mode7Sprite2D] holds an array of these resources. The first one describes the top of the sprite and the last one the bottom, and the rows in between are interpolated according to [member Mode7Sprite2D.mode7_interpolation]. [member rotation], [member scale] and [member skew] are easier to use than [member transform] and update it.
 	</description>
 	<tutorials>
 	</tutorials>
 	<members>
 		<member name="modulate" type="Color" setter="set_modulate" getter="get_modulate" default="Color(1, 1, 1, 1)">
+			Color multiplied with the image at this anchor. It is interpolated like the transform, so it can fade or tint the image toward the horizon.
 		</member>
 		<member name="pivot" type="Vector2" setter="set_pivot" getter="get_pivot" default="Vector2(0.5, 0.5)">
+			Pivot of the transform, in normalized image coordinates. [code](0.5, 0.5)[/code] is the center of the image.
 		</member>
 		<member name="rotation" type="float" setter="set_rotation" getter="get_rotation" default="0.0">
+			Rotation of the transform in degrees. Setting it updates [member transform].
 		</member>
 		<member name="scale" type="Vector2" setter="set_scale" getter="get_scale" default="Vector2(1, 1)">
+			Scale of the transform. Setting it updates [member transform].
 		</member>
 		<member name="skew" type="float" setter="set_skew" getter="get_skew" default="0.0">
+			Skew of the transform in degrees. Setting it updates [member transform].
 		</member>
 		<member name="transform" type="Transform2D" setter="set_transform" getter="get_transform" default="Transform2D(1, 0, 0, 1, 0, 0)">
+			The 2x2 affine matrix and the translation applied at this anchor.
 		</member>
 	</members>
 </class>

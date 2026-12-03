@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="Box3DPhysicsDirectSpaceState3D" inherits="PhysicsDirectSpaceState3DExtension" api_type="extension" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		Direct access to a Box3D physics space for queries.
 	</brief_description>
 	<description>
+		Returned by [method PhysicsServer3D.space_get_direct_state] when the Box3D physics engine is used, while the space is not being stepped. It has the interface of [PhysicsDirectSpaceState3D] and adds no methods of its own.
 	</description>
 	<tutorials>
 	</tutorials>

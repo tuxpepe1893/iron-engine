@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="WorldScape3DData" inherits="Object" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
 	<brief_description>
+		The regions of a [WorldScape3D] terrain and the height, control and color data in them.
 	</brief_description>
 	<description>
+		The terrain is a grid of up to 32 by 32 square regions, each a [WorldScape3DRegion] with a height map, a control map and a color map. This object reads and writes them by global position, loads and saves them as files in the data directory, and packs them into the texture arrays that the terrain shader reads. It is created by the terrain and is available as [member WorldScape3D.data]. Positions are global positions in meters. Methods that read a map return [code]NAN[/code] components for positions outside a region or inside a hole.
+		The [b]control map[/b] stores, for each vertex, a 32-bit value (read as a float) with the base and overlay texture ids, the blend between them, the texture rotation and scale, and the hole, navigation and autoshader flags. The functions [method get_control_base_id] and the other [code]get_control_*[/code] and [code]set_control_*[/code] methods read and write the individual fields.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -12,6 +15,7 @@
 			<param index="0" name="region" type="WorldScape3DRegion" />
 			<param index="1" name="update" type="bool" default="true" />
 			<description>
+				Adds [param region] to the terrain, marks it as modified and returns its index, or [code]-1[/code] on failure. If [param update] is [code]true[/code], the maps are rebuilt.
 			</description>
 		</method>
 		<method name="add_region_blank">
@@ -19,6 +23,7 @@
 			<param index="0" name="region_location" type="Vector2i" />
 			<param index="1" name="update" type="bool" default="true" />
 			<description>
+				Adds an empty region at the region coordinates [param region_location] and returns it. If [param update] is [code]true[/code], the maps are rebuilt.
 			</description>
 		</method>
 		<method name="add_region_blankp">
@@ -26,18 +31,21 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="update" type="bool" default="true" />
 			<description>
+				Adds an empty region at the global position [param global_position] and returns it. If [param update] is [code]true[/code], the maps are rebuilt.
 			</description>
 		</method>
 		<method name="calc_height_range">
 			<return type="void" />
 			<param index="0" name="recursive" type="bool" default="false" />
 			<description>
+				Recalculates the height range of the terrain from the ranges of all regions. If [param recursive] is [code]true[/code], each region first recalculates its own range from every pixel of its height map, which is slow.
 			</description>
 		</method>
 		<method name="change_region_size">
 			<return type="void" />
 			<param index="0" name="region_size" type="int" />
 			<description>
+				Changes the size of all regions to [param region_size], which must be [code]512[/code], [code]1024[/code], [code]2048[/code] or [code]4096[/code], and copies the data to new regions. It is refused after the world origin has been shifted.
 			</description>
 		</method>
 		<method name="do_for_regions">
@@ -45,6 +53,7 @@
 			<param index="0" name="area" type="Rect2i" />
 			<param index="1" name="callback" type="Callable" />
 			<description>
+				Calls [param callback] for every region that overlaps [param area], a rectangle in vertices. The callback receives the source [WorldScape3DRegion], the source and the destination [Rect2i], and then any bound arguments.
 			</description>
 		</method>
 		<method name="export_image" qualifiers="const">
@@ -52,98 +61,115 @@
 			<param index="0" name="file_name" type="String" />
 			<param index="1" name="map_type" type="int" enum="WorldScape3DRegion.MapType" />
 			<description>
+				Saves the map [param map_type] of all regions as one image to [param file_name] and returns an [enum Error] code. The format is chosen from the extension: [code]r16[/code], [code]raw[/code], [code]exr[/code], [code]png[/code], [code]jpg[/code], [code]webp[/code], [code]res[/code] or [code]tres[/code]. Use [code]r16[/code] or [code]exr[/code] to edit the height map in other tools and import it back.
 			</description>
 		</method>
 		<method name="get_color" qualifiers="const">
 			<return type="Color" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the color at [param global_position] from the color map, with the alpha set to [code]1.0[/code]. The roughness modifier is stored in the alpha channel of the map, see [method get_roughness].
 			</description>
 		</method>
 		<method name="get_color_maps_rid" qualifiers="const">
 			<return type="RID" />
 			<description>
+				Returns the [RID] of the texture array that holds the color maps.
 			</description>
 		</method>
 		<method name="get_control" qualifiers="const">
 			<return type="int" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the raw control map value at [param global_position], or [code]4294967295[/code] if there is no region.
 			</description>
 		</method>
 		<method name="get_control_angle" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the texture rotation at [param global_position] in degrees, in steps of 22.5.
 			</description>
 		</method>
 		<method name="get_control_auto" qualifiers="const">
 			<return type="bool" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns [code]true[/code] if the autoshader is used at [param global_position].
 			</description>
 		</method>
 		<method name="get_control_base_id" qualifiers="const">
 			<return type="int" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the id of the base texture at [param global_position].
 			</description>
 		</method>
 		<method name="get_control_blend" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the blend between the base and the overlay texture at [param global_position], from [code]0.0[/code] to [code]1.0[/code].
 			</description>
 		</method>
 		<method name="get_control_hole" qualifiers="const">
 			<return type="bool" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns [code]true[/code] if there is a hole at [param global_position].
 			</description>
 		</method>
 		<method name="get_control_maps_rid" qualifiers="const">
 			<return type="RID" />
 			<description>
+				Returns the [RID] of the texture array that holds the control maps.
 			</description>
 		</method>
 		<method name="get_control_navigation" qualifiers="const">
 			<return type="bool" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns [code]true[/code] if [param global_position] is marked as navigable.
 			</description>
 		</method>
 		<method name="get_control_overlay_id" qualifiers="const">
 			<return type="int" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the id of the overlay texture at [param global_position].
 			</description>
 		</method>
 		<method name="get_control_scale" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the texture scale modifier at [param global_position], as a percentage from [code]-60[/code] to [code]80[/code].
 			</description>
 		</method>
 		<method name="get_height" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the height at [param global_position], interpolated between the four surrounding vertices, or [code]NAN[/code] if there is no region or a hole.
 			</description>
 		</method>
 		<method name="get_height_maps_rid" qualifiers="const">
 			<return type="RID" />
 			<description>
+				Returns the [RID] of the texture array that holds the height maps.
 			</description>
 		</method>
 		<method name="get_height_range" qualifiers="const">
 			<return type="Vector2" />
 			<description>
+				Returns the lowest and the highest height of the terrain.
 			</description>
 		</method>
 		<method name="get_maps" qualifiers="const">
 			<return type="Image[]" />
 			<param index="0" name="map_type" type="int" enum="WorldScape3DRegion.MapType" />
 			<description>
+				Returns the maps of type [param map_type] of all active regions, in region order.
 			</description>
 		</method>
 		<method name="get_mesh_vertex" qualifiers="const">
@@ -152,17 +178,20 @@
 			<param index="1" name="filter" type="int" enum="WorldScape3DData.HeightFilter" />
 			<param index="2" name="global_position" type="Vector3" />
 			<description>
+				Returns the position of the terrain vertex at [param global_position] for the level of detail [param lod] (0 to 8). The Y component is [code]NAN[/code] over a hole. See [enum HeightFilter] for [param filter].
 			</description>
 		</method>
 		<method name="get_normal" qualifiers="const">
 			<return type="Vector3" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the surface normal at [param global_position], or [code]NAN[/code] components if there is no region or a hole.
 			</description>
 		</method>
 		<method name="get_origin_region_offset" qualifiers="const">
 			<return type="Vector2i" />
 			<description>
+				Returns the total number of regions that the origin has been shifted by, see [method shift_regions].
 			</description>
 		</method>
 		<method name="get_pixel" qualifiers="const">
@@ -170,52 +199,61 @@
 			<param index="0" name="map_type" type="int" enum="WorldScape3DRegion.MapType" />
 			<param index="1" name="global_position" type="Vector3" />
 			<description>
+				Returns the pixel of the map [param map_type] at [param global_position], or a color of [code]NAN[/code] components if there is no region.
 			</description>
 		</method>
 		<method name="get_region" qualifiers="const">
 			<return type="WorldScape3DRegion" />
 			<param index="0" name="region_location" type="Vector2i" />
 			<description>
+				Returns the region at the region coordinates [param region_location], or [code]null[/code] if there is none.
 			</description>
 		</method>
 		<method name="get_region_count" qualifiers="const">
 			<return type="int" />
 			<description>
+				Returns the number of active regions.
 			</description>
 		</method>
 		<method name="get_region_id" qualifiers="const">
 			<return type="int" />
 			<param index="0" name="region_location" type="Vector2i" />
 			<description>
+				Returns the index of the region at [param region_location] in the active regions, or [code]-1[/code] if there is none.
 			</description>
 		</method>
 		<method name="get_region_idp" qualifiers="const">
 			<return type="int" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the index of the region that contains [param global_position], or [code]-1[/code] if there is none.
 			</description>
 		</method>
 		<method name="get_region_location" qualifiers="const">
 			<return type="Vector2i" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the region coordinates of the region that contains [param global_position].
 			</description>
 		</method>
 		<method name="get_region_map" qualifiers="const">
 			<return type="PackedInt32Array" />
 			<description>
+				Returns the region map: a 32 by 32 array that holds, at each region coordinate (see [method get_region_map_index]), the index of the region in the active regions plus one, or [code]0[/code] where there is no region.
 			</description>
 		</method>
 		<method name="get_region_map_index" qualifiers="static">
 			<return type="int" />
 			<param index="0" name="region_location" type="Vector2i" />
 			<description>
+				Returns the index of [param region_location] in the region map, or [code]-1[/code] if it is outside the 32 by 32 map.
 			</description>
 		</method>
 		<method name="get_regionp" qualifiers="const">
 			<return type="WorldScape3DRegion" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the region that contains [param global_position], or [code]null[/code] if there is none.
 			</description>
 		</method>
 		<method name="get_regions_active" qualifiers="const">
@@ -223,35 +261,41 @@
 			<param index="0" name="copy" type="bool" default="false" />
 			<param index="1" name="deep" type="bool" default="false" />
 			<description>
+				Returns the active regions. If [param copy] is [code]true[/code], copies of the regions are returned, which are deep copies if [param deep] is [code]true[/code].
 			</description>
 		</method>
 		<method name="get_regions_all" qualifiers="const">
 			<return type="Dictionary" />
 			<description>
+				Returns a dictionary of all regions, including deleted ones that are not saved yet, keyed by their [Vector2i] coordinates.
 			</description>
 		</method>
 		<method name="get_roughness" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns the roughness modifier at [param global_position], from the alpha channel of the color map.
 			</description>
 		</method>
 		<method name="get_texture_id" qualifiers="const">
 			<return type="Vector3" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns a vector with the base texture id in X, the overlay texture id in Y and the blend between them in Z at [param global_position]. The autoshader is taken into account. The vector has [code]NAN[/code] components if there is no region or a hole.
 			</description>
 		</method>
 		<method name="has_region" qualifiers="const">
 			<return type="bool" />
 			<param index="0" name="region_location" type="Vector2i" />
 			<description>
+				Returns [code]true[/code] if there is an active region at [param region_location].
 			</description>
 		</method>
 		<method name="has_regionp" qualifiers="const">
 			<return type="bool" />
 			<param index="0" name="global_position" type="Vector3" />
 			<description>
+				Returns [code]true[/code] if there is an active region at [param global_position].
 			</description>
 		</method>
 		<method name="import_images">
@@ -261,6 +305,7 @@
 			<param index="2" name="offset" type="float" default="0.0" />
 			<param index="3" name="scale" type="float" default="1.0" />
 			<description>
+				Imports [param images], an array of three images in the order height, control, color (any of them may be null), as new regions at [param global_position]. Heights are first offset by [param offset] and then multiplied by [param scale]. Values are not normalized.
 			</description>
 		</method>
 		<method name="is_in_slope" qualifiers="const">
@@ -269,30 +314,35 @@
 			<param index="1" name="slope_range" type="Vector2" />
 			<param index="2" name="invert" type="bool" default="false" />
 			<description>
+				Returns [code]true[/code] if the slope at [param global_position] is within [param slope_range], two angles in degrees. If [param invert] is [code]true[/code], returns [code]true[/code] if it is outside.
 			</description>
 		</method>
 		<method name="is_region_deleted" qualifiers="const">
 			<return type="bool" />
 			<param index="0" name="region_location" type="Vector2i" />
 			<description>
+				Returns [code]true[/code] if the region at [param region_location] is marked as deleted.
 			</description>
 		</method>
 		<method name="is_region_modified" qualifiers="const">
 			<return type="bool" />
 			<param index="0" name="region_location" type="Vector2i" />
 			<description>
+				Returns [code]true[/code] if the region at [param region_location] was modified since it was loaded or saved.
 			</description>
 		</method>
 		<method name="layered_to_image" qualifiers="const">
 			<return type="Image" />
 			<param index="0" name="map_type" type="int" enum="WorldScape3DRegion.MapType" />
 			<description>
+				Returns the map [param map_type] of all regions combined into one image, with empty areas for missing regions.
 			</description>
 		</method>
 		<method name="load_directory">
 			<return type="void" />
 			<param index="0" name="directory" type="String" />
 			<description>
+				Loads all region files from [param directory].
 			</description>
 		</method>
 		<method name="load_region">
@@ -301,6 +351,7 @@
 			<param index="1" name="directory" type="String" />
 			<param index="2" name="update" type="bool" default="true" />
 			<description>
+				Loads the region file for [param region_location] from [param directory]. If [param update] is [code]true[/code], the maps are rebuilt.
 			</description>
 		</method>
 		<method name="remove_region">
@@ -308,6 +359,7 @@
 			<param index="0" name="region" type="WorldScape3DRegion" />
 			<param index="1" name="update" type="bool" default="true" />
 			<description>
+				Marks [param region] as deleted and removes it from the active regions. The file stays on disk until the data is saved. If [param update] is [code]true[/code], the maps are rebuilt.
 			</description>
 		</method>
 		<method name="remove_regionl">
@@ -315,6 +367,7 @@
 			<param index="0" name="region_location" type="Vector2i" />
 			<param index="1" name="update" type="bool" default="true" />
 			<description>
+				Same as [method remove_region], for the region at [param region_location].
 			</description>
 		</method>
 		<method name="remove_regionp">
@@ -322,12 +375,14 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="update" type="bool" default="true" />
 			<description>
+				Same as [method remove_region], for the region that contains [param global_position].
 			</description>
 		</method>
 		<method name="save_directory">
 			<return type="void" />
 			<param index="0" name="directory" type="String" />
 			<description>
+				Saves all modified regions to [param directory] and deletes the files of deleted regions.
 			</description>
 		</method>
 		<method name="save_region">
@@ -336,6 +391,7 @@
 			<param index="1" name="directory" type="String" />
 			<param index="2" name="save_16_bit" type="bool" default="false" />
 			<description>
+				Saves the region at [param region_location] to [param directory]. If [param save_16_bit] is [code]true[/code], the height map is stored in 16-bit format.
 			</description>
 		</method>
 		<method name="set_color">
@@ -343,6 +399,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="color" type="Color" />
 			<description>
+				Sets the color at [param global_position] in the color map.
 			</description>
 		</method>
 		<method name="set_control">
@@ -350,6 +407,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="control" type="int" />
 			<description>
+				Sets the raw control map value at [param global_position].
 			</description>
 		</method>
 		<method name="set_control_angle">
@@ -357,6 +415,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="degrees" type="float" />
 			<description>
+				Sets the texture rotation at [param global_position] to [param degrees], rounded to a multiple of 22.5 between 0 and 337.5.
 			</description>
 		</method>
 		<method name="set_control_auto">
@@ -364,6 +423,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="enable" type="bool" />
 			<description>
+				Enables or disables the autoshader at [param global_position].
 			</description>
 		</method>
 		<method name="set_control_base_id">
@@ -371,6 +431,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="texture_id" type="int" />
 			<description>
+				Sets the id of the base texture at [param global_position] to [param texture_id].
 			</description>
 		</method>
 		<method name="set_control_blend">
@@ -378,6 +439,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="blend_value" type="float" />
 			<description>
+				Sets the blend between the base and the overlay texture at [param global_position] to [param blend_value], from [code]0.0[/code] to [code]1.0[/code].
 			</description>
 		</method>
 		<method name="set_control_hole">
@@ -385,6 +447,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="enable" type="bool" />
 			<description>
+				Makes a hole at [param global_position] if [param enable] is [code]true[/code], or removes it.
 			</description>
 		</method>
 		<method name="set_control_navigation">
@@ -392,6 +455,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="enable" type="bool" />
 			<description>
+				Marks [param global_position] as navigable if [param enable] is [code]true[/code].
 			</description>
 		</method>
 		<method name="set_control_overlay_id">
@@ -399,6 +463,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="texture_id" type="int" />
 			<description>
+				Sets the id of the overlay texture at [param global_position] to [param texture_id].
 			</description>
 		</method>
 		<method name="set_control_scale">
@@ -406,6 +471,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="percentage_modifier" type="float" />
 			<description>
+				Sets the texture scale modifier at [param global_position] to [param percentage_modifier], rounded to a multiple of 20 between -60 and 80.
 			</description>
 		</method>
 		<method name="set_height">
@@ -413,6 +479,7 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="height" type="float" />
 			<description>
+				Sets the height at [param global_position] to [param height]. Call [method update_maps] when you are done editing.
 			</description>
 		</method>
 		<method name="set_pixel">
@@ -421,6 +488,7 @@
 			<param index="1" name="global_position" type="Vector3" />
 			<param index="2" name="pixel" type="Color" />
 			<description>
+				Sets the pixel of the map [param map_type] at [param global_position] to [param pixel].
 			</description>
 		</method>
 		<method name="set_region_deleted">
@@ -428,6 +496,7 @@
 			<param index="0" name="region_location" type="Vector2i" />
 			<param index="1" name="deleted" type="bool" />
 			<description>
+				Marks the region at [param region_location] as deleted or not.
 			</description>
 		</method>
 		<method name="set_region_modified">
@@ -435,6 +504,7 @@
 			<param index="0" name="region_location" type="Vector2i" />
 			<param index="1" name="modified" type="bool" />
 			<description>
+				Marks the region at [param region_location] as modified or not. Only modified regions are saved.
 			</description>
 		</method>
 		<method name="set_roughness">
@@ -442,12 +512,14 @@
 			<param index="0" name="global_position" type="Vector3" />
 			<param index="1" name="roughness" type="float" />
 			<description>
+				Sets the roughness modifier at [param global_position] in the alpha channel of the color map.
 			</description>
 		</method>
 		<method name="shift_regions">
 			<return type="void" />
 			<param index="0" name="delta" type="Vector2i" />
 			<description>
+				Moves the location of every region by [code]-delta[/code] regions, as when the world origin shifts by [param delta] regions, and rebuilds the maps, collision and instances. Regions that leave the 32 by 32 region map are kept dormant until a later shift brings them back. Used by [method WorldScape3D.apply_origin_shift].
 			</description>
 		</method>
 		<method name="update_maps">
@@ -456,52 +528,66 @@
 			<param index="1" name="all_regions" type="bool" default="true" />
 			<param index="2" name="generate_mipmaps" type="bool" default="false" />
 			<description>
+				Rebuilds the texture arrays for the map type [param map_type], or for all types with the value of [constant WorldScape3DRegion.TYPE_MAX]. If [param all_regions] is [code]false[/code], only edited regions are updated. If [param generate_mipmaps] is [code]true[/code], the mipmaps of the color maps are generated.
 			</description>
 		</method>
 	</methods>
 	<members>
 		<member name="color_maps" type="Image[]" setter="" getter="get_color_maps" default="[]">
+			The color map of each active region.
 		</member>
 		<member name="control_maps" type="Image[]" setter="" getter="get_control_maps" default="[]">
+			The control map of each active region.
 		</member>
 		<member name="height_maps" type="Image[]" setter="" getter="get_height_maps" default="[]">
+			The height map of each active region.
 		</member>
 		<member name="region_locations" type="Vector2i[]" setter="set_region_locations" getter="get_region_locations" default="[]">
+			The region coordinates of the active regions.
 		</member>
 	</members>
 	<signals>
 		<signal name="color_maps_changed">
 			<description>
+				Emitted when the color maps were rebuilt.
 			</description>
 		</signal>
 		<signal name="control_maps_changed">
 			<description>
+				Emitted when the control maps were rebuilt.
 			</description>
 		</signal>
 		<signal name="height_maps_changed">
 			<description>
+				Emitted when the height maps were rebuilt.
 			</description>
 		</signal>
 		<signal name="maps_changed">
 			<description>
+				Emitted when any map was rebuilt.
 			</description>
 		</signal>
 		<signal name="maps_edited">
 			<param index="0" name="edited_area" type="AABB" />
 			<description>
+				Emitted when the maps were edited. [param edited_area] is the changed area in global space.
 			</description>
 		</signal>
 		<signal name="region_map_changed">
 			<description>
+				Emitted when regions were added, removed or moved.
 			</description>
 		</signal>
 	</signals>
 	<constants>
 		<constant name="HEIGHT_FILTER_NEAREST" value="0" enum="HeightFilter">
+			Samples the height map at the exact coordinates.
 		</constant>
 		<constant name="HEIGHT_FILTER_MINIMUM" value="1" enum="HeightFilter">
+			Samples the heights around the coordinates, as many as the level of detail covers, and uses the lowest.
 		</constant>
 		<constant name="REGION_MAP_SIZE" value="32">
+			Width and height of the region map, in regions.
 		</constant>
 	</constants>
 </class>

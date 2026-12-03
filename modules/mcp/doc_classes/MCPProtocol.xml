@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="MCPProtocol" inherits="JSONRPC" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
 	<brief_description>
+		JSON-RPC handler for the Model Context Protocol methods of the Iron MCP server.
 	</brief_description>
 	<description>
+		Registers the [code]initialize[/code], [code]notifications/initialized[/code], [code]ping[/code], [code]tools/list[/code] and [code]tools/call[/code] methods on top of [JSONRPC]. It is used by [MCPServer]; start the server with the [code]--mcp-server[/code] command line option.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -10,6 +12,7 @@
 		<method name="is_initialized" qualifiers="const">
 			<return type="bool" />
 			<description>
+				Returns [code]true[/code] once the client has completed the MCP initialization handshake.
 			</description>
 		</method>
 	</methods>

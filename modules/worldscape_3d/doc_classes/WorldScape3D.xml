@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="WorldScape3D" inherits="Node3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
 	<brief_description>
+		Clipmap terrain for large 3D worlds, with a region based height map, painted textures, collision and instanced meshes.
 	</brief_description>
 	<description>
+		Add a [WorldScape3D] node to a scene and set a [member data_directory] to store the terrain. The terrain is divided into square regions of [member region_size] vertices, held by [WorldScape3DData]. It is drawn as a clipmap of [member mesh_lods] levels of detail around the active camera, shaded by [WorldScape3DMaterial] with the textures of a [WorldScape3DAssets] resource, given physics by [WorldScape3DCollision] and decorated with meshes by [WorldScape3DInstancer]. The sub objects are available as properties. Most overlay and debug view properties are shortcuts to the properties of [member material]. The terrain takes part in [FloatingOrigin] shifts by moving its regions instead of its node. The module is derived from the Terrain3D plugin by Cory Petkovsek, Roope Palmroos and contributors (MIT license).
 	</description>
 	<tutorials>
 	</tutorials>
@@ -11,6 +13,7 @@
 			<return type="void" />
 			<param index="0" name="shift" type="Vector3" />
 			<description>
+				Called by [FloatingOrigin] when the world is moved back by [param shift]. The terrain does not move; its regions are re-addressed by the number of regions in [param shift] instead. A warning is logged if [param shift] is not a whole number of regions.
 			</description>
 		</method>
 		<method name="bake_mesh" qualifiers="const">
@@ -18,6 +21,7 @@
 			<param index="0" name="lod" type="int" />
 			<param index="1" name="filter" type="int" enum="WorldScape3DData.HeightFilter" default="0" />
 			<description>
+				Generates a static [ArrayMesh] of the terrain at level of detail [param lod] (0 is the most detailed). [param filter] selects how the height of each vertex is sampled, see [enum WorldScape3DData.HeightFilter].
 			</description>
 		</method>
 		<method name="generate_nav_mesh_source_geometry" qualifiers="const">
@@ -25,11 +29,13 @@
 			<param index="0" name="global_aabb" type="AABB" />
 			<param index="1" name="require_nav" type="bool" default="true" />
 			<description>
+				Returns triangles of the terrain, as a flat list of vertices, for baking a navigation mesh. If [param global_aabb] is not empty, only geometry inside it is generated. If [param require_nav] is [code]true[/code], only the parts painted as navigable are included.
 			</description>
 		</method>
 		<method name="get_camera" qualifiers="const">
 			<return type="Camera3D" />
 			<description>
+				Returns the camera that the terrain is centered on, or [code]null[/code] if there is none.
 			</description>
 		</method>
 		<method name="get_intersection">
@@ -37,147 +43,208 @@
 			<param index="0" name="src_pos" type="Vector3" />
 			<param index="1" name="direction" type="Vector3" />
 			<description>
+				Returns the point where a ray from [param src_pos] in [param direction] hits the ground, found by marching along the ray over the height data. Returns a vector of [code]NAN[/code] components on error, and a vector with all components at the maximum float value if the ray hits nothing. Test the result with [code]if (point.x &lt; 3.4e38)[/code].
 			</description>
 		</method>
 		<method name="get_origin_shift_alignment" qualifiers="const">
 			<return type="Vector3" />
 			<description>
+				Returns the distance that a [FloatingOrigin] shift must be a multiple of: the size of a region in meters on the X and Z axes, and [code]0[/code] on the Y axis.
 			</description>
 		</method>
 		<method name="get_snapped_position" qualifiers="const">
 			<return type="Vector3" />
 			<description>
+				Returns the position the clipmap is currently snapped to, which follows the camera in steps of the vertex spacing.
 			</description>
 		</method>
 		<method name="set_camera">
 			<return type="void" />
 			<param index="0" name="camera" type="Camera3D" />
 			<description>
+				Sets the camera that the terrain is centered on. In the game this is the active camera by default; in the editor it is the editor camera. Pass [code]null[/code] to look the camera up again.
 			</description>
 		</method>
 	</methods>
 	<members>
 		<member name="assets" type="WorldScape3DAssets" setter="set_assets" getter="get_assets">
+			The [WorldScape3DAssets] resource that holds the textures and meshes that can be painted and instanced. Changing it emits [signal assets_changed].
 		</member>
 		<member name="cast_shadows" type="int" setter="set_cast_shadows" getter="get_cast_shadows" enum="RenderingServer.ShadowCastingSetting" default="1">
+			Whether the terrain casts shadows. See [enum RenderingServer.ShadowCastingSetting].
 		</member>
 		<member name="collision" type="WorldScape3DCollision" setter="" getter="get_collision">
+			The [WorldScape3DCollision] object that builds the physics shapes. It is created by the terrain, and its settings are also available as the [code]collision_*[/code] properties.
 		</member>
 		<member name="collision_layer" type="int" setter="set_collision_layer" getter="get_collision_layer" default="1">
+			The physics layers that the terrain is on. See [member CollisionObject3D.collision_layer].
 		</member>
 		<member name="collision_mask" type="int" setter="set_collision_mask" getter="get_collision_mask" default="1">
+			The physics layers that the terrain scans for collisions. See [member CollisionObject3D.collision_mask].
 		</member>
 		<member name="collision_mode" type="int" setter="set_collision_mode" getter="get_collision_mode" enum="WorldScape3DCollision.CollisionMode" default="1">
+			When collision shapes are generated. See [enum WorldScape3DCollision.CollisionMode].
 		</member>
 		<member name="collision_priority" type="float" setter="set_collision_priority" getter="get_collision_priority" default="1.0">
+			The priority of the terrain body when physics resolves overlaps. See [member CollisionObject3D.collision_priority].
 		</member>
 		<member name="collision_radius" type="int" setter="set_collision_radius" getter="get_collision_radius" default="64">
+			In dynamic collision modes, shapes are generated within this distance, in meters, of the camera.
 		</member>
 		<member name="collision_shape_size" type="int" setter="set_collision_shape_size" getter="get_collision_shape_size" default="16">
+			Size in vertices of each square collision shape. Larger shapes mean fewer shapes but slower updates.
 		</member>
 		<member name="cull_margin" type="float" setter="set_cull_margin" getter="get_cull_margin" default="0.0">
+			Extra margin, in meters, added to the bounding boxes of the terrain meshes so they are not culled too early when the vertex shader displaces them.
 		</member>
 		<member name="data" type="WorldScape3DData" setter="" getter="get_data">
+			The [WorldScape3DData] object that holds the regions and their height, control and color maps.
 		</member>
 		<member name="data_directory" type="String" setter="set_data_directory" getter="get_data_directory" default="&quot;&quot;">
+			Directory that the region files are loaded from and saved to. Empty if no data has been set.
 		</member>
 		<member name="debug_level" type="int" setter="set_debug_level" getter="get_debug_level" enum="WorldScape3D.DebugLevel" default="0">
+			How much the terrain logs. See [enum DebugLevel].
 		</member>
 		<member name="free_editor_textures" type="bool" setter="set_free_editor_textures" getter="get_free_editor_textures" default="true">
+			If [code]true[/code], the textures that are only needed for editing are freed when the game starts, which saves memory.
 		</member>
 		<member name="gi_mode" type="int" setter="set_gi_mode" getter="get_gi_mode" enum="GeometryInstance3D.GIMode" default="1">
+			How the terrain contributes to global illumination. See [enum GeometryInstance3D.GIMode].
 		</member>
 		<member name="instancer" type="WorldScape3DInstancer" setter="" getter="get_instancer">
+			The [WorldScape3DInstancer] object that places meshes on the terrain.
 		</member>
 		<member name="label_distance" type="float" setter="set_label_distance" getter="get_label_distance" default="0.0">
+			Distance from the camera, in meters, within which labels with the region coordinates are shown in the editor. [code]0[/code] hides them.
 		</member>
 		<member name="label_size" type="int" setter="set_label_size" getter="get_label_size" default="48">
+			Font size of the region labels.
 		</member>
 		<member name="material" type="WorldScape3DMaterial" setter="set_material" getter="get_material">
+			The [WorldScape3DMaterial] resource that shades the terrain. Changing it emits [signal material_changed].
 		</member>
 		<member name="mesh_lods" type="int" setter="set_mesh_lods" getter="get_mesh_lods" default="7">
+			Number of levels of detail of the clipmap. Each level covers twice the area of the previous one.
 		</member>
 		<member name="mesh_size" type="int" setter="set_mesh_size" getter="get_mesh_size" default="48">
+			Size in vertices of each clipmap tile. Larger tiles mean fewer draw calls.
 		</member>
 		<member name="physics_material" type="PhysicsMaterial" setter="set_physics_material" getter="get_physics_material">
+			The [PhysicsMaterial] of the terrain collision, which sets friction and bounce.
 		</member>
 		<member name="region_size" type="int" setter="change_region_size" getter="get_region_size" enum="WorldScape3D.RegionSize" default="512">
+			Size of a region in vertices. Changing it only affects new data. To resize existing regions use [method WorldScape3DData.change_region_size].
 		</member>
 		<member name="render_layers" type="int" setter="set_render_layers" getter="get_render_layers" default="1">
+			The render layers of the terrain meshes. See [member VisualInstance3D.layers].
 		</member>
 		<member name="save_16_bit" type="bool" setter="set_save_16_bit" getter="get_save_16_bit" default="false">
+			If [code]true[/code], height maps are saved in 16-bit format, which makes smaller files but limits the height precision.
 		</member>
 		<member name="show_autoshader" type="bool" setter="set_show_autoshader" getter="get_show_autoshader" default="false">
+			Shows the areas that the autoshader paints, as an overlay.
 		</member>
 		<member name="show_checkered" type="bool" setter="set_show_checkered" getter="get_show_checkered" default="false">
+			Replaces the terrain with a checkered pattern, to inspect the UV scale.
 		</member>
 		<member name="show_colormap" type="bool" setter="set_show_colormap" getter="get_show_colormap" default="false">
+			Shows the color map as the terrain color.
 		</member>
 		<member name="show_contours" type="bool" setter="set_show_contours" getter="get_show_contours" default="false">
+			Draws height contour lines over the terrain.
 		</member>
 		<member name="show_control_angle" type="bool" setter="set_show_control_angle" getter="get_show_control_angle" default="false">
+			Shows the angle of the painted textures.
 		</member>
 		<member name="show_control_blend" type="bool" setter="set_show_control_blend" getter="get_show_control_blend" default="false">
+			Shows the blend value between the base and overlay textures.
 		</member>
 		<member name="show_control_scale" type="bool" setter="set_show_control_scale" getter="get_show_control_scale" default="false">
+			Shows the scale of the painted textures.
 		</member>
 		<member name="show_control_texture" type="bool" setter="set_show_control_texture" getter="get_show_control_texture" default="false">
+			Shows the texture ids stored in the control map.
 		</member>
 		<member name="show_grey" type="bool" setter="set_show_grey" getter="get_show_grey" default="false">
+			Shows the terrain in grey with no textures.
 		</member>
 		<member name="show_grid" type="bool" setter="set_show_region_grid" getter="get_show_region_grid" default="false">
+			Alias of [member show_region_grid].
 		</member>
 		<member name="show_heightmap" type="bool" setter="set_show_heightmap" getter="get_show_heightmap" default="false">
+			Shows the height map as a gradient.
 		</member>
 		<member name="show_instancer_grid" type="bool" setter="set_show_instancer_grid" getter="get_show_instancer_grid" default="false">
+			Draws the cells that the instancer uses.
 		</member>
 		<member name="show_instances" type="bool" setter="set_show_instances" getter="get_show_instances" default="true">
+			If [code]false[/code], the meshes placed by the instancer are hidden.
 		</member>
 		<member name="show_jaggedness" type="bool" setter="set_show_jaggedness" getter="get_show_jaggedness" default="false">
+			Highlights steep and jagged areas where the texture may stretch.
 		</member>
 		<member name="show_navigation" type="bool" setter="set_show_navigation" getter="get_show_navigation" default="false">
+			Shows the areas painted as navigable.
 		</member>
 		<member name="show_region_grid" type="bool" setter="set_show_region_grid" getter="get_show_region_grid" default="false">
+			Draws the borders of the regions.
 		</member>
 		<member name="show_roughmap" type="bool" setter="set_show_roughmap" getter="get_show_roughmap" default="false">
+			Shows the roughness map.
 		</member>
 		<member name="show_texture_height" type="bool" setter="set_show_texture_height" getter="get_show_texture_height" default="false">
+			Shows the height channel of the texture assets.
 		</member>
 		<member name="show_texture_normal" type="bool" setter="set_show_texture_normal" getter="get_show_texture_normal" default="false">
+			Shows the normal map of the texture assets.
 		</member>
 		<member name="show_texture_rough" type="bool" setter="set_show_texture_rough" getter="get_show_texture_rough" default="false">
+			Shows the roughness channel of the texture assets.
 		</member>
 		<member name="show_vertex_grid" type="bool" setter="set_show_vertex_grid" getter="get_show_vertex_grid" default="false">
+			Draws the grid of vertices of the clipmap.
 		</member>
 		<member name="vertex_spacing" type="float" setter="set_vertex_spacing" getter="get_vertex_spacing" default="1.0">
+			Distance in meters between two vertices. Scales the terrain horizontally.
 		</member>
 	</members>
 	<signals>
 		<signal name="assets_changed">
 			<description>
+				Emitted when [member assets] is changed.
 			</description>
 		</signal>
 		<signal name="material_changed">
 			<description>
+				Emitted when [member material] is changed.
 			</description>
 		</signal>
 	</signals>
 	<constants>
 		<constant name="ERROR" value="0" enum="DebugLevel">
+			Only log errors.
 		</constant>
 		<constant name="INFO" value="1" enum="DebugLevel">
+			Also log every function call and important events.
 		</constant>
 		<constant name="DEBUG" value="2" enum="DebugLevel">
+			Also log details inside functions.
 		</constant>
 		<constant name="EXTREME" value="3" enum="DebugLevel">
+			Also log continuous operations such as snapping.
 		</constant>
 		<constant name="SIZE_512" value="512" enum="RegionSize">
+			A region of 512 by 512 vertices.
 		</constant>
 		<constant name="SIZE_1024" value="1024" enum="RegionSize">
+			A region of 1024 by 1024 vertices.
 		</constant>
 		<constant name="SIZE_2048" value="2048" enum="RegionSize">
+			A region of 2048 by 2048 vertices.
 		</constant>
 		<constant name="SIZE_4096" value="4096" enum="RegionSize">
+			A region of 4096 by 4096 vertices.
 		</constant>
 	</constants>
 </class>

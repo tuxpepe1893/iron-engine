@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="WorldScape3DMaterial" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
 	<brief_description>
+		The material and shader of a [WorldScape3D] terrain.
 	</brief_description>
 	<description>
+		Builds the terrain shader from its parts (the texture blending, the optional autoshader and dual scaling, overlays and debug views) and keeps the shader parameters. Set a custom shader with [member shader_override] to change how the terrain is shaded; its code is combined with the terrain shader. Shader parameters that the terrain shader has are read and written with [method get_shader_param] and [method set_shader_param]. The material is a resource that can be saved with [method save] and shared between terrains. Most overlay and debug view properties are also available as shortcuts on [WorldScape3D].
 	</description>
 	<tutorials>
 	</tutorials>
@@ -10,23 +12,27 @@
 		<method name="get_material_rid" qualifiers="const">
 			<return type="RID" />
 			<description>
+				Returns the [RID] of the material in the rendering server.
 			</description>
 		</method>
 		<method name="get_shader_param" qualifiers="const">
 			<return type="Variant" />
 			<param index="0" name="name" type="StringName" />
 			<description>
+				Returns the value of the shader parameter [param name], or [code]null[/code] if there is no such parameter.
 			</description>
 		</method>
 		<method name="get_shader_rid" qualifiers="const">
 			<return type="RID" />
 			<description>
+				Returns the [RID] of the shader in the rendering server, or an empty [RID] if there is no shader.
 			</description>
 		</method>
 		<method name="save">
 			<return type="int" enum="Error" />
 			<param index="0" name="path" type="String" default="&quot;&quot;" />
 			<description>
+				Saves the material to [param path] and returns an [enum Error] code. If [param path] is empty, the current path of the resource is used.
 			</description>
 		</method>
 		<method name="set_shader_param">
@@ -34,82 +40,117 @@
 			<param index="0" name="name" type="StringName" />
 			<param index="1" name="value" type="Variant" />
 			<description>
+				Sets the shader parameter [param name] to [param value]. The value is saved with the material.
 			</description>
 		</method>
 		<method name="update">
 			<return type="void" />
 			<description>
+				Regenerates the shader and applies all shader parameters.
 			</description>
 		</method>
 	</methods>
 	<members>
 		<member name="_shader_parameters" type="Dictionary" setter="_set_shader_parameters" getter="_get_shader_parameters" default="{}">
+			The shader parameters saved with the material. Use [method get_shader_param] and [method set_shader_param] instead of this property.
 		</member>
 		<member name="auto_shader" type="bool" setter="set_auto_shader" getter="get_auto_shader" default="false">
+			If [code]true[/code], terrain painted as auto uses the base and overlay textures that are chosen by the slope and height, instead of the painted textures.
 		</member>
 		<member name="auto_shader_enabled" type="bool" setter="set_auto_shader" getter="get_auto_shader">
+			Internal alias of [member auto_shader] that is not stored.
 		</member>
 		<member name="dual_scaling" type="bool" setter="set_dual_scaling" getter="get_dual_scaling" default="false">
+			If [code]true[/code], a second, larger scale of a texture is blended in at a distance to hide tiling.
 		</member>
 		<member name="dual_scaling_enabled" type="bool" setter="set_dual_scaling" getter="get_dual_scaling">
+			Internal alias of [member dual_scaling] that is not stored.
 		</member>
 		<member name="shader_override" type="Shader" setter="set_shader_override" getter="get_shader_override">
+			A custom [Shader] whose code is combined with the terrain shader. Only used if [member shader_override_enabled] is [code]true[/code].
 		</member>
 		<member name="shader_override_enabled" type="bool" setter="enable_shader_override" getter="is_shader_override_enabled" default="false">
+			If [code]true[/code], [member shader_override] is used.
 		</member>
 		<member name="show_autoshader" type="bool" setter="set_show_autoshader" getter="get_show_autoshader" default="false">
+			Shows the areas that the autoshader paints.
 		</member>
 		<member name="show_checkered" type="bool" setter="set_show_checkered" getter="get_show_checkered" default="false">
+			Replaces the terrain with a checkered pattern, to inspect the UV scale.
 		</member>
 		<member name="show_colormap" type="bool" setter="set_show_colormap" getter="get_show_colormap" default="false">
+			Shows the color map as the terrain color.
 		</member>
 		<member name="show_contours" type="bool" setter="set_show_contours" getter="get_show_contours" default="false">
+			Draws height contour lines over the terrain.
 		</member>
 		<member name="show_control_angle" type="bool" setter="set_show_control_angle" getter="get_show_control_angle" default="false">
+			Shows the angle of the painted textures.
 		</member>
 		<member name="show_control_blend" type="bool" setter="set_show_control_blend" getter="get_show_control_blend" default="false">
+			Shows the blend value between the base and overlay textures.
 		</member>
 		<member name="show_control_scale" type="bool" setter="set_show_control_scale" getter="get_show_control_scale" default="false">
+			Shows the scale of the painted textures.
 		</member>
 		<member name="show_control_texture" type="bool" setter="set_show_control_texture" getter="get_show_control_texture" default="false">
+			Shows the texture ids stored in the control map.
 		</member>
 		<member name="show_grey" type="bool" setter="set_show_grey" getter="get_show_grey" default="false">
+			Shows the terrain in grey with no textures.
 		</member>
 		<member name="show_heightmap" type="bool" setter="set_show_heightmap" getter="get_show_heightmap" default="false">
+			Shows the height map as a gradient.
 		</member>
 		<member name="show_instancer_grid" type="bool" setter="set_show_instancer_grid" getter="get_show_instancer_grid" default="false">
+			Draws the cells that the instancer uses.
 		</member>
 		<member name="show_jaggedness" type="bool" setter="set_show_jaggedness" getter="get_show_jaggedness" default="false">
+			Highlights steep and jagged areas where the texture may stretch.
 		</member>
 		<member name="show_navigation" type="bool" setter="set_show_navigation" getter="get_show_navigation" default="false">
+			Shows the areas painted as navigable.
 		</member>
 		<member name="show_region_grid" type="bool" setter="set_show_region_grid" getter="get_show_region_grid" default="false">
+			Draws the borders of the regions.
 		</member>
 		<member name="show_roughmap" type="bool" setter="set_show_roughmap" getter="get_show_roughmap" default="false">
+			Shows the roughness map.
 		</member>
 		<member name="show_texture_height" type="bool" setter="set_show_texture_height" getter="get_show_texture_height" default="false">
+			Shows the height channel of the texture assets.
 		</member>
 		<member name="show_texture_normal" type="bool" setter="set_show_texture_normal" getter="get_show_texture_normal" default="false">
+			Shows the normal map of the texture assets.
 		</member>
 		<member name="show_texture_rough" type="bool" setter="set_show_texture_rough" getter="get_show_texture_rough" default="false">
+			Shows the roughness channel of the texture assets.
 		</member>
 		<member name="show_vertex_grid" type="bool" setter="set_show_vertex_grid" getter="get_show_vertex_grid" default="false">
+			Draws the grid of vertices of the clipmap.
 		</member>
 		<member name="texture_filtering" type="int" setter="set_texture_filtering" getter="get_texture_filtering" enum="WorldScape3DMaterial.TextureFiltering" default="0">
+			How the terrain textures are filtered. See [enum TextureFiltering].
 		</member>
 		<member name="world_background" type="int" setter="set_world_background" getter="get_world_background" enum="WorldScape3DMaterial.WorldBackground" default="1">
+			What is drawn outside the regions. See [enum WorldBackground].
 		</member>
 	</members>
 	<constants>
 		<constant name="NONE" value="0" enum="WorldBackground">
+			Nothing is drawn outside the regions.
 		</constant>
 		<constant name="FLAT" value="1" enum="WorldBackground">
+			A flat plane at height [code]0[/code] is drawn outside the regions.
 		</constant>
 		<constant name="NOISE" value="2" enum="WorldBackground">
+			Generated noise terrain is drawn outside the regions.
 		</constant>
 		<constant name="LINEAR" value="0" enum="TextureFiltering">
+			Textures are filtered linearly, with mipmaps.
 		</constant>
 		<constant name="NEAREST" value="1" enum="TextureFiltering">
+			Textures are not filtered, which gives a pixelated look.
 		</constant>
 	</constants>
 </class>

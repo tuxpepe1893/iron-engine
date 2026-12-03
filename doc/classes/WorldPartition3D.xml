@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="WorldPartition3D" inherits="Node3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		Streams the cells of a very large world in and out around a focus node.
 	</brief_description>
 	<description>
+		The world is a grid of cubic cells of [member cell_size] meters. [member cells] maps each integer cell coordinate ([Vector3i]) to the path of a [PackedScene] that contains the content of that cell centered on the coordinate. Cells within [member load_radius] of the focus are loaded in the background and added as children, and cells beyond [member unload_radius] are freed. Loading is spread over frames using [member activation_budget_ms]. With [member rebase_origin], the node moves its origin cell when the focus gets far away, keeping local coordinates small. See also [FloatingOrigin].
 	</description>
 	<tutorials>
 	</tutorials>
@@ -10,37 +12,50 @@
 		<method name="get_streaming_stats" qualifiers="const">
 			<return type="Dictionary" />
 			<description>
+				Returns a dictionary with the keys [code]manifest_cells[/code], [code]resident_cells[/code], [code]pending_cells[/code], [code]candidate_checks[/code], [code]activation_ms[/code] and [code]origin_cell[/code].
 			</description>
 		</method>
 		<method name="get_world_position" qualifiers="const">
 			<return type="PackedFloat64Array" />
 			<param index="0" name="local_position" type="Vector3" />
 			<description>
+				Returns the position [param local_position] in absolute world coordinates, as a [PackedFloat64Array] of three components (x, y, z) that keeps double precision after origin rebasing.
 			</description>
 		</method>
 	</methods>
 	<members>
 		<member name="activation_budget_ms" type="float" setter="set_activation_budget_ms" getter="get_activation_budget_ms" default="2.0">
+			Time in milliseconds per frame spent adding and removing cells. Clamped between 0.1 and 16.
 		</member>
 		<member name="cell_size" type="float" setter="set_cell_size" getter="get_cell_size" default="128.0">
+			Edge length of a cell in meters. Cannot be changed after the origin has been rebased.
 		</member>
 		<member name="cells" type="Dictionary" setter="set_cells" getter="get_cells" default="{}">
+			Dictionary mapping the [Vector3i] coordinate of a cell to the path of its [PackedScene].
 		</member>
 		<member name="editor_preview" type="bool" setter="set_editor_preview" getter="get_editor_preview" default="false">
+			If [code]true[/code], cells are also streamed inside the editor.
 		</member>
 		<member name="enabled" type="bool" setter="set_enabled" getter="get_enabled" default="true">
+			If [code]false[/code], streaming is paused.
 		</member>
 		<member name="focus_path" type="NodePath" setter="set_focus_path" getter="get_focus_path" default="NodePath(&quot;&quot;)">
+			Path to the [Node3D] that cells are loaded around. If empty, the active camera is used.
 		</member>
 		<member name="load_radius" type="int" setter="set_load_radius" getter="get_load_radius" default="2">
+			Cells within this many cells of the focus, in each axis, are loaded. Clamped between 0 and 8.
 		</member>
 		<member name="max_requests" type="int" setter="set_max_requests" getter="get_max_requests" default="4">
+			Maximum number of cells loading at the same time. Clamped between 1 and 16.
 		</member>
 		<member name="max_resident" type="int" setter="set_max_resident" getter="get_max_resident" default="128">
+			Maximum number of cells kept in memory at once. Clamped between 1 and 4096.
 		</member>
 		<member name="rebase_origin" type="bool" setter="set_rebase_origin" getter="get_rebase_origin" default="false">
+			If [code]true[/code], and the focus is a descendant of this node, the node moves its origin cell when the focus is more than eight cells away from it, shifting its children back and emitting [signal origin_shifted].
 		</member>
 		<member name="unload_radius" type="int" setter="set_unload_radius" getter="get_unload_radius" default="3">
+			Cells further than this many cells from the focus are freed. Clamped between 1 and 12.
 		</member>
 	</members>
 	<signals>
@@ -48,23 +63,27 @@
 			<param index="0" name="coordinate" type="Vector3i" />
 			<param index="1" name="path" type="String" />
 			<description>
+				Emitted when the scene of the cell at [param coordinate] could not be loaded or is not a [Node3D]. The load is retried after a few seconds.
 			</description>
 		</signal>
 		<signal name="cell_loaded">
 			<param index="0" name="coordinate" type="Vector3i" />
 			<param index="1" name="node" type="Object" />
 			<description>
+				Emitted after the cell at [param coordinate] was added as [param node].
 			</description>
 		</signal>
 		<signal name="cell_unloading">
 			<param index="0" name="coordinate" type="Vector3i" />
 			<param index="1" name="node" type="Object" />
 			<description>
+				Emitted just before the cell [param node] at [param coordinate] is freed.
 			</description>
 		</signal>
 		<signal name="origin_shifted">
 			<param index="0" name="shift" type="Vector3" />
 			<description>
+				Emitted when the origin cell was rebased. [param shift] is the offset the world content moved by.
 			</description>
 		</signal>
 	</signals>

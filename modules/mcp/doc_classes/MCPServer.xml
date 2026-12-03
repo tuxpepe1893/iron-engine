@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="MCPServer" inherits="Object" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
 	<brief_description>
+		Model Context Protocol server that lets external AI agents drive the engine.
 	</brief_description>
 	<description>
+		Reads JSON-RPC requests line by line from standard input and writes the responses to standard output, using [MCPProtocol]. Standard output is reserved for the protocol, so engine prints and C# console output go to standard error. The server is started by the [code]--mcp-server[/code] command line option and exposes the editor and running game as MCP tools.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -10,16 +12,19 @@
 		<method name="is_running" qualifiers="const">
 			<return type="bool" />
 			<description>
+				Returns [code]true[/code] if the server loop is running.
 			</description>
 		</method>
 		<method name="start">
 			<return type="void" />
 			<description>
+				Starts the server loop and blocks until it ends. Does nothing if the server is already running.
 			</description>
 		</method>
 		<method name="stop">
 			<return type="void" />
 			<description>
+				Asks the server loop to stop. Does nothing if the server is not running.
 			</description>
 		</method>
 	</methods>

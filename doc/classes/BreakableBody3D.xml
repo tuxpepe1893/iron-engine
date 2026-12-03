@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="BreakableBody3D" inherits="RigidBody3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		A rigid body that breaks into physical fragments when its health reaches zero or when told to.
 	</brief_description>
 	<description>
+		When [method break_apart] is called, or [method apply_damage] reduces [member health] to zero, the body hides, disables its collision and spawns a set of [RigidBody3D] fragments shaped by [member fracture_pattern] and [member fracture_size]. The fragments inherit the collision layer and mask of the body and are freed after [member fragment_lifetime] seconds, or when the body leaves the tree. The mass of the body is shared among the fragments.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -13,6 +15,7 @@
 			<param index="1" name="impulse" type="Vector3" default="Vector3(0, 0, 0)" />
 			<param index="2" name="hit" type="Vector3" default="Vector3(0, 0, 0)" />
 			<description>
+				Subtracts [param damage] from [member health]. When it reaches zero the body breaks, pushing the fragments with [param impulse] and away from the world position [param hit]. Does nothing if the body is already broken or [param damage] is not positive.
 			</description>
 		</method>
 		<method name="break_apart">
@@ -20,46 +23,59 @@
 			<param index="0" name="impulse" type="Vector3" default="Vector3(0, 0, 0)" />
 			<param index="1" name="hit" type="Vector3" default="Vector3(0, 0, 0)" />
 			<description>
+				Breaks the body immediately, whatever its health. The fragments receive [param impulse] and are pushed away from the world position [param hit]. Does nothing if the body is already broken or not inside the scene tree.
 			</description>
 		</method>
 		<method name="get_fragment_count" qualifiers="const">
 			<return type="int" />
 			<description>
+				Returns the number of fragments created when the body broke, or [code]0[/code] if it has not broken.
 			</description>
 		</method>
 		<method name="is_broken" qualifiers="const">
 			<return type="bool" />
 			<description>
+				Returns [code]true[/code] if the body has broken apart.
 			</description>
 		</method>
 	</methods>
 	<members>
 		<member name="fracture_center" type="Vector3" setter="set_fracture_center" getter="get_fracture_center" default="Vector3(0, 0, 0)">
+			Local-space center of the fracture volume.
 		</member>
 		<member name="fracture_pattern" type="int" setter="set_fracture_pattern" getter="get_fracture_pattern" enum="BreakableBody3D.FracturePattern" default="0">
+			How the body is split. See [enum FracturePattern].
 		</member>
 		<member name="fracture_size" type="Vector3" setter="set_fracture_size" getter="get_fracture_size" default="Vector3(1, 1, 1)">
+			Size of the volume that is split into fragments, in meters. Each component is at least [code]0.01[/code].
 		</member>
 		<member name="fragment_lifetime" type="float" setter="set_fragment_lifetime" getter="get_fragment_lifetime" default="20.0">
+			Time in seconds after breaking before the fragments are freed. Clamped between 1 and 120.
 		</member>
 		<member name="fragment_material" type="Material" setter="set_fragment_material" getter="get_fragment_material">
+			Material applied to the fragments. If [code]null[/code], the fragments use the default material.
 		</member>
 		<member name="health" type="float" setter="set_health" getter="get_health" default="40.0">
+			Remaining damage the body can take before it breaks. Cannot be negative.
 		</member>
 	</members>
 	<signals>
 		<signal name="broken">
 			<param index="0" name="fragment_count" type="int" />
 			<description>
+				Emitted when the body has broken apart, with the number of created fragments.
 			</description>
 		</signal>
 	</signals>
 	<constants>
 		<constant name="BLOCKS" value="0" enum="FracturePattern">
+			Splits the body into 12 box fragments in a 3 by 2 by 2 grid.
 		</constant>
 		<constant name="PALLET" value="1" enum="FracturePattern">
+			Splits the body into 12 planks and beams in the layout of a wooden pallet.
 		</constant>
 		<constant name="GLASS" value="2" enum="FracturePattern">
+			Splits the body into 32 irregular triangular prisms, like a broken glass panel. The panel lies in the XY plane of [member fracture_size].
 		</constant>
 	</constants>
 </class>

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="StreamPeerExtension" inherits="StreamPeer" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		Base class to implement a [StreamPeer] in an extension.
 	</brief_description>
 	<description>
+		Override the virtual methods to send and receive bytes from a native extension. Use it when a transport that is not part of the engine must be usable through the [StreamPeer] API.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -10,6 +12,7 @@
 		<method name="_get_available_bytes" qualifiers="virtual required const">
 			<return type="int" />
 			<description>
+				Called to get the number of bytes that can be read without blocking.
 			</description>
 		</method>
 		<method name="_get_data" qualifiers="virtual">
@@ -18,6 +21,7 @@
 			<param index="1" name="r_bytes" type="int" />
 			<param index="2" name="r_received" type="int32_t*" />
 			<description>
+				Called to read exactly [param r_bytes] bytes into [param r_buffer]. Set [param r_received] to the number of bytes read and return an [enum Error] code.
 			</description>
 		</method>
 		<method name="_get_partial_data" qualifiers="virtual">
@@ -26,6 +30,7 @@
 			<param index="1" name="r_bytes" type="int" />
 			<param index="2" name="r_received" type="int32_t*" />
 			<description>
+				Called to read up to [param r_bytes] bytes into [param r_buffer]. Set [param r_received] to the number of bytes read and return an [enum Error] code.
 			</description>
 		</method>
 		<method name="_put_data" qualifiers="virtual">
@@ -34,6 +39,7 @@
 			<param index="1" name="bytes" type="int" />
 			<param index="2" name="r_sent" type="int32_t*" />
 			<description>
+				Called to write exactly [param bytes] bytes from [param data]. Set [param r_sent] to the number of bytes written and return an [enum Error] code.
 			</description>
 		</method>
 		<method name="_put_partial_data" qualifiers="virtual">
@@ -42,6 +48,7 @@
 			<param index="1" name="bytes" type="int" />
 			<param index="2" name="r_sent" type="int32_t*" />
 			<description>
+				Called to write up to [param bytes] bytes from [param data]. Set [param r_sent] to the number of bytes written and return an [enum Error] code.
 			</description>
 		</method>
 	</methods>

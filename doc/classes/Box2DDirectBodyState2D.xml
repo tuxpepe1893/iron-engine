@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="Box2DDirectBodyState2D" inherits="PhysicsDirectBodyState2DExtension" api_type="extension" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		Direct access to the state of a Box2D body.
 	</brief_description>
 	<description>
+		The object passed to the body state callbacks and [method RigidBody2D._integrate_forces] when the Box2D physics engine is used. It has the interface of [PhysicsDirectBodyState2D] and adds no methods of its own.
 	</description>
 	<tutorials>
 	</tutorials>

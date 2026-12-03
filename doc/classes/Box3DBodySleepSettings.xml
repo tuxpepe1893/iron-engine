@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="Box3DBodySleepSettings" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		Resource holding the sleep settings of one Box3D body.
 	</brief_description>
 	<description>
+		Stores whether a Box3D body may sleep and the speed below which it does, so the values can be saved and applied to a body RID with [method apply_to_body], or read back with [method capture_from_body].
 	</description>
 	<tutorials>
 	</tutorials>
@@ -11,21 +13,26 @@
 			<return type="bool" />
 			<param index="0" name="body" type="RID" />
 			<description>
+				Applies these sleep settings to the Box3D body [param body]. Returns [code]false[/code] if the body is invalid or does not belong to the Box3D physics server.
 			</description>
 		</method>
 		<method name="capture_from_body">
 			<return type="bool" />
 			<param index="0" name="body" type="RID" />
 			<description>
+				Reads the sleep settings of the Box3D body [param body] into this resource. Returns [code]false[/code] if the body is invalid or does not belong to the Box3D physics server.
 			</description>
 		</method>
 	</methods>
 	<members>
 		<member name="can_sleep" type="bool" setter="set_can_sleep" getter="get_can_sleep" default="true">
+			If [code]true[/code], the body may fall asleep when it is at rest.
 		</member>
 		<member name="native_threshold" type="float" setter="set_native_threshold" getter="get_native_threshold" default="0.05">
+			Speed, in meters per second, below which the body may fall asleep. Only used if [member use_world_thresholds] is [code]false[/code].
 		</member>
 		<member name="use_world_thresholds" type="bool" setter="set_use_world_thresholds" getter="get_use_world_thresholds" default="true">
+			If [code]true[/code], the body uses the sleep thresholds of its space (see [Box3DWorldSettings]) instead of [member native_threshold].
 		</member>
 	</members>
 </class>

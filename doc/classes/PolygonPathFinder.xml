@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="PolygonPathFinder" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		Finds paths inside a polygon with holes, using a graph of its vertices.
 	</brief_description>
 	<description>
+		Call [method setup] with the vertices of the polygon and its holes, and the edges between them. [method find_path] then returns the shortest path between two points inside the polygon. Points outside the polygon are moved to the closest point on its edges.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -12,17 +14,20 @@
 			<param index="0" name="from" type="Vector2" />
 			<param index="1" name="to" type="Vector2" />
 			<description>
+				Returns the shortest path from [param from] to [param to] that stays inside the polygon, including both end points. If a point is outside the polygon, the closest point on its edge is used instead. Returns an empty array if there is no path.
 			</description>
 		</method>
 		<method name="get_bounds" qualifiers="const">
 			<return type="Rect2" />
 			<description>
+				Returns the bounding rectangle of the polygon.
 			</description>
 		</method>
 		<method name="get_closest_point" qualifiers="const">
 			<return type="Vector2" />
 			<param index="0" name="point" type="Vector2" />
 			<description>
+				Returns the point on an edge of the polygon that is closest to [param point].
 			</description>
 		</method>
 		<method name="get_intersections" qualifiers="const">
@@ -30,12 +35,14 @@
 			<param index="0" name="from" type="Vector2" />
 			<param index="1" name="to" type="Vector2" />
 			<description>
+				Returns the points where the segment from [param from] to [param to] crosses the edges of the polygon.
 			</description>
 		</method>
 		<method name="get_point_penalty" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="idx" type="int" />
 			<description>
+				Returns the penalty of the vertex [param idx], see [method set_point_penalty].
 			</description>
 		</method>
 		<method name="is_point_inside" qualifiers="const">
@@ -63,6 +70,7 @@
 			<param index="0" name="idx" type="int" />
 			<param index="1" name="penalty" type="float" />
 			<description>
+				Sets the cost added to a path that goes through the vertex [param idx]. A higher [param penalty] makes the path avoid that vertex.
 			</description>
 		</method>
 		<method name="setup">

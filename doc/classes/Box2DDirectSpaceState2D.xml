@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="Box2DDirectSpaceState2D" inherits="PhysicsDirectSpaceState2DExtension" api_type="extension" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		Direct access to a Box2D physics space for queries.
 	</brief_description>
 	<description>
+		Returned by [method PhysicsServer2D.space_get_direct_state] when the Box2D physics engine is used, while the space is not being stepped. It has the interface of [PhysicsDirectSpaceState2D] and adds shape casts that report the contact point and the travel distance.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -11,6 +13,7 @@
 			<return type="Dictionary" />
 			<param index="0" name="parameters" type="PhysicsShapeQueryParameters2D" />
 			<description>
+				Sweeps the shape of [param parameters] along its motion and returns the first hit as a dictionary with the keys [code]point[/code], [code]destination[/code] (the position of the shape at the moment of the hit), [code]normal[/code], [code]shape[/code], [code]rid[/code], [code]collider_id[/code] and, if the object exists, [code]collider[/code]. Returns an empty dictionary if nothing is hit.
 			</description>
 		</method>
 		<method name="cast_shape_all">
@@ -18,6 +21,7 @@
 			<param index="0" name="parameters" type="PhysicsShapeQueryParameters2D" />
 			<param index="1" name="max_results" type="int" default="32" />
 			<description>
+				Sweeps the shape of [param parameters] along its motion and returns up to [param max_results] hits as an array of dictionaries like the one of [method cast_shape].
 			</description>
 		</method>
 	</methods>

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="WorldScape3DAssets" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
 	<brief_description>
+		The list of textures and meshes that a [WorldScape3D] terrain can paint and instance.
 	</brief_description>
 	<description>
+		A resource that holds up to [constant MAX_TEXTURES] [WorldScape3DTextureAsset] and up to [constant MAX_MESHES] [WorldScape3DMeshAsset]. Assign it to [member WorldScape3D.assets]. The textures are packed into texture arrays, and the per-texture settings into arrays that the terrain shader reads. Save the resource to a [code].tres[/code] or [code].res[/code] file to share it between terrains.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -11,6 +13,7 @@
 			<return type="void" />
 			<param index="0" name="update" type="bool" default="false" />
 			<description>
+				Removes all texture assets. If [param update] is [code]true[/code], the texture arrays are rebuilt.
 			</description>
 		</method>
 		<method name="create_mesh_thumbnails">
@@ -18,74 +21,88 @@
 			<param index="0" name="id" type="int" default="-1" />
 			<param index="1" name="size" type="Vector2i" default="Vector2i(128, 128)" />
 			<description>
+				Renders the preview image of the mesh asset with id [param id], or of all mesh assets if [param id] is [code]-1[/code], at [param size] pixels.
 			</description>
 		</method>
 		<method name="get_albedo_array_rid" qualifiers="const">
 			<return type="RID" />
 			<description>
+				Returns the [RID] of the texture array that holds the albedo textures.
 			</description>
 		</method>
 		<method name="get_mesh_asset" qualifiers="const">
 			<return type="WorldScape3DMeshAsset" />
 			<param index="0" name="id" type="int" />
 			<description>
+				Returns the mesh asset with id [param id], or [code]null[/code] if the id is out of range.
 			</description>
 		</method>
 		<method name="get_mesh_count" qualifiers="const">
 			<return type="int" />
 			<description>
+				Returns the number of mesh assets.
 			</description>
 		</method>
 		<method name="get_normal_array_rid" qualifiers="const">
 			<return type="RID" />
 			<description>
+				Returns the [RID] of the texture array that holds the normal textures.
 			</description>
 		</method>
 		<method name="get_texture" qualifiers="const">
 			<return type="WorldScape3DTextureAsset" />
 			<param index="0" name="id" type="int" />
 			<description>
+				Returns the texture asset with id [param id], or [code]null[/code] if the id is out of range.
 			</description>
 		</method>
 		<method name="get_texture_ao_strengths" qualifiers="const">
 			<return type="PackedFloat32Array" />
 			<description>
+				Returns [member WorldScape3DTextureAsset.ao_strength] of all textures, in order of id.
 			</description>
 		</method>
 		<method name="get_texture_colors" qualifiers="const">
 			<return type="PackedColorArray" />
 			<description>
+				Returns [member WorldScape3DTextureAsset.albedo_color] of all textures, in order of id.
 			</description>
 		</method>
 		<method name="get_texture_count" qualifiers="const">
 			<return type="int" />
 			<description>
+				Returns the number of texture assets.
 			</description>
 		</method>
 		<method name="get_texture_detiles" qualifiers="const">
 			<return type="PackedVector2Array" />
 			<description>
+				Returns the detiling rotation and shift of all textures, in order of id.
 			</description>
 		</method>
 		<method name="get_texture_normal_depths" qualifiers="const">
 			<return type="PackedFloat32Array" />
 			<description>
+				Returns [member WorldScape3DTextureAsset.normal_depth] of all textures, in order of id.
 			</description>
 		</method>
 		<method name="get_texture_roughness_mods" qualifiers="const">
 			<return type="PackedFloat32Array" />
 			<description>
+				Returns [member WorldScape3DTextureAsset.roughness] of all textures, in order of id.
 			</description>
 		</method>
 		<method name="get_texture_uv_scales" qualifiers="const">
 			<return type="PackedFloat32Array" />
 			<description>
+				Returns [member WorldScape3DTextureAsset.uv_scale] of all textures, in order of id.
 			</description>
 		</method>
 		<method name="save">
 			<return type="int" enum="Error" />
 			<param index="0" name="path" type="String" default="&quot;&quot;" />
 			<description>
+				Saves the resource to [param path] and returns an [enum Error] code. If [param path] is empty, the current path of the resource is used, and [constant ERR_FILE_NOT_FOUND] is returned if there is none.
 			</description>
 		</method>
 		<method name="set_mesh_asset">
@@ -93,6 +110,7 @@
 			<param index="0" name="id" type="int" />
 			<param index="1" name="mesh" type="WorldScape3DMeshAsset" />
 			<description>
+				Sets the mesh asset with id [param id]. If the id is the next free one, the asset is appended. Pass [code]null[/code] to remove the asset.
 			</description>
 		</method>
 		<method name="set_texture">
@@ -100,43 +118,54 @@
 			<param index="0" name="id" type="int" />
 			<param index="1" name="texture" type="WorldScape3DTextureAsset" />
 			<description>
+				Sets the texture asset with id [param id]. If the id is the next free one, the asset is appended. Pass [code]null[/code] to remove the asset.
 			</description>
 		</method>
 		<method name="update_mesh_list">
 			<return type="void" />
 			<description>
+				Reconnects the signals of the mesh assets and updates the instancer. If the list is empty, a default mesh is added.
 			</description>
 		</method>
 		<method name="update_texture_list">
 			<return type="void" />
 			<description>
+				Reconnects the signals of the texture assets and rebuilds the texture arrays.
 			</description>
 		</method>
 	</methods>
 	<members>
 		<member name="mesh_list" type="WorldScape3DMeshAsset[]" setter="set_mesh_list" getter="get_mesh_list" default="[]">
+			The mesh assets. It is read-only in the inspector; edit it with the terrain editor or [method set_mesh_asset].
 		</member>
 		<member name="texture_list" type="WorldScape3DTextureAsset[]" setter="set_texture_list" getter="get_texture_list" default="[]">
+			The texture assets. It is read-only in the inspector; edit it with the terrain editor or [method set_texture].
 		</member>
 	</members>
 	<signals>
 		<signal name="meshes_changed">
 			<description>
+				Emitted when the mesh list or one of its assets changes.
 			</description>
 		</signal>
 		<signal name="textures_changed">
 			<description>
+				Emitted when the texture list or one of its assets changes.
 			</description>
 		</signal>
 	</signals>
 	<constants>
 		<constant name="TYPE_TEXTURE" value="0" enum="AssetType">
+			The asset is a [WorldScape3DTextureAsset].
 		</constant>
 		<constant name="TYPE_MESH" value="1" enum="AssetType">
+			The asset is a [WorldScape3DMeshAsset].
 		</constant>
 		<constant name="MAX_TEXTURES" value="32">
+			Maximum number of texture assets.
 		</constant>
 		<constant name="MAX_MESHES" value="256">
+			Maximum number of mesh assets.
 		</constant>
 	</constants>
 </class>

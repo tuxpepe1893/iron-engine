@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="ResourceImporterImageFrames" inherits="ResourceImporter" api_type="editor" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		Imports an animated image (GIF, APNG or animated WebP) as an [ImageFrames] resource.
 	</brief_description>
 	<description>
+		The frames and their delays are kept as they are in the source file, without compression. See [ResourceImporterSpriteFrames] and [ResourceImporterAnimatedTexture] to import the animation for use in a scene.
 	</description>
 	<tutorials>
 	</tutorials>

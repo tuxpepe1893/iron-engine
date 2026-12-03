@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="MCPBridge" inherits="Object" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
 	<brief_description>
+		Local link between the MCP server and a running game, used by the MCP tools that act on the live game.
 	</brief_description>
 	<description>
+		The MCP server hosts a TCP listener on [code]127.0.0.1[/code] and the game connects to it with a per-session token, so MCP tools such as input injection and runtime inspection can reach the running game. Normal projects do not use this class directly; it is created by the engine when the MCP server or the game is started from it.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -10,6 +12,7 @@
 		<method name="update">
 			<return type="void" />
 			<description>
+				Polls the connection: accepts and authenticates the peer on the host side, and reads and answers commands on the game side. The engine calls it once per frame or per server loop iteration.
 			</description>
 		</method>
 	</methods>

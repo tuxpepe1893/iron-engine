@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="WorldScape3DRegion" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
 	<brief_description>
+		One square region of a [WorldScape3D] terrain, with its height, control and color maps and its instances.
 	</brief_description>
 	<description>
+		A region is a resource that is saved as a file in the data directory of the terrain, named after its coordinates. Its maps have [member region_size] by [member region_size] pixels. Edit regions through [WorldScape3DData] where possible, so that the terrain is updated.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -10,22 +12,26 @@
 		<method name="calc_height_range">
 			<return type="void" />
 			<description>
+				Recalculates [member height_range] from every pixel of the height map.
 			</description>
 		</method>
 		<method name="get_data" qualifiers="const">
 			<return type="Dictionary" />
 			<description>
+				Returns the contents of the region as a dictionary.
 			</description>
 		</method>
 		<method name="get_map" qualifiers="const">
 			<return type="Image" />
 			<param index="0" name="map_type" type="int" enum="WorldScape3DRegion.MapType" />
 			<description>
+				Returns the map of type [param map_type].
 			</description>
 		</method>
 		<method name="get_maps" qualifiers="const">
 			<return type="Image[]" />
 			<description>
+				Returns the height, control and color maps as an array.
 			</description>
 		</method>
 		<method name="sanitize_map" qualifiers="const">
@@ -33,11 +39,13 @@
 			<param index="0" name="map_type" type="int" enum="WorldScape3DRegion.MapType" />
 			<param index="1" name="map" type="Image" />
 			<description>
+				Returns [param map] of type [param map_type] converted to the right size and format, or a blank map if it is invalid.
 			</description>
 		</method>
 		<method name="sanitize_maps">
 			<return type="void" />
 			<description>
+				Converts all maps to the right size and format, and creates blank maps for missing ones.
 			</description>
 		</method>
 		<method name="save">
@@ -45,12 +53,14 @@
 			<param index="0" name="path" type="String" default="&quot;&quot;" />
 			<param index="1" name="save_16_bit" type="bool" default="false" />
 			<description>
+				Saves the region to [param path] and returns an [enum Error] code. If [param path] is empty, the current path is used. If [param save_16_bit] is [code]true[/code], the height map is stored in 16-bit format.
 			</description>
 		</method>
 		<method name="set_data">
 			<return type="void" />
 			<param index="0" name="data" type="Dictionary" />
 			<description>
+				Sets the contents of the region from a dictionary, as returned by [method get_data].
 			</description>
 		</method>
 		<method name="set_map">
@@ -58,67 +68,88 @@
 			<param index="0" name="map_type" type="int" enum="WorldScape3DRegion.MapType" />
 			<param index="1" name="map" type="Image" />
 			<description>
+				Sets the map of type [param map_type] to [param map].
 			</description>
 		</method>
 		<method name="set_maps">
 			<return type="void" />
 			<param index="0" name="maps" type="Image[]" />
 			<description>
+				Sets the height, control and color maps from an array of three images.
 			</description>
 		</method>
 		<method name="update_height">
 			<return type="void" />
 			<param index="0" name="height" type="float" />
 			<description>
+				Extends [member height_range] to include [param height].
 			</description>
 		</method>
 		<method name="update_heights">
 			<return type="void" />
 			<param index="0" name="low_high" type="Vector2" />
 			<description>
+				Extends [member height_range] to include the lowest ([param low_high].x) and highest ([param low_high].y) heights.
 			</description>
 		</method>
 		<method name="validate_map_size" qualifiers="const">
 			<return type="bool" />
 			<param index="0" name="map" type="Image" />
 			<description>
+				Returns [code]true[/code] if [param map] has the size of the region.
 			</description>
 		</method>
 	</methods>
 	<members>
 		<member name="color_map" type="Image" setter="set_color_map" getter="get_color_map">
+			The color map. RGB is the color of the terrain and the alpha channel is the roughness modifier.
 		</member>
 		<member name="control_map" type="Image" setter="set_control_map" getter="get_control_map">
+			The control map: 32-bit values with the texture ids, blend, rotation, scale and flags of each vertex.
 		</member>
 		<member name="deleted" type="bool" setter="set_deleted" getter="is_deleted">
+			If [code]true[/code], the region is deleted and its file is removed when the data is saved.
 		</member>
 		<member name="edited" type="bool" setter="set_edited" getter="is_edited">
+			If [code]true[/code], the region was edited since the maps were last rebuilt.
 		</member>
 		<member name="height_map" type="Image" setter="set_height_map" getter="get_height_map">
+			The height map. The R channel is the height in meters.
 		</member>
 		<member name="height_range" type="Vector2" setter="set_height_range" getter="get_height_range" default="Vector2(0, 0)">
+			The lowest and the highest height in the region.
 		</member>
 		<member name="instances" type="Dictionary" setter="set_instances" getter="get_instances" default="{}">
+			The instance transforms and colors of the region, stored per mesh id and cell. Edit them with [WorldScape3DInstancer].
 		</member>
 		<member name="location" type="Vector2i" setter="set_location" getter="get_location">
+			The region coordinates, for example [code](0, 0)[/code] for the region at the origin.
 		</member>
 		<member name="modified" type="bool" setter="set_modified" getter="is_modified">
+			If [code]true[/code], the region changed since it was loaded or saved and will be saved.
 		</member>
 		<member name="region_size" type="int" setter="set_region_size" getter="get_region_size" default="0">
+			Size of the maps in pixels.
 		</member>
 		<member name="version" type="float" setter="set_version" getter="get_version" default="0.8">
+			The version of the file format.
 		</member>
 		<member name="vertex_spacing" type="float" setter="set_vertex_spacing" getter="get_vertex_spacing" default="1.0">
+			Distance between vertices, in meters.
 		</member>
 	</members>
 	<constants>
 		<constant name="TYPE_HEIGHT" value="0" enum="MapType">
+			The height map.
 		</constant>
 		<constant name="TYPE_CONTROL" value="1" enum="MapType">
+			The control map.
 		</constant>
 		<constant name="TYPE_COLOR" value="2" enum="MapType">
+			The color map.
 		</constant>
 		<constant name="TYPE_MAX" value="3" enum="MapType">
+			Represents the size of the map type enum.
 		</constant>
 	</constants>
 </class>

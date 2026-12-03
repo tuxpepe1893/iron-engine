@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="FloatingOrigin" inherits="Node" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
+		Keeps a large 3D world precise by moving the whole world back toward the origin when the camera gets far from it.
 	</brief_description>
 	<description>
+		Single-precision floats lose millimetres about 65 km from the origin, which shows up as jittering meshes, shadows and physics. While the tracked node (by default the active camera) is further than [member threshold] from the origin, this node moves every root [Node3D] of the same [World3D] back by an offset that is a multiple of [member snap], re-places the registered physics bodies, and emits [signal origin_shifted].
+		The node is opt-in: add one to the scene and keep [member enabled] on. Use [method to_absolute] and [method to_local] to convert between the shifted positions and the absolute world coordinates. The sum of all shifts is available from [method get_total_offset].
 	</description>
 	<tutorials>
 	</tutorials>
@@ -11,64 +14,79 @@
 			<return type="void" />
 			<param index="0" name="body" type="RID" />
 			<description>
+				Registers the physics body [param body] so that it is re-placed with the world on every shift. Bodies that are children of shifted nodes follow their parent and do not need to be added.
 			</description>
 		</method>
 		<method name="get_shift_count" qualifiers="const">
 			<return type="int" />
 			<description>
+				Returns how many times the world has been shifted.
 			</description>
 		</method>
 		<method name="get_total_offset" qualifiers="const">
 			<return type="Vector3" />
 			<description>
+				Returns the sum of all shifts applied so far. Add it to a current position to get the absolute position.
 			</description>
 		</method>
 		<method name="remove_physics_body">
 			<return type="void" />
 			<param index="0" name="body" type="RID" />
 			<description>
+				Stops re-placing the physics body [param body] on origin shifts.
 			</description>
 		</method>
 		<method name="shift_origin">
 			<return type="bool" />
 			<param index="0" name="shift" type="Vector3" />
 			<description>
+				Moves the world back by [param shift], regardless of the tracked node. Returns [code]false[/code] if nothing was shifted.
 			</description>
 		</method>
 		<method name="to_absolute" qualifiers="const">
 			<return type="Vector3" />
 			<param index="0" name="position" type="Vector3" />
 			<description>
+				Converts [param position] in the shifted world to absolute world coordinates by adding the total offset.
 			</description>
 		</method>
 		<method name="to_local" qualifiers="const">
 			<return type="Vector3" />
 			<param index="0" name="absolute" type="Vector3" />
 			<description>
+				Converts the absolute world position [param absolute] to a position in the shifted world by subtracting the total offset.
 			</description>
 		</method>
 	</methods>
 	<members>
 		<member name="enabled" type="bool" setter="set_enabled" getter="is_enabled" default="true">
+			If [code]true[/code], the node checks the tracked node every frame and shifts the world when needed.
 		</member>
 		<member name="process_priority" type="int" setter="set_process_priority" getter="get_process_priority" overrides="Node" default="1000" />
 		<member name="reset_temporal_history" type="bool" setter="set_reset_temporal_history" getter="get_reset_temporal_history" default="true">
+			If [code]true[/code], temporal rendering history (anti-aliasing, reflections, volumetric fog) is reset on a shift so that the jump produces no motion artifacts.
 		</member>
 		<member name="restart_world_space_particles" type="bool" setter="set_restart_world_space_particles" getter="get_restart_world_space_particles" default="true">
+			If [code]true[/code], world-space [GPUParticles3D] are restarted on a shift so they do not streak across the jump. World-space [CPUParticles3D] are moved with the world instead.
 		</member>
 		<member name="shift_vertical" type="bool" setter="set_shift_vertical" getter="get_shift_vertical" default="false">
+			If [code]true[/code], the world is also shifted along the Y axis. Otherwise only X and Z are shifted.
 		</member>
 		<member name="snap" type="float" setter="set_snap" getter="get_snap" default="1024.0">
+			Shifts are rounded to multiples of this value, in world units, so that tiled content (terrain, textures) stays aligned.
 		</member>
 		<member name="target" type="NodePath" setter="set_target" getter="get_target" default="NodePath(&quot;&quot;)">
+			Path to the [Node3D] whose distance from the origin is checked. If empty, the active camera of the viewport is used.
 		</member>
 		<member name="threshold" type="float" setter="set_threshold" getter="get_threshold" default="4096.0">
+			Distance from the origin, in world units, beyond which the tracked node triggers a shift.
 		</member>
 	</members>
 	<signals>
 		<signal name="origin_shifted">
 			<param index="0" name="shift" type="Vector3" />
 			<description>
+				Emitted after the world has been moved back by [param shift].
 			</description>
 		</signal>
 	</signals>
