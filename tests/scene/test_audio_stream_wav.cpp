@@ -195,6 +195,105 @@ TEST_CASE("[Audio][AudioStreamWAV] save_to_wav() adds '.wav' file extension auto
 	CHECK(error == OK);
 }
 
+// Builds a minimal mono 8-bit PCM WAV. The RIFF size and the data chunk size are taken from the arguments
+// so a test can make them disagree with the real buffer length.
+// Counts errors but not warnings: a size mismatch in the header is allowed to warn.
+struct WAVErrorCounter {
+	ErrorHandlerList eh;
+	int errors = 0;
+
+	static void _count(void *p_self, const char *p_func, const char *p_file, int p_line, const char *p_error, const char *p_errorexp, bool p_editor_notify, ErrorHandlerType p_type) {
+		if (p_type == ERR_HANDLER_ERROR) {
+			((WAVErrorCounter *)p_self)->errors++;
+		}
+	}
+
+	WAVErrorCounter() {
+		eh.errfunc = _count;
+		eh.userdata = this;
+		add_error_handler(&eh);
+	}
+
+	~WAVErrorCounter() {
+		remove_error_handler(&eh);
+	}
+};
+
+Vector<uint8_t> gen_wav_file(uint32_t p_riff_size, uint32_t p_data_chunk_size, const Vector<uint8_t> &p_samples) {
+	Vector<uint8_t> out;
+	auto put_tag = [&out](const char *p_tag) {
+		for (int i = 0; i < 4; i++) {
+			out.push_back((uint8_t)p_tag[i]);
+		}
+	};
+	auto put_u32 = [&out](uint32_t p_value) {
+		for (int i = 0; i < 4; i++) {
+			out.push_back((p_value >> (8 * i)) & 0xFF);
+		}
+	};
+	auto put_u16 = [&out](uint16_t p_value) {
+		out.push_back(p_value & 0xFF);
+		out.push_back(p_value >> 8);
+	};
+	put_tag("RIFF");
+	put_u32(p_riff_size);
+	put_tag("WAVE");
+	put_tag("fmt ");
+	put_u32(16);
+	put_u16(1); // PCM
+	put_u16(1); // Mono
+	put_u32(8000); // Sample rate.
+	put_u32(8000); // Byte rate.
+	put_u16(1); // Block align.
+	put_u16(8); // Bits per sample.
+	put_tag("data");
+	put_u32(p_data_chunk_size);
+	out.append_array(p_samples);
+	return out;
+}
+
+TEST_CASE("[Audio][AudioStreamWAV] Chunk and RIFF sizes larger than the buffer do not seek out of bounds") {
+	Vector<uint8_t> samples;
+	for (int i = 0; i < 5; i++) {
+		samples.push_back(0x80 + i);
+	}
+	Dictionary options;
+
+	SUBCASE("RIFF size larger than the file") {
+		Vector<uint8_t> wav = gen_wav_file(0x10000, samples.size(), samples);
+		WAVErrorCounter counter;
+		ERR_PRINT_OFF; // The size mismatch warnings are expected.
+		Ref<AudioStreamWAV> stream = AudioStreamWAV::load_from_buffer(wav, options);
+		ERR_PRINT_ON;
+		REQUIRE(stream.is_valid());
+		CHECK(counter.errors == 0);
+		CHECK(stream->get_data().size() == samples.size());
+	}
+
+	SUBCASE("Odd data chunk without its padding byte at the end of the file") {
+		// The five samples make the chunk size odd, and the pad byte is missing.
+		Vector<uint8_t> wav = gen_wav_file(36 + samples.size(), samples.size(), samples);
+		WAVErrorCounter counter;
+		ERR_PRINT_OFF; // The size mismatch warnings are expected.
+		Ref<AudioStreamWAV> stream = AudioStreamWAV::load_from_buffer(wav, options);
+		ERR_PRINT_ON;
+		REQUIRE(stream.is_valid());
+		CHECK(counter.errors == 0);
+		CHECK(stream->get_data().size() == samples.size());
+	}
+
+	SUBCASE("Data chunk size larger than the remaining bytes") {
+		Vector<uint8_t> wav = gen_wav_file(36 + samples.size(), 0xFFFFFFF0, samples);
+		WAVErrorCounter counter;
+		ERR_PRINT_OFF; // The size mismatch warnings are expected.
+		Ref<AudioStreamWAV> stream = AudioStreamWAV::load_from_buffer(wav, options);
+		ERR_PRINT_ON;
+		REQUIRE(stream.is_valid());
+		CHECK(counter.errors == 0);
+		CHECK(stream->get_data().size() == samples.size());
+	}
+}
+
 TEST_CASE("[Audio][AudioStreamWAV] Default values") {
 	Ref<AudioStreamWAV> stream = memnew(AudioStreamWAV);
 	CHECK(stream->get_format() == AudioStreamWAV::FORMAT_8_BITS);

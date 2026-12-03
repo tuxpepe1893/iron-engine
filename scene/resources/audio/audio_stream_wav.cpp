@@ -913,7 +913,13 @@ Ref<AudioStreamWAV> AudioStreamWAV::load_from_buffer(const Vector<uint8_t> &p_st
 
 		// Move to the start of the next chunk. Note that RIFF requires a padding byte for odd
 		// chunk sizes.
-		file->seek(file_pos + chunksize + (chunksize & 1));
+		// Chunk sizes come from the file and may point past the end of the buffer (truncated file, missing
+		// padding byte on the last chunk), so stop at the end instead of seeking out of bounds.
+		const uint64_t next_chunk_pos = (uint64_t)file_pos + chunksize + (chunksize & 1);
+		if (next_chunk_pos >= file_size) {
+			break;
+		}
+		file->seek(next_chunk_pos);
 	}
 
 	// STEP 2, APPLY CONVERSIONS
