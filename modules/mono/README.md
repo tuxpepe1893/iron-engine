@@ -51,7 +51,7 @@ clean `NUGET_PACKAGES` folder or run `dotnet nuget locals global-packages --clea
 
 ## Tests
 
-Install the .NET 11 SDK first. Run the harnesses from the repository root.
+Install the .NET 11 SDK first. Run the harnesses from the repository root. The Python runners take `--engine <binary>`; without it they use `$IRON_ENGINE`, else the newest `bin/iron.*.editor*.mono` (the shared default is `misc/iron/engine_defaults.py`).
 The console harnesses print a PASS marker. Be careful with arguments: the
 `Iron.HotReload.Migration.Tests` and `Iron.HotReload.Compiler.Tests` harnesses take a test
 **name filter** as their first argument, not a path, so a path makes them run
@@ -62,12 +62,16 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Source generators (xunit) | `dotnet test modules/mono/editor/Godot.NET.Sdk/Godot.SourceGenerators.Tests` |
 | Hot reload | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Tests` (the optional argument is the project root, default `modules/mono/tests/Iron.HotReload.Tests`) |
 | Hot reload migration | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Migration.Tests [name filter] [--verbose]` |
-| Hot reload compiler | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Compiler.Tests [name filter]`. |
+| Hot reload compiler | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Compiler.Tests [name filter]` |
 | Hot reload deltas | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Delta.Tests` (internal switches: `--suite`, `--emit-fixture`) |
 | Networking | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
 | Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
 | Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |
+| Native dependency analyzer, export manifest and optimization | `dotnet run -c Release --project misc/iron/native_dependency_tests` (needs `modules/mono/SdkPackageVersions.props` and `Godot.SourceGenerators/Generated`, both written by the `csharp` assembly build) |
+| Reload source, pump and build watcher | `dotnet run -c Release --project modules/mono/tests/hotreload/SourceTests` (the build watcher case is timing sensitive and can fail intermittently) |
+| Occluder sidedness (renders, needs a display) | `xvfb-run -a python3 modules/raycast/tests/run_sidedness.py --engine bin/<editor binary>.mono` |
+| Physics binding types | `cmake -S misc/iron/physics_tests -B /tmp/iron-physics-tests -DIRON_GODOT_CPP_BUILD=bin/iron-physics/<platform>-<arch>-<precision>/godot-cpp && cmake --build /tmp/iron-physics-tests` |
 | Missing-assembly handling | `python3 misc/iron/test_missing_mono_assemblies.py --engine bin/<editor binary>.mono` |
 
 The engine's own doctest suite (`bin/<editor binary>.mono --headless --test`)
