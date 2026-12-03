@@ -5,7 +5,16 @@ Import("env")
 Import("env_modules")
 
 env_iron = env_modules.Clone()
+
+# Box2D and Box3D are built and loaded on desktop platforms with physics enabled (config.py has_adapter). The
+# settings classes are compiled everywhere.
+has_adapter = env["iron_physics_adapter"]
+if has_adapter:
+    env_iron.Append(CPPDEFINES=["IRON_PHYSICS_ADAPTER_ENABLED"])
 env_iron.add_source_files(env.modules_sources, "*.cpp")
+if not has_adapter:
+    Return()
+
 root = Path(Dir("#").abspath)
 build = root / "bin" / "iron-physics" / (env["platform"] + "-" + env["arch"] + "-" + env["precision"])
 libnames = ["iron-physics", "box2d", "box3d", "godot-cpp"]

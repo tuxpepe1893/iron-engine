@@ -36,12 +36,17 @@
 #include "box_physics_collision_filter.h"
 #include "core/object/class_db.h"
 
+// The Box2D and Box3D physics servers are a GDExtension linked into the desktop builds (see SCsub). Without them
+// (Android, iOS, or physics disabled) only the settings classes below are registered, so that the C# API and its hash
+// are the same on every platform.
+#ifdef IRON_PHYSICS_ADAPTER_ENABLED
 #include "core/extension/gdextension_function_loader.h"
 #include "core/extension/gdextension_manager.h"
 #include "core/os/os.h"
 
 extern "C" GDExtensionBool iron_physics_init(GDExtensionInterfaceGetProcAddress,
 		GDExtensionClassLibraryPtr, GDExtensionInitialization *);
+#endif
 
 void initialize_iron_physics_module(ModuleInitializationLevel p_level) {
 	if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE) {
@@ -52,6 +57,7 @@ void initialize_iron_physics_module(ModuleInitializationLevel p_level) {
 		GDREGISTER_CLASS(BoxPhysicsCollisionFilter);
 		return;
 	}
+#ifdef IRON_PHYSICS_ADAPTER_ENABLED
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SERVERS) {
 		return;
 	}
@@ -67,5 +73,6 @@ void initialize_iron_physics_module(ModuleInitializationLevel p_level) {
 	loader->set_initialization_function(iron_physics_init);
 	const auto status = GDExtensionManager::get_singleton()->load_extension_with_loader("libgodot://iron_physics", loader);
 	ERR_FAIL_COND_MSG(status != GDExtensionManager::LOAD_STATUS_OK, "Failed to initialize built-in Iron physics.");
+#endif
 }
 void uninitialize_iron_physics_module(ModuleInitializationLevel p_level) {}
