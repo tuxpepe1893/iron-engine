@@ -28,8 +28,7 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-#ifndef IRON_AI_DIALOG_H
-#define IRON_AI_DIALOG_H
+#pragma once
 
 #include "core/io/file_access.h"
 #include "scene/gui/dialogs.h"
@@ -129,4 +128,3 @@ public:
 	IronAIDialog();
 	~IronAIDialog();
 };
-#endif

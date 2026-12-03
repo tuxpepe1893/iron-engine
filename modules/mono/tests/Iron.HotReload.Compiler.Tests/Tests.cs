@@ -5,7 +5,7 @@ using Iron.HotReload.Compiler;
 
 namespace Iron.HotReload.Compiler.Tests;
 
-static partial class Tests
+internal static partial class Tests
 {
     // ----- fixtures -------------------------------------------------------------------------------------------------------------------
 

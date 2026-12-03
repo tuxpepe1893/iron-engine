@@ -32,7 +32,7 @@
 #include "core/templates/hash_map.h"
 #include "scene/3d/node_3d.h"
 
-// Cells contain local geometry centred on their integer grid coordinate. Assets remain
+// Cells contain local geometry centered on their integer grid coordinate. Assets remain
 // paths until requested, so a world manifest does not retain every mesh and texture.
 class WorldPartition3D : public Node3D {
 	GDCLASS(WorldPartition3D, Node3D);

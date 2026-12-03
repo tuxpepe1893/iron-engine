@@ -8,7 +8,7 @@ using Iron.HotReload.Compiler;
 namespace Iron.HotReload.Compiler.Tests;
 
 /// <summary>Reads declarations only; slow so that replaying it is measurable.</summary>
-sealed class DeclOnlyGenerator : ISourceGenerator
+internal sealed class DeclOnlyGenerator : ISourceGenerator
 {
     public static int Runs;
     public void Initialize(GeneratorInitializationContext context) { }
@@ -22,7 +22,7 @@ sealed class DeclOnlyGenerator : ISourceGenerator
 }
 
 /// <summary>Reads method bodies, so it must be re-run whenever any text changes.</summary>
-sealed class BodyReadingGenerator : ISourceGenerator
+internal sealed class BodyReadingGenerator : ISourceGenerator
 {
     public static int Runs;
     public void Initialize(GeneratorInitializationContext context) { }
@@ -35,7 +35,7 @@ sealed class BodyReadingGenerator : ISourceGenerator
 }
 
 /// <summary>Cooperatively cancellable slow generator.</summary>
-sealed class SlowGenerator : ISourceGenerator
+internal sealed class SlowGenerator : ISourceGenerator
 {
     public static int Runs;
     public static int Completed;
@@ -54,13 +54,13 @@ sealed class SlowGenerator : ISourceGenerator
 }
 
 /// <summary>Stands in for Godot's metadata-only generator: skipped by default, so executing it fails the test.</summary>
-sealed class NativeDependenciesGenerator : ISourceGenerator
+internal sealed class NativeDependenciesGenerator : ISourceGenerator
 {
     public void Initialize(GeneratorInitializationContext context) { }
     public void Execute(GeneratorExecutionContext context) => throw new InvalidOperationException("a skipped generator must not run");
 }
 
-static partial class Tests
+internal static partial class Tests
 {
     private static async Task WaitFor(Func<bool> condition, int timeoutMs, string what)
     {
@@ -263,8 +263,11 @@ static partial class Tests
         {
             using var project = new TempProject(CoreFiles(), o => new CompilerOptions
             {
-                ProjectPath = o.ProjectPath, Evaluator = o.Evaluator, AdditionalGenerators = o.AdditionalGenerators,
-                IsGeneratorBodyInsensitive = o.IsGeneratorBodyInsensitive, GeneratorPolicy = policy,
+                ProjectPath = o.ProjectPath,
+                Evaluator = o.Evaluator,
+                AdditionalGenerators = o.AdditionalGenerators,
+                IsGeneratorBodyInsensitive = o.IsGeneratorBodyInsensitive,
+                GeneratorPolicy = policy,
             }, new DeclOnlyGenerator(), new BodyReadingGenerator());
             await project.Service.InitializeAsync();
             project.Write("C.cs", lambda);

@@ -54,7 +54,7 @@ list and the design are in [drivers/three/README.md](drivers/three/README.md).
 
 ## Panorama game menus
 
-`modules/panorama` is a UI system modelled on Valve's Panorama: layouts in XML
+`modules/panorama` is a UI system modeled on Valve's Panorama: layouts in XML
 or an HTML dialect, CSS styling and JavaScript on QuickJS-ng. It ships a menu
 kit (main menu, pause menu, settings, loading screen and credits) that the
 `PanoramaGameMenu` node shows and wires up natively; see

@@ -6,13 +6,13 @@ import ctypes
 import fcntl
 import json
 import os
-from pathlib import Path
 import platform
 import shutil
 import subprocess
 import tempfile
 import time
 import uuid
+from pathlib import Path
 
 from physics_build_evidence import build_commands, file_digest, generated_api_hash, products, tree_digest
 from physics_parity import ROOT, source_digest
@@ -54,7 +54,10 @@ def running_installed_processes(engine):
 
 
 def sign_bundle(bundle):
-    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", "--identifier", "org.ironengine.editor", str(bundle)], check=True)
+    subprocess.run(
+        ["codesign", "--force", "--deep", "--sign", "-", "--identifier", "org.ironengine.editor", str(bundle)],
+        check=True,
+    )
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(bundle)], check=True)
 
 
@@ -111,8 +114,18 @@ def main():
     if directory == (ROOT / "bin").resolve() or not directory.is_relative_to((ROOT / "bin").resolve()):
         parser.error("--report-dir must be inside worktree bin")
     if args.dry_run:
-        print(json.dumps({"commands": build_commands(ROOT, INSTALLED_ENGINE, "GENERATED_AFTER_EDITOR_BUILD", args.jobs, directory),
-                          "installation": str(INSTALLED_ENGINE), "report_directory": str(directory)}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "commands": build_commands(
+                        ROOT, INSTALLED_ENGINE, "GENERATED_AFTER_EDITOR_BUILD", args.jobs, directory
+                    ),
+                    "installation": str(INSTALLED_ENGINE),
+                    "report_directory": str(directory),
+                },
+                indent=2,
+            )
+        )
         return 0
     directory.mkdir(parents=True, exist_ok=True)
     lock_path = ROOT / "bin/.physics-goal-build.lock"
@@ -128,10 +141,19 @@ def main():
             directory = directory.with_name(directory.name + "-" + uuid.uuid4().hex)
             directory.mkdir()
             report_path = directory / "build.json"
-        report = {"schema": 1, "evidence_kind": "physics-build", "target": "macos-arm64", "precision": "single",
-                  "status": "fail", "source_digest": source_digest(), "jobs": args.jobs,
-                  "engine_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-                  "installed_engine": str(INSTALLED_ENGINE), "report_directory": str(directory), "steps": []}
+        report = {
+            "schema": 1,
+            "evidence_kind": "physics-build",
+            "target": "macos-arm64",
+            "precision": "single",
+            "status": "fail",
+            "source_digest": source_digest(),
+            "jobs": args.jobs,
+            "engine_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+            "installed_engine": str(INSTALLED_ENGINE),
+            "report_directory": str(directory),
+            "steps": [],
+        }
 
         def save():
             temp = report_path.with_suffix(".json.tmp")
@@ -181,12 +203,16 @@ def main():
                 report["ending_source_digest"] = source_digest()
                 if report["ending_source_digest"] != report["source_digest"]:
                     raise RuntimeError("Source changed during installed qualification")
-                if (file_digest(INSTALLED_ENGINE) != report["artifacts"]["editor"]["sha256"]
-                        or tree_digest(INSTALLED_ENGINE.parent / "GodotSharp") != report["sdk_sha256"]):
+                if (
+                    file_digest(INSTALLED_ENGINE) != report["artifacts"]["editor"]["sha256"]
+                    or tree_digest(INSTALLED_ENGINE.parent / "GodotSharp") != report["sdk_sha256"]
+                ):
                     raise RuntimeError("Installed engine/SDK changed during qualification")
                 report["installed_smoke"] = artifact(directory / "installed-smoke.json")
 
-            report["previous_installation"] = str(install_payload(binaries["editor"], ROOT / "bin/GodotSharp", INSTALLED_ENGINE, qualify))
+            report["previous_installation"] = str(
+                install_payload(binaries["editor"], ROOT / "bin/GodotSharp", INSTALLED_ENGINE, qualify)
+            )
             report["status"] = "pass"
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             report["error"] = str(error)

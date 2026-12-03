@@ -35,7 +35,7 @@ from xml.sax.saxutils import escape
 
 from engine_defaults import default_engine
 
-PROBE = r'''using Godot;
+PROBE = r"""using Godot;
 using System;
 using System.Collections.Generic;
 
@@ -439,13 +439,19 @@ public partial class Probe : Node
         Check(PolygonMesh.MakeHotspotGrid(4, 2).Count == 8, "hotspot grid");
     }
 }
-'''
+"""
 
 
 def run(command, project, environment, timeout):
     try:
-        result = subprocess.run([str(value) for value in command], cwd=project, env=environment,
-                                capture_output=True, text=True, timeout=timeout)
+        result = subprocess.run(
+            [str(value) for value in command],
+            cwd=project,
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
     except subprocess.TimeoutExpired as expired:
         out = expired.stdout.decode() if isinstance(expired.stdout, bytes) else (expired.stdout or "")
         err = expired.stderr.decode() if isinstance(expired.stderr, bytes) else (expired.stderr or "")
@@ -458,14 +464,20 @@ def run(command, project, environment, timeout):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--engine", type=Path, default=default_engine(), help=".NET editor binary (default: $IRON_ENGINE, else the installed app)")
+    parser.add_argument(
+        "--engine",
+        type=Path,
+        default=default_engine(),
+        help=".NET editor binary (default: $IRON_ENGINE, else the installed app)",
+    )
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--project-dir", type=Path, help="Keep the generated project here")
     args = parser.parse_args()
     engine = args.engine.resolve(strict=True)
     sdk = engine.parent / "GodotSharp/Tools/nupkgs"
-    versions = [re.fullmatch(r"Godot.NET.Sdk\.(.+)\.nupkg", path.name).group(1)
-                for path in sdk.glob("Godot.NET.Sdk.*.nupkg")]
+    versions = [
+        re.fullmatch(r"Godot.NET.Sdk\.(.+)\.nupkg", path.name).group(1) for path in sdk.glob("Godot.NET.Sdk.*.nupkg")
+    ]
     if len(versions) != 1:
         parser.error("Expected exactly one Godot.NET.Sdk version next to the engine")
     with tempfile.TemporaryDirectory(prefix="iron-mapping-") as directory:
@@ -474,23 +486,28 @@ def main():
         environment = dict(os.environ, NUGET_PACKAGES=str(project / "packages"))
         (project / "project.iron").write_text(
             'config_version=5\n[application]\nconfig/name="Mapping end-to-end"\nrun/main_scene="res://Probe.tscn"\n'
-            '[dotnet]\nproject/assembly_name="Probe"\n')
+            '[dotnet]\nproject/assembly_name="Probe"\n'
+        )
         (project / "Probe.csproj").write_text(
             f'<Project Sdk="Godot.NET.Sdk/{versions[0]}"><PropertyGroup>'
-            '<TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading>'
-            '</PropertyGroup></Project>')
+            "<TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading>"
+            "</PropertyGroup></Project>"
+        )
         (project / "NuGet.Config").write_text(
             f'<configuration><packageSources><clear/><add key="Iron" value="{escape(str(sdk))}"/>'
-            '<add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>')
+            '<add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>'
+        )
         (project / "Probe.cs").write_text(PROBE)
         (project / "Probe.tscn").write_text(
             '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://Probe.cs" id="1"]\n'
-            '[node name="Probe" type="Node"]\nscript = ExtResource("1")\n')
+            '[node name="Probe" type="Node"]\nscript = ExtResource("1")\n'
+        )
         code, text = run(["dotnet", "build", "Probe.csproj", "--nologo"], project, environment, 240)
         if code:
             raise SystemExit("dotnet build failed")
-        code, text = run([engine, "--headless", "--path", project, "--audio-driver", "Dummy"], project, environment,
-                         args.timeout)
+        code, text = run(
+            [engine, "--headless", "--path", project, "--audio-driver", "Dummy"], project, environment, args.timeout
+        )
         errors = [line for line in text.splitlines() if "ERROR:" in line]
         for line in errors:
             print("Engine error:", line)

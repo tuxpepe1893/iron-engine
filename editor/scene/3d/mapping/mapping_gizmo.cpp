@@ -1,11 +1,11 @@
 // Element selection and transform for PolygonMeshInstance3D through Godot subgizmos.
 //
-// Behaviour ported from s&box, Facepunch/sbox-public game/addons/tools/Code/Scene/Mesh/Tools/
+// Behavior ported from s&box, Facepunch/sbox-public game/addons/tools/Code/Scene/Mesh/Tools/
 // (SelectionTool.cs, MoveTool.cs, RotateTool.cs, ScaleTool.cs, FaceTool.cs: Shift+drag
 // extrudes the selected faces; texture lock keeps textures on moved geometry).
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 
-#include "mapping_editor_plugin.h"
+#include "editor/scene/3d/mapping/mapping_editor_plugin.h"
 
 #include "core/input/input.h"
 #include "editor/editor_string_names.h"

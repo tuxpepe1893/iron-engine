@@ -25,12 +25,26 @@ with tempfile.TemporaryDirectory(prefix="iron-gc-handles-") as temp:
     for path in source.iterdir():
         if path.is_file() and path.name != "run.py":
             shutil.copy2(path, project / path.name)
-    (project / "NuGet.Config").write_text('<configuration><packageSources><clear/><add key="Iron" value="' + escape(str(packages), {'"': '&quot;'}) + '"/><add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>')
+    (project / "NuGet.Config").write_text(
+        '<configuration><packageSources><clear/><add key="Iron" value="'
+        + escape(str(packages), {'"': "&quot;"})
+        + '"/><add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>'
+    )
     env = dict(os.environ, NUGET_PACKAGES=str(root / "packages"))
     subprocess.run(["dotnet", "build", str(project / "GCHandleSmoke.csproj"), "--nologo", "-v:q"], env=env, check=True)
-    subprocess.run([str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(project), "--import"], capture_output=True, text=True, timeout=120)
+    subprocess.run(
+        [str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(project), "--import"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
     try:
-        result = subprocess.run([str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(project)], capture_output=True, text=True, timeout=120)
+        result = subprocess.run(
+            [str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(project)],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
     except subprocess.TimeoutExpired as timeout:
         # A FATAL error leaves the engine in its crash handler.
         print((timeout.stdout or b"").decode(errors="replace"), end="")
@@ -41,5 +55,10 @@ with tempfile.TemporaryDirectory(prefix="iron-gc-handles-") as temp:
     print(result.stderr, end="")
     output = result.stdout + result.stderr
     # The scripted resource's replacement must be reported, since its state is lost.
-    if result.returncode or "IRON_GC_HANDLES_PASS" not in result.stdout or "ERROR:" in output or "was recreated with default values" not in output:
+    if (
+        result.returncode
+        or "IRON_GC_HANDLES_PASS" not in result.stdout
+        or "ERROR:" in output
+        or "was recreated with default values" not in output
+    ):
         raise SystemExit(1)

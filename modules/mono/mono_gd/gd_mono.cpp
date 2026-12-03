@@ -74,7 +74,6 @@ typedef int(CORECLR_DELEGATE_CALLTYPE *coreclr_initialize_fn)(const char *exePat
 coreclr_create_delegate_fn coreclr_create_delegate = nullptr;
 coreclr_initialize_fn coreclr_initialize = nullptr;
 
-
 // Full path of the loaded CoreCLR library (empty if it could not be determined).
 String coreclr_library_path;
 #endif

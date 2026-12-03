@@ -1,6 +1,6 @@
 // PolygonMeshInstance3D: renders and collides an editable PolygonMesh.
 //
-// Behaviour follows s&box MeshComponent, Facepunch/sbox-public
+// Behavior follows s&box MeshComponent, Facepunch/sbox-public
 // engine/Sandbox.Engine/Scene/Components/Mesh/MeshComponent.cs.
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 

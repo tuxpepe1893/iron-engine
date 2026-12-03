@@ -6,7 +6,6 @@ import shlex
 import subprocess
 from dataclasses import dataclass
 
-
 # The one place that decides which target framework C# projects need. It is written to
 # SdkPackageVersions.props, from where the SDK (the GODOT0001 check) and the editor's project
 # generator and upgrader read it. The Iron CLI project template repeats it in

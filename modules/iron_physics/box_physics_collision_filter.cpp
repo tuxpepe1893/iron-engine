@@ -139,7 +139,15 @@ bool BoxPhysicsCollisionFilter::capture(Object *p_server, RID p_object) {
 	return true;
 }
 
-bool BoxPhysicsCollisionFilter::apply_to_object_2d(RID p_object) const { return apply(PhysicsServer2D::get_singleton(), p_object); }
-bool BoxPhysicsCollisionFilter::apply_to_object_3d(RID p_object) const { return apply(PhysicsServer3D::get_singleton(), p_object); }
-bool BoxPhysicsCollisionFilter::capture_from_object_2d(RID p_object) { return capture(PhysicsServer2D::get_singleton(), p_object); }
-bool BoxPhysicsCollisionFilter::capture_from_object_3d(RID p_object) { return capture(PhysicsServer3D::get_singleton(), p_object); }
+bool BoxPhysicsCollisionFilter::apply_to_object_2d(RID p_object) const {
+	return apply(PhysicsServer2D::get_singleton(), p_object);
+}
+bool BoxPhysicsCollisionFilter::apply_to_object_3d(RID p_object) const {
+	return apply(PhysicsServer3D::get_singleton(), p_object);
+}
+bool BoxPhysicsCollisionFilter::capture_from_object_2d(RID p_object) {
+	return capture(PhysicsServer2D::get_singleton(), p_object);
+}
+bool BoxPhysicsCollisionFilter::capture_from_object_3d(RID p_object) {
+	return capture(PhysicsServer3D::get_singleton(), p_object);
+}

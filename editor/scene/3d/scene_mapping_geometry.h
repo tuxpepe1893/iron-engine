@@ -28,9 +28,10 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
+#pragma once
+
 // Native polygon mapping model. Faces retain corner UVs while sharing editable vertices.
 // Scene output is an ordinary ArrayMesh, so games need no editor-only runtime component.
-#pragma once
 
 #include "scene/resources/mesh.h"
 

@@ -4163,7 +4163,8 @@ bool BindingsGenerator::_populate_object_type_interfaces() {
 				ERR_FAIL_COND_V_MSG(imethod.arguments.size() != (getter ? 0 : 1), false, "Unexpected object-exclusion accessor signature.");
 				TypeReference &array_type = getter ? imethod.return_type : imethod.arguments.front()->get().type;
 				ERR_FAIL_COND_V_MSG(array_type.cname != name_cache.type_Array_generic || array_type.generic_type_parameters.size() != 1 ||
-						array_type.generic_type_parameters.front()->get().cname != name_cache.type_int, false, "Unexpected object-exclusion array type.");
+								array_type.generic_type_parameters.front()->get().cname != name_cache.type_int,
+						false, "Unexpected object-exclusion array type.");
 				array_type.generic_type_parameters.front()->get().cname = "ulong";
 			}
 

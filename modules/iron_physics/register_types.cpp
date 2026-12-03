@@ -29,15 +29,16 @@
 /**************************************************************************/
 
 #include "register_types.h"
-#include "box2d_world_settings.h"
-#include "box3d_world_settings.h"
+
 #include "box2d_body_sleep_settings.h"
+#include "box2d_world_settings.h"
 #include "box3d_body_sleep_settings.h"
+#include "box3d_world_settings.h"
 #include "box_physics_collision_filter.h"
-#include "core/object/class_db.h"
 
 #include "core/extension/gdextension_function_loader.h"
 #include "core/extension/gdextension_manager.h"
+#include "core/object/class_db.h"
 #include "core/os/os.h"
 
 extern "C" GDExtensionBool iron_physics_init(GDExtensionInterfaceGetProcAddress,

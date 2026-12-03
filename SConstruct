@@ -1131,7 +1131,9 @@ for name, path in modules_detected.items():
     sys.modules.pop("config")
 
 if (not env["disable_physics_2d"] or not env["disable_physics_3d"]) and "iron_physics" not in modules_enabled:
-    print_error("Iron physics requires the built-in Box2D/Box3D module on a supported desktop platform with 3D enabled.")
+    print_error(
+        "Iron physics requires the built-in Box2D/Box3D module on a supported desktop platform with 3D enabled."
+    )
     Exit(255)
 
 env.module_list = modules_enabled

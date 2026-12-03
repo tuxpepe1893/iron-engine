@@ -247,7 +247,7 @@ name is available.
     Malcolm Nixon (Malcolmnixon)
     Manuele Finocchiaro (m4nu3lf)
     Marc Gilleron (Zylann)
-    Marcel Admiraal (madmiraal)
+    Marcel Admiral (madmiraal)
     Marcelo Fernandez (marcelofg55)
     Marcin Zawiejski (dragmz)
     Marcus Brummer (mbrlabs)

@@ -38,7 +38,7 @@
 
 #include "mode7_scanline_override.h"
 
-#include "mode7_sprite_2d.h"
+#include "scene/2d/mode7_sprite_2d.h"
 
 #include "core/object/class_db.h"
 

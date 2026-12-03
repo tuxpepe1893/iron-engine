@@ -15,7 +15,7 @@
 // out of the solid. All primitives get grid-aligned UVs (texture_align_to_grid) and fill
 // p_bounds exactly; curved primitives are built in unit space and mapped onto p_bounds.
 
-#include "polygon_mesh.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 #include "core/math/math_funcs.h"
 #include "core/templates/hash_map.h"
@@ -1202,7 +1202,7 @@ Ref<PolygonMesh> PolygonMesh::create_sweep(const Vector<Vector3> &p_profile, con
 	auto reflect = [](const Vector3 &p_v, const Vector3 &p_axis) {
 		return p_v - p_axis * (2.0 / p_axis.dot(p_axis) * p_axis.dot(p_v));
 	};
-	auto mitre = [&](const Vector3 &p_point, int i) {
+	auto miter = [&](const Vector3 &p_point, int i) {
 		Vector3 dir = tangent(i);
 		Vector3 n = in_tangent(i) + dir;
 		n = n.length_squared() < CMP_EPSILON2 ? dir : n.normalized();
@@ -1254,7 +1254,7 @@ Ref<PolygonMesh> PolygonMesh::create_sweep(const Vector<Vector3> &p_profile, con
 			row = ids[0];
 		} else {
 			for (const Vector3 &p : ring) {
-				mesh->vertices.push_back(mitre(p, i));
+				mesh->vertices.push_back(miter(p, i));
 				row.push_back(mesh->vertices.size() - 1);
 			}
 		}

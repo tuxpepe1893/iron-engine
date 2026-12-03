@@ -3,9 +3,9 @@ using Native;
 using Iron.HotReload;
 using static H;
 
-static partial class Cases
+internal static partial class Cases
 {
-    static void Misc()
+    private static void Misc()
     {
         Add("Shared references keep their identity across roots", () =>
         {
@@ -110,14 +110,14 @@ static partial class Cases
         });
     }
 
-    sealed class StaticField(System.Reflection.FieldInfo member) : IReloadRoot
+    private sealed class StaticField(System.Reflection.FieldInfo member) : IReloadRoot
     {
         public string Name => member.Name;
         public object? Read() => member.GetValue(null);
         public void Write(object? value) => member.SetValue(null, value);
     }
 
-    sealed class SpecialUpgrader : Hotload.InstanceUpgrader
+    private sealed class SpecialUpgrader : Hotload.InstanceUpgrader
     {
         public override bool ShouldProcessType(Type type) => type.Name == "Special";
         protected override bool OnTryCreateNewInstance(object oldInstance, out object? newInstance)

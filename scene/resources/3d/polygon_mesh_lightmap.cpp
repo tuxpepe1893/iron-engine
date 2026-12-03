@@ -34,7 +34,7 @@
 // unwrap itself. Storing the UV2 in the polygon data lets every rebuild (editor, game,
 // exported project) write the same lightmap coordinates that LightmapGI baked against.
 
-#include "polygon_mesh.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 #include "core/templates/hashfuncs.h"
 

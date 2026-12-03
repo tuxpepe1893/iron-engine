@@ -53,7 +53,9 @@ RID Occluder3D::get_rid() const {
 }
 
 void Occluder3D::set_backface_culling(bool p_enabled) {
-	if (backface_culling == p_enabled) { return; }
+	if (backface_culling == p_enabled) {
+		return;
+	}
 	backface_culling = p_enabled;
 	RS::get_singleton()->occluder_set_backface_culling(occluder, p_enabled);
 	emit_changed();

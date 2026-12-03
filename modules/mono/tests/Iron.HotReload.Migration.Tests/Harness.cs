@@ -7,7 +7,7 @@ using Iron.HotReload;
 
 // Test fixtures are compiled in memory: a "before" and an "after" assembly with the same identity, loaded into
 // collectible generation contexts exactly as the reload coordinator does, so every case exercises the real swap.
-sealed class Fx : IDisposable
+internal sealed class Fx : IDisposable
 {
     public Generation Old = null!;
     public Generation New = null!;
@@ -22,7 +22,7 @@ sealed class Fx : IDisposable
     public object? Mig(object? value, string path = "root") => Ctx.Migrate(value, path);
     public T Mig<T>(object? value, string path = "root") => (T)Ctx.Migrate(value, path)!;
 
-    const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy;
+    private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy;
     public static object? Get(object o, string field)
     {
         for (var t = o.GetType(); t != null; t = t.BaseType)
@@ -45,7 +45,7 @@ sealed class Fx : IDisposable
     public static object? GetStatic(Type type, string field) => type.GetField(field, All)!.GetValue(null);
     public static void SetStatic(Type type, string field, object? value) => type.GetField(field, All)!.SetValue(null, value);
 
-    /// <summary>Migrates the statics of the named old types and writes them into the new assembly, as the coordinator does.</summary>
+    /// <summary>Migrates the statistics of the named old types and writes them into the new assembly, as the coordinator does.</summary>
     public void MigrateStatics(params string[] types)
     {
         foreach (var (field, value) in Ctx.PrepareStatics(types.Select(OldType).ToArray()))
@@ -55,12 +55,12 @@ sealed class Fx : IDisposable
     public void Dispose() { }
 }
 
-static class H
+internal static class H
 {
     private static readonly string Root = Path.Combine(Path.GetTempPath(), "iron-hotreload-migration-" + Guid.NewGuid().ToString("N"));
     private static readonly List<MetadataReference> References = BuildReferences();
 
-    static List<MetadataReference> BuildReferences()
+    private static List<MetadataReference> BuildReferences()
     {
         var trusted = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         var list = trusted.Where(p => !Path.GetFileName(p).StartsWith("Microsoft.CodeAnalysis") || false)

@@ -2,10 +2,10 @@
 """Verify a managed project exits cleanly when editor API assemblies are missing."""
 
 import argparse
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 
 def main():
@@ -32,8 +32,7 @@ def main():
         result = subprocess.run(
             [str(engine), "--headless", "--editor", "--import", "--path", str(project)],
             text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             timeout=60,
         )
         output = result.stdout + result.stderr

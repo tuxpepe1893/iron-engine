@@ -29,7 +29,16 @@ from engine_defaults import default_engine
 ROOT = Path(__file__).resolve().parents[2]
 LAUNCHER = ROOT / "misc/iron/cli/iron"
 
-EXIT = {"ok": 0, "error": 1, "usage": 2, "not_found": 3, "no_project": 4, "unavailable": 5, "child_failed": 6, "timeout": 7}
+EXIT = {
+    "ok": 0,
+    "error": 1,
+    "usage": 2,
+    "not_found": 3,
+    "no_project": 4,
+    "unavailable": 5,
+    "child_failed": 6,
+    "timeout": 7,
+}
 
 
 class Runner:
@@ -70,7 +79,9 @@ class Runner:
         else:
             assert env["ok"] is False, f"iron {args} should fail with {expect}: {json.dumps(env)[:800]}"
             assert env["error"]["code"] == expect, f"iron {args}: expected {expect}, got {env['error']}"
-            assert proc.returncode == env["error"]["exit_code"], f"exit {proc.returncode} != envelope {env['error']['exit_code']}"
+            assert proc.returncode == env["error"]["exit_code"], (
+                f"exit {proc.returncode} != envelope {env['error']['exit_code']}"
+            )
         env["_envelopes"] = envelopes
         return env
 
@@ -157,8 +168,8 @@ def read_png(path):
     assert data[:8] == b"\x89PNG\r\n\x1a\n", f"{path} is not a PNG"
     pos, idat, header = 8, b"", None
     while pos < len(data):
-        length = struct.unpack(">I", data[pos:pos + 4])[0]
-        kind, body = data[pos + 4:pos + 8], data[pos + 8:pos + 8 + length]
+        length = struct.unpack(">I", data[pos : pos + 4])[0]
+        kind, body = data[pos + 4 : pos + 8], data[pos + 8 : pos + 8 + length]
         if kind == b"IHDR":
             header = struct.unpack(">IIBBBBB", body)
         elif kind == b"IDAT":
@@ -172,7 +183,7 @@ def read_png(path):
     rows, previous = [], bytearray(stride)
     for y in range(height):
         kind = raw[y * (stride + 1)]
-        row = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        row = bytearray(raw[y * (stride + 1) + 1 : (y + 1) * (stride + 1)])
         for i in range(stride):
             left = row[i - channels] if i >= channels else 0
             up = previous[i]
@@ -189,17 +200,29 @@ def read_png(path):
                 row[i] = (row[i] + (left if pa <= pb and pa <= pc else up if pb <= pc else corner)) & 0xFF
         rows.append(row)
         previous = row
-    return width, height, lambda x, y: tuple(rows[y][x * channels:(x + 1) * channels])
+    return width, height, lambda x, y: tuple(rows[y][x * channels : (x + 1) * channels])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--engine", type=Path, default=default_engine(), help="Engine binary with the iron_cli module (C# build for exec; default: $IRON_ENGINE, else the installed app).")
+    parser.add_argument(
+        "--engine",
+        type=Path,
+        default=default_engine(),
+        help="Engine binary with the iron_cli module (C# build for exec; default: $IRON_ENGINE, else the installed app).",
+    )
     parser.add_argument("--tests-binary", type=Path, help="A tests=yes build for `iron test engine` (optional).")
-    parser.add_argument("--nuget-packages", type=Path, help="Private NUGET_PACKAGES directory (default: $NUGET_PACKAGES, else a temporary one).")
+    parser.add_argument(
+        "--nuget-packages",
+        type=Path,
+        help="Private NUGET_PACKAGES directory (default: $NUGET_PACKAGES, else a temporary one).",
+    )
     parser.add_argument("--keep", action="store_true", help="Keep the temporary project.")
-    parser.add_argument("--allow-missing-panorama", action="store_true",
-                        help="Accept a build without the Panorama module (the ui step then only checks the 'unavailable' answers).")
+    parser.add_argument(
+        "--allow-missing-panorama",
+        action="store_true",
+        help="Accept a build without the Panorama module (the ui step then only checks the 'unavailable' answers).",
+    )
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
 
@@ -209,7 +232,9 @@ def main():
     workdir = Path(tempfile.mkdtemp(prefix="iron-cli-test-"))
     env = dict(os.environ)
     env["IRON_ENGINE"] = str(engine)
-    env["NUGET_PACKAGES"] = str(args.nuget_packages.resolve() if args.nuget_packages else Path(env.get("NUGET_PACKAGES") or workdir / "nuget"))
+    env["NUGET_PACKAGES"] = str(
+        args.nuget_packages.resolve() if args.nuget_packages else Path(env.get("NUGET_PACKAGES") or workdir / "nuget")
+    )
     env["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1"
     env["DOTNET_NOLOGO"] = "1"
     r = Runner(engine, env, args.verbose)
@@ -231,9 +256,13 @@ def main():
         assert set(schema["exit_codes"]) >= {str(i) for i in range(9)}, schema["exit_codes"]
         for command in schema["commands"]:
             assert command["summary"] and command["examples"], command["name"]
-        text = subprocess.run([str(LAUNCHER), "help", "scene", "tree"], env=env, capture_output=True, text=True, cwd=workdir)
+        text = subprocess.run(
+            [str(LAUNCHER), "help", "scene", "tree"], env=env, capture_output=True, text=True, cwd=workdir
+        )
         assert text.returncode == 0 and text.stdout.startswith("iron scene tree"), text.stdout[:200]
-        overview = subprocess.run([str(LAUNCHER), "--text", "help"], env=env, capture_output=True, text=True, cwd=workdir)
+        overview = subprocess.run(
+            [str(LAUNCHER), "--text", "help"], env=env, capture_output=True, text=True, cwd=workdir
+        )
         assert "project create" in overview.stdout, overview.stdout[:300]
         r.iron("frobnicate", cwd=workdir, expect="unknown_command")
         r.iron("scene", cwd=workdir, expect="usage")
@@ -249,14 +278,17 @@ def main():
 
     def project_group():
         created = r.iron("project", "create", project, "--name", "CLI Test", "--csharp", cwd=workdir)["result"]
-        assert created["csharp"] and (project / "project.iron").is_file() and (project / "CLITest.csproj").is_file(), created
+        assert created["csharp"] and (project / "project.iron").is_file() and (project / "CLITest.csproj").is_file(), (
+            created
+        )
         # Resolve Godot.NET.Sdk and GodotSharp from the engine under test, not from the user-level NuGet sources (which
         # may point at an installed engine with different packages).
         feed = engine.parent / "GodotSharp/Tools/nupkgs"
         if feed.is_dir():
             (project / "NuGet.Config").write_text(
                 f'<configuration><packageSources><clear/><add key="Iron" value="{escape(str(feed))}"/>'
-                '<add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n')
+                '<add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n'
+            )
         r.iron("project", "create", project, cwd=workdir, expect="already_exists")
         info = r.iron("project", "info", cwd=project)["result"]
         assert info["name"] == "CLI Test" and info["main_scene"] == "res://main.tscn", info
@@ -283,8 +315,19 @@ def main():
             raise SkipStep("no project")
         r.iron("scene", "new", "res://levels/level.tscn", "--root-type", "Node3D", cwd=project)
         r.iron("scene", "add-node", "res://levels/level.tscn", "CharacterBody3D", "--name", "Player", cwd=project)
-        r.iron("scene", "add-node", "res://levels/level.tscn", "MeshInstance3D", "--name", "Mesh", "--parent", "Player",
-              "--props", '{"mesh": {"$type": "BoxMesh", "properties": {"size": "Vector3(2, 1, 1)"}}}', cwd=project)
+        r.iron(
+            "scene",
+            "add-node",
+            "res://levels/level.tscn",
+            "MeshInstance3D",
+            "--name",
+            "Mesh",
+            "--parent",
+            "Player",
+            "--props",
+            '{"mesh": {"$type": "BoxMesh", "properties": {"size": "Vector3(2, 1, 1)"}}}',
+            cwd=project,
+        )
         r.iron("scene", "set", "res://levels/level.tscn", "Player", '{"position": "Vector3(1, 2, 3)"}', cwd=project)
         r.iron("node", "set", "res://levels/level.tscn", "Player/Mesh", "visible", "false", cwd=project)
         position = r.iron("node", "get", "res://levels/level.tscn", "Player", "position", cwd=project)["result"]
@@ -306,15 +349,28 @@ def main():
         text = (project / "levels/level.tscn").read_text()
         assert 'type="BoxMesh"' in text and "size = Vector3(2, 1, 1)" in text and "visible = false" in text, text
 
-        r.iron("resource", "create", "res://materials/red.tres", "StandardMaterial3D", "--props", '{"albedo_color": "Color(1, 0, 0, 1)"}', cwd=project)
+        r.iron(
+            "resource",
+            "create",
+            "res://materials/red.tres",
+            "StandardMaterial3D",
+            "--props",
+            '{"albedo_color": "Color(1, 0, 0, 1)"}',
+            cwd=project,
+        )
         r.iron("resource", "set", "res://materials/red.tres", "metallic", "0.5", cwd=project)
         info = r.iron("resource", "info", "res://materials/red.tres", cwd=project)["result"]
         values = {p["name"]: p["value"] for p in info["properties"]}
         assert values["metallic"] == 0.5 and values["albedo_color"]["arguments"] == [1.0, 0.0, 0.0, 1.0], info
-        listed = {x["path"] for x in r.iron("resource", "list", "--type", "Material", cwd=project)["result"]["resources"]}
+        listed = {
+            x["path"] for x in r.iron("resource", "list", "--type", "Material", cwd=project)["result"]["resources"]
+        }
         assert "res://materials/red.tres" in listed, listed
 
-    r.step("scene/node/resource: new, add-node, set, get, tree, instance, save, remove-node, list, inline resources", scenes)
+    r.step(
+        "scene/node/resource: new, add-node, set, get, tree, instance, save, remove-node, list, inline resources",
+        scenes,
+    )
 
     # ------------------------------------------------------------------ class reference and engine API
 
@@ -326,7 +382,12 @@ def main():
         doc = r.iron("doc", "Node3D.position", cwd=workdir)
         assert doc["result"]["matches"][0]["kind"] == "property", doc
         assert "logs" not in doc, doc.get("logs")
-        assert r.iron("api", "call", "OS", "get_name", cwd=workdir)["result"] in ("macOS", "Linux", "Windows", "FreeBSD")
+        assert r.iron("api", "call", "OS", "get_name", cwd=workdir)["result"] in (
+            "macOS",
+            "Linux",
+            "Windows",
+            "FreeBSD",
+        )
         assert r.iron("api", "get", "Engine", "physics_ticks_per_second", cwd=workdir)["result"] == 60
         r.iron("api", "call", "OS", "no_such_method", cwd=workdir, expect="not_found")
         singletons = r.iron("api", "singletons", cwd=workdir)["result"]
@@ -347,18 +408,27 @@ def main():
         (project / "scripts/Tools.cs").write_text(TOOLS_CS)
         built = r.iron("build", cwd=project, timeout=900)["result"]
         assert built["assembly_exists"] and built["error_count"] == 0, built
-        static = r.iron("exec", "--script", "res://scripts/Tools.cs", "--method", "Add", "--args", "[2, 40]", cwd=project)["result"]
+        static = r.iron(
+            "exec", "--script", "res://scripts/Tools.cs", "--method", "Add", "--args", "[2, 40]", cwd=project
+        )["result"]
         assert static["return"] == 42 and static["kind"] == "static", static
         instance = r.iron("exec", "--script", "res://scripts/Tools.cs", "--method", "Describe", cwd=project)["result"]
         assert instance["kind"] == "instance" and "inside_tree=True count=3" in instance["return"], instance
-        info = r.iron("exec", "--script", "res://scripts/Tools.cs", "--method", "Info", "--args", "[7]", cwd=project)["result"]
+        info = r.iron("exec", "--script", "res://scripts/Tools.cs", "--method", "Info", "--args", "[7]", cwd=project)[
+            "result"
+        ]
         assert info["return"] == {"x": 7, "v": {"$type": "Vector3", "arguments": [1.0, 2.0, 3.0]}}, info
         r.iron("exec", "--script", "res://scripts/Tools.cs", "--method", "Missing", cwd=project, expect="not_found")
         (project / "scripts/Broken.cs").write_text(BROKEN_CS)
         failed = r.iron("build", cwd=project, expect="build_failed", timeout=900)["result"]
         errors = [d for d in failed["diagnostics"] if d["severity"] == "error"]
         warnings = [d for d in failed["diagnostics"] if d["severity"] == "warning"]
-        assert errors and errors[0]["code"] == "CS0029" and errors[0]["file"].endswith("Broken.cs") and errors[0]["line"] == 6, failed["diagnostics"]
+        assert (
+            errors
+            and errors[0]["code"] == "CS0029"
+            and errors[0]["file"].endswith("Broken.cs")
+            and errors[0]["line"] == 6
+        ), failed["diagnostics"]
         assert any(w["code"] == "CS0168" for w in warnings), warnings
         (project / "scripts/Broken.cs").unlink()
 
@@ -369,8 +439,16 @@ def main():
     def shell():
         if not project.exists():
             raise SkipStep("no project")
-        proc = subprocess.Popen([str(LAUNCHER), "shell", "--hello"], cwd=project, env=env, stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        proc = subprocess.Popen(
+            [str(LAUNCHER), "shell", "--hello"],
+            cwd=project,
+            env=env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            bufsize=1,
+        )
         selector = selectors.DefaultSelector()
         selector.register(proc.stdout, selectors.EVENT_READ)
 
@@ -401,19 +479,33 @@ def main():
             reply = ask({"id": 6, "command": "shell"})
             assert reply["error"]["code"] == "usage", reply
             handle = ask({"id": 7, "command": "api create", "args": {"class": "Node3D"}})["result"]["$handle"]
-            ask({"id": 8, "command": "api set", "args": {"target": handle, "property": "position", "value": "Vector3(4, 5, 6)"}})
+            ask({
+                "id": 8,
+                "command": "api set",
+                "args": {"target": handle, "property": "position", "value": "Vector3(4, 5, 6)"},
+            })
             got = ask({"id": 9, "command": "api get", "args": {"target": handle, "property": "position"}})
             assert got["result"]["arguments"] == [4.0, 5.0, 6.0], got
             ask({"id": 10, "command": "api release", "args": {"handle": handle}})
             if state.get("csharp") and (project / "scripts/Tools.cs").exists():
-                first = ask({"id": 11, "command": "exec", "args": {"script": "res://scripts/Tools.cs", "method": "Greet", "args": '["a"]'}})
+                first = ask({
+                    "id": 11,
+                    "command": "exec",
+                    "args": {"script": "res://scripts/Tools.cs", "method": "Greet", "args": '["a"]'},
+                })
                 assert first["result"]["return"] == "VERSION_A a", first
                 (project / "scripts/Tools.cs").write_text(TOOLS_CS.replace("VERSION_A", "VERSION_B"))
                 built = ask({"id": 12, "command": "build"}, timeout=900)
                 assert built["ok"], built
-                second = ask({"id": 13, "command": "exec", "args": {"script": "res://scripts/Tools.cs", "method": "Greet", "args": '["a"]'}})
+                second = ask({
+                    "id": 13,
+                    "command": "exec",
+                    "args": {"script": "res://scripts/Tools.cs", "method": "Greet", "args": '["a"]'},
+                })
                 assert second["result"]["return"] == "VERSION_B a", second
-                assert second["result"]["mode"] == "child", second  # The warm process cannot reload C#: a fresh child ran it.
+                assert second["result"]["mode"] == "child", (
+                    second
+                )  # The warm process cannot reload C#: a fresh child ran it.
             bye = ask({"id": 99, "command": "exit"})
             assert bye["id"] == 99 and bye["command"] == "exit", bye
             assert proc.wait(60) == 0
@@ -427,14 +519,17 @@ def main():
         if not project.exists():
             raise SkipStep("no project")
         requests = workdir / "requests.jsonl"
-        requests.write_text("\n".join([
-            "# comments and blank lines are ignored",
-            "",
-            '["version"]',
-            '{"id": "s", "command": "scene list"}',
-            "class info NoSuchClass",
-            '{"command": "project info"}',
-        ]) + "\n")
+        requests.write_text(
+            "\n".join([
+                "# comments and blank lines are ignored",
+                "",
+                '["version"]',
+                '{"id": "s", "command": "scene list"}',
+                "class info NoSuchClass",
+                '{"command": "project info"}',
+            ])
+            + "\n"
+        )
         result = r.iron("batch", requests, cwd=project, expect="failed")["result"]
         assert (result["count"], result["succeeded"], result["failed"]) == (4, 3, 1), result
         assert result["responses"][1]["id"] == "s", result["responses"][1]
@@ -456,9 +551,22 @@ def main():
         assert imported["exit_code"] == 0 and imported["imported_files"] > 0, imported
         ran = r.iron("run", "--headless", "--quit-after", "10", cwd=project, timeout=300)["result"]
         assert ran["exit_code"] == 0 and not ran["timed_out"], ran
-        ran = r.iron("run", "--headless", "--scene", "res://levels/level.tscn", "--quit-after", "5", "--", "--custom-arg", cwd=project, timeout=300)["result"]
+        ran = r.iron(
+            "run",
+            "--headless",
+            "--scene",
+            "res://levels/level.tscn",
+            "--quit-after",
+            "5",
+            "--",
+            "--custom-arg",
+            cwd=project,
+            timeout=300,
+        )["result"]
         assert ran["command_line"][-2:] == ["--", "--custom-arg"], ran
-        editor = r.iron("editor", "--wait", "--headless", "--quit-after", "30", "--timeout", "300", cwd=project, timeout=400)["result"]
+        editor = r.iron(
+            "editor", "--wait", "--headless", "--quit-after", "30", "--timeout", "300", cwd=project, timeout=400
+        )["result"]
         assert editor["exit_code"] == 0, editor
 
     r.step("run/import/editor: headless child processes", processes)
@@ -471,8 +579,19 @@ def main():
         (project / "tests").mkdir(exist_ok=True)
         (project / "tests/TestRunner.cs").write_text(TEST_RUNNER_CS)
         r.iron("build", cwd=project, timeout=900)
-        r.iron("scene", "new", "res://tests/TestRunner.tscn", "--root-type", "Node", "--script", "res://tests/TestRunner.cs", cwd=project)
-        result = r.iron("test", "project", "--timeout", "300", cwd=project, expect="tests_failed", timeout=400)["result"]
+        r.iron(
+            "scene",
+            "new",
+            "res://tests/TestRunner.tscn",
+            "--root-type",
+            "Node",
+            "--script",
+            "res://tests/TestRunner.cs",
+            cwd=project,
+        )
+        result = r.iron("test", "project", "--timeout", "300", cwd=project, expect="tests_failed", timeout=400)[
+            "result"
+        ]
         assert result["convention"] == "TestRunner", result
         tests = result["tests"]
         assert (tests["passed"], tests["failed"]) == (1, 1), tests
@@ -482,7 +601,16 @@ def main():
 
     def engine_tests():
         if args.tests_binary:
-            result = r.iron("test", "engine", "--binary", args.tests_binary.resolve(), "--case", "*IronCLI*", cwd=workdir, timeout=900)["result"]
+            result = r.iron(
+                "test",
+                "engine",
+                "--binary",
+                args.tests_binary.resolve(),
+                "--case",
+                "*IronCLI*",
+                cwd=workdir,
+                timeout=900,
+            )["result"]
             cases = result["counts"]["test_cases"]
             assert cases["failed"] == 0 and cases["passed"] > 0, result
         else:
@@ -503,7 +631,9 @@ def main():
         r.iron("export", "NoSuchPreset", pck, cwd=project, expect="not_found")
         if not presets["templates_installed"]:
             r.iron("export", "macOS", workdir / "out/game.zip", cwd=project, expect="unavailable")
-            raise SkipStep(f"--pack export passed; full export skipped: no export templates in {presets['templates_dir']}")
+            raise SkipStep(
+                f"--pack export passed; full export skipped: no export templates in {presets['templates_dir']}"
+            )
         full = r.iron("export", "macOS", workdir / "out/game.zip", "--debug", cwd=project, timeout=1800)["result"]
         assert full["output_exists"], full
 
@@ -516,21 +646,30 @@ def main():
         # below only work when PanoramaServer/PanoramaView are the module's own.
         (workdir / "menu.css").write_text(
             "#root { width: 100%; height: 100%; background-color: #000000; }\n"
-            "#play { x: 0px; y: 0px; width: 160px; height: 90px; background-color: #ff0000; }\n")
+            "#play { x: 0px; y: 0px; width: 160px; height: 90px; background-color: #ff0000; }\n"
+        )
         (workdir / "menu.js").write_text("$('#play').AddClass('scripted');\n")
         layout = workdir / "menu.xml"
-        layout.write_text('<root>\n  <styles><include src="menu.css" /></styles>\n  <scripts><include src="menu.js" /></scripts>\n'
-                          '  <Panel id="root">\n    <Panel id="play" class="button">\n      <Label id="caption" text="Play" />\n'
-                          '    </Panel>\n  </Panel>\n</root>\n')
+        layout.write_text(
+            '<root>\n  <styles><include src="menu.css" /></styles>\n  <scripts><include src="menu.js" /></scripts>\n'
+            '  <Panel id="root">\n    <Panel id="play" class="button">\n      <Label id="caption" text="Play" />\n'
+            "    </Panel>\n  </Panel>\n</root>\n"
+        )
         probe = subprocess.run([str(LAUNCHER), "ui", "types"], env=env, capture_output=True, text=True, cwd=workdir)
         envelope = json.loads(probe.stdout.strip().splitlines()[-1])
         if not envelope["ok"]:
             # Without the module every ui command answers the same way, exit 5.
             assert envelope["error"]["code"] == "unavailable" and probe.returncode == 5, envelope
             assert envelope["error"]["message"] == "panorama module not available", envelope
-            for command in (["ui", "css"], ["ui", "jsapi"], ["ui", "validate", layout], ["ui", "dump", layout],
-                            ["ui", "eval", layout, "1"], ["ui", "render", layout, workdir / "menu.png"],
-                            ["ui", "install-menus"]):
+            for command in (
+                ["ui", "css"],
+                ["ui", "jsapi"],
+                ["ui", "validate", layout],
+                ["ui", "dump", layout],
+                ["ui", "eval", layout, "1"],
+                ["ui", "render", layout, workdir / "menu.png"],
+                ["ui", "install-menus"],
+            ):
                 r.iron(*command, cwd=workdir, expect="unavailable")
             if not args.allow_missing_panorama:
                 raise AssertionError("panorama module not compiled in (pass --allow-missing-panorama for such builds)")
@@ -546,7 +685,7 @@ def main():
         assert validated["ok"] is True and not validated["errors"], validated
         # A broken layout fails validation (exit 1) and the result carries the diagnostics.
         broken = workdir / "broken.xml"
-        broken.write_text("<root><Panel id=\"a\"></root>\n")
+        broken.write_text('<root><Panel id="a"></root>\n')
         report = r.iron("ui", "validate", broken, cwd=workdir, expect="failed")
         assert report["result"]["errors"], report
         dumped = r.iron("ui", "dump", layout, "--size", "640x360", cwd=workdir)["result"]
@@ -555,8 +694,15 @@ def main():
             assert needle in tree, f"{needle} not in dump: {tree[:1500]}"
         assert not dumped["errors"], dumped["errors"]
         assert r.iron("ui", "eval", layout, "1 + 1", cwd=workdir)["result"]["value"] == 2
-        clicked = r.iron("ui", "eval", layout, "$('#play').AddClass('picked'); $('#play').BHasClass('scripted')",
-                        "--query", ".picked", cwd=workdir)["result"]
+        clicked = r.iron(
+            "ui",
+            "eval",
+            layout,
+            "$('#play').AddClass('picked'); $('#play').BHasClass('scripted')",
+            "--query",
+            ".picked",
+            cwd=workdir,
+        )["result"]
         assert clicked["value"] is True and [p.get("id") for p in clicked["query"]] == ["play"], clicked
         png = workdir / "menu.png"
         rendered = r.iron("ui", "render", layout, png, "--size", "320x180", cwd=workdir, timeout=300)["result"]
@@ -570,7 +716,15 @@ def main():
         # The menu kit installs into the project; PanoramaGameMenu only reads overrides from res://ui/menus.
         if not project.exists():
             return
-        kit_files = {"main_menu.html", "pause_menu.html", "settings.html", "loading.html", "credits.html", "theme.css", "menu.js"}
+        kit_files = {
+            "main_menu.html",
+            "pause_menu.html",
+            "settings.html",
+            "loading.html",
+            "credits.html",
+            "theme.css",
+            "menu.js",
+        }
         menus = project / "ui" / "menus"
         installed = r.iron("ui", "install-menus", cwd=project)["result"]
         assert installed["dir"] == "res://ui/menus" and installed["overwrite"] is False, installed
@@ -585,18 +739,36 @@ def main():
         assert (menus / "theme.css").read_text() == original, "--overwrite must restore the kit file"
         # Another directory still works but warns that no menu reads it.
         elsewhere = r.iron("ui", "install-menus", "res://other_menus", cwd=project)["result"]
-        assert (project / "other_menus" / "main_menu.html").is_file() and "res://ui/menus" in elsewhere.get("warning", ""), elsewhere
+        assert (project / "other_menus" / "main_menu.html").is_file() and "res://ui/menus" in elsewhere.get(
+            "warning", ""
+        ), elsewhere
 
     r.step("ui: Panorama validate/dump/eval/render/types/css/jsapi/install-menus", ui)
 
     # ------------------------------------------------------------------ MCP
 
     def mcp():
-        proc = subprocess.Popen([str(LAUNCHER), "mcp"], cwd=project if project.exists() else workdir, env=env,
-                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        proc = subprocess.Popen(
+            [str(LAUNCHER), "mcp"],
+            cwd=project if project.exists() else workdir,
+            env=env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            bufsize=1,
+        )
         try:
-            init = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
-                    "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "iron-cli-test", "version": "1"}}}
+            init = {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {},
+                    "clientInfo": {"name": "iron-cli-test", "version": "1"},
+                },
+            }
             proc.stdin.write(json.dumps(init) + "\n")
             proc.stdin.flush()
             selector = selectors.DefaultSelector()

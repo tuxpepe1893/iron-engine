@@ -30,8 +30,6 @@
 
 #pragma once
 
-#include <atomic>
-
 #include "core/extension/gdextension_interface.gen.h"
 #include "core/object/gdtype.h"
 #include "core/object/method_info.h"
@@ -44,6 +42,8 @@
 #include "core/templates/list.h"
 #include "core/templates/safe_refcount.h"
 #include "core/variant/variant.h"
+
+#include <atomic>
 
 #define ADD_SIGNAL(m_signal) get_gdtype_static_mutable().add_signal(m_signal)
 #define ADD_PROPERTY(m_property, m_setter, m_getter) ::ClassDB::add_property(get_class_static(), m_property, StringName(m_setter), StringName(m_getter))

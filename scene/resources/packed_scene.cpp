@@ -595,7 +595,6 @@ Node *SceneState::_instantiate(GenEditState p_edit_state, LocalVector<DeferredNo
 						node->set_meta(META_MISSING_PROPERTIES, failed_properties);
 					}
 				}
-
 			}
 
 			//name

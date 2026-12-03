@@ -37,8 +37,8 @@ class Node3D;
 class Viewport;
 class World3D;
 
-// Opt-in origin rebasing for large worlds. Single precision floats lose millimetres 65 km from the
-// origin and centimetres at 650 km, which shows up as jittering meshes, shadows and physics. While
+// Opt-in origin rebasing for large worlds. Single precision floats lose millimeters 65 km from the
+// origin and centimeters at 650 km, which shows up as jittering meshes, shadows and physics. While
 // the tracked node (by default the active camera) is further than `threshold` from the origin, this
 // node moves the whole 3D world back by an offset snapped to `snap`, then tells game code how far.
 //

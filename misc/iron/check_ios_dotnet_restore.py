@@ -79,7 +79,7 @@ def run(cmd, cwd, env, check=True):
     if r.stdout.strip():
         print(r.stdout.rstrip())
     if check and r.returncode != 0:
-        raise SystemExit("FAIL: command exited with %d" % r.returncode)
+        raise SystemExit(f"FAIL: command exited with {r.returncode}")
     return r
 
 
@@ -103,9 +103,9 @@ def main():
     env["MSBUILDDISABLENODEREUSE"] = "1"
 
     ver = subprocess.run([dotnet, "--version"], env=env, text=True, stdout=subprocess.PIPE).stdout.strip()
-    print("dotnet %s at %s" % (ver, dotnet))
+    print(f"dotnet {ver} at {dotnet}")
     if not ver.startswith("11."):
-        raise SystemExit("FAIL: the .NET 11 SDK is required, found %s" % ver)
+        raise SystemExit(f"FAIL: the .NET 11 SDK is required, found {ver}")
 
     # Static facts: min version agreement between the SDK and the engine.
     detect = DETECT_PY.read_text()
@@ -114,13 +114,13 @@ def main():
     props = IOS_PROPS.read_text()
     m = re.search(r"<GodotIosMinVersion[^>]*>([0-9.]+)</GodotIosMinVersion>", targets)
     assert m, "iOS.targets does not define GodotIosMinVersion"
-    assert engine_min == {m.group(1)}, "iOS min version mismatch: engine %s, SDK %s" % (engine_min, m.group(1))
+    assert engine_min == {m.group(1)}, f"iOS min version mismatch: engine {engine_min}, SDK {m.group(1)}"
     assert not re.search(r"version-min=[0-9]", targets), "iOS.targets hardcodes a minimum version"
     assert "<PublishAot>true</PublishAot>" in props, "iOS.props does not enable PublishAot"
-    print("ok: iOS minimum version %s matches platform/ios/detect.py" % m.group(1))
+    print(f"ok: iOS minimum version {m.group(1)} matches platform/ios/detect.py")
 
     # Unique version, so a stale cached copy of the SDK package is never used.
-    sdk_version = "0.0.0-check%d" % int(time.time())
+    sdk_version = f"0.0.0-check{int(time.time())}"
 
     tmp = Path(tempfile.mkdtemp(prefix="iron-ios-restore-"))
     packages_root = None
@@ -134,16 +134,29 @@ def main():
         versions = tmp / "SdkPackageVersions.props"
         versions.write_text(
             "<Project><PropertyGroup>"
-            "<PackageVersion_GodotSharp>%s</PackageVersion_GodotSharp>"
-            "<PackageVersion_Godot_NET_Sdk>%s</PackageVersion_Godot_NET_Sdk>"
-            "<PackageVersion_Godot_SourceGenerators>%s</PackageVersion_Godot_SourceGenerators>"
+            f"<PackageVersion_GodotSharp>{sdk_version}</PackageVersion_GodotSharp>"
+            f"<PackageVersion_Godot_NET_Sdk>{sdk_version}</PackageVersion_Godot_NET_Sdk>"
+            f"<PackageVersion_Godot_SourceGenerators>{sdk_version}</PackageVersion_Godot_SourceGenerators>"
             "<GodotMinimumTargetFramework>net11.0</GodotMinimumTargetFramework>"
             "<GodotMinimumTargetFrameworkVersion>11.0</GodotMinimumTargetFrameworkVersion>"
-            "</PropertyGroup></Project>" % (sdk_version, sdk_version, sdk_version)
+            "</PropertyGroup></Project>"
         )
-        run([dotnet, "pack", str(sdk_copy / "Godot.NET.Sdk.csproj"), "-c", "Release", "-o", str(feed),
-             "-p:GodotSdkPackageVersionsFilePath=" + str(versions), "-p:PackageVersion_Godot_NET_Sdk=" + sdk_version,
-             "--nologo"], cwd=str(tmp), env=env)
+        run(
+            [
+                dotnet,
+                "pack",
+                str(sdk_copy / "Godot.NET.Sdk.csproj"),
+                "-c",
+                "Release",
+                "-o",
+                str(feed),
+                "-p:GodotSdkPackageVersionsFilePath=" + str(versions),
+                "-p:PackageVersion_Godot_NET_Sdk=" + sdk_version,
+                "--nologo",
+            ],
+            cwd=str(tmp),
+            env=env,
+        )
         assert (feed / ("Godot.NET.Sdk." + sdk_version + ".nupkg")).is_file(), "Godot.NET.Sdk package was not produced"
 
         for rid in rids:
@@ -151,19 +164,46 @@ def main():
             proj_dir.mkdir()
             (proj_dir / "NuGet.Config").write_text(NUGET_CONFIG.format(feed=feed))
             (proj_dir / "Demo.csproj").write_text(PROJECT.format(sdk_version=sdk_version, rid=rid))
-            (proj_dir / "Demo.cs").write_text("public static class Demo { public static int Add(int a, int b) => a + b; }\n")
+            (proj_dir / "Demo.cs").write_text(
+                "public static class Demo { public static int Add(int a, int b) => a + b; }\n"
+            )
             # GodotTargetPlatform has to be a global property: Sdk.props reads it before the project body.
             # The export plugin passes it the same way.
             plat = "-p:GodotTargetPlatform=ios"
-            r = run([dotnet, "msbuild", "Demo.csproj", "-getProperty:PublishAot", "-getProperty:PublishAotUsingRuntimePack",
-                     "-p:RuntimeIdentifier=" + rid, plat, "-nologo"], cwd=str(proj_dir), env=env)
+            r = run(
+                [
+                    dotnet,
+                    "msbuild",
+                    "Demo.csproj",
+                    "-getProperty:PublishAot",
+                    "-getProperty:PublishAotUsingRuntimePack",
+                    "-p:RuntimeIdentifier=" + rid,
+                    plat,
+                    "-nologo",
+                ],
+                cwd=str(proj_dir),
+                env=env,
+            )
             got = json.loads(r.stdout)["Properties"]
             assert got["PublishAot"] == "true", "iOS.props did not enable PublishAot"
             assert got["PublishAotUsingRuntimePack"] == "true", "iOS.props did not enable PublishAotUsingRuntimePack"
             # `dotnet publish` restores with _IsPublishing=true, which is what makes the SDK pick the
             # NativeAOT runtime pack (Microsoft.NET.Sdk.DefaultItems.props). A plain restore would not.
-            run([dotnet, "restore", "Demo.csproj", "-r", rid, plat, "-p:PublishAot=true", "-p:_IsPublishing=true", "--nologo"],
-                cwd=str(proj_dir), env=env)
+            run(
+                [
+                    dotnet,
+                    "restore",
+                    "Demo.csproj",
+                    "-r",
+                    rid,
+                    plat,
+                    "-p:PublishAot=true",
+                    "-p:_IsPublishing=true",
+                    "--nologo",
+                ],
+                cwd=str(proj_dir),
+                env=env,
+            )
 
             assets_files = list(proj_dir.rglob("project.assets.json"))
             assert assets_files, "no project.assets.json after restore"
@@ -181,15 +221,15 @@ def main():
             want = ["microsoft.dotnet.ilcompiler", "microsoft.netcore.app.runtime.nativeaot." + rid]
             for name in want:
                 found = [k for k in downloads if k == name]
-                assert found, "%s not restored for %s (restored: %s)" % (name, rid, sorted(downloads))
+                assert found, f"{name} not restored for {rid} (restored: {sorted(downloads)})"
                 version = downloads[name].lstrip("[").split(",")[0].strip("]) ")
-                assert version.startswith("11."), "%s resolved to %s, expected 11.x" % (name, version)
+                assert version.startswith("11."), f"{name} resolved to {version}, expected 11.x"
                 on_disk = [f / name / version for f in folders if (f / name / version).is_dir()]
-                assert on_disk, "%s %s is not in the NuGet package folders %s" % (name, version, folders)
-                print("ok: %s %s restored for %s (%s)" % (name, version, rid, on_disk[0]))
+                assert on_disk, f"{name} {version} is not in the NuGet package folders {folders}"
+                print(f"ok: {name} {version} restored for {rid} ({on_disk[0]})")
         print("IRON_IOS_DOTNET_RESTORE_PASS")
     except AssertionError as e:
-        print("FAIL: %s" % e)
+        print(f"FAIL: {e}")
         return 1
     finally:
         if packages_root:

@@ -60,8 +60,9 @@
 #include "servers/display/accessibility_server.h"
 #include "servers/display/display_server.h"
 #include "servers/display/native_menu.h"
-#include "modules/modules_enabled.gen.h"
 #include "servers/movie_writer/movie_writer.h"
+
+#include "modules/modules_enabled.gen.h"
 #ifdef MODULE_TINYEXR_ENABLED
 #include "servers/movie_writer/movie_writer_exr.h"
 #endif

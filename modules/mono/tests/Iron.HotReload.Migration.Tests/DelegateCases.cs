@@ -1,10 +1,10 @@
 using Iron.HotReload;
 using static H;
 
-static partial class Cases
+internal static partial class Cases
 {
     // Lambdas, closures, local functions and events are mapped by Roslyn's generated-name ordinals.
-    static void Delegates()
+    private static void Delegates()
     {
         Add("Lambda kinds", () =>
         {

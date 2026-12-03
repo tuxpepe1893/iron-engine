@@ -1,9 +1,9 @@
 using Iron.HotReload;
 using static H;
 
-static partial class Cases
+internal static partial class Cases
 {
-    static void Replace()
+    private static void Replace()
     {
         Add("StaticField1", () =>
         {
@@ -65,7 +65,7 @@ static partial class Cases
         {
             using var fx = Build("public class C { public int A; }",
                 "[assembly: ReloadFieldDefault(\"C\", \"B\", 5)] public class C { public int A; public int B = 5; }");
-            Check((int)Fx.Get(fx.Mig(fx.Create("C"))!, "B")! == 5, "ReloadFieldDefault not honoured");
+            Check((int)Fx.Get(fx.Mig(fx.Create("C"))!, "B")! == 5, "ReloadFieldDefault not honored");
         });
 
         Add("Added field InitializedBy", () =>
@@ -222,7 +222,7 @@ static partial class Cases
             var newHead = Fx.Get(moved, "Head")!;
             Check(ReferenceEquals(Fx.Get(newHead, "Next"), newHead) && newHead.GetType().GetGenericArguments()[0] == fx.NewType("Item"), "self-referencing generic");
             Check(ReferenceEquals(((System.Collections.IList)((System.Collections.IDictionary)Fx.Get(moved, "Groups")!)["a"]!)[0], newItem), "nested generic collection identity");
-            // Statics of a generic type closed over a swapped type.
+            // Statistics of a generic type closed over a swapped type.
             Fx.SetStatic(fx.OldType("Box`1").MakeGenericType(fx.OldType("Item")), "Last", item);
             foreach (var (field, value) in fx.Ctx.PrepareStatics(new[] { fx.OldType("Box`1").MakeGenericType(fx.OldType("Item")) }))
             {

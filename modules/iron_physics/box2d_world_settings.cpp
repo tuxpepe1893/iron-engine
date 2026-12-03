@@ -40,7 +40,9 @@ Box2DWorldSettings::Box2DWorldSettings() {
 		set_linear_sleep_threshold(settings->get_setting("physics/2d/sleep_threshold_linear", 2.0));
 		set_angular_sleep_threshold(settings->get_setting("physics/2d/sleep_threshold_angular", Math::deg_to_rad(8.0)));
 	}
-	if (!settings) { return; }
+	if (!settings) {
+		return;
+	}
 	set_allowed_penetration(settings->get_setting("physics/2d/solver/contact_max_allowed_penetration", 0.3));
 	set_time_to_sleep(settings->get_setting("physics/2d/time_before_sleep", 0.5));
 	const real_t pixels = settings->get_setting("physics/box_2d/pixels_per_meter", 100.0);
@@ -112,10 +114,18 @@ bool Box2DWorldSettings::apply_to_space(RID p_space) const {
 	PhysicsServer2D *server = PhysicsServer2D::get_singleton();
 	ERR_FAIL_NULL_V(server, false);
 	ERR_FAIL_COND_V(!server->has_method("space_is_mutable"), false);
-	if (!bool(server->call("space_is_mutable", p_space))) { return false; }
-	if (!bool(server->call("space_set_sleep_thresholds", p_space, linear_sleep_threshold, angular_sleep_threshold))) { return false; }
-	if (!bool(server->call("space_set_time_to_sleep", p_space, time_to_sleep))) { return false; }
-	if (!bool(server->call("space_set_allowed_penetration", p_space, allowed_penetration))) { return false; }
+	if (!bool(server->call("space_is_mutable", p_space))) {
+		return false;
+	}
+	if (!bool(server->call("space_set_sleep_thresholds", p_space, linear_sleep_threshold, angular_sleep_threshold))) {
+		return false;
+	}
+	if (!bool(server->call("space_set_time_to_sleep", p_space, time_to_sleep))) {
+		return false;
+	}
+	if (!bool(server->call("space_set_allowed_penetration", p_space, allowed_penetration))) {
+		return false;
+	}
 	server->call("space_enable_sleeping", p_space, sleeping_enabled);
 	server->call("space_enable_continuous", p_space, continuous_enabled);
 	server->call("space_enable_warm_starting", p_space, warm_starting_enabled);
@@ -132,13 +142,21 @@ bool Box2DWorldSettings::capture_from_space(RID p_space) {
 	PhysicsServer2D *server = PhysicsServer2D::get_singleton();
 	ERR_FAIL_NULL_V(server, false);
 	ERR_FAIL_COND_V(!server->has_method("space_is_mutable"), false);
-	if (!bool(server->call("space_is_mutable", p_space))) { return false; }
+	if (!bool(server->call("space_is_mutable", p_space))) {
+		return false;
+	}
 	const real_t penetration = server->call("space_get_allowed_penetration", p_space);
-	if (penetration < 0) { return false; }
+	if (penetration < 0) {
+		return false;
+	}
 	const real_t delay = server->call("space_get_time_to_sleep", p_space);
-	if (delay < 0) { return false; }
+	if (delay < 0) {
+		return false;
+	}
 	const Vector2 thresholds = server->call("space_get_sleep_thresholds", p_space);
-	if (thresholds.x < 0 || thresholds.y < 0) { return false; }
+	if (thresholds.x < 0 || thresholds.y < 0) {
+		return false;
+	}
 	linear_sleep_threshold = thresholds.x;
 	angular_sleep_threshold = thresholds.y;
 	time_to_sleep = delay;

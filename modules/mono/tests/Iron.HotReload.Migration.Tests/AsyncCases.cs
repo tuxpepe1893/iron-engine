@@ -4,15 +4,15 @@ using Native;
 using Iron.HotReload;
 using static H;
 
-static partial class Cases
+internal static partial class Cases
 {
     // Applies what the reload transaction would: the writes into persistent objects that were staged while migrating.
-    static void Commit(Fx fx)
+    private static void Commit(Fx fx)
     {
         foreach (var (root, value) in fx.Ctx.DeferredWrites) root.Write(value);
     }
 
-    static void Async()
+    private static void Async()
     {
         const string worker = "public class W { public static TaskCompletionSource Gate = new(); public Task Pending; public int Result; public int Phase; public int Plain; public void Start() { Pending = Run(); } public async Task Run() { Phase = 1; await Gate.Task; Result = Compute(); Phase = 2; } int Compute() => 1; }";
 

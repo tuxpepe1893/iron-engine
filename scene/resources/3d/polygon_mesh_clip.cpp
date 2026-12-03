@@ -6,7 +6,7 @@
 // and game/addons/tools/Code/Scene/Mesh/Tools/ClipTool.cs, MirrorTool.cs, BooleanTool.cs.
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 
-#include "polygon_mesh.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 #include "core/math/geometry_2d.h"
 #include "core/math/math_funcs.h"
@@ -858,7 +858,7 @@ void remove_colinear_vertices(PolygonMesh *p_mesh) {
 				}
 			}
 		}
-		// Keep the neighbour sets valid for the vertices on either side.
+		// Keep the neighbor sets valid for the vertices on either side.
 		neighbors[u].erase(v);
 		neighbors[u].insert(w);
 		neighbors[w].erase(v);
@@ -1448,7 +1448,7 @@ void PolygonMesh::merge_mesh(const Ref<PolygonMesh> &p_other, const Transform3D 
 // p_texture_lock keeps the corner texture coordinates, so the texture moves with the mesh.
 // Without it each face's texture mapping is re-derived: its axes turn with the face (keeping
 // their texel density) while the offset stays put, so translation slides the face under a
-// world-fixed texture (the s&box "texture parameters with transformed axes" behaviour).
+// world-fixed texture (the s&box "texture parameters with transformed axes" behavior).
 void PolygonMesh::apply_transform(const Transform3D &p_transform, bool p_texture_lock) {
 	LocalVector<FaceUVMap> maps;
 	if (!p_texture_lock) {

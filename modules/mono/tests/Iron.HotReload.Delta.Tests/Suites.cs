@@ -138,8 +138,8 @@ internal static class Suites
         T.Equal(42, T.Get(a, "Field"), "fields are intact");
         T.Equal("ctor-1", T.Get(a, "Marker"), "fields set by the constructor are intact");
         var all = (System.Collections.IList)type.GetField("All")!.GetValue(null)!;
-        T.Check(ReferenceEquals(all[0], a) && ReferenceEquals(all[1], b), "instances in statics are the same objects");
-        T.Equal(2, type.GetField("Created")!.GetValue(null), "statics are intact");
+        T.Check(ReferenceEquals(all[0], a) && ReferenceEquals(all[1], b), "instances in statistics are the same objects");
+        T.Equal(2, type.GetField("Created")!.GetValue(null), "statistics are intact");
         T.Equal(10, T.Get(T.New(type), "Field"), "new instances behave");
     }
 
@@ -352,7 +352,7 @@ internal static class Suites
             var result = s.Applier.Apply(delta);
             T.Refused(result, refusal, name);
             T.Check(result.AssemblyUnchanged, name + ": nothing may have been applied");
-            T.Equal(1, T.CallStatic(type, "Static"), name + ": behaviour unchanged");
+            T.Equal(1, T.CallStatic(type, "Static"), name + ": behavior unchanged");
             T.Equal(0, s.Applier.AppliedCount(s.Factory.Mvid), name + ": not counted as applied");
             T.Check(!s.Applier.IsTainted(s.Factory.Mvid), name + ": a refusal is not a failure");
             T.Equal(10, T.Get(instance, "Field"), name + ": instance untouched");

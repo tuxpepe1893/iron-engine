@@ -31,12 +31,12 @@ import argparse
 import base64
 import hashlib
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 PROJECT_NAME = "AndroidCoreClrProbe"
 
@@ -108,9 +108,10 @@ public partial class Main : Node3D
 """
 
 
-def write_pck(path: Path, files: dict):
+def write_pck(path: Path, files: dict[str, bytes]):
     """Writes a format v3 pack: header, file data, directory. `files` maps "res://" paths to bytes."""
     import struct
+
     header_size = 4 + 4 * 4 + 4 + 8 + 8 + 16 * 4
     data = bytearray()
     entries = []
@@ -120,17 +121,25 @@ def write_pck(path: Path, files: dict):
     directory = bytearray(struct.pack("<I", len(entries)))
     for res_path, offset, size in entries:
         raw = res_path.encode("utf-8")
-        directory += struct.pack("<I", len(raw)) + raw + struct.pack("<QQ", offset, size) + bytes(16) + struct.pack("<I", 0)
+        directory += (
+            struct.pack("<I", len(raw)) + raw + struct.pack("<QQ", offset, size) + bytes(16) + struct.pack("<I", 0)
+        )
     flags = 2  # PACK_REL_FILEBASE
     header = struct.pack("<IIIIII", 0x43504447, 3, 4, 0, 0, flags)
     header += struct.pack("<QQ", 0, header_size + len(data)) + bytes(16 * 4)
     path.write_bytes(bytes(header) + bytes(data) + bytes(directory))
 
 
-def run_game(engine: Path, cwd: Path, env: dict):
+def run_game(engine: Path, cwd: Path, env: dict[str, str]):
     try:
-        result = run([str(engine), "--headless", "--verbose"],
-                     cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        result = run(
+            [str(engine), "--headless", "--verbose"],
+            cwd=cwd,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=60,
+        )
     except subprocess.TimeoutExpired as timeout:
         partial = timeout.stdout or b""
         print(partial.decode(errors="replace") if isinstance(partial, bytes) else partial)
@@ -138,7 +147,7 @@ def run_game(engine: Path, cwd: Path, env: dict):
     return result.stdout, result.returncode
 
 
-def game_checks(out: str, returncode: int) -> dict:
+def game_checks(out: str, returncode: int) -> dict[str, bool]:
     return {
         "coreclr found": "Found coreclr:" in out,
         ".NET: CoreCLR initialized": ".NET: CoreCLR initialized" in out,
@@ -150,7 +159,7 @@ def game_checks(out: str, returncode: int) -> dict:
     }
 
 
-def report(label: str, checks: dict):
+def report(label: str, checks: dict[str, bool]):
     failed = [name for name, ok in checks.items() if not ok]
     for name, ok in checks.items():
         print(("PASS  " if ok else "FAIL  ") + f"[{label}] {name}")
@@ -185,10 +194,16 @@ def sdk_version(nupkgs: Path) -> str:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--template-binary", required=True, type=Path, help="linuxbsd template_debug binary with the mono module")
+    parser.add_argument(
+        "--template-binary", required=True, type=Path, help="linuxbsd template_debug binary with the mono module"
+    )
     parser.add_argument("--nupkgs", required=True, type=Path, help="local NuGet feed with Godot.NET.Sdk and GodotSharp")
     parser.add_argument("--dotnet", type=Path, help="dotnet executable (default: PATH or DOTNET_ROOT)")
-    parser.add_argument("--nuget-packages", type=Path, help="NuGet package cache to use (default: a fresh one, which downloads the runtime pack)")
+    parser.add_argument(
+        "--nuget-packages",
+        type=Path,
+        help="NuGet package cache to use (default: a fresh one, which downloads the runtime pack)",
+    )
     parser.add_argument("--keep", action="store_true", help="keep the temporary work directory")
     args = parser.parse_args()
 
@@ -211,13 +226,30 @@ def main():
         env["DOTNET_ROOT"] = str(Path(dotnet).resolve().parent)
         # A private package cache: a stale Godot.NET.Sdk/GodotSharp of the same version in the shared
         # ~/.nuget cache (e.g. from an older build of the feed) would silently be used instead of the feed.
-        env["NUGET_PACKAGES"] = args.nuget_packages.resolve().as_posix() if args.nuget_packages else str(work / "nuget-packages")
+        env["NUGET_PACKAGES"] = (
+            args.nuget_packages.resolve().as_posix() if args.nuget_packages else str(work / "nuget-packages")
+        )
 
         publish = work / "publish"
         result = run(
-            [dotnet, "publish", f"{PROJECT_NAME}.csproj", "-c", "ExportDebug", "-r", "linux-x64", "--self-contained",
-             "-p:GodotTargetPlatform=linuxbsd", "-o", str(publish)],
-            cwd=project, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            [
+                dotnet,
+                "publish",
+                f"{PROJECT_NAME}.csproj",
+                "-c",
+                "ExportDebug",
+                "-r",
+                "linux-x64",
+                "--self-contained",
+                "-p:GodotTargetPlatform=linuxbsd",
+                "-o",
+                str(publish),
+            ],
+            cwd=project,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
         if result.returncode != 0:
             print(result.stdout)
             raise RuntimeError("dotnet publish failed")
@@ -237,18 +269,25 @@ def main():
         shutil.copytree(publish, data_dir)
 
         # Export templates run a project from a pack next to the executable.
-        write_pck(app / "iron-template.pck", {
-            "res://project.iron": (project / "project.iron").read_bytes(),
-            "res://Main.tscn": (project / "Main.tscn").read_bytes(),
-            "res://Main.cs": (project / "Main.cs").read_bytes(),
-        })
+        write_pck(
+            app / "iron-template.pck",
+            {
+                "res://project.iron": (project / "project.iron").read_bytes(),
+                "res://Main.tscn": (project / "Main.tscn").read_bytes(),
+                "res://Main.cs": (project / "Main.cs").read_bytes(),
+            },
+        )
 
         # Phase 1: assemblies in a data directory next to the executable.
         out, returncode = run_game(engine, app, env)
-        report("data directory", game_checks(out, returncode) | {
-            "libhostfxr was not used": "Found hostfxr" not in out and ".NET: hostfxr initialized" not in out,
-            "no extraction": "Extracted the published assemblies" not in out,
-        })
+        report(
+            "data directory",
+            game_checks(out, returncode)
+            | {
+                "libhostfxr was not used": "Found hostfxr" not in out and ".NET: hostfxr initialized" not in out,
+                "no extraction": "Extracted the published assemblies" not in out,
+            },
+        )
 
         # Phase 2: assemblies packed in the pck (as the Android export does), extracted on start.
         # The Android export stores them at res://.iron/mono/publish/<arch>/ next to a manifest of SHA512
@@ -276,23 +315,35 @@ def main():
         env2 = dict(env, XDG_CACHE_HOME=str(cache))
 
         out, returncode = run_game(engine2, app2, env2)
-        report("pck, first start", game_checks(out, returncode) | {
-            "extracted from the pck": "Extracted the published assemblies" in out,
-            "no half-extracted directory left": not list(cache.rglob("*.tmp")),
-        })
+        report(
+            "pck, first start",
+            game_checks(out, returncode)
+            | {
+                "extracted from the pck": "Extracted the published assemblies" in out,
+                "no half-extracted directory left": not list(cache.rglob("*.tmp")),
+            },
+        )
 
         out, returncode = run_game(engine2, app2, env2)
-        report("pck, second start", game_checks(out, returncode) | {
-            "reused the extracted assemblies": "Extracted the published assemblies" not in out,
-        })
+        report(
+            "pck, second start",
+            game_checks(out, returncode)
+            | {
+                "reused the extracted assemblies": "Extracted the published assemblies" not in out,
+            },
+        )
 
         # A different manifest (a new export) wipes the old data and extracts again.
         packed["res://.iron/mono/publish/x86_64/.dotnet-publish-manifest"] += b"changed\t0\n"
         write_pck(app2 / "iron-template.pck", packed)
         out, returncode = run_game(engine2, app2, env2)
-        report("pck, changed manifest", game_checks(out, returncode) | {
-            "extracted again": "Extracted the published assemblies" in out,
-        })
+        report(
+            "pck, changed manifest",
+            game_checks(out, returncode)
+            | {
+                "extracted again": "Extracted the published assemblies" in out,
+            },
+        )
 
         print("ANDROID_CORECLR_PROXY_PASS: coreclr_initialize path started the game without hostfxr")
     finally:

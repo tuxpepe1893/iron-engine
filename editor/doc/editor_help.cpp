@@ -70,7 +70,6 @@
 #include "modules/mono/csharp_script.h"
 #endif
 
-
 #ifdef MODULE_MONO_ENABLED
 // Sync with the types mentioned in https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/c_sharp_differences.html
 const Vector<String> classes_with_csharp_differences = {

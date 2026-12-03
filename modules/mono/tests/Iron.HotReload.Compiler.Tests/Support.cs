@@ -8,7 +8,7 @@ using Iron.HotReload.Compiler;
 
 namespace Iron.HotReload.Compiler.Tests;
 
-static class T
+internal static class T
 {
     public static int Checks;
     public static void Check(bool condition, string message)
@@ -24,7 +24,7 @@ static class T
 }
 
 /// <summary>A throw-away project directory that the service compiles with a static (MSBuild-free) evaluator.</summary>
-sealed class TempProject : IDisposable
+internal sealed class TempProject : IDisposable
 {
     public string Dir { get; }
     public string ProjectPath => Path.Combine(Dir, "Fixture.csproj");
@@ -92,7 +92,7 @@ sealed class TempProject : IDisposable
 }
 
 /// <summary>An assembly loaded from a compiled image into a collectible context, with MetadataUpdater delta application.</summary>
-sealed class LoadedImage
+internal sealed class LoadedImage
 {
     public AssemblyLoadContext Context { get; }
     public Assembly Assembly { get; }
@@ -133,7 +133,7 @@ sealed class LoadedImage
     }
 }
 
-sealed class Table
+internal sealed class Table
 {
     private readonly List<(string, string)> _rows = new();
     public void Add(string name, string value) => _rows.Add((name, value));

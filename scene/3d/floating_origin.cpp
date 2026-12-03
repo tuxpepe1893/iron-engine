@@ -68,7 +68,7 @@ static int64_t _greatest_common_divisor(int64_t p_a, int64_t p_b) {
 	return p_a;
 }
 
-// Least common multiple of two lengths, to a millimetre. A length of zero places no constraint.
+// Least common multiple of two lengths, to a millimeter. A length of zero places no constraint.
 static real_t _least_common_multiple(real_t p_a, real_t p_b) {
 	if (p_a <= 0) {
 		return p_b;

@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-// Object-graph migration cases ported from the behaviours covered by s&box's Sandbox.Test.Unit/Hotload
+// Object-graph migration cases ported from the behaviors covered by s&box's Sandbox.Test.Unit/Hotload
 // (Replace.cs, Delegates.cs, MemberEquality.cs; MIT, Facepunch/sbox-public 28ee824), adapted to compile each
 // before/after fixture in memory and to assert Iron's transactional (copy, never mutate) semantics.
 var filter = args.FirstOrDefault(a => !a.StartsWith("--"));
@@ -29,7 +29,7 @@ if (failures.Count > 0) return 1;
 Console.WriteLine("IRON_MIGRATION_PASS");
 return 0;
 
-static partial class Cases
+internal static partial class Cases
 {
     public static readonly List<(string Name, Func<Task> Run)> All = new();
     public static void Add(string name, Action run) => All.Add((name, () => { run(); return Task.CompletedTask; }));

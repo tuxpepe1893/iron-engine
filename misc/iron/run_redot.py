@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build and run the C# Redot feature and animated-import regression project."""
+
 import argparse
 import os
 import shutil
@@ -46,7 +47,9 @@ def main():
             result = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
             print(result.stdout, flush=True)
             assert result.returncode == 0, command
-            assert not any(marker in result.stdout for marker in ("ERROR:", "WARNING:", "leaked", "not have been freed")), command
+            assert not any(
+                marker in result.stdout for marker in ("ERROR:", "WARNING:", "leaked", "not have been freed")
+            ), command
         assert "IRON_REDOT_PASS:" in result.stdout, "Missing completion marker"
 
 

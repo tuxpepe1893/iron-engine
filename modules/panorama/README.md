@@ -2,7 +2,7 @@
 
 A Source 2-style UI system: layouts in XML or an HTML dialect, CSS styling and JavaScript, shown by `PanoramaView`
 and drawn through the engine's 2D renderer. It is an independent implementation of publicly documented Panorama
-behaviour and contains no Valve code. It also ships a ready-made game menu kit and the `PanoramaGameMenu` node.
+behavior and contains no Valve code. It also ships a ready-made game menu kit and the `PanoramaGameMenu` node.
 
 The classes are documented in `doc_classes/` (`PanoramaView`, `PanoramaPanel`, `PanoramaServer`, `PanoramaGameMenu`).
 

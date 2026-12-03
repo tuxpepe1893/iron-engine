@@ -178,4 +178,3 @@ public:
 	CameraAttributesPhysical();
 	~CameraAttributesPhysical();
 };
-

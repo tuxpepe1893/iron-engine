@@ -72,14 +72,22 @@ namespace GodotTools.Export
                         ? Directory.EnumerateFiles(symbolsDirectory, "*", SearchOption.AllDirectories).Select(file =>
                         {
                             using var stream = File.OpenRead(file);
-                            return new { path = Path.GetRelativePath(symbolsDirectory, file), bytes = stream.Length,
-                                sha256 = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant() };
+                            return new
+                            {
+                                path = Path.GetRelativePath(symbolsDirectory, file),
+                                bytes = stream.Length,
+                                sha256 = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant()
+                            };
                         }).ToArray() : [],
                 },
                 memory = new { actual_bytes = (long?)null, target_bytes = memoryTarget == 0 ? (long?)null : memoryTarget, status = "unverified" },
-                storage = new { actual_bytes = installedBytes, target_bytes = storageTarget == 0 ? (long?)null : storageTarget,
+                storage = new
+                {
+                    actual_bytes = installedBytes,
+                    target_bytes = storageTarget == 0 ? (long?)null : storageTarget,
                     status = installedBytes == null ? "unverified" : storageTarget == 0 ? "disabled" :
-                        installedBytes > storageTarget ? "above_recommendation" : "within_recommendation" },
+                        installedBytes > storageTarget ? "above_recommendation" : "within_recommendation"
+                },
                 largest_files = files.OrderByDescending(file => file.Bytes).Take(20).Select(file => new { path = file.Path, bytes = file.Bytes }),
             };
             File.WriteAllText(output + ".iron-export.json", JsonConvert.SerializeObject(report, Formatting.Indented) + "\n");

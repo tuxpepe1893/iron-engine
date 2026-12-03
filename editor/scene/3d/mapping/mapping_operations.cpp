@@ -5,8 +5,8 @@
 // FaceTool.UI.Texture.cs, ObjectSelection.UI.cs, MirrorTool.cs, BooleanTool.cs).
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 
-#include "mapping_editor_plugin.h"
-#include "mapping_texture_tools.h"
+#include "editor/scene/3d/mapping/mapping_editor_plugin.h"
+#include "editor/scene/3d/mapping/mapping_texture_tools.h"
 
 #include "core/object/class_db.h"
 #include "editor/docks/scene_tree_dock.h"
@@ -1215,7 +1215,7 @@ void MappingEditorPlugin::run_object_operation(Operation p_op) {
 				return;
 			}
 			Vector<PolygonMeshInstance3D *> changed;
-			Vector<Array> befores;
+			Vector<Array> before;
 			for (PolygonMeshInstance3D *n : nodes) {
 				Ref<PolygonMesh> mesh = n->get_polygon_mesh();
 				Array before = mesh_state(mesh);
@@ -1228,9 +1228,9 @@ void MappingEditorPlugin::run_object_operation(Operation p_op) {
 					continue;
 				}
 				changed.push_back(n);
-				befores.push_back(before);
+				before.push_back(before);
 			}
-			commit_mesh_changes(changed, befores, p_op == OP_OBJECT_CLEAR_LIGHTMAP_UV2 ? TTR("Clear Lightmap UV2") : TTR("Generate Lightmap UV2"));
+			commit_mesh_changes(changed, before, p_op == OP_OBJECT_CLEAR_LIGHTMAP_UV2 ? TTR("Clear Lightmap UV2") : TTR("Generate Lightmap UV2"));
 		} break;
 		case OP_OBJECT_BAKE_STATIC: {
 			ur->create_action(TTR("Bake Mapping Meshes to Static Nodes"), UndoRedo::MERGE_DISABLE, nodes[0]);
