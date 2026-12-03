@@ -24,6 +24,7 @@ LIBGL_ALWAYS_SOFTWARE=1 is set by the script, the engine never sets it) and veri
 
 Needs xvfb-run and Mesa with Zink and lavapipe (Ubuntu: mesa-vulkan-drivers, libegl-mesa0, libgl1-mesa-dri).
 """
+
 import argparse
 import json
 import os
@@ -37,11 +38,11 @@ from xml.sax.saxutils import quoteattr
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_three_render_test as three  # noqa: E402
 
-SOFTWARE = {'LIBGL_ALWAYS_SOFTWARE': '1'}
-ZINK_TEXT = 'Vulkan (Zink)'
-FALLBACK_TEXT = 'Switching to OpenGL 3'
+SOFTWARE = {"LIBGL_ALWAYS_SOFTWARE": "1"}
+ZINK_TEXT = "Vulkan (Zink)"
+FALLBACK_TEXT = "Switching to OpenGL 3"
 
-ICD_MANIFEST = Path('/usr/share/vulkan/icd.d/lvp_icd.json')
+ICD_MANIFEST = Path("/usr/share/vulkan/icd.d/lvp_icd.json")
 
 PROBE_CS = """using Godot;
 
@@ -69,43 +70,45 @@ PROBE_SCENE = """[gd_scene load_steps=2 format=3]
 script = ExtResource("1")
 """
 
-results = []
+results: list[tuple[str, bool]] = []
 
 
-def record(name, ok, detail=''):
+def record(name, ok, detail=""):
     results.append((name, ok))
-    print(('PASS ' if ok else 'FAIL ') + name + ((' - ' + detail) if detail and not ok else ''))
+    print(("PASS " if ok else "FAIL ") + name + ((" - " + detail) if detail and not ok else ""))
     return ok
 
 
-def render(engine, tmp, name, driver, env, extra_settings=''):
+def render(engine, tmp, name, driver, env, extra_settings=""):
     """Runs the test scene; returns (exit code, output, last frame or None)."""
     project = Path(tmp) / name
     project.mkdir()
     three.write_project(project, extra_settings)
-    frames = Path(tmp) / (name + '_frames')
+    frames = Path(tmp) / (name + "_frames")
     frames.mkdir()
-    code, output = three.run_engine(engine, project, frames / 'frame.png', driver, env)
-    pngs = sorted(frames.glob('frame*.png'))
+    code, output = three.run_engine(engine, project, frames / "frame.png", driver, env)
+    pngs = sorted(frames.glob("frame*.png"))
     return code, output, (pngs[-1] if pngs else None)
 
 
 def engine_json(engine, args, env, timeout=120):
     """Runs the engine with `--cli __render-probe` style arguments and returns (exit code, output, last JSON envelope)."""
     command = [str(engine)] + args
-    if '--background' in args and not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):
-        command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24'] + command
+    if "--background" in args and not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
+        command = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"] + command
     full_env = dict(os.environ)
     for key, value in env.items():
         if value is None:
             full_env.pop(key, None)
         else:
             full_env[key] = value
-    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout, env=full_env)
+    result = subprocess.run(
+        command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout, env=full_env
+    )
     envelope = None
     for line in result.stdout.splitlines():
         line = line.strip()
-        if line.startswith('{') and line.endswith('}'):
+        if line.startswith("{") and line.endswith("}"):
             try:
                 envelope = json.loads(line)
             except ValueError:
@@ -115,146 +118,246 @@ def engine_json(engine, args, env, timeout=120):
 
 def write_csharp_probe(project, nupkgs, nuget_packages):
     """Writes a C# project whose main scene prints the backend and the environment of a child process."""
-    version = next(nupkgs.glob('Godot.NET.Sdk.*.nupkg')).name[len('Godot.NET.Sdk.'):-len('.nupkg')]
-    (project / 'project.iron').write_text(
+    version = next(nupkgs.glob("Godot.NET.Sdk.*.nupkg")).name[len("Godot.NET.Sdk.") : -len(".nupkg")]
+    (project / "project.iron").write_text(
         'config_version=5\n\n[application]\nconfig/name="EnvProbe"\nrun/main_scene="res://main.tscn"\n\n'
-        '[dotnet]\nproject/assembly_name="EnvProbe"\n\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
-    (project / 'EnvProbe.csproj').write_text(
-        '<Project Sdk="Godot.NET.Sdk/%s">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n'
-        '    <EnableDynamicLoading>true</EnableDynamicLoading>\n  </PropertyGroup>\n</Project>\n' % version)
-    (project / 'NuGet.Config').write_text(
+        '[dotnet]\nproject/assembly_name="EnvProbe"\n\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
+    )
+    (project / "EnvProbe.csproj").write_text(
+        f'<Project Sdk="Godot.NET.Sdk/{version}">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n'
+        "    <EnableDynamicLoading>true</EnableDynamicLoading>\n  </PropertyGroup>\n</Project>\n"
+    )
+    (project / "NuGet.Config").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <packageSources>\n    <clear />\n'
-        '    <add key="engine" value=%s />\n    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />\n'
-        '  </packageSources>\n</configuration>\n' % quoteattr(str(nupkgs)))
-    (project / 'EnvProbe.cs').write_text(PROBE_CS)
-    (project / 'main.tscn').write_text(PROBE_SCENE)
-    env = dict(os.environ, NUGET_PACKAGES=str(nuget_packages), DOTNET_NOLOGO='1', DOTNET_CLI_TELEMETRY_OPTOUT='1')
-    dotnet = shutil.which('dotnet') or '/usr/share/dotnet/dotnet'
-    result = subprocess.run([dotnet, 'build', '--nologo', '-v', 'q'], cwd=project, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, timeout=900, env=env)
+        f'    <add key="engine" value={quoteattr(str(nupkgs))} />\n    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />\n'
+        "  </packageSources>\n</configuration>\n"
+    )
+    (project / "EnvProbe.cs").write_text(PROBE_CS)
+    (project / "main.tscn").write_text(PROBE_SCENE)
+    env = dict(os.environ, NUGET_PACKAGES=str(nuget_packages), DOTNET_NOLOGO="1", DOTNET_CLI_TELEMETRY_OPTOUT="1")
+    dotnet = shutil.which("dotnet") or "/usr/share/dotnet/dotnet"
+    result = subprocess.run(
+        [dotnet, "build", "--nologo", "-v", "q"],
+        cwd=project,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        timeout=900,
+        env=env,
+    )
     return result.returncode, result.stdout
 
 
 def run_probe(engine, project, env):
     """Runs the C# probe project on the vulkan driver; returns (exit code, output, {name: value} of the child environment)."""
-    command = [str(engine), '--rendering-driver', 'vulkan', '--audio-driver', 'Dummy', '--path', str(project), '--quit-after', '60']
-    if not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):
-        command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24'] + command
+    command = [
+        str(engine),
+        "--rendering-driver",
+        "vulkan",
+        "--audio-driver",
+        "Dummy",
+        "--path",
+        str(project),
+        "--quit-after",
+        "60",
+    ]
+    if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
+        command = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"] + command
     full_env = dict(os.environ)
     for key, value in env.items():
         if value is None:
             full_env.pop(key, None)
         else:
             full_env[key] = value
-    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300, env=full_env)
+    result = subprocess.run(
+        command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300, env=full_env
+    )
     child = {}
     for line in result.stdout.splitlines():
-        if line.startswith('CHILD_ENV ') and '=' in line:
-            name, _, value = line[len('CHILD_ENV '):].partition('=')
+        if line.startswith("CHILD_ENV ") and "=" in line:
+            name, _, value = line[len("CHILD_ENV ") :].partition("=")
             child[name] = value
     return result.returncode, result.stdout, child
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--engine', type=Path, default=Path(os.environ.get('IRON_ENGINE', three.DEFAULT_ENGINE)), help='Iron Engine editor binary (default: $IRON_ENGINE)')
+    parser.add_argument(
+        "--engine",
+        type=Path,
+        default=Path(os.environ.get("IRON_ENGINE", three.DEFAULT_ENGINE)),
+        help="Iron Engine editor binary (default: $IRON_ENGINE)",
+    )
     args = parser.parse_args()
     engine = args.engine
     if not engine.exists():
-        print('engine binary not found: %s' % engine, file=sys.stderr)
+        print(f"engine binary not found: {engine}", file=sys.stderr)
         return 2
 
-    with tempfile.TemporaryDirectory(prefix='iron_rendering_drivers_') as tmp:
+    with tempfile.TemporaryDirectory(prefix="iron_rendering_drivers_") as tmp:
         # a + b: vulkan renders the known scene through Zink and passes the pixel checks.
-        code, output, frame = render(engine, tmp, 'vulkan', 'vulkan', SOFTWARE)
+        code, output, frame = render(engine, tmp, "vulkan", "vulkan", SOFTWARE)
         ok = code == 0 and frame is not None
-        record('a. vulkan renders (exit 0 and a frame)', ok, 'exit %s\n%s' % (code, output[-3000:]))
-        record('a. log names the Zink backend', ZINK_TEXT in output and 'zink Vulkan' in output, output[-3000:])
-        record('a. no fallback happened', FALLBACK_TEXT not in output, output[-3000:])
+        record("a. vulkan renders (exit 0 and a frame)", ok, f"exit {code}\n{output[-3000:]}")
+        record("a. log names the Zink backend", ZINK_TEXT in output and "zink Vulkan" in output, output[-3000:])
+        record("a. no fallback happened", FALLBACK_TEXT not in output, output[-3000:])
         if frame is not None:
             failures = three.check(frame)
-            record('b. pixel checks pass on vulkan', not failures, '; '.join(failures))
+            record("b. pixel checks pass on vulkan", not failures, "; ".join(failures))
         else:
-            record('b. pixel checks pass on vulkan', False, 'no frame')
+            record("b. pixel checks pass on vulkan", False, "no frame")
 
-        code, output, frame = render(engine, tmp, 'opengl3', 'opengl3', SOFTWARE)
+        code, output, frame = render(engine, tmp, "opengl3", "opengl3", SOFTWARE)
         if frame is not None:
             failures = three.check(frame)
-            record('b. pixel checks pass on opengl3', code == 0 and not failures, '; '.join(failures))
+            record("b. pixel checks pass on opengl3", code == 0 and not failures, "; ".join(failures))
         else:
-            record('b. pixel checks pass on opengl3', False, 'no frame\n' + output[-3000:])
-        record('b. opengl3 does not use Zink', ZINK_TEXT not in output)
+            record("b. pixel checks pass on opengl3", False, "no frame\n" + output[-3000:])
+        record("b. opengl3 does not use Zink", ZINK_TEXT not in output)
 
         # c. fallbacks.
-        for label, env in (('VK_DRIVER_FILES=/nonexistent', dict(SOFTWARE, VK_DRIVER_FILES='/nonexistent')),
-                           ('no LIBGL_ALWAYS_SOFTWARE (Mesa picks swrast)', {'LIBGL_ALWAYS_SOFTWARE': None, 'MESA_LOADER_DRIVER_OVERRIDE': None, 'VK_DRIVER_FILES': None, 'VK_ICD_FILENAMES': None})):
-            code, output, frame = render(engine, tmp, 'fallback', 'vulkan', env)
-            record('c. %s: falls back with a warning' % label, FALLBACK_TEXT in output and 'Vulkan backend (Mesa Zink) is not available' in output, output[-3000:])
-            record('c. %s: not on Zink after the fallback' % label, ZINK_TEXT not in output.split(FALLBACK_TEXT)[-1])
-            record('c. %s: no EGL error besides the fallback warning' % label, 'egl_manager.cpp' not in output, output[-3000:])
+        for label, env in (
+            ("VK_DRIVER_FILES=/nonexistent", dict(SOFTWARE, VK_DRIVER_FILES="/nonexistent")),
+            (
+                "no LIBGL_ALWAYS_SOFTWARE (Mesa picks swrast)",
+                {
+                    "LIBGL_ALWAYS_SOFTWARE": None,
+                    "MESA_LOADER_DRIVER_OVERRIDE": None,
+                    "VK_DRIVER_FILES": None,
+                    "VK_ICD_FILENAMES": None,
+                },
+            ),
+        ):
+            code, output, frame = render(engine, tmp, "fallback", "vulkan", env)
+            record(
+                f"c. {label}: falls back with a warning",
+                FALLBACK_TEXT in output and "Vulkan backend (Mesa Zink) is not available" in output,
+                output[-3000:],
+            )
+            record(f"c. {label}: not on Zink after the fallback", ZINK_TEXT not in output.split(FALLBACK_TEXT)[-1])
+            record(
+                f"c. {label}: no EGL error besides the fallback warning",
+                "egl_manager.cpp" not in output,
+                output[-3000:],
+            )
             ok = code == 0 and frame is not None and not three.check(frame)
-            record('c. %s: the scene still renders' % label, ok, 'exit %s\n%s' % (code, output[-3000:]))
-            shutil.rmtree(Path(tmp) / 'fallback')
-            shutil.rmtree(Path(tmp) / 'fallback_frames')
+            record(f"c. {label}: the scene still renders", ok, f"exit {code}\n{output[-3000:]}")
+            shutil.rmtree(Path(tmp) / "fallback")
+            shutil.rmtree(Path(tmp) / "fallback_frames")
 
         # d. metal is not offered on Linux.
-        code, output, _ = engine_json(engine, ['--headless', '--audio-driver', 'Dummy', '--rendering-driver', 'metal', '--quit'], {})
-        record('d. metal is rejected on Linux', code != 0 and "Unknown rendering driver 'metal'" in output, 'exit %s\n%s' % (code, output[-2000:]))
+        code, output, _ = engine_json(
+            engine, ["--headless", "--audio-driver", "Dummy", "--rendering-driver", "metal", "--quit"], {}
+        )
+        record(
+            "d. metal is rejected on Linux",
+            code != 0 and "Unknown rendering driver 'metal'" in output,
+            f"exit {code}\n{output[-2000:]}",
+        )
 
         # e. headless runs and reports dummy.
-        code, output, envelope = engine_json(engine, ['--headless', '--audio-driver', 'Dummy', '--rendering-driver', 'vulkan', '--cli', '__render-probe'], dict(SOFTWARE))
-        result = (envelope or {}).get('result') or {}
-        record('e. headless with vulkan reports the dummy driver', result.get('rendering_driver') == 'dummy' and result.get('display_driver') == 'headless', output[-2000:])
-        record('e. headless did not touch Zink', 'zink' not in output.lower())
+        code, output, envelope = engine_json(
+            engine,
+            ["--headless", "--audio-driver", "Dummy", "--rendering-driver", "vulkan", "--cli", "__render-probe"],
+            dict(SOFTWARE),
+        )
+        result = (envelope or {}).get("result") or {}
+        record(
+            "e. headless with vulkan reports the dummy driver",
+            result.get("rendering_driver") == "dummy" and result.get("display_driver") == "headless",
+            output[-2000:],
+        )
+        record("e. headless did not touch Zink", "zink" not in output.lower())
 
         # f. project setting.
-        code, output, frame = render(engine, tmp, 'setting', None, SOFTWARE, 'gl_compatibility/driver.linuxbsd="vulkan"\n')
-        record('f. driver.linuxbsd="vulkan" in the project uses Zink', code == 0 and frame is not None and ZINK_TEXT in output and FALLBACK_TEXT not in output, 'exit %s\n%s' % (code, output[-3000:]))
+        code, output, frame = render(
+            engine, tmp, "setting", None, SOFTWARE, 'gl_compatibility/driver.linuxbsd="vulkan"\n'
+        )
+        record(
+            'f. driver.linuxbsd="vulkan" in the project uses Zink',
+            code == 0 and frame is not None and ZINK_TEXT in output and FALLBACK_TEXT not in output,
+            f"exit {code}\n{output[-3000:]}",
+        )
 
         # g. backend through the render probe (RenderingServer.get_video_adapter_backend).
-        for driver, expected in (('vulkan', ZINK_TEXT), ('opengl3', 'OpenGL')):
-            code, output, envelope = engine_json(engine, ['--background', '--audio-driver', 'Dummy', '--rendering-driver', driver, '--cli', '__render-probe'], dict(SOFTWARE))
-            result = (envelope or {}).get('result') or {}
-            record('g. render probe on %s reports backend %r' % (driver, expected),
-                   result.get('backend') == expected and result.get('rendering_driver') == driver and bool(result.get('api_version')) and result.get('rendered') is True,
-                   json.dumps(result) + '\n' + output[-1500:])
+        for driver, expected in (("vulkan", ZINK_TEXT), ("opengl3", "OpenGL")):
+            code, output, envelope = engine_json(
+                engine,
+                ["--background", "--audio-driver", "Dummy", "--rendering-driver", driver, "--cli", "__render-probe"],
+                dict(SOFTWARE),
+            )
+            result = (envelope or {}).get("result") or {}
+            record(
+                f"g. render probe on {driver} reports backend {expected!r}",
+                result.get("backend") == expected
+                and result.get("rendering_driver") == driver
+                and bool(result.get("api_version"))
+                and result.get("rendered") is True,
+                json.dumps(result) + "\n" + output[-1500:],
+            )
 
         # h. No fallback: the EGL error that explains the failure must not be hidden.
-        code, output, frame = render(engine, tmp, 'nofallback', 'vulkan', dict(SOFTWARE, VK_DRIVER_FILES='/nonexistent'),
-                                     'gl_compatibility/fallback_to_native=false\n')
-        record('h. no fallback: the start fails', code != 0 and frame is None, 'exit %s\n%s' % (code, output[-3000:]))
-        record('h. no fallback: the EGL error is printed', 'egl_manager.cpp' in output, output[-3000:])
-        record('h. no fallback: no fallback warning', FALLBACK_TEXT not in output, output[-3000:])
+        code, output, frame = render(
+            engine,
+            tmp,
+            "nofallback",
+            "vulkan",
+            dict(SOFTWARE, VK_DRIVER_FILES="/nonexistent"),
+            "gl_compatibility/fallback_to_native=false\n",
+        )
+        record("h. no fallback: the start fails", code != 0 and frame is None, f"exit {code}\n{output[-3000:]}")
+        record("h. no fallback: the EGL error is printed", "egl_manager.cpp" in output, output[-3000:])
+        record("h. no fallback: no fallback warning", FALLBACK_TEXT not in output, output[-3000:])
 
         # i. The Zink environment is restored once the context exists.
-        nupkgs = engine.resolve().parent / 'GodotSharp' / 'Tools' / 'nupkgs'
-        dotnet = shutil.which('dotnet') or '/usr/share/dotnet/dotnet'
-        if not (nupkgs.is_dir() and any(nupkgs.glob('Godot.NET.Sdk.*.nupkg')) and Path(dotnet).exists() and ICD_MANIFEST.exists()):
-            print('SKIP i. child environment (needs dotnet, %s and %s)' % (nupkgs, ICD_MANIFEST))
+        nupkgs = engine.resolve().parent / "GodotSharp" / "Tools" / "nupkgs"
+        dotnet = shutil.which("dotnet") or "/usr/share/dotnet/dotnet"
+        if not (
+            nupkgs.is_dir()
+            and any(nupkgs.glob("Godot.NET.Sdk.*.nupkg"))
+            and Path(dotnet).exists()
+            and ICD_MANIFEST.exists()
+        ):
+            print(f"SKIP i. child environment (needs dotnet, {nupkgs} and {ICD_MANIFEST})")
         else:
-            project = Path(tmp) / 'envprobe'
+            project = Path(tmp) / "envprobe"
             project.mkdir()
-            code, output = write_csharp_probe(project, nupkgs, Path(tmp) / 'nuget-packages')
-            built = record('i. the C# probe project builds', code == 0, output[-3000:])
+            code, output = write_csharp_probe(project, nupkgs, Path(tmp) / "nuget-packages")
+            built = record("i. the C# probe project builds", code == 0, output[-3000:])
             icd = str(ICD_MANIFEST)
-            clean = {'MESA_LOADER_DRIVER_OVERRIDE': None, 'VK_DRIVER_FILES': None, 'VK_ICD_FILENAMES': None}
-            cases = (('rendering/gl_compatibility/vulkan_icd (VK_DRIVER_FILES unset)', dict(SOFTWARE, **clean), icd, None),
-                     ('VK_DRIVER_FILES set by the user', dict(SOFTWARE, **dict(clean, VK_DRIVER_FILES=icd)), '', icd))
+            clean = {"MESA_LOADER_DRIVER_OVERRIDE": None, "VK_DRIVER_FILES": None, "VK_ICD_FILENAMES": None}
+            cases = (
+                ("rendering/gl_compatibility/vulkan_icd (VK_DRIVER_FILES unset)", dict(SOFTWARE, **clean), icd, None),
+                ("VK_DRIVER_FILES set by the user", dict(SOFTWARE, **dict(clean, VK_DRIVER_FILES=icd)), "", icd),
+            )
             for label, env, setting, expected_files in cases if built else ():
-                path = project / 'project.iron'
-                base = path.read_text().split('[rendering]')[0]
-                path.write_text(base + '[rendering]\nrenderer/rendering_method="gl_compatibility"\ngl_compatibility/vulkan_icd="%s"\n' % setting)
+                path = project / "project.iron"
+                base = path.read_text().split("[rendering]")[0]
+                path.write_text(
+                    base
+                    + f'[rendering]\nrenderer/rendering_method="gl_compatibility"\ngl_compatibility/vulkan_icd="{setting}"\n'
+                )
                 code_run, output, child = run_probe(engine, project, env)
-                record('i. %s: the parent runs on Zink' % label, code_run == 0 and 'PROBE_BACKEND=' + ZINK_TEXT in output and FALLBACK_TEXT not in output, output[-3000:])
-                record('i. %s: the child has no MESA_LOADER_DRIVER_OVERRIDE' % label, bool(child) and 'MESA_LOADER_DRIVER_OVERRIDE' not in child,
-                       'child has %r' % child.get('MESA_LOADER_DRIVER_OVERRIDE'))
-                record('i. %s: the child VK_DRIVER_FILES is %r' % (label, expected_files), bool(child) and child.get('VK_DRIVER_FILES') == expected_files,
-                       'child has %r' % child.get('VK_DRIVER_FILES'))
+                record(
+                    f"i. {label}: the parent runs on Zink",
+                    code_run == 0 and "PROBE_BACKEND=" + ZINK_TEXT in output and FALLBACK_TEXT not in output,
+                    output[-3000:],
+                )
+                record(
+                    f"i. {label}: the child has no MESA_LOADER_DRIVER_OVERRIDE",
+                    bool(child) and "MESA_LOADER_DRIVER_OVERRIDE" not in child,
+                    "child has {!r}".format(child.get("MESA_LOADER_DRIVER_OVERRIDE")),
+                )
+                record(
+                    f"i. {label}: the child VK_DRIVER_FILES is {expected_files!r}",
+                    bool(child) and child.get("VK_DRIVER_FILES") == expected_files,
+                    "child has {!r}".format(child.get("VK_DRIVER_FILES")),
+                )
 
     failed = [name for name, ok in results if not ok]
-    print('%d of %d checks passed' % (len(results) - len(failed), len(results)))
+    print(f"{len(results) - len(failed)} of {len(results)} checks passed")
     return 1 if failed else 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())
