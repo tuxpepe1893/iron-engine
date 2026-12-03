@@ -27,6 +27,7 @@
 			Bottom-right limits for scrolling to end. If the camera is outside of this limit, the [Parallax2D] will stop scrolling. Must be higher than [member limit_begin] and the viewport size combined to work.
 		</member>
 		<member name="manual_scroll" type="Vector2" setter="set_manual_scroll" getter="get_manual_scroll" default="Vector2(0, 0)">
+			A scroll offset that is added to the position of the layer, in pixels. If [member repeat_size] is set, the offset wraps around it. Unlike [member autoscroll], it does not change over time.
 		</member>
 		<member name="physics_interpolation_mode" type="int" setter="set_physics_interpolation_mode" getter="get_physics_interpolation_mode" overrides="Node" enum="Node.PhysicsInterpolationMode" default="2" />
 		<member name="repeat_size" type="Vector2" setter="set_repeat_size" getter="get_repeat_size" default="Vector2(0, 0)">

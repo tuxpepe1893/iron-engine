@@ -45,6 +45,7 @@
 		<method name="get_shader_rid" qualifiers="const">
 			<return type="RID" />
 			<description>
+				Returns the [RID] of the shader that the material uses, or an empty [RID] if the material does not have one.
 			</description>
 		</method>
 		<method name="inspect_native_shader_code">

@@ -43,6 +43,7 @@
 			<return type="SpriteFrames" />
 			<param index="0" name="image_frames" type="ImageFrames" />
 			<description>
+				Creates a new [SpriteFrames] with the animation [code]"default"[/code] filled from [param image_frames]. Returns [code]null[/code] if [param image_frames] is [code]null[/code].
 			</description>
 		</method>
 		<method name="duplicate_animation">
@@ -118,6 +119,7 @@
 			<return type="ImageFrames" />
 			<param index="0" name="anim" type="StringName" default="&amp;&quot;default&quot;" />
 			<description>
+				Returns the frames of the animation [param anim] as a new [ImageFrames]. The delay of a frame is its duration divided by the animation speed. The loop count is [code]0[/code] (loop forever) if the animation loops and [code]1[/code] otherwise. Returns [code]null[/code] if the animation does not exist.
 			</description>
 		</method>
 		<method name="remove_animation">
@@ -183,6 +185,7 @@
 			<param index="0" name="image_frames" type="ImageFrames" />
 			<param index="1" name="anim" type="StringName" default="&amp;&quot;default&quot;" />
 			<description>
+				Replaces the frames of the animation [param anim] with the frames of [param image_frames], creating the animation if it does not exist. The animation speed is set to [code]1.0[/code] and the loop mode to [constant Animation.LOOP_LINEAR] if the loop count of [param image_frames] is [code]0[/code] or greater than [code]1[/code], otherwise to [constant Animation.LOOP_NONE].
 			</description>
 		</method>
 	</methods>

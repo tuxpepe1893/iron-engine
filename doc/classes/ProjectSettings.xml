@@ -323,6 +323,7 @@
 			It may take several seconds at a stable frame rate before the smoothing is initially activated. It will only be active on machines where performance is adequate to render frames at the refresh rate.
 		</member>
 		<member name="application/run/disable_modified_security_assistance" type="bool" setter="" getter="" default="false">
+			If [code]true[/code], resource and variant text parsing and writing always allow objects, and the engine prints a warning at startup. Objects in such files can contain code that gets executed, so enable it only if the project never loads files from untrusted sources.
 		</member>
 		<member name="application/run/disable_stderr" type="bool" setter="" getter="" default="false">
 			If [code]true[/code], disables printing to standard error. If [code]true[/code], this also hides error and warning messages printed by [method @GlobalScope.push_error] and [method @GlobalScope.push_warning]. See also [member application/run/disable_stdout].
@@ -872,10 +873,13 @@
 			[b]Note:[/b] This property is only read when the project starts. To change the V-Sync mode at runtime, call [method DisplayServer.window_set_vsync_mode] instead.
 		</member>
 		<member name="dotnet/hot_reload/compiler" type="String" setter="" getter="" default="&quot;auto&quot;">
+			Which compiler produces the C# assemblies that are loaded while the game runs with hot reload. [code]service[/code] uses a persistent in-process compiler, [code]dotnet[/code] runs [code]dotnet build[/code], and [code]auto[/code] uses the compiler service when it is available and [code]dotnet build[/code] otherwise. The environment variable [code]IRON_CSHARP_HOT_RELOAD_COMPILER[/code] overrides this setting.
 		</member>
 		<member name="dotnet/hot_reload/delta_updates" type="bool" setter="" getter="" default="true">
+			If [code]true[/code], method body edits are applied to the running game as Edit and Continue deltas, without swapping the assembly. If [code]false[/code], every C# change reloads the whole assembly. The environment variable [code]IRON_CSHARP_HOT_RELOAD_DELTA[/code] overrides this setting.
 		</member>
 		<member name="dotnet/hot_reload/enabled" type="bool" setter="" getter="" default="false">
+			If [code]true[/code], C# hot reload is enabled: changes to C# source files are compiled and loaded into the running game. It sets the environment variable [code]IRON_CSHARP_HOT_RELOAD[/code] to [code]1[/code] unless that variable is already set. Requires the [code].csproj[/code] of the project to be available.
 		</member>
 		<member name="dotnet/project/assembly_name" type="String" setter="" getter="" default="&quot;&quot;">
 			Name of the .NET assembly. This name is used as the name of the [code].csproj[/code] and [code].sln[/code] files. By default, it's set to the name of the project ([member application/config/name]) allowing to change it in the future without affecting the .NET assembly.
@@ -908,6 +912,7 @@
 			[b]Note:[/b] [member editor/movie_writer/disable_vsync] has no effect if the operating system or graphics driver forces V-Sync with no way for applications to disable it.
 		</member>
 		<member name="editor/movie_writer/exr/bit_depth" type="int" setter="" getter="" default="0">
+			The channel storage of EXR movie frames: [code]0[/code] writes 16-bit half floats and [code]1[/code] writes 32-bit full floats. [member rendering/viewport/hdr_2d] should be enabled, otherwise the frame is captured at 8-bit precision.
 		</member>
 		<member name="editor/movie_writer/fps" type="int" setter="" getter="" default="60">
 			The number of frames per second to record in the video when writing a movie. Simulation speed will adjust to always match the specified framerate, which means the engine will appear to run slower at higher [member editor/movie_writer/fps] values. Certain FPS values will require you to adjust [member editor/movie_writer/mix_rate] to prevent audio from desynchronizing over time.
@@ -936,6 +941,7 @@
 			Forces keyframes at the specified interval (in frame count). Higher values can improve compression up to a certain level at the expense of higher latency when seeking.
 		</member>
 		<member name="editor/movie_writer/png/bit_depth" type="int" setter="" getter="" default="8">
+			The bit depth per channel of PNG movie frames, [code]8[/code] or [code]16[/code]. 16-bit avoids banding, but [member rendering/viewport/hdr_2d] should be enabled for the added precision to matter.
 		</member>
 		<member name="editor/movie_writer/speaker_mode" type="int" setter="" getter="" default="0" keywords="stereo, surround">
 			The speaker mode to use in the recorded audio when writing a movie. See [enum AudioServer.SpeakerMode] for possible values.
@@ -1028,6 +1034,7 @@
 			Maximum undo/redo history size for [TextEdit] fields.
 		</member>
 		<member name="gui/common/ui_framework" type="String" setter="" getter="" default="&quot;panorama&quot;">
+			Which UI framework the editor offers for new nodes. With [code]panorama[/code] (the default), the Create Node dialog hides the [Control] classes and offers [PanoramaView] and [PanoramaPanel]. With [code]godot[/code], it offers the [Control] classes. Existing scenes that contain [Control] nodes keep loading and running with either value.
 		</member>
 		<member name="gui/fonts/compatibility/msdf_legacy_scaling" type="bool" setter="" getter="" default="false">
 			If set to [code]true[/code], multichannel signed distance field (MSDF) glyph shapes are scaled using the divisor used before Godot 4.8, which was incorrect and made MSDF text render about 6.67% larger than intended.
@@ -2299,10 +2306,13 @@
 			[b]Note:[/b] Only supported when using Mbed TLS 3.0 or later (Linux distribution packages may be compiled against older system Mbed TLS packages), otherwise the maximum supported TLS version is always TLSv1.2.
 		</member>
 		<member name="panorama/menus/apply_saved_settings" type="bool" setter="" getter="" default="true">
+			If [code]true[/code], the settings saved by the [PanoramaGameMenu] menus (video, audio, controls and language) are applied when the game starts.
 		</member>
 		<member name="panorama/menus/settings_path" type="String" setter="" getter="" default="&quot;user://settings.cfg&quot;">
+			The path of the file that the [PanoramaGameMenu] menus save their settings to and read them from.
 		</member>
 		<member name="panorama/scripting/allowed_singletons" type="PackedStringArray" setter="" getter="" default="PackedStringArray()">
+			The names of the engine singletons that Panorama layout scripts may reach through [code]Iron.singleton()[/code] and [code]Iron.connect()[/code], in addition to [PanoramaServer]. It is empty by default. [OS], [Engine], [ClassDB], [ProjectSettings], [ResourceLoader], [ResourceSaver] and similar singletons are always refused.
 		</member>
 		<member name="physics/2d/default_angular_damp" type="float" setter="" getter="" default="1.0">
 			The default rotational motion damping in 2D. Damping is used to gradually slow down physical objects over time. RigidBodies will fall back to this value when combining their own damping values and no area damping value is present.
@@ -2591,6 +2601,9 @@
 			If [code]true[/code], disables the threaded optimization feature from the NVIDIA drivers, which are known to cause stuttering in most OpenGL applications.
 			[b]Note:[/b] This setting only works on Windows, as threaded optimization is disabled by default on other platforms.
 		</member>
+		<member name="rendering/gl_compatibility/vulkan_icd" type="String" setter="" getter="" default="&quot;&quot;">
+			The path of a Vulkan ICD manifest ([code].json[/code] file) for the [code]vulkan[/code] rendering driver. It is exported as the environment variable [code]VK_DRIVER_FILES[/code] while the graphics context is created, unless [code]VK_DRIVER_FILES[/code] or [code]VK_ICD_FILENAMES[/code] is already set. Leave it empty to let the Vulkan loader choose.
+		</member>
 		<member name="rendering/lightmapping/primitive_meshes/texel_size" type="float" setter="" getter="" default="0.2">
 			The texel_size that is used to calculate the [member Mesh.lightmap_size_hint] on [PrimitiveMesh] resources if [member PrimitiveMesh.add_uv2] is enabled.
 		</member>
@@ -2661,6 +2674,7 @@
 			[b]Note:[/b] Due to memory constraints, occlusion culling is not supported by default in Web export templates. It can be enabled by compiling custom Web export templates with [code]module_raycast_enabled=yes[/code].
 		</member>
 		<member name="rendering/pbr_next/gltf/import_extensions" type="bool" setter="" getter="" default="true">
+			If [code]true[/code], the glTF importer reads the PBR-Next material extensions ([code]KHR_materials_ior[/code], [code]specular[/code], [code]clearcoat[/code], [code]sheen[/code], [code]iridescence[/code], [code]transmission[/code], [code]volume[/code] and [code]dispersion[/code]) into the matching [BaseMaterial3D] properties. Scenes that were already imported only change when they are imported again.
 		</member>
 		<member name="rendering/renderer/rendering_method" type="String" setter="" getter="" default="&quot;gl_compatibility&quot;">
 			Sets the renderer that will be used by the project. Iron Engine only has [b]gl_compatibility[/b] (Compatibility): 2D is drawn by the OpenGL / OpenGL ES 3 renderer and 3D by three.js running on QuickJS (see [code]drivers/three/README.md[/code] in the Iron Engine repository). Lighting calculations are performed on nonlinear sRGB-encoded color data. The Forward+ and Mobile rendering methods of upstream Godot do not exist.
@@ -2730,6 +2744,15 @@
 		</member>
 		<member name="rendering/textures/webp_compression/lossless_compression_factor" type="float" setter="" getter="" default="25">
 			The default compression factor for lossless WebP. Decompression speed is mostly unaffected by the compression factor. Supported values are 0 to 100.
+		</member>
+		<member name="rendering/three/max_shadowed_directional_lights" type="int" setter="" getter="" default="2">
+			The number of directional lights that cast shadows, from [code]1[/code] to [code]4[/code]. The other directional lights are drawn without shadows. Read when the renderer starts, so changing it needs a restart.
+		</member>
+		<member name="rendering/three/pmrem_resolution" type="int" setter="" getter="" default="256">
+			The size in pixels of the reflection cube map that the three.js renderer generates from the sky, from [code]256[/code] to [code]2048[/code]. The value is rounded down to a power of two. Read when the renderer starts, so changing it needs a restart.
+		</member>
+		<member name="rendering/three/shadow_filter" type="int" setter="" getter="" default="1">
+			The shadow map filtering of the three.js renderer: [code]0[/code] is Basic (hard shadows), [code]1[/code] is PCF and [code]2[/code] is VSM. VSM is not supported by omni lights, which fall back with a warning. Read when the renderer starts, so changing it needs a restart.
 		</member>
 		<member name="rendering/viewport/hdr_2d" type="bool" setter="" getter="" default="false">
 			If [code]true[/code], enables [member Viewport.use_hdr_2d] on the root Viewport. 2D rendering will use a high dynamic range (HDR) [code]RGBA16[/code] format framebuffer. Additionally, 2D rendering will be performed on linear values and will be converted using the appropriate transfer function immediately before blitting to the screen.

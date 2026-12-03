@@ -164,6 +164,9 @@
 			<return type="void" />
 			<param index="0" name="event" type="InputEvent" />
 			<description>
+				Called after physics object picking when an [InputEvent] was not handled by it, see [member Viewport.physics_object_picking]. It is only called if the node processes unhandled picking input, which is enabled automatically if this method is overridden and can be toggled with [method set_process_unhandled_picking_input].
+				To consume the input event and stop it propagating further to other nodes, [method Viewport.set_input_as_handled] can be called.
+				[b]Note:[/b] This method is only called if the node is present in the scene tree (i.e. if it's not an orphan).
 			</description>
 		</method>
 		<method name="add_child">
@@ -709,6 +712,7 @@
 		<method name="is_processing_unhandled_picking_input" qualifiers="const">
 			<return type="bool" />
 			<description>
+				Returns [code]true[/code] if the node is processing unhandled picking input (see [method set_process_unhandled_picking_input]).
 			</description>
 		</method>
 		<method name="move_child">
@@ -986,6 +990,7 @@
 			<return type="void" />
 			<param index="0" name="enable" type="bool" />
 			<description>
+				If set to [code]true[/code], enables unhandled picking input processing for this node, so that [method _unhandled_picking_input] is called. It is enabled automatically if [method _unhandled_picking_input] is overridden, and disabled when the node leaves the scene tree.
 			</description>
 		</method>
 		<method name="set_scene_instance_load_placeholder">

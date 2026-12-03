@@ -53,6 +53,7 @@
 		<method name="get_godot_compatible_version_info" qualifiers="const">
 			<return type="Dictionary" />
 			<description>
+				Returns the same dictionary as [method get_version_info], except that [code]string[/code] holds the Godot style version string (the value of [code]compatibility_string[/code]) instead of the Iron Engine version. Use it for code that parses the version string as a Godot version.
 			</description>
 		</method>
 		<method name="get_license_info" qualifiers="const">
@@ -155,7 +156,10 @@
 				- [code]build[/code] - Build name (e.g. "custom_build") as a String;
 				- [code]hash[/code] - Full Git commit hash as a String;
 				- [code]timestamp[/code] - Holds the Git commit date UNIX timestamp in seconds as an int, or [code]0[/code] if unavailable;
-				- [code]string[/code] - [code]major[/code], [code]minor[/code], [code]patch[/code], [code]status[/code], and [code]build[/code] in a single String.
+				- [code]string[/code] - The Iron Engine version and codename as a String, for example [code]0.2.0 "Jackboot"[/code];
+				- [code]compatibility_string[/code] - [code]major[/code], [code]minor[/code], [code]patch[/code], [code]status[/code], and [code]build[/code] of the Godot version that Iron Engine is based on, in a single String;
+				- [code]iron_version[/code] - The Iron Engine version number as a String;
+				- [code]codename[/code] - The Iron Engine release codename as a String.
 				The [code]hex[/code] value is encoded as follows, from left to right: one byte for the major, one byte for the minor, one byte for the patch version. For example, "3.1.12" would be [code]0x03010C[/code].
 				[b]Note:[/b] The [code]hex[/code] value is still an [int] internally, and printing it will give you its decimal representation, which is not particularly meaningful. Use hexadecimal literals for quick version comparisons from code:
 				[codeblock lang=csharp]

@@ -271,6 +271,7 @@
 		<method name="reset_temporal_history">
 			<return type="void" />
 			<description>
+				Resets the temporal rendering history of this viewport. Iron Engine has no temporal effects, so this does nothing visible.
 			</description>
 		</method>
 		<method name="set_canvas_cull_mask_bit">

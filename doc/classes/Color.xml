@@ -90,6 +90,7 @@
 			<return type="Color" />
 			<param index="0" name="intensity" type="float" />
 			<description>
+				Returns a copy of this color with the red, green and blue channels multiplied by [code]2^intensity[/code] and clamped to [code]0.0[/code] to [code]1.0[/code]. The alpha channel is unchanged. Returns an unchanged copy if [param intensity] is approximately zero.
 			</description>
 		</method>
 		<method name="blend" qualifiers="const">

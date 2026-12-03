@@ -9,10 +9,45 @@
 	<tutorials>
 	</tutorials>
 	<methods>
+		<method name="get_game_log_path" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the path of the log file of the game started with [method start_game_process], or an empty string if no game was started.
+			</description>
+		</method>
+		<method name="get_game_pid" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the process ID of the game started with [method start_game_process], or [code]0[/code] if no game was started.
+			</description>
+		</method>
+		<method name="has_custom_tool" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="name" type="String" />
+			<description>
+				Returns [code]true[/code] if a custom tool named [param name] was added with [method register_tool].
+			</description>
+		</method>
+		<method name="is_game_running" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the game started with [method start_game_process] is still running.
+			</description>
+		</method>
 		<method name="is_running" qualifiers="const">
 			<return type="bool" />
 			<description>
 				Returns [code]true[/code] if the server loop is running.
+			</description>
+		</method>
+		<method name="register_tool">
+			<return type="int" enum="Error" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="description" type="String" />
+			<param index="2" name="input_schema" type="Dictionary" />
+			<param index="3" name="handler" type="Callable" />
+			<description>
+				Adds a custom tool that MCP clients can list and call, next to the built-in tools. [param name] is 1 to 64 characters long and may contain letters, digits, [code]_[/code], [code]-[/code] and [code].[/code]. [param input_schema] is a JSON Schema [Dictionary] for the arguments; [code]type[/code] defaults to [code]"object"[/code] and [code]properties[/code] to an empty dictionary. When a client calls the tool, [param handler] is called on the main thread with the arguments [Dictionary], and the returned [Variant] is JSON-encoded into the text of the tool result. Replaces a custom tool with the same name. Returns [constant ERR_INVALID_PARAMETER] for an invalid name or handler, and [constant ERR_ALREADY_EXISTS] if [param name] is a built-in tool.
 			</description>
 		</method>
 		<method name="start">
@@ -21,10 +56,31 @@
 				Starts the server loop and blocks until it ends. Does nothing if the server is already running.
 			</description>
 		</method>
+		<method name="start_game_process">
+			<return type="int" enum="Error" />
+			<param index="0" name="args" type="PackedStringArray" />
+			<param index="1" name="log_path" type="String" />
+			<description>
+				Starts the game as a new process of this executable with the command line arguments [param args], and remembers [param log_path] as the log file of the game. A game that is already running is stopped first. Returns the [enum Error] of creating the process.
+			</description>
+		</method>
 		<method name="stop">
 			<return type="void" />
 			<description>
 				Asks the server loop to stop. Does nothing if the server is not running.
+			</description>
+		</method>
+		<method name="stop_game_process">
+			<return type="int" enum="Error" />
+			<description>
+				Stops the game started with [method start_game_process]. If the game is connected through the [MCPBridge], it is asked to quit first and killed if it is still running after 3 seconds. Returns [constant ERR_DOES_NOT_EXIST] if no game was started and [constant ERR_TIMEOUT] if the process is still running after it was killed.
+			</description>
+		</method>
+		<method name="unregister_tool">
+			<return type="int" enum="Error" />
+			<param index="0" name="name" type="String" />
+			<description>
+				Removes the custom tool named [param name]. Returns [constant ERR_DOES_NOT_EXIST] if there is no such custom tool.
 			</description>
 		</method>
 	</methods>

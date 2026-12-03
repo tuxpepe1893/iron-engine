@@ -562,6 +562,7 @@
 			<param index="3" name="post" type="float" />
 			<param index="4" name="weight" type="float" />
 			<description>
+				Cubic interpolates between [param from] and [param to] by the factor defined in [param weight], using [param pre] and [param post] as the neighboring values. Unlike [method cubic_interpolate], the tangents are limited so that the result does not overshoot [param from] and [param to].
 			</description>
 		</method>
 		<method name="monotonic_cubic_interpolate_angle">
@@ -572,6 +573,7 @@
 			<param index="3" name="post" type="float" />
 			<param index="4" name="weight" type="float" />
 			<description>
+				Like [method monotonic_cubic_interpolate], but the values are angles in radians and the interpolation takes the shortest path around the circle, like [method cubic_interpolate_angle].
 			</description>
 		</method>
 		<method name="monotonic_cubic_interpolate_angle_in_time">
@@ -585,6 +587,7 @@
 			<param index="6" name="pre_t" type="float" />
 			<param index="7" name="post_t" type="float" />
 			<description>
+				Like [method monotonic_cubic_interpolate_angle], but uses the time values [param to_t], [param pre_t] and [param post_t] to account for uneven spacing between the values, like [method cubic_interpolate_angle_in_time].
 			</description>
 		</method>
 		<method name="monotonic_cubic_interpolate_in_time">
@@ -598,6 +601,7 @@
 			<param index="6" name="pre_t" type="float" />
 			<param index="7" name="post_t" type="float" />
 			<description>
+				Like [method monotonic_cubic_interpolate], but uses the time values to account for uneven spacing between the values. [param from] is at time [code]0[/code], [param to] at [param to_t], [param pre] at [param pre_t] and [param post] at [param post_t]. Returns the average of [param from] and [param to] if [param to_t] is approximately zero.
 			</description>
 		</method>
 		<method name="move_toward">
@@ -841,6 +845,7 @@
 			<param index="4" name="ostop" type="float" />
 			<param index="5" name="default_value" type="float" />
 			<description>
+				Maps [param value] from the range [code][istart, istop][/code] to the range [code][ostart, ostop][/code], like [method remap], but returns [param default_value] if the result is not a finite number (for example when [param istart] and [param istop] are equal).
 			</description>
 		</method>
 		<method name="rid_allocate_id">
@@ -911,6 +916,7 @@
 			<return type="float" />
 			<param index="0" name="x" type="float" />
 			<description>
+				Returns the logistic sigmoid of [param x], [code]1 / (1 + exp(-x))[/code]. The result is between [code]0[/code] and [code]1[/code].
 			</description>
 		</method>
 		<method name="sigmoid_affine">
@@ -919,6 +925,7 @@
 			<param index="1" name="amplitude" type="float" />
 			<param index="2" name="y_translation" type="float" />
 			<description>
+				Returns [code]amplitude / (1 + exp(-x)) + y_translation[/code]: the logistic sigmoid of [param x] scaled by [param amplitude] and shifted by [param y_translation].
 			</description>
 		</method>
 		<method name="sigmoid_affine_approx">
@@ -927,12 +934,14 @@
 			<param index="1" name="amplitude" type="float" />
 			<param index="2" name="y_translation" type="float" />
 			<description>
+				Faster approximation of [method sigmoid_affine]. Returns [code]amplitude * (0.5 + x / (4 + abs(x))) + y_translation[/code], which does not need [code]exp()[/code].
 			</description>
 		</method>
 		<method name="sigmoid_approx">
 			<return type="float" />
 			<param index="0" name="x" type="float" />
 			<description>
+				Faster approximation of [method sigmoid]. Returns [code]0.5 + x / (4 + abs(x))[/code], which does not need [code]exp()[/code].
 			</description>
 		</method>
 		<method name="sign">
@@ -1053,6 +1062,8 @@
 			<return type="Variant" />
 			<param index="0" name="string" type="String" />
 			<description>
+				Converts a formatted [param string] that was returned by [method var_to_str_with_objects] back to the original [Variant]. Creating objects is allowed.
+				[b]Warning:[/b] Deserialized objects can contain code which gets executed. Do not use this method if the string comes from untrusted sources to avoid potential security threats (remote code execution).
 			</description>
 		</method>
 		<method name="tan">
@@ -1135,6 +1146,7 @@
 			<return type="String" />
 			<param index="0" name="variable" type="Variant" />
 			<description>
+				Converts a [Variant] [param variable] to a formatted [String] that can then be parsed using [method str_to_var_with_objects]. Writing objects, including their properties, is allowed.
 			</description>
 		</method>
 		<method name="weakref">
@@ -1228,8 +1240,10 @@
 			[b]Note:[/b] Only implemented on the Web platform.
 		</member>
 		<member name="MCPBridge" type="MCPBridge" setter="" getter="">
+			The [MCPBridge] singleton.
 		</member>
 		<member name="MCPServer" type="MCPServer" setter="" getter="">
+			The [MCPServer] singleton.
 		</member>
 		<member name="Marshalls" type="Marshalls" setter="" getter="">
 			The [Marshalls] singleton.
@@ -1257,6 +1271,7 @@
 			The [OS] singleton.
 		</member>
 		<member name="PanoramaServer" type="PanoramaServer" setter="" getter="">
+			The [PanoramaServer] singleton.
 		</member>
 		<member name="Performance" type="Performance" setter="" getter="">
 			The [Performance] singleton.

@@ -9,6 +9,25 @@
 	<tutorials>
 	</tutorials>
 	<methods>
+		<method name="get_port" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the TCP port that the bridge server listens on, or [code]0[/code] if [method start_server] has not succeeded yet.
+			</description>
+		</method>
+		<method name="is_client_connected" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if a game is connected to the bridge and has authenticated with the session token.
+			</description>
+		</method>
+		<method name="start_server">
+			<return type="int" enum="Error" />
+			<param index="0" name="port" type="int" default="0" />
+			<description>
+				Starts the bridge server on [code]127.0.0.1[/code] and creates a new session token, which is passed to the game in the environment variable [code]IRON_ENGINE_MCP_BRIDGE_TOKEN[/code]. If [param port] is [code]0[/code], the first free port from [code]10000[/code] to [code]10999[/code] is used. Returns [constant ERR_ALREADY_IN_USE] if no port is free.
+			</description>
+		</method>
 		<method name="update">
 			<return type="void" />
 			<description>

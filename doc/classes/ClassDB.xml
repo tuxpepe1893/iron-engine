@@ -194,6 +194,7 @@
 			<param index="0" name="class" type="StringName" />
 			<param index="1" name="api" type="int" enum="ClassDB.APIType" />
 			<description>
+				Changes the [enum APIType] of the class [param class] to [param api]. Returns [constant ERR_DOES_NOT_EXIST] if the class does not exist.
 			</description>
 		</method>
 		<method name="class_set_property" qualifiers="const">
@@ -215,6 +216,7 @@
 		<method name="get_current_api" qualifiers="const">
 			<return type="int" enum="ClassDB.APIType" />
 			<description>
+				Returns the [enum APIType] that is given to classes while they are registered. The engine changes it while it registers its core and editor classes.
 			</description>
 		</method>
 		<method name="get_inheriters_from_class" qualifiers="const">
@@ -274,6 +276,7 @@
 			<return type="void" />
 			<param index="0" name="api" type="int" enum="ClassDB.APIType" />
 			<description>
+				Sets the [enum APIType] that is given to classes registered from now on. Classes that are already registered keep their type, use [method class_override_api_type] to change it.
 			</description>
 		</method>
 	</methods>

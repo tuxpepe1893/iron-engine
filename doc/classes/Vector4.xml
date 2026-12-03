@@ -232,6 +232,7 @@
 			<param index="2" name="post_b" type="Vector4" />
 			<param index="3" name="weight" type="float" />
 			<description>
+				Performs a cubic interpolation between this vector and [param b] using [param pre_a] and [param post_b] as handles, and returns the result at position [param weight]. Like [method cubic_interpolate], but each component is interpolated with monotonic tangents so that it does not overshoot the values of this vector and [param b].
 			</description>
 		</method>
 		<method name="monotonic_cubic_interpolate_in_time" qualifiers="const">
@@ -244,6 +245,7 @@
 			<param index="5" name="pre_a_t" type="float" />
 			<param index="6" name="post_b_t" type="float" />
 			<description>
+				Like [method monotonic_cubic_interpolate], but uses the time values [param b_t], [param pre_a_t] and [param post_b_t] to account for uneven spacing between the vectors, like [method cubic_interpolate_in_time].
 			</description>
 		</method>
 		<method name="normalized" qualifiers="const">

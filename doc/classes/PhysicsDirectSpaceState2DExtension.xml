@@ -99,6 +99,7 @@
 		<method name="is_point_query_picking" qualifiers="const">
 			<return type="bool" />
 			<description>
+				Returns [code]true[/code] if the point query that [method _intersect_point] is currently handling was made for physics object picking (mouse input events on [CollisionObject2D]) instead of a regular point query.
 			</description>
 		</method>
 	</methods>

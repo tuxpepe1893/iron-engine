@@ -41,6 +41,7 @@
 			<return type="int" enum="SceneReplicationConfig.ReplicationPrecision" />
 			<param index="0" name="path" type="NodePath" />
 			<description>
+				Returns the [enum ReplicationPrecision] of the property at [param path].
 			</description>
 		</method>
 		<method name="property_get_replication_mode">
@@ -76,6 +77,7 @@
 			<param index="0" name="path" type="NodePath" />
 			<param index="1" name="precision" type="int" enum="SceneReplicationConfig.ReplicationPrecision" />
 			<description>
+				Sets the [enum ReplicationPrecision] used to send the property at [param path]. The property must already be in the configuration.
 			</description>
 		</method>
 		<method name="property_set_replication_mode">
@@ -129,8 +131,10 @@
 			Replicate the given property on process by sending updates using reliable transfer mode when its value changes.
 		</constant>
 		<constant name="PRECISION_FULL" value="0" enum="ReplicationPrecision">
+			The property is sent at its full precision.
 		</constant>
 		<constant name="PRECISION_HALF" value="1" enum="ReplicationPrecision">
+			The property is sent as 16-bit half floats. This halves the size of [float], [Vector2], [Vector3], [Vector4], [Quaternion] and [Color] values, and clamps their components to the range of a half float (about [code]-65504[/code] to [code]65504[/code]). Properties of other types are sent at full precision.
 		</constant>
 	</constants>
 </class>

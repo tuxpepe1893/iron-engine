@@ -21,6 +21,7 @@
 			<param index="0" name="from_node" type="Node" />
 			<param index="1" name="image_data_path" type="String" default="&quot;&quot;" />
 			<description>
+				Always returns [constant BAKE_ERROR_NO_LIGHTMAPPER]: baking lightmaps is not supported by Iron Engine, so there is no lightmapper.
 			</description>
 		</method>
 	</methods>
