@@ -291,28 +291,25 @@ Error MCPResources::get_prompt(const String &p_name, const Dictionary &p_argumen
 		String details = _argument(p_arguments, "description");
 		String slug = make_slug(name);
 		description = "Build the feature '" + name + "' in a git worktree";
-		text = "Implement the feature \"" + name + "\" in this Iron Engine project" + (details.is_empty() ? "." : ": " + details) + "\n\n"
-																																	"Work in an isolated git worktree so the parent project stays untouched until the feature works:\n"
-																																	"1. Make sure the project is a git repository with a clean parent branch (`git status`; run `git init` and commit first if there is no repository). Note the parent branch name.\n"
-																																	"2. Create the worktree next to the project: `git worktree add ../<project>-" +
-				slug + " -b feature/" + slug + "`. Do ALL work and ALL commits in that worktree, never in the parent project.\n"
-											   "3. This MCP server stays bound to the project it started with. Run build, import and test for the worktree with the iron_cli tool and its `project` argument, e.g. iron_cli {command: \"build\", project: \"<worktree>\"} and {command: \"test project\", project: \"<worktree>\"}. To run it and look at it with game_control, use an MCP server started on the worktree (`iron mcp --project <worktree>`).\n"
-											   "4. Commit in small steps. Add yourself as co-author in every commit message with a Git trailer, naming the AI model you are, for example `Co-authored-by: <model name> <noreply@anthropic.com>`.\n"
-											   "5. When the feature builds, runs and its tests pass, merge it back into the parent project: `git -C <parent project> merge --no-ff feature/" +
-				slug + "`, resolve conflicts if any, rebuild in the parent, then remove the worktree with `git worktree remove ../<project>-" + slug + "`.\n\n"
-																																					   "Read the project's AGENTS.md (resource iron://docs/agents) first if it exists, and the CLI schema (iron://cli/schema) to see what iron_cli can do.";
+		text = "Implement the feature \"" + name + "\" in this Iron Engine project" + (details.is_empty() ? "." : ": " + details) + "\n\n";
+		text += "Work in an isolated git worktree so the parent project stays untouched until the feature works:\n";
+		text += "1. Make sure the project is a git repository with a clean parent branch (`git status`; run `git init` and commit first if there is no repository). Note the parent branch name.\n";
+		text += "2. Create the worktree next to the project: `git worktree add ../<project>-" + slug + " -b feature/" + slug + "`. Do ALL work and ALL commits in that worktree, never in the parent project.\n";
+		text += "3. This MCP server stays bound to the project it started with. Run build, import and test for the worktree with the iron_cli tool and its `project` argument, e.g. iron_cli {command: \"build\", project: \"<worktree>\"} and {command: \"test project\", project: \"<worktree>\"}. To run it and look at it with game_control, use an MCP server started on the worktree (`iron mcp --project <worktree>`).\n";
+		text += "4. Commit in small steps. Add yourself as co-author in every commit message with a Git trailer, naming the AI model you are, for example `Co-authored-by: <model name> <noreply@anthropic.com>`.\n";
+		text += "5. When the feature builds, runs and its tests pass, merge it back into the parent project: `git -C <parent project> merge --no-ff feature/" + slug + "`, resolve conflicts if any, rebuild in the parent, then remove the worktree with `git worktree remove ../<project>-" + slug + "`.\n\n";
+		text += "Read the project's AGENTS.md (resource iron://docs/agents) first if it exists, and the CLI schema (iron://cli/schema) to see what iron_cli can do.";
 	} else if (p_name == "iron_debug_game") {
 		String problem = _argument(p_arguments, "problem");
 		String scene = _argument(p_arguments, "scene");
 		description = "Debug the running game";
-		text = String("Find out why the game misbehaves") + (problem.is_empty() ? "." : ": " + problem) + "\n\n"
-																										  "1. Start it: project_config {action: \"run\", render: \"background\"" +
-				(scene.is_empty() ? "" : ", scene: \"" + scene + "\"") + "}. Wait until it is connected: game_control {action: \"wait_frames\", frames: 5}.\n"
-																		 "2. Look at it: game_control {action: \"capture\"} returns a screenshot.\n"
-																		 "3. Read the log: project_config {action: \"output\", tail: 100} (pass since=next_offset to follow it).\n"
-																		 "4. Inspect the live scene: game_control {action: \"inspect_live\", node_path: \".\", recursive: true, depth: 4} or engine_api {context: \"game\", action: \"tree\"}; read properties with engine_api {context: \"game\", action: \"get\", target: \"node:/root/Main\", property: ...}.\n"
-																		 "5. Reproduce with input: game_control {action: \"input\", events: [...]} or trigger_action, then capture again.\n"
-																		 "6. Fix the cause in the source files, rebuild with iron_cli {command: \"build\"}, run again, and confirm with a new capture. Stop the game with project_config {action: \"stop\"}.";
+		text = String("Find out why the game misbehaves") + (problem.is_empty() ? "." : ": " + problem) + "\n\n";
+		text += "1. Start it: project_config {action: \"run\", render: \"background\"" + (scene.is_empty() ? "" : ", scene: \"" + scene + "\"") + "}. Wait until it is connected: game_control {action: \"wait_frames\", frames: 5}.\n";
+		text += "2. Look at it: game_control {action: \"capture\"} returns a screenshot.\n";
+		text += "3. Read the log: project_config {action: \"output\", tail: 100} (pass since=next_offset to follow it).\n";
+		text += "4. Inspect the live scene: game_control {action: \"inspect_live\", node_path: \".\", recursive: true, depth: 4} or engine_api {context: \"game\", action: \"tree\"}; read properties with engine_api {context: \"game\", action: \"get\", target: \"node:/root/Main\", property: ...}.\n";
+		text += "5. Reproduce with input: game_control {action: \"input\", events: [...]} or trigger_action, then capture again.\n";
+		text += "6. Fix the cause in the source files, rebuild with iron_cli {command: \"build\"}, run again, and confirm with a new capture. Stop the game with project_config {action: \"stop\"}.";
 	} else if (p_name == "iron_add_physics_body") {
 		String scene = _argument(p_arguments, "scene");
 		if (scene.is_empty()) {
@@ -325,17 +322,12 @@ Error MCPResources::get_prompt(const String &p_name, const Dictionary &p_argumen
 		body += dim;
 		String shape = dim == "3D" ? "BoxShape3D" : "RectangleShape2D";
 		description = "Add a " + body + " to " + scene;
-		text = "Add a " + body + " with a collision shape" + (dim == "3D" ? " and a mesh" : " and a sprite") + " to " + scene + ".\n\n"
-																																"1. scene_action {action: \"add\", scene_path: \"" +
-				scene + "\", node_type: \"" + body + "\", node_name: \"Body\", node_path: \".\"}.\n"
-													 "2. Create the shape resource: resource_action {action: \"create\", path: \"res://shapes/body_shape.tres\", type: \"" +
-				shape + "\"}, then add a " + (dim == "3D" ? "CollisionShape3D" : "CollisionShape2D") + " under Body and set its `shape` property to that path with scene_action set_prop.\n"
-																									   "3. " +
-				(dim == "3D" ? "Add a MeshInstance3D under Body whose `mesh` is a BoxMesh resource, so the body is visible." : "Add a Sprite2D under Body so the body is visible.") + (kind == "rigid" ? " Set `mass` if the default of 1 is not right." : "") + "\n"
-																																																																 "4. Check the physics backend: iron_cli {command: \"project settings get\", args: {key: \"physics/" +
-				(dim == "3D" ? "3d" : "2d") + "/physics_engine\"}}.\n"
-											  "5. Run it: project_config {action: \"run\", scene: \"" +
-				scene + "\", render: \"background\"}, then game_control {action: \"wait_frames\", frames: 60, physics: true} and game_control capture. A rigid body should have moved; confirm with engine_api {context: \"game\", action: \"get\", target: \"node:/root/<root>/Body\", property: \"position\", inline: true}.";
+		text = "Add a " + body + " with a collision shape" + (dim == "3D" ? " and a mesh" : " and a sprite") + " to " + scene + ".\n\n";
+		text += "1. scene_action {action: \"add\", scene_path: \"" + scene + "\", node_type: \"" + body + "\", node_name: \"Body\", node_path: \".\"}.\n";
+		text += "2. Create the shape resource: resource_action {action: \"create\", path: \"res://shapes/body_shape.tres\", type: \"" + shape + "\"}, then add a " + (dim == "3D" ? "CollisionShape3D" : "CollisionShape2D") + " under Body and set its `shape` property to that path with scene_action set_prop.\n";
+		text += String("3. ") + (dim == "3D" ? "Add a MeshInstance3D under Body whose `mesh` is a BoxMesh resource, so the body is visible." : "Add a Sprite2D under Body so the body is visible.") + (kind == "rigid" ? " Set `mass` if the default of 1 is not right." : "") + "\n";
+		text += String("4. Check the physics backend: iron_cli {command: \"project settings get\", args: {key: \"physics/") + (dim == "3D" ? "3d" : "2d") + "/physics_engine\"}}.\n";
+		text += "5. Run it: project_config {action: \"run\", scene: \"" + scene + "\", render: \"background\"}, then game_control {action: \"wait_frames\", frames: 60, physics: true} and game_control capture. A rigid body should have moved; confirm with engine_api {context: \"game\", action: \"get\", target: \"node:/root/<root>/Body\", property: \"position\", inline: true}.";
 	} else if (p_name == "iron_new_project") {
 		String directory = _argument(p_arguments, "directory");
 		if (directory.is_empty()) {
@@ -344,17 +336,14 @@ Error MCPResources::get_prompt(const String &p_name, const Dictionary &p_argumen
 		}
 		String name = _argument(p_arguments, "name");
 		description = "Create, build, run and export a C# project";
-		text = "Create a new Iron Engine C# project in " + directory + " and take it from nothing to a tested export.\n\n"
-																	   "1. iron_cli {command: \"project create\", args: {dir: \"" +
-				directory + "\", csharp: true" + (name.is_empty() ? "" : ", name: \"" + name + "\"") + "}}.\n"
-																									   "2. This MCP server stays bound to the project it started with, so pass project: \"" +
-				directory + "\" to every further iron_cli call (the command then runs in a child engine on the new project). Read its AGENTS.md and LLMS.md first if they exist.\n"
-							"3. Build the C# code: iron_cli {command: \"build\", project: ...}; import assets: iron_cli {command: \"import\", project: ...}.\n"
-							"4. Test: iron_cli {command: \"test project\", project: ...}. Run it headless to see errors: iron_cli {command: \"run\", args: {quit_after: 120}, project: ...}.\n"
-							"5. To look at the running game with game_control capture and to use engine_api on it, start an MCP server on the new project (`iron mcp --project " +
-				directory + "`): project_config {action: \"run\", render: \"background\"}, game_control {action: \"capture\"}, project_config {action: \"stop\"}.\n"
-							"6. Export: iron_cli {command: \"export presets\", project: ...} lists presets; iron_cli {command: \"export\", args: {preset: \"<name>\", output: \"<file>\"}, project: ...} builds one.\n"
-							"7. Anything else the engine can do is reachable with engine_api (describe a class first).";
+		text = "Create a new Iron Engine C# project in " + directory + " and take it from nothing to a tested export.\n\n";
+		text += "1. iron_cli {command: \"project create\", args: {dir: \"" + directory + "\", csharp: true" + (name.is_empty() ? "" : ", name: \"" + name + "\"") + "}}.\n";
+		text += "2. This MCP server stays bound to the project it started with, so pass project: \"" + directory + "\" to every further iron_cli call (the command then runs in a child engine on the new project). Read its AGENTS.md and LLMS.md first if they exist.\n";
+		text += "3. Build the C# code: iron_cli {command: \"build\", project: ...}; import assets: iron_cli {command: \"import\", project: ...}.\n";
+		text += "4. Test: iron_cli {command: \"test project\", project: ...}. Run it headless to see errors: iron_cli {command: \"run\", args: {quit_after: 120}, project: ...}.\n";
+		text += "5. To look at the running game with game_control capture and to use engine_api on it, start an MCP server on the new project (`iron mcp --project " + directory + "`): project_config {action: \"run\", render: \"background\"}, game_control {action: \"capture\"}, project_config {action: \"stop\"}.\n";
+		text += "6. Export: iron_cli {command: \"export presets\", project: ...} lists presets; iron_cli {command: \"export\", args: {preset: \"<name>\", output: \"<file>\"}, project: ...} builds one.\n";
+		text += "7. Anything else the engine can do is reachable with engine_api (describe a class first).";
 	} else {
 		r_error = "Unknown prompt: " + p_name;
 		return ERR_INVALID_PARAMETER;

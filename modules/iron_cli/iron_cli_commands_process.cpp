@@ -921,8 +921,13 @@ Error IronCLIServer::command_line(const IronCLI::Invocation &p_inv, bool p_conso
 	}
 	r_info["port"] = port;
 	r_info["transport"] = transport;
-	r_info["target"] = transport == "websocket" ? vformat("ws://127.0.0.1:%d", port) : transport == "webrtc" ? vformat("webrtc://127.0.0.1:%d", port)
-																											 : vformat("127.0.0.1:%d", port);
+	if (transport == "websocket") {
+		r_info["target"] = vformat("ws://127.0.0.1:%d", port);
+	} else if (transport == "webrtc") {
+		r_info["target"] = vformat("webrtc://127.0.0.1:%d", port);
+	} else {
+		r_info["target"] = vformat("127.0.0.1:%d", port);
+	}
 	return OK;
 }
 
