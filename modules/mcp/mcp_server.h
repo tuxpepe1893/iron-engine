@@ -103,15 +103,36 @@ public:
 	/// @name Game Process Management
 	/// @{
 	Error start_game_process(const List<String> &p_args, const String &p_log_path);
+	Error start_game_process_args(const PackedStringArray &p_args, const String &p_log_path); ///< Scripting binding of start_game_process.
 	Error stop_game_process();
 	bool is_game_running() const;
 	String get_game_log_path() const;
+	int64_t get_game_pid() const;
+	/// @}
+
+	/// @name Custom Tools
+	/// Tools added by a game or editor plugin. They are listed by tools/list and dispatched by tools/call.
+	/// The handler is called on the main thread with the arguments Dictionary and returns a Variant,
+	/// which is JSON-encoded into the text of the tool result.
+	/// @{
+	struct CustomTool {
+		String description;
+		Dictionary input_schema;
+		Callable handler;
+	};
+	Error register_tool(const String &p_name, const String &p_description, const Dictionary &p_input_schema, const Callable &p_handler);
+	Error unregister_tool(const String &p_name);
+	bool has_custom_tool(const String &p_name) const;
+	Array get_custom_tool_definitions() const;
+	Variant call_custom_tool(const String &p_name, const Dictionary &p_arguments, bool &r_ok) const;
 	/// @}
 
 private:
 	ProcessID game_pid = 0;
 	String game_log_path;
 	mutable Mutex process_mutex; ///< Protects game_pid and game_log_path
+	mutable Mutex custom_tools_mutex;
+	HashMap<String, CustomTool> custom_tools;
 	void _check_game_process(); ///< Reaper logic
 
 #ifdef WINDOWS_ENABLED

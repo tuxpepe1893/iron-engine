@@ -42,6 +42,7 @@
 #include "mcp_server.h"
 
 #include "core/config/project_settings.h"
+#include "core/crypto/crypto_core.h"
 #include "core/doc_data.h"
 #include "core/input/input_event.h"
 #include "core/input/input_map.h"
@@ -58,6 +59,9 @@
 #include "servers/display/display_server.h"
 
 #include "modules/modules_enabled.gen.h"
+#if defined(TOOLS_ENABLED) && defined(MODULE_IRON_CLI_ENABLED)
+#include "modules/iron_cli/iron_cli.h"
+#endif
 
 #include <functional>
 
@@ -214,19 +218,76 @@ String MCPTools::get_absolute_path(const String &p_path) {
 // Tool Definitions
 // ============================================================================
 
+static Vector<String> _strings(std::initializer_list<const char *> p_values) {
+	Vector<String> out;
+	for (const char *value : p_values) {
+		out.push_back(value);
+	}
+	return out;
+}
+
+static const char *SCENE_ACTIONS[] = { "create", "get_node", "add", "remove", "instance", "set_prop", "connect", "reparent", nullptr };
+static const char *RESOURCE_ACTIONS[] = { "create", "modify", "inspect", "duplicate", "inspect_asset", nullptr };
+static const char *CODE_INTEL_ACTIONS[] = { "get_docs", "search", nullptr };
+static const char *PROJECT_ACTIONS[] = { "get_info", "set_setting", "add_input", "add_autoload", "run", "stop", "output", "list_files", "read_file_res", "create_file_res", "open_editor", nullptr };
+static const char *GAME_ACTIONS[] = { "capture", "click", "type", "trigger_action", "inspect_live", "wait", "input", "wait_frames", "pause", "time_scale", nullptr };
+static const char *ENGINE_API_ACTIONS[] = { "capabilities", "classes", "describe", "singletons", "create", "get", "set", "call", "static_call", "release", "tree", "find_nodes", "step", "list_handles", "release_all", nullptr };
+
+static Vector<String> _action_list(const char *const *p_actions) {
+	Vector<String> out;
+	for (; *p_actions; p_actions++) {
+		out.push_back(*p_actions);
+	}
+	return out;
+}
+
+static bool _action_known(const char *const *p_actions, const String &p_action) {
+	for (; *p_actions; p_actions++) {
+		if (p_action == *p_actions) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static String _unknown_action_message(const char *const *p_actions, const String &p_action) {
+	return "Unknown action '" + p_action + "'. Valid actions: " + String(", ").join(_action_list(p_actions));
+}
+
 Array MCPTools::get_tool_definitions() {
+	Array tools = get_builtin_tool_definitions();
+	if (MCPServer::get_singleton()) {
+		Array custom = MCPServer::get_singleton()->get_custom_tool_definitions();
+		for (int i = 0; i < custom.size(); i++) {
+			tools.push_back(custom[i]);
+		}
+	}
+	return tools;
+}
+
+bool MCPTools::is_builtin_tool(const String &p_name) {
+	Array tools = get_builtin_tool_definitions();
+	for (int i = 0; i < tools.size(); i++) {
+		if (String(Dictionary(tools[i])["name"]) == p_name) {
+			return true;
+		}
+	}
+	return false;
+}
+
+Array MCPTools::get_builtin_tool_definitions() {
 	Array tools;
 
 	// scene_action
 	{
 		Dictionary props;
-		props["action"] = MCPSchemaBuilder::make_string_property("Action: 'add', 'remove', 'instance', 'set_prop', 'connect', 'get_node', 'reparent', 'create'");
+		props["action"] = MCPSchemaBuilder::make_enum_property("What to do with the scene file", _action_list(SCENE_ACTIONS));
 		props["scene_path"] = MCPSchemaBuilder::make_string_property("Path to scene file");
 		props["node_path"] = MCPSchemaBuilder::make_string_property("Target node path ('.' for root)");
 		props["node_type"] = MCPSchemaBuilder::make_string_property("Type for 'add' or 'create'");
 		props["node_name"] = MCPSchemaBuilder::make_string_property("Name for node");
 		props["property"] = MCPSchemaBuilder::make_string_property("Property name");
-		props["value"] = MCPSchemaBuilder::make_object_property("Value (supports numbers, strings, and objects like {x:0, y:0})");
+		props["value"] = MCPSchemaBuilder::make_any_property("Value (supports numbers, strings, and objects like {x:0, y:0})");
 		props["signal"] = MCPSchemaBuilder::make_string_property("Signal name");
 		props["target_node"] = MCPSchemaBuilder::make_string_property("Target node path for connect/reparent");
 		props["method"] = MCPSchemaBuilder::make_string_property("Valid compiled method identifier for connect");
@@ -238,7 +299,7 @@ Array MCPTools::get_tool_definitions() {
 
 		Dictionary tool;
 		tool["name"] = "scene_action";
-		tool["description"] = "Perform actions within a scene file (add nodes, set properties, wire signals). IMPORTANT: Always use this tool for .tscn files instead of direct text editing to maintain project integrity.";
+		tool["description"] = "Perform actions within a scene file (add nodes, set properties, wire signals). IMPORTANT: Always use this tool for .tscn files instead of direct text editing to maintain project integrity. An unknown action is an error.";
 		tool["inputSchema"] = MCPSchemaBuilder::make_object_schema(props, required);
 		tool["annotations"] = MCPSchemaBuilder::make_tool_annotations(false, true, false, true);
 		tools.push_back(tool);
@@ -247,11 +308,11 @@ Array MCPTools::get_tool_definitions() {
 	// resource_action
 	{
 		Dictionary props;
-		props["action"] = MCPSchemaBuilder::make_string_property("Action: 'create', 'modify', 'inspect', 'duplicate', 'inspect_asset'");
+		props["action"] = MCPSchemaBuilder::make_enum_property("What to do with the resource", _action_list(RESOURCE_ACTIONS));
 		props["path"] = MCPSchemaBuilder::make_string_property("Path to resource (.tres) or asset");
 		props["type"] = MCPSchemaBuilder::make_string_property("Type for 'create'");
 		props["property"] = MCPSchemaBuilder::make_string_property("Property name");
-		props["value"] = MCPSchemaBuilder::make_object_property("Value");
+		props["value"] = MCPSchemaBuilder::make_any_property("Value");
 		props["new_path"] = MCPSchemaBuilder::make_string_property("Path for 'duplicate'");
 
 		Array required;
@@ -269,8 +330,8 @@ Array MCPTools::get_tool_definitions() {
 	// code_intel
 	{
 		Dictionary props;
-		props["action"] = MCPSchemaBuilder::make_string_property("Action: 'get_symbols', 'search', 'validate', 'get_docs'");
-		props["path"] = MCPSchemaBuilder::make_string_property("Path to script (.cs)");
+		props["action"] = MCPSchemaBuilder::make_enum_property("get_docs: ClassDB signature dump for the class in query. search: text search in the project's C# files.", _action_list(CODE_INTEL_ACTIONS));
+		props["path"] = MCPSchemaBuilder::make_string_property("Directory to search (default res://)");
 		props["query"] = MCPSchemaBuilder::make_string_property("Class name or search query");
 
 		Array required;
@@ -278,7 +339,7 @@ Array MCPTools::get_tool_definitions() {
 
 		Dictionary tool;
 		tool["name"] = "code_intel";
-		tool["description"] = "Script analysis and engine documentation lookup";
+		tool["description"] = "C# source search and engine class lookup. To check that C# compiles, run the CLI build through the iron_cli tool ({command: \"build\"}).";
 		tool["inputSchema"] = MCPSchemaBuilder::make_object_schema(props, required);
 		tool["annotations"] = MCPSchemaBuilder::make_tool_annotations(true, false, true, false);
 		tools.push_back(tool);
@@ -287,18 +348,25 @@ Array MCPTools::get_tool_definitions() {
 	// project_config
 	{
 		Dictionary props;
-		props["action"] = MCPSchemaBuilder::make_string_property("Action: 'get_info', 'set_setting', 'add_input', 'add_autoload', 'run', 'stop', 'output', 'list_files', 'read_file_res', 'create_file_res', 'open_editor'");
+		props["action"] = MCPSchemaBuilder::make_enum_property("What to do. run starts the game with the MCP bridge; stop, output and game_control then act on it.", _action_list(PROJECT_ACTIONS));
 		props["setting"] = MCPSchemaBuilder::make_string_property("Used by 'set_setting' (key), 'add_input' (action name), 'add_autoload' (autoload name)");
-		props["value"] = MCPSchemaBuilder::make_object_property("Used by 'set_setting' (arbitrary value), 'add_input' ({keycode: int|str, deadzone: float}). NOT used by add_autoload.");
+		props["value"] = MCPSchemaBuilder::make_any_property("Used by 'set_setting' (converted to the setting's type, like `iron project settings set`), 'add_input' ({keycode: int|str, deadzone: float}). NOT used by add_autoload.");
 		props["path"] = MCPSchemaBuilder::make_string_property("Used by 'add_autoload' (script path res://), 'list_files', 'read_file_res', 'create_file_res'");
 		props["content"] = MCPSchemaBuilder::make_string_property("Content for 'create_file_res'");
+		props["scene"] = MCPSchemaBuilder::make_string_property("run: scene to play instead of the main scene (res://...)");
+		props["render"] = MCPSchemaBuilder::make_enum_property("run: auto (default) is background when a display is available, else headless. background renders with a hidden/unfocused window and no audio (needed for game_control capture); window is a normal window; headless draws nothing.", _strings({ "auto", "headless", "background", "window" }));
+		props["fixed_fps"] = MCPSchemaBuilder::make_integer_property("run: --fixed-fps (deterministic frame time)", 1);
+		props["quit_after"] = MCPSchemaBuilder::make_integer_property("run: quit after this many frames", 1);
+		props["args"] = MCPSchemaBuilder::make_array_property("run: extra engine arguments appended to the command line", MCPSchemaBuilder::make_string_property(""));
+		props["tail"] = MCPSchemaBuilder::make_integer_property("output: number of trailing log lines to return (default 200)", 1, 100000);
+		props["since"] = MCPSchemaBuilder::make_integer_property("output: byte offset from a previous next_offset; returns only newer log text", 0);
 
 		Array required;
 		required.push_back("action");
 
 		Dictionary tool;
 		tool["name"] = "project_config";
-		tool["description"] = "Global project settings and Iron project I/O. add_autoload takes setting=name + path=script. add_input takes setting=name + value={keycode,deadzone}. For editing existing C# files, use native text editing tools for precision.";
+		tool["description"] = "Global project settings, running the game, and Iron project I/O. add_autoload takes setting=name + path=script. add_input takes setting=name + value={keycode,deadzone}. run returns {pid, port, log, command_line, render}; output returns {text, next_offset, size}. For editing existing C# files, use native text editing tools for precision.";
 		tool["inputSchema"] = MCPSchemaBuilder::make_object_schema(props, required);
 		tool["annotations"] = MCPSchemaBuilder::make_tool_annotations(false, true, false, true);
 		tools.push_back(tool);
@@ -307,23 +375,34 @@ Array MCPTools::get_tool_definitions() {
 	// game_control
 	{
 		Dictionary props;
-		props["action"] = MCPSchemaBuilder::make_string_property("Action: 'capture', 'click', 'type', 'trigger_action', 'inspect_live', 'wait'");
-		props["scale"] = MCPSchemaBuilder::make_object_property("Scale for screenshot (0.1 to 1.0)");
+		props["action"] = MCPSchemaBuilder::make_enum_property("capture: PNG of the game window (needs render=background or window). click/type/trigger_action/input: send input. inspect_live: live node tree. wait: sleep on the server. wait_frames: reply after N frames. pause, time_scale: control time.", _action_list(GAME_ACTIONS));
+		props["scale"] = MCPSchemaBuilder::make_number_property("Scale for screenshot (0.1 to 1.0)");
+		props["path"] = MCPSchemaBuilder::make_string_property("capture: also write the PNG to this file (absolute, or relative to the project)");
+		props["viewport"] = MCPSchemaBuilder::make_string_property("capture: node path of a SubViewport to capture instead of the window");
 		props["node_path"] = MCPSchemaBuilder::make_string_property("Node path for click/inspect");
 		props["text"] = MCPSchemaBuilder::make_string_property("Text for 'type'");
 		props["action_name"] = MCPSchemaBuilder::make_string_property("Action name for 'trigger_action' (e.g. ui_cancel)");
-		props["x"] = MCPSchemaBuilder::make_object_property("X coord for click");
-		props["y"] = MCPSchemaBuilder::make_object_property("Y coord for click");
+		props["x"] = MCPSchemaBuilder::make_number_property("X coord for click");
+		props["y"] = MCPSchemaBuilder::make_number_property("Y coord for click");
 		props["seconds"] = MCPSchemaBuilder::make_number_property("Duration for 'wait', or how long 'trigger_action' holds the action (default 0.1)");
 		props["recursive"] = MCPSchemaBuilder::make_boolean_property("Recursive tree dump (for inspect_live)");
-		props["depth"] = MCPSchemaBuilder::make_object_property("Max depth for recursive dump");
+		props["depth"] = MCPSchemaBuilder::make_integer_property("Max depth for recursive dump", 0);
+		Dictionary event_schema;
+		event_schema["type"] = "object";
+		event_schema["description"] = "{type: key|mouse_motion|mouse_button|scroll|joy_button|joy_motion|action, ...}. key: keycode (\"W\", \"Escape\", int), pressed (default true), echo, tap (press+release), shift/ctrl/alt/meta. mouse_motion: x, y, relative. mouse_button: button (left, right, middle, wheel_up, ...), x, y, pressed (omit for a full click), double_click. scroll: x, y, dy (positive up), dx. joy_button: device, index, pressed. joy_motion: device, axis, value. action: action, pressed, strength.";
+		props["events"] = MCPSchemaBuilder::make_array_property("input: events injected through Input.parse_input_event, in order", event_schema);
+		props["frames"] = MCPSchemaBuilder::make_integer_property("wait_frames: number of frames to wait (1 to 100000)", 1, 100000);
+		props["physics"] = MCPSchemaBuilder::make_boolean_property("wait_frames: count physics frames instead of rendered frames");
+		props["paused"] = MCPSchemaBuilder::make_boolean_property("pause: set the tree paused state (omit to just read it)");
+		props["value"] = MCPSchemaBuilder::make_number_property("time_scale: Engine.time_scale (0 to 100; omit to just read it)");
+		props["timeout"] = MCPSchemaBuilder::make_number_property("Seconds to wait for the game's reply (default 5, at most 120). Raise it for wait_frames.");
 
 		Array required;
 		required.push_back("action");
 
 		Dictionary tool;
 		tool["name"] = "game_control";
-		tool["description"] = "Interact with the running game process (screenshots, input, live tree)";
+		tool["description"] = "Interact with the game started by project_config run (screenshots, input, live tree, frame stepping). capture returns an image; with path it also saves the PNG.";
 		tool["inputSchema"] = MCPSchemaBuilder::make_object_schema(props, required);
 		tool["annotations"] = MCPSchemaBuilder::make_tool_annotations(false, true, false, true);
 		tools.push_back(tool);
@@ -331,10 +410,10 @@ Array MCPTools::get_tool_definitions() {
 
 	{
 		Dictionary props;
-		props["action"] = MCPSchemaBuilder::make_string_property("Action: capabilities, classes, describe, singletons, create, get, set, call, static_call, release");
+		props["action"] = MCPSchemaBuilder::make_enum_property("capabilities, classes, describe, singletons, create, get, set, call, static_call, release; tree, find_nodes (scene tree); step (pump frames); list_handles, release_all", _action_list(ENGINE_API_ACTIONS));
 		props["class"] = MCPSchemaBuilder::make_string_property("ClassDB class name for discovery, create, or static_call");
-		props["context"] = MCPSchemaBuilder::make_string_property("editor (default) or game (the running game connected through the bridge)");
-		props["target"] = MCPSchemaBuilder::make_string_property("Engine singleton name, EditorInterface, SceneTree, or returned $handle");
+		props["context"] = MCPSchemaBuilder::make_enum_property("editor (default) or game (the running game connected through the bridge)", _strings({ "editor", "game" }));
+		props["target"] = MCPSchemaBuilder::make_string_property("Engine singleton name, EditorInterface, SceneTree, a returned $handle, node:/root/Main/Player (a node by path), res://path (a loaded resource), class:Name (a ClassDB class, for static_call and describe) or autoload:Name");
 		props["method"] = MCPSchemaBuilder::make_string_property("Public bound method name; optional method filter for describe");
 		props["property"] = MCPSchemaBuilder::make_string_property("Property name for get/set");
 		props["filter"] = MCPSchemaBuilder::make_string_property("Case-insensitive class-name filter");
@@ -343,20 +422,30 @@ Array MCPTools::get_tool_definitions() {
 		arguments_schema["items"] = Dictionary();
 		props["arguments"] = arguments_schema;
 		props["value"] = Dictionary();
-		Dictionary integer_schema;
-		integer_schema["type"] = "integer";
-		integer_schema["minimum"] = 0;
-		props["offset"] = integer_schema;
-		props["limit"] = integer_schema;
+		props["offset"] = MCPSchemaBuilder::make_integer_property("classes: first index", 0);
+		props["limit"] = MCPSchemaBuilder::make_integer_property("classes/find_nodes: page size", 0);
+		props["inline"] = MCPSchemaBuilder::make_boolean_property("Return math types (Vector2/3/4, Color, Rect2, AABB, Plane, Quaternion, Basis, Transform2D/3D, Projection) and packed arrays as {\"$type\":\"Vector3\",\"arguments\":[1,2,3]} instead of an opaque $handle plus native blob. Packed arrays are cut at 4096 elements (truncated:true). Objects, RIDs, Callables and Signals stay handles.");
+		props["inherited"] = MCPSchemaBuilder::make_boolean_property("describe: include inherited members (default true)");
+		props["depth"] = MCPSchemaBuilder::make_integer_property("tree: maximum depth (default 3, -1 for unlimited)", -1);
+		props["properties"] = MCPSchemaBuilder::make_array_property("tree: property names to include for every node", MCPSchemaBuilder::make_string_property(""));
+		props["group"] = MCPSchemaBuilder::make_string_property("find_nodes: only nodes in this group");
+		props["name"] = MCPSchemaBuilder::make_string_property("find_nodes: node name pattern (* and ? wildcards, case-insensitive)");
+		props["frames"] = MCPSchemaBuilder::make_integer_property("step: frames to pump (default 1, at most 100000)", 1, 100000);
+		props["physics"] = MCPSchemaBuilder::make_boolean_property("step: count physics frames");
+		props["max_chars"] = MCPSchemaBuilder::make_integer_property("Longest result text in characters (default 200000); longer results are cut with a notice", 1000, 5000000);
+		props["timeout"] = MCPSchemaBuilder::make_number_property("context=game: seconds to wait for the game's reply (default 5, at most 120)");
 		Array required;
 		required.push_back("action");
 		Dictionary tool;
 		tool["name"] = "engine_api";
-		tool["description"] = "Discover and invoke the complete public ClassDB API in this live editor/engine session: singletons, scene tree, EditorInterface, nodes, resources, rendering, physics, audio, animation, import/export, undo/redo, and plugins. Use describe to discover exact method signatures. Object and opaque values return session-scoped $handle references; pass the returned object as an argument or its handle as target. Construct typed values with {\"$type\":\"Vector3\",\"arguments\":[1,2,3]}. APIs execute on the editor main thread. This is full local API access, including filesystem and process APIs; only connect trusted clients. Unbound C++ implementation details are not exposed.";
+		tool["description"] = "Discover and invoke the complete public ClassDB API in this live editor/engine session: singletons, scene tree, EditorInterface, nodes, resources, rendering, physics, audio, animation, import/export, undo/redo, and plugins. Use describe to discover exact method signatures, enums and signals. Object and opaque values return session-scoped $handle references (pass the handle as target or argument); pass inline:true to get math types as plain values. Construct typed values with {\"$type\":\"Vector3\",\"arguments\":[1,2,3]}. Errors start with [code] (not_found, invalid_value, call_failed, denied, limit, unavailable). APIs execute on the editor main thread. This is full local API access, including filesystem and process APIs; only connect trusted clients. Unbound C++ implementation details are not exposed.";
 		tool["inputSchema"] = MCPSchemaBuilder::make_object_schema(props, required);
 		tool["annotations"] = MCPSchemaBuilder::make_tool_annotations(false, true, false, true);
 		tools.push_back(tool);
 	}
+#if defined(TOOLS_ENABLED) && defined(MODULE_IRON_CLI_ENABLED)
+	add_iron_cli_tool_definition(tools);
+#endif
 #ifdef MODULE_PANORAMA_ENABLED
 	add_ui_action_tool_definition(tools);
 #endif
@@ -367,6 +456,43 @@ Array MCPTools::get_tool_definitions() {
 // ============================================================================
 // Tool Execution
 // ============================================================================
+
+static bool frame_pump_enabled = false;
+
+void MCPTools::set_frame_pump_enabled(bool p_enabled) {
+	frame_pump_enabled = p_enabled;
+}
+
+bool MCPTools::is_frame_pump_enabled() {
+	return frame_pump_enabled;
+}
+
+double MCPTools::_bridge_timeout(const Dictionary &p_args) {
+	return CLAMP(double(p_args.get("timeout", 5.0)), 0.1, 120.0);
+}
+
+MCPTools::ToolResult MCPTools::_bridge_result(const Dictionary &p_response) {
+	ToolResult result;
+	if (p_response.has("error")) {
+		String message = p_response["error"];
+		String code = p_response.get("code", "");
+		if (code.is_empty()) {
+			code = message.begins_with("Bridge timeout") ? "timeout" : (message.begins_with("Bridge not connected") ? "unavailable" : String());
+		}
+		result.set_error(message, code);
+		return result;
+	}
+	result.content = p_response.get("content", Array());
+	result.success = !bool(p_response.get("isError", true));
+	if (!result.success) {
+		result.error_code = p_response.get("code", "");
+		result.error_message = p_response.get("message", "");
+		if (result.content.is_empty()) {
+			result.set_error(result.error_message.is_empty() ? String("The game reported an error") : result.error_message, result.error_code);
+		}
+	}
+	return result;
+}
 
 MCPTools::ToolResult MCPTools::execute_tool(const String &p_name, const Dictionary &p_arguments) {
 	if (p_name == "scene_action") {
@@ -387,6 +513,11 @@ MCPTools::ToolResult MCPTools::execute_tool(const String &p_name, const Dictiona
 	if (p_name == "engine_api") {
 		return tool_engine_api(p_arguments);
 	}
+#if defined(TOOLS_ENABLED) && defined(MODULE_IRON_CLI_ENABLED)
+	if (p_name == "iron_cli") {
+		return tool_iron_cli(p_arguments);
+	}
+#endif
 #ifdef MODULE_PANORAMA_ENABLED
 	if (p_name == "ui_action") {
 		return tool_ui_action(p_arguments);
@@ -394,7 +525,17 @@ MCPTools::ToolResult MCPTools::execute_tool(const String &p_name, const Dictiona
 #endif
 
 	ToolResult result;
-	result.set_error("Unknown tool: " + p_name);
+	if (MCPServer::get_singleton() && MCPServer::get_singleton()->has_custom_tool(p_name)) {
+		bool ok = false;
+		Variant value = MCPServer::get_singleton()->call_custom_tool(p_name, p_arguments, ok);
+		if (!ok) {
+			result.set_error("Tool handler for '" + p_name + "' failed or is no longer valid", "call_failed");
+		} else {
+			result.add_text(JSON::stringify(value));
+		}
+		return result;
+	}
+	result.set_error("Unknown tool: " + p_name, "not_found");
 	return result;
 }
 
@@ -408,7 +549,11 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 	String scene_path = p_args.get("scene_path", "");
 
 	if (action.is_empty() || scene_path.is_empty()) {
-		result.set_error("Missing action or scene_path");
+		result.set_error("Missing action or scene_path", "invalid_value");
+		return result;
+	}
+	if (!_action_known(SCENE_ACTIONS, action)) {
+		result.set_error(_unknown_action_message(SCENE_ACTIONS, action), "unknown_action");
 		return result;
 	}
 
@@ -639,7 +784,11 @@ MCPTools::ToolResult MCPTools::tool_resource_action(const Dictionary &p_args) {
 	String action = p_args.get("action", "");
 	String path = p_args.get("path", "");
 	if (action.is_empty() || path.is_empty()) {
-		result.set_error("Missing action or path");
+		result.set_error("Missing action or path", "invalid_value");
+		return result;
+	}
+	if (!_action_known(RESOURCE_ACTIONS, action)) {
+		result.set_error(_unknown_action_message(RESOURCE_ACTIONS, action), "unknown_action");
 		return result;
 	}
 	if (!validate_path(path)) {
@@ -735,6 +884,10 @@ MCPTools::ToolResult MCPTools::tool_resource_action(const Dictionary &p_args) {
 MCPTools::ToolResult MCPTools::tool_code_intel(const Dictionary &p_args) {
 	ToolResult result;
 	String action = p_args.get("action", "");
+	if (!_action_known(CODE_INTEL_ACTIONS, action)) {
+		result.set_error(_unknown_action_message(CODE_INTEL_ACTIONS, action) + ". To validate C#, run the iron_cli tool with {command: \"build\"}.", "unknown_action");
+		return result;
+	}
 	if (action == "get_docs") {
 		String query = p_args.get("query", "");
 		if (ClassDB::class_exists(query)) {
@@ -846,69 +999,150 @@ MCPTools::ToolResult MCPTools::tool_code_intel(const Dictionary &p_args) {
 		}
 		return result;
 	}
-	String path = p_args.get("path", "");
-	if (path.is_empty()) {
-		result.set_error("Missing path");
-		return result;
-	}
-	if (!validate_path(path)) {
-		result.set_error("Invalid path: " + path);
-		return result;
-	}
-	result.set_error("Use dotnet build to validate C# scripts.");
 	return result;
+}
+
+// Whether a game started from here can open a window: a display on Linux, always on Windows and macOS.
+static bool _display_available() {
+#if defined(LINUXBSD_ENABLED)
+	return !OS::get_singleton()->get_environment("DISPLAY").is_empty() || !OS::get_singleton()->get_environment("WAYLAND_DISPLAY").is_empty();
+#else
+	return true;
+#endif
 }
 
 MCPTools::ToolResult MCPTools::tool_project_config(const Dictionary &p_args) {
 	ToolResult result;
 	String action = p_args.get("action", "");
+	if (!_action_known(PROJECT_ACTIONS, action)) {
+		result.set_error(_unknown_action_message(PROJECT_ACTIONS, action), "unknown_action");
+		return result;
+	}
 	if (action == "get_info") {
 		Dictionary info;
+#if defined(TOOLS_ENABLED) && defined(MODULE_IRON_CLI_ENABLED)
+		// The same data as `iron project info`.
+		Dictionary request;
+		request["command"] = "project info";
+		Dictionary envelope = run_cli_request(request);
+		if (!bool(envelope.get("ok", false))) {
+			Dictionary error = envelope.get("error", Dictionary());
+			result.set_error(String(error.get("message", "project info failed")), String(error.get("code", "")));
+			return result;
+		}
+		info = envelope.get("result", Dictionary());
+#else
 		info["name"] = ProjectSettings::get_singleton()->get_setting("application/config/name", "Unnamed");
 		info["main_scene"] = ProjectSettings::get_singleton()->get_setting("application/run/main_scene", "");
+#endif
 		Dictionary v;
 		v["major"] = IRON_VERSION_MAJOR;
 		v["minor"] = IRON_VERSION_MINOR;
-		info["version"] = v;
+		info["engine"] = v;
 		result.add_text(JSON::stringify(info, "  "));
 	} else if (action == "run") {
-		if (MCPServer::get_singleton()->is_game_running()) {
-			MCPServer::get_singleton()->stop_game_process();
+		MCPServer *server = MCPServer::get_singleton();
+		MCPBridge *bridge = MCPBridge::get_singleton();
+		if (!server || !bridge) {
+			result.set_error("The MCP server is not running", "unavailable");
+			return result;
 		}
-		if (MCPBridge::get_singleton()->get_port() == 0) {
-			Error err = MCPBridge::get_singleton()->start_server();
-			if (err != OK) {
-				result.set_error("Failed to start bridge server: " + itos(err));
+		String render = p_args.get("render", "auto");
+		if (render != "auto" && render != "headless" && render != "background" && render != "window") {
+			result.set_error("render must be auto, headless, background or window", "invalid_value");
+			return result;
+		}
+		String scene = p_args.get("scene", "");
+		if (!scene.is_empty()) {
+			if (!validate_path(scene)) {
+				result.set_error("Invalid scene path: " + scene, "invalid_value");
+				return result;
+			}
+			scene = normalize_path(scene);
+			if (!ResourceLoader::exists(scene)) {
+				result.set_error("Scene not found: " + scene, "not_found");
 				return result;
 			}
 		}
-		int b_port = MCPBridge::get_singleton()->get_port();
+		if (server->is_game_running()) {
+			server->stop_game_process();
+		}
+		if (bridge->get_port() == 0) {
+			Error err = bridge->start_server();
+			if (err != OK) {
+				result.set_error("Failed to start bridge server: " + itos(err), "call_failed");
+				return result;
+			}
+		}
+		int b_port = bridge->get_port();
 		if (b_port == 0) {
-			result.set_error("Bridge port is 0 after start");
+			result.set_error("Bridge port is 0 after start", "call_failed");
 			return result;
 		}
 		String lf = normalize_path("res://.iron/mcp_game.log");
 		if (!validate_path(lf)) {
-			result.set_error("Invalid log path: " + lf);
+			result.set_error("Invalid log path: " + lf, "invalid_value");
 			return result;
+		}
+		String log_path = ProjectSettings::get_singleton()->globalize_path(lf);
+		DirAccess::make_dir_recursive_absolute(log_path.get_base_dir());
+		if (render == "auto") {
+			render = _display_available() ? "background" : "headless";
 		}
 		List<String> args;
 		args.push_back("--path");
 		args.push_back(ProjectSettings::get_singleton()->get_resource_path());
 		args.push_back("--log-file");
-		args.push_back(ProjectSettings::get_singleton()->globalize_path(lf));
+		args.push_back(log_path);
 		args.push_back("--no-header");
-		if (DisplayServer::get_singleton() && DisplayServer::get_singleton()->get_name() == "headless") {
-			// A headless server (CI, automated tests) runs the game headless too instead of opening a window and playing audio.
+		if (render == "headless") {
 			args.push_back("--headless");
+		} else if (render == "background") {
+			// Same as IronCLI::silent_engine_args(true): render without input focus and without audio.
+			args.push_back("--background");
+			args.push_back("--audio-driver");
+			args.push_back("Dummy");
 		}
 		args.push_back("--mcp-bridge-port");
 		args.push_back(itos(b_port));
-		Error err = MCPServer::get_singleton()->start_game_process(args, ProjectSettings::get_singleton()->globalize_path(lf));
+		if (!scene.is_empty()) {
+			args.push_back("--scene");
+			args.push_back(scene);
+		}
+		if (p_args.has("fixed_fps")) {
+			args.push_back("--fixed-fps");
+			args.push_back(itos(MAX(1, int(p_args["fixed_fps"]))));
+		}
+		if (p_args.has("quit_after")) {
+			args.push_back("--quit-after");
+			args.push_back(itos(MAX(1, int(p_args["quit_after"]))));
+		}
+		Array extra = p_args.get("args", Array());
+		if (!extra.is_empty()) {
+			args.push_back("--");
+			for (int i = 0; i < extra.size(); i++) {
+				args.push_back(String(extra[i]));
+			}
+		}
+		Error err = server->start_game_process(args, log_path);
 		if (err != OK) {
-			result.set_error("Failed to run project: " + itos(err));
+			result.set_error("Failed to run project: " + itos(err), "call_failed");
 		} else {
-			result.add_text("Started with bridge port " + itos(b_port));
+			Dictionary out;
+			out["pid"] = server->get_game_pid();
+			out["port"] = b_port;
+			out["log"] = log_path;
+			out["render"] = render;
+			if (!scene.is_empty()) {
+				out["scene"] = scene;
+			}
+			Array command_line;
+			command_line.push_back(OS::get_singleton()->get_executable_path());
+			for (const String &a : args) {
+				command_line.push_back(a);
+			}
+			out["command_line"] = command_line;
+			result.add_text(JSON::stringify(out, "  "));
 		}
 	} else if (action == "stop") {
 		if (MCPServer::get_singleton()->is_game_running()) {
@@ -916,21 +1150,62 @@ MCPTools::ToolResult MCPTools::tool_project_config(const Dictionary &p_args) {
 			if (err == OK) {
 				result.add_text("Stopped");
 			} else {
-				result.set_error("Failed to stop process: " + itos(err));
+				result.set_error("Failed to stop process: " + itos(err), "call_failed");
 			}
 		} else {
-			result.set_error("Not running");
+			result.set_error("Not running", "not_found");
 		}
 	} else if (action == "output") {
 		String glp = MCPServer::get_singleton()->get_game_log_path();
 		if (glp.is_empty()) {
-			result.set_error("No log path available");
+			result.set_error("No log path available: no game was started with action=run", "not_found");
 		} else {
 			Ref<FileAccess> f = FileAccess::open(glp, FileAccess::READ);
 			if (f.is_valid()) {
-				result.add_text(f->get_as_text());
+				const uint64_t size = f->get_length();
+				const uint64_t max_bytes = 1024 * 1024;
+				uint64_t start = 0;
+				bool incremental = p_args.has("since");
+				if (incremental) {
+					int64_t since = p_args["since"];
+					// A log shorter than the offset was restarted by a new run: read it from the top.
+					start = (since >= 0 && (uint64_t)since <= size) ? (uint64_t)since : 0;
+				}
+				bool truncated = false;
+				if (size - start > max_bytes) {
+					start = size - max_bytes;
+					truncated = true;
+				}
+				f->seek(start);
+				Vector<uint8_t> bytes;
+				bytes.resize(size - start);
+				f->get_buffer(bytes.ptrw(), bytes.size());
+				String text = String::utf8((const char *)bytes.ptr(), bytes.size());
+				// tail applies unless the caller reads incrementally without asking for it.
+				if (p_args.has("tail") || !incremental) {
+					int tail = CLAMP(int(p_args.get("tail", 200)), 1, 100000);
+					Vector<String> lines = text.split("\n");
+					if (lines.size() > 0 && lines[lines.size() - 1].is_empty()) {
+						lines.resize(lines.size() - 1);
+					}
+					if (lines.size() > tail) {
+						truncated = true;
+						Vector<String> last;
+						for (int i = lines.size() - tail; i < lines.size(); i++) {
+							last.push_back(lines[i]);
+						}
+						text = String("\n").join(last) + "\n";
+					}
+				}
+				Dictionary out;
+				out["text"] = text;
+				out["next_offset"] = size;
+				out["size"] = size;
+				out["truncated"] = truncated;
+				out["running"] = MCPServer::get_singleton()->is_game_running();
+				result.add_text(JSON::stringify(out, "  "));
 			} else {
-				result.set_error("Log file not found: " + glp);
+				result.set_error("Log file not found: " + glp, "not_found");
 			}
 		}
 	} else if (action == "read_file_res") {
@@ -1062,9 +1337,43 @@ MCPTools::ToolResult MCPTools::tool_project_config(const Dictionary &p_args) {
 		ProjectSettings::get_singleton()->save();
 		result.add_text("Added autoload '" + name + "' -> " + autoload_path);
 	} else if (action == "set_setting") {
-		ProjectSettings::get_singleton()->set_setting(p_args.get("setting", ""), p_args.get("value", Variant()));
-		ProjectSettings::get_singleton()->save();
-		result.add_text("Saved setting");
+		ProjectSettings *ps = ProjectSettings::get_singleton();
+		String key = p_args.get("setting", "");
+		if (key.is_empty() || !key.contains_char('/')) {
+			result.set_error("Setting names look like section/key, e.g. application/config/name", "invalid_value");
+			return result;
+		}
+		Variant value = p_args.get("value", Variant());
+#if defined(TOOLS_ENABLED) && defined(MODULE_IRON_CLI_ENABLED)
+		// Like `iron project settings set`: convert the JSON value to the setting's current type.
+		if (ps->has_setting(key)) {
+			const Variant::Type setting_type = ps->get_setting(key).get_type();
+			if (value.get_type() == Variant::STRING && (setting_type == Variant::INT || setting_type == Variant::FLOAT) && !String(value).is_valid_float()) {
+				result.set_error("Cannot convert the string \"" + String(value) + "\" to " + Variant::get_type_name(setting_type), "invalid_value");
+				return result;
+			}
+			String conversion_error;
+			value = IronCLI::from_json(value, ps->get_setting(key).get_type(), conversion_error);
+			if (!conversion_error.is_empty()) {
+				result.set_error(conversion_error, "invalid_value");
+				return result;
+			}
+		}
+#endif
+		Variant previous = ps->has_setting(key) ? ps->get_setting(key) : Variant();
+		ps->set_setting(key, value);
+		Error save_error = ps->save();
+		if (save_error != OK) {
+			result.set_error("Cannot save the project file: " + itos(save_error), "call_failed");
+			return result;
+		}
+		Dictionary out;
+		out["name"] = key;
+		out["value"] = ps->get_setting(key);
+		out["type"] = Variant::get_type_name(ps->get_setting(key).get_type());
+		out["previous"] = previous;
+		out["saved"] = true;
+		result.add_text(JSON::stringify(out, "  "));
 	} else if (action == "open_editor") {
 		List<String> args;
 		args.push_back("--editor");
@@ -1079,25 +1388,75 @@ MCPTools::ToolResult MCPTools::tool_project_config(const Dictionary &p_args) {
 MCPTools::ToolResult MCPTools::tool_game_control(const Dictionary &p_args) {
 	String action = p_args.get("action", "");
 	ToolResult result;
+	if (!_action_known(GAME_ACTIONS, action)) {
+		result.set_error(_unknown_action_message(GAME_ACTIONS, action), "unknown_action");
+		return result;
+	}
 	if (action == "wait") {
-		float secs = p_args.get("seconds", 1.0);
+		double secs = CLAMP(double(p_args.get("seconds", 1.0)), 0.0, 120.0);
 		OS::get_singleton()->delay_usec(secs * 1000000);
 		result.add_text("Waited " + String::num(secs) + " seconds on server.");
 		return result;
 	}
 	if (!MCPBridge::get_singleton()->is_client_connected()) {
-		result.set_error("Game process not connected to bridge yet. Try action='wait' first.");
+		result.set_error("Game process not connected to bridge yet. Start it with project_config run and retry, or use action='wait' first.", "unavailable");
 		return result;
 	}
-	Dictionary resp = MCPBridge::get_singleton()->send_command(action, p_args);
+	double timeout = _bridge_timeout(p_args);
+	if (action == "wait_frames" && !p_args.has("timeout")) {
+		// A frame wait takes as long as the game's frame rate makes it.
+		timeout = CLAMP(5.0 + double(p_args.get("frames", 1)) * 0.05, 5.0, 120.0);
+	}
+	Dictionary resp = MCPBridge::get_singleton()->send_command(action, p_args, true, timeout);
 	if (resp.has("error")) {
-		result.set_error(resp["error"]);
+		String message = resp["error"];
+		String code = resp.get("code", "");
+		if (code.is_empty()) {
+			code = message.begins_with("Bridge timeout") ? "timeout" : (message == "unknown_action" ? "unknown_action" : String());
+		}
+		result.set_error(message, code);
 	} else if (resp.has("image_base64")) {
 		Dictionary content;
 		content["type"] = "image";
 		content["data"] = resp["image_base64"];
 		content["mimeType"] = "image/png";
 		result.content.push_back(content);
+		Dictionary info;
+		info["width"] = resp.get("width", 0);
+		info["height"] = resp.get("height", 0);
+		info["bytes"] = resp.get("bytes", 0);
+		String path = p_args.get("path", "");
+		if (!path.is_empty()) {
+			String file_path;
+			if (path.begins_with("res://") || path.begins_with("user://")) {
+				if (path.begins_with("res://") && !validate_path(path)) {
+					result.set_error("Invalid path: " + path, "invalid_value");
+					return result;
+				}
+				file_path = ProjectSettings::get_singleton()->globalize_path(path);
+			} else if (path.is_absolute_path()) {
+				file_path = path;
+			} else {
+				file_path = ProjectSettings::get_singleton()->get_resource_path().path_join(path);
+			}
+			CharString encoded = String(resp["image_base64"]).utf8();
+			Vector<uint8_t> png;
+			png.resize(encoded.length());
+			size_t png_size = 0;
+			if (CryptoCore::b64_decode(png.ptrw(), png.size(), &png_size, (const uint8_t *)encoded.get_data(), encoded.length()) != OK) {
+				result.set_error("Could not decode the captured image", "call_failed");
+				return result;
+			}
+			DirAccess::make_dir_recursive_absolute(file_path.get_base_dir());
+			Ref<FileAccess> f = FileAccess::open(file_path, FileAccess::WRITE);
+			if (f.is_null()) {
+				result.set_error("Cannot write the capture to " + file_path, "call_failed");
+				return result;
+			}
+			f->store_buffer(png.ptr(), png_size);
+			info["path"] = file_path;
+		}
+		result.add_text(JSON::stringify(info));
 	} else {
 		result.add_text(JSON::stringify(resp, "  "));
 	}

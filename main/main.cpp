@@ -288,6 +288,7 @@ bool profile_gpu = false;
 #ifdef MODULE_MCP_ENABLED
 static bool mcp_server_enabled = false;
 static int mcp_bridge_port = 0;
+static int mcp_bridge_listen_port = -1;
 static String mcp_run_tests;
 #endif
 #ifdef MODULE_IRON_CLI_ENABLED
@@ -546,6 +547,7 @@ void Main::print_help(const char *p_binary) {
 
 	print_help_option("--mcp-server", "Start the MCP (Model Context Protocol) server for AI agent integration. Implies --headless.\n", CLI_OPTION_AVAILABILITY_EDITOR);
 	print_help_option("--mcp-bridge-port <port>", "Port for the MCP Bridge connection (internal use).\n", CLI_OPTION_AVAILABILITY_EDITOR);
+	print_help_option("--mcp-bridge-listen <port>", "Let a local controller (`iron game ...`) drive this game: listen on 127.0.0.1:<port> (0 = any free port). Needs a secret of at least 16 characters in IRON_ENGINE_MCP_BRIDGE_TOKEN; without it the game refuses to start.\n", CLI_OPTION_AVAILABILITY_EDITOR);
 	print_help_option("--run-tests <path>", "Run a unit test script headlessly and exit.\n", CLI_OPTION_AVAILABILITY_EDITOR);
 #endif
 #ifdef MODULE_IRON_CLI_ENABLED
@@ -1445,6 +1447,21 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 				N = N->next();
 			} else {
 				OS::get_singleton()->print("Missing <port> argument for --mcp-bridge-port <port>.\n");
+				goto error;
+			}
+		} else if (arg == "--mcp-bridge-listen") { // Opt-in: the game listens for a controller on 127.0.0.1 (iron game ...).
+			if (N) {
+				const String port_text = N->get();
+				const int port = port_text.to_int();
+				if (port_text.is_valid_int() && port >= 0 && port < 65536) {
+					mcp_bridge_listen_port = port;
+				} else {
+					OS::get_singleton()->print("Invalid port number for --mcp-bridge-listen: %s. Must be between 0 and 65535.\n", port_text.utf8().get_data());
+					goto error;
+				}
+				N = N->next();
+			} else {
+				OS::get_singleton()->print("Missing <port> argument for --mcp-bridge-listen <port>.\n");
 				goto error;
 			}
 		} else if (arg == "--run-tests") { // Run a unit test script headlessly and exit.
@@ -4632,6 +4649,18 @@ int Main::start() {
 			}
 		} else {
 			OS::get_singleton()->print("Error: MCPBridge singleton is null despite module being enabled.\n");
+		}
+	}
+	if (mcp_bridge_listen_port >= 0) {
+		if (MCPBridge::get_singleton()) {
+			Error err = MCPBridge::get_singleton()->start_listening(mcp_bridge_listen_port);
+			if (err == ERR_UNAUTHORIZED) {
+				ERR_PRINT("--mcp-bridge-listen needs a secret of at least 16 characters in the IRON_ENGINE_MCP_BRIDGE_TOKEN environment variable; not starting.");
+				return EXIT_FAILURE;
+			} else if (err != OK) {
+				ERR_PRINT(vformat("--mcp-bridge-listen could not listen on 127.0.0.1:%d (error %d); not starting.", mcp_bridge_listen_port, (int)err));
+				return EXIT_FAILURE;
+			}
 		}
 	}
 #endif

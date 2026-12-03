@@ -39,6 +39,7 @@
 #include "mcp_server.h"
 
 #include "mcp_bridge.h"
+#include "mcp_tools.h"
 
 #include "core/io/json.h"
 #include "core/io/resource_loader.h"
@@ -123,6 +124,16 @@ void MCPServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("start"), &MCPServer::start);
 	ClassDB::bind_method(D_METHOD("stop"), &MCPServer::stop);
 	ClassDB::bind_method(D_METHOD("is_running"), &MCPServer::is_running);
+
+	ClassDB::bind_method(D_METHOD("start_game_process", "args", "log_path"), &MCPServer::start_game_process_args);
+	ClassDB::bind_method(D_METHOD("stop_game_process"), &MCPServer::stop_game_process);
+	ClassDB::bind_method(D_METHOD("is_game_running"), &MCPServer::is_game_running);
+	ClassDB::bind_method(D_METHOD("get_game_log_path"), &MCPServer::get_game_log_path);
+	ClassDB::bind_method(D_METHOD("get_game_pid"), &MCPServer::get_game_pid);
+
+	ClassDB::bind_method(D_METHOD("register_tool", "name", "description", "input_schema", "handler"), &MCPServer::register_tool);
+	ClassDB::bind_method(D_METHOD("unregister_tool", "name"), &MCPServer::unregister_tool);
+	ClassDB::bind_method(D_METHOD("has_custom_tool", "name"), &MCPServer::has_custom_tool);
 }
 
 String MCPServer::_read_line() {
@@ -302,6 +313,89 @@ Error MCPServer::start_game_process(const List<String> &p_args, const String &p_
 	return err;
 }
 
+Error MCPServer::start_game_process_args(const PackedStringArray &p_args, const String &p_log_path) {
+	List<String> args;
+	for (const String &arg : p_args) {
+		args.push_back(arg);
+	}
+	return start_game_process(args, p_log_path);
+}
+
+int64_t MCPServer::get_game_pid() const {
+	MutexLock lock(process_mutex);
+	return (int64_t)game_pid;
+}
+
+Error MCPServer::register_tool(const String &p_name, const String &p_description, const Dictionary &p_input_schema, const Callable &p_handler) {
+	ERR_FAIL_COND_V_MSG(p_handler.is_null(), ERR_INVALID_PARAMETER, "MCPServer.register_tool needs a valid handler Callable.");
+	ERR_FAIL_COND_V_MSG(p_name.is_empty() || p_name.length() > 64, ERR_INVALID_PARAMETER, "MCP tool names are 1 to 64 characters.");
+	for (int i = 0; i < p_name.length(); i++) {
+		char32_t c = p_name[i];
+		ERR_FAIL_COND_V_MSG(!(is_ascii_alphanumeric_char(c) || c == '_' || c == '-' || c == '.'), ERR_INVALID_PARAMETER, "MCP tool names may only contain letters, digits, '_', '-' and '.'.");
+	}
+	ERR_FAIL_COND_V_MSG(MCPTools::is_builtin_tool(p_name), ERR_ALREADY_EXISTS, "'" + p_name + "' is a built-in MCP tool.");
+	CustomTool tool;
+	tool.description = p_description;
+	tool.input_schema = p_input_schema.duplicate();
+	if (!tool.input_schema.has("type")) {
+		tool.input_schema["type"] = "object";
+	}
+	if (!tool.input_schema.has("properties")) {
+		tool.input_schema["properties"] = Dictionary();
+	}
+	tool.handler = p_handler;
+	MutexLock lock(custom_tools_mutex);
+	custom_tools[p_name] = tool;
+	return OK;
+}
+
+Error MCPServer::unregister_tool(const String &p_name) {
+	MutexLock lock(custom_tools_mutex);
+	return custom_tools.erase(p_name) ? OK : ERR_DOES_NOT_EXIST;
+}
+
+bool MCPServer::has_custom_tool(const String &p_name) const {
+	MutexLock lock(custom_tools_mutex);
+	return custom_tools.has(p_name);
+}
+
+Array MCPServer::get_custom_tool_definitions() const {
+	Array out;
+	MutexLock lock(custom_tools_mutex);
+	for (const KeyValue<String, CustomTool> &E : custom_tools) {
+		Dictionary tool;
+		tool["name"] = E.key;
+		tool["description"] = E.value.description;
+		tool["inputSchema"] = E.value.input_schema.duplicate(true);
+		out.push_back(tool);
+	}
+	return out;
+}
+
+Variant MCPServer::call_custom_tool(const String &p_name, const Dictionary &p_arguments, bool &r_ok) const {
+	Callable handler;
+	{
+		MutexLock lock(custom_tools_mutex);
+		const CustomTool *tool = custom_tools.getptr(p_name);
+		if (!tool) {
+			r_ok = false;
+			return Variant();
+		}
+		handler = tool->handler;
+	}
+	if (!handler.is_valid()) {
+		r_ok = false;
+		return Variant();
+	}
+	Variant arg = p_arguments;
+	const Variant *argptr = &arg;
+	Variant ret;
+	Callable::CallError error;
+	handler.callp(&argptr, 1, ret, error);
+	r_ok = error.error == Callable::CallError::CALL_OK;
+	return ret;
+}
+
 Error MCPServer::stop_game_process() {
 	ProcessID pid_to_kill = 0;
 	{
@@ -368,6 +462,7 @@ void MCPServer::_server_loop() {
 	}
 #endif
 	bridge_thread.start(_bridge_thread_func, this);
+	MCPTools::set_frame_pump_enabled(true);
 	fprintf(stderr, "[MCP] Iron Engine MCP Server started\n");
 	fflush(stderr);
 
@@ -399,6 +494,7 @@ void MCPServer::_server_loop() {
 		}
 	}
 	should_stop = true;
+	MCPTools::set_frame_pump_enabled(false);
 	bridge_thread.wait_to_finish();
 	fprintf(stderr, "[MCP] Iron Engine MCP Server stopped\n");
 	fflush(stderr);

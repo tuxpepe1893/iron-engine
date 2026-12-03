@@ -69,10 +69,44 @@ def main():
             position = api('get', target=node['$handle'], property='position')
             assert position['type'] == 'Vector3', position
             assert call(node['$handle'], 'get_position')['native'] == position['native']
+            # inline:true returns math types as plain values; the default encoding stays handle + native.
+            inline = api('get', target=node['$handle'], property='position', inline=True)
+            assert inline == {'$type': 'Vector3', 'arguments': [1, 2, 3]}, inline
+            assert api('get', target=node['$handle'], property='transform', inline=True)['$type'] == 'Transform3D'
+            assert api('call', target=node['$handle'], method='get_name', arguments=[], inline=True) == ''
+            api('set', target=node['$handle'], property='position', value=inline)
+            assert api('get', target=node['$handle'], property='position', inline=True)['arguments'] == [1, 2, 3]
+            api('set', target=node['$handle'], property='basis', value=api('get', target=node['$handle'], property='basis', inline=True))
+            colors = api('call', target='class:Color', method='from_string', arguments=['red', {'$type': 'Color', 'arguments': [0, 0, 0, 1]}], inline=True) if False else None
             api('release', target=node['$handle'])
             tool('engine_api', {'action': 'call', 'target': node['$handle'], 'method': 'get_name'}, fail=True)
             tool('engine_api', {'action': 'call', 'target': 'EditorInterface', 'method': 'missing_method'}, fail=True)
             tool('engine_api', {'action': 'call', 'target': 'SceneTree', 'method': 'free'}, fail=True)
+            # Machine-readable error codes (also in structuredContent).
+            failed = tool('engine_api', {'action': 'call', 'target': 'EditorInterface', 'method': 'missing_method'}, fail=True)
+            assert failed['structuredContent']['error']['code'] == 'not_found', failed
+            assert failed['content'][0]['text'].startswith('Error: [not_found]'), failed
+            denied = tool('engine_api', {'action': 'call', 'target': 'SceneTree', 'method': 'free'}, fail=True)
+            assert denied['structuredContent']['error']['code'] == 'denied', denied
+            # describe: enums, flags, inherited control, class targets.
+            node3d = api('describe', target='class:Node3D')
+            assert 'RotationEditMode' in node3d['enums'] and node3d['enums']['RotationEditMode']['values'], node3d['enums']
+            assert any(m['name'] == 'get_position' and m['const'] and not m['static'] for m in node3d['methods']), 'method flags'
+            assert len(api('describe', target='class:Node3D', inherited=False)['methods']) < len(node3d['methods'])
+            assert api('describe', target='res://Main.tscn')['class'] == 'PackedScene' if (project / 'Main.tscn').exists() else True
+            for missing in ('node:/root/NoSuchNode', 'autoload:NoSuchAutoload', 'res://missing/file.tres', 'class:NoSuchClass'):
+                error = tool('engine_api', {'action': 'describe', 'target': missing}, fail=True)
+                assert error['structuredContent']['error']['code'] == 'not_found', (missing, error)
+            truncated = api('classes', limit=500, max_chars=1000)
+            assert truncated['truncated'] and len(truncated['text']) == 1000 and truncated['total_chars'] > 1000, truncated
+            # Handles can be listed and released in bulk.
+            api('create', **{'class': 'Node3D'})
+            assert api('list_handles')['count'] >= 1
+            assert api('release_all')['released'] >= 1 and api('list_handles')['count'] == 0
+            # step pumps frames in the editor process.
+            stepped = api('step', frames=3)
+            assert stepped['iterations'] == 3 and not stepped['quit_requested'], stepped
+            assert api('capabilities')['frame_stepping'] is True
             mesh = api('create', **{'class': 'BoxMesh'})
             assert mesh['class'] == 'BoxMesh'
             rid = call('PhysicsServer3D', 'sphere_shape_create')
@@ -87,11 +121,20 @@ def main():
             call('EditorInterface', 'open_scene_from_path', 'res://Main.tscn')
             scene = call('EditorInterface', 'get_edited_scene_root')
             assert scene and scene['class'] == 'Node3D', scene
+            # Targets by node path and by resource path.
+            assert api('get', target='node:/root', property='name') == 'root'
+            assert api('get', target='res://Main.tscn', property='resource_path') == 'res://Main.tscn'
+            assert api('describe', target='res://Main.tscn')['class'] == 'PackedScene'
+            editor_tree = api('tree', target='node:/root', depth=1)
+            assert editor_tree['name'] == 'root' and editor_tree['children'], editor_tree
+            assert any(n['class'] == 'Node3D' for n in api('find_nodes', **{'class': 'Node3D'})['nodes']), 'find_nodes'
+            assert api('find_nodes', name='root')['count'] == 1
             api('set', target=scene['$handle'], property='position', value={'$type': 'Vector3', 'arguments': [4, 5, 6]})
             assert call('EditorInterface', 'save_scene') == 0
             assert '4, 5, 6)' in (project / 'Main.tscn').read_text(), (project / 'Main.tscn').read_text()
             tool('project_config', {'action': 'set_setting', 'setting': 'application/run/main_scene', 'value': 'res://Main.tscn'})
-            tool('project_config', {'action': 'run'})
+            run = json.loads(tool('project_config', {'action': 'run'})['content'][0]['text'])
+            assert run['pid'] > 0 and run['port'] > 0 and run['render'] in ('headless', 'background') and run['log'].endswith('mcp_game.log'), run
             deadline = time.monotonic() + 30
             while True:
                 response = rpc('tools/call', {'name': 'engine_api', 'arguments': {'action': 'capabilities', 'context': 'game'}})
@@ -102,6 +145,16 @@ def main():
                 assert time.monotonic() < deadline, response
                 time.sleep(0.1)
             assert call('PhysicsServer3DManager', 'get_servers_count', context='game') == 1
+            # The same API against the running game: node targets, tree, find_nodes, step, per-call timeout.
+            assert api('get', context='game', target='node:/root/Main', property='name') == 'Main'
+            game_tree = api('tree', context='game', depth=2)
+            assert any(child['name'] == 'Main' for child in game_tree['children']), game_tree
+            assert api('find_nodes', context='game', **{'class': 'Node3D'})['count'] == 1
+            assert api('step', context='game', frames=3)['status'] == 'waited'
+            assert api('get', context='game', target='node:/root/Main', property='position', inline=True) == {'$type': 'Vector3', 'arguments': [4, 5, 6]}
+            slow = tool('engine_api', {'action': 'step', 'context': 'game', 'frames': 100000, 'timeout': 0.5}, fail=True)
+            assert slow['structuredContent']['error']['code'] == 'timeout', slow
+            assert api('capabilities', context='game')['main_thread']
             tool('project_config', {'action': 'stop'})
             process.stdin.close()
             assert process.wait(timeout=30) == 0

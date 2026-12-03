@@ -39,6 +39,7 @@
  */
 
 #include "core/string/ustring.h"
+#include "core/templates/vector.h"
 #include "core/variant/array.h"
 #include "core/variant/dictionary.h"
 #include "core/variant/variant.h"
@@ -143,6 +144,39 @@ public:
 	static Dictionary make_number_property(const String &description) {
 		Dictionary prop;
 		prop["type"] = "number";
+		prop["description"] = description;
+		return prop;
+	}
+
+	/// A string property restricted to a fixed set of values, so clients can enumerate them.
+	static Dictionary make_enum_property(const String &description, const Vector<String> &values) {
+		Dictionary prop;
+		prop["type"] = "string";
+		prop["description"] = description;
+		Array allowed;
+		for (const String &value : values) {
+			allowed.push_back(value);
+		}
+		prop["enum"] = allowed;
+		return prop;
+	}
+
+	static Dictionary make_integer_property(const String &description, int p_minimum = INT32_MIN, int p_maximum = INT32_MAX) {
+		Dictionary prop;
+		prop["type"] = "integer";
+		prop["description"] = description;
+		if (p_minimum != INT32_MIN) {
+			prop["minimum"] = p_minimum;
+		}
+		if (p_maximum != INT32_MAX) {
+			prop["maximum"] = p_maximum;
+		}
+		return prop;
+	}
+
+	/// A property that accepts any JSON value.
+	static Dictionary make_any_property(const String &description) {
+		Dictionary prop;
 		prop["description"] = description;
 		return prop;
 	}
