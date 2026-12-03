@@ -207,6 +207,7 @@ gmon.out
 
 # Qt Creator
 *.config
+!/modules/mono/NuGet.Config
 *.creator
 *.creator.*
 *.files
