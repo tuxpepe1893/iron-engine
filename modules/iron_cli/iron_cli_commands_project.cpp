@@ -215,9 +215,10 @@ void cmd_project_create(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	if (csharp) {
 		extras.push_back({ assembly + ".csproj", _csproj_text(assembly, name) });
 		extras.push_back({ assembly + ".sln", _sln_text(assembly) });
-		String feed = IronCLIUtil::nuget_feed_dir();
-		if (!feed.is_empty() && !boolean(p_inv, "no-nuget-config")) {
-			extras.push_back({ "NuGet.Config", IronCLIUtil::nuget_config_text(feed) });
+		// Without a local feed (no packaged GodotSharp/Tools/nupkgs) the config still clears the user-level sources, so a
+		// broken one there (NU1301) cannot fail the restore.
+		if (!boolean(p_inv, "no-nuget-config")) {
+			extras.push_back({ "NuGet.Config", IronCLIUtil::nuget_config_text(IronCLIUtil::nuget_feed_dir()) });
 		}
 	}
 	for (const Extra &e : extras) {
@@ -546,7 +547,7 @@ void iron_cli_register_project_commands() {
 		c.flags.push_back(choice("renderer", { "compatibility" }, "Rendering method (Compatibility is the only renderer).", "compatibility"));
 		c.flags.push_back(flag("main-scene-type", IronCLI::ARG_STRING, "Root node class of the generated res://main.tscn.", "Node3D"));
 		c.flags.push_back(flag("no-main-scene", IronCLI::ARG_BOOL, "Do not create res://main.tscn."));
-		c.flags.push_back(flag("no-nuget-config", IronCLI::ARG_BOOL, "Do not write NuGet.Config for the engine's local package feed."));
+		c.flags.push_back(flag("no-nuget-config", IronCLI::ARG_BOOL, "Do not write NuGet.Config (it clears the user-level package sources and lists the engine's local feed, when there is one, and nuget.org)."));
 		c.flags.push_back(flag("force", IronCLI::ARG_BOOL, "Write into a non-empty directory or over an existing project."));
 		c.flags.push_back(flag("no-git", IronCLI::ARG_BOOL, "Do not run git init (for CI); the agent files and .gitignore are still written."));
 		c.flags.push_back(flag("no-git-commit", IronCLI::ARG_BOOL, "Run git init but do not make the initial commit."));
