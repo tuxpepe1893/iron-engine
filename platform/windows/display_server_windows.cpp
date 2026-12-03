@@ -8078,6 +8078,7 @@ DisplayServerWindows::DisplayServerWindows(const String &p_rendering_driver, Dis
 		// (directly, or after ANGLE Direct3D 11 fails), so run the same OpenGL 3.3 check. It is only needed
 		// before the attempt when it decides whether the attempt has a fallback at all.
 		bool native_checked = false;
+		// The check is skipped under Wine on purpose, as for the opengl3 driver.
 		if (!fallback_to_angle && fallback_to_native && !is_wine) {
 			gl_supported = detect_wgl()["version"].operator int() >= 30003;
 			native_checked = true;

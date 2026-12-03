@@ -2291,8 +2291,9 @@ DisplayServerWayland::DisplayServerWayland(const String &p_rendering_driver, Dis
 			vulkan_env.apply(GLOBAL_GET("rendering/gl_compatibility/vulkan_icd"));
 
 			egl_manager = memnew(EGLManagerWaylandGLES);
-			// The fallback below reports a failed attempt, as a warning. Keep the EGL errors out of the log.
-			egl_manager->set_quiet_failures(true);
+			// The fallback below reports a failed attempt, as a warning. Keep the EGL errors out of the log, unless
+			// there is no fallback: then they are the only explanation.
+			egl_manager->set_quiet_failures(GLOBAL_GET("rendering/gl_compatibility/fallback_to_native"));
 			String vulkan_error;
 			if (egl_manager->initialize(wayland_thread.get_wl_display()) != OK || egl_manager->open_display(wayland_thread.get_wl_display()) != OK) {
 				vulkan_error = "the EGL display could not be created";

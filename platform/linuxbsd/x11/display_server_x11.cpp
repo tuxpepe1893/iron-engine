@@ -7244,8 +7244,9 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 		vulkan_env.apply(GLOBAL_GET("rendering/gl_compatibility/vulkan_icd"));
 
 		gl_manager_egl = memnew(GLManagerEGL_X11);
-		// The fallback below reports a failed attempt, as a warning. Keep the EGL errors out of the log.
-		gl_manager_egl->set_quiet_failures(true);
+		// The fallback below reports a failed attempt, as a warning. Keep the EGL errors out of the log, unless
+		// there is no fallback: then they are the only explanation.
+		gl_manager_egl->set_quiet_failures(GLOBAL_GET("rendering/gl_compatibility/fallback_to_native"));
 		String vulkan_error;
 		if (gl_manager_egl->initialize() != OK || gl_manager_egl->open_display(x11_display) != OK) {
 			vulkan_error = "the EGL display could not be created";
