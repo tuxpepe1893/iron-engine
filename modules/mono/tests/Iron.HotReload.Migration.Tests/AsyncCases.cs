@@ -106,7 +106,7 @@ static partial class Cases
             Check((int)Fx.Get(moved, "V")! == 3, "new async method body not used");
         });
 
-        Add("Reload of an Erik Fury shaped assembly is no longer rejected", () =>
+        Add("Reload of an assembly with async void, ToSignal-style awaiters, lambdas and threads is not rejected", () =>
         {
             // async void, async Task, ToSignal-style awaiters, lambdas, Thread and Task.Run references: all of it used to be refused.
             const string src = "public class Level { public int Score; public async void _Ready() { await Task.Delay(1); Score++; } public async Task Spawn() { await Task.Yield(); } public void Fire() { Task.Run(() => Score++); var t = new Thread(() => { }); } public Func<int> Cb() => () => Score; }";

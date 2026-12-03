@@ -12,7 +12,6 @@ if (args.Length >= 2 && args[0] == "--suite")
         _ => 2,
     };
 
-if (args.Length >= 1 && args[0] == "--bench") return ErikFuryBench.Run();
 if (args.Length >= 2 && args[0] == "--emit-fixture") return Fixture.Emit(args[1]);
 
 var exit = 0;
