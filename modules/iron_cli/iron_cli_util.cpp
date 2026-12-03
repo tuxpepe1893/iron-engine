@@ -83,6 +83,70 @@ String IronCLIUtil::nuget_feed_dir() {
 	return DirAccess::exists(feed) ? feed : String();
 }
 
+String IronCLIUtil::nuget_config_text(const String &p_feed) {
+	String t;
+	t += "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n";
+	t += "<configuration>\n";
+	t += "  <packageSources>\n";
+	// Start from an empty list: a broken source in the user-level NuGet.Config (NU1301) must not break the project.
+	t += "    <clear />\n";
+	t += "    <add key=\"IronEngine\" value=\"" + p_feed.xml_escape(true) + "\" />\n";
+	t += "    <add key=\"nuget.org\" value=\"https://api.nuget.org/v3/index.json\" />\n";
+	t += "  </packageSources>\n";
+	t += "</configuration>\n";
+	return t;
+}
+
+String IronCLIUtil::nuget_packages_dir() {
+	String dir = OS::get_singleton()->get_environment("NUGET_PACKAGES");
+	if (dir.is_empty()) {
+		String home = OS::get_singleton()->get_environment("HOME");
+		if (home.is_empty()) {
+			home = OS::get_singleton()->get_environment("USERPROFILE");
+		}
+		if (home.is_empty()) {
+			return String();
+		}
+		dir = home.path_join(".nuget/packages");
+	}
+	return dir;
+}
+
+Array IronCLIUtil::evict_stale_nuget_packages(const String &p_feed) {
+	Array evicted;
+	const String cache = nuget_packages_dir();
+	if (p_feed.is_empty() || cache.is_empty() || !DirAccess::exists(cache)) {
+		return evicted;
+	}
+	for (const String &file : DirAccess::get_files_at(p_feed)) {
+		if (!file.ends_with(".nupkg")) {
+			continue; // Not .snupkg symbols.
+		}
+		// The cache lays packages out as <id>/<version>/<id>.<version>.nupkg, all lowercase. Ids and versions both contain
+		// dots, so try every split of the file name; only the real one exists in the cache.
+		const String stem = file.get_basename().to_lower();
+		String feed_hash;
+		for (int dot = stem.find_char('.'); dot > 0; dot = stem.find_char('.', dot + 1)) {
+			const String dir = cache.path_join(stem.substr(0, dot)).path_join(stem.substr(dot + 1));
+			const String cached = dir.path_join(stem + ".nupkg");
+			if (!FileAccess::exists(cached)) {
+				continue;
+			}
+			if (feed_hash.is_empty()) {
+				feed_hash = FileAccess::get_sha256(p_feed.path_join(file));
+			}
+			if (FileAccess::get_sha256(cached) != feed_hash) {
+				Ref<DirAccess> da = DirAccess::open(dir);
+				if (da.is_valid() && da->erase_contents_recursive() == OK && DirAccess::remove_absolute(dir) == OK) {
+					evicted.push_back(stem.substr(0, dot) + " " + stem.substr(dot + 1));
+				}
+			}
+			break;
+		}
+	}
+	return evicted;
+}
+
 String IronCLIUtil::dotnet_target_framework() {
 	return "net" + itos(dotnet_minimum_sdk_major()) + ".0";
 }

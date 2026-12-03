@@ -51,6 +51,14 @@ Object *panorama_server();
 String godot_sharp_dir();
 String nuget_feed_dir();
 String godot_sharp_package_version();
+// NuGet.Config text for a C# project: only the engine feed and nuget.org. `iron project create` and `iron build` write it.
+String nuget_config_text(const String &p_feed);
+// The NuGet global packages folder ($NUGET_PACKAGES, else ~/.nuget/packages).
+String nuget_packages_dir();
+// Engine builds share one package version, and NuGet keeps the first copy of a version it saw. Removes from the global
+// packages folder every package of the engine feed whose cached .nupkg differs from the feed's copy (only that id and
+// version, nothing else) so the next restore extracts the current one. Returns the removed "<id> <version>" entries.
+Array evict_stale_nuget_packages(const String &p_feed);
 // The target framework of new C# projects and the SDK major version it needs. Keep in sync with
 // MINIMUM_TARGET_FRAMEWORK in modules/mono/build_scripts/build_assemblies.py (the C# side reads it from there).
 String dotnet_target_framework();

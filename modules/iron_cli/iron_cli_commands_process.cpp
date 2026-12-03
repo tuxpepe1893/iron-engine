@@ -322,10 +322,22 @@ void cmd_build(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		args.push_back("--no-incremental");
 	}
 	Array warnings;
+	Array evicted;
 	String feed = IronCLIUtil::nuget_feed_dir();
-	if (!feed.is_empty() && !bool(cs["nuget_config"])) {
-		args.push_back("-p:RestoreAdditionalProjectSources=" + feed);
-		warnings.push_back("The project has no NuGet.Config: Godot.NET.Sdk must resolve from your user NuGet sources (the engine feed is " + feed + ").");
+	if (!feed.is_empty()) {
+		// Every engine build ships its packages under the same version; drop cached copies that differ from this engine's.
+		evicted = IronCLIUtil::evict_stale_nuget_packages(feed);
+		if (!bool(cs["nuget_config"])) {
+			// NuGet.Config is not committed (it holds this machine's feed path), so a fresh clone or git worktree has none. The
+			// Godot.NET.Sdk MSBuild SDK is resolved from NuGet.Config sources only, so write the file `project create` writes.
+			String config_path = IronCLI::get_project_dir().path_join("NuGet.Config");
+			if (IronCLIUtil::write_text_file(config_path, IronCLIUtil::nuget_config_text(feed)) == OK) {
+				warnings.push_back("The project had no NuGet.Config: wrote " + config_path + " with the engine feed " + feed + " (keep it out of git).");
+			} else {
+				args.push_back("-p:RestoreAdditionalProjectSources=" + feed);
+				warnings.push_back("The project has no NuGet.Config and none could be written: Godot.NET.Sdk must resolve from your user NuGet sources (the engine feed is " + feed + ").");
+			}
+		}
 	}
 	Array props = p_inv.args.get("property", Array());
 	for (int i = 0; i < props.size(); i++) {
@@ -359,6 +371,9 @@ void cmd_build(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	out["assembly_updated"] = after != before;
 	if (!warnings.is_empty()) {
 		out["notes"] = warnings;
+	}
+	if (!evicted.is_empty()) {
+		out["nuget_evicted"] = evicted;
 	}
 	if (pr.exit_code != 0 || pr.timed_out) {
 		out["output"] = (pr.out + pr.err).right(16384);

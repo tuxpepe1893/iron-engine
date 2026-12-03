@@ -179,9 +179,12 @@ engine, run `drivers/three/tests/standalone/build.sh`.
 C# projects target `net11.0`. The `GodotSharp` and
 `Godot.NET.Sdk` packages carry the upstream version (`4.8.0-rc`) but only
 contain `net11.0` assemblies, and NuGet keeps an already extracted copy of a
-version. A `net11.0` project that fails restore with NU1202 is reading such a
-stale copy: set `NUGET_PACKAGES` to an empty folder for the build, or run
-`dotnet nuget locals global-packages --clear`. A project still on an older
+version. The editor build and `iron build` therefore remove a cached engine
+package (only that id and version) whose `.nupkg` differs from the one next to
+the engine before they restore. Plain `dotnet build` does not: if it fails with
+NU1202, or compiles against old bindings, remove that package from
+`~/.nuget/packages`, set `NUGET_PACKAGES` to an empty folder for the build, or
+run `dotnet nuget locals global-packages --clear`. A project still on an older
 target framework gets error GODOT0001 from the SDK, and the editor upgrades it
 when the project is opened.
 

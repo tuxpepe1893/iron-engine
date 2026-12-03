@@ -13,6 +13,7 @@ when the module is not compiled in). Every engine launch is silent
 import argparse
 import json
 import os
+import re
 import selectors
 import shutil
 import struct
@@ -137,6 +138,28 @@ BROKEN_CS = """public class Broken
     }
 }
 """
+
+FLOW_MAIN_CS = """using Godot;
+
+public partial class Main : Node3D
+{
+    public override void _Ready()
+    {
+        GD.Print("FLOW_MARKER_%s");
+        GetTree().Quit();
+    }
+}
+"""
+
+FLOW_MAIN_TSCN = """[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Main.cs" id="1"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1")
+"""
+
+CO_AUTHOR = "Co-authored-by: Test Model 1 <noreply@example.invalid>"
 
 EXPORT_PRESETS = """[preset.0]
 
@@ -275,6 +298,25 @@ def main():
             assert rule in agents, (rule, agents)
         for link in ("docs.godotengine.org", "learn.microsoft.com/en-us/dotnet", "threejs.org", "redotengine.org", "quickjs-ng", "git-scm.com/docs/git-worktree"):
             assert link in llms, (link, llms)
+        # Every `iron <command>` the agent files name is a real command of this engine (not, say, a bare `iron test`).
+        commands = {c["name"] for c in r.iron("help", "--json", cwd=workdir)["result"]["commands"]}
+        named = 0
+        for text in (agents, llms):
+            for span in re.findall(r"`(iron [^`]*)`", text):
+                tokens, words, i = span.split()[1:], [], 0
+                while i < len(tokens):
+                    if tokens[i] == "--project":
+                        i += 2
+                        continue
+                    if tokens[i].startswith(("-", "<", ".")):
+                        break
+                    words.append(tokens[i])
+                    i += 1
+                if words:
+                    named += 1
+                    assert any(" ".join(words[:n]) in commands for n in range(len(words), 0, -1)), f"unknown command in {span!r}"
+        assert named >= 8, named
+        assert "`iron test`" not in agents and "rebase -i`" in agents and "--exec" in agents
         assert ".iron/" in (directory / ".gitignore").read_text()
         assert "eol=lf" in (directory / ".gitattributes").read_text()
         if not shutil.which("git"):
@@ -470,6 +512,148 @@ def main():
         (project / "scripts/Broken.cs").unlink()
 
     r.step("C#: build (diagnostics as JSON), exec static/instance/return conversion", csharp)
+
+    # ------------------------------------------------------------------ C# worktree flow and NuGet cache
+
+    def flow_environment():
+        """A simulated fresh machine: empty NUGET_PACKAGES, a throwaway HOME (no user NuGet or git config), a throwaway git identity."""
+        flow_env = dict(env)
+        home = workdir / "flow-home"
+        home.mkdir(exist_ok=True)
+        flow_env.update(HOME=str(home), DOTNET_CLI_HOME=str(home), NUGET_PACKAGES=str(workdir / "flow-nuget"))
+        flow_env.update(GIT_AUTHOR_NAME="Flow Test", GIT_AUTHOR_EMAIL="flow@example.invalid",
+                        GIT_COMMITTER_NAME="Flow Test", GIT_COMMITTER_EMAIL="flow@example.invalid")
+        return flow_env
+
+    def csharp_flow():
+        """The generated AGENTS.md worktree flow for a C# project, step by step as an agent would run it."""
+        if not state.get("csharp"):
+            raise SkipStep("engine built without C# (module_mono_enabled=no)")
+        if shutil.which("dotnet") is None and not os.environ.get("DOTNET_ROOT"):
+            raise SkipStep("dotnet SDK not found")
+        if not shutil.which("git"):
+            raise SkipStep("git not found")
+        flow_env = flow_environment()
+        root = workdir / "flow"
+        root.mkdir()
+        main = root / "flowgame"
+        worktrees = root / "flowgame-worktrees"
+        previous_env, r.env = r.env, flow_env
+
+        def flow_git(directory, *git_args):
+            proc = subprocess.run(["git", "-C", str(directory), *git_args], env=flow_env, capture_output=True, text=True, timeout=120)
+            assert proc.returncode == 0, f"git {git_args}: {proc.stderr}"
+            return proc.stdout.strip()
+
+        def run_marker(project_dir, marker):
+            ran = r.iron("--project", project_dir, "run", "--headless", "--timeout", "120", cwd=root, timeout=300)["result"]
+            assert ran["exit_code"] == 0 and f"FLOW_MARKER_{marker}" in ran["stdout"], ran
+
+        def dotnet_build(project_dir):
+            proc = subprocess.run(["dotnet", "build", str(next(Path(project_dir).glob("*.sln"))), "-nologo", "-v", "q"],
+                                  env=flow_env, capture_output=True, text=True, timeout=600)
+            return proc.returncode, proc.stdout + proc.stderr
+
+        try:
+            created = r.iron("project", "create", main, "--csharp", cwd=root)["result"]
+            assert created["git"]["committed"], created["git"]
+            assert (main / "NuGet.Config").is_file() and "NuGet.Config" in (main / ".gitignore").read_text()
+            (main / "Main.cs").write_text(FLOW_MAIN_CS % "A")
+            (main / "main.tscn").write_text(FLOW_MAIN_TSCN)
+            flow_git(main, "add", "-A")
+            flow_git(main, "commit", "-q", "-m", "Add Main", "-m", CO_AUTHOR)
+            built = r.iron("--project", main, "build", cwd=root, timeout=900)["result"]
+            assert built["assembly_exists"] and built["error_count"] == 0, built
+            run_marker(main, "A")
+
+            # 1. git worktree add ../<dir>-worktrees/<topic> -b <topic>. NuGet.Config is gitignored, so the worktree has none.
+            flow_git(main, "worktree", "add", str(worktrees / "feature"), "-b", "feature")
+            feature = worktrees / "feature"
+            assert (feature / "AGENTS.md").is_file() and not (feature / "NuGet.Config").exists()
+            (feature / "Main.cs").write_text(FLOW_MAIN_CS % "B")
+            # A machine whose package cache has never seen the project: the SDK must resolve from the engine feed alone.
+            shutil.rmtree(workdir / "flow-nuget", ignore_errors=True)
+            # 2. Build and run the worktree through the CLI (this writes the missing NuGet.Config), then with plain dotnet.
+            built = r.iron("--project", feature, "build", cwd=root, timeout=900)["result"]
+            assert built["assembly_exists"] and built["error_count"] == 0, built
+            assert (feature / "NuGet.Config").is_file() and any("NuGet.Config" in n for n in built.get("notes", [])), built
+            assert flow_git(feature, "status", "--porcelain") == "M Main.cs", flow_git(feature, "status", "--porcelain")
+            run_marker(feature, "B")
+            code, output = dotnet_build(feature)
+            assert code == 0, output
+
+            # A second worktree: plain `dotnet build` needs the documented `cp NuGet.Config`, and an empty cache is no problem.
+            flow_git(main, "worktree", "add", str(worktrees / "second"), "-b", "second")
+            second = worktrees / "second"
+            shutil.rmtree(workdir / "flow-nuget", ignore_errors=True)
+            code, output = dotnet_build(second)
+            assert code != 0 and "Godot.NET.Sdk" in output, output
+            shutil.copy(main / "NuGet.Config", second / "NuGet.Config")
+            code, output = dotnet_build(second)
+            assert code == 0, output
+            flow_git(main, "worktree", "remove", "--force", str(second))
+            flow_git(main, "branch", "-D", "second")
+
+            # 3. Commit with the trailer. A commit made without it is fixed with the documented, editor-free commands.
+            flow_git(feature, "add", "Main.cs")
+            flow_git(feature, "commit", "-q", "-m", "Say B", "-m", CO_AUTHOR)
+            (feature / "notes.md").write_text("notes\n")
+            flow_git(feature, "add", "notes.md")
+            flow_git(feature, "commit", "-q", "-m", "Add notes")
+            assert CO_AUTHOR not in flow_git(feature, "log", "-1", "--format=%B")
+            flow_git(feature, "rebase", "main", "--exec", f"git commit --amend --no-edit --trailer '{CO_AUTHOR}'")
+            for body in flow_git(feature, "log", "--format=%B%x00", "main..HEAD").split("\0"):
+                assert not body.strip() or body.count(CO_AUTHOR) == 1, body
+            assert flow_git(feature, "rev-list", "--count", "main..HEAD") == "2"
+
+            # 4. Merge into the parent from its checkout, remove the worktree and branch, build the parent again.
+            flow_git(main, "merge", "--no-ff", "-q", "-m", "Merge feature", "feature")
+            assert len(flow_git(main, "log", "-1", "--format=%P").split()) == 2
+            flow_git(main, "worktree", "remove", str(feature))
+            flow_git(main, "branch", "-d", "feature")
+            assert not feature.exists() and "feature" not in flow_git(main, "branch", "--format=%(refname:short)").split()
+            built = r.iron("--project", main, "build", cwd=root, timeout=900)["result"]
+            assert built["assembly_exists"] and built["error_count"] == 0, built
+            run_marker(main, "B")
+        finally:
+            r.env = previous_env
+
+    r.step("C# worktree flow: create, build, run, worktree, CLI + dotnet build, trailer, merge, remove, rebuild (fresh HOME and NuGet cache)", csharp_flow)
+
+    def nuget_cache():
+        """Engine builds share one package version and NuGet keeps the first copy: a stale cached package must be replaced (#122)."""
+        if not state.get("csharp"):
+            raise SkipStep("engine built without C# (module_mono_enabled=no)")
+        if shutil.which("dotnet") is None and not os.environ.get("DOTNET_ROOT"):
+            raise SkipStep("dotnet SDK not found")
+        feed = engine.parent / "GodotSharp" / "Tools" / "nupkgs"
+        packages = sorted(feed.glob("GodotSharp.*.nupkg")) if feed.is_dir() else []
+        if not packages:
+            raise SkipStep(f"no GodotSharp package in {feed}")
+        package = packages[0]
+        stem = package.stem.lower()  # godotsharp.<version>
+        cache = Path(env["NUGET_PACKAGES"])
+        cached_dir = cache / "godotsharp" / stem.split(".", 1)[1]
+        r.iron("build", cwd=project, timeout=900)
+        cached = cached_dir / f"{stem}.nupkg"
+        assert cached.is_file() and cached.read_bytes() == package.read_bytes(), cached
+        # Another engine build left a different package of the same id and version in the cache.
+        stale_marker = cached_dir / "STALE_MARKER"
+        stale_marker.write_text("stale")
+        with open(cached, "ab") as stale:
+            stale.write(b"\0")
+        built = r.iron("build", cwd=project, timeout=900)["result"]
+        assert built["assembly_exists"] and built["error_count"] == 0, built
+        assert not stale_marker.exists(), "the stale GodotSharp package stayed in the NuGet cache"
+        assert cached.is_file() and cached.read_bytes() == package.read_bytes(), cached
+        assert any(entry.startswith("godotsharp ") for entry in built.get("nuget_evicted", [])), built
+        # Nothing else is touched, and an up-to-date cache is left alone.
+        other = cache / "godot.net.sdk"
+        assert other.is_dir(), list(cache.iterdir())
+        again = r.iron("build", cwd=project, timeout=900)["result"]
+        assert "nuget_evicted" not in again, again
+
+    r.step("C#: a stale package of the same version in the NuGet cache is replaced by the engine's (#122)", nuget_cache)
 
     # ------------------------------------------------------------------ shell and batch
 

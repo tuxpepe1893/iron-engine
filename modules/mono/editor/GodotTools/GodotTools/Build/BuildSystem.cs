@@ -32,8 +32,58 @@ namespace GodotTools.Build
             return Path.Combine(GodotSharpDirs.MonoUserDir, "nuget_packages", identity);
         }
 
+        private static bool _stalePackagesChecked;
+
+        // Every engine build ships its packages under the same version (for example 4.8.0-rc) and NuGet keeps the first
+        // copy of a version it saw, so a project could silently compile against the bindings of an older engine build.
+        // Remove, from the packages folder only, the id and version of each engine package whose cached .nupkg differs
+        // from the one this editor ships. The next restore extracts the current one.
+        private static void EvictStaleEnginePackages(string packagesPath)
+        {
+            if (_stalePackagesChecked)
+                return;
+            _stalePackagesChecked = true;
+
+            string feedPath = Path.Combine(GodotSharpDirs.DataEditorToolsDir, "nupkgs");
+            if (!System.IO.Directory.Exists(feedPath) || !System.IO.Directory.Exists(packagesPath))
+                return;
+
+            foreach (string package in System.IO.Directory.EnumerateFiles(feedPath, "*.nupkg"))
+            {
+                try
+                {
+                    // The cache lays packages out as <id>/<version>/<id>.<version>.nupkg, all lowercase. Ids and versions
+                    // both contain dots, so try every split of the file name; only the real one exists in the cache.
+                    string stem = Path.GetFileNameWithoutExtension(package).ToLowerInvariant();
+                    for (int dot = stem.IndexOf('.'); dot > 0; dot = stem.IndexOf('.', dot + 1))
+                    {
+                        string packageDir = Path.Combine(packagesPath, stem.Substring(0, dot), stem.Substring(dot + 1));
+                        string cached = Path.Combine(packageDir, stem + ".nupkg");
+                        if (!System.IO.File.Exists(cached))
+                            continue;
+
+                        if (!FileHashesEqual(package, cached))
+                            System.IO.Directory.Delete(packageDir, recursive: true);
+                        break;
+                    }
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    GD.PushWarning($"Could not refresh the cached NuGet package for '{Path.GetFileName(package)}': {e.Message}");
+                }
+            }
+        }
+
+        private static bool FileHashesEqual(string a, string b)
+        {
+            using var streamA = System.IO.File.OpenRead(a);
+            using var streamB = System.IO.File.OpenRead(b);
+            return SHA256.HashData(streamA).AsSpan().SequenceEqual(SHA256.HashData(streamB));
+        }
+
         private static void ConfigureDotNetEnvironment(ProcessStartInfo startInfo)
         {
+            EvictStaleEnginePackages(EditorNuGetPackagesPath.Value);
             startInfo.EnvironmentVariables["DOTNET_CLI_UI_LANGUAGE"]
                 = ((string)EditorInterface.Singleton.GetEditorLanguage()).Replace('_', '-');
             startInfo.EnvironmentVariables["NUGET_PACKAGES"] = EditorNuGetPackagesPath.Value;
