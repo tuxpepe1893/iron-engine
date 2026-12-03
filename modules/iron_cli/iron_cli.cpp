@@ -63,6 +63,7 @@
 #ifdef WINDOWS_ENABLED
 #include <io.h>
 #else
+#include <fcntl.h>
 #include <unistd.h>
 #endif
 
@@ -1907,6 +1908,9 @@ void IronCLI::set_command_line(const List<String> &p_args) {
 #else
 	int saved = dup(STDOUT_FILENO);
 	if (saved >= 0) {
+		// Child processes must not inherit the caller's stdout: `dotnet build` leaves MSBuild nodes running for minutes, and a
+		// caller that reads our stdout to EOF (a pipe, `$(iron build)`) would wait for them.
+		fcntl(saved, F_SETFD, FD_CLOEXEC);
 		json_out_is_tty = isatty(saved);
 		dup2(STDERR_FILENO, STDOUT_FILENO);
 		json_out = fdopen(saved, "w");
