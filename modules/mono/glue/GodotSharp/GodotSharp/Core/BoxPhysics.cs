@@ -453,6 +453,10 @@ public static class Box2D
     }
     public static int SpaceGetSubsteps(Rid space) => PhysicsServer2D.Singleton.Call(GetSubstepsMethod, space).AsInt32();
 
+    private static readonly StringName IsMutableMethod = "space_is_mutable";
+    // True when the space can be modified now: called from the main thread and not inside a physics step or callback.
+    public static bool SpaceIsMutable(Rid space) => PhysicsServer2D.Singleton.Call(IsMutableMethod, space).AsBool();
+
     public static void SpaceSetContactTuning(Rid space, float hertz, float dampingRatio, float pushSpeed)
     {
         var tuning = new Vector3(hertz, dampingRatio, pushSpeed);
@@ -675,6 +679,10 @@ public static class Box3D
         PhysicsServer3D.Singleton.Call(SetSubstepsMethod, space, substeps);
     }
     public static int SpaceGetSubsteps(Rid space) => PhysicsServer3D.Singleton.Call(GetSubstepsMethod, space).AsInt32();
+
+    private static readonly StringName IsMutableMethod = "space_is_mutable";
+    // True when the space can be modified now: called from the main thread and not inside a physics step or callback.
+    public static bool SpaceIsMutable(Rid space) => PhysicsServer3D.Singleton.Call(IsMutableMethod, space).AsBool();
 
     public static void SpaceSetContactTuning(Rid space, float hertz, float dampingRatio, float pushSpeed)
     {
