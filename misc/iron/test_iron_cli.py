@@ -720,8 +720,24 @@ def main():
             raise SkipStep("dotnet SDK not found")
         (project / "scripts").mkdir(exist_ok=True)
         (project / "scripts/Tools.cs").write_text(TOOLS_CS)
+        # A script class that is not built yet has no base type: say that `iron build` must run first (#231).
+        r.iron("scene", "new", "res://script_before_build.tscn", "--root-type", "Node3D", cwd=project)
+        early = r.iron(
+            "scene",
+            "add-node",
+            "res://script_before_build.tscn",
+            "Node3D",
+            "--script",
+            "res://scripts/Tools.cs",
+            cwd=project,
+            expect="invalid_value",
+        )
+        assert "iron build" in early["error"]["message"] and "extends  " not in early["error"]["message"], early
         built = r.iron("build", cwd=project, timeout=900)["result"]
         assert built["assembly_exists"] and built["error_count"] == 0, built
+        r.iron(
+            "scene", "add-node", "res://script_before_build.tscn", "Node3D", "--script", "res://scripts/Tools.cs", cwd=project
+        )
         static = r.iron(
             "exec", "--script", "res://scripts/Tools.cs", "--method", "Add", "--args", "[2, 40]", cwd=project
         )["result"]
