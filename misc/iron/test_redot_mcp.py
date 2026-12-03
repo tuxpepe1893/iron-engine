@@ -6,12 +6,14 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=ROOT / "bin/iron.macos.editor.dev.arm64.mono")
+    parser.add_argument("--engine", type=Path, default=default_engine(ROOT / "bin/iron.macos.editor.dev.arm64.mono"))
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="iron-mcp-test-") as temp:
         project = Path(temp) / "project"

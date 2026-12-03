@@ -33,6 +33,8 @@ import tempfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from engine_defaults import default_engine
+
 PROBE = r'''using Godot;
 using System;
 using System.Collections.Generic;
@@ -456,7 +458,7 @@ def run(command, project, environment, timeout):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--engine", type=Path, default=Path(os.environ.get("IRON_ENGINE", "/Applications/Iron Engine.app/Contents/MacOS/iron-engine")), help=".NET editor binary (default: $IRON_ENGINE, else the installed app)")
+    parser.add_argument("--engine", type=Path, default=default_engine(), help=".NET editor binary (default: $IRON_ENGINE, else the installed app)")
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--project-dir", type=Path, help="Keep the generated project here")
     args = parser.parse_args()

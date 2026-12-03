@@ -8,13 +8,15 @@ import tempfile
 import xml.sax.saxutils
 from pathlib import Path
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "misc/iron/redot"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=ROOT / "bin/iron.macos.editor.dev.arm64.mono")
+    parser.add_argument("--engine", type=Path, default=default_engine(ROOT / "bin/iron.macos.editor.dev.arm64.mono"))
     args = parser.parse_args()
     engine = args.engine.resolve()
     fixtures = PROJECT / "fixtures"

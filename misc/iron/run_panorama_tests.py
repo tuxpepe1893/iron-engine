@@ -19,6 +19,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from engine_defaults import default_engine
+
 LAYOUT = """<root>
 	<styles><include src="hud.css" /></styles>
 	<scripts><include src="hud.js" /></scripts>
@@ -85,7 +87,7 @@ def find(tree, panel_id):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--engine', type=Path, default=Path(os.environ.get('IRON_ENGINE', '/Applications/Iron Engine.app/Contents/MacOS/iron-engine')), help='Iron Engine editor binary (default: $IRON_ENGINE, else the installed app)')
+    parser.add_argument('--engine', type=Path, default=default_engine(), help='Iron Engine editor binary (default: $IRON_ENGINE, else the installed app)')
     parser.add_argument('--game', action='store_true', help='also drive a running game through the MCP bridge')
     parser.add_argument('--render', action='store_true', help='also capture a PNG from a game rendering with --background (no window)')
     parser.add_argument('--capture-out', type=Path, help='with --render: write the captured PNG here')

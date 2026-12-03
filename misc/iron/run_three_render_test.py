@@ -210,7 +210,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='iron_three_render_') as tmp:
         project = Path(tmp) / 'project'
         project.mkdir()
-        (project / 'project.godot').write_text(PROJECT)
+        (project / 'project.iron').write_text(PROJECT)
         (project / 'main.tscn').write_text(SCENE)
         frames = Path(tmp) / 'frames'
         frames.mkdir()

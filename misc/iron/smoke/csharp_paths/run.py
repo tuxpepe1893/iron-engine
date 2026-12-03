@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 import argparse
 import os
-from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
+from pathlib import Path
 from xml.sax.saxutils import escape
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from engine_defaults import default_engine  # noqa: E402
+
 parser = argparse.ArgumentParser()
-parser.add_argument("--engine", default=os.environ.get("IRON_ENGINE", "/Applications/Iron Engine.app/Contents/MacOS/iron-engine"))
+parser.add_argument("--engine", default=default_engine())
 args = parser.parse_args()
 engine = Path(args.engine).resolve()
 packages = engine.parent / "GodotSharp/Tools/nupkgs"

@@ -22,6 +22,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 LAUNCHER = ROOT / "misc/iron/cli/iron"
 
@@ -34,15 +36,6 @@ INITIALIZE = {
     "method": "initialize",
     "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "stdout-clean", "version": "1"}},
 }
-
-
-def default_engine():
-    candidates = sorted(
-        (ROOT / "bin").glob("iron.*.editor.*.mono"),
-        key=lambda p: p.stat().st_mtime,
-        reverse=True,
-    )
-    return candidates[0] if candidates else None
 
 
 def path_without_dotnet(path):
@@ -71,8 +64,7 @@ def run(label, command, env, stdin_text="", timeout=120, json_only=True):
         input=stdin_text or None,
         stdin=None if stdin_text else subprocess.DEVNULL,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         timeout=timeout,
     )
     print(f"  {label}: exit {process.returncode}, stdout {len(process.stdout)} bytes, stderr {len(process.stderr)} bytes")
@@ -105,7 +97,7 @@ def run_case(name, engine, project, env, expected_notice):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--engine", type=Path, default=default_engine(), help="Editor binary with the mono module (default: newest in bin/).")
+    parser.add_argument("--engine", type=Path, default=default_engine(None), help="Editor binary with the mono module (default: $IRON_ENGINE, else newest in bin/).")
     parser.add_argument("--godot-sharp", type=Path, default=ROOT / "bin/GodotSharp", help="A built GodotSharp directory for the second case (default: bin/GodotSharp).")
     args = parser.parse_args()
     if args.engine is None or not args.engine.is_file():

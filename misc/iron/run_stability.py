@@ -14,6 +14,8 @@ import uuid
 import xml.sax.saxutils
 from pathlib import Path
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 CASES = [
     "native-body-events",
@@ -131,7 +133,7 @@ def run_logged(command, *, timeout, environment=None):
 def main():
     from physics_build_evidence import tree_digest
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=ROOT / "bin/iron.macos.editor.dev.arm64.mono")
+    parser.add_argument("--engine", type=Path, default=default_engine(ROOT / "bin/iron.macos.editor.dev.arm64.mono"))
     parser.add_argument("--case", choices=CASES, action="append")
     parser.add_argument("--skip-build", action="store_true", help="Use already-built C# tests; cannot qualify final acceptance")
     parser.add_argument("--report", type=Path, help="Write hashed build, case and input evidence")

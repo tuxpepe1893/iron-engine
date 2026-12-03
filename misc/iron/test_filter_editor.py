@@ -9,15 +9,17 @@ import shutil
 import subprocess
 import tempfile
 import time
-from xml.sax.saxutils import escape
 from pathlib import Path
+from xml.sax.saxutils import escape
+
+from engine_defaults import default_engine
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=Path(os.environ.get("IRON_ENGINE", "/Applications/Iron Engine.app/Contents/MacOS/iron-engine")))
+    parser.add_argument("--engine", type=Path, default=default_engine())
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
     started = time.monotonic()
