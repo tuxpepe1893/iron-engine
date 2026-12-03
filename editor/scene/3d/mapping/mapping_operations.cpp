@@ -1214,7 +1214,7 @@ void MappingEditorPlugin::run_object_operation(Operation p_op) {
 				return;
 			}
 			Vector<PolygonMeshInstance3D *> changed;
-			Vector<Array> before;
+			Vector<Array> befores;
 			for (PolygonMeshInstance3D *n : nodes) {
 				Ref<PolygonMesh> mesh = n->get_polygon_mesh();
 				Array before = mesh_state(mesh);
@@ -1227,9 +1227,9 @@ void MappingEditorPlugin::run_object_operation(Operation p_op) {
 					continue;
 				}
 				changed.push_back(n);
-				before.push_back(before);
+				befores.push_back(before);
 			}
-			commit_mesh_changes(changed, before, p_op == OP_OBJECT_CLEAR_LIGHTMAP_UV2 ? TTR("Clear Lightmap UV2") : TTR("Generate Lightmap UV2"));
+			commit_mesh_changes(changed, befores, p_op == OP_OBJECT_CLEAR_LIGHTMAP_UV2 ? TTR("Clear Lightmap UV2") : TTR("Generate Lightmap UV2"));
 		} break;
 		case OP_OBJECT_BAKE_STATIC: {
 			ur->create_action(TTR("Bake Mapping Meshes to Static Nodes"), UndoRedo::MERGE_DISABLE, nodes[0]);

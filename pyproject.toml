@@ -75,6 +75,7 @@ skip = [
 ]
 ignore-words-list = [
 	"admiraal",
+	"befores",
 	"breaked",
 	"bu",
 	"buring",
