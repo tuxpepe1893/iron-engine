@@ -252,6 +252,17 @@ internal static class Tests
         Check(manifest.Id != GenerationArtifact.Read(first).Manifest.Id, "a new generation id");
         try { GenerationArtifact.PublishFiles(Path.Combine(root, "gens"), "Missing.dll", new Dictionary<string, byte[]> { ["A.dll"] = new byte[] { 1 } }); Check(false, "entry assembly must be provided"); }
         catch (ArgumentException) { }
+        var nestedBuild = Path.Combine(root, "nested-build");
+        Directory.CreateDirectory(nestedBuild);
+        File.WriteAllBytes(Path.Combine(nestedBuild, "A.dll"), new byte[] { 1 });
+        foreach (var nested in new[] { Path.Combine(nestedBuild, "generations"), nestedBuild, Path.Combine(nestedBuild, "x", "..", "generations") + Path.DirectorySeparatorChar })
+        {
+            try { GenerationArtifact.Publish(nestedBuild, nested, "A.dll"); Check(false, "a generation directory inside the build directory is rejected: " + nested); }
+            catch (ArgumentException) { }
+        }
+        Check(!Directory.Exists(Path.Combine(nestedBuild, "generations")), "a rejected publish leaves no staging directory behind");
+        var sibling = GenerationArtifact.Publish(nestedBuild, nestedBuild + "-generations", "A.dll");
+        Check(GenerationArtifact.Read(sibling).Manifest.Files.Count == 1, "a sibling generation directory still publishes");
         Console.WriteLine("PASS generation artifacts from memory and by move");
     }
 

@@ -135,6 +135,7 @@ public sealed class DeltaApplier
         }
         var apply = applyTimer.Elapsed;
         state!.Applied++;
+        DeltaPatches.Record(assembly, inspection!.UpdatedMethods);
 
         var handlerTimer = Stopwatch.StartNew();
         var warnings = MetadataUpdateHandlers.Invoke(inspection!.UpdatedTypes.Select(t => ResolveType(assembly.ManifestModule, t)).Where(t => t != null).ToArray()!,

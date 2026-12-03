@@ -26,4 +26,29 @@ namespace T
         public int Two() => 1;
     }
 }";
+
+    /// <summary>A type a strict reload accepts (no plain async methods), with the fingerprint the source generator would emit for the lambda owner MakeLambda.</summary>
+    public const string StrictCounter = @"
+using System;
+[assembly: Iron.HotReload.ReloadLambdaOwner(""T.Counter"", ""MakeLambda"", ""fingerprint-1"")]
+namespace T
+{
+    public class Counter
+    {
+        public int Field = 10;
+        public Func<int> MakeLambda() { int local = Field; return () => local + Field + 100; }
+    }
+}";
+
+    /// <summary>A closed generic type with static state that no method touches until a delta makes M read it.</summary>
+    public const string GenericStatic = @"
+namespace T
+{
+    public class G<TValue> { public static int N; }
+    public class C
+    {
+        public static int M() => 0;
+        public static int Plain;
+    }
+}";
 }

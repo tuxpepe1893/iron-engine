@@ -72,6 +72,9 @@ internal static class Suites
             ("async method with optional parameters (the compiler re-emits their default values)", AsyncOptionalParameters),
             ("two methods in one delta", TwoMethods),
             ("MetadataUpdateHandlers run after the delta", Handlers),
+            ("patched methods are remembered so generated fingerprints are not trusted", PatchedMethods),
+            ("a strict reload refuses a live lambda whose owner a delta patched", StrictReloadAfterDelta),
+            ("generation caches follow deltas: a generic static reached by a patched body is found", CachesAfterDelta),
             ("a chain of 50 deltas", Chain),
             ("a chain mixing lambda, async, accessor and constructor edits", MixedChain),
             ("the generation stays collectible after deltas", Collectible),
@@ -208,6 +211,77 @@ internal static class Suites
         T.Check(finished is 1 or 2, "the in-flight call returns a result of one of the two bodies, got " + finished);
         T.Equal(2, ((Task<int>)T.Call(a, "AsyncWork", Task.CompletedTask)!).Result, "the next call uses the new body");
         Console.WriteLine($"        (the call in flight during the edit finished with {finished}: {(finished == 2 ? "it resumed in the new body" : "it finished in the old body")})");
+    }
+
+    private static void PatchedMethods()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        foreach (var method in new[] { "MakeLambda", "AsyncWork", "Instance" })
+            T.Check(!DeltaPatches.IsPatched(type, method), method + " is not patched before any delta");
+        T.Applied(s.Apply("local + Field + 100", "local + Field + 200"), "lambda body");
+        T.Check(DeltaPatches.IsPatched(type, "MakeLambda"), "the method that declares the edited lambda is patched");
+        T.Check(!DeltaPatches.IsPatched(type, "AsyncWork") && !DeltaPatches.IsPatched(type, "Instance"), "other methods are not");
+        T.Applied(s.Apply("await gate; return 1;", "await gate; return 2;"), "async body");
+        T.Check(DeltaPatches.IsPatched(type, "AsyncWork"), "the method that declares the edited state machine is patched");
+        T.Check(!DeltaPatches.IsPatched(type, "Instance"), "an unedited method stays unpatched");
+        T.Applied(s.Apply("public int Instance() => Field * 2;", "public int Instance() => Field * 3;"), "plain body");
+        T.Check(DeltaPatches.IsPatched(type, "Instance"), "a plain method is patched by its own name");
+    }
+
+    // The same strict reload of a live lambda is applied when no delta ran (control) and refused after a real delta replaced the body of the
+    // method that declares it: the generated fingerprint then describes code that is no longer running.
+    private static void StrictReloadAfterDelta()
+    {
+        foreach (var patched in new[] { false, true })
+        {
+            using var s = new Scenario(Sources.StrictCounter);
+            var after = s.Factory.Publish(s.Work);
+            var instance = T.New(s.Type("T.Counter"));
+            var lambda = (Func<int>)T.Call(instance, "MakeLambda")!;
+            if (patched) T.Applied(s.Apply("local + Field + 100", "local + Field + 200"), "lambda body");
+            var root = new LambdaRoot(lambda);
+            var coordinator = new ReloadCoordinator(s.Generation!, exception => throw exception) { Options = MigrationOptions.StrictOptions };
+            coordinator.AddRoot(root);
+            var result = coordinator.Reload(after);
+            if (patched)
+            {
+                T.Check(result.Status == ReloadStatus.Rejected, $"strict reload kept a lambda whose owner a delta patched ({result.Status}: {result.Diagnostic})");
+                T.Check(ReferenceEquals(root.Value, lambda), "a rejected reload keeps the outgoing lambda");
+            }
+            else
+            {
+                T.Check(result.Status == ReloadStatus.Applied, $"control: strict reload of an unpatched lambda failed ({result.Status}: {result.Diagnostic})");
+                T.Check(!ReferenceEquals(root.Value, lambda), "control: the lambda was migrated");
+            }
+            root.Value = null;
+            coordinator.Dispose();
+        }
+    }
+
+    // The cached generic-static scan and static roots of a generation must not outlive a delta: the delta can make a method reach the
+    // static state of a closed generic type, and it can add a static field.
+    private static void CachesAfterDelta()
+    {
+        using var s = new Scenario(Sources.GenericStatic);
+        var generation = s.Generation!;
+        T.Equal(0, generation.ReferencedGenericStatics().Count(), "before a delta no method reaches generic statics");
+        var roots = generation.StaticRootTypes();
+        T.Check(ReferenceEquals(roots, generation.StaticRootTypes()), "before a delta the static roots are cached");
+        T.Applied(s.Apply("public static int M() => 0;", "public static int M() => G<int>.N;"), "body reading a generic static");
+        var found = generation.ReferencedGenericStatics().Select(t => t.ToString()).ToArray();
+        T.Check(found.Length == 1 && found[0] == "T.G`1[System.Int32]", "the delta-patched body is scanned: [" + string.Join(", ", found) + "]");
+        T.Check(!ReferenceEquals(roots, generation.StaticRootTypes()), "the static roots are worked out again after a delta");
+        T.Check(ReferenceEquals(generation.StaticRootTypes(), generation.StaticRootTypes()), "and cached again");
+        T.Check(ReferenceEquals(generation.ReferencedGenericStatics(), generation.ReferencedGenericStatics()), "the scan is cached again until the next delta");
+    }
+
+    private sealed class LambdaRoot(Func<int> value) : IReloadRoot
+    {
+        public Func<int>? Value = value;
+        public string Name => "lambda root";
+        public object? Read() => Value;
+        public void Write(object? value) => Value = (Func<int>?)value;
     }
 
     private static void AsyncOptionalParameters()

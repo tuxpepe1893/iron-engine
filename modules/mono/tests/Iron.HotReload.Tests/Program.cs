@@ -27,8 +27,10 @@ try
     Tests.Graph(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.Rejection(artifacts["BEFORE"], artifacts["BROKEN"]);
     Tests.Rollback(artifacts["BEFORE"], artifacts["AFTER"]);
+    Tests.GenerationCaches(artifacts["BEFORE"]);
     Tests.Coordinator(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.Worker(artifacts["BEFORE"], artifacts["AFTER"]);
+    Tests.PatchedCooperativeAsync(artifacts["BEFORE"], artifacts["AFTER"]);
     await Tests.CooperativeAsync(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.SafePoint();
     Tests.Unsupported(artifacts["BEFORE"], artifacts["AFTER"]);
@@ -145,6 +147,14 @@ internal static class Tests
         bool rejectedLambda = false;
         try { strictContext.Migrate(changedLambda); } catch (ReloadRejectedException) { rejectedLambda = true; }
         Check(rejectedLambda, "changed active lambda owner was accepted");
+        // The generated fingerprints only prove an unchanged body until an Edit and Continue delta replaces that body in the running assembly.
+        Check(((Func<int>)strictContext.Migrate(lambda)!)() == 5, "strict reload did not keep a lambda whose owner is unchanged");
+        DeltaPatches.Record(oldGeneration.Entry, new[] { lambda.Method.MetadataToken });
+        bool rejectedPatched = false;
+        var patchedContext = new MigrationContext(newGeneration.ReplacementsFor(oldGeneration), MigrationOptions.StrictOptions, Array.Empty<IReloadAdapter>());
+        try { patchedContext.Migrate(lambda); } catch (ReloadRejectedException) { rejectedPatched = true; }
+        Check(rejectedPatched, "strict reload trusted a lambda owner fingerprint after a delta replaced the body");
+        Check(((Func<int>)context.Migrate(lambda)!)() == 5, "lenient reload must still rebind a lambda after a delta");
         var candidate = context.Migrate(source)!;
         var type = candidate.GetType();
         Check(!ReferenceEquals(source, candidate), "replacement identity");
@@ -222,6 +232,41 @@ internal static class Tests
         Console.WriteLine("PASS artifact verification");
     }
 
+    public static void GenerationCaches(string before)
+    {
+        var weak = CacheChecks(before);
+        for (var attempt = 0; attempt < 10 && weak.IsAlive; attempt++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+        // The cached answers must not keep the unloaded generation alive.
+        Check(!weak.IsAlive, "a disposed generation stayed alive through its cached scans");
+        Console.WriteLine("PASS per-generation caches of validation and static roots");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CacheChecks(string before)
+    {
+        var generation = Generation.Load(before);
+        var warnings = generation.ValidateCooperativeExecution();
+        Check(ReferenceEquals(warnings, generation.ValidateCooperativeExecution()), "the lenient validation is worked out once");
+        var strict = generation.ValidateCooperativeExecution(MigrationOptions.StrictOptions);
+        Check(ReferenceEquals(strict, generation.ValidateCooperativeExecution(MigrationOptions.StrictOptions)), "the strict validation is worked out once");
+        var generics = generation.ReferencedGenericStatics();
+        Check(ReferenceEquals(generics, generation.ReferencedGenericStatics()), "the generic static scan is worked out once");
+        var roots = generation.StaticRootTypes();
+        Check(ReferenceEquals(roots, generation.StaticRootTypes()), "the static root types are worked out once");
+        var state = generation.Entry.GetType("Fixture.StaticState")!;
+        Check(roots.Contains(state), "a type with a static field is a static root");
+        Check(roots.All(t => !t.ContainsGenericParameters && !t.IsDefined(typeof(CompilerGeneratedAttribute), false)), "generic definitions and compiler-generated types are not static roots");
+        Check(roots.All(t => t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(f => !f.IsLiteral)), "only types with non-constant statics are static roots");
+        var weak = generation.Lifetime;
+        generation.Dispose();
+        return weak;
+    }
+
     public static void Coordinator(string before, string after)
     {
         var initial = Generation.Load(before);
@@ -286,6 +331,31 @@ internal static class Tests
         Check((int)root.Value!.GetType().GetField("AsyncResult")!.GetValue(root.Value)! == 2, "continuation didn't resume on the candidate");
         Check((int)source.GetType().GetField("AsyncResult")!.GetValue(source)! == 0, "continuation ran on the outgoing instance");
         Console.WriteLine("PASS compatible suspended async work resumes on candidate exactly once");
+    }
+
+    // The layout fingerprint of a ReloadTask method hashes the body it was generated from. Once a delta replaced that body the strict reload has
+    // nothing to compare against and must refuse to resume the suspended method.
+    public static void PatchedCooperativeAsync(string before, string after)
+    {
+        var initial = Generation.Load(before);
+        var source = Create(initial);
+        var root = new Root(source);
+        var coordinator = new ReloadCoordinator(initial, exception => throw exception) { Options = MigrationOptions.StrictOptions };
+        coordinator.AddRoot(root);
+        var work = (ReloadTask)source.GetType().GetMethod("DoWork")!.Invoke(source, null)!;
+        var machine = source.GetType().GetMethod("DoWork")!.GetCustomAttribute<System.Runtime.CompilerServices.AsyncStateMachineAttribute>()!.StateMachineType;
+        DeltaPatches.Record(initial.Entry, new[] { machine.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.MetadataToken });
+        Check(DeltaPatches.IsPatched(source.GetType(), "DoWork"), "the patched async method is recorded under its source method name");
+        var result = coordinator.Reload(after);
+        Check(result.Status == ReloadStatus.Rejected, "strict reload resumed a suspended ReloadTask method after a delta replaced its body (" + result.Status + ": " + result.Diagnostic + ")");
+        Check(result.Diagnostic?.Contains("state-machine metadata") == true, "rejection names the missing state-machine metadata: " + result.Diagnostic);
+        Check(ReferenceEquals(root.Value, source), "a rejected reload keeps the outgoing instance");
+        coordinator.Dispose();
+        // Poll instead of awaiting: an awaiting continuation would run inside the cooperative gate and keep it held for the tests after this one.
+        var finished = DateTime.UtcNow.AddSeconds(5);
+        while (!work.GetAwaiter().IsCompleted && DateTime.UtcNow < finished) Thread.Sleep(10);
+        Check(work.GetAwaiter().IsCompleted && (int)source.GetType().GetField("AsyncResult")!.GetValue(source)! == 1, "the suspended method still finishes on the outgoing instance");
+        Console.WriteLine("PASS a ReloadTask method patched by a delta is not resumed by a strict reload");
     }
 
     public static void SafePoint()

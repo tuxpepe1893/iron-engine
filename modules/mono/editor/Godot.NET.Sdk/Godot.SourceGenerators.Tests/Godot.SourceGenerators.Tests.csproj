@@ -38,6 +38,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\glue\GodotSharp\GodotSharp\GodotSharp.csproj" />
+    <ProjectReference Include="..\..\..\glue\GodotSharp\Iron.Networking\Iron.Networking.csproj" />
     <ProjectReference Include="..\Godot.SourceGenerators\Godot.SourceGenerators.csproj" />
   </ItemGroup>
 

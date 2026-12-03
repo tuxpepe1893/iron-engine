@@ -215,6 +215,13 @@ public static class NetworkTypeRegistry
             Factories[type.FullName] = factory;
     }
 
+    /// <summary>Register how to create <paramref name="type"/> for spawning, for a type without synchronized members or RPCs.</summary>
+    public static void RegisterFactory(Type type, Func<object> factory)
+    {
+        if (type.FullName != null)
+            Factories[type.FullName] = factory;
+    }
+
     /// <summary>
     /// Register the synchronized members declared directly on the generic type <paramref name="definition"/>.
     /// <paramref name="membersDefinition"/> is a generated generic class with the same type parameters and a static

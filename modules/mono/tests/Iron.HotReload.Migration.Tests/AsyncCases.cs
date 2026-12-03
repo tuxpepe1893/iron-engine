@@ -114,6 +114,9 @@ internal static partial class Cases
             var warnings = fx.New.ValidateCooperativeExecution();
             Check(warnings.Any(x => x.Contains("Task.Run")) && warnings.Any(x => x.Contains("Thread")), "risky constructs should be reported");
             Throws<ReloadRejectedException>(() => fx.New.ValidateCooperativeExecution(MigrationOptions.StrictOptions), "strict mode must keep rejecting async methods that bypass ReloadTask", "ReloadTask");
+            // The answer is worked out once per generation; a rejection is not remembered as a pass.
+            Check(ReferenceEquals(warnings, fx.New.ValidateCooperativeExecution()), "the lenient validation of a generation is cached");
+            Throws<ReloadRejectedException>(() => fx.New.ValidateCooperativeExecution(MigrationOptions.StrictOptions), "strict mode must reject again", "ReloadTask");
             var level = fx.Create("Level"); Fx.Set(level, "Score", 4);
             var moved = fx.Mig(level)!;
             Check((int)Fx.Get(moved, "Score")! == 4, "state lost");

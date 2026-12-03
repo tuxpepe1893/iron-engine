@@ -28,7 +28,8 @@ internal sealed class DeltaFactory
     private static readonly List<MetadataReference> References = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
         .Split(Path.PathSeparator)
         .Where(p => ReferenceNames.Contains(Path.GetFileNameWithoutExtension(p)))
-        .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+        .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p))
+        .Append(MetadataReference.CreateFromFile(typeof(ReloadLambdaOwnerAttribute).Assembly.Location)).ToList();
 
     private CSharpCompilation _compilation;
     private EmitBaseline _baseline;
@@ -83,14 +84,16 @@ internal sealed class DeltaFactory
     private static SyntaxTree Parse(string source) => CSharpSyntaxTree.ParseText(SourceText.From(source, System.Text.Encoding.UTF8), path: "Source.cs");
 
     /// <summary>Loads the baseline as a generation (collectible load context) from a published artifact directory.</summary>
-    public Generation Load(string workDirectory)
+    public Generation Load(string workDirectory) => Generation.Load(Publish(workDirectory));
+
+    /// <summary>Publishes the baseline as a generation artifact directory (what a reload takes) and returns its path.</summary>
+    public string Publish(string workDirectory)
     {
         var build = Path.Combine(workDirectory, Name + "-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(build);
         File.WriteAllBytes(Path.Combine(build, Name + ".dll"), Dll);
         File.WriteAllBytes(Path.Combine(build, Name + ".pdb"), Pdb);
-        var published = GenerationArtifact.Publish(build, Path.Combine(workDirectory, "generations"), Name + ".dll");
-        return Generation.Load(published);
+        return GenerationArtifact.Publish(build, Path.Combine(workDirectory, "generations"), Name + ".dll");
     }
 
     /// <summary>Compiles <paramref name="newSource"/> and returns the delta from the current baseline.</summary>

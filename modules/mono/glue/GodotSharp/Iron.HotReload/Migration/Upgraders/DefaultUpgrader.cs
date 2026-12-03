@@ -177,6 +177,7 @@ public class DefaultUpgrader : Hotload.InstanceUpgrader
             var methods = owner?.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance)
                 .Where(m => m.GetCustomAttribute<System.Runtime.CompilerServices.AsyncStateMachineAttribute>()?.StateMachineType == state).ToArray();
             if (methods?.Length != 1 || methods[0].ReturnType != typeof(ReloadTask)) return null;
+            if (DeltaPatches.IsPatched(owner!, methods[0].Name)) return null; // a delta replaced the body the fingerprint was generated from
             var entries = state.Assembly.GetCustomAttributes<ReloadStateMachineLayoutAttribute>()
                 .Where(a => a.DeclaringType == owner!.FullName && a.Method == methods[0].Name).ToArray();
             return entries.Length == 1 ? entries[0].Fingerprint : null;

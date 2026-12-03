@@ -101,7 +101,8 @@ namespace Iron.HotReload
             var ownerName = method.Name.Substring( 1, end - 1 );
             var owner = method.DeclaringType;
             while ( IsCompilerGenerated( owner ) && owner.DeclaringType != null ) owner = owner.DeclaringType;
-            static string[] Fingerprints( Type type, string name ) => type.Assembly.GetCustomAttributes<ReloadLambdaOwnerAttribute>()
+            // A delta that replaced the owner's body leaves the generated fingerprint describing the old body, so it proves nothing.
+            static string[] Fingerprints( Type type, string name ) => DeltaPatches.IsPatched( type, name ) ? Array.Empty<string>() : type.Assembly.GetCustomAttributes<ReloadLambdaOwnerAttribute>()
                 .Where( a => a.DeclaringType == type.FullName && a.Method == name ).Select( a => a.Fingerprint ).Order().ToArray();
             var newOwner = GetNewType( owner );
             var before = Fingerprints( owner, ownerName );
