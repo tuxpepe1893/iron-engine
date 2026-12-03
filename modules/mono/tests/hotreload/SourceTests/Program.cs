@@ -18,6 +18,7 @@ try
     Tests.PumpStaleAndSafePoint();
     Tests.Artifacts(root);
     await Tests.Watcher(root);
+    await Tests.WatcherStderrNoise(root);
     Console.WriteLine("ALL PASS");
 }
 finally
@@ -334,6 +335,53 @@ internal static class Tests
         Check(renamed.Kind == ReloadUpdateKind.Swap && GenerationArtifact.Read(renamed.GenerationDirectory!).Manifest.EntryAssembly == "Renamed.dll", "the project file change is picked up: " + renamed.Reason);
         Check(source.ProcessLaunches == (2, 6), $"a project change evaluates the project once, got {source.ProcessLaunches}");
         Console.WriteLine("PASS fallback source: dedupe, coalescing, structured errors, recovery, project change");
+    }
+
+    /// <summary>
+    /// A `dotnet` that writes a line to stderr (the .NET 11 CLI does this when its MSBuild server is unavailable) must not break the
+    /// evaluation, which parses stdout as JSON, and the evaluation must not ask for a build server. Needs a POSIX shell for the fake.
+    /// </summary>
+    public static async Task WatcherStderrNoise(string root)
+    {
+        if (OperatingSystem.IsWindows()) { Console.WriteLine("SKIP stderr noise from dotnet (needs a POSIX shell)"); return; }
+        var real = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Select(directory => Path.Combine(directory, "dotnet")).FirstOrDefault(File.Exists);
+        Check(real != null, "dotnet is on PATH");
+        var fake = Path.Combine(root, "fake-dotnet");
+        Directory.CreateDirectory(fake);
+        var log = Path.Combine(fake, "calls.log");
+        var script = Path.Combine(fake, "dotnet");
+        await File.WriteAllTextAsync(script, $$"""
+            #!/bin/sh
+            echo "$1 server=${DOTNET_CLI_USE_MSBUILD_SERVER-unset}" >> '{{log}}'
+            if [ "$1" = msbuild ]; then
+              echo "MSBuild server unavailable: could not connect to the server within the timeout window; Falling back to an in-process build." >&2
+            fi
+            exec '{{real}}' "$@"
+            """);
+        File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+        var project = Path.Combine(root, "noisy");
+        Directory.CreateDirectory(project);
+        var csproj = Path.Combine(project, "Noisy.csproj");
+        await File.WriteAllTextAsync(csproj, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>");
+        await File.WriteAllTextAsync(Path.Combine(project, "State.cs"), "public class State { public int Value() => 1; }");
+
+        var path = Environment.GetEnvironmentVariable("PATH");
+        Environment.SetEnvironmentVariable("PATH", fake + Path.PathSeparator + path);
+        try
+        {
+            using var source = new DotNetBuildReloadSource(new ReloadSourceContext(csproj, Path.Combine(root, "noisy-generations"), "Debug", Path.Combine(root, "sdk-cache")));
+            source.Start();
+            source.RequestBuild();
+            var update = await Await(source);
+            Check(update.Kind == ReloadUpdateKind.Swap && update.GenerationDirectory != null, "stderr noise must not fail the evaluation: " + update.Reason);
+        }
+        finally { Environment.SetEnvironmentVariable("PATH", path); }
+        var calls = await File.ReadAllLinesAsync(log);
+        Check(calls.Contains("msbuild server=0"), "the evaluation runs without a build server: " + string.Join("; ", calls));
+        Check(calls.Any(call => call.StartsWith("build ")), "the build ran through the fake dotnet: " + string.Join("; ", calls));
+        Console.WriteLine("PASS evaluation ignores stderr output of dotnet and does not use the MSBuild server");
     }
 
     private static async Task<ReloadUpdate> Await(IReloadSource source)
