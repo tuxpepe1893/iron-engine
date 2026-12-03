@@ -451,6 +451,9 @@ void cmd_game_start(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		args.push_back("--quit-after");
 		args.push_back(itos(MAX(1, integer(p_inv, "quit-after"))));
 	}
+	for (const String &a : IronCLIUtil::rendering_driver_args(str(p_inv, "rendering-driver"))) {
+		args.push_back(a);
+	}
 	Array extra = p_inv.args.get("engine-arg", Array());
 	for (int i = 0; i < extra.size(); i++) {
 		args.push_back(extra[i]);
@@ -550,6 +553,11 @@ void cmd_game_start(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	out["scene"] = scene;
 	out["state_file"] = _state_path();
 	out["command_line"] = state.command_line;
+	if (has(p_inv, "rendering-driver")) {
+		out["requested_rendering_driver"] = str(p_inv, "rendering-driver");
+	}
+	// The engine logs a warning when the driver fell back (for example vulkan without Zink).
+	out["warnings"] = IronCLIUtil::rendering_driver_warnings(FileAccess::exists(log_path) ? FileAccess::get_file_as_string(log_path) : String());
 	if (!ready) {
 		const bool exited = !_pid_alive(state.pid);
 		if (!exited) {
@@ -954,11 +962,12 @@ void iron_cli_register_game_commands() {
 		c.flags.push_back(flag("fixed-fps", IronCLI::ARG_INT, "Simulate a fixed frame rate (deterministic timing)."));
 		c.flags.push_back(flag("quit-after", IronCLI::ARG_INT, "Quit after this many main-loop iterations."));
 		c.flags.push_back(flag("port", IronCLI::ARG_INT, "Bridge port on 127.0.0.1 (default 0: the game binds any free port and reports it back).", 0));
+		c.flags.push_back(flag("rendering-driver", IronCLI::ARG_STRING, "Rendering driver of the game (opengl3, opengl3_es, opengl3_angle, vulkan, metal), instead of the project's. No effect with --render headless. A fallback is reported in result.warnings."));
 		c.flags.push_back(flag("engine-arg", IronCLI::ARG_LIST, "Extra engine command-line argument for the game (repeatable)."));
 		c.flags.push_back(timeout_flag(60, "for the game's bridge to come up"));
 		c.examples.push_back("iron game start --render background");
 		c.examples.push_back("iron game start --scene res://levels/test.tscn --fixed-fps 60 -- --seed=4");
-		c.output = "{pid, port, log, render, scene, state_file, command_line}";
+		c.output = "{pid, port, log, render, scene, state_file, command_line, requested_rendering_driver?, warnings}";
 		c.handler = cmd_game_start;
 		IronCLI::add_command(c);
 	}

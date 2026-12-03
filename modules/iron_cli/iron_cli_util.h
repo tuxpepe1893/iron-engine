@@ -79,6 +79,22 @@ Array list_to_array(const List<String> &p_list);
 // WAYLAND_DISPLAY is set.
 bool display_available();
 
+// Runs in a process that owns a renderer. Returns {requested_driver, driver, fell_back, backend, adapter, vendor,
+// api_version}. requested_driver is p_requested_driver (the --rendering-driver the parent started this process with;
+// the engine forgets it once it falls back), else the project setting; fell_back is
+// true when the engine switched to another driver (the engine prints a warning for it, see
+// add_rendering_fallback_warnings). backend is RenderingServer.get_video_adapter_backend, for example "Vulkan (Zink)".
+Dictionary rendering_info(const String &p_requested_driver);
+// Parent side of a render child. When r_result reports a fallback (fell_back), adds a summary and the engine's own
+// warnings about the rendering driver found in p_child_output (stdout and stderr of the child) to
+// r_result["warnings"] (created when missing, entries are strings) and stores the reason as r_result["fallback_reason"].
+void add_rendering_fallback_warnings(Dictionary &r_result, const String &p_child_output);
+// The engine warnings in p_output (a child's stdout and stderr, or a log file) that are about the rendering driver
+// (fallbacks, missing Vulkan or ANGLE), as strings.
+Array rendering_driver_warnings(const String &p_output);
+// Engine command-line arguments for a --rendering-driver flag (empty when the flag is not set).
+List<String> rendering_driver_args(const String &p_driver);
+
 Dictionary project_info();
 Dictionary csharp_info();
 String sanitize_identifier(const String &p_name);

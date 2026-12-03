@@ -46,6 +46,7 @@
 #include "core/os/os.h"
 #include "core/templates/hash_set.h"
 #include "core/version.h"
+#include "servers/rendering/rendering_server.h"
 
 String IronCLIUtil::panorama_server_name = "PanoramaServer";
 String IronCLIUtil::panorama_view_class = "PanoramaView";
@@ -236,6 +237,65 @@ bool IronCLIUtil::display_available() {
 #else
 	return OS::get_singleton()->has_environment("DISPLAY") || OS::get_singleton()->has_environment("WAYLAND_DISPLAY");
 #endif
+}
+
+Dictionary IronCLIUtil::rendering_info(const String &p_requested_driver) {
+	OS *os = OS::get_singleton();
+	Dictionary out;
+	// The engine does not keep the command-line driver once it falls back, so the parent passes it down.
+	String requested = p_requested_driver;
+	if (requested.is_empty()) {
+		requested = GLOBAL_GET("rendering/gl_compatibility/driver");
+	}
+	requested = requested.to_lower();
+	const String driver = os->get_current_rendering_driver_name();
+	out["requested_driver"] = requested;
+	out["driver"] = driver;
+	out["fell_back"] = os->get_current_rendering_driver_name_source() == OS::RENDERING_SOURCE_FALLBACK && requested != driver;
+	if (RenderingServer *rs = RenderingServer::get_singleton()) {
+		out["backend"] = rs->get_video_adapter_backend();
+		out["adapter"] = rs->get_video_adapter_name();
+		out["vendor"] = rs->get_video_adapter_vendor();
+		out["api_version"] = rs->get_video_adapter_api_version();
+	}
+	return out;
+}
+
+Array IronCLIUtil::rendering_driver_warnings(const String &p_output) {
+	Array out;
+	Array found = IronCLI::extract_engine_errors(p_output);
+	for (int i = 0; i < found.size(); i++) {
+		Dictionary e = found[i];
+		const String message = e["message"];
+		const String lower = message.to_lower();
+		if (String(e["level"]) == "warning" && (lower.contains("rendering driver") || lower.contains("vulkan") || lower.contains("angle") || lower.contains("opengl") || lower.contains("gles"))) {
+			out.push_back(message);
+		}
+	}
+	return out;
+}
+
+void IronCLIUtil::add_rendering_fallback_warnings(Dictionary &r_result, const String &p_child_output) {
+	if (!bool(r_result.get("fell_back", false))) {
+		return;
+	}
+	const String summary = vformat("The rendering driver '%s' was requested but '%s' is in use", String(r_result.get("requested_driver", "")), String(r_result.get("driver", "")));
+	Array engine_warnings = rendering_driver_warnings(p_child_output);
+	Array all;
+	all.push_back(summary);
+	all.append_array(r_result.get("warnings", Array()));
+	all.append_array(engine_warnings);
+	r_result["warnings"] = all;
+	r_result["fallback_reason"] = engine_warnings.is_empty() ? Variant(summary) : engine_warnings[0];
+}
+
+List<String> IronCLIUtil::rendering_driver_args(const String &p_driver) {
+	List<String> args;
+	if (!p_driver.is_empty()) {
+		args.push_back("--rendering-driver");
+		args.push_back(p_driver);
+	}
+	return args;
 }
 
 Array IronCLIUtil::list_to_array(const List<String> &p_list) {

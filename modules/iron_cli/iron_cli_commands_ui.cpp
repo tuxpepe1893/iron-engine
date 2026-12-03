@@ -404,6 +404,7 @@ void _render_here(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	out["size"] = Vector2i(img->get_width(), img->get_height());
 	out["errors"] = _view_errors(view.view, r);
 	out["renderer"] = OS::get_singleton()->get_current_rendering_method();
+	out.merge(IronCLIUtil::rendering_info(str(p_inv, "requested-driver")), true);
 	r.result = out;
 }
 
@@ -436,6 +437,9 @@ void cmd_ui_render(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		args.push_back("--path");
 		args.push_back(IronCLI::get_project_dir());
 	}
+	for (const String &a : IronCLIUtil::rendering_driver_args(str(p_inv, "rendering-driver"))) {
+		args.push_back(a);
+	}
 	args.push_back("--cli");
 	args.push_back("--format");
 	args.push_back("json");
@@ -444,6 +448,10 @@ void cmd_ui_render(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	args.push_back(output);
 	args.push_back("--size");
 	args.push_back(str(p_inv, "size", "1280x720"));
+	if (has(p_inv, "rendering-driver")) {
+		args.push_back("--requested-driver");
+		args.push_back(str(p_inv, "rendering-driver"));
+	}
 	args.push_back("--frames");
 	args.push_back(itos(integer(p_inv, "frames", 2)));
 	Array clicks = p_inv.args.get("click", Array());
@@ -469,6 +477,7 @@ void cmd_ui_render(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	}
 	Dictionary out = e["result"];
 	out["child_duration_ms"] = Math::round(pr.duration_ms);
+	IronCLIUtil::add_rendering_fallback_warnings(out, pr.err + "\n" + pr.out);
 	r.result = out;
 }
 
@@ -576,9 +585,10 @@ void iron_cli_register_ui_commands() {
 		c.flags.push_back(size_flag());
 		c.flags.push_back(frames_flag());
 		c.flags.push_back(click_flag());
+		c.flags.push_back(flag("rendering-driver", IronCLI::ARG_STRING, "Rendering driver of the render child (opengl3, opengl3_es, opengl3_angle, vulkan, metal), instead of the project's. The result reports the driver and backend that were really used."));
 		c.flags.push_back(flag("timeout", IronCLI::ARG_FLOAT, "Kill the render child after this many seconds.", 120));
 		c.examples.push_back("iron ui render res://ui/hud.xml hud.png --size 1920x1080");
-		c.output = "{layout, output, size, errors, renderer, child_duration_ms}";
+		c.output = "{layout, output, size, errors, renderer, requested_driver, driver, fell_back, backend, adapter, vendor, api_version, warnings?, fallback_reason?, child_duration_ms}";
 		c.handler = cmd_ui_render;
 		IronCLI::add_command(c);
 	}
@@ -640,6 +650,7 @@ void iron_cli_register_ui_commands() {
 		c.flags.push_back(size_flag());
 		c.flags.push_back(frames_flag());
 		c.flags.push_back(click_flag());
+		c.flags.push_back(flag("requested-driver", IronCLI::ARG_STRING, "The --rendering-driver the parent started this child with (reported as requested_driver)."));
 		c.handler = cmd_ui_render_child;
 		IronCLI::add_command(c);
 	}

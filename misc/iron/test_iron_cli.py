@@ -769,6 +769,14 @@ def main():
             "render", "res://render_2d.tscn", png, "--size", "320x180", cwd=project, timeout=300, display=True
         )["result"]
         assert done["size"]["arguments"] == [320, 180] and not done["uniform"], done
+        # The result says which renderer drew the picture (not only the requested driver).
+        assert done["driver"] and done["backend"] and done["adapter"] and done["fell_back"] is False, done
+        assert done["requested_driver"] == done["driver"], done
+        forced = r.iron(
+            "render", "res://render_2d.tscn", workdir / "forced.png", "--size", "64x36", "--rendering-driver", "opengl3", cwd=project,
+            timeout=300, display=True,
+        )["result"]
+        assert forced["driver"] == "opengl3" and forced["requested_driver"] == "opengl3", forced
         width, height, pixel = read_png(png)
         assert (width, height) == (320, 180), (width, height)
         colors = {pixel(x, y)[:3] for x in range(0, width, 20) for y in range(0, height, 20)}

@@ -15,6 +15,8 @@ LIBGL_ALWAYS_SOFTWARE=1 is set by the script, the engine never sets it) and veri
   g. RenderingServer.get_video_adapter_backend() (through `iron doctor --render`, which runs the internal `__render-probe` command) reports the backend.
   h. Without rendering/gl_compatibility/fallback_to_native a failed vulkan start prints the real EGL error (it is only
      hidden when the engine falls back to OpenGL) and fails.
+  j. `iron render --rendering-driver vulkan` reports the requested driver, the backend and the adapter, and with a
+     forced fallback (VK_DRIVER_FILES=/nonexistent) fell_back is true with the engine's warning.
   i. After a successful vulkan start child processes do not inherit MESA_LOADER_DRIVER_OVERRIDE, and VK_DRIVER_FILES is
      back to what the user set (or unset when it came from rendering/gl_compatibility/vulkan_icd). A C# project
      prints the environment of an OS.Execute("/usr/bin/env") child. Skipped without dotnet or the engine's NuGet
@@ -155,6 +157,30 @@ def run_probe(engine, project, env):
     return result.returncode, result.stdout, child
 
 
+def cli_render(engine, project, driver, env):
+    """Runs `iron render` (a headless CLI process that starts a --background child) under Xvfb; returns (exit code, output, result dict)."""
+    command = [str(engine), '--headless', '--audio-driver', 'Dummy', '--path', str(project), '--cli', '--format', 'json',
+               'render', 'res://main.tscn', str(project / ('cli_' + driver + '.png')), '--size', '320x180', '--rendering-driver', driver]
+    if not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):
+        command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24'] + command
+    full_env = dict(os.environ)
+    for key, value in env.items():
+        if value is None:
+            full_env.pop(key, None)
+        else:
+            full_env[key] = value
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300, env=full_env)
+    envelope = {}
+    for line in result.stdout.splitlines():
+        line = line.strip()
+        if line.startswith('{') and line.endswith('}'):
+            try:
+                envelope = json.loads(line)
+            except ValueError:
+                pass
+    return result.returncode, result.stdout, envelope.get('result') or {}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--engine', type=Path, default=Path(os.environ.get('IRON_ENGINE', three.DEFAULT_ENGINE)), help='Iron Engine editor binary (default: $IRON_ENGINE)')
@@ -250,6 +276,20 @@ def main():
                        'child has %r' % child.get('MESA_LOADER_DRIVER_OVERRIDE'))
                 record('i. %s: the child VK_DRIVER_FILES is %r' % (label, expected_files), bool(child) and child.get('VK_DRIVER_FILES') == expected_files,
                        'child has %r' % child.get('VK_DRIVER_FILES'))
+
+        # j. `iron render` reports the real backend and the fallback.
+        project = Path(tmp) / 'clirender'
+        project.mkdir()
+        three.write_project(project)
+        code, output, result = cli_render(engine, project, 'vulkan', SOFTWARE)
+        record('j. iron render on vulkan reports requested driver, backend and adapter',
+               code == 0 and result.get('requested_driver') == 'vulkan' and result.get('driver') == 'vulkan' and result.get('backend') == ZINK_TEXT
+               and 'zink' in result.get('adapter', '').lower() and result.get('fell_back') is False, json.dumps(result) + '\n' + output[-1500:])
+        code, output, result = cli_render(engine, project, 'vulkan', dict(SOFTWARE, VK_DRIVER_FILES='/nonexistent'))
+        record('j. iron render with a forced fallback reports it',
+               code == 0 and result.get('requested_driver') == 'vulkan' and result.get('driver') == 'opengl3' and result.get('fell_back') is True
+               and result.get('backend') != ZINK_TEXT and 'Vulkan backend (Mesa Zink) is not available' in json.dumps(result.get('warnings')),
+               json.dumps(result) + '\n' + output[-1500:])
 
     failed = [name for name, ok in results if not ok]
     print('%d of %d checks passed' % (len(results) - len(failed), len(results)))

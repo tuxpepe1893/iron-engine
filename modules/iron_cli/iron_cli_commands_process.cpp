@@ -186,6 +186,9 @@ void cmd_run(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	if (boolean(p_inv, "verbose")) {
 		args.push_back("--verbose");
 	}
+	for (const String &a : IronCLIUtil::rendering_driver_args(str(p_inv, "rendering-driver"))) {
+		args.push_back(a);
+	}
 	_add_engine_args(p_inv, args);
 	if (!p_inv.passthrough.is_empty()) {
 		args.push_back("--");
@@ -195,6 +198,9 @@ void cmd_run(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	}
 	Dictionary out;
 	out["scene"] = scene;
+	if (has(p_inv, "rendering-driver")) {
+		out["requested_rendering_driver"] = str(p_inv, "rendering-driver");
+	}
 	out["command_line"] = Variant(IronCLIUtil::list_to_array(args));
 	IronCLI::ProcessResult pr = IronCLI::run_process(IronCLI::get_engine_path(), args, _process_options(p_inv, 0));
 	_finish_child(pr, out, r, "The game");
@@ -967,12 +973,13 @@ void iron_cli_register_process_commands() {
 		c.flags.push_back(flag("background", IronCLI::ARG_BOOL, "Hidden, never-focused window with real rendering, dummy audio."));
 		c.flags.push_back(flag("mute", IronCLI::ARG_BOOL, "Dummy audio driver in windowed mode."));
 		c.flags.push_back(flag("verbose", IronCLI::ARG_BOOL, "Pass --verbose to the game."));
+		c.flags.push_back(flag("rendering-driver", IronCLI::ARG_STRING, "Rendering driver of the game (opengl3, opengl3_es, opengl3_angle, vulkan, metal), instead of the project's. No effect with --headless. A fallback shows up in result.warnings."));
 		c.flags.push_back(flag("stream", IronCLI::ARG_BOOL, "Echo the game's output live on stderr while capturing it."));
 		c.flags.push_back(timeout_flag(0));
 		c.flags.push_back(engine_arg_flag());
 		c.examples.push_back("iron run --headless --quit-after 300");
 		c.examples.push_back("iron run --scene res://levels/test.tscn --background --fixed-fps 60 --quit-after 120 -- --seed=4");
-		c.output = "{scene, exit_code, timed_out, duration_ms, errors: [{level, message, at?}], warnings, stdout, stderr, command_line}";
+		c.output = "{scene, requested_rendering_driver?, exit_code, timed_out, duration_ms, errors: [{level, message, at?}], warnings, stdout, stderr, command_line}";
 		c.handler = cmd_run;
 		IronCLI::add_command(c);
 	}

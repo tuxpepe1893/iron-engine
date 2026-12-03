@@ -207,7 +207,7 @@ void cmd_render_scene_child(const IronCLI::Invocation &p_inv, IronCLI::Result &r
 			out["output"] = path;
 			out["size"] = Vector2i(img->get_width(), img->get_height());
 			out["renderer"] = OS::get_singleton()->get_current_rendering_method();
-			out["driver"] = OS::get_singleton()->get_current_rendering_driver_name();
+			out.merge(IronCLIUtil::rendering_info(str(p_inv, "requested-driver")), true);
 			out["frames"] = (int)frames;
 			out["uniform"] = _is_uniform(img);
 			out["warnings"] = warnings;
@@ -240,6 +240,9 @@ void cmd_render(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	List<String> args = IronCLI::silent_engine_args(true);
 	args.push_back("--path");
 	args.push_back(IronCLI::get_project_dir());
+	for (const String &a : IronCLIUtil::rendering_driver_args(str(p_inv, "rendering-driver"))) {
+		args.push_back(a);
+	}
 	args.push_back("--cli");
 	args.push_back("--format");
 	args.push_back("json");
@@ -248,6 +251,10 @@ void cmd_render(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	args.push_back(_output_path(str(p_inv, "output")));
 	args.push_back("--size");
 	args.push_back(str(p_inv, "size", "1280x720"));
+	if (has(p_inv, "rendering-driver")) {
+		args.push_back("--requested-driver");
+		args.push_back(str(p_inv, "rendering-driver"));
+	}
 	args.push_back("--frames");
 	args.push_back(itos(integer(p_inv, "frames", 5)));
 	if (has(p_inv, "camera")) {
@@ -280,6 +287,7 @@ void cmd_render(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	}
 	Dictionary out = e["result"];
 	out["child_duration_ms"] = Math::round(pr.duration_ms);
+	IronCLIUtil::add_rendering_fallback_warnings(out, pr.err + "\n" + pr.out);
 	r.result = out;
 }
 
@@ -295,7 +303,7 @@ void iron_cli_register_render_commands() {
 		c.name = "render";
 		c.group = "run";
 		c.summary = "Render a scene to a PNG (2D and 3D) in a hidden window and report whether the picture is blank.";
-		c.description = "Loads the scene into a SubViewport of --size in a --background child engine, lets it run --frames frames and saves the viewport image. A 3D scene without a Camera3D (or a light) gets one that frames its geometry, unless --no-auto-setup. Needs a window system and a GL context: without a display (no DISPLAY/WAYLAND_DISPLAY) or when the renderer cannot start it fails with `unavailable`; on a headless Linux machine use `xvfb-run -a`. result.uniform is true when every sampled pixel has the same colour (nothing was drawn).";
+		c.description = "Loads the scene into a SubViewport of --size in a --background child engine, lets it run --frames frames and saves the viewport image. A 3D scene without a Camera3D (or a light) gets one that frames its geometry, unless --no-auto-setup. Needs a window system and a GL context: without a display (no DISPLAY/WAYLAND_DISPLAY) or when the renderer cannot start it fails with `unavailable`; on a headless Linux machine use `xvfb-run -a`. result.uniform is true when every sampled pixel has the same colour (nothing was drawn). result.requested_driver, driver, backend (for example `Vulkan (Zink)`), adapter and vendor tell which renderer really drew the picture; when the engine fell back to another driver, result.fell_back is true and result.warnings and result.fallback_reason say why.";
 		c.needs_project = true;
 		c.positionals.push_back(pos("scene", IronCLI::ARG_PATH, "Scene to render (res:// or a project-relative path)."));
 		c.positionals.push_back(pos("output", IronCLI::ARG_PATH, "PNG file to write."));
@@ -303,10 +311,11 @@ void iron_cli_register_render_commands() {
 		c.flags.push_back(frames_flag());
 		c.flags.push_back(camera_flag());
 		c.flags.push_back(auto_flag());
+		c.flags.push_back(flag("rendering-driver", IronCLI::ARG_STRING, "Rendering driver of the render child (opengl3, opengl3_es, opengl3_angle, vulkan, metal), instead of the project's. The result reports the driver and backend that were really used."));
 		c.flags.push_back(flag("timeout", IronCLI::ARG_FLOAT, "Kill the render child after this many seconds.", 120));
 		c.examples.push_back("iron render res://main.tscn shot.png");
 		c.examples.push_back("iron render res://levels/arena.tscn arena.png --size 1920x1080 --camera Camera3D --frames 10");
-		c.output = "{scene, output, size, renderer, driver, frames, uniform, warnings, child_duration_ms}";
+		c.output = "{scene, output, size, renderer, requested_driver, driver, fell_back, backend, adapter, vendor, api_version, frames, uniform, warnings, fallback_reason?, child_duration_ms}";
 		c.handler = cmd_render;
 		IronCLI::add_command(c);
 	}
@@ -322,6 +331,7 @@ void iron_cli_register_render_commands() {
 		c.flags.push_back(frames_flag());
 		c.flags.push_back(camera_flag());
 		c.flags.push_back(auto_flag());
+		c.flags.push_back(flag("requested-driver", IronCLI::ARG_STRING, "The --rendering-driver the parent started this child with (reported as requested_driver)."));
 		c.handler = cmd_render_scene_child;
 		IronCLI::add_command(c);
 	}

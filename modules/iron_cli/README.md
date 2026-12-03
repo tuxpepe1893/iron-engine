@@ -7,7 +7,7 @@ The CLI is editor-build only. The MCP server runs every command that is not `mcp
 ## Reaching the engine
 
 - `api call|get|set|describe|create|release|singletons|step|tree|find`: the MCP `engine_api` reflection tool. Targets are singletons, `SceneTree`, `node:/root/Path`, `autoload:Name`, `res://` resources, static classes and `value:N` handles. Failures carry the `engine_api` error code. `--context game` runs the call inside a running game (below).
-- `render <scene> <out.png>`: screenshot of a 2D or 3D scene from a hidden `--background` child. Needs a display and GL context, else `unavailable` (on Linux use `xvfb-run -a`). `result.uniform` tells an agent that nothing was drawn.
+- `render <scene> <out.png>`: screenshot of a 2D or 3D scene from a hidden `--background` child. Needs a display and GL context, else `unavailable` (on Linux use `xvfb-run -a`). `result.uniform` tells an agent that nothing was drawn. `result.backend` and `adapter` name the renderer that drew it (for example `Vulkan (Zink)`); `--rendering-driver vulkan|metal|opengl3|...` (also on `ui render`, `run` and `game start`) picks the driver, and `result.fell_back` with `warnings` reports a fallback to another driver.
 - `script new|list|reload`: C# scripts from the editor's templates (the class name is the file name; an existing file is never overwritten), the project's script classes, and a reload that only a long-lived engine (the MCP `iron_cli` tool) can do.
 
 ## Driving a running game: `iron game`
