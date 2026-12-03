@@ -109,17 +109,18 @@ def main():
                 property="basis",
                 value=api("get", target=node["$handle"], property="basis", inline=True),
             )
-            (
-                api(
-                    "call",
-                    target="class:Color",
-                    method="from_string",
-                    arguments=["red", {"$type": "Color", "arguments": [0, 0, 0, 1]}],
-                    inline=True,
-                )
-                if False
-                else None
+            # A method call takes a Color argument and returns it as a plain value with inline:true (Color is not a
+            # ClassDB class, so it is reached through a Light3D).
+            light = api("create", **{"class": "OmniLight3D"})
+            api(
+                "call",
+                target=light["$handle"],
+                method="set_color",
+                arguments=[{"$type": "Color", "arguments": [1, 0, 0.5, 1]}],
             )
+            color = api("call", target=light["$handle"], method="get_color", arguments=[], inline=True)
+            assert color == {"$type": "Color", "arguments": [1, 0, 0.5, 1]}, color
+            api("release", target=light["$handle"])
             api("release", target=node["$handle"])
             tool("engine_api", {"action": "call", "target": node["$handle"], "method": "get_name"}, fail=True)
             tool("engine_api", {"action": "call", "target": "EditorInterface", "method": "missing_method"}, fail=True)
@@ -141,11 +142,10 @@ def main():
                 "method flags"
             )
             assert len(api("describe", target="class:Node3D", inherited=False)["methods"]) < len(node3d["methods"])
-            assert (
-                api("describe", target="res://Main.tscn")["class"] == "PackedScene"
-                if (project / "Main.tscn").exists()
-                else True
-            )
+            # A res:// target describes the loaded resource (Main.tscn is only created further down).
+            (project / "probe.tres").write_text('[gd_resource type="Resource" format=3]\n\n[resource]\n')
+            probe = api("describe", target="res://probe.tres")
+            assert probe["class"] == "Resource", probe
             for missing in (
                 "node:/root/NoSuchNode",
                 "autoload:NoSuchAutoload",

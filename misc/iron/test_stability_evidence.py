@@ -19,6 +19,8 @@ class StabilityEvidenceTests(unittest.TestCase):
             sdk.mkdir(parents=True)
             package = sdk / "GodotSharp.nupkg"
             package.write_bytes(b"sdk")
+            (work / "misc/iron/stability").mkdir(parents=True)
+            (work / "misc/iron/stability/IronStability.csproj").write_text("<Project/>")
             payload = work / "misc/iron/stability/.iron/mono/temp/bin/Debug"
             payload.mkdir(parents=True)
             (payload / "IronStability.dll").write_bytes(b"fixture assembly")

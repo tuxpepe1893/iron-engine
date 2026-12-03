@@ -52,9 +52,14 @@
 #include "core/variant/variant_parser.h"
 #include "core/variant/variant_utility.h"
 #include "core/version.h"
+#include "modules/modules_enabled.gen.h" // For mcp.
 #include "scene/main/node.h"
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
+
+#ifdef MODULE_MCP_ENABLED
+#include "modules/mcp/mcp_tools.h"
+#endif
 
 #include <cmath>
 #include <cstdlib>
@@ -79,6 +84,9 @@ bool IronCLI::project_loaded = false;
 int IronCLI::session_depth = 0;
 bool IronCLI::main_loop_active = false;
 bool IronCLI::embedded = false;
+#ifdef MODULE_MCP_ENABLED
+static MCPTools *mcp_tools = nullptr;
+#endif
 
 // ============================================================================
 // Log capture
@@ -885,6 +893,49 @@ bool IronCLI::parse_request(const Variant &p_request, GlobalOptions &r_globals, 
 // Execution
 // ============================================================================
 
+MCPTools *IronCLI::get_mcp_tools() {
+#ifdef MODULE_MCP_ENABLED
+	if (!mcp_tools) {
+		mcp_tools = memnew(MCPTools);
+	}
+	return mcp_tools;
+#else
+	return nullptr;
+#endif
+}
+
+void IronCLI::release_mcp_tools() {
+#ifdef MODULE_MCP_ENABLED
+	if (mcp_tools) {
+		memdelete(mcp_tools);
+		mcp_tools = nullptr;
+	}
+#endif
+}
+
+bool IronCLI::check_mcp_allowed(const CommandSpec *p_spec, Result &r_result) {
+	if (!p_spec) {
+		return true;
+	}
+	if (p_spec->mcp_hidden) {
+		// The dedicated MCP tool that covers the command (misc/iron/cli_mcp_parity.json has the exact action).
+		const String &hidden = p_spec->name;
+		String tool = "engine_api";
+		if (hidden == "game start" || hidden == "game status" || hidden == "game stop" || hidden == "game log") {
+			tool = "project_config (run, stop, output)";
+		} else if (hidden.begins_with("game ")) {
+			tool = "game_control";
+		}
+		r_result.fail("usage", vformat("'%s' is not available through iron_cli; use the %s tool instead", hidden, tool));
+		return false;
+	}
+	if (p_spec->session) {
+		r_result.fail("usage", vformat("'%s' cannot run inside a shell or batch session", p_spec->name));
+		return false;
+	}
+	return true;
+}
+
 void IronCLI::execute(const Invocation &p_inv, Result &r_result) {
 	if (!p_inv.spec) {
 		r_result.fail("internal", "No command");
@@ -902,16 +953,7 @@ void IronCLI::execute(const Invocation &p_inv, Result &r_result) {
 		}
 		return;
 	}
-	if (p_inv.spec->mcp_hidden && embedded) {
-		// The dedicated MCP tool that covers the command (misc/iron/cli_mcp_parity.json has the exact action).
-		const String &hidden = p_inv.spec->name;
-		String tool = "engine_api";
-		if (hidden == "game start" || hidden == "game status" || hidden == "game stop" || hidden == "game log") {
-			tool = "project_config (run, stop, output)";
-		} else if (hidden.begins_with("game ")) {
-			tool = "game_control";
-		}
-		r_result.fail("usage", vformat("'%s' is not available through iron_cli; use the %s tool instead", hidden, tool));
+	if (embedded && !check_mcp_allowed(p_inv.spec, r_result)) {
 		return;
 	}
 	if (p_inv.spec->session && session_depth > 0) {
@@ -1012,6 +1054,10 @@ Dictionary IronCLI::run_request(const Variant &p_request) {
 		session_globals.logs = globals.logs;
 		execute(inv, result);
 		session_globals = saved;
+		if (embedded) {
+			// A long-lived host has no exit hook: free the tools of this request now (api handles are CLI-process state).
+			release_mcp_tools();
+		}
 	}
 	Array logs = end_log_capture();
 	return make_envelope(command_name, result, logs, id, has_id);
@@ -2069,6 +2115,7 @@ int IronCLI::main_start() {
 	}
 
 	main_loop_active = false;
+	release_mcp_tools();
 	tree->finalize();
 	OS::get_singleton()->set_exit_code(exit_code);
 	return EXIT_SUCCESS;

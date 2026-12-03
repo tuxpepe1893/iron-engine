@@ -54,4 +54,8 @@ public:
 	static Array list_prompts();
 	/// Fills r_result with {description, messages}. ERR_INVALID_PARAMETER for an unknown prompt or a missing argument.
 	static Error get_prompt(const String &p_name, const Dictionary &p_arguments, Dictionary &r_result, String &r_error);
+
+	/// A name that is safe in a path, a branch name and a shell command: lower case [a-z0-9-], every other run of
+	/// characters one '-', no leading or trailing '-', at most 48 characters, "feature" when nothing is left.
+	static String make_slug(const String &p_name);
 };

@@ -293,6 +293,29 @@ DocTools *_get_docs() {
 	return doc_tools;
 }
 
+// The class reference XML indents its descriptions and wraps them in newlines; the MCP get_docs tool strips the edges
+// (mcp_tools.cpp), and so does `iron doc`. Applies to every description in a ClassDoc or member dictionary.
+Variant _strip_doc_text(const Variant &p_value) {
+	if (p_value.get_type() == Variant::DICTIONARY) {
+		Dictionary in = p_value;
+		Dictionary out;
+		for (const KeyValue<Variant, Variant> &kv : in) {
+			const bool is_text = kv.value.get_type() == Variant::STRING && (kv.key == Variant("description") || kv.key == Variant("brief_description"));
+			out[kv.key] = is_text ? Variant(String(kv.value).strip_edges()) : _strip_doc_text(kv.value);
+		}
+		return out;
+	}
+	if (p_value.get_type() == Variant::ARRAY) {
+		Array in = p_value;
+		Array out;
+		for (const Variant &item : in) {
+			out.push_back(_strip_doc_text(item));
+		}
+		return out;
+	}
+	return p_value;
+}
+
 void cmd_doc(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	String topic = str(p_inv, "topic");
 	String cls = topic.get_slicec('.', 0);
@@ -321,7 +344,7 @@ void cmd_doc(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 			d.erase("operators");
 			d.erase("constructors");
 		}
-		out["class"] = d;
+		out["class"] = _strip_doc_text(d);
 		r.result = out;
 		return;
 	}
@@ -362,21 +385,11 @@ void cmd_doc(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	}
 	out["class"] = cls;
 	out["member"] = member;
-	out["matches"] = matches;
+	out["matches"] = _strip_doc_text(matches);
 	r.result = out;
 }
 
 // ---------------------------------------------------------------------------- api (MCP engine_api)
-
-#ifdef MODULE_MCP_ENABLED
-MCPTools *_api_tools() {
-	static MCPTools *tools = nullptr;
-	if (!tools) {
-		tools = memnew(MCPTools);
-	}
-	return tools;
-}
-#endif
 
 // Godot literals in CLI arguments ("Vector3(1, 2, 3)") become MCP $native values.
 Variant _api_value(const Variant &p_value) {
@@ -427,7 +440,7 @@ void _engine_api(const Dictionary &p_args, IronCLI::Result &r) {
 	}
 	// `step` pumps the main loop of this process, which the CLI owns between commands.
 	MCPTools::set_frame_pump_enabled(IronCLI::is_main_loop_active());
-	MCPTools::ToolResult tr = _api_tools()->execute_tool("engine_api", p_args);
+	MCPTools::ToolResult tr = IronCLI::get_mcp_tools()->execute_tool("engine_api", p_args);
 	if (game) {
 		IronCLIGame::disconnect();
 	}

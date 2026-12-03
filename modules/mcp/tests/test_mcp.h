@@ -34,6 +34,7 @@
 // engine_api targets and value encoding, resources and prompts, and MCPServer.register_tool.
 
 #include "../mcp_protocol.h"
+#include "../mcp_resources.h"
 #include "../mcp_server.h"
 #include "../mcp_tools.h"
 
@@ -540,6 +541,37 @@ TEST_CASE("[MCP] Resources and prompts") {
 		params["name"] = "no_such_prompt";
 		CHECK(rpc(protocol, "prompts/get", params).has("error"));
 	}
+}
+
+TEST_CASE("[MCP] Prompt feature names become safe slugs") {
+	CHECK(MCPResources::make_slug("My Feature") == "my-feature");
+	CHECK(MCPResources::make_slug("double jump") == "double-jump");
+	CHECK(MCPResources::make_slug("a/b; rm -rf $HOME") == "a-b-rm-rf-home");
+	CHECK(MCPResources::make_slug("\"quoted\"") == "quoted");
+	CHECK(MCPResources::make_slug("  --lead and trail--  ") == "lead-and-trail");
+	CHECK(MCPResources::make_slug("../../etc") == "etc");
+	CHECK(MCPResources::make_slug("---") == "feature");
+	CHECK(MCPResources::make_slug("") == "feature");
+	CHECK(MCPResources::make_slug("$(`;|&)") == "feature");
+	const String long_slug = MCPResources::make_slug(String("word ").repeat(30));
+	CHECK(long_slug.length() <= 48);
+	CHECK(!long_slug.ends_with("-"));
+	CHECK(long_slug.begins_with("word-word"));
+	CHECK(MCPResources::make_slug(String("a").repeat(47) + " b") == String("a").repeat(47));
+
+	// The slug reaches the worktree path and the branch name of the prompt text.
+	MCPProtocol protocol;
+	handshake(protocol);
+	Dictionary params;
+	params["name"] = "iron_new_feature";
+	Dictionary arguments;
+	arguments["name"] = "a/b; rm -rf $HOME";
+	params["arguments"] = arguments;
+	Dictionary response = rpc(protocol, "prompts/get", params);
+	REQUIRE(response.has("result"));
+	String text = Dictionary(Dictionary(Array(Dictionary(response["result"])["messages"])[0])["content"])["text"];
+	CHECK(text.contains("git worktree add ../<project>-a-b-rm-rf-home -b feature/a-b-rm-rf-home"));
+	CHECK(!text.contains("feature/a/b"));
 }
 
 TEST_CASE("[MCP] MCPServer.register_tool adds tools") {

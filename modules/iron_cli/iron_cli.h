@@ -45,6 +45,8 @@
 
 #include <cstdio>
 
+class MCPTools;
+
 class IronCLI {
 public:
 	// Stable process exit codes. They are part of the contract: `iron help --json` lists them under "exit_codes".
@@ -177,6 +179,16 @@ public:
 	// In this mode shell, batch and mcp answer `usage` and commands marked mcp_hidden are refused.
 	static void attach_running_engine();
 	static bool is_embedded() { return embedded; }
+	// The refusals that apply to commands arriving through the MCP iron_cli tool: commands marked mcp_hidden and
+	// the session commands (shell, batch, mcp). Returns false and fills r_result when the command must not run.
+	// execute() applies it in the embedded engine; the tool applies it before it starts a child engine for
+	// another project, so the child cannot be used to get around it.
+	static bool check_mcp_allowed(const CommandSpec *p_spec, Result &r_result);
+	// The MCPTools instance the api and scene commands delegate to (null when the mcp module is off). It keeps the api
+	// handles of a shell session, so it lives until release_mcp_tools(): called at the end of a one-shot or shell
+	// process (before the engine shuts down, so ObjectDB reports no leak) and after every request of an embedded engine.
+	static MCPTools *get_mcp_tools();
+	static void release_mcp_tools();
 	// Undoes attach_running_engine() (used by unit tests that share a process with other tests).
 	static void detach_running_engine();
 
