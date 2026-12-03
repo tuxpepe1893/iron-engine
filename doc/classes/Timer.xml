@@ -58,6 +58,8 @@
 		<member name="process_callback" type="int" setter="set_timer_process_callback" getter="get_timer_process_callback" enum="Timer.TimerProcessCallback" default="1">
 			Specifies when the timer is updated during the main loop.
 		</member>
+		<member name="process_type" type="int" setter="set_timer_process_type" getter="get_timer_process_type" enum="Timer.TimerProcessType" default="0">
+		</member>
 		<member name="time_left" type="float" setter="" getter="get_time_left">
 			The timer's remaining time in seconds. This is always [code]0[/code] if the timer is stopped.
 			[b]Note:[/b] This property is read-only and cannot be modified. It is based on [member wait_time].
@@ -80,6 +82,10 @@
 		</constant>
 		<constant name="TIMER_PROCESS_IDLE" value="1" enum="TimerProcessCallback">
 			Update the timer every process (rendered) frame (see [constant Node.NOTIFICATION_INTERNAL_PROCESS]).
+		</constant>
+		<constant name="TIMER_PROCESS_TYPE_TIME" value="0" enum="TimerProcessType">
+		</constant>
+		<constant name="TIMER_PROCESS_TYPE_FRAMES" value="1" enum="TimerProcessType">
 		</constant>
 	</constants>
 </class>

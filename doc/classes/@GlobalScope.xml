@@ -754,6 +754,52 @@
 				[/codeblock]
 			</description>
 		</method>
+		<method name="monotonic_cubic_interpolate">
+			<return type="float" />
+			<param index="0" name="from" type="float" />
+			<param index="1" name="to" type="float" />
+			<param index="2" name="pre" type="float" />
+			<param index="3" name="post" type="float" />
+			<param index="4" name="weight" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="monotonic_cubic_interpolate_angle">
+			<return type="float" />
+			<param index="0" name="from" type="float" />
+			<param index="1" name="to" type="float" />
+			<param index="2" name="pre" type="float" />
+			<param index="3" name="post" type="float" />
+			<param index="4" name="weight" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="monotonic_cubic_interpolate_angle_in_time">
+			<return type="float" />
+			<param index="0" name="from" type="float" />
+			<param index="1" name="to" type="float" />
+			<param index="2" name="pre" type="float" />
+			<param index="3" name="post" type="float" />
+			<param index="4" name="weight" type="float" />
+			<param index="5" name="to_t" type="float" />
+			<param index="6" name="pre_t" type="float" />
+			<param index="7" name="post_t" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="monotonic_cubic_interpolate_in_time">
+			<return type="float" />
+			<param index="0" name="from" type="float" />
+			<param index="1" name="to" type="float" />
+			<param index="2" name="pre" type="float" />
+			<param index="3" name="post" type="float" />
+			<param index="4" name="weight" type="float" />
+			<param index="5" name="to_t" type="float" />
+			<param index="6" name="pre_t" type="float" />
+			<param index="7" name="post_t" type="float" />
+			<description>
+			</description>
+		</method>
 		<method name="move_toward">
 			<return type="float" />
 			<param index="0" name="from" type="float" />
@@ -1105,6 +1151,17 @@
 				[b]Note:[/b] If [code]istart == istop[/code], the return value is undefined (most likely NaN, INF, or -INF).
 			</description>
 		</method>
+		<method name="remap_default">
+			<return type="float" />
+			<param index="0" name="value" type="float" />
+			<param index="1" name="istart" type="float" />
+			<param index="2" name="istop" type="float" />
+			<param index="3" name="ostart" type="float" />
+			<param index="4" name="ostop" type="float" />
+			<param index="5" name="default_value" type="float" />
+			<description>
+			</description>
+		</method>
 		<method name="rid_allocate_id">
 			<return type="int" />
 			<description>
@@ -1182,6 +1239,34 @@
 				// a and b are now identical
 				[/csharp]
 				[/codeblocks]
+			</description>
+		</method>
+		<method name="sigmoid">
+			<return type="float" />
+			<param index="0" name="x" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="sigmoid_affine">
+			<return type="float" />
+			<param index="0" name="x" type="float" />
+			<param index="1" name="amplitude" type="float" />
+			<param index="2" name="y_translation" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="sigmoid_affine_approx">
+			<return type="float" />
+			<param index="0" name="x" type="float" />
+			<param index="1" name="amplitude" type="float" />
+			<param index="2" name="y_translation" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="sigmoid_approx">
+			<return type="float" />
+			<param index="0" name="x" type="float" />
+			<description>
 			</description>
 		</method>
 		<method name="sign">
@@ -1368,6 +1453,12 @@
 				[/codeblocks]
 			</description>
 		</method>
+		<method name="str_to_var_with_objects">
+			<return type="Variant" />
+			<param index="0" name="string" type="String" />
+			<description>
+			</description>
+		</method>
 		<method name="tan">
 			<return type="float" />
 			<param index="0" name="angle_rad" type="float" />
@@ -1478,6 +1569,12 @@
 				[b]Note:[/b] Converting [Signal] or [Callable] is not supported and will result in an empty value for these types, regardless of their data.
 			</description>
 		</method>
+		<method name="var_to_str_with_objects">
+			<return type="String" />
+			<param index="0" name="variable" type="Variant" />
+			<description>
+			</description>
+		</method>
 		<method name="weakref">
 			<return type="Variant" />
 			<param index="0" name="obj" type="Variant" />
@@ -1575,10 +1672,6 @@
 		<member name="GDExtensionManager" type="GDExtensionManager" setter="" getter="">
 			The [GDExtensionManager] singleton.
 		</member>
-		<member name="GDScriptLanguageProtocol" type="GDScriptLanguageProtocol" setter="" getter="">
-			The [GDScriptLanguageProtocol] singleton.
-			[b]Note:[/b] Only available in editor builds.
-		</member>
 		<member name="Geometry2D" type="Geometry2D" setter="" getter="">
 			The [Geometry2D] singleton.
 		</member>
@@ -1601,6 +1694,10 @@
 		<member name="JavaScriptBridge" type="JavaScriptBridge" setter="" getter="">
 			The [JavaScriptBridge] singleton.
 			[b]Note:[/b] Only implemented on the Web platform.
+		</member>
+		<member name="MCPBridge" type="MCPBridge" setter="" getter="">
+		</member>
+		<member name="MCPServer" type="MCPServer" setter="" getter="">
 		</member>
 		<member name="Marshalls" type="Marshalls" setter="" getter="">
 			The [Marshalls] singleton.
@@ -1627,16 +1724,18 @@
 		<member name="OS" type="OS" setter="" getter="">
 			The [OS] singleton.
 		</member>
+		<member name="PanoramaServer" type="PanoramaServer" setter="" getter="">
+		</member>
 		<member name="Performance" type="Performance" setter="" getter="">
 			The [Performance] singleton.
 		</member>
-		<member name="PhysicsServer2D" type="PhysicsServer2D" setter="" getter="">
+		<member name="PhysicsServer2D" type="Box2DPhysicsServer2D" setter="" getter="">
 			The [PhysicsServer2D] singleton.
 		</member>
 		<member name="PhysicsServer2DManager" type="PhysicsServer2DManager" setter="" getter="">
 			The [PhysicsServer2DManager] singleton.
 		</member>
-		<member name="PhysicsServer3D" type="PhysicsServer3D" setter="" getter="">
+		<member name="PhysicsServer3D" type="Box3DPhysicsServer3D" setter="" getter="">
 			The [PhysicsServer3D] singleton.
 		</member>
 		<member name="PhysicsServer3DManager" type="PhysicsServer3DManager" setter="" getter="">
@@ -1659,9 +1758,6 @@
 		</member>
 		<member name="TextServerManager" type="TextServerManager" setter="" getter="">
 			The [TextServerManager] singleton.
-		</member>
-		<member name="TextureStreaming" type="TextureStreaming" setter="" getter="">
-			The [TextureStreaming] singleton.
 		</member>
 		<member name="ThemeDB" type="ThemeDB" setter="" getter="">
 			The [ThemeDB] singleton.

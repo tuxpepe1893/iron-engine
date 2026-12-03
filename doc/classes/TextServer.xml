@@ -2386,10 +2386,7 @@
 		<constant name="STRUCTURED_TEXT_LIST" value="4" enum="StructuredTextParser">
 			BiDi override for lists. Structured text options: list separator [String].
 		</constant>
-		<constant name="STRUCTURED_TEXT_GDSCRIPT" value="5" enum="StructuredTextParser">
-			BiDi override for GDScript.
-		</constant>
-		<constant name="STRUCTURED_TEXT_CUSTOM" value="6" enum="StructuredTextParser">
+		<constant name="STRUCTURED_TEXT_CUSTOM" value="5" enum="StructuredTextParser">
 			User defined structured text BiDi override function.
 		</constant>
 		<constant name="FIXED_SIZE_SCALE_DISABLE" value="0" enum="FixedSizeScaleMode">

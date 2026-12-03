@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="SoundSmith" inherits="RefCounted" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="change_tempo">
+			<return type="AudioStreamWAV" />
+			<param index="0" name="path" type="String" />
+			<param index="1" name="tempo" type="float" />
+			<param index="2" name="pitch" type="float" default="1.0" />
+			<description>
+			</description>
+		</method>
+		<method name="get_last_channels" qualifiers="const">
+			<return type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="get_last_sample_rate" qualifiers="const">
+			<return type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="process">
+			<return type="PackedFloat32Array" />
+			<param index="0" name="input" type="PackedFloat32Array" />
+			<description>
+			</description>
+		</method>
+		<method name="reset">
+			<return type="void" />
+			<description>
+			</description>
+		</method>
+		<method name="set_channels">
+			<return type="void" />
+			<param index="0" name="channels" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="set_pitch">
+			<return type="void" />
+			<param index="0" name="pitch" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="set_sample_rate">
+			<return type="void" />
+			<param index="0" name="rate" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="set_tempo">
+			<return type="void" />
+			<param index="0" name="tempo" type="float" />
+			<description>
+			</description>
+		</method>
+	</methods>
+</class>

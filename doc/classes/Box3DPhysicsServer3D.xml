@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="Box3DPhysicsServer3D" inherits="PhysicsServer3DExtension" api_type="extension" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="body_are_hit_events_enabled" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="body_enable_hit_events">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="body_get_shape_generation" qualifiers="const">
+			<return type="int" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="index" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="body_get_shape_instance_transform" qualifiers="const">
+			<return type="Variant" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="body_get_sleep_threshold" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="body" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="body_get_use_world_sleep_thresholds" qualifiers="const">
+			<return type="int" />
+			<param index="0" name="body" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="body_get_user_data" qualifiers="const">
+			<return type="Variant" />
+			<param index="0" name="body" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="body_is_shape_generation_valid" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="body_set_shape_instance_disabled">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="disabled" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="body_set_shape_instance_transform">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="transform" type="Transform3D" />
+			<description>
+			</description>
+		</method>
+		<method name="body_set_sleep_threshold">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="value" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="body_set_use_world_sleep_thresholds">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="body_set_user_data">
+			<return type="void" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="data" type="Variant" />
+			<description>
+			</description>
+		</method>
+		<method name="object_get_collision_filter" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="object" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="object_set_collision_filter">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<param index="1" name="category" type="int" />
+			<param index="2" name="mask" type="int" />
+			<param index="3" name="group" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="space_cast_shape64" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="parameters" type="PhysicsShapeQueryParameters3D" />
+			<param index="2" name="mask" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="space_enable_continuous">
+			<return type="void" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="space_enable_sleeping">
+			<return type="void" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="space_enable_warm_starting">
+			<return type="void" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="space_explode">
+			<return type="void" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="position" type="Vector3" />
+			<param index="2" name="radius" type="float" />
+			<param index="3" name="falloff" type="float" />
+			<param index="4" name="impulse_density" type="float" />
+			<param index="5" name="collision_mask" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_allowed_penetration" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_body_motion_events" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_contact_hit_events" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_contact_tuning" qualifiers="const">
+			<return type="Vector3" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_debug_contacts" qualifiers="const">
+			<return type="PackedVector3Array" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_execution_mode" qualifiers="const">
+			<return type="int" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_hit_event_threshold" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_last_step_thread_id" qualifiers="const">
+			<return type="int" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_maximum_linear_speed" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_restitution_threshold" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_sleep_thresholds" qualifiers="const">
+			<return type="Vector2" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_substeps" qualifiers="const">
+			<return type="int" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_get_time_to_sleep" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_intersect_point64" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="position" type="Vector3" />
+			<param index="2" name="mask" type="int" />
+			<param index="3" name="bodies" type="bool" />
+			<param index="4" name="areas" type="bool" />
+			<param index="5" name="exclude" type="RID[]" />
+			<param index="6" name="max_results" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="space_intersect_ray64" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="from" type="Vector3" />
+			<param index="2" name="to" type="Vector3" />
+			<param index="3" name="mask" type="int" />
+			<param index="4" name="bodies" type="bool" />
+			<param index="5" name="areas" type="bool" />
+			<param index="6" name="exclude" type="RID[]" />
+			<param index="7" name="hit_from_inside" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="space_is_continuous_enabled" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_is_mutable" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_is_sleeping_enabled" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_is_warm_starting_enabled" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="space_overlap_shape64" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="parameters" type="PhysicsShapeQueryParameters3D" />
+			<param index="2" name="mask" type="int" />
+			<param index="3" name="max_results" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="space_set_allowed_penetration">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="distance" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="space_set_contact_tuning">
+			<return type="void" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="value" type="Vector3" />
+			<description>
+			</description>
+		</method>
+		<method name="space_set_debug_contacts">
+			<return type="void" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="max_contacts" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="space_set_execution_mode">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="mode" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="space_set_hit_event_threshold">
+			<return type="void" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="value" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="space_set_maximum_linear_speed">
+			<return type="void" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="value" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="space_set_restitution_threshold">
+			<return type="void" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="value" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="space_set_sleep_thresholds">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="linear" type="float" />
+			<param index="2" name="angular" type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="space_set_substeps">
+			<return type="void" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="value" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="space_set_time_to_sleep">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="seconds" type="float" />
+			<description>
+			</description>
+		</method>
+	</methods>
+</class>

@@ -1097,54 +1097,6 @@
 				Once finished with your RID, you will want to free the RID using the RenderingServer's [method free_rid] method.
 			</description>
 		</method>
-		<method name="compositor_effect_create">
-			<return type="RID" />
-			<description>
-				Creates a new rendering effect and adds it to the RenderingServer. It can be accessed with the RID that is returned.
-				Once finished with your RID, you will want to free the RID using the RenderingServer's [method free_rid] method.
-			</description>
-		</method>
-		<method name="compositor_effect_set_callback">
-			<return type="void" />
-			<param index="0" name="effect" type="RID" />
-			<param index="1" name="callback_type" type="int" enum="RenderingServer.CompositorEffectCallbackType" />
-			<param index="2" name="callback" type="Callable" />
-			<description>
-				Sets the callback type ([param callback_type]) and callback method([param callback]) for this rendering effect.
-			</description>
-		</method>
-		<method name="compositor_effect_set_enabled">
-			<return type="void" />
-			<param index="0" name="effect" type="RID" />
-			<param index="1" name="enabled" type="bool" />
-			<description>
-				Enables/disables this rendering effect.
-			</description>
-		</method>
-		<method name="compositor_effect_set_flag">
-			<return type="void" />
-			<param index="0" name="effect" type="RID" />
-			<param index="1" name="flag" type="int" enum="RenderingServer.CompositorEffectFlags" />
-			<param index="2" name="set" type="bool" />
-			<description>
-				Sets the flag ([param flag]) for this rendering effect to [code]true[/code] or [code]false[/code] ([param set]).
-			</description>
-		</method>
-		<method name="compositor_set_compositor_effects">
-			<return type="void" />
-			<param index="0" name="compositor" type="RID" />
-			<param index="1" name="effects" type="RID[]" />
-			<description>
-				Sets the compositor effects for the specified compositor RID. [param effects] should be an array containing RIDs created with [method compositor_effect_create].
-			</description>
-		</method>
-		<method name="create_local_rendering_device" qualifiers="const">
-			<return type="RenderingDevice" />
-			<description>
-				Creates a RenderingDevice that can be used to do draw and compute operations on a separate thread. Cannot draw to the screen nor share data with the global RenderingDevice.
-				[b]Note:[/b] When using the OpenGL rendering driver or when running in headless mode, this function always returns [code]null[/code].
-			</description>
-		</method>
 		<method name="debug_canvas_item_get_rect">
 			<return type="Rect2" />
 			<param index="0" name="item" type="RID" />
@@ -1669,13 +1621,6 @@
 				Returns the time taken to setup rendering on the CPU in milliseconds. This value is shared across all viewports and does [i]not[/i] require [method viewport_set_measure_render_time] to be enabled on a viewport to be queried. See also [method viewport_get_measured_render_time_cpu].
 			</description>
 		</method>
-		<method name="get_rendering_device" qualifiers="const">
-			<return type="RenderingDevice" />
-			<description>
-				Returns the global RenderingDevice.
-				[b]Note:[/b] When using the OpenGL rendering driver or when running in headless mode, this function always returns [code]null[/code].
-			</description>
-		</method>
 		<method name="get_rendering_info">
 			<return type="int" />
 			<param index="0" name="info" type="int" enum="RenderingServer.RenderingInfo" />
@@ -1730,13 +1675,6 @@
 				Returns the name of the video adapter (e.g. "GeForce GTX 1080/PCIe/SSE2").
 				[b]Note:[/b] When running a headless or server binary, this function returns an empty string.
 				[b]Note:[/b] On the web platform, some browsers such as Firefox may report a different, fixed GPU name such as "GeForce GTX 980" (regardless of the user's actual GPU model). This is done to make fingerprinting more difficult.
-			</description>
-		</method>
-		<method name="get_video_adapter_type" qualifiers="const">
-			<return type="int" enum="RenderingDevice.DeviceType" />
-			<description>
-				Returns the type of the video adapter. Since dedicated graphics cards from a given generation will [i]usually[/i] be significantly faster than integrated graphics made in the same generation, the device type can be used as a basis for automatic graphics settings adjustment. However, this is not always true, so make sure to provide users with a way to manually override graphics settings.
-				[b]Note:[/b] When using the OpenGL rendering driver or when running in headless mode, this function always returns [constant RenderingDevice.DEVICE_TYPE_OTHER].
 			</description>
 		</method>
 		<method name="get_video_adapter_vendor" qualifiers="const">
@@ -2590,16 +2528,6 @@
 				Returns a mesh's surface's buffer arrays.
 			</description>
 		</method>
-		<method name="mesh_surface_get_attribute_buffer_rd_rid" qualifiers="const">
-			<return type="RID" />
-			<param index="0" name="mesh" type="RID" />
-			<param index="1" name="surface" type="int" />
-			<description>
-				Returns the [RenderingDevice] [RID] handle of the attribute buffer of the given mesh surface (Color, UV, UV2, Custom0-3). The returned [RID] can be used like any other buffer on the [RenderingDevice], so the surface attributes can be read or written from a compute shader without a CPU round-trip.
-				To bind the buffer as a storage buffer in compute, the surface must have been created with the [constant ARRAY_FLAG_USE_STORAGE_BUFFER] flag set in its format.
-				Returns an invalid [RID] if the surface has no attribute buffer or if the rendering backend does not expose [RenderingDevice] [RID]s (such as the OpenGL backend).
-			</description>
-		</method>
 		<method name="mesh_surface_get_blend_shape_arrays" qualifiers="const">
 			<return type="Array[]" />
 			<param index="0" name="mesh" type="RID" />
@@ -2657,42 +2585,12 @@
 				Returns the stride of the vertex positions for a mesh with given [param format]. Note importantly that vertex positions are stored consecutively and are not interleaved with the other attributes in the vertex buffer (normals and tangents).
 			</description>
 		</method>
-		<method name="mesh_surface_get_index_buffer_rd_rid" qualifiers="const">
-			<return type="RID" />
-			<param index="0" name="mesh" type="RID" />
-			<param index="1" name="surface" type="int" />
-			<description>
-				Returns the [RenderingDevice] [RID] handle of the index buffer of the given mesh surface. The returned [RID] can be used like any other buffer on the [RenderingDevice], so the indices can be read or written from a compute shader without a CPU round-trip.
-				To bind the buffer as a storage buffer in compute, the surface must have been created with the [constant ARRAY_FLAG_USE_STORAGE_BUFFER] flag set in its format.
-				Returns an invalid [RID] if the surface is not indexed or if the rendering backend does not expose [RenderingDevice] [RID]s (such as the OpenGL backend).
-			</description>
-		</method>
 		<method name="mesh_surface_get_material" qualifiers="const">
 			<return type="RID" />
 			<param index="0" name="mesh" type="RID" />
 			<param index="1" name="surface" type="int" />
 			<description>
 				Returns a mesh's surface's material.
-			</description>
-		</method>
-		<method name="mesh_surface_get_skin_buffer_rd_rid" qualifiers="const">
-			<return type="RID" />
-			<param index="0" name="mesh" type="RID" />
-			<param index="1" name="surface" type="int" />
-			<description>
-				Returns the [RenderingDevice] [RID] handle of the skin buffer of the given mesh surface (Bones, Weights). The returned [RID] can be used like any other buffer on the [RenderingDevice], so the skin data can be read or written from a compute shader without a CPU round-trip.
-				This buffer is created with the storage-buffer usage bit whenever the surface has skinning data, so it can be bound as a storage buffer in compute even without [constant ARRAY_FLAG_USE_STORAGE_BUFFER].
-				Returns an invalid [RID] if the surface has no skin buffer or if the rendering backend does not expose [RenderingDevice] [RID]s (such as the OpenGL backend).
-			</description>
-		</method>
-		<method name="mesh_surface_get_vertex_buffer_rd_rid" qualifiers="const">
-			<return type="RID" />
-			<param index="0" name="mesh" type="RID" />
-			<param index="1" name="surface" type="int" />
-			<description>
-				Returns the [RenderingDevice] [RID] handle of the vertex buffer of the given mesh surface (Vertex, Normal, Tangent). The returned [RID] can be used like any other buffer on the [RenderingDevice], so the surface vertices can be read or written from a compute shader without a CPU round-trip. This is the [Mesh] equivalent of [method multimesh_get_buffer_rd_rid] and is intended for GPU-driven mesh workflows (procedural meshes, ribbon trails, cloth, hair, grass) implemented from a [GDExtension].
-				To bind the buffer as a storage buffer in compute, the surface must have been created with the [constant ARRAY_FLAG_USE_STORAGE_BUFFER] flag set in its format.
-				Returns an invalid [RID] if the surface has no vertex buffer or if the rendering backend does not expose [RenderingDevice] [RID]s (such as the OpenGL backend).
 			</description>
 		</method>
 		<method name="mesh_surface_remove">
@@ -2792,36 +2690,6 @@
 			<description>
 				Returns the MultiMesh data (such as instance transforms, colors, etc.). See [method multimesh_set_buffer] for details on the returned data.
 				[b]Note:[/b] If the buffer is in the engine's internal cache, it will have to be fetched from GPU memory and possibly decompressed. This means [method multimesh_get_buffer] is potentially a slow operation and should be avoided whenever possible.
-			</description>
-		</method>
-		<method name="multimesh_get_buffer_rd_rid" qualifiers="const">
-			<return type="RID" />
-			<param index="0" name="multimesh" type="RID" />
-			<description>
-				Returns the [RenderingDevice] [RID] handle of the [MultiMesh], which can be used as any other buffer on the Rendering Device.
-			</description>
-		</method>
-		<method name="multimesh_get_command_buffer_rd_rid" qualifiers="const">
-			<return type="RID" />
-			<param index="0" name="multimesh" type="RID" />
-			<description>
-				Returns the [RenderingDevice] [RID] handle of the [MultiMesh] command buffer. This [RID] is only valid if [code]use_indirect[/code] is set to [code]true[/code] when allocating data through [method multimesh_allocate_data]. It can be used to directly modify the instance count via buffer.
-				The data structure is dependent on both how many surfaces the mesh contains and whether it is indexed or not, the buffer has 5 integers in it, with the last unused if the mesh is not indexed.
-				Each of the values in the buffer correspond to these options:
-				[codeblock lang=text]
-				Indexed:
-				  0 - indexCount;
-				  1 - instanceCount;
-				  2 - firstIndex;
-				  3 - vertexOffset;
-				  4 - firstInstance;
-				Non-indexed:
-				  0 - vertexCount;
-				  1 - instanceCount;
-				  2 - firstVertex;
-				  3 - firstInstance;
-				  4 - unused;
-				[/codeblock]
 			</description>
 		</method>
 		<method name="multimesh_get_custom_aabb" qualifiers="const">
@@ -4041,15 +3909,6 @@
 				Returns the resource path (starting with [code]res://[/code] or [code]uid://[/code]) for the specified texture RID. Returns an empty [String] if the resource is built-in. See also [method texture_set_path].
 			</description>
 		</method>
-		<method name="texture_get_rd_texture" qualifiers="const">
-			<return type="RID" />
-			<param index="0" name="texture" type="RID" />
-			<param index="1" name="srgb" type="bool" default="false" />
-			<description>
-				Returns a texture [RID] that can be used with [RenderingDevice].
-				[param srgb] should be [code]true[/code] when the texture uses nonlinear sRGB encoding and [code]false[/code] when the texture uses linear encoding.
-			</description>
-		</method>
 		<method name="texture_proxy_create" deprecated="ProxyTexture was removed in Godot 4.">
 			<return type="RID" />
 			<param index="0" name="base" type="RID" />
@@ -4063,16 +3922,6 @@
 			<param index="1" name="proxy_to" type="RID" />
 			<description>
 				This method does nothing.
-			</description>
-		</method>
-		<method name="texture_rd_create">
-			<return type="RID" />
-			<param index="0" name="rd_texture" type="RID" />
-			<param index="1" name="layer_type" type="int" enum="RenderingServer.TextureLayeredType" default="0" />
-			<description>
-				Creates a new texture object based on a texture created directly on the [RenderingDevice]. If the texture contains layers, [param layer_type] is used to define the layer type.
-				Once finished with your RID, you will want to free the RID using the RenderingServer's [method free_rid] method.
-				[b]Note:[/b] The RenderingServer's [method free_rid] won't free the underlying [param rd_texture], you will want to free the [param rd_texture] using [method RenderingDevice.free_rid].
 			</description>
 		</method>
 		<method name="texture_replace">
@@ -4228,6 +4077,12 @@
 			<param index="1" name="canvas" type="RID" />
 			<description>
 				Detaches a viewport from a canvas.
+			</description>
+		</method>
+		<method name="viewport_reset_temporal_history">
+			<return type="void" />
+			<param index="0" name="viewport" type="RID" />
+			<description>
 			</description>
 		</method>
 		<method name="viewport_set_active">
@@ -5021,9 +4876,6 @@
 		<constant name="ARRAY_FLAG_COMPRESS_ATTRIBUTES" value="536870912" enum="ArrayFormat" is_bitfield="true">
 			Flag used to mark that a mesh is using compressed attributes (vertices, normals, tangents, UVs). When this form of compression is enabled, vertex positions will be packed into an RGBA16UNORM attribute and scaled in the vertex shader. The normal and tangent will be packed into an RG16UNORM representing an axis, and a 16-bit float stored in the A-channel of the vertex. UVs will use 16-bit normalized floats instead of full 32-bit signed floats. When using this compression mode you must use either vertices, normals, and tangents or only vertices. You cannot use normals without tangents. Importers will automatically enable this compression if they can.
 		</constant>
-		<constant name="ARRAY_FLAG_USE_STORAGE_BUFFER" value="1073741824" enum="ArrayFormat" is_bitfield="true">
-			Flag used to mark that the surface's vertex, attribute, skin, and index buffers must be created with the storage-buffer usage bit so they can be bound as storage buffers in compute shaders. This is required to write into them from a compute pipeline through the [RID]s returned by [method RenderingServer.mesh_surface_get_vertex_buffer_rd_rid] and the matching methods for the attribute, skin, and index buffers. Has no effect on the OpenGL backend, which does not expose [RenderingDevice] [RID]s.
-		</constant>
 		<constant name="ARRAY_FLAG_FORMAT_VERSION_BASE" value="35" enum="ArrayFormat" is_bitfield="true">
 			Flag used to mark the start of the bits used to store the mesh version.
 		</constant>
@@ -5722,38 +5574,6 @@
 		<constant name="SKY_MODE_REALTIME" value="3" enum="SkyMode">
 			Uses the fast filtering algorithm to process the radiance map. In general this results in lower quality, but substantially faster run times. If you need better quality, but still need to update the sky every frame, consider turning on [member ProjectSettings.rendering/reflections/sky_reflections/fast_filter_high_quality].
 			[b]Note:[/b] The fast filtering algorithm is limited to 256×256 cubemaps, so [method sky_set_radiance_size] must be set to [code]256[/code]. Otherwise, a warning is printed and the overridden radiance size is ignored.
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_FLAG_ACCESS_RESOLVED_COLOR" value="1" enum="CompositorEffectFlags">
-			The rendering effect requires the color buffer to be resolved if MSAA is enabled.
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_FLAG_ACCESS_RESOLVED_DEPTH" value="2" enum="CompositorEffectFlags">
-			The rendering effect requires the depth buffer to be resolved if MSAA is enabled.
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_FLAG_NEEDS_MOTION_VECTORS" value="4" enum="CompositorEffectFlags">
-			The rendering effect requires motion vectors to be produced.
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_FLAG_NEEDS_ROUGHNESS" value="8" enum="CompositorEffectFlags">
-			The rendering effect requires normals and roughness g-buffer to be produced (Forward+ only).
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_FLAG_NEEDS_SEPARATE_SPECULAR" value="16" enum="CompositorEffectFlags">
-			The rendering effect requires specular data to be separated out (Forward+ only).
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_CALLBACK_TYPE_PRE_OPAQUE" value="0" enum="CompositorEffectCallbackType">
-			The callback is called before our opaque rendering pass, but after depth prepass (if applicable).
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_CALLBACK_TYPE_POST_OPAQUE" value="1" enum="CompositorEffectCallbackType">
-			The callback is called after our opaque rendering pass, but before our sky is rendered.
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_CALLBACK_TYPE_POST_SKY" value="2" enum="CompositorEffectCallbackType">
-			The callback is called after our sky is rendered, but before our back buffers are created (and if enabled, before subsurface scattering and/or screen space reflections).
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_CALLBACK_TYPE_PRE_TRANSPARENT" value="3" enum="CompositorEffectCallbackType">
-			The callback is called before our transparent rendering pass, but after our sky is rendered and we've created our back buffers.
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_CALLBACK_TYPE_POST_TRANSPARENT" value="4" enum="CompositorEffectCallbackType">
-			The callback is called after our transparent rendering pass, but before any built-in post-processing effects and output to our render target.
-		</constant>
-		<constant name="COMPOSITOR_EFFECT_CALLBACK_TYPE_ANY" value="-1" enum="CompositorEffectCallbackType">
 		</constant>
 		<constant name="ENV_BG_CLEAR_COLOR" value="0" enum="EnvironmentBG">
 			Use the clear color as background.

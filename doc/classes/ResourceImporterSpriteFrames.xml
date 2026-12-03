@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="ResourceImporterSpriteFrames" inherits="ResourceImporter" api_type="editor" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<members>
+		<member name="animation/frame_speed_multiplier" type="float" setter="" getter="" default="1">
+		</member>
+		<member name="animation/loops" type="bool" setter="" getter="" default="true">
+		</member>
+		<member name="animation/max_frames" type="int" setter="" getter="" default="0">
+		</member>
+		<member name="compress/channel_pack" type="int" setter="" getter="" default="0">
+		</member>
+		<member name="compress/lossy_quality" type="float" setter="" getter="" default="0.7">
+		</member>
+		<member name="compress/mode" type="int" setter="" getter="" default="0">
+		</member>
+		<member name="compress/normal_map" type="int" setter="" getter="" default="0">
+		</member>
+		<member name="compress/rdo_quality_loss" type="float" setter="" getter="" default="0.0">
+		</member>
+		<member name="compress/uastc_level" type="int" setter="" getter="" default="0">
+		</member>
+		<member name="mipmaps/generate" type="bool" setter="" getter="" default="false">
+		</member>
+		<member name="mipmaps/limit" type="int" setter="" getter="" default="-1">
+		</member>
+		<member name="process/channel_remap/alpha" type="int" setter="" getter="" default="3">
+		</member>
+		<member name="process/channel_remap/blue" type="int" setter="" getter="" default="2">
+		</member>
+		<member name="process/channel_remap/green" type="int" setter="" getter="" default="1">
+		</member>
+		<member name="process/channel_remap/red" type="int" setter="" getter="" default="0">
+		</member>
+		<member name="process/fix_alpha_border" type="bool" setter="" getter="" default="true">
+		</member>
+		<member name="process/hdr_as_srgb" type="bool" setter="" getter="" default="false">
+		</member>
+		<member name="process/hdr_clamp_exposure" type="bool" setter="" getter="" default="false">
+		</member>
+		<member name="process/premult_alpha" type="bool" setter="" getter="" default="false">
+		</member>
+		<member name="process/size_limit" type="int" setter="" getter="" default="0">
+		</member>
+	</members>
+</class>

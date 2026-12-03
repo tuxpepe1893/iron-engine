@@ -96,5 +96,10 @@
 			<description>
 			</description>
 		</method>
+		<method name="is_point_query_picking" qualifiers="const">
+			<return type="bool" />
+			<description>
+			</description>
+		</method>
 	</methods>
 </class>

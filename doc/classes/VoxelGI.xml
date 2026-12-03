@@ -25,12 +25,6 @@
 				[b]Note:[/b] [GeometryInstance3D]s and [Light3D]s must be fully ready before [method bake] is called. If you are procedurally creating those and some meshes or lights are missing from your baked [VoxelGI], use [code]call_deferred("bake")[/code] instead of calling [method bake] directly.
 			</description>
 		</method>
-		<method name="debug_bake">
-			<return type="void" />
-			<description>
-				Calls [method bake] with [code]create_visual_debug[/code] enabled.
-			</description>
-		</method>
 	</methods>
 	<members>
 		<member name="camera_attributes" type="CameraAttributes" setter="set_camera_attributes" getter="get_camera_attributes">

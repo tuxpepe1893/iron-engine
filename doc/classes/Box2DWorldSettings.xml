@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="Box2DWorldSettings" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="apply_to_space" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="capture_from_space">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<description>
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="allowed_penetration" type="float" setter="set_allowed_penetration" getter="get_allowed_penetration" default="0.3">
+		</member>
+		<member name="angular_sleep_threshold" type="float" setter="set_angular_sleep_threshold" getter="get_angular_sleep_threshold" default="0.13962634">
+		</member>
+		<member name="contact_damping_ratio" type="float" setter="set_contact_damping_ratio" getter="get_contact_damping_ratio" default="10.0">
+		</member>
+		<member name="contact_hertz" type="float" setter="set_contact_hertz" getter="get_contact_hertz" default="30.0">
+		</member>
+		<member name="contact_push_speed" type="float" setter="set_contact_push_speed" getter="get_contact_push_speed" default="300.0">
+		</member>
+		<member name="continuous_enabled" type="bool" setter="set_continuous_enabled" getter="get_continuous_enabled" default="true">
+		</member>
+		<member name="hit_event_threshold" type="float" setter="set_hit_event_threshold" getter="get_hit_event_threshold" default="100.0">
+		</member>
+		<member name="joint_damping_ratio" type="float" setter="set_joint_damping_ratio" getter="get_joint_damping_ratio" default="2.0">
+		</member>
+		<member name="joint_hertz" type="float" setter="set_joint_hertz" getter="get_joint_hertz" default="60.0">
+		</member>
+		<member name="linear_sleep_threshold" type="float" setter="set_linear_sleep_threshold" getter="get_linear_sleep_threshold" default="2.0">
+		</member>
+		<member name="maximum_linear_speed" type="float" setter="set_maximum_linear_speed" getter="get_maximum_linear_speed" default="40000.0">
+		</member>
+		<member name="restitution_threshold" type="float" setter="set_restitution_threshold" getter="get_restitution_threshold" default="100.0">
+		</member>
+		<member name="sleeping_enabled" type="bool" setter="set_sleeping_enabled" getter="get_sleeping_enabled" default="true">
+		</member>
+		<member name="substeps" type="int" setter="set_substeps" getter="get_substeps" default="4">
+		</member>
+		<member name="time_to_sleep" type="float" setter="set_time_to_sleep" getter="get_time_to_sleep" default="0.5">
+		</member>
+		<member name="warm_starting_enabled" type="bool" setter="set_warm_starting_enabled" getter="get_warm_starting_enabled" default="true">
+		</member>
+	</members>
+</class>

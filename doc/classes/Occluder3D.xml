@@ -24,4 +24,8 @@
 			</description>
 		</method>
 	</methods>
+	<members>
+		<member name="backface_culling" type="bool" setter="set_backface_culling" getter="is_backface_culling_enabled" default="false">
+		</member>
+	</members>
 </class>

@@ -101,6 +101,12 @@
 		</constructor>
 	</constructors>
 	<methods>
+		<method name="apply_intensity" qualifiers="const">
+			<return type="Color" />
+			<param index="0" name="intensity" type="float" />
+			<description>
+			</description>
+		</method>
 		<method name="blend" qualifiers="const">
 			<return type="Color" />
 			<param index="0" name="over" type="Color" />

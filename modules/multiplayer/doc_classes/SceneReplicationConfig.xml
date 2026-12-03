@@ -37,6 +37,12 @@
 				Finds the index of the given [param path].
 			</description>
 		</method>
+		<method name="property_get_precision">
+			<return type="int" enum="SceneReplicationConfig.ReplicationPrecision" />
+			<param index="0" name="path" type="NodePath" />
+			<description>
+			</description>
+		</method>
 		<method name="property_get_replication_mode">
 			<return type="int" enum="SceneReplicationConfig.ReplicationMode" />
 			<param index="0" name="path" type="NodePath" />
@@ -63,6 +69,13 @@
 			<param index="0" name="path" type="NodePath" />
 			<description>
 				Returns [code]true[/code] if the property identified by the given [param path] is configured to be reliably synchronized when changes are detected on process.
+			</description>
+		</method>
+		<method name="property_set_precision">
+			<return type="void" />
+			<param index="0" name="path" type="NodePath" />
+			<param index="1" name="precision" type="int" enum="SceneReplicationConfig.ReplicationPrecision" />
+			<description>
 			</description>
 		</method>
 		<method name="property_set_replication_mode">
@@ -114,6 +127,10 @@
 		</constant>
 		<constant name="REPLICATION_MODE_ON_CHANGE" value="2" enum="ReplicationMode">
 			Replicate the given property on process by sending updates using reliable transfer mode when its value changes.
+		</constant>
+		<constant name="PRECISION_FULL" value="0" enum="ReplicationPrecision">
+		</constant>
+		<constant name="PRECISION_HALF" value="1" enum="ReplicationPrecision">
 		</constant>
 	</constants>
 </class>

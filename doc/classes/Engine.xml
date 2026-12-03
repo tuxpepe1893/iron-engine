@@ -27,12 +27,6 @@
 				[b]Note:[/b] This method does [i]not[/i] return the name of the system's CPU architecture (like [method OS.get_processor_name]). For example, when running an [code]x86_32[/code] Godot binary on an [code]x86_64[/code] system, the returned value will still be [code]"x86_32"[/code].
 			</description>
 		</method>
-		<method name="get_author_info" qualifiers="const">
-			<return type="Dictionary" />
-			<description>
-				Returns the engine author information as a [Dictionary], where each entry is an [Array] of strings with the names of notable contributors to the Godot Engine: [code]lead_developers[/code], [code]founders[/code], [code]project_managers[/code], and [code]developers[/code].
-			</description>
-		</method>
 		<method name="get_copyright_info" qualifiers="const">
 			<return type="Dictionary[]" />
 			<description>
@@ -41,13 +35,6 @@
 				- [code]files[/code] - [Array] of file paths from the source code affected by this component;
 				- [code]copyright[/code] - [Array] of owners of this component;
 				- [code]license[/code] - The license applied to this component (such as "[url=https://en.wikipedia.org/wiki/MIT_License#Ambiguity_and_variants]Expat[/url]" or "[url=https://creativecommons.org/licenses/by/4.0/]CC-BY-4.0[/url]").
-			</description>
-		</method>
-		<method name="get_donor_info" qualifiers="const">
-			<return type="Dictionary" />
-			<description>
-				Returns a [Dictionary] of categorized donor names. Each entry is an [Array] of strings:
-				{[code]platinum_sponsors[/code], [code]gold_sponsors[/code], [code]silver_sponsors[/code], [code]bronze_sponsors[/code], [code]mini_sponsors[/code], [code]gold_donors[/code], [code]silver_donors[/code], [code]bronze_donors[/code]}
 			</description>
 		</method>
 		<method name="get_frames_drawn">
@@ -61,6 +48,11 @@
 			<return type="float" />
 			<description>
 				Returns the average frames rendered every second (FPS), also known as the framerate.
+			</description>
+		</method>
+		<method name="get_godot_compatible_version_info" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
 			</description>
 		</method>
 		<method name="get_license_info" qualifiers="const">

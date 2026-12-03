@@ -50,7 +50,7 @@
 		[codeblock lang=text]
 		1. Restyle:   override CSS variables, for example in your own stylesheet or in the installed theme.css:
 		                  :root { --accent: #ff8a3d; --font: "My Font", sans-serif; --radius: 4px; }
-		2. Edit:      PanoramaServer.install_menu_kit() (Project > Tools > Install Panorama Menu Kit..., or
+		2. Edit:      PanoramaServer.install_menu_kit() (Project &gt; Tools &gt; Install Panorama Menu Kit..., or
 		              "iron ui install-menus") copies the kit into res://ui/menus. A file in res://ui/menus replaces the
 		              embedded file of the same name, so you can keep only the ones you changed. Text with
 		              data-i18n="menu.play" is translated with the project's translations (keys menu.*, settings.*).

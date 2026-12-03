@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="VolumetricSmoke3D" inherits="Node3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="clear_segment">
+			<return type="void" />
+			<param index="0" name="from" type="Vector3" />
+			<param index="1" name="to" type="Vector3" />
+			<param index="2" name="radius" type="float" default="0.2" />
+			<param index="3" name="seconds" type="float" default="0.5" />
+			<description>
+			</description>
+		</method>
+		<method name="clear_sphere">
+			<return type="void" />
+			<param index="0" name="position" type="Vector3" />
+			<param index="1" name="radius" type="float" />
+			<param index="2" name="seconds" type="float" default="1.5" />
+			<description>
+			</description>
+		</method>
+		<method name="emit_smoke">
+			<return type="void" />
+			<description>
+			</description>
+		</method>
+		<method name="get_total_density" qualifiers="const">
+			<return type="float" />
+			<description>
+			</description>
+		</method>
+		<method name="is_active" qualifiers="const">
+			<return type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="sample_density" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="position" type="Vector3" />
+			<description>
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="collision_mask" type="int" setter="set_collision_mask" getter="get_collision_mask" default="1">
+		</member>
+		<member name="duration" type="float" setter="set_duration" getter="get_duration" default="18.0">
+		</member>
+		<member name="light_source" type="NodePath" setter="set_light_source" getter="get_light_source" default="NodePath(&quot;&quot;)">
+		</member>
+		<member name="radius" type="float" setter="set_radius" getter="get_radius" default="5.0">
+		</member>
+		<member name="resolution" type="int" setter="set_resolution" getter="get_resolution" default="24">
+		</member>
+		<member name="smoke_color" type="Color" setter="set_smoke_color" getter="get_smoke_color" default="Color(0.64, 0.62, 0.57, 1)">
+		</member>
+		<member name="visible" type="bool" setter="set_visible" getter="is_visible" overrides="Node3D" default="false" />
+	</members>
+	<signals>
+		<signal name="finished">
+			<description>
+			</description>
+		</signal>
+	</signals>
+</class>

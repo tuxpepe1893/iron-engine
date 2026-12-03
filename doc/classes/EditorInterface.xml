@@ -56,6 +56,12 @@
 				Edits the given [Script]. The line and column on which to open the script can also be specified. The script will be open with the user-configured editor for the script's language which may be an external editor.
 			</description>
 		</method>
+		<method name="generate_build_profile">
+			<return type="EditorBuildProfile" />
+			<param index="0" name="preserve_classes" type="PackedStringArray" default="PackedStringArray()" />
+			<description>
+			</description>
+		</method>
 		<method name="get_base_control" qualifiers="const">
 			<return type="Control" />
 			<description>

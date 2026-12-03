@@ -42,6 +42,11 @@
 				Creates a placeholder version of this resource ([PlaceholderMaterial]).
 			</description>
 		</method>
+		<method name="get_shader_rid" qualifiers="const">
+			<return type="RID" />
+			<description>
+			</description>
+		</method>
 		<method name="inspect_native_shader_code">
 			<return type="void" />
 			<description>

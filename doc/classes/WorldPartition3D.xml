@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="WorldPartition3D" inherits="Node3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_streaming_stats" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+			</description>
+		</method>
+		<method name="get_world_position" qualifiers="const">
+			<return type="PackedFloat64Array" />
+			<param index="0" name="local_position" type="Vector3" />
+			<description>
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="activation_budget_ms" type="float" setter="set_activation_budget_ms" getter="get_activation_budget_ms" default="2.0">
+		</member>
+		<member name="cell_size" type="float" setter="set_cell_size" getter="get_cell_size" default="128.0">
+		</member>
+		<member name="cells" type="Dictionary" setter="set_cells" getter="get_cells" default="{}">
+		</member>
+		<member name="editor_preview" type="bool" setter="set_editor_preview" getter="get_editor_preview" default="false">
+		</member>
+		<member name="enabled" type="bool" setter="set_enabled" getter="get_enabled" default="true">
+		</member>
+		<member name="focus_path" type="NodePath" setter="set_focus_path" getter="get_focus_path" default="NodePath(&quot;&quot;)">
+		</member>
+		<member name="load_radius" type="int" setter="set_load_radius" getter="get_load_radius" default="2">
+		</member>
+		<member name="max_requests" type="int" setter="set_max_requests" getter="get_max_requests" default="4">
+		</member>
+		<member name="max_resident" type="int" setter="set_max_resident" getter="get_max_resident" default="128">
+		</member>
+		<member name="rebase_origin" type="bool" setter="set_rebase_origin" getter="get_rebase_origin" default="false">
+		</member>
+		<member name="unload_radius" type="int" setter="set_unload_radius" getter="get_unload_radius" default="3">
+		</member>
+	</members>
+	<signals>
+		<signal name="cell_failed">
+			<param index="0" name="coordinate" type="Vector3i" />
+			<param index="1" name="path" type="String" />
+			<description>
+			</description>
+		</signal>
+		<signal name="cell_loaded">
+			<param index="0" name="coordinate" type="Vector3i" />
+			<param index="1" name="node" type="Object" />
+			<description>
+			</description>
+		</signal>
+		<signal name="cell_unloading">
+			<param index="0" name="coordinate" type="Vector3i" />
+			<param index="1" name="node" type="Object" />
+			<description>
+			</description>
+		</signal>
+		<signal name="origin_shifted">
+			<param index="0" name="shift" type="Vector3" />
+			<description>
+			</description>
+		</signal>
+	</signals>
+</class>

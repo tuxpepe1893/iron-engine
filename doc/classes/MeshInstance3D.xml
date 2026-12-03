@@ -106,6 +106,22 @@
 				Returns the number of surface override materials. This is equivalent to [method Mesh.get_surface_count]. See also [method get_surface_override_material].
 			</description>
 		</method>
+		<method name="intersect_ray" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="origin" type="Vector3" />
+			<param index="1" name="dir" type="Vector3" />
+			<param index="2" name="include_uv" type="bool" default="false" />
+			<description>
+			</description>
+		</method>
+		<method name="intersect_segment" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="from" type="Vector3" />
+			<param index="1" name="to" type="Vector3" />
+			<param index="2" name="include_uv" type="bool" default="false" />
+			<description>
+			</description>
+		</method>
 		<method name="set_blend_shape_value">
 			<return type="void" />
 			<param index="0" name="blend_shape_idx" type="int" />

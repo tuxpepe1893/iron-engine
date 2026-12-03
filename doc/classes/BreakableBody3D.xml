@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="BreakableBody3D" inherits="RigidBody3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="apply_damage">
+			<return type="void" />
+			<param index="0" name="damage" type="float" />
+			<param index="1" name="impulse" type="Vector3" default="Vector3(0, 0, 0)" />
+			<param index="2" name="hit" type="Vector3" default="Vector3(0, 0, 0)" />
+			<description>
+			</description>
+		</method>
+		<method name="break_apart">
+			<return type="void" />
+			<param index="0" name="impulse" type="Vector3" default="Vector3(0, 0, 0)" />
+			<param index="1" name="hit" type="Vector3" default="Vector3(0, 0, 0)" />
+			<description>
+			</description>
+		</method>
+		<method name="get_fragment_count" qualifiers="const">
+			<return type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="is_broken" qualifiers="const">
+			<return type="bool" />
+			<description>
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="fracture_center" type="Vector3" setter="set_fracture_center" getter="get_fracture_center" default="Vector3(0, 0, 0)">
+		</member>
+		<member name="fracture_pattern" type="int" setter="set_fracture_pattern" getter="get_fracture_pattern" enum="BreakableBody3D.FracturePattern" default="0">
+		</member>
+		<member name="fracture_size" type="Vector3" setter="set_fracture_size" getter="get_fracture_size" default="Vector3(1, 1, 1)">
+		</member>
+		<member name="fragment_lifetime" type="float" setter="set_fragment_lifetime" getter="get_fragment_lifetime" default="20.0">
+		</member>
+		<member name="fragment_material" type="Material" setter="set_fragment_material" getter="get_fragment_material">
+		</member>
+		<member name="health" type="float" setter="set_health" getter="get_health" default="40.0">
+		</member>
+	</members>
+	<signals>
+		<signal name="broken">
+			<param index="0" name="fragment_count" type="int" />
+			<description>
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="BLOCKS" value="0" enum="FracturePattern">
+		</constant>
+		<constant name="PALLET" value="1" enum="FracturePattern">
+		</constant>
+		<constant name="GLASS" value="2" enum="FracturePattern">
+		</constant>
+	</constants>
+</class>

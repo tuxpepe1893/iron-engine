@@ -17,19 +17,19 @@
 	<tutorials>
 	</tutorials>
 	<methods>
+		<method name="apply_saved_settings">
+			<return type="int" enum="Error" />
+			<param index="0" name="path" type="String" default="&quot;&quot;" />
+			<description>
+				Applies the settings saved by the game menus (video, audio, key bindings, language) from the ConfigFile at [param path], or from the [code]panorama/menus/settings_path[/code] project setting when empty. Returns [constant ERR_FILE_NOT_FOUND] when there is no such file. This runs automatically when the game starts, unless the [code]panorama/menus/apply_saved_settings[/code] project setting is off.
+			</description>
+		</method>
 		<method name="broadcast_event">
 			<return type="void" />
 			<param index="0" name="name" type="String" />
 			<param index="1" name="data" type="Variant" default="null" />
 			<description>
 				Sends a game event to every [PanoramaView]. Scripts receive it through [code]GameEvents.Subscribe(name, function (data) { ... })[/code]. Equivalent to calling [method PanoramaView.send_event] on each view.
-			</description>
-		</method>
-		<method name="apply_saved_settings">
-			<return type="int" enum="Error" />
-			<param index="0" name="path" type="String" default="&quot;&quot;" />
-			<description>
-				Applies the settings saved by the game menus (video, audio, key bindings, language) from the ConfigFile at [param path], or from the [code]panorama/menus/settings_path[/code] project setting when empty. Returns [constant ERR_FILE_NOT_FOUND] when there is no such file. This runs automatically when the game starts, unless the [code]panorama/menus/apply_saved_settings[/code] project setting is off.
 			</description>
 		</method>
 		<method name="get_js_api" qualifiers="const">

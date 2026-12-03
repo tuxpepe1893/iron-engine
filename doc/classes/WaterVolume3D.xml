@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="WaterVolume3D" inherits="Area3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="contains_point" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="world_position" type="Vector3" />
+			<description>
+			</description>
+		</method>
+		<method name="get_surface_height" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="world_position" type="Vector3" />
+			<description>
+			</description>
+		</method>
+		<method name="get_water_depth" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="world_position" type="Vector3" />
+			<description>
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="absorption" type="float" setter="set_absorption" getter="get_absorption" default="0.12">
+		</member>
+		<member name="angular_drag" type="float" setter="set_angular_drag" getter="get_angular_drag" default="1.5">
+		</member>
+		<member name="collision_layer" type="int" setter="set_collision_layer" getter="get_collision_layer" overrides="CollisionObject3D" default="0" />
+		<member name="collision_mask" type="int" setter="set_collision_mask" getter="get_collision_mask" overrides="CollisionObject3D" default="3" />
+		<member name="fluid_density" type="float" setter="set_fluid_density" getter="get_fluid_density" default="1000.0">
+		</member>
+		<member name="linear_drag" type="float" setter="set_linear_drag" getter="get_linear_drag" default="2.5">
+		</member>
+		<member name="size" type="Vector3" setter="set_size" getter="get_size" default="Vector3(20, 5, 20)">
+		</member>
+		<member name="water_color" type="Color" setter="set_water_color" getter="get_water_color" default="Color(0.035, 0.2, 0.24, 1)">
+		</member>
+		<member name="wave_height" type="float" setter="set_wave_height" getter="get_wave_height" default="0.12">
+		</member>
+		<member name="wave_speed" type="float" setter="set_wave_speed" getter="get_wave_speed" default="1.0">
+		</member>
+	</members>
+</class>

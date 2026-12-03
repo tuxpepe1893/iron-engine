@@ -10,6 +10,17 @@
 	<tutorials>
 	</tutorials>
 	<methods>
+		<method name="get_server_name">
+			<return type="String" />
+			<param index="0" name="id" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="get_servers_count">
+			<return type="int" />
+			<description>
+			</description>
+		</method>
 		<method name="register_server">
 			<return type="void" />
 			<param index="0" name="name" type="String" />

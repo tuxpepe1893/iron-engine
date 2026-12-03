@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="BoxPhysicsCollisionFilter" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="apply_to_object_2d" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="apply_to_object_3d" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="capture_from_object_2d">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="capture_from_object_3d">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="get_category_bit" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="layer" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="get_category_bits" qualifiers="const">
+			<return type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="get_mask_bit" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="layer" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="get_mask_bits" qualifiers="const">
+			<return type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="set_category_bit">
+			<return type="void" />
+			<param index="0" name="layer" type="int" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="set_category_bits">
+			<return type="void" />
+			<param index="0" name="bits" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="set_mask_bit">
+			<return type="void" />
+			<param index="0" name="layer" type="int" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="set_mask_bits">
+			<return type="void" />
+			<param index="0" name="bits" type="int" />
+			<description>
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="category_high" type="int" setter="set_category_high" getter="get_category_high" default="0">
+		</member>
+		<member name="category_low" type="int" setter="set_category_low" getter="get_category_low" default="1">
+		</member>
+		<member name="group_index" type="int" setter="set_group_index" getter="get_group_index" default="0">
+		</member>
+		<member name="mask_high" type="int" setter="set_mask_high" getter="get_mask_high" default="0">
+		</member>
+		<member name="mask_low" type="int" setter="set_mask_low" getter="get_mask_low" default="1">
+		</member>
+	</members>
+</class>

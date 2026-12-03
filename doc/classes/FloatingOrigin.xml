@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="FloatingOrigin" inherits="Node" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="add_physics_body">
+			<return type="void" />
+			<param index="0" name="body" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="get_shift_count" qualifiers="const">
+			<return type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="get_total_offset" qualifiers="const">
+			<return type="Vector3" />
+			<description>
+			</description>
+		</method>
+		<method name="remove_physics_body">
+			<return type="void" />
+			<param index="0" name="body" type="RID" />
+			<description>
+			</description>
+		</method>
+		<method name="shift_origin">
+			<return type="bool" />
+			<param index="0" name="shift" type="Vector3" />
+			<description>
+			</description>
+		</method>
+		<method name="to_absolute" qualifiers="const">
+			<return type="Vector3" />
+			<param index="0" name="position" type="Vector3" />
+			<description>
+			</description>
+		</method>
+		<method name="to_local" qualifiers="const">
+			<return type="Vector3" />
+			<param index="0" name="absolute" type="Vector3" />
+			<description>
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="enabled" type="bool" setter="set_enabled" getter="is_enabled" default="true">
+		</member>
+		<member name="process_priority" type="int" setter="set_process_priority" getter="get_process_priority" overrides="Node" default="1000" />
+		<member name="reset_temporal_history" type="bool" setter="set_reset_temporal_history" getter="get_reset_temporal_history" default="true">
+		</member>
+		<member name="restart_world_space_particles" type="bool" setter="set_restart_world_space_particles" getter="get_restart_world_space_particles" default="true">
+		</member>
+		<member name="shift_vertical" type="bool" setter="set_shift_vertical" getter="get_shift_vertical" default="false">
+		</member>
+		<member name="snap" type="float" setter="set_snap" getter="get_snap" default="1024.0">
+		</member>
+		<member name="target" type="NodePath" setter="set_target" getter="get_target" default="NodePath(&quot;&quot;)">
+		</member>
+		<member name="threshold" type="float" setter="set_threshold" getter="get_threshold" default="4096.0">
+		</member>
+	</members>
+	<signals>
+		<signal name="origin_shifted">
+			<param index="0" name="shift" type="Vector3" />
+			<description>
+			</description>
+		</signal>
+	</signals>
+</class>
