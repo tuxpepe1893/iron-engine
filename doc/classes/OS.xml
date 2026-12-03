@@ -417,6 +417,7 @@
 			<return type="String" />
 			<param index="0" name="path" type="String" />
 			<description>
+				Returns [param path] with symbolic links and junctions resolved to the final path, using forward slashes. Only Windows resolves paths; on the other platforms the path is returned unchanged.
 			</description>
 		</method>
 		<method name="get_restart_on_exit_arguments" qualifiers="const">

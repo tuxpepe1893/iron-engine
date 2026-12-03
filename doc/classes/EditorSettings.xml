@@ -1543,6 +1543,7 @@
 			The path to the text editor executable used to edit text files if [member text_editor/external/use_external_editor] is [code]true[/code].
 		</member>
 		<member name="text_editor/external/prefer_tabs_in_external_editor" type="bool" setter="" getter="">
+			If [code]true[/code] and [member text_editor/external/use_external_editor] is enabled, scripts that were open when the project was last closed are restored as tabs in the script editor, and are then opened in the external editor together.
 		</member>
 		<member name="text_editor/external/use_external_editor" type="bool" setter="" getter="">
 			If [code]true[/code], uses an external editor instead of the built-in Script Editor. See also [member text_editor/external/exec_path] and [member text_editor/external/exec_flags].
@@ -1707,6 +1708,7 @@
 			[b]Note:[/b] This color is not used for local variable declaration and access.
 		</member>
 		<member name="text_editor/theme/highlighting/node_path_color" type="Color" setter="" getter="">
+			The color used for node path completion entries (those that start with [code]^[/code]) in the code completion popup.
 		</member>
 		<member name="text_editor/theme/highlighting/number_color" type="Color" setter="" getter="">
 			The script editor's color for numbers (integer and floating-point).
@@ -1728,6 +1730,7 @@
 			The script editor's color for strings (single-line and multi-line).
 		</member>
 		<member name="text_editor/theme/highlighting/string_name_color" type="Color" setter="" getter="">
+			The color used for [StringName] completion entries (those that start with [code]&amp;[/code]) in the code completion popup.
 		</member>
 		<member name="text_editor/theme/highlighting/string_placeholder_color" type="Color" setter="" getter="">
 			The script editor's color for string placeholders, such as [code]%s[/code] and [code]{_}[/code].

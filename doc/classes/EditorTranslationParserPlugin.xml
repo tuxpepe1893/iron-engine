@@ -54,7 +54,7 @@
 
 		public override string[] _GetRecognizedExtensions()
 		{
-			return ["gd"];
+			return ["cs"];
 		}
 		[/codeblock]
 		Alternatively, the plugin can directly modify the final list of strings, by implementing [method _customize_strings].

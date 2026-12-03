@@ -26,6 +26,7 @@
 	</methods>
 	<members>
 		<member name="backface_culling" type="bool" setter="set_backface_culling" getter="is_backface_culling_enabled" default="false">
+			If [code]true[/code], triangles that face away from the camera do not occlude. This only applies to the raycast occlusion culling that is done on the CPU.
 		</member>
 	</members>
 </class>

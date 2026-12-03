@@ -379,6 +379,7 @@
 			<return type="int" enum="Error" />
 			<param index="0" name="buffer" type="PackedByteArray" />
 			<description>
+				Loads an image from the GIF file data in [param buffer]. Only the first frame of an animated GIF is loaded; use [ImageFrames] to load every frame. Returns [constant ERR_UNAVAILABLE] if the GIF module is not enabled in this build.
 			</description>
 		</method>
 		<method name="load_jpg_from_buffer">

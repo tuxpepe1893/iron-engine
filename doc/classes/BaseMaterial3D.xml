@@ -149,22 +149,28 @@
 			[b]Note:[/b] Clearcoat rendering is not visible if the material's [member shading_mode] is [constant SHADING_MODE_UNSHADED].
 		</member>
 		<member name="clearcoat_normal_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
+			If [code]true[/code], the clearcoat layer uses its own normal map, [member clearcoat_normal_texture], instead of the surface normal. It only has a visible effect while [member clearcoat_enabled] is [code]true[/code].
 		</member>
 		<member name="clearcoat_normal_scale" type="float" setter="set_clearcoat_normal_scale" getter="get_clearcoat_normal_scale" default="1.0">
+			How strongly [member clearcoat_normal_texture] bends the clearcoat normal. [code]0[/code] keeps the surface normal, [code]1[/code] uses the normal map as is, and negative values invert it.
 		</member>
 		<member name="clearcoat_normal_texture" type="Texture2D" setter="set_texture" getter="get_texture">
+			Normal map for the clearcoat layer. It is used when [member clearcoat_normal_enabled] is [code]true[/code] and scaled by [member clearcoat_normal_scale].
 		</member>
 		<member name="clearcoat_on_uv2" type="bool" setter="set_flag" getter="get_flag" default="false">
+			If [code]true[/code], use [code]UV2[/code] coordinates to look up from the [member clearcoat_texture].
 		</member>
 		<member name="clearcoat_roughness" type="float" setter="set_clearcoat_roughness" getter="get_clearcoat_roughness" default="0.5">
 			Sets the roughness of the clearcoat pass. A higher value results in a rougher clearcoat while a lower value results in a smoother clearcoat.
 		</member>
 		<member name="clearcoat_roughness_on_uv2" type="bool" setter="set_flag" getter="get_flag" default="false">
+			If [code]true[/code], use [code]UV2[/code] coordinates to look up from the [member clearcoat_roughness_texture].
 		</member>
 		<member name="clearcoat_roughness_texture" type="Texture2D" setter="set_texture" getter="get_texture">
+			Texture that defines the roughness of the clearcoat in its green channel. It is multiplied with [member clearcoat_roughness].
 		</member>
 		<member name="clearcoat_texture" type="Texture2D" setter="set_texture" getter="get_texture">
-			Texture that defines the strength of the clearcoat effect and the glossiness of the clearcoat. Strength is specified in the red channel while glossiness is specified in the green channel.
+			Texture that defines the strength of the clearcoat effect in its red channel. The roughness of the clearcoat comes from [member clearcoat_roughness_texture].
 		</member>
 		<member name="cull_mode" type="int" setter="set_cull_mode" getter="get_cull_mode" enum="BaseMaterial3D.CullMode" default="0">
 			Determines which side of the triangle to cull depending on whether the triangle faces towards or away from the camera.
@@ -212,8 +218,10 @@
 			If [code]true[/code], disables specular occlusion even if [member ProjectSettings.rendering/reflections/specular_occlusion/enabled] is [code]false[/code].
 		</member>
 		<member name="dispersion_amount" type="float" setter="set_dispersion_amount" getter="get_dispersion_amount" default="0.0">
+			Strength of the chromatic dispersion. It scales how far apart the red, green and blue channels of the transmitted background are refracted. Used only when [member dispersion_enabled], [member volume_enabled] and [member transmission_enabled] are all [code]true[/code].
 		</member>
 		<member name="dispersion_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
+			If [code]true[/code], transmitted light is split into its red, green and blue channels, which are refracted by slightly different amounts (chromatic dispersion, as in the glTF [code]KHR_materials_dispersion[/code] extension). It requires [member transmission_enabled] and [member volume_enabled].
 		</member>
 		<member name="distance_fade_max_distance" type="float" setter="set_distance_fade_max_distance" getter="get_distance_fade_max_distance" default="10.0">
 			Distance at which the object appears fully opaque.
@@ -296,18 +304,25 @@
 			[b]Note:[/b] To reduce memory usage and improve loading times, you may be able to use a lower-resolution heightmap texture as most heightmaps are only comprised of low-frequency data.
 		</member>
 		<member name="iridescence_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
+			If [code]true[/code], the thin-film iridescence effect is enabled, as in the glTF [code]KHR_materials_iridescence[/code] extension.
 		</member>
 		<member name="iridescence_factor" type="float" setter="set_iridescence_factor" getter="get_iridescence_factor" default="1.0">
+			Strength of the iridescence effect. Multiplied with the red channel of [member iridescence_texture].
 		</member>
 		<member name="iridescence_ior" type="float" setter="set_iridescence_ior" getter="get_iridescence_ior" default="1.3">
+			Index of refraction of the thin film that causes the iridescence.
 		</member>
 		<member name="iridescence_texture" type="Texture2D" setter="set_texture" getter="get_texture">
+			Texture that defines the strength of the iridescence effect in its red channel. It is multiplied with [member iridescence_factor].
 		</member>
 		<member name="iridescence_thickness_max" type="float" setter="set_iridescence_thickness_max" getter="get_iridescence_thickness_max" default="400.0">
+			Thickness of the thin film in nanometers where the green channel of [member iridescence_thickness_texture] is [code]1[/code]. Without a texture, this is also the thickness of the film.
 		</member>
 		<member name="iridescence_thickness_min" type="float" setter="set_iridescence_thickness_min" getter="get_iridescence_thickness_min" default="100.0">
+			Thickness of the thin film in nanometers where the green channel of [member iridescence_thickness_texture] is [code]0[/code].
 		</member>
 		<member name="iridescence_thickness_texture" type="Texture2D" setter="set_texture" getter="get_texture">
+			Texture whose green channel blends the thin film thickness between [member iridescence_thickness_min] and [member iridescence_thickness_max].
 		</member>
 		<member name="metallic" type="float" setter="set_metallic" getter="get_metallic" default="0.0">
 			A high value makes the material appear more like a metal. Non-metals use their albedo as the diffuse color and add diffuse to the specular reflection. With non-metals, the reflection appears on top of the albedo color. Metals use their albedo as a multiplier to the specular reflection and set the diffuse color to black resulting in a tinted reflection. Materials work better when fully metal or fully non-metal, values between [code]0[/code] and [code]1[/code] should only be used for blending between metal and non-metal sections. To alter the amount of reflection use [member roughness].
@@ -413,28 +428,38 @@
 			If [code]true[/code], enables the "shadow to opacity" render mode where lighting modifies the alpha so shadowed areas are opaque and non-shadowed areas are transparent. Useful for overlaying shadows onto a camera feed in AR.
 		</member>
 		<member name="sheen_color" type="Color" setter="set_sheen_color" getter="get_sheen_color" default="Color(1, 1, 1, 1)">
+			Color of the sheen layer, a soft highlight at grazing angles that is typical of cloth and velvet. Multiplied with [member sheen_color_texture].
 		</member>
 		<member name="sheen_color_texture" type="Texture2D" setter="set_texture" getter="get_texture">
+			Texture that defines the color of the sheen layer in its red, green and blue channels. It is multiplied with [member sheen_color].
 		</member>
 		<member name="sheen_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
+			If [code]true[/code], the sheen layer is enabled, as in the glTF [code]KHR_materials_sheen[/code] extension. Use it for fabrics.
 		</member>
 		<member name="sheen_roughness" type="float" setter="set_sheen_roughness" getter="get_sheen_roughness" default="0.5">
+			Roughness of the sheen layer. A higher value spreads the sheen over a wider area. Multiplied with the alpha channel of [member sheen_roughness_texture].
 		</member>
 		<member name="sheen_roughness_texture" type="Texture2D" setter="set_texture" getter="get_texture">
+			Texture that defines the roughness of the sheen layer in its alpha channel. It is multiplied with [member sheen_roughness].
 		</member>
 		<member name="specular_color" type="Color" setter="set_specular_color" getter="get_specular_color" default="Color(1, 1, 1, 1)">
+			Color that tints the specular reflection when [member specular_tint_enabled] is [code]true[/code]. Multiplied with [member specular_color_texture].
 		</member>
 		<member name="specular_color_texture" type="Texture2D" setter="set_texture" getter="get_texture">
+			Texture that defines the specular tint color in its red, green and blue channels. It is multiplied with [member specular_color].
 		</member>
 		<member name="specular_mode" type="int" setter="set_specular_mode" getter="get_specular_mode" enum="BaseMaterial3D.SpecularMode" default="0">
 			The method for rendering the specular blob.
 			[b]Note:[/b] [member specular_mode] only applies to the specular blob. It does not affect specular reflections from the sky, screen-space reflections, [VoxelGI], SDFGI or [ReflectionProbe]s. To disable reflections from these sources as well, set [member metallic_specular] to [code]0.0[/code] instead.
 		</member>
 		<member name="specular_strength" type="float" setter="set_specular_strength" getter="get_specular_strength" default="1.0">
+			Strength of the colored specular reflection when [member specular_tint_enabled] is [code]true[/code]. Multiplied with the alpha channel of [member specular_strength_texture].
 		</member>
 		<member name="specular_strength_texture" type="Texture2D" setter="set_texture" getter="get_texture">
+			Texture that defines the strength of the colored specular reflection in its alpha channel. It is multiplied with [member specular_strength].
 		</member>
 		<member name="specular_tint_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
+			If [code]true[/code], the specular reflection is tinted with [member specular_color] and scaled by [member specular_strength], as in the glTF [code]KHR_materials_specular[/code] extension.
 		</member>
 		<member name="stencil_color" type="Color" setter="set_stencil_effect_color" getter="get_stencil_effect_color" default="Color(0, 0, 0, 1)" experimental="May be affected by future rendering pipeline changes.">
 			The primary color of the stencil effect.
@@ -490,10 +515,14 @@
 			If [code]true[/code], the texture repeats when exceeding the texture's size. See [constant FLAG_USE_TEXTURE_REPEAT].
 		</member>
 		<member name="transmission_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
+			If [code]true[/code], light passes through the surface instead of being diffusely reflected, as in the glTF [code]KHR_materials_transmission[/code] extension. The opaque scene behind the surface is seen through it, refracted by the index of refraction derived from [member metallic_specular]. Metallic surfaces transmit less.
+			[b]Note:[/b] Transmission is implemented using the screen texture, like refraction, so only opaque materials appear behind it.
 		</member>
 		<member name="transmission_factor" type="float" setter="set_transmission_factor" getter="get_transmission_factor" default="1.0">
+			How much of the diffuse light is replaced by transmitted light. [code]0[/code] disables the effect, [code]1[/code] makes the surface fully transmissive. Multiplied with the red channel of [member transmission_texture].
 		</member>
 		<member name="transmission_texture" type="Texture2D" setter="set_texture" getter="get_texture">
+			Texture that defines the transmission factor in its red channel. It is multiplied with [member transmission_factor].
 		</member>
 		<member name="transparency" type="int" setter="set_transparency" getter="get_transparency" enum="BaseMaterial3D.Transparency" default="0">
 			The material's transparency mode. Some transparency modes will disable shadow casting. Any transparency mode other than [constant TRANSPARENCY_DISABLED] has a greater performance impact compared to opaque rendering. See also [member blend_mode].
@@ -550,14 +579,19 @@
 			If [code]true[/code], the vertex color is used as albedo color.
 		</member>
 		<member name="volume_attenuation_color" type="Color" setter="set_volume_attenuation_color" getter="get_volume_attenuation_color" default="Color(1, 1, 1, 1)">
+			Color that the transmitted light is tinted with after it travelled [member volume_attenuation_distance] through the volume.
 		</member>
 		<member name="volume_attenuation_distance" type="float" setter="set_volume_attenuation_distance" getter="get_volume_attenuation_distance" default="inf">
+			Distance in meters after which the transmitted light has the color [member volume_attenuation_color]. The default, infinity, means the light is not attenuated.
 		</member>
 		<member name="volume_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
+			If [code]true[/code], the surface is the boundary of a volume with a thickness, as in the glTF [code]KHR_materials_volume[/code] extension. Light that is transmitted through it is refracted over [member volume_thickness] and attenuated by [member volume_attenuation_color]. It requires [member transmission_enabled].
 		</member>
 		<member name="volume_thickness" type="float" setter="set_volume_thickness" getter="get_volume_thickness" default="0.0">
+			Thickness of the volume below the surface in meters. Multiplied with the green channel of [member volume_thickness_texture] and with the average scale of the mesh instance. [code]0[/code] means a thin surface.
 		</member>
 		<member name="volume_thickness_texture" type="Texture2D" setter="set_texture" getter="get_texture">
+			Texture that defines the volume thickness in its green channel. It is multiplied with [member volume_thickness].
 		</member>
 		<member name="z_clip_scale" type="float" setter="set_z_clip_scale" getter="get_z_clip_scale" default="1.0">
 			Scales the object being rendered towards the camera to avoid clipping into things like walls. This is intended to be used for objects that are fixed with respect to the camera like player arms, tools, etc. Lighting and shadows will continue to work correctly when this setting is adjusted, but screen-space effects like SSAO and SSR may break with lower scales. Therefore, try to keep this setting as close to [code]1.0[/code] as possible.
@@ -589,24 +623,34 @@
 			Texture specifying per-pixel clearcoat value.
 		</constant>
 		<constant name="TEXTURE_CLEARCOAT_ROUGHNESS" value="19" enum="TextureParam">
+			Texture specifying per-pixel clearcoat roughness (green channel).
 		</constant>
 		<constant name="TEXTURE_SPECULAR_STRENGTH" value="20" enum="TextureParam">
+			Texture specifying per-pixel strength of the colored specular reflection (alpha channel).
 		</constant>
 		<constant name="TEXTURE_SPECULAR_COLOR" value="21" enum="TextureParam">
+			Texture specifying per-pixel color of the specular reflection.
 		</constant>
 		<constant name="TEXTURE_CLEARCOAT_NORMAL" value="22" enum="TextureParam">
+			Texture specifying per-pixel normal vector of the clearcoat layer.
 		</constant>
 		<constant name="TEXTURE_SHEEN_COLOR" value="23" enum="TextureParam">
+			Texture specifying per-pixel color of the sheen layer.
 		</constant>
 		<constant name="TEXTURE_SHEEN_ROUGHNESS" value="24" enum="TextureParam">
+			Texture specifying per-pixel roughness of the sheen layer (alpha channel).
 		</constant>
 		<constant name="TEXTURE_IRIDESCENCE" value="25" enum="TextureParam">
+			Texture specifying per-pixel iridescence strength (red channel).
 		</constant>
 		<constant name="TEXTURE_IRIDESCENCE_THICKNESS" value="26" enum="TextureParam">
+			Texture specifying per-pixel thickness of the iridescent thin film (green channel).
 		</constant>
 		<constant name="TEXTURE_TRANSMISSION" value="27" enum="TextureParam">
+			Texture specifying per-pixel transmission factor (red channel).
 		</constant>
 		<constant name="TEXTURE_THICKNESS" value="28" enum="TextureParam">
+			Texture specifying per-pixel thickness of the volume (green channel).
 		</constant>
 		<constant name="TEXTURE_FLOWMAP" value="7" enum="TextureParam">
 			Texture specifying per-pixel flowmap direction for use with [member anisotropy].
@@ -744,18 +788,25 @@
 			Constant for setting [member particles_anim_enabled].
 		</constant>
 		<constant name="FEATURE_SPECULAR_TINT" value="14" enum="Feature">
+			Constant for setting [member specular_tint_enabled].
 		</constant>
 		<constant name="FEATURE_CLEARCOAT_NORMAL" value="15" enum="Feature">
+			Constant for setting [member clearcoat_normal_enabled].
 		</constant>
 		<constant name="FEATURE_SHEEN" value="16" enum="Feature">
+			Constant for setting [member sheen_enabled].
 		</constant>
 		<constant name="FEATURE_IRIDESCENCE" value="17" enum="Feature">
+			Constant for setting [member iridescence_enabled].
 		</constant>
 		<constant name="FEATURE_TRANSMISSION" value="18" enum="Feature">
+			Constant for setting [member transmission_enabled].
 		</constant>
 		<constant name="FEATURE_VOLUME" value="19" enum="Feature">
+			Constant for setting [member volume_enabled].
 		</constant>
 		<constant name="FEATURE_DISPERSION" value="20" enum="Feature">
+			Constant for setting [member dispersion_enabled].
 		</constant>
 		<constant name="FEATURE_MAX" value="21" enum="Feature">
 			Represents the size of the [enum Feature] enum.
@@ -885,8 +936,10 @@
 			Enables using [member fov_override].
 		</constant>
 		<constant name="FLAG_CLEARCOAT_ON_UV2" value="25" enum="Flags">
+			Use [code]UV2[/code] coordinates to look up from the [member clearcoat_texture].
 		</constant>
 		<constant name="FLAG_CLEARCOAT_ROUGHNESS_ON_UV2" value="26" enum="Flags">
+			Use [code]UV2[/code] coordinates to look up from the [member clearcoat_roughness_texture].
 		</constant>
 		<constant name="FLAG_MAX" value="27" enum="Flags">
 			Represents the size of the [enum Flags] enum.

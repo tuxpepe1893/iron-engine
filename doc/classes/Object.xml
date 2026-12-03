@@ -617,13 +617,13 @@
 				If [param reversed] is [code]true[/code], the call order is reversed.
 				[codeblock lang=csharp]
 				var player = new Node2D();
-				player.SetScript(GD.Load("res://player.gd"));
+				player.SetScript(GD.Load("res://Player.cs"));
 
 				player.Notification(NotificationEnterTree);
-				// The call order is GodotObject -&gt; Node -&gt; Node2D -&gt; player.gd.
+				// The call order is GodotObject -&gt; Node -&gt; Node2D -&gt; Player.cs.
 
 				player.Notification(NotificationEnterTree, true);
-				// The call order is player.gd -&gt; Node2D -&gt; Node -&gt; GodotObject.
+				// The call order is Player.cs -&gt; Node2D -&gt; Node -&gt; GodotObject.
 				[/codeblock]
 			</description>
 		</method>

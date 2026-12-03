@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="IronProjectScaffold" inherits="RefCounted" api_type="editor" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Creates the files and the git repository of a new Iron Engine project.
+	</brief_description>
+	<description>
+		Adds the files that every Iron project starts with to a directory: [code]AGENTS.md[/code] and [code]LLMS.md[/code] for AI agents, [code]CLAUDE.md[/code] (one line that imports [code]AGENTS.md[/code]), [code].gitignore[/code] and [code].gitattributes[/code], and runs [code]git init[/code]. The project manager and the [code]iron project create[/code] command use the same code. Files that already exist are never overwritten. Git is run without a shell, and the scaffold never pushes, adds a remote or changes the git configuration of the user.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="apply" qualifiers="static">
+			<return type="Dictionary" />
+			<param index="0" name="dir" type="String" />
+			<param index="1" name="options" type="Dictionary" default="{}" />
+			<description>
+				Creates the project files in [param dir] (the directory is created if it does not exist) and returns a [Dictionary] that describes the result. [param options] can have these keys, all optional:
+				- [code]project_name[/code] ([String]) - name used in the text of the files, defaults to the directory name;
+				- [code]csharp[/code] ([bool]) - the project has a [code].csproj[/code], so the machine specific [code]NuGet.Config[/code] is ignored by git, defaults to [code]false[/code];
+				- [code]agent_files[/code] ([bool]) - write [code]AGENTS.md[/code], [code]LLMS.md[/code] and [code]CLAUDE.md[/code], defaults to [code]true[/code];
+				- [code]vcs_metadata[/code] ([bool]) - write [code].gitignore[/code] and [code].gitattributes[/code], defaults to [code]true[/code];
+				- [code]git_init[/code] ([bool]) - run [code]git init[/code] if the directory has no repository yet, defaults to [code]true[/code];
+				- [code]git_initial_commit[/code] ([bool]) - commit every file after a [code]git init[/code] done by this call, defaults to [code]true[/code] and needs a git identity;
+				- [code]git_branch[/code] ([String]) - name of the initial branch, defaults to [code]"main"[/code];
+				- [code]co_author[/code] ([String]) - optional [code]"Name &lt;email&gt;"[/code] added to the initial commit as a [code]Co-authored-by[/code] trailer.
+				The returned dictionary has the keys [code]created[/code], [code]skipped_existing[/code] (files that already existed), [code]agent_files[/code] and [code]warnings[/code] (arrays of strings; problems such as a missing git are warnings, never errors) and [code]git[/code], a dictionary with [code]available[/code], [code]initialized[/code], [code]existing_repo[/code], [code]committed[/code], [code]executable[/code], [code]branch[/code] and [code]message[/code].
+			</description>
+		</method>
+	</methods>
+</class>

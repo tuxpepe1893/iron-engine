@@ -55,6 +55,7 @@
 			<return type="EditorBuildProfile" />
 			<param index="0" name="preserve_classes" type="PackedStringArray" default="PackedStringArray()" />
 			<description>
+				Scans the project for the classes it uses and returns an [EditorBuildProfile] that holds the result of the dependency analysis. The classes in [param preserve_classes] are treated as used even if the scan does not find them. Returns [code]null[/code] if the editor is still scanning or importing files, or if the analysis found nothing.
 			</description>
 		</method>
 		<method name="get_base_control" qualifiers="const">

@@ -71,6 +71,7 @@
 			If [code]true[/code], the color will apply only after the user releases the mouse button, otherwise it will apply immediately even in mouse motion event (which can cause performance issues).
 		</member>
 		<member name="display_old_color" type="bool" setter="set_display_old_color" getter="is_displaying_old_color" default="false">
+			If [code]true[/code], the color sample shows [member old_color] on its left half and the current color on its right half. Clicking the left half reverts to [member old_color].
 		</member>
 		<member name="edit_alpha" type="bool" setter="set_edit_alpha" getter="is_editing_alpha" default="true">
 			If [code]true[/code], shows an alpha channel slider (opacity).
@@ -82,8 +83,10 @@
 			If [code]true[/code], the hex color code input field is visible.
 		</member>
 		<member name="intensity" type="float" setter="set_intensity" getter="get_intensity" default="0.0">
+			The intensity of the selected color, as an exponent of 2: the red, green and blue channels of [member color] are the picked color multiplied by [code]2^intensity[/code]. Clamped to the range of the intensity slider, [code]-10[/code] to [code]10[/code]. The slider is shown if [member edit_intensity] is [code]true[/code].
 		</member>
 		<member name="old_color" type="Color" setter="set_old_color" getter="get_old_color" default="Color(0, 0, 0, 1)">
+			The color that is shown as the old color when [member display_old_color] is [code]true[/code].
 		</member>
 		<member name="picker_shape" type="int" setter="set_picker_shape" getter="get_picker_shape" enum="ColorPicker.PickerShapeType" default="0">
 			The shape of the color space view.
@@ -231,6 +234,7 @@
 			The icon for rectangular wheel picker shapes.
 		</theme_item>
 		<theme_item name="wheel_picker_cursor" data_type="icon" type="Texture2D">
+			The icon drawn at the selected position of the color wheel shapes.
 		</theme_item>
 		<theme_item name="picker_focus_circle" data_type="style" type="StyleBox">
 			The [StyleBox] used when the circle-shaped part of the picker is focused. Displayed [i]over[/i] the picker shape, so a partially transparent [StyleBox] should be used to ensure the picker shape remains visible. A [StyleBox] that represents an outline or an underline works well for this purpose. To disable the focus visual effect, assign a [StyleBoxEmpty] resource. Note that disabling the focus visual effect will harm keyboard/controller navigation usability, so this is not recommended for accessibility reasons.

@@ -14,11 +14,13 @@
 			<return type="String" />
 			<param index="0" name="id" type="int" />
 			<description>
+				Returns the name of the physics server registered with [param id], or an empty string if [param id] is out of range.
 			</description>
 		</method>
 		<method name="get_servers_count">
 			<return type="int" />
 			<description>
+				Returns the number of registered physics servers.
 			</description>
 		</method>
 		<method name="register_server">

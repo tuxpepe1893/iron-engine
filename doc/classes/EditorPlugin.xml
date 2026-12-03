@@ -169,7 +169,7 @@
 		<method name="_get_breakpoints" qualifiers="virtual const">
 			<return type="PackedStringArray" />
 			<description>
-				This is for editors that edit script-based objects. You can return a list of breakpoints in the format ([code]script:line[/code]), for example: [code]res://path_to_script.gd:25[/code].
+				This is for editors that edit script-based objects. You can return a list of breakpoints in the format ([code]script:line[/code]), for example: [code]res://path_to_script.cs:25[/code].
 			</description>
 		</method>
 		<method name="_get_plugin_icon" qualifiers="virtual const" deprecated="Use [member EditorDock.dock_icon] of a main screen dock.">

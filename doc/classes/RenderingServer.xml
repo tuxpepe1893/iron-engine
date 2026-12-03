@@ -1611,6 +1611,12 @@
 				Returns the time taken to setup rendering on the CPU in milliseconds. This value is shared across all viewports and does [i]not[/i] require [method viewport_set_measure_render_time] to be enabled on a viewport to be queried. See also [method viewport_get_measured_render_time_cpu].
 			</description>
 		</method>
+		<method name="get_renderer_features" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns a [Dictionary] that maps each 3D rendering feature to a [bool] that tells whether the renderer draws it, for example [code]"shadows_directional"[/code] or [code]"glow"[/code]. Features that Iron Engine's three.js renderer does not support are [code]false[/code]; calls that configure them are accepted and ignored. All features are [code]false[/code] when the display server is headless or the rendering method is [code]dummy[/code], since nothing is drawn then. See [code]drivers/three/README.md[/code] for the list.
+			</description>
+		</method>
 		<method name="get_rendering_info">
 			<return type="int" />
 			<param index="0" name="info" type="int" enum="RenderingServer.RenderingInfo" />
@@ -1644,6 +1650,13 @@
 			<description>
 				Returns the version of the graphics video adapter [i]currently in use[/i] (e.g. "3.3.0 NVIDIA 510.60.02" for OpenGL). This version may be different from the actual latest version supported by the hardware, as Godot may not always request the latest version. See also [method OS.get_video_adapter_driver_info].
 				[b]Note:[/b] When running a headless or server binary, this function returns an empty string.
+			</description>
+		</method>
+		<method name="get_video_adapter_backend" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the graphics backend that the GL ES context runs on, for example [code]"Vulkan (ANGLE)"[/code], [code]"Metal (ANGLE)"[/code], [code]"Direct3D 11 (ANGLE)"[/code], [code]"OpenGL"[/code] or [code]"OpenGL ES"[/code]. With the [code]vulkan[/code] driver on Linux, where Mesa provides the GL ES context on top of Vulkan, it is [code]"Vulkan"[/code] followed by the name of the Mesa driver in parentheses. It is derived from the [code]GL_RENDERER[/code] string. Returns [code]"Dummy"[/code] with the dummy rendering driver.
+				[b]Note:[/b] When running a headless or server binary, this function returns an empty string or [code]"Dummy"[/code].
 			</description>
 		</method>
 		<method name="get_video_adapter_name" qualifiers="const">
@@ -4026,6 +4039,7 @@
 			<return type="void" />
 			<param index="0" name="viewport" type="RID" />
 			<description>
+				Resets the temporal rendering history of the viewport, so that the next frame does not blend with earlier frames. Iron Engine has no temporal effects, so this call does nothing but validate [param viewport].
 			</description>
 		</method>
 		<method name="viewport_set_active">

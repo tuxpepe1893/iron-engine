@@ -217,6 +217,7 @@
 			<param index="2" name="post_b" type="Quaternion" />
 			<param index="3" name="weight" type="float" />
 			<description>
+				Performs a spherical cubic interpolation between quaternions [param pre_a], this quaternion, [param b], and [param post_b], by the given amount [param weight]. Like [method spherical_cubic_interpolate], but each component is interpolated with monotonic tangents so that it does not overshoot.
 			</description>
 		</method>
 		<method name="spherical_monotonic_cubic_interpolate_in_time" qualifiers="const">
@@ -229,6 +230,7 @@
 			<param index="5" name="pre_a_t" type="float" />
 			<param index="6" name="post_b_t" type="float" />
 			<description>
+				Like [method spherical_monotonic_cubic_interpolate], but uses the time values [param b_t], [param pre_a_t] and [param post_b_t] to account for uneven spacing between the quaternions, like [method spherical_cubic_interpolate_in_time].
 			</description>
 		</method>
 	</methods>

@@ -55,6 +55,7 @@
 			Specifies when the timer is updated during the main loop.
 		</member>
 		<member name="process_type" type="int" setter="set_timer_process_type" getter="get_timer_process_type" enum="Timer.TimerProcessType" default="0">
+			Whether [member wait_time] counts seconds or frames. With [constant TIMER_PROCESS_TYPE_FRAMES], [member wait_time] is a whole number of frames, and the timer counts one frame per [member process_callback] step regardless of the time scale.
 		</member>
 		<member name="time_left" type="float" setter="" getter="get_time_left">
 			The timer's remaining time in seconds. This is always [code]0[/code] if the timer is stopped.
@@ -80,8 +81,10 @@
 			Update the timer every process (rendered) frame (see [constant Node.NOTIFICATION_INTERNAL_PROCESS]).
 		</constant>
 		<constant name="TIMER_PROCESS_TYPE_TIME" value="0" enum="TimerProcessType">
+			[member Timer.wait_time] is a number of seconds. The timer counts the time of each [member Timer.process_callback] step.
 		</constant>
 		<constant name="TIMER_PROCESS_TYPE_FRAMES" value="1" enum="TimerProcessType">
+			[member Timer.wait_time] is a number of frames. The timer counts one frame per [member Timer.process_callback] step.
 		</constant>
 	</constants>
 </class>

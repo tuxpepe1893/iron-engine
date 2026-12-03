@@ -17,6 +17,7 @@
 			<return type="AnimatedTexture" />
 			<param index="0" name="image_frames" type="ImageFrames" />
 			<description>
+				Creates a new [AnimatedTexture] from [param image_frames]. Each frame becomes a frame of the texture, with the delay of the frame as its duration. Frames beyond [constant MAX_FRAMES] are dropped. Returns [code]null[/code] if [param image_frames] is [code]null[/code].
 			</description>
 		</method>
 		<method name="get_frame_duration" qualifiers="const">
@@ -36,6 +37,7 @@
 		<method name="make_image_frames" qualifiers="const">
 			<return type="ImageFrames" />
 			<description>
+				Returns the frames of this texture as a new [ImageFrames], with the duration of each frame as its delay.
 			</description>
 		</method>
 		<method name="set_frame_duration">
@@ -59,6 +61,7 @@
 			<return type="void" />
 			<param index="0" name="image_frames" type="ImageFrames" />
 			<description>
+				Replaces the frames of this texture with the frames of [param image_frames]. Frames beyond [constant MAX_FRAMES] are dropped with a warning.
 			</description>
 		</method>
 	</methods>

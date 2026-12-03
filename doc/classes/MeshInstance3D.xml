@@ -112,6 +112,7 @@
 			<param index="1" name="dir" type="Vector3" />
 			<param index="2" name="include_uv" type="bool" default="false" />
 			<description>
+				Casts a ray against the triangles of the mesh and returns the first hit as a [Dictionary]. [param origin] and [param dir] are in global space. The dictionary has the key [code]success[/code] ([code]false[/code] if nothing was hit) and, on a hit, [code]position[/code] and [code]normal[/code] in global space, [code]surface_index[/code], [code]face_index[/code] and [code]material[/code] (the material of the surface). If [param include_uv] is [code]true[/code], it also has [code]uv[/code] and [code]uv2[/code] at the hit point for the surfaces that have these coordinates.
 			</description>
 		</method>
 		<method name="intersect_segment" qualifiers="const">
@@ -120,6 +121,7 @@
 			<param index="1" name="to" type="Vector3" />
 			<param index="2" name="include_uv" type="bool" default="false" />
 			<description>
+				Like [method intersect_ray], but the ray is the segment between [param from] and [param to], both in global space. Returns a [Dictionary] with the same keys.
 			</description>
 		</method>
 		<method name="set_blend_shape_value">
