@@ -539,6 +539,20 @@ TEST_CASE("[MCP] Resources and prompts") {
 		Dictionary missing = rpc(protocol, "prompts/get", params);
 		CHECK(int(Dictionary(missing["error"])["code"]) == -32602);
 
+		// iron_new_project passes the co-author to `project create`, with or without an explicit model.
+		params["name"] = "iron_new_project";
+		arguments = Dictionary();
+		arguments["directory"] = "/tmp/game";
+		params["arguments"] = arguments;
+		text = Dictionary(Dictionary(Array(Dictionary(Dictionary(rpc(protocol, "prompts/get", params))["result"])["messages"])[0])["content"])["text"];
+		CHECK(text.contains("co_author: \"<model name> <noreply@vendor>\""));
+		CHECK(text.contains("Co-authored-by trailer of the initial commit"));
+		arguments["co_author"] = "Test Model 1 <noreply@example.invalid>";
+		params["arguments"] = arguments;
+		text = Dictionary(Dictionary(Array(Dictionary(Dictionary(rpc(protocol, "prompts/get", params))["result"])["messages"])[0])["content"])["text"];
+		CHECK(text.contains("co_author: \"Test Model 1 <noreply@example.invalid>\""));
+		params["name"] = "iron_new_feature";
+
 		params["name"] = "no_such_prompt";
 		CHECK(rpc(protocol, "prompts/get", params).has("error"));
 	}

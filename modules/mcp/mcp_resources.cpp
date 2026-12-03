@@ -245,6 +245,7 @@ Array MCPResources::list_prompts() {
 		Array args;
 		args.push_back(_prompt_argument("directory", "Where to create the project", true));
 		args.push_back(_prompt_argument("name", "Project name", false));
+		args.push_back(_prompt_argument("co_author", "The AI model as \"Name <email>\", added as the Co-authored-by trailer of the initial commit (default: the model that runs this prompt)", false));
 		out.push_back(_prompt("iron_new_project", "Create a C# Iron project, then build, run, screenshot, test and export it.", args));
 	}
 	return out;
@@ -335,9 +336,15 @@ Error MCPResources::get_prompt(const String &p_name, const Dictionary &p_argumen
 			return ERR_INVALID_PARAMETER;
 		}
 		String name = _argument(p_arguments, "name");
+		String co_author = _argument(p_arguments, "co_author");
 		description = "Create, build, run and export a C# project";
 		text = "Create a new Iron Engine C# project in " + directory + " and take it from nothing to a tested export.\n\n";
-		text += "1. iron_cli {command: \"project create\", args: {dir: \"" + directory + "\", csharp: true" + (name.is_empty() ? "" : ", name: \"" + name + "\"") + "}}.\n";
+		text += "1. iron_cli {command: \"project create\", args: {dir: \"" + directory + "\", csharp: true" + (name.is_empty() ? "" : ", name: \"" + name + "\"") + ", co_author: \"" + (co_author.is_empty() ? String("<model name> <noreply@vendor>") : co_author) + "\"}}. ";
+		if (co_author.is_empty()) {
+			text += "Replace co_author with the AI model you are, for example `Claude Sonnet 5.5 <noreply@anthropic.com>`: it becomes the Co-authored-by trailer of the initial commit, and AGENTS.md requires that trailer on every later commit and merge commit.\n";
+		} else {
+			text += "co_author becomes the Co-authored-by trailer of the initial commit; AGENTS.md requires it on every later commit and merge commit.\n";
+		}
 		text += "2. This MCP server stays bound to the project it started with, so pass project: \"" + directory + "\" to every further iron_cli call (the command then runs in a child engine on the new project). Read its AGENTS.md and LLMS.md first if they exist.\n";
 		text += "3. Build the C# code: iron_cli {command: \"build\", project: ...}; import assets: iron_cli {command: \"import\", project: ...}.\n";
 		text += "4. Test: iron_cli {command: \"test project\", project: ...}. Run it headless to see errors: iron_cli {command: \"run\", args: {quit_after: 120}, project: ...}.\n";
