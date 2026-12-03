@@ -674,6 +674,18 @@ def main():
         if has_action.get("descriptions_available"):
             description = has_action["matches"][0]["description"]
             assert description and description == description.strip(), repr(description)
+        # `class list` pages like `resource list` and the MCP classes action.
+        page = r.iron("class", "list", "--limit", "3", "--offset", "1", cwd=workdir)["result"]
+        everything = r.iron("class", "list", cwd=workdir)["result"]["classes"]
+        assert page["classes"] == everything[1:4] and page["truncated"] and page["next_offset"] == 4, page
+        assert page["count"] == len(everything) and page["offset"] == 1, page
+        last = r.iron("class", "list", "--offset", str(len(everything) - 1), cwd=workdir)["result"]
+        assert last["classes"] == everything[-1:] and not last["truncated"] and "next_offset" not in last, last
+        # Class reference text has the XML indentation removed, as in the editor help (#221).
+        ready = r.iron("doc", "Node._ready", cwd=workdir)["result"]
+        if ready.get("descriptions_available"):
+            description = ready["matches"][0]["description"]
+            assert "\n" in description and "\n\t" not in description, repr(description)
         assert r.iron("api", "call", "OS", "get_name", cwd=workdir)["result"] in (
             "macOS",
             "Linux",
