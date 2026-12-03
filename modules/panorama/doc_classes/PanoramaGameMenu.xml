@@ -25,7 +25,7 @@
 		credits.html      Scrolling credits from res://credits.txt (or res://ui/menus/credits.txt), or a default.
 		theme.css         The shared look. Every colour, size and font is a CSS custom property on :root.
 		menu.js           Shared helpers: navigation, focus handling, the confirm dialog (Menu.confirm), toasts,
-		                  localisation (data-i18n) and the Menu.send() door to the game.
+		                  localization (data-i18n) and the Menu.send() door to the game.
 		[/codeblock]
 		[b]Actions.[/b] Menu scripts talk to the game through one event, [code]Menu.send(action, data)[/code], which raises the [code]menu_action[/code] event. [PanoramaGameMenu] emits [signal action_requested] for [i]every[/i] action, so a C# game can handle its own: connect to the signal and add buttons with [code]data-action="my_action"[/code]. These actions are handled natively, from a fixed list (scripts cannot reach anything else of the engine through this door):
 		[codeblock lang=text]
@@ -46,7 +46,7 @@
 		[/codeblock]
 		Native code answers pages with game events that pages receive with [code]Menu.on(name, fn)[/code]: [code]menu_state[/code] ([code]{ menu, title, version, has_save, can_play, can_return_to_main, can_go_back, locale }[/code]), [code]menu_settings[/code], [code]menu_settings_applied[/code], [code]menu_credits[/code], [code]menu_loading[/code] ([code]{ progress }[/code]), [code]menu_opened[/code], [code]menu_error[/code] ([code]{ message }[/code]) and [code]menu_tips[/code] (which a game may send with [method PanoramaView.send_event] to replace the loading tips).
 		[b]Settings.[/b] Applied settings are written to [member settings_path] ([code]user://settings.cfg[/code], a [ConfigFile] with [code][video][/code], [code][audio][/code], [code][controls][/code] and [code][gameplay][/code] sections) and applied again every time the game starts, by [PanoramaServer], unless the [code]panorama/menus/apply_saved_settings[/code] project setting is off (the file is read from the [code]panorama/menus/settings_path[/code] project setting, keep it equal to [member settings_path]). Subtitles are only saved: read [code][gameplay] subtitles[/code] in your game. Brightness is applied with a full-screen overlay (multiply below 100%, add above).
-		[b]Customising.[/b] Three levels:
+		[b]Customizing.[/b] Three levels:
 		[codeblock lang=text]
 		1. Restyle:   override CSS variables, for example in your own stylesheet or in the installed theme.css:
 		                  :root { --accent: #ff8a3d; --font: "My Font", sans-serif; --radius: 4px; }

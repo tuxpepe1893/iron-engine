@@ -167,7 +167,7 @@
 			Shows the texture ids stored in the control map.
 		</member>
 		<member name="show_grey" type="bool" setter="set_show_grey" getter="get_show_grey" default="false">
-			Shows the terrain in grey with no textures.
+			Shows the terrain in gray with no textures.
 		</member>
 		<member name="show_grid" type="bool" setter="set_show_region_grid" getter="get_show_region_grid" default="false">
 			Alias of [member show_region_grid].

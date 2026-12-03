@@ -23,6 +23,7 @@ panning and mirror checks still pass. It exits 0 when the test detects the wrong
 Needs dotnet and the engine's NuGet packages (bin/GodotSharp/Tools/nupkgs); skipped when they are missing. The
 project gets a NuGet.Config with the local feed and NUGET_PACKAGES points to a private folder (no stale 4.8.0-rc cache).
 """
+
 import argparse
 import math
 import os
@@ -211,82 +212,105 @@ PROBE_SCENE = """[gd_scene load_steps=2 format=3]
 script = ExtResource("1")
 """
 
-results = []
+results: list[tuple[str, bool]] = []
 
 
-def record(name, ok, detail=''):
+def record(name, ok, detail=""):
     results.append((name, ok))
-    print(('PASS ' if ok else 'FAIL ') + name + ((' - ' + detail) if detail and not ok else ''))
+    print(("PASS " if ok else "FAIL ") + name + ((" - " + detail) if detail and not ok else ""))
     return ok
 
 
 def write_project(project, nupkgs, nuget_packages, probe_cs=PROBE_CS):
-    version = next(nupkgs.glob('Godot.NET.Sdk.*.nupkg')).name[len('Godot.NET.Sdk.'):-len('.nupkg')]
-    (project / 'project.iron').write_text(
+    version = next(nupkgs.glob("Godot.NET.Sdk.*.nupkg")).name[len("Godot.NET.Sdk.") : -len(".nupkg")]
+    (project / "project.iron").write_text(
         'config_version=5\n\n[application]\nconfig/name="AudioMixTest"\nrun/main_scene="res://main.tscn"\n\n'
-        '[display]\nwindow/size/viewport_width=640\nwindow/size/viewport_height=360\n\n'
-        '[dotnet]\nproject/assembly_name="AudioMixTest"\n')
-    (project / 'AudioMixTest.csproj').write_text(
-        '<Project Sdk="Godot.NET.Sdk/%s">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n'
-        '    <EnableDynamicLoading>true</EnableDynamicLoading>\n  </PropertyGroup>\n</Project>\n' % version)
-    (project / 'NuGet.Config').write_text(
+        "[display]\nwindow/size/viewport_width=640\nwindow/size/viewport_height=360\n\n"
+        '[dotnet]\nproject/assembly_name="AudioMixTest"\n'
+    )
+    (project / "AudioMixTest.csproj").write_text(
+        f'<Project Sdk="Godot.NET.Sdk/{version}">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n'
+        "    <EnableDynamicLoading>true</EnableDynamicLoading>\n  </PropertyGroup>\n</Project>\n"
+    )
+    (project / "NuGet.Config").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <packageSources>\n    <clear />\n'
-        '    <add key="engine" value=%s />\n    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />\n'
-        '  </packageSources>\n</configuration>\n' % quoteattr(str(nupkgs)))
-    (project / 'AudioProbe.cs').write_text(probe_cs)
-    (project / 'main.tscn').write_text(PROBE_SCENE)
-    env = dict(os.environ, NUGET_PACKAGES=str(nuget_packages), DOTNET_NOLOGO='1', DOTNET_CLI_TELEMETRY_OPTOUT='1')
-    dotnet = shutil.which('dotnet') or '/usr/share/dotnet/dotnet'
-    result = subprocess.run([dotnet, 'build', '--nologo', '-v', 'q'], cwd=project, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, timeout=900, env=env)
+        f'    <add key="engine" value={quoteattr(str(nupkgs))} />\n    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />\n'
+        "  </packageSources>\n</configuration>\n"
+    )
+    (project / "AudioProbe.cs").write_text(probe_cs)
+    (project / "main.tscn").write_text(PROBE_SCENE)
+    env = dict(os.environ, NUGET_PACKAGES=str(nuget_packages), DOTNET_NOLOGO="1", DOTNET_CLI_TELEMETRY_OPTOUT="1")
+    dotnet = shutil.which("dotnet") or "/usr/share/dotnet/dotnet"
+    result = subprocess.run(
+        [dotnet, "build", "--nologo", "-v", "q"],
+        cwd=project,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        timeout=900,
+        env=env,
+    )
     return result.returncode, result.stdout
 
 
 def run_probe(engine, project):
-    command = [str(engine), '--headless', '--audio-driver', 'Dummy', '--path', str(project)]
+    command = [str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(project)]
     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=180)
     return result.returncode, result.stdout
 
 
 def parse(output):
     levels = {}
-    for match in re.finditer(r'^RMS (\S+) left=([0-9.]+) right=([0-9.]+) frames=(\d+)', output, re.M):
+    for match in re.finditer(r"^RMS (\S+) left=([0-9.]+) right=([0-9.]+) frames=(\d+)", output, re.M):
         levels[match.group(1)] = (float(match.group(2)), float(match.group(3)), int(match.group(4)))
     return levels
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--engine', type=Path, default=default_engine(Path('bin/iron.linuxbsd.editor.x86_64.mono')), help='Iron Engine editor binary (default: $IRON_ENGINE, else the newest bin/ build)')
-    parser.add_argument('--self-check', action='store_true', help='generate the sine at half amplitude and require the absolute level checks to fail')
+    parser.add_argument(
+        "--engine",
+        type=Path,
+        default=default_engine(Path("bin/iron.linuxbsd.editor.x86_64.mono")),
+        help="Iron Engine editor binary (default: $IRON_ENGINE, else the newest bin/ build)",
+    )
+    parser.add_argument(
+        "--self-check",
+        action="store_true",
+        help="generate the sine at half amplitude and require the absolute level checks to fail",
+    )
     args = parser.parse_args()
     probe_cs = PROBE_CS
     if args.self_check:
-        probe_cs = PROBE_CS.replace('const float Amplitude = 0.5f;', 'const float Amplitude = 0.25f;')
+        probe_cs = PROBE_CS.replace("const float Amplitude = 0.5f;", "const float Amplitude = 0.25f;")
         assert probe_cs != PROBE_CS
     engine = args.engine
     if not engine.exists():
-        print('engine binary not found: %s' % engine, file=sys.stderr)
+        print(f"engine binary not found: {engine}", file=sys.stderr)
         return 2
-    nupkgs = engine.resolve().parent / 'GodotSharp' / 'Tools' / 'nupkgs'
-    dotnet = shutil.which('dotnet') or '/usr/share/dotnet/dotnet'
-    if not (nupkgs.is_dir() and any(nupkgs.glob('Godot.NET.Sdk.*.nupkg')) and Path(dotnet).exists()):
-        print('SKIP audio mix test (needs dotnet and the NuGet packages in %s)' % nupkgs)
+    nupkgs = engine.resolve().parent / "GodotSharp" / "Tools" / "nupkgs"
+    dotnet = shutil.which("dotnet") or "/usr/share/dotnet/dotnet"
+    if not (nupkgs.is_dir() and any(nupkgs.glob("Godot.NET.Sdk.*.nupkg")) and Path(dotnet).exists()):
+        print(f"SKIP audio mix test (needs dotnet and the NuGet packages in {nupkgs})")
         return 0
 
-    with tempfile.TemporaryDirectory(prefix='iron_audio_mix_') as tmp:
-        project = Path(tmp) / 'project'
+    with tempfile.TemporaryDirectory(prefix="iron_audio_mix_") as tmp:
+        project = Path(tmp) / "project"
         project.mkdir()
-        code, output = write_project(project, nupkgs, Path(tmp) / 'nuget-packages', probe_cs)
-        if not record('the C# probe project builds', code == 0, output[-3000:]):
+        code, output = write_project(project, nupkgs, Path(tmp) / "nuget-packages", probe_cs)
+        if not record("the C# probe project builds", code == 0, output[-3000:]):
             return 1
         code, output = run_probe(engine, project)
         levels = parse(output)
-        if not record('the probe ran to the end (exit 0, AUDIO_DONE)', code == 0 and 'AUDIO_DONE' in output and 'AUDIO_ERROR' not in output, 'exit %s\n%s' % (code, output[-3000:])):
+        if not record(
+            "the probe ran to the end (exit 0, AUDIO_DONE)",
+            code == 0 and "AUDIO_DONE" in output and "AUDIO_ERROR" not in output,
+            f"exit {code}\n{output[-3000:]}",
+        ):
             return 1
         for line in output.splitlines():
-            if line.startswith(('RMS ', 'MIX_RATE')):
-                print('     ' + line)
+            if line.startswith(("RMS ", "MIX_RATE")):
+                print("     " + line)
 
         full = 0.5 / math.sqrt(2.0)  # RMS of a 0.5 amplitude sine
         silent = 0.002
@@ -296,45 +320,78 @@ def main():
 
         def near(name, expected, tolerance):
             left, right, frames = level(name)
-            return record('%s: RMS %.4f/%.4f (left/right) is %.4f +-%.3f over %d frames' % (name, left, right, expected, tolerance, frames),
-                          frames > 10000 and abs(left - expected) <= tolerance and abs(right - expected) <= tolerance)
+            return record(
+                f"{name}: RMS {left:.4f}/{right:.4f} (left/right) is {expected:.4f} +-{tolerance:.3f} over {frames} frames",
+                frames > 10000 and abs(left - expected) <= tolerance and abs(right - expected) <= tolerance,
+            )
 
         def quiet(name):
             left, right, frames = level(name)
-            return record('%s: RMS %.5f/%.5f is below %.3f over %d frames' % (name, left, right, silent, frames),
-                          frames > 10000 and left < silent and right < silent)
+            return record(
+                f"{name}: RMS {left:.5f}/{right:.5f} is below {silent:.3f} over {frames} frames",
+                frames > 10000 and left < silent and right < silent,
+            )
 
-        record('every measurement captured frames', all(level(n)[2] > 10000 for n in (
-            'idle', 'player_0db', 'player_minus6db', 'player_minus80db', 'player_back_to_0db', 'player_stopped',
-            '2d_left_of_listener', '2d_right_of_listener', '2d_on_listener')))
-        quiet('idle')
-        near('player_0db', full, 0.02)
-        near('player_minus6db', full / 2.0, 0.01)
-        quiet('player_minus80db')
-        near('player_back_to_0db', full, 0.02)
-        quiet('player_stopped')
+        record(
+            "every measurement captured frames",
+            all(
+                level(n)[2] > 10000
+                for n in (
+                    "idle",
+                    "player_0db",
+                    "player_minus6db",
+                    "player_minus80db",
+                    "player_back_to_0db",
+                    "player_stopped",
+                    "2d_left_of_listener",
+                    "2d_right_of_listener",
+                    "2d_on_listener",
+                )
+            ),
+        )
+        quiet("idle")
+        near("player_0db", full, 0.02)
+        near("player_minus6db", full / 2.0, 0.01)
+        quiet("player_minus80db")
+        near("player_back_to_0db", full, 0.02)
+        quiet("player_stopped")
 
-        ll, lr, _ = level('2d_left_of_listener')
-        record('2d_left_of_listener: left %.4f is at least twice right %.4f and audible' % (ll, lr), ll > 0.05 and ll >= 2.0 * lr)
-        quiet('2d_left_stopped')
-        rl, rr, _ = level('2d_right_of_listener')
-        record('2d_right_of_listener: right %.4f is at least twice left %.4f and audible' % (rr, rl), rr > 0.05 and rr >= 2.0 * rl)
-        cl, cr, _ = level('2d_on_listener')
-        record('2d_on_listener: left %.4f and right %.4f are equal and audible' % (cl, cr), cl > 0.05 and abs(cl - cr) <= 0.01)
-        record('left and right sources mirror each other (%.4f/%.4f vs %.4f/%.4f)' % (ll, lr, rl, rr),
-               abs(ll - rr) <= 0.01 and abs(lr - rl) <= 0.01)
+        ll, lr, _ = level("2d_left_of_listener")
+        record(
+            f"2d_left_of_listener: left {ll:.4f} is at least twice right {lr:.4f} and audible",
+            ll > 0.05 and ll >= 2.0 * lr,
+        )
+        quiet("2d_left_stopped")
+        rl, rr, _ = level("2d_right_of_listener")
+        record(
+            f"2d_right_of_listener: right {rr:.4f} is at least twice left {rl:.4f} and audible",
+            rr > 0.05 and rr >= 2.0 * rl,
+        )
+        cl, cr, _ = level("2d_on_listener")
+        record(
+            f"2d_on_listener: left {cl:.4f} and right {cr:.4f} are equal and audible",
+            cl > 0.05 and abs(cl - cr) <= 0.01,
+        )
+        record(
+            f"left and right sources mirror each other ({ll:.4f}/{lr:.4f} vs {rl:.4f}/{rr:.4f})",
+            abs(ll - rr) <= 0.01 and abs(lr - rl) <= 0.01,
+        )
 
     failed = [name for name, ok in results if not ok]
     if args.self_check:
-        expected = ('player_0db:', 'player_minus6db:', 'player_back_to_0db:')
+        expected = ("player_0db:", "player_minus6db:", "player_back_to_0db:")
         wrong = [name for name, ok in results if ok == name.startswith(expected)]
         for name in wrong:
-            print('SELF-CHECK unexpected result: %s' % name)
-        print('self-check: %d of %d checks failed as expected' % (len(failed), len(expected)) if not wrong else 'self-check FAILED')
+            print(f"SELF-CHECK unexpected result: {name}")
+        print(
+            f"self-check: {len(failed)} of {len(expected)} checks failed as expected"
+            if not wrong
+            else "self-check FAILED"
+        )
         return 1 if wrong else 0
-    print('%d of %d checks passed' % (len(results) - len(failed), len(results)))
+    print(f"{len(results) - len(failed)} of {len(results)} checks passed")
     return 1 if failed else 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

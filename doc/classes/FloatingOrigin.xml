@@ -4,7 +4,7 @@
 		Keeps a large 3D world precise by moving the whole world back toward the origin when the camera gets far from it.
 	</brief_description>
 	<description>
-		Single-precision floats lose millimetres about 65 km from the origin, which shows up as jittering meshes, shadows and physics. While the tracked node (by default the active camera) is further than [member threshold] from the origin, this node moves every root [Node3D] of the same [World3D] back by an offset that is a multiple of [member snap], re-places the registered physics bodies, and emits [signal origin_shifted].
+		Single-precision floats lose millimeters about 65 km from the origin, which shows up as jittering meshes, shadows and physics. While the tracked node (by default the active camera) is further than [member threshold] from the origin, this node moves every root [Node3D] of the same [World3D] back by an offset that is a multiple of [member snap], re-places the registered physics bodies, and emits [signal origin_shifted].
 		The node is opt-in: add one to the scene and keep [member enabled] on. Use [method to_absolute] and [method to_local] to convert between the shifted positions and the absolute world coordinates. The sum of all shifts is available from [method get_total_offset].
 	</description>
 	<tutorials>

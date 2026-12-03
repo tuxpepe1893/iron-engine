@@ -97,7 +97,7 @@
 			Shows the texture ids stored in the control map.
 		</member>
 		<member name="show_grey" type="bool" setter="set_show_grey" getter="get_show_grey" default="false">
-			Shows the terrain in grey with no textures.
+			Shows the terrain in gray with no textures.
 		</member>
 		<member name="show_heightmap" type="bool" setter="set_show_heightmap" getter="get_show_heightmap" default="false">
 			Shows the height map as a gradient.
