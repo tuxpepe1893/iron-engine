@@ -7,8 +7,8 @@ LIBGL_ALWAYS_SOFTWARE=1 is set by the script, the engine never sets it) and veri
 
   a. `--rendering-driver vulkan` renders the known scene and the log names the Zink backend.
   b. The pixel checks of run_three_render_test.py pass on vulkan and on opengl3.
-  c. vulkan falls back to opengl3 with a warning when Vulkan is unusable (VK_DRIVER_FILES=/nonexistent, or no
-     LIBGL_ALWAYS_SOFTWARE so that Mesa silently picks swrast) and the scene still renders.
+  c. vulkan falls back to opengl3 with a warning (and no EGL error) when Vulkan is unusable (VK_DRIVER_FILES=/nonexistent,
+     or no LIBGL_ALWAYS_SOFTWARE so that Mesa silently picks swrast) and the scene still renders.
   d. `--rendering-driver metal` is rejected on Linux.
   e. `--headless --rendering-driver vulkan` runs and reports the dummy driver.
   f. A project with rendering/gl_compatibility/driver.linuxbsd="vulkan" uses Zink.
@@ -114,6 +114,7 @@ def main():
             code, output, frame = render(engine, tmp, 'fallback', 'vulkan', env)
             record('c. %s: falls back with a warning' % label, FALLBACK_TEXT in output and 'Vulkan backend (Mesa Zink) is not available' in output, output[-3000:])
             record('c. %s: not on Zink after the fallback' % label, ZINK_TEXT not in output.split(FALLBACK_TEXT)[-1])
+            record('c. %s: no EGL error besides the fallback warning' % label, 'egl_manager.cpp' not in output, output[-3000:])
             ok = code == 0 and frame is not None and not three.check(frame)
             record('c. %s: the scene still renders' % label, ok, 'exit %s\n%s' % (code, output[-3000:]))
             shutil.rmtree(Path(tmp) / 'fallback')

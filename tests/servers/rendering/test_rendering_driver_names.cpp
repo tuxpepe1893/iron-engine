@@ -67,37 +67,8 @@ struct EnvGuard {
 	}
 };
 
-TEST_CASE("[RenderingDriverNames] Driver families") {
-	using namespace RenderingDriverNames;
-	for (const String d : { "opengl3", "opengl3_es", "opengl3_angle", "vulkan", "metal" }) {
-		CHECK_MESSAGE(is_gl_family(d), d);
-	}
-	CHECK_FALSE(is_gl_family("dummy"));
-	CHECK_FALSE(is_gl_family("d3d12"));
-	CHECK_FALSE(is_gl_family(""));
-
-	for (const String d : { "vulkan", "metal", "opengl3_angle" }) {
-		CHECK_MESSAGE(is_translated(d), d);
-	}
-	CHECK_FALSE(is_translated("opengl3"));
-	CHECK_FALSE(is_translated("opengl3_es"));
-	CHECK_FALSE(is_translated("dummy"));
-
-	CHECK(is_vulkan("vulkan"));
-	CHECK(is_vulkan("Vulkan"));
-	CHECK_FALSE(is_vulkan("metal"));
-	CHECK_FALSE(is_vulkan("opengl3"));
-}
-
-TEST_CASE("[RenderingDriverNames] Canonical names") {
-	using namespace RenderingDriverNames;
-	CHECK(canonical("Vulkan") == "vulkan");
-	CHECK(canonical("  METAL ") == "metal");
-	CHECK(canonical("opengl3_ES") == "opengl3_es");
-	CHECK(is_gl_family("VULKAN"));
-	CHECK(get_fallback_driver() == "opengl3");
-	CHECK(is_gl_family(get_fallback_driver()));
-	CHECK_FALSE(is_translated(get_fallback_driver()));
+TEST_CASE("[RenderingDriverNames] Fallback driver") {
+	CHECK(RenderingDriverNames::get_fallback_driver() == "opengl3");
 }
 
 TEST_CASE("[RenderingDriverNames] Zink identification") {

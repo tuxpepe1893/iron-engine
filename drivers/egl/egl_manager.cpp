@@ -72,6 +72,20 @@ extern "C" EGLAPI EGLDisplay EGLAPIENTRY eglGetPlatformDisplayEXT(EGLenum platfo
 #endif
 #endif
 
+// Failures while the display is brought up are errors, unless the caller has a fallback and reports the
+// failure itself (see set_quiet_failures()). Then they only go to the verbose log.
+#define EGL_FAIL_COND_V_MSG(m_cond, m_retval, m_msg) \
+	if (unlikely(m_cond)) { \
+		if (quiet_failures) { \
+			print_verbose(m_msg); \
+			return m_retval; \
+		} \
+		ERR_FAIL_V_MSG(m_retval, m_msg); \
+	} else \
+		((void)0)
+
+#define EGL_FAIL_V_MSG(m_retval, m_msg) EGL_FAIL_COND_V_MSG(true, m_retval, m_msg)
+
 // Creates and caches a GLDisplay. Returns -1 on error.
 int EGLManager::_get_gldisplay_id(void *p_display) {
 	// Look for a cached GLDisplay.
@@ -106,23 +120,23 @@ int EGLManager::_get_gldisplay_id(void *p_display) {
 		new_gldisplay.egl_display = eglGetDisplay(*native_display_type);
 	}
 
-	ERR_FAIL_COND_V(eglGetError() != EGL_SUCCESS, -1);
+	EGL_FAIL_COND_V_MSG(eglGetError() != EGL_SUCCESS, -1, "Can't get an EGL display.");
 
-	ERR_FAIL_COND_V_MSG(new_gldisplay.egl_display == EGL_NO_DISPLAY, -1, "Can't create an EGL display.");
+	EGL_FAIL_COND_V_MSG(new_gldisplay.egl_display == EGL_NO_DISPLAY, -1, "Can't create an EGL display.");
 
 	if (!eglInitialize(new_gldisplay.egl_display, nullptr, nullptr)) {
-		ERR_FAIL_V_MSG(-1, "Can't initialize an EGL display.");
+		EGL_FAIL_V_MSG(-1, "Can't initialize an EGL display.");
 	}
 
 	if (!eglBindAPI(_get_platform_api_enum())) {
-		ERR_FAIL_V_MSG(-1, "OpenGL not supported.");
+		EGL_FAIL_V_MSG(-1, "OpenGL not supported.");
 	}
 
 	Error err = _gldisplay_create_context(new_gldisplay);
 
 	if (err != OK) {
 		eglTerminate(new_gldisplay.egl_display);
-		ERR_FAIL_V(-1);
+		EGL_FAIL_V_MSG(-1, "Can't create an EGL context for the display.");
 	}
 
 #ifdef EGL_ANDROID_blob_cache
@@ -236,12 +250,12 @@ Error EGLManager::_gldisplay_create_context(GLDisplay &p_gldisplay) {
 		}
 	}
 
-	ERR_FAIL_COND_V(eglGetError() != EGL_SUCCESS, ERR_BUG);
-	ERR_FAIL_COND_V(config_count == 0, ERR_UNCONFIGURED);
+	EGL_FAIL_COND_V_MSG(eglGetError() != EGL_SUCCESS, ERR_BUG, "Can't choose an EGL config.");
+	EGL_FAIL_COND_V_MSG(config_count == 0, ERR_UNCONFIGURED, "No suitable EGL config found.");
 
 	Vector<EGLint> context_attribs = _get_platform_context_attribs();
 	p_gldisplay.egl_context = eglCreateContext(p_gldisplay.egl_display, p_gldisplay.egl_config, EGL_NO_CONTEXT, (context_attribs.size() > 0) ? context_attribs.ptr() : nullptr);
-	ERR_FAIL_COND_V_MSG(p_gldisplay.egl_context == EGL_NO_CONTEXT, ERR_CANT_CREATE, vformat("Can't create an EGL context. Error code: %d", eglGetError()));
+	EGL_FAIL_COND_V_MSG(p_gldisplay.egl_context == EGL_NO_CONTEXT, ERR_CANT_CREATE, vformat("Can't create an EGL context. Error code: %d", eglGetError()));
 
 	return OK;
 }
@@ -513,7 +527,7 @@ Error EGLManager::initialize(void *p_native_display) {
 	// have to temporarily get a proper display and reload EGL once again to
 	// initialize everything else.
 	if (!gladLoaderLoadEGL(EGL_NO_DISPLAY)) {
-		ERR_FAIL_V_MSG(ERR_UNAVAILABLE, "Can't load EGL dynamic library.");
+		EGL_FAIL_V_MSG(ERR_UNAVAILABLE, "Can't load EGL dynamic library.");
 	}
 
 	EGLDisplay tmp_display = EGL_NO_DISPLAY;
@@ -535,7 +549,7 @@ Error EGLManager::initialize(void *p_native_display) {
 
 	if (tmp_display == EGL_NO_DISPLAY) {
 		eglTerminate(tmp_display);
-		ERR_FAIL_V_MSG(ERR_UNAVAILABLE, "Can't get a valid initial EGL display.");
+		EGL_FAIL_V_MSG(ERR_UNAVAILABLE, "Can't get a valid initial EGL display.");
 	}
 
 	eglInitialize(tmp_display, nullptr, nullptr);
@@ -543,7 +557,7 @@ Error EGLManager::initialize(void *p_native_display) {
 	int version = gladLoaderLoadEGL(tmp_display);
 	if (!version) {
 		eglTerminate(tmp_display);
-		ERR_FAIL_V_MSG(ERR_UNAVAILABLE, "Can't load EGL dynamic library.");
+		EGL_FAIL_V_MSG(ERR_UNAVAILABLE, "Can't load EGL dynamic library.");
 	}
 
 	int major = GLAD_VERSION_MAJOR(version);
@@ -551,7 +565,7 @@ Error EGLManager::initialize(void *p_native_display) {
 
 	print_verbose(vformat("Loaded EGL %d.%d", major, minor));
 
-	ERR_FAIL_COND_V_MSG(!GLAD_EGL_VERSION_1_4, ERR_UNAVAILABLE, vformat("EGL version is too old! %d.%d < 1.4", major, minor));
+	EGL_FAIL_COND_V_MSG(!GLAD_EGL_VERSION_1_4, ERR_UNAVAILABLE, vformat("EGL version is too old! %d.%d < 1.4", major, minor));
 
 	eglTerminate(tmp_display);
 #endif
@@ -586,7 +600,7 @@ Error EGLManager::initialize(void *p_native_display) {
 	if (eglGetError() == EGL_SUCCESS) {
 		const char *platform = _get_platform_extension_name();
 		if (!client_extensions_string.split(" ").has(platform)) {
-			ERR_FAIL_V_MSG(ERR_UNAVAILABLE, vformat("EGL platform extension \"%s\" not found.", platform));
+			EGL_FAIL_V_MSG(ERR_UNAVAILABLE, vformat("EGL platform extension \"%s\" not found.", platform));
 		}
 	}
 
@@ -601,5 +615,8 @@ EGLManager::~EGLManager() {
 		eglTerminate(displays[i].egl_display);
 	}
 }
+
+#undef EGL_FAIL_V_MSG
+#undef EGL_FAIL_COND_V_MSG
 
 #endif // EGL_ENABLED

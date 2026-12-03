@@ -7244,6 +7244,8 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 		vulkan_env.apply(GLOBAL_GET("rendering/gl_compatibility/vulkan_icd"));
 
 		gl_manager_egl = memnew(GLManagerEGL_X11);
+		// The fallback below reports a failed attempt, as a warning. Keep the EGL errors out of the log.
+		gl_manager_egl->set_quiet_failures(true);
 		String vulkan_error;
 		if (gl_manager_egl->initialize() != OK || gl_manager_egl->open_display(x11_display) != OK) {
 			vulkan_error = "the EGL display could not be created";
@@ -7257,14 +7259,19 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 			}
 		}
 
+		// Mesa reads these variables while the EGL display and its driver are loaded, which is done now (all windows
+		// share this display). Restore them so child processes, for example a game started by the editor with
+		// another driver, do not inherit Zink. This is also mandatory when Zink failed: the OpenGL fallback
+		// below would select it again.
+		vulkan_env.restore();
+
 		if (vulkan_error.is_empty()) {
+			gl_manager_egl->set_quiet_failures(false);
 			driver_found = true;
 			RasterizerGLES3::make_current(false);
 		} else {
 			memdelete(gl_manager_egl);
 			gl_manager_egl = nullptr;
-			// Mandatory: otherwise the OpenGL fallback below would select Zink as well.
-			vulkan_env.restore();
 
 			bool fallback = GLOBAL_GET("rendering/gl_compatibility/fallback_to_native");
 			if (fallback) {
