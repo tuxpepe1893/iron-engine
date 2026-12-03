@@ -180,6 +180,9 @@ else the newest `bin/iron.*.editor*.mono`; override it with `--engine`).
 `python3 misc/iron/run_three_render_test.py` renders a known 3D scene under Xvfb
 (`--rendering-driver opengl3`) and checks the pixels; to iterate on the three.js renderer without building the
 engine, run `drivers/three/tests/standalone/build.sh`.
+`python3 misc/iron/test_canvas_render.py` renders a known 2D scene (ColorRect, Sprite2D, Polygon2D, Line2D, shader, TileMapLayer,
+light, Label) on `opengl3` and `vulkan` and checks the pixels and that both frames match; `python3 misc/iron/test_audio_mix.py`
+plays generated sines through the mixer (Dummy driver) and checks the captured samples (levels, bus volume, stop, 2D panning).
 
 C# projects target `net11.0`. The `GodotSharp` and
 `Godot.NET.Sdk` packages carry the upstream version (`4.8.0-rc`) but only
