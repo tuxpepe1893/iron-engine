@@ -218,6 +218,20 @@ MCPTools::ToolResult MCPTools::tool_iron_cli(const Dictionary &p_args) {
 			return result;
 		}
 		if (!project.is_empty() && IronCLI::to_global_path(project).simplify_path().trim_suffix("/") != IronCLI::get_project_dir().simplify_path().trim_suffix("/")) {
+			// The child engine is not embedded, so it would not refuse what the in-process path refuses: do it here.
+			IronCLI::GlobalOptions globals;
+			IronCLI::Invocation inv;
+			IronCLI::Result parse_result;
+			IronCLI::parse(child_argv, globals, inv, parse_result);
+			IronCLI::Result refusal;
+			if (inv.spec && !inv.help_requested && !IronCLI::check_mcp_allowed(inv.spec, refusal)) {
+				envelope = IronCLI::make_envelope(inv.spec->name, refusal, Array());
+				result.add_text(JSON::stringify(envelope));
+				result.success = false;
+				result.error_message = refusal.error_message;
+				result.error_code = refusal.error_code;
+				return result;
+			}
 			double timeout = p_args.has("timeout") ? double(p_args["timeout"]) + 30.0 : 1800.0;
 			envelope = _run_in_project(IronCLI::to_global_path(project), child_argv, timeout);
 			result.add_text(JSON::stringify(envelope));

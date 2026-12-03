@@ -106,6 +106,12 @@ def main():
                 {"action": "set_setting", "setting": "application/config/name", "value": "MCP Test"},
                 False,
             ),
+            # The project argument runs a child engine; the refusals of the in-process path must still apply.
+            ("iron_cli", {"command": "api singletons", "project": "CREATED_DIR"}, True),
+            ("iron_cli", {"command": "game status", "project": "CREATED_DIR"}, True),
+            ("iron_cli", {"command": "shell", "project": "CREATED_DIR"}, True),
+            ("iron_cli", {"command": "mcp", "project": "CREATED_DIR"}, True),
+            ("iron_cli", {"argv": ["api", "singletons"], "project": "CREATED_DIR"}, True),
         ]
         created_dir = Path(temp) / "created"
         first_call_id = 4
@@ -204,6 +210,14 @@ def main():
         assert call_json(26)["result"]["name"] == created_dir.name, call_json(26)
         assert call_json(27)["value"] == "5", call_json(27)
         assert call_json(28)["value"] == "MCP Test", call_json(28)
+        for index in (29, 30, 31, 32, 33):
+            refused = json.loads(call_text(index))
+            assert not refused["ok"] and refused["error"]["code"] == "usage", refused
+        assert "not available through iron_cli" in call_json(29)["error"]["message"], call_json(29)
+        assert "not available through iron_cli" in call_json(30)["error"]["message"], call_json(30)
+        assert "cannot run inside a shell or batch session" in call_json(31)["error"]["message"], call_json(31)
+        assert "cannot run inside a shell or batch session" in call_json(32)["error"]["message"], call_json(32)
+        assert json.loads(call_text(23))["error"]["message"] == call_json(29)["error"]["message"], "same refusal text"
         resources = {r["uri"] for r in responses[extra]["result"]["resources"]}
         assert {
             "iron://cli/schema",

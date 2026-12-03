@@ -663,17 +663,9 @@ void cmd_scene_save(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 }
 
 #ifdef MODULE_MCP_ENABLED
-MCPTools *_mcp_tools() {
-	static MCPTools *tools = nullptr;
-	if (!tools) {
-		tools = memnew(MCPTools);
-	}
-	return tools;
-}
-
 // Delegates to the MCP scene_action tool (same semantics as the MCP server).
 void _mcp_scene_action(const Dictionary &p_args, IronCLI::Result &r) {
-	MCPTools::ToolResult tr = _mcp_tools()->execute_tool("scene_action", p_args);
+	MCPTools::ToolResult tr = IronCLI::get_mcp_tools()->execute_tool("scene_action", p_args);
 	String text;
 	for (int i = 0; i < tr.content.size(); i++) {
 		text += String(Dictionary(tr.content[i]).get("text", ""));
