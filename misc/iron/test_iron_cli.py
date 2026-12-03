@@ -73,6 +73,9 @@ class Runner:
         if self.verbose:
             print(f"  $ iron {' '.join(map(str, args))}  ({time.monotonic() - started:.1f}s, exit {proc.returncode})")
         assert lines, f"iron {args}: no stdout (exit {proc.returncode})\nstderr:\n{proc.stderr[-2000:]}"
+        # No command may leak engine objects at exit (#218: `api` and `scene` leaked their MCPTools instance).
+        for marker in ("leaked at exit", "not have been freed"):
+            assert marker not in proc.stderr, f"iron {args}: stderr reports a leak:\n{proc.stderr[-2000:]}"
         # stdout carries envelopes only: every line must be JSON.
         envelopes = [json.loads(line) for line in lines]
         env = envelopes[-1]
