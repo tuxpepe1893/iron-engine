@@ -235,7 +235,9 @@ public sealed class GodotNetTransport : INetTransport
 
     private bool IsEnetPeerSendable(ENetMultiplayerPeer enet, int peerId)
     {
-        // Unicast only: broadcast ids (0 and negative) address every peer and ENet skips the ones that are gone.
+        // Unicast only. NetworkSystem always sends to one peer at a time (Broadcast loops over its connections). Target 0
+        // goes through enet_host_broadcast, which skips peers that are gone; a negative target ("all but one") would
+        // still reach a closing peer, so it is passed through unchanged and is not used by Iron.Networking.
         if (peerId <= 0)
             return true;
         // Once the peer-disconnected signal fired the peer is gone from ENet's table (and from _connected).
