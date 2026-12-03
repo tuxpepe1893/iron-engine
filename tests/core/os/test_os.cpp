@@ -218,7 +218,9 @@ TEST_CASE("[OS] Execute with a pipe passes every argument to the process unchang
 	values.push_back("two  spaces and\ttab");
 	values.push_back("line one\nline two");
 	values.push_back("* ? [a-z] ~ ! # ; & | < > ( ) { }");
-	values.push_back("> /tmp/iron-os-test-must-not-exist");
+	// If a shell parsed this argument, it would create the marker file.
+	const String marker = TestUtils::get_temp_path("os-execute-must-not-exist");
+	values.push_back("> " + marker);
 	values.push_back(String::utf8("ünïcödé \xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e \xf0\x9f\x8e\xae"));
 	values.push_back("");
 
@@ -231,11 +233,11 @@ TEST_CASE("[OS] Execute with a pipe passes every argument to the process unchang
 	}
 	String out;
 	int exit_code = -1;
-	const Error err = OS::get_singleton()->execute("/usr/bin/printf", args, &out, &exit_code, true);
+	const Error err = OS::get_singleton()->execute("printf", args, &out, &exit_code, true);
 	CHECK(err == OK);
 	CHECK(exit_code == 0);
 	CHECK(out == expected);
-	CHECK_FALSE(FileAccess::exists("/tmp/iron-os-test-must-not-exist"));
+	CHECK_FALSE(FileAccess::exists(marker));
 }
 
 TEST_CASE("[OS] Execute with a pipe runs a program whose path has shell characters") {

@@ -95,7 +95,7 @@
 			<param index="3" name="read_stderr" type="bool" default="false" />
 			<param index="4" name="open_console" type="bool" default="false" />
 			<description>
-				Executes the given process in a [i]blocking[/i] way. The file specified in [param path] must exist and be executable. The system path resolution will be used. The [param arguments] are used in the given order, separated by spaces, and wrapped in quotes.
+				Executes the given process in a [i]blocking[/i] way. The file specified in [param path] must exist and be executable. The system path resolution will be used. The [param arguments] are used in the given order. On Linux and macOS each argument reaches the process unchanged: no shell expands or splits it. On Windows they are joined into one command line, separated by spaces, and an argument that contains a space or a special character is wrapped in quotes.
 				If an [param output] array is provided, the complete shell output of the process is appended to [param output] as a single [String] element. If [param read_stderr] is [code]true[/code], the output to the standard error stream is also appended to the array.
 				On Windows, if [param open_console] is [code]true[/code] and the process is a console app, a new terminal window is opened.
 				This method returns the exit code of the command, or [code]-1[/code] if the process fails to execute.
