@@ -1156,6 +1156,7 @@ public:
 	FUNC0RC(String, get_video_adapter_name)
 	FUNC0RC(String, get_video_adapter_vendor)
 	FUNC0RC(String, get_video_adapter_api_version)
+	FUNC0RC(String, get_video_adapter_backend)
 #undef server_name
 #undef ServerName
 #undef WRITE_ACTION

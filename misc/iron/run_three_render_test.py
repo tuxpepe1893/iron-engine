@@ -2,13 +2,17 @@
 """Renders a known 3D scene with the three.js renderer and checks the pixels.
 
 Writes a throwaway project (procedural sky, grey floor, a red box, a green metal sphere, a blue box and a
-shadow casting sun), runs it headless under Xvfb with `--rendering-driver opengl3 --write-movie`, decodes the
-last captured frame and asserts that the image is not uniform and that the sky, the floor, the three objects
+shadow casting sun), runs it headless under Xvfb with `--rendering-driver <driver> --write-movie` (default
+driver opengl3), decodes the last captured frame and asserts that the image is not uniform and that the sky, the floor, the three objects
 and the cast shadow have the expected colours. It catches regressions of ThreeRuntime, RasterizerSceneThree and
 the JS modules in drivers/three/js that no doctest covers.
 
 Needs xvfb-run (Mesa llvmpipe is enough) unless a display is already available. The standalone, engine free
 harness for the JS is drivers/three/tests/standalone/build.sh.
+
+Other drivers: `--rendering-driver vulkan --env LIBGL_ALWAYS_SOFTWARE=1 --expect-output "Vulkan (Zink)"` renders
+through Mesa Zink on lavapipe. `--env KEY=VALUE` (repeatable) adds environment variables for the engine and
+`--expect-output SUBSTRING` (repeatable) requires the engine output to contain the text.
 """
 import argparse
 import os
@@ -150,12 +154,29 @@ def read_png(path):
     return width, height, rows
 
 
-def run_engine(engine, project, out_png):
-    command = [str(engine), '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy', '--path', str(project),
-               '--write-movie', str(out_png), '--quit-after', '30', '--fixed-fps', '30']
+def write_project(project, extra_rendering_settings=''):
+    """Writes the test project into the (existing) directory `project`."""
+    (project / 'project.godot').write_text(PROJECT + extra_rendering_settings)
+    (project / 'main.tscn').write_text(SCENE)
+
+
+def run_engine(engine, project, out_png, rendering_driver='opengl3', env=None, extra_args=()):
+    """Runs the project and returns (exit code, combined output). `env` maps names to values and is merged
+    over os.environ; a value of None removes the variable. `rendering_driver` None omits the command line option."""
+    command = [str(engine)]
+    if rendering_driver:
+        command += ['--rendering-driver', rendering_driver]
+    command += ['--audio-driver', 'Dummy', '--path', str(project), '--write-movie', str(out_png),
+                '--quit-after', '30', '--fixed-fps', '30'] + list(extra_args)
     if not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):
         command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24'] + command
-    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300)
+    full_env = dict(os.environ)
+    for key, value in (env or {}).items():
+        if value is None:
+            full_env.pop(key, None)
+        else:
+            full_env[key] = value
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300, env=full_env)
     return result.returncode, result.stdout
 
 
@@ -203,18 +224,26 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--engine', type=Path, default=Path(os.environ.get('IRON_ENGINE', DEFAULT_ENGINE)), help='Iron Engine editor binary (default: $IRON_ENGINE, else bin/iron.linuxbsd.editor.x86_64.llvm.mono)')
     parser.add_argument('--out', type=Path, help='copy the checked frame to this PNG file')
+    parser.add_argument('--rendering-driver', default='opengl3', help='rendering driver passed to the engine (default: opengl3)')
+    parser.add_argument('--env', action='append', default=[], metavar='KEY=VALUE', help='environment variable for the engine (repeatable)')
+    parser.add_argument('--expect-output', action='append', default=[], metavar='SUBSTRING', help='the engine output must contain this text (repeatable)')
     args = parser.parse_args()
+    env = {}
+    for item in args.env:
+        if '=' not in item:
+            parser.error('--env expects KEY=VALUE, got %r' % item)
+        key, value = item.split('=', 1)
+        env[key] = value
     if not args.engine.exists():
         print('engine binary not found: %s' % args.engine, file=sys.stderr)
         return 2
     with tempfile.TemporaryDirectory(prefix='iron_three_render_') as tmp:
         project = Path(tmp) / 'project'
         project.mkdir()
-        (project / 'project.godot').write_text(PROJECT)
-        (project / 'main.tscn').write_text(SCENE)
+        write_project(project)
         frames = Path(tmp) / 'frames'
         frames.mkdir()
-        code, output = run_engine(args.engine, project, frames / 'frame.png')
+        code, output = run_engine(args.engine, project, frames / 'frame.png', args.rendering_driver, env)
         pngs = sorted(frames.glob('frame*.png'))
         if code != 0 or not pngs:
             print(output)
@@ -223,6 +252,13 @@ def main():
         if args.out:
             shutil.copyfile(pngs[-1], args.out)
         failures = check(pngs[-1])
+        for text in args.expect_output:
+            found = text in output
+            print(('ok   ' if found else 'FAIL ') + 'engine output contains %r' % text)
+            if not found:
+                failures.append('engine output is missing %r' % text)
+        if failures:
+            print(output)
     if failures:
         print('%d check(s) failed' % len(failures), file=sys.stderr)
         return 1

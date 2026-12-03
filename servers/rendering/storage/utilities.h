@@ -190,6 +190,7 @@ public:
 	virtual String get_video_adapter_name() const = 0;
 	virtual String get_video_adapter_vendor() const = 0;
 	virtual String get_video_adapter_api_version() const = 0;
+	virtual String get_video_adapter_backend() const = 0;
 
 	virtual Size2i get_maximum_viewport_size() const = 0;
 	virtual uint32_t get_maximum_shader_varyings() const = 0;

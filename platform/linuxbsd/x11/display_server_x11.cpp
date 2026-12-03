@@ -49,6 +49,7 @@
 #include "servers/display/accessibility_server.h"
 #include "servers/display/native_menu.h"
 #include "servers/rendering/dummy/rasterizer_dummy.h"
+#include "servers/rendering/rendering_driver_names.h"
 
 #include <X11/Xatom.h>
 
@@ -6427,6 +6428,7 @@ Vector<String> DisplayServerX11::get_rendering_drivers_func() {
 #ifdef GLES3_ENABLED
 	drivers.push_back("opengl3");
 	drivers.push_back("opengl3_es");
+	drivers.push_back("vulkan");
 #endif
 	drivers.push_back("dummy");
 
@@ -7231,6 +7233,54 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 			}
 		}
 	}
+	if (rendering_driver == "vulkan") {
+		// OpenGL ES 3 on top of Vulkan through Mesa Zink. The GPU is chosen by the Vulkan loader
+		// (VK_DRIVER_FILES, MESA_VK_DEVICE_SELECT), so DRI_PRIME detection does not apply.
+		RenderingDriverNames::VulkanBackendEnvironment vulkan_env;
+		vulkan_env.apply(GLOBAL_GET("rendering/gl_compatibility/vulkan_icd"));
+
+		gl_manager_egl = memnew(GLManagerEGL_X11);
+		String vulkan_error;
+		if (gl_manager_egl->initialize() != OK || gl_manager_egl->open_display(x11_display) != OK) {
+			vulkan_error = "the EGL display could not be created";
+		} else {
+			// Mesa silently uses a software rasterizer when Zink finds no Vulkan device, so check the driver.
+			String driver_description;
+			if (!gl_manager_egl->is_zink_display(driver_description)) {
+				vulkan_error = vformat("Mesa did not select Zink (%s)", driver_description);
+			} else {
+				print_verbose(vformat("Vulkan backend: %s.", driver_description));
+			}
+		}
+
+		if (vulkan_error.is_empty()) {
+			driver_found = true;
+			RasterizerGLES3::make_current(false);
+		} else {
+			memdelete(gl_manager_egl);
+			gl_manager_egl = nullptr;
+			// Mandatory: otherwise the OpenGL fallback below would select Zink as well.
+			vulkan_env.restore();
+
+			bool fallback = GLOBAL_GET("rendering/gl_compatibility/fallback_to_native");
+			if (fallback) {
+				WARN_PRINT(vformat("The Vulkan backend (Mesa Zink) is not available: %s. Switching to OpenGL 3.", vulkan_error));
+				rendering_driver = RenderingDriverNames::get_fallback_driver();
+				OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);
+			} else {
+				r_error = ERR_UNAVAILABLE;
+
+				OS::get_singleton()->alert(
+						vformat("The Vulkan backend (Mesa Zink) is not available: %s.\n\n"
+								"Make sure a Vulkan driver is installed (check with vulkaninfo) and a Mesa version with Zink is used.",
+								vulkan_error),
+						"Unable to initialize Vulkan video driver");
+
+				ERR_FAIL_MSG("Could not initialize Vulkan.");
+			}
+		}
+	}
+
 	if (rendering_driver == "opengl3") {
 		gl_manager = memnew(GLManager_X11(p_resolution, GLManager_X11::GLES_3_0_COMPATIBLE));
 		if (gl_manager->initialize(x11_display) != OK || gl_manager->open_display(x11_display) != OK) {

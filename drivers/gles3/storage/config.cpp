@@ -36,6 +36,7 @@
 #include "core/os/os.h"
 #include "core/string/ustring.h"
 #include "drivers/gles3/rasterizer_util_gles3.h"
+#include "servers/rendering/rendering_driver_names.h"
 
 #ifdef ANDROID_ENABLED
 #include <platform_egl.h>
@@ -226,8 +227,15 @@ Config::Config() {
 		disable_transform_feedback_shader_cache = true;
 	}
 
-	if (OS::get_singleton()->get_current_rendering_driver_name() == "opengl3_angle") {
+	// ANGLE reports "ANGLE (<vendor>, <device>, <backend>)" whatever its backend is (Direct3D 11, Vulkan, Metal).
+	is_angle = rendering_device_name.contains("ANGLE");
+	if (is_angle) {
 		polyfill_half2float = false;
+	}
+
+	backend_name = RenderingDriverNames::backend_from_gl_renderer(rendering_device_name);
+	if (backend_name.is_empty()) {
+		backend_name = OS::get_singleton()->get_gles_over_gl() ? "OpenGL" : "OpenGL ES";
 	}
 #ifdef WEB_ENABLED
 	polyfill_half2float = false;

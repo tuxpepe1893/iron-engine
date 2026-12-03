@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Checks the `vulkan` and `metal` rendering drivers of the GLES3 renderer on Linux.
+
+Iron has one renderer (GLES3 Compatibility). `--rendering-driver vulkan` creates the GL ES 3 context through Mesa
+Zink on top of a Vulkan driver. This script runs the engine under Xvfb with the software Vulkan driver (lavapipe;
+LIBGL_ALWAYS_SOFTWARE=1 is set by the script, the engine never sets it) and verifies:
+
+  a. `--rendering-driver vulkan` renders the known scene and the log names the Zink backend.
+  b. The pixel checks of run_three_render_test.py pass on vulkan and on opengl3.
+  c. vulkan falls back to opengl3 with a warning when Vulkan is unusable (VK_DRIVER_FILES=/nonexistent, or no
+     LIBGL_ALWAYS_SOFTWARE so that Mesa silently picks swrast) and the scene still renders.
+  d. `--rendering-driver metal` is rejected on Linux.
+  e. `--headless --rendering-driver vulkan` runs and reports the dummy driver.
+  f. A project with rendering/gl_compatibility/driver.linuxbsd="vulkan" uses Zink.
+  g. RenderingServer.get_video_adapter_backend() (through `render probe`) reports the backend.
+
+    misc/iron/test_rendering_drivers.py --engine bin/iron.linuxbsd.editor.x86_64.mono
+
+Needs xvfb-run and Mesa with Zink and lavapipe (Ubuntu: mesa-vulkan-drivers, libegl-mesa0, libgl1-mesa-dri).
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import run_three_render_test as three  # noqa: E402
+
+SOFTWARE = {'LIBGL_ALWAYS_SOFTWARE': '1'}
+ZINK_TEXT = 'Vulkan (Zink)'
+FALLBACK_TEXT = 'Switching to OpenGL 3'
+
+results = []
+
+
+def record(name, ok, detail=''):
+    results.append((name, ok))
+    print(('PASS ' if ok else 'FAIL ') + name + ((' - ' + detail) if detail and not ok else ''))
+    return ok
+
+
+def render(engine, tmp, name, driver, env, extra_settings=''):
+    """Runs the test scene; returns (exit code, output, last frame or None)."""
+    project = Path(tmp) / name
+    project.mkdir()
+    three.write_project(project, extra_settings)
+    frames = Path(tmp) / (name + '_frames')
+    frames.mkdir()
+    code, output = three.run_engine(engine, project, frames / 'frame.png', driver, env)
+    pngs = sorted(frames.glob('frame*.png'))
+    return code, output, (pngs[-1] if pngs else None)
+
+
+def engine_json(engine, args, env, timeout=120):
+    """Runs the engine with `--cli __render-probe` style arguments and returns (exit code, output, last JSON envelope)."""
+    command = [str(engine)] + args
+    if '--background' in args and not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):
+        command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24'] + command
+    full_env = dict(os.environ)
+    for key, value in env.items():
+        if value is None:
+            full_env.pop(key, None)
+        else:
+            full_env[key] = value
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout, env=full_env)
+    envelope = None
+    for line in result.stdout.splitlines():
+        line = line.strip()
+        if line.startswith('{') and line.endswith('}'):
+            try:
+                envelope = json.loads(line)
+            except ValueError:
+                pass
+    return result.returncode, result.stdout, envelope
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--engine', type=Path, default=Path(os.environ.get('IRON_ENGINE', three.DEFAULT_ENGINE)), help='Iron Engine editor binary (default: $IRON_ENGINE)')
+    args = parser.parse_args()
+    engine = args.engine
+    if not engine.exists():
+        print('engine binary not found: %s' % engine, file=sys.stderr)
+        return 2
+
+    with tempfile.TemporaryDirectory(prefix='iron_rendering_drivers_') as tmp:
+        # a + b: vulkan renders the known scene through Zink and passes the pixel checks.
+        code, output, frame = render(engine, tmp, 'vulkan', 'vulkan', SOFTWARE)
+        ok = code == 0 and frame is not None
+        record('a. vulkan renders (exit 0 and a frame)', ok, 'exit %s\n%s' % (code, output[-3000:]))
+        record('a. log names the Zink backend', ZINK_TEXT in output and 'zink Vulkan' in output, output[-3000:])
+        record('a. no fallback happened', FALLBACK_TEXT not in output, output[-3000:])
+        if frame is not None:
+            failures = three.check(frame)
+            record('b. pixel checks pass on vulkan', not failures, '; '.join(failures))
+        else:
+            record('b. pixel checks pass on vulkan', False, 'no frame')
+
+        code, output, frame = render(engine, tmp, 'opengl3', 'opengl3', SOFTWARE)
+        if frame is not None:
+            failures = three.check(frame)
+            record('b. pixel checks pass on opengl3', code == 0 and not failures, '; '.join(failures))
+        else:
+            record('b. pixel checks pass on opengl3', False, 'no frame\n' + output[-3000:])
+        record('b. opengl3 does not use Zink', ZINK_TEXT not in output)
+
+        # c. fallbacks.
+        for label, env in (('VK_DRIVER_FILES=/nonexistent', dict(SOFTWARE, VK_DRIVER_FILES='/nonexistent')),
+                           ('no LIBGL_ALWAYS_SOFTWARE (Mesa picks swrast)', {'LIBGL_ALWAYS_SOFTWARE': None, 'MESA_LOADER_DRIVER_OVERRIDE': None, 'VK_DRIVER_FILES': None, 'VK_ICD_FILENAMES': None})):
+            code, output, frame = render(engine, tmp, 'fallback', 'vulkan', env)
+            record('c. %s: falls back with a warning' % label, FALLBACK_TEXT in output and 'Vulkan backend (Mesa Zink) is not available' in output, output[-3000:])
+            record('c. %s: not on Zink after the fallback' % label, ZINK_TEXT not in output.split(FALLBACK_TEXT)[-1])
+            ok = code == 0 and frame is not None and not three.check(frame)
+            record('c. %s: the scene still renders' % label, ok, 'exit %s\n%s' % (code, output[-3000:]))
+            shutil.rmtree(Path(tmp) / 'fallback')
+            shutil.rmtree(Path(tmp) / 'fallback_frames')
+
+        # d. metal is not offered on Linux.
+        code, output, _ = engine_json(engine, ['--headless', '--audio-driver', 'Dummy', '--rendering-driver', 'metal', '--quit'], {})
+        record('d. metal is rejected on Linux', code != 0 and "Unknown rendering driver 'metal'" in output, 'exit %s\n%s' % (code, output[-2000:]))
+
+        # e. headless runs and reports dummy.
+        code, output, envelope = engine_json(engine, ['--headless', '--audio-driver', 'Dummy', '--rendering-driver', 'vulkan', '--cli', '__render-probe'], dict(SOFTWARE))
+        result = (envelope or {}).get('result') or {}
+        record('e. headless with vulkan reports the dummy driver', result.get('rendering_driver') == 'dummy' and result.get('display_driver') == 'headless', output[-2000:])
+        record('e. headless did not touch Zink', 'zink' not in output.lower())
+
+        # f. project setting.
+        code, output, frame = render(engine, tmp, 'setting', None, SOFTWARE, 'gl_compatibility/driver.linuxbsd="vulkan"\n')
+        record('f. driver.linuxbsd="vulkan" in the project uses Zink', code == 0 and frame is not None and ZINK_TEXT in output and FALLBACK_TEXT not in output, 'exit %s\n%s' % (code, output[-3000:]))
+
+        # g. backend through the render probe (RenderingServer.get_video_adapter_backend).
+        for driver, expected in (('vulkan', ZINK_TEXT), ('opengl3', 'OpenGL')):
+            code, output, envelope = engine_json(engine, ['--background', '--audio-driver', 'Dummy', '--rendering-driver', driver, '--cli', '__render-probe'], dict(SOFTWARE))
+            result = (envelope or {}).get('result') or {}
+            record('g. render probe on %s reports backend %r' % (driver, expected),
+                   result.get('backend') == expected and result.get('rendering_driver') == driver and bool(result.get('api_version')) and result.get('rendered') is True,
+                   json.dumps(result) + '\n' + output[-1500:])
+
+    failed = [name for name, ok in results if not ok]
+    print('%d of %d checks passed' % (len(results) - len(failed), len(results)))
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

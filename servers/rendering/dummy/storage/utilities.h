@@ -90,6 +90,7 @@ public:
 	virtual String get_video_adapter_name() const override { return String(); }
 	virtual String get_video_adapter_vendor() const override { return String(); }
 	virtual String get_video_adapter_api_version() const override { return String(); }
+	virtual String get_video_adapter_backend() const override { return "Dummy"; }
 
 	virtual Size2i get_maximum_viewport_size() const override { return Size2i(); }
 	virtual uint32_t get_maximum_shader_varyings() const override { return 31; } // Fair assumption for everything except old OpenGL-only phones.

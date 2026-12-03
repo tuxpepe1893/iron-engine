@@ -47,6 +47,7 @@
 #include "servers/display/accessibility_server.h"
 #include "servers/display/native_menu.h"
 #include "servers/rendering/dummy/rasterizer_dummy.h"
+#include "servers/rendering/rendering_driver_names.h"
 #include "servers/rendering/rendering_server.h"
 
 #ifdef GLES3_ENABLED
@@ -2157,6 +2158,7 @@ Vector<String> DisplayServerWayland::get_rendering_drivers_func() {
 #ifdef GLES3_ENABLED
 	drivers.push_back("opengl3");
 	drivers.push_back("opengl3_es");
+	drivers.push_back("vulkan");
 #endif
 	drivers.push_back("dummy");
 
@@ -2224,7 +2226,7 @@ DisplayServerWayland::DisplayServerWayland(const String &p_rendering_driver, Dis
 	}
 
 #ifdef GLES3_ENABLED
-	if (rendering_driver == "opengl3" || rendering_driver == "opengl3_es") {
+	if (rendering_driver == "opengl3" || rendering_driver == "opengl3_es" || rendering_driver == "vulkan") {
 #ifdef SOWRAP_ENABLED
 		if (initialize_wayland_egl(dylibloader_verbose) != 0) {
 			WARN_PRINT("Can't load the Wayland EGL library.");
@@ -2232,7 +2234,8 @@ DisplayServerWayland::DisplayServerWayland(const String &p_rendering_driver, Dis
 		}
 #endif // SOWRAP_ENABLED
 
-		if (getenv("DRI_PRIME") == nullptr) {
+		// The "vulkan" driver (Mesa Zink) leaves the GPU choice to the Vulkan loader.
+		if (rendering_driver != "vulkan" && getenv("DRI_PRIME") == nullptr) {
 			int prime_idx = -1;
 
 			if (getenv("PRIMUS_DISPLAY") ||
@@ -2271,6 +2274,54 @@ DisplayServerWayland::DisplayServerWayland(const String &p_rendering_driver, Dis
 				print_line(vformat("Found discrete GPU, setting DRI_PRIME=%d to use it.", prime_idx));
 				print_line("Note: Set DRI_PRIME=0 in the environment to disable Iron Engine from using the discrete GPU.");
 				setenv("DRI_PRIME", itos(prime_idx).utf8().ptr(), 1);
+			}
+		}
+
+		if (rendering_driver == "vulkan") {
+			// OpenGL ES 3 on top of Vulkan through Mesa Zink. The GPU is chosen by the Vulkan loader
+			// (VK_DRIVER_FILES, MESA_VK_DEVICE_SELECT), so DRI_PRIME detection does not apply.
+			RenderingDriverNames::VulkanBackendEnvironment vulkan_env;
+			vulkan_env.apply(GLOBAL_GET("rendering/gl_compatibility/vulkan_icd"));
+
+			egl_manager = memnew(EGLManagerWaylandGLES);
+			String vulkan_error;
+			if (egl_manager->initialize(wayland_thread.get_wl_display()) != OK || egl_manager->open_display(wayland_thread.get_wl_display()) != OK) {
+				vulkan_error = "the EGL display could not be created";
+			} else {
+				// Mesa silently uses a software rasterizer when Zink finds no Vulkan device, so check the driver.
+				String driver_description;
+				if (!egl_manager->is_zink_display(driver_description)) {
+					vulkan_error = vformat("Mesa did not select Zink (%s)", driver_description);
+				} else {
+					print_verbose(vformat("Vulkan backend: %s.", driver_description));
+				}
+			}
+
+			if (vulkan_error.is_empty()) {
+				driver_found = true;
+				RasterizerGLES3::make_current(false);
+			} else {
+				memdelete(egl_manager);
+				egl_manager = nullptr;
+				// Mandatory: otherwise the OpenGL fallback below would select Zink as well.
+				vulkan_env.restore();
+
+				bool fallback = GLOBAL_GET("rendering/gl_compatibility/fallback_to_native");
+				if (fallback) {
+					WARN_PRINT(vformat("The Vulkan backend (Mesa Zink) is not available: %s. Switching to OpenGL 3.", vulkan_error));
+					rendering_driver = RenderingDriverNames::get_fallback_driver();
+					OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);
+				} else {
+					r_error = ERR_UNAVAILABLE;
+
+					OS::get_singleton()->alert(
+							vformat("The Vulkan backend (Mesa Zink) is not available: %s.\n\n"
+									"Make sure a Vulkan driver is installed (check with vulkaninfo) and a Mesa version with Zink is used.",
+									vulkan_error),
+							"Unable to initialize Vulkan video driver");
+
+					ERR_FAIL_MSG("Could not initialize Vulkan.");
+				}
 			}
 		}
 
