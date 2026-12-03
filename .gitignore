@@ -88,9 +88,6 @@ __pycache__/
 # Python modules
 .*_cache/
 
-# Documentation
-doc/_build/
-
 # Android
 .gradle/
 local.properties
@@ -255,7 +252,7 @@ xcuserdata/
 *.xcscmblueprint
 *.xccheckout
 *.xcodeproj/*
-!misc/misc/dist/apple_embedded_xcode/godot.xcodeproj/project.pbxproj
+!misc/dist/apple_embedded_xcode/godot_apple_embedded.xcodeproj/project.pbxproj
 
 # Zed
 .zed/
