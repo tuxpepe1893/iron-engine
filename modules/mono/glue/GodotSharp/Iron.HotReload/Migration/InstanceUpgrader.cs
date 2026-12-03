@@ -9,26 +9,26 @@ namespace Iron.HotReload;
 public sealed partial class Hotload
 {
     /// <summary>
-    /// Implement to customise how instances of some types are carried into the new assemblies. Upgraders are
+    /// Implement to customize how instances of some types are carried into the new assemblies. Upgraders are
     /// ordered by <see cref="UpgraderGroupAttribute"/>, <see cref="AttemptBeforeAttribute"/> and
     /// <see cref="AttemptAfterAttribute"/>; derive from <see cref="InstanceUpgrader"/> rather than implementing
     /// this directly. The old graph must never be modified.
     /// </summary>
     public interface IInstanceUpgrader
     {
-        bool IsInitialized { get; }
-        void Initialize(Hotload hotload);
-        void HotloadStart();
-        void HotloadComplete();
-        void ClearCache();
-        bool ShouldProcessType(Type type);
-        bool TryCreateNewInstance(object oldInstance, out object? newInstance);
-        bool TryUpgradeInstance(object oldInstance, object newInstance);
+        public bool IsInitialized { get; }
+        public void Initialize(Hotload hotload);
+        public void HotloadStart();
+        public void HotloadComplete();
+        public void ClearCache();
+        public bool ShouldProcessType(Type type);
+        public bool TryCreateNewInstance(object oldInstance, out object? newInstance);
+        public bool TryUpgradeInstance(object oldInstance, object newInstance);
     }
 
     public interface IInstanceProcessor
     {
-        int ProcessInstance(object oldInstance, object newInstance);
+        public int ProcessInstance(object oldInstance, object newInstance);
     }
 
     public abstract partial class InstanceUpgrader : IInstanceUpgrader, IInstanceProcessor

@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Behaviour derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/SpecialCases (ListUpgrader,
+// Behavior derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/SpecialCases (ListUpgrader,
 // DictionaryUpgrader, SetUpgrader, ConcurrentQueueUpgrader, WeakReferenceUpgrader, KeyedCollectionUpgrader) @ 28ee824,
 // rewritten for Iron Engine's copy-based migration: a container that holds replaced objects is rebuilt through its
 // public API (so its internal hashing and ordering invariants hold) and never modified in place.

@@ -91,7 +91,7 @@ public sealed class MigrationContext
     /// <summary>Writes into persistent objects queued by <see cref="StageWrite"/> and by the runtime continuation upgraders.</summary>
     public IReadOnlyList<(IReloadRoot Root, object? Value)> DeferredWrites => _hotload.DeferredWrites;
 
-    /// <summary>Called once the reload committed: runs IHotloadManaged callbacks and finalises the report.</summary>
+    /// <summary>Called once the reload committed: runs IHotloadManaged callbacks and finalizes the report.</summary>
     public HotloadResult Complete() => _hotload.Complete();
 
     /// <summary>Called when the reload did not commit.</summary>

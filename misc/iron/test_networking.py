@@ -37,18 +37,44 @@ from xml.sax.saxutils import escape
 from engine_defaults import default_engine
 
 HERE = Path(__file__).resolve().parent
-PROJECT_FILES = ("project.iron", "NetTest.csproj", "Main.tscn", "NetTest.cs", "NetBall.cs", "WebRtcLoopbackTest.cs", "LeaveTogetherTest.cs", "DedicatedClient.cs", "VoiceTest.cs", "VoiceTalker.cs")
+PROJECT_FILES = (
+    "project.iron",
+    "NetTest.csproj",
+    "Main.tscn",
+    "NetTest.cs",
+    "NetBall.cs",
+    "WebRtcLoopbackTest.cs",
+    "LeaveTogetherTest.cs",
+    "DedicatedClient.cs",
+    "VoiceTest.cs",
+    "VoiceTalker.cs",
+)
 ROLES = ("host", "c1", "c2", "c3")
-CLIENT_CHECKS = ("content", "spawn", "sync", "interpolate", "transform", "proxy", "rpc-broadcast", "rpc-godot-call", "rpc-generic", "request")
+CLIENT_CHECKS = (
+    "content",
+    "spawn",
+    "sync",
+    "interpolate",
+    "transform",
+    "proxy",
+    "rpc-broadcast",
+    "rpc-godot-call",
+    "rpc-generic",
+    "request",
+)
 EXPECTED = {
     "host": ("content-served", "input", "message", "rpc-host", "owner-sync", "client-disconnect", "host-left"),
-    "c1": CLIENT_CHECKS + ("lan-discovery", "ownership", "rpc-owner", "became-host", "migrated-session", "rpc-host-after-migration"),
+    "c1": CLIENT_CHECKS
+    + ("lan-discovery", "ownership", "rpc-owner", "became-host", "migrated-session", "rpc-host-after-migration"),
     "c2": CLIENT_CHECKS + ("relayed-message", "ownership-seen", "host-changed", "post-migration"),
     "c3": CLIENT_CHECKS + ("ownership-seen", "client-left"),
 }
 SINGLE_SUITES = {
     # suite: (role, checks)
-    "webrtc-loopback": ("webrtc", ("unavailable-reported", "connect", "packets", "address", "kick", "client-close", "connect-failed", "rejoin")),
+    "webrtc-loopback": (
+        "webrtc",
+        ("unavailable-reported", "connect", "packets", "address", "kick", "client-close", "connect-failed", "rejoin"),
+    ),
     "leave-together": ("leave", ("connect", "leave-together", "stayer-notified")),
 }
 
@@ -86,8 +112,15 @@ class Process:
         self.role = role
         self.lines = []
         self.events = queue.Queue()
-        self.proc = subprocess.Popen(command, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=1,
-                                     stdin=subprocess.PIPE if stdin else subprocess.DEVNULL)
+        self.proc = subprocess.Popen(
+            command,
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            bufsize=1,
+            stdin=subprocess.PIPE if stdin else subprocess.DEVNULL,
+        )
         threading.Thread(target=self._pump, daemon=True).start()
 
     def _pump(self):
@@ -119,16 +152,46 @@ VOICE_CHECKS = {
     "vhost": ("spawned-talker", "capture", "hears-client", "mute"),
     "vclient": ("global-voice", "worldspace-playback", "object-voice"),
 }
-DEDICATED_CHECKS = ("listening", "game-sees-flag", "join-with-password", "status", "wrong-password", "invite-code",
-                    "invite-code-used", "kick", "ban", "banned-name", "banned-address", "unban", "quit", "exit-code", "cli-server")
+DEDICATED_CHECKS = (
+    "listening",
+    "game-sees-flag",
+    "join-with-password",
+    "status",
+    "wrong-password",
+    "invite-code",
+    "invite-code-used",
+    "kick",
+    "ban",
+    "banned-name",
+    "banned-address",
+    "unban",
+    "quit",
+    "exit-code",
+    "cli-server",
+)
 
 
 def run_dedicated(engine, project, env, port, deadline, processes):
     """Drive a --dedicated-server process through its console. Results are NET_OK server lines on the server process."""
     silent = [str(engine), "--headless", "--audio-driver", "Dummy"]
-    server = Process("server", silent + ["--path", str(project), "--dedicated-server", f"--server-port={port}",
-                                         "--server-name=integration-dedicated", "--server-max-players=3",
-                                         "--server-password=sesame", "--server-data=mode=ctf", "--", "--role=server"], env, stdin=True)
+    server = Process(
+        "server",
+        silent
+        + [
+            "--path",
+            str(project),
+            "--dedicated-server",
+            f"--server-port={port}",
+            "--server-name=integration-dedicated",
+            "--server-max-players=3",
+            "--server-password=sesame",
+            "--server-data=mode=ctf",
+            "--",
+            "--role=server",
+        ],
+        env,
+        stdin=True,
+    )
     processes.append(server)
 
     def ok(check):
@@ -150,7 +213,21 @@ def run_dedicated(engine, project, env, port, deadline, processes):
 
     def client(name, password="sesame", invite=None):
         extra = [f"--invite={invite}"] if invite else []
-        c = Process(name, silent + ["--path", str(project), "--", "--role=dclient", f"--port={port}", f"--name={name}", f"--password={password}"] + extra, env)
+        c = Process(
+            name,
+            silent
+            + [
+                "--path",
+                str(project),
+                "--",
+                "--role=dclient",
+                f"--port={port}",
+                f"--name={name}",
+                f"--password={password}",
+            ]
+            + extra,
+            env,
+        )
         processes.append(c)
         return c
 
@@ -210,19 +287,46 @@ def run_dedicated(engine, project, env, port, deadline, processes):
     server.lines.append("NET_DONE server")
 
     # The CLI path: `iron server --wait` hosts the same lobby headless and reports when it stops.
-    cli = subprocess.run(silent + ["--cli", "server", "--project", str(project), "--wait", "--quit-after", "90", "--port", str(port + 2),
-                                   "--name", "cli-dedicated", "--timeout", "60", "--", "--role=server"], env=env, text=True,
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=max(30, deadline - time.monotonic()))
+    cli = subprocess.run(
+        silent
+        + [
+            "--cli",
+            "server",
+            "--project",
+            str(project),
+            "--wait",
+            "--quit-after",
+            "90",
+            "--port",
+            str(port + 2),
+            "--name",
+            "cli-dedicated",
+            "--timeout",
+            "60",
+            "--",
+            "--role=server",
+        ],
+        env=env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        timeout=max(30, deadline - time.monotonic()),
+    )
     envelope = None
     for line in reversed(cli.stdout.splitlines()):
         if line.startswith("{"):
             try:
                 import json
+
                 envelope = json.loads(line)
                 break
             except ValueError:
                 continue
-    if envelope and envelope.get("ok") and "cli-dedicated: listening on ENet port" in envelope["result"].get("stdout", ""):
+    if (
+        envelope
+        and envelope.get("ok")
+        and "cli-dedicated: listening on ENet port" in envelope["result"].get("stdout", "")
+    ):
         ok("cli-server")
     else:
         server.lines.append("NET_LOG server cli output: " + cli.stdout[-2000:].replace("\n", " | "))
@@ -230,13 +334,38 @@ def run_dedicated(engine, project, env, port, deadline, processes):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=default_engine(), help="Iron editor binary (default: $IRON_ENGINE, else the newest bin/ build, else the installed app)")
-    parser.add_argument("--packages", type=Path, help="NuGet package cache to use (default: a fresh one in the temp dir)")
+    parser.add_argument(
+        "--engine",
+        type=Path,
+        default=default_engine(),
+        help="Iron editor binary (default: $IRON_ENGINE, else the newest bin/ build, else the installed app)",
+    )
+    parser.add_argument(
+        "--packages", type=Path, help="NuGet package cache to use (default: a fresh one in the temp dir)"
+    )
     parser.add_argument("--timeout", type=float, default=150.0, help="hard timeout in seconds for the whole run")
-    parser.add_argument("--suite", choices=("session", "dedicated-server", "voice") + tuple(SINGLE_SUITES), default="session", help="what to run (default: the 4-process session suite)")
-    parser.add_argument("--transport", choices=("enet", "ws", "webrtc"), default="enet", help="session suite transport: ENet (default), WebSocket or WebRTC")
-    parser.add_argument("--webrtc-extension", type=Path, help="addons/webrtc_native folder of the webrtc-native extension (needed by --transport webrtc)")
-    parser.add_argument("--host-loss", action="store_true", help="session suite: kill the host process instead of letting it leave: clients must elect c1 on their own")
+    parser.add_argument(
+        "--suite",
+        choices=("session", "dedicated-server", "voice") + tuple(SINGLE_SUITES),
+        default="session",
+        help="what to run (default: the 4-process session suite)",
+    )
+    parser.add_argument(
+        "--transport",
+        choices=("enet", "ws", "webrtc"),
+        default="enet",
+        help="session suite transport: ENet (default), WebSocket or WebRTC",
+    )
+    parser.add_argument(
+        "--webrtc-extension",
+        type=Path,
+        help="addons/webrtc_native folder of the webrtc-native extension (needed by --transport webrtc)",
+    )
+    parser.add_argument(
+        "--host-loss",
+        action="store_true",
+        help="session suite: kill the host process instead of letting it leave: clients must elect c1 on their own",
+    )
     parser.add_argument("--keep", action="store_true", help="keep the staged project")
     parser.add_argument("--full-log", action="store_true", help="print every output line of every process")
     args = parser.parse_args()
@@ -259,15 +388,29 @@ def main():
         if args.webrtc_extension:
             shutil.copytree(args.webrtc_extension, project / "addons" / "webrtc_native")
         feed = escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
-        (project / "NuGet.Config").write_text(f'<configuration><packageSources><clear/><add key="Iron" value="{feed}"/><add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n')
+        (project / "NuGet.Config").write_text(
+            f'<configuration><packageSources><clear/><add key="Iron" value="{feed}"/><add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n'
+        )
         env = dict(os.environ, NUGET_PACKAGES=str(args.packages.resolve() if args.packages else temp / "packages"))
-        build = subprocess.run(["dotnet", "build", str(project / "NetTest.csproj"), "--nologo", "-v:q"], env=env, text=True,
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=max(30, deadline - time.monotonic()))
+        build = subprocess.run(
+            ["dotnet", "build", str(project / "NetTest.csproj"), "--nologo", "-v:q"],
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=max(30, deadline - time.monotonic()),
+        )
         if build.returncode:
             print(build.stdout)
             raise SystemExit("NET_TEST_FAIL: building the test project failed")
-        imported = subprocess.run([str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--import", "--path", str(project)],
-                                  env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=max(30, deadline - time.monotonic()))
+        imported = subprocess.run(
+            [str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--import", "--path", str(project)],
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=max(30, deadline - time.monotonic()),
+        )
         if imported.returncode:
             print(imported.stdout)
             raise SystemExit("NET_TEST_FAIL: importing the test project failed")
@@ -275,8 +418,20 @@ def main():
         port = free_port()
 
         def launch(role, name=None):
-            command = [str(engine), "--headless", "--audio-driver", "Dummy", "--max-fps", "60", "--path", str(project), "--",
-                       f"--role={role}", f"--port={port}", f"--transport={args.transport}"] + (["--host-loss"] if args.host_loss and role in ROLES else [])
+            command = [
+                str(engine),
+                "--headless",
+                "--audio-driver",
+                "Dummy",
+                "--max-fps",
+                "60",
+                "--path",
+                str(project),
+                "--",
+                f"--role={role}",
+                f"--port={port}",
+                f"--transport={args.transport}",
+            ] + (["--host-loss"] if args.host_loss and role in ROLES else [])
             process = Process(name or role, command, env)
             processes.append(process)
             return process
@@ -352,7 +507,9 @@ def main():
         if f"NET_DONE {p.role}" not in p.lines and p.role in expected and p.role not in killed:
             failures.append(f"{p.role}: did not finish")
         failures += [line for line in p.lines if line.startswith("NET_FAIL")]
-        failures += [f"{p.role}: {line}" for line in p.lines if line.startswith("ERROR:") or line.startswith("SCRIPT ERROR:")]
+        failures += [
+            f"{p.role}: {line}" for line in p.lines if line.startswith("ERROR:") or line.startswith("SCRIPT ERROR:")
+        ]
         if p.proc.returncode not in (0, None) and not timed_out and p.role not in killed:
             failures.append(f"{p.role}: exit code {p.proc.returncode}")
     for p in processes:

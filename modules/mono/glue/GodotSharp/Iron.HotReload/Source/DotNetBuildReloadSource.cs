@@ -36,13 +36,17 @@ public sealed partial class DotNetBuildReloadSource : IReloadSource
         if (build.GenerationDirectory != null)
             return new ReloadUpdate(build.Revision, ReloadUpdateKind.Swap)
             {
-                GenerationDirectory = build.GenerationDirectory, Stages = stages, ChangedAtUtc = build.ChangedAtUtc,
+                GenerationDirectory = build.GenerationDirectory,
+                Stages = stages,
+                ChangedAtUtc = build.ChangedAtUtc,
                 Reason = "dotnet build produces whole assemblies",
             };
         var diagnostics = ParseDiagnostics(build.Diagnostic);
         return new ReloadUpdate(build.Revision, ReloadUpdateKind.Failed)
         {
-            Diagnostics = diagnostics, Stages = stages, ChangedAtUtc = build.ChangedAtUtc,
+            Diagnostics = diagnostics,
+            Stages = stages,
+            ChangedAtUtc = build.ChangedAtUtc,
             Reason = Summarize(diagnostics, build.Diagnostic),
         };
     }

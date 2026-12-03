@@ -11,44 +11,44 @@ using System.Reflection.Emit;
 
 namespace Iron.HotReload
 {
-    [UpgraderGroup( typeof( ReferenceTypeUpgraderGroup ) )]
+    [UpgraderGroup(typeof(ReferenceTypeUpgraderGroup))]
     public partial class DelegateUpgrader : Hotload.InstanceUpgrader
     {
-        public override bool ShouldProcessType( Type type )
+        public override bool ShouldProcessType(Type type)
         {
-            return typeof( Delegate ).IsAssignableFrom( type );
+            return typeof(Delegate).IsAssignableFrom(type);
         }
 
-        private MethodInfo GetMatchingLambdaMethod( MethodInfo oldLambda, Type oldDeclaringType, LambdaMethodName oldName, Type newDeclaringType )
+        private MethodInfo GetMatchingLambdaMethod(MethodInfo oldLambda, Type oldDeclaringType, LambdaMethodName oldName, Type newDeclaringType)
         {
-            var oldScopeMethod = FindScopeMethod( oldDeclaringType, oldName.ScopeMethodName, oldName.ScopeMethodOrdinal );
-            var newScopeMethod = GetNewInstance( oldScopeMethod );
+            var oldScopeMethod = FindScopeMethod(oldDeclaringType, oldName.ScopeMethodName, oldName.ScopeMethodOrdinal);
+            var newScopeMethod = GetNewInstance(oldScopeMethod);
 
-            if ( newScopeMethod == null )
+            if (newScopeMethod == null)
             {
                 return null;
             }
 
             Type[] typeArgs = null;
 
-            var captureMode = GetLambdaCaptureMode( oldLambda );
+            var captureMode = GetLambdaCaptureMode(oldLambda);
 
-            if ( captureMode != LambdaCaptureMode.TargetInstance && oldLambda.DeclaringType!.IsConstructedGenericType )
+            if (captureMode != LambdaCaptureMode.TargetInstance && oldLambda.DeclaringType!.IsConstructedGenericType)
             {
                 typeArgs = oldLambda.DeclaringType.GetGenericArguments();
 
-                for ( var i = 0; i < typeArgs.Length; ++i )
+                for (var i = 0; i < typeArgs.Length; ++i)
                 {
-                    typeArgs[i] = GetNewType( typeArgs[i] );
+                    typeArgs[i] = GetNewType(typeArgs[i]);
                 }
             }
             else
             {
                 // Case 2
 
-                foreach ( var method in newDeclaringType.GetMethods( BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly ) )
+                foreach (var method in newDeclaringType.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
                 {
-                    if ( IsMatchingLambdaMethod( newScopeMethod, oldName, method ) )
+                    if (IsMatchingLambdaMethod(newScopeMethod, oldName, method))
                     {
                         return method;
                     }
@@ -57,20 +57,20 @@ namespace Iron.HotReload
 
             // Case 1 and 3
 
-            foreach ( var nestedType in newDeclaringType.GetNestedTypes( BindingFlags.NonPublic | BindingFlags.DeclaredOnly ) )
+            foreach (var nestedType in newDeclaringType.GetNestedTypes(BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
             {
-                if ( !IsCompilerGenerated( nestedType ) ) continue;
+                if (!IsCompilerGenerated(nestedType)) continue;
 
                 var displayClassType = nestedType;
 
-                if ( typeArgs != null )
+                if (typeArgs != null)
                 {
-                    if ( !displayClassType.IsGenericTypeDefinition ) continue;
-                    if ( displayClassType.GetGenericArguments().Length != typeArgs.Length ) continue;
+                    if (!displayClassType.IsGenericTypeDefinition) continue;
+                    if (displayClassType.GetGenericArguments().Length != typeArgs.Length) continue;
 
                     try
                     {
-                        displayClassType = displayClassType.MakeGenericType( typeArgs );
+                        displayClassType = displayClassType.MakeGenericType(typeArgs);
                     }
                     catch
                     {
@@ -78,9 +78,9 @@ namespace Iron.HotReload
                     }
                 }
 
-                foreach ( var method in displayClassType.GetMethods( BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly ) )
+                foreach (var method in displayClassType.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
                 {
-                    if ( IsMatchingLambdaMethod( newScopeMethod, oldName, method ) )
+                    if (IsMatchingLambdaMethod(newScopeMethod, oldName, method))
                     {
                         return method;
                     }
@@ -94,51 +94,51 @@ namespace Iron.HotReload
         /// A strict reload only keeps a live lambda when the method that declares it is unchanged, which the
         /// generated ReloadLambdaOwner fingerprints prove. A lenient reload rebinds it by its generated name instead.
         /// </summary>
-        private void ValidateLambdaOwnerStrict( MethodInfo method )
+        private void ValidateLambdaOwnerStrict(MethodInfo method)
         {
-            var end = method.Name.IndexOf( '>' );
-            if ( !method.Name.StartsWith( '<' ) || end < 2 ) throw Reject( "unknown generated delegate name" );
-            var ownerName = method.Name.Substring( 1, end - 1 );
+            var end = method.Name.IndexOf('>');
+            if (!method.Name.StartsWith('<') || end < 2) throw Reject("unknown generated delegate name");
+            var ownerName = method.Name.Substring(1, end - 1);
             var owner = method.DeclaringType;
-            while ( IsCompilerGenerated( owner ) && owner.DeclaringType != null ) owner = owner.DeclaringType;
+            while (IsCompilerGenerated(owner) && owner.DeclaringType != null) owner = owner.DeclaringType;
             // A delta that replaced the owner's body leaves the generated fingerprint describing the old body, so it proves nothing.
-            static string[] Fingerprints( Type type, string name ) => DeltaPatches.IsPatched( type, name ) ? Array.Empty<string>() : type.Assembly.GetCustomAttributes<ReloadLambdaOwnerAttribute>()
-                .Where( a => a.DeclaringType == type.FullName && a.Method == name ).Select( a => a.Fingerprint ).Order().ToArray();
-            var newOwner = GetNewType( owner );
-            var before = Fingerprints( owner, ownerName );
-            var after = newOwner == null ? Array.Empty<string>() : Fingerprints( newOwner, ownerName );
-            if ( before.Length == 0 || !before.SequenceEqual( after ) )
-                throw Reject( "active lambda owner changed or lacks generated identity metadata" );
+            static string[] Fingerprints(Type type, string name) => DeltaPatches.IsPatched(type, name) ? Array.Empty<string>() : type.Assembly.GetCustomAttributes<ReloadLambdaOwnerAttribute>()
+                .Where(a => a.DeclaringType == type.FullName && a.Method == name).Select(a => a.Fingerprint).Order().ToArray();
+            var newOwner = GetNewType(owner);
+            var before = Fingerprints(owner, ownerName);
+            var after = newOwner == null ? Array.Empty<string>() : Fingerprints(newOwner, ownerName);
+            if (before.Length == 0 || !before.SequenceEqual(after))
+                throw Reject("active lambda owner changed or lacks generated identity metadata");
         }
 
-        public MethodInfo GetMatchingLambdaMethod( MethodInfo oldMethod )
+        public MethodInfo GetMatchingLambdaMethod(MethodInfo oldMethod)
         {
-            if ( CachedUpgrader.TryGetCachedInstance( oldMethod, out var cached ) ) return (MethodInfo)cached;
+            if (CachedUpgrader.TryGetCachedInstance(oldMethod, out var cached)) return (MethodInfo)cached;
 
-            if ( !GetLambdaMethodInfo( oldMethod,
+            if (!GetLambdaMethodInfo(oldMethod,
                     out var oldDeclaringType, out _,
-                    out var oldName ) ) return null;
+                    out var oldName)) return null;
 
-            var newDelaringType = GetNewType( oldDeclaringType );
+            var newDelaringType = GetNewType(oldDeclaringType);
 
-            if ( newDelaringType == oldDeclaringType && !oldMethod.IsGenericMethod && !oldMethod.DeclaringType!.IsGenericType )
+            if (newDelaringType == oldDeclaringType && !oldMethod.IsGenericMethod && !oldMethod.DeclaringType!.IsGenericType)
             {
                 return oldMethod;
             }
 
-            var newMethod = GetMatchingLambdaMethod( oldMethod, oldDeclaringType, oldName, newDelaringType );
+            var newMethod = GetMatchingLambdaMethod(oldMethod, oldDeclaringType, oldName, newDelaringType);
 
-            CachedUpgrader.AddCachedInstance( oldMethod, newMethod );
+            CachedUpgrader.AddCachedInstance(oldMethod, newMethod);
             return newMethod;
         }
 
-        private bool TryUpgradeTarget( LambdaCaptureMode oldCaptureMode, LambdaCaptureMode newCaptureMode,
+        private bool TryUpgradeTarget(LambdaCaptureMode oldCaptureMode, LambdaCaptureMode newCaptureMode,
             MethodInfo oldMethod, MethodInfo newMethod,
-            object oldTarget, out object newTarget )
+            object oldTarget, out object newTarget)
         {
-            if ( oldMethod == newMethod && (oldTarget == null || !IsSwappedType( oldTarget.GetType() )) )
+            if (oldMethod == newMethod && (oldTarget == null || !IsSwappedType(oldTarget.GetType())))
             {
-                newTarget = GetNewInstance( oldTarget );
+                newTarget = GetNewInstance(oldTarget);
                 return true;
             }
 
@@ -146,28 +146,28 @@ namespace Iron.HotReload
 
             switch (oldCaptureMode, newCaptureMode)
             {
-                case (LambdaCaptureMode.Unknown, _ ):
-                case (_, LambdaCaptureMode.Unknown ):
+                case (LambdaCaptureMode.Unknown, _):
+                case (_, LambdaCaptureMode.Unknown):
                     return false;
 
-                case (_, LambdaCaptureMode.None ):
-                    newTarget = newMethod.IsStatic && !IsCompilerGenerated( newMethod.DeclaringType ) ? null : GetCachedTarget( newMethod );
+                case (_, LambdaCaptureMode.None):
+                    newTarget = newMethod.IsStatic && !IsCompilerGenerated(newMethod.DeclaringType) ? null : GetCachedTarget(newMethod);
                     return true;
 
-                case (LambdaCaptureMode.None, LambdaCaptureMode.DisplayClass ):
-                case (LambdaCaptureMode.None, LambdaCaptureMode.TargetInstance ):
+                case (LambdaCaptureMode.None, LambdaCaptureMode.DisplayClass):
+                case (LambdaCaptureMode.None, LambdaCaptureMode.TargetInstance):
                     return false;
 
-                case (LambdaCaptureMode.TargetInstance, LambdaCaptureMode.TargetInstance ):
-                case (LambdaCaptureMode.DisplayClass, LambdaCaptureMode.DisplayClass ):
-                    newTarget = GetNewInstance( oldTarget );
+                case (LambdaCaptureMode.TargetInstance, LambdaCaptureMode.TargetInstance):
+                case (LambdaCaptureMode.DisplayClass, LambdaCaptureMode.DisplayClass):
+                    newTarget = GetNewInstance(oldTarget);
                     return true;
 
-                case (LambdaCaptureMode.DisplayClass, LambdaCaptureMode.TargetInstance ):
-                    var oldThis = GetCapturedThis( oldTarget );
-                    if ( oldThis == null ) return false;
+                case (LambdaCaptureMode.DisplayClass, LambdaCaptureMode.TargetInstance):
+                    var oldThis = GetCapturedThis(oldTarget);
+                    if (oldThis == null) return false;
 
-                    newTarget = GetNewInstance( oldThis );
+                    newTarget = GetNewInstance(oldThis);
                     return true;
 
                 default:
@@ -185,7 +185,7 @@ namespace Iron.HotReload
             TargetTypeRemoved
         }
 
-        private static string GetErrorDelegateMessage( ErrorDelegateMessage message )
+        private static string GetErrorDelegateMessage(ErrorDelegateMessage message)
         {
             return message switch
             {
@@ -199,80 +199,80 @@ namespace Iron.HotReload
             };
         }
 
-        private object CreateErrorDelegate( Delegate oldDelegate, ErrorDelegateMessage message )
+        private object CreateErrorDelegate(Delegate oldDelegate, ErrorDelegateMessage message)
         {
             const string errorDelegateNamePrefix = "__error_delegate";
 
             var wasErrorDelegate = false;
 
-            if ( oldDelegate.Method.DeclaringType == null && oldDelegate.Method.Name.StartsWith( errorDelegateNamePrefix ) )
+            if (oldDelegate.Method.DeclaringType == null && oldDelegate.Method.Name.StartsWith(errorDelegateNamePrefix))
             {
-                var startIndex = oldDelegate.Method.Name.IndexOf( '<' );
-                var endIndex = oldDelegate.Method.Name.IndexOf( '>' );
-                var oldMessageName = oldDelegate.Method.Name.Substring( startIndex + 1, endIndex - startIndex - 1 );
+                var startIndex = oldDelegate.Method.Name.IndexOf('<');
+                var endIndex = oldDelegate.Method.Name.IndexOf('>');
+                var oldMessageName = oldDelegate.Method.Name.Substring(startIndex + 1, endIndex - startIndex - 1);
 
-                message = Enum.Parse<ErrorDelegateMessage>( oldMessageName );
+                message = Enum.Parse<ErrorDelegateMessage>(oldMessageName);
 
                 wasErrorDelegate = true;
             }
 
             var oldMethod = oldDelegate.GetMethodInfo();
-            var messageText = GetErrorDelegateMessage( message );
+            var messageText = GetErrorDelegateMessage(message);
 
-            if ( Strict && !wasErrorDelegate )
-                throw Reject( messageText );
+            if (Strict && !wasErrorDelegate)
+                throw Reject(messageText);
 
-            if ( !wasErrorDelegate )
+            if (!wasErrorDelegate)
             {
-                Log( HotloadEntryType.Warning, $"{messageText}", oldMethod );
+                Log(HotloadEntryType.Warning, $"{messageText}", oldMethod);
             }
 
             var newParamTypes = oldMethod.GetParameters()
-                .Select( x => GetNewType( x.ParameterType ) )
+                .Select(x => GetNewType(x.ParameterType))
                 .ToArray();
 
-            var newReturnType = GetNewType( oldMethod.ReturnType );
-            var newDelegType = GetNewType( oldDelegate.GetType() );
+            var newReturnType = GetNewType(oldMethod.ReturnType);
+            var newDelegType = GetNewType(oldDelegate.GetType());
 
-            var errorMethod = new DynamicMethod( $"{errorDelegateNamePrefix}<{message}>", newReturnType, newParamTypes );
+            var errorMethod = new DynamicMethod($"{errorDelegateNamePrefix}<{message}>", newReturnType, newParamTypes);
             var il = errorMethod.GetILGenerator();
 
-            il.Emit( OpCodes.Ldstr, messageText );
-            il.Emit( OpCodes.Newobj, typeof( NotImplementedException ).GetConstructor( new[] { typeof( string ) } ) );
-            il.Emit( OpCodes.Throw );
+            il.Emit(OpCodes.Ldstr, messageText);
+            il.Emit(OpCodes.Newobj, typeof(NotImplementedException).GetConstructor(new[] { typeof(string) }));
+            il.Emit(OpCodes.Throw);
 
-            return errorMethod.CreateDelegate( newDelegType );
+            return errorMethod.CreateDelegate(newDelegType);
         }
 
-        protected override bool OnTryCreateNewInstance( object oldInstance, out object newInstance )
+        protected override bool OnTryCreateNewInstance(object oldInstance, out object newInstance)
         {
             newInstance = null;
 
-            if ( oldInstance is not Delegate oldDelegate )
+            if (oldInstance is not Delegate oldDelegate)
                 return false;
 
             var invocList = oldDelegate.GetInvocationList();
 
-            if ( invocList.Length > 1 )
+            if (invocList.Length > 1)
             {
                 // If this is a multicast delegate, handle each inner delegate separately
 
                 var newInvocList = invocList
-                    .Select( GetNewInstance )
+                    .Select(GetNewInstance)
                     .ToArray();
 
-                newInstance = Delegate.Combine( newInvocList );
+                newInstance = Delegate.Combine(newInvocList);
                 return true;
             }
 
             var oldMethod = oldDelegate.GetMethodInfo();
 
-            if ( Strict && oldMethod.DeclaringType != null && IsCompilerGenerated( oldMethod ) && IsSwappedType( oldMethod.DeclaringType ) )
-                ValidateLambdaOwnerStrict( oldMethod );
+            if (Strict && oldMethod.DeclaringType != null && IsCompilerGenerated(oldMethod) && IsSwappedType(oldMethod.DeclaringType))
+                ValidateLambdaOwnerStrict(oldMethod);
 
-            if ( oldMethod.DeclaringType == null )
+            if (oldMethod.DeclaringType == null)
             {
-                newInstance = CreateErrorDelegate( oldDelegate, ErrorDelegateMessage.NoDeclaringType );
+                newInstance = CreateErrorDelegate(oldDelegate, ErrorDelegateMessage.NoDeclaringType);
                 return true;
             }
 
@@ -281,96 +281,96 @@ namespace Iron.HotReload
             MethodInfo newMethod;
             object newTarget;
 
-            if ( !GetLambdaMethodInfo( oldMethod, out _, out _, out _ ) || !IsSwappedType( oldMethod.DeclaringType ) )
+            if (!GetLambdaMethodInfo(oldMethod, out _, out _, out _) || !IsSwappedType(oldMethod.DeclaringType))
             {
-                newMethod = GetNewInstance( oldMethod );
-                newTarget = GetNewInstance( oldTarget );
+                newMethod = GetNewInstance(oldMethod);
+                newTarget = GetNewInstance(oldTarget);
 
-                if ( newMethod == null )
+                if (newMethod == null)
                 {
-                    newInstance = CreateErrorDelegate( oldDelegate, ErrorDelegateMessage.NoMatchStatic );
+                    newInstance = CreateErrorDelegate(oldDelegate, ErrorDelegateMessage.NoMatchStatic);
                     return true;
                 }
             }
             else
             {
-                newMethod = GetMatchingLambdaMethod( oldMethod );
+                newMethod = GetMatchingLambdaMethod(oldMethod);
 
-                if ( newMethod == null )
+                if (newMethod == null)
                 {
-                    newInstance = CreateErrorDelegate( oldDelegate, ErrorDelegateMessage.NoMatchLambda );
+                    newInstance = CreateErrorDelegate(oldDelegate, ErrorDelegateMessage.NoMatchLambda);
                     return true;
                 }
 
-                var oldCaptureMode = GetLambdaCaptureMode( oldMethod );
-                var newCaptureMode = GetLambdaCaptureMode( newMethod );
+                var oldCaptureMode = GetLambdaCaptureMode(oldMethod);
+                var newCaptureMode = GetLambdaCaptureMode(newMethod);
 
                 oldTarget = oldDelegate.Target;
 
-                if ( !TryUpgradeTarget( oldCaptureMode, newCaptureMode,
+                if (!TryUpgradeTarget(oldCaptureMode, newCaptureMode,
                         oldMethod, newMethod,
-                        oldTarget, out newTarget ) )
+                        oldTarget, out newTarget))
                 {
                     // TODO: maybe one day we can emit a new version of the old lambda
 
-                    newInstance = CreateErrorDelegate( oldDelegate, ErrorDelegateMessage.NoRetroactiveCapture );
+                    newInstance = CreateErrorDelegate(oldDelegate, ErrorDelegateMessage.NoRetroactiveCapture);
                     return true;
                 }
             }
 
-            if ( ReferenceEquals( newMethod, oldMethod ) && ReferenceEquals( newTarget, oldTarget ) )
+            if (ReferenceEquals(newMethod, oldMethod) && ReferenceEquals(newTarget, oldTarget))
             {
                 newInstance = oldInstance;
                 return true;
             }
 
             var oldDelegType = oldDelegate.GetType();
-            var newDelegType = GetNewType( oldDelegType );
+            var newDelegType = GetNewType(oldDelegType);
 
-            if ( !newMethod.IsStatic )
+            if (!newMethod.IsStatic)
             {
                 // newTarget can be null despite newMethod's declaring type not being null.
                 // This will happen if newTarget's type derived from the method's declaring type,
                 // but that derived type got removed in this hotload.
 
-                if ( newTarget is null )
+                if (newTarget is null)
                 {
-                    newInstance = CreateErrorDelegate( oldDelegate, ErrorDelegateMessage.TargetTypeRemoved );
+                    newInstance = CreateErrorDelegate(oldDelegate, ErrorDelegateMessage.TargetTypeRemoved);
                     return true;
                 }
 
                 var newTargetType = newTarget.GetType();
 
-                if ( !newMethod.DeclaringType.IsAssignableFrom( newTargetType ) )
+                if (!newMethod.DeclaringType.IsAssignableFrom(newTargetType))
                 {
-                    newInstance = CreateErrorDelegate( oldDelegate, ErrorDelegateMessage.NoMatchLambda );
+                    newInstance = CreateErrorDelegate(oldDelegate, ErrorDelegateMessage.NoMatchLambda);
                     return true;
                 }
             }
-            else if ( newTarget != null )
+            else if (newTarget != null)
             {
-                newInstance = CreateErrorDelegate( oldDelegate, ErrorDelegateMessage.NoMatchStatic );
+                newInstance = CreateErrorDelegate(oldDelegate, ErrorDelegateMessage.NoMatchStatic);
                 return true;
             }
 
             try
             {
                 newInstance = newTarget == null
-                    ? newMethod.CreateDelegate( newDelegType )
-                    : newMethod.CreateDelegate( newDelegType, newTarget );
+                    ? newMethod.CreateDelegate(newDelegType)
+                    : newMethod.CreateDelegate(newDelegType, newTarget);
             }
-            catch ( ArgumentException )
+            catch (ArgumentException)
             {
-                newInstance = CreateErrorDelegate( oldDelegate, ErrorDelegateMessage.LambdaSignatureChanged );
+                newInstance = CreateErrorDelegate(oldDelegate, ErrorDelegateMessage.LambdaSignatureChanged);
                 return true;
             }
 
             return true;
         }
 
-        protected override bool OnTryUpgradeInstance( object oldInstance, object newInstance, bool createdElsewhere )
+        protected override bool OnTryUpgradeInstance(object oldInstance, object newInstance, bool createdElsewhere)
         {
-            if ( createdElsewhere )
+            if (createdElsewhere)
             {
                 // We can't do in-place delegate upgrades, we always want to make a new instance if
                 // anything has changed
@@ -378,7 +378,7 @@ namespace Iron.HotReload
                 return false;
             }
 
-            AddCachedInstance( oldInstance, newInstance );
+            AddCachedInstance(oldInstance, newInstance);
 
             return true;
         }

@@ -12,7 +12,7 @@ using System.Reflection;
 
 namespace Iron.HotReload
 {
-    [AttributeUsage( AttributeTargets.Class )]
+    [AttributeUsage(AttributeTargets.Class)]
     public sealed class DisableAutoCreationAttribute : Attribute { }
 
     public enum GroupOrder
@@ -34,14 +34,14 @@ namespace Iron.HotReload
         Last
     }
 
-    [AttributeUsage( AttributeTargets.Class )]
+    [AttributeUsage(AttributeTargets.Class)]
     public sealed class UpgraderGroupAttribute : Attribute
     {
         public Type UpgraderGroupType { get; }
 
         public GroupOrder GroupOrder { get; }
 
-        public UpgraderGroupAttribute( Type upgraderGroupType, GroupOrder groupOrder = default )
+        public UpgraderGroupAttribute(Type upgraderGroupType, GroupOrder groupOrder = default)
         {
             UpgraderGroupType = upgraderGroupType;
             GroupOrder = groupOrder;
@@ -52,7 +52,7 @@ namespace Iron.HotReload
     /// Use this attribute to specify that a <see cref="Hotload.IInstanceUpgrader"/> should attempt to process
     /// each object before all other specified <see cref="Hotload.IInstanceUpgrader"/> types.
     /// </summary>
-    [AttributeUsage( AttributeTargets.Class )]
+    [AttributeUsage(AttributeTargets.Class)]
     public sealed class AttemptBeforeAttribute : Attribute
     {
         /// <summary>
@@ -64,7 +64,7 @@ namespace Iron.HotReload
         /// Create an instance of <see cref="AttemptBeforeAttribute"/> with a list of <see cref="Hotload.IInstanceUpgrader"/> types.
         /// </summary>
         /// <param name="instanceUpgraderTypes">One or more <see cref="Hotload.IInstanceUpgrader"/> types.</param>
-        public AttemptBeforeAttribute( params Type[] instanceUpgraderTypes )
+        public AttemptBeforeAttribute(params Type[] instanceUpgraderTypes)
         {
             InstanceUpgraderTypes = instanceUpgraderTypes;
         }
@@ -74,7 +74,7 @@ namespace Iron.HotReload
     /// Use this attribute to specify that a <see cref="Hotload.IInstanceUpgrader"/> should attempt to process
     /// each object after all other specified <see cref="Hotload.IInstanceUpgrader"/> types.
     /// </summary>
-    [AttributeUsage( AttributeTargets.Class )]
+    [AttributeUsage(AttributeTargets.Class)]
     public sealed class AttemptAfterAttribute : Attribute
     {
         /// <summary>
@@ -86,7 +86,7 @@ namespace Iron.HotReload
         /// Create an instance of <see cref="AttemptAfterAttribute"/> with a list of <see cref="Hotload.IInstanceUpgrader"/> types.
         /// </summary>
         /// <param name="instanceUpgraderTypes">One or more <see cref="Hotload.IInstanceUpgrader"/> types.</param>
-        public AttemptAfterAttribute( params Type[] instanceUpgraderTypes )
+        public AttemptAfterAttribute(params Type[] instanceUpgraderTypes)
         {
             InstanceUpgraderTypes = instanceUpgraderTypes;
         }
@@ -120,38 +120,38 @@ namespace Iron.HotReload
         /// </summary>
         private bool UpgraderOrderDirty;
 
-        private static void AssertIsUpgraderGroupType( Type type, Type usedByType )
+        private static void AssertIsUpgraderGroupType(Type type, Type usedByType)
         {
-            if ( !typeof( UpgraderGroup ).IsAssignableFrom( type ) )
-                throw new Exception( $"Type {type.FullName} was used in an {nameof( UpgraderGroupAttribute )} by {usedByType.FullName}, " +
-                    $"but does not extend {nameof( UpgraderGroup )}." );
+            if (!typeof(UpgraderGroup).IsAssignableFrom(type))
+                throw new Exception($"Type {type.FullName} was used in an {nameof(UpgraderGroupAttribute)} by {usedByType.FullName}, " +
+                    $"but does not extend {nameof(UpgraderGroup)}.");
         }
 
-        internal static Type GetUpgraderGroupType( Type upgraderType )
+        internal static Type GetUpgraderGroupType(Type upgraderType)
         {
-            var attrib = upgraderType.GetCustomAttribute<UpgraderGroupAttribute>( true );
-            if ( attrib == null )
+            var attrib = upgraderType.GetCustomAttribute<UpgraderGroupAttribute>(true);
+            if (attrib == null)
                 return null;
 
-            AssertIsUpgraderGroupType( attrib.UpgraderGroupType, upgraderType );
+            AssertIsUpgraderGroupType(attrib.UpgraderGroupType, upgraderType);
             return attrib.UpgraderGroupType;
         }
 
-        private static Type[] GetUpgraderGroupPath( Type upgraderType )
+        private static Type[] GetUpgraderGroupPath(Type upgraderType)
         {
             var groupPath = new List<Type>();
 
-            while ( true )
+            while (true)
             {
-                upgraderType = GetUpgraderGroupType( upgraderType );
+                upgraderType = GetUpgraderGroupType(upgraderType);
 
-                if ( upgraderType == null )
+                if (upgraderType == null)
                     break;
 
-                if ( groupPath.Contains( upgraderType ) )
-                    throw new Exception( $"Found a loop in {nameof( UpgraderGroupAttribute )}s involving {upgraderType.FullName}." );
+                if (groupPath.Contains(upgraderType))
+                    throw new Exception($"Found a loop in {nameof(UpgraderGroupAttribute)}s involving {upgraderType.FullName}.");
 
-                groupPath.Add( upgraderType );
+                groupPath.Add(upgraderType);
             }
 
             groupPath.Reverse();
@@ -159,77 +159,77 @@ namespace Iron.HotReload
             return groupPath.ToArray();
         }
 
-        public void AddUpgrader( Hotload.IInstanceUpgrader upgrader )
+        public void AddUpgrader(Hotload.IInstanceUpgrader upgrader)
         {
-            if ( upgrader == null )
-                throw new ArgumentNullException( nameof( upgrader ) );
+            if (upgrader == null)
+                throw new ArgumentNullException(nameof(upgrader));
 
-            var groupPath = GetUpgraderGroupPath( upgrader.GetType() );
+            var groupPath = GetUpgraderGroupPath(upgrader.GetType());
 
             // If groupPath is empty, there was no UpgraderGroupAttribute so
             // we should just add the upgrader to this group.
-            if ( groupPath.Length == 0 )
+            if (groupPath.Length == 0)
             {
-                AddUpgraderHere( upgrader );
+                AddUpgraderHere(upgrader);
                 return;
             }
 
             // Find where in the groupPath this group is.
-            var thisIndex = Array.IndexOf( groupPath, GetType() );
+            var thisIndex = Array.IndexOf(groupPath, GetType());
 
-            if ( thisIndex == -1 )
-                throw new Exception( $"Attempted to add an upgrader of type {upgrader.GetType().FullName} " +
-                    $"to a group of type {GetType().FullName}, violating its {nameof( UpgraderGroupAttribute )}." );
+            if (thisIndex == -1)
+                throw new Exception($"Attempted to add an upgrader of type {upgrader.GetType().FullName} " +
+                    $"to a group of type {GetType().FullName}, violating its {nameof(UpgraderGroupAttribute)}.");
 
-            AddUpgrader( upgrader, groupPath, thisIndex + 1 );
+            AddUpgrader(upgrader, groupPath, thisIndex + 1);
         }
 
         /// <summary>
         /// Works out which child group to add the given upgrader to, or whether to add it to this group.
         /// </summary>
-        protected void AddUpgrader( Hotload.IInstanceUpgrader upgrader, Type[] groupPath, int groupPathIndex )
+        protected void AddUpgrader(Hotload.IInstanceUpgrader upgrader, Type[] groupPath, int groupPathIndex)
         {
-            if ( groupPathIndex >= groupPath.Length )
+            if (groupPathIndex >= groupPath.Length)
             {
-                AddUpgraderHere( upgrader );
+                AddUpgraderHere(upgrader);
                 return;
             }
 
             var childGroupType = groupPath[groupPathIndex];
             UpgraderGroup matchingGroup = null;
 
-            foreach ( var instanceUpgrader in ChildUpgraders )
+            foreach (var instanceUpgrader in ChildUpgraders)
             {
-                if ( instanceUpgrader.GetType() == childGroupType && instanceUpgrader is UpgraderGroup group )
+                if (instanceUpgrader.GetType() == childGroupType && instanceUpgrader is UpgraderGroup group)
                 {
-                    if ( matchingGroup != null )
-                        throw new Exception( $"Attempted to add an upgrader of type {upgrader.GetType().FullName} " +
-                            $"to a group of type {groupPath.Last().FullName}, but multiple instances of that group type exist." );
+                    if (matchingGroup != null)
+                        throw new Exception($"Attempted to add an upgrader of type {upgrader.GetType().FullName} " +
+                            $"to a group of type {groupPath.Last().FullName}, but multiple instances of that group type exist.");
 
                     matchingGroup = group;
                 }
             }
 
-            if ( matchingGroup == null )
-                throw new Exception( $"Attempted to add an upgrader of type {upgrader.GetType().FullName} " +
-                    $"to a group of type {groupPath.Last().FullName}, but such a group hasn't been added yet." );
+            if (matchingGroup == null)
+                throw new Exception($"Attempted to add an upgrader of type {upgrader.GetType().FullName} " +
+                    $"to a group of type {groupPath.Last().FullName}, but such a group hasn't been added yet.");
 
-            matchingGroup.AddUpgrader( upgrader, groupPath, groupPathIndex + 1 );
+            matchingGroup.AddUpgrader(upgrader, groupPath, groupPathIndex + 1);
         }
 
-        private void AddUpgraderHere( Hotload.IInstanceUpgrader upgrader )
+        private void AddUpgraderHere(Hotload.IInstanceUpgrader upgrader)
         {
             UpgraderCache.Clear();
             UpgraderOrderDirty = true;
 
-            ChildUpgraders.Add( upgrader );
+            ChildUpgraders.Add(upgrader);
         }
 
-        private static void ThrowImpossibleOrdering( Type a, Type b )
+        private static void ThrowImpossibleOrdering(Type a, Type b)
         {
-            throw new Exception( $"Unable to find a valid ordering between instance upgraders {a.FullName} and {b.FullName}. " +
-                $"Please check their {nameof( AttemptBeforeAttribute )}s and {nameof( AttemptAfterAttribute )}s, and the {nameof( GroupOrder )} " +
-                $"value for each of their {nameof( UpgraderGroupAttribute )}s." );
+            throw new Exception($"Unable to find a valid ordering between instance upgraders {a.FullName} and {b.FullName}. " +
+                $"Please check their {nameof(AttemptBeforeAttribute)}s and {nameof(AttemptAfterAttribute)}s, and the {nameof(GroupOrder)} " +
+                $"value for each of their {nameof(UpgraderGroupAttribute)}s.");
         }
 
         private struct SortInfo : IEquatable<SortInfo>
@@ -246,74 +246,74 @@ namespace Iron.HotReload
             public IEnumerable<Type> AttemptAfter =>
                 Type.GetCustomAttribute<AttemptAfterAttribute>()?.InstanceUpgraderTypes ?? Enumerable.Empty<Type>();
 
-            public SortInfo( Hotload.IInstanceUpgrader upgrader, int index )
+            public SortInfo(Hotload.IInstanceUpgrader upgrader, int index)
             {
                 Index = index;
                 Type = upgrader.GetType();
             }
 
-            public bool Equals( SortInfo other ) => Index == other.Index;
+            public bool Equals(SortInfo other) => Index == other.Index;
 
-            public override bool Equals( object obj ) => obj is SortInfo other && Equals( other );
+            public override bool Equals(object obj) => obj is SortInfo other && Equals(other);
 
             public override int GetHashCode() => Index;
         }
 
         private void SortUpgraders()
         {
-            if ( !UpgraderOrderDirty )
+            if (!UpgraderOrderDirty)
                 return;
 
             UpgraderOrderDirty = false;
 
             var sortInfos = ChildUpgraders
-                .Select( ( x, i ) => new SortInfo( x, i ) )
+                .Select((x, i) => new SortInfo(x, i))
                 .ToArray();
 
-            var sortingHelper = new SortingHelper( ChildUpgraders.Count );
+            var sortingHelper = new SortingHelper(ChildUpgraders.Count);
 
             // Add constraints to sorter
 
-            foreach ( var sortInfo in sortInfos )
+            foreach (var sortInfo in sortInfos)
             {
-                foreach ( var otherInfo in sortInfo.AttemptBefore.SelectMany( x => sortInfos.Where( y => y.Type == x ) ) )
+                foreach (var otherInfo in sortInfo.AttemptBefore.SelectMany(x => sortInfos.Where(y => y.Type == x)))
                 {
-                    sortingHelper.AddConstraint( sortInfo.Index, otherInfo.Index );
+                    sortingHelper.AddConstraint(sortInfo.Index, otherInfo.Index);
                 }
 
-                foreach ( var otherInfo in sortInfo.AttemptAfter.SelectMany( x => sortInfos.Where( y => y.Type == x ) ) )
+                foreach (var otherInfo in sortInfo.AttemptAfter.SelectMany(x => sortInfos.Where(y => y.Type == x)))
                 {
-                    sortingHelper.AddConstraint( otherInfo.Index, sortInfo.Index );
+                    sortingHelper.AddConstraint(otherInfo.Index, sortInfo.Index);
                 }
 
-                switch ( sortInfo.GroupOrder )
+                switch (sortInfo.GroupOrder)
                 {
                     case GroupOrder.First:
-                        sortingHelper.AddFirst( sortInfo.Index );
+                        sortingHelper.AddFirst(sortInfo.Index);
                         break;
 
                     case GroupOrder.Last:
-                        sortingHelper.AddLast( sortInfo.Index );
+                        sortingHelper.AddLast(sortInfo.Index);
                         break;
                 }
             }
 
             // Sort!
 
-            if ( sortingHelper.Sort( ChildUpgraderOrder, out var invalidConstraint ) )
+            if (sortingHelper.Sort(ChildUpgraderOrder, out var invalidConstraint))
                 return;
 
-            if ( invalidConstraint.IsZero )
-                throw new Exception( $"Unable to find a valid ordering for upgraders added to {GetType().FullName}." );
+            if (invalidConstraint.IsZero)
+                throw new Exception($"Unable to find a valid ordering for upgraders added to {GetType().FullName}.");
 
             ThrowImpossibleOrdering(
                 sortInfos[invalidConstraint.EarlierIndex].Type,
-                sortInfos[invalidConstraint.LaterIndex].Type );
+                sortInfos[invalidConstraint.LaterIndex].Type);
         }
 
-        internal void SetUpgradersForType( Type type, params Hotload.IInstanceUpgrader[] upgraders )
+        internal void SetUpgradersForType(Type type, params Hotload.IInstanceUpgrader[] upgraders)
         {
-            if ( !UpgraderCache.TryAdd( type, upgraders ) )
+            if (!UpgraderCache.TryAdd(type, upgraders))
             {
                 UpgraderCache[type] = upgraders;
             }
@@ -325,30 +325,30 @@ namespace Iron.HotReload
         /// but it will contain upgraders found within those groups.
         /// </summary>
         /// <param name="type">Type to find upgraders for.</param>
-        internal Hotload.IInstanceUpgrader[] GetUpgradersForType( Type type )
+        internal Hotload.IInstanceUpgrader[] GetUpgradersForType(Type type)
         {
-            if ( UpgraderCache.TryGetValue( type, out var cached ) )
+            if (UpgraderCache.TryGetValue(type, out var cached))
                 return cached;
 
             SortUpgraders();
 
             List<Hotload.IInstanceUpgrader> upgraders = null;
 
-            foreach ( var upgraderIndex in ChildUpgraderOrder )
+            foreach (var upgraderIndex in ChildUpgraderOrder)
             {
                 var upgrader = ChildUpgraders[upgraderIndex];
 
-                if ( upgrader.ShouldProcessType( type ) )
+                if (upgrader.ShouldProcessType(type))
                 {
                     upgraders ??= new List<Hotload.IInstanceUpgrader>();
 
-                    if ( upgrader is UpgraderGroup childGroup )
+                    if (upgrader is UpgraderGroup childGroup)
                     {
-                        upgraders.AddRange( childGroup.GetUpgradersForType( type ) );
+                        upgraders.AddRange(childGroup.GetUpgradersForType(type));
                     }
                     else
                     {
-                        upgraders.Add( upgrader );
+                        upgraders.Add(upgrader);
                     }
                 }
             }
@@ -356,13 +356,13 @@ namespace Iron.HotReload
             // We check to see if the key exists again because SetUpgradersForType() might
             // have been called since the last time we looked, in which case we should discard
             // our work
-            if ( UpgraderCache.TryGetValue( type, out cached ) )
+            if (UpgraderCache.TryGetValue(type, out cached))
                 return cached;
 
-            if ( upgraders != null )
+            if (upgraders != null)
             {
                 cached = upgraders.ToArray();
-                UpgraderCache.Add( type, cached );
+                UpgraderCache.Add(type, cached);
                 return cached;
             }
 
@@ -372,7 +372,7 @@ namespace Iron.HotReload
         public bool IsInitialized => Hotload != null;
         public Hotload Hotload { get; private set; }
 
-        public void Initialize( Hotload hotload )
+        public void Initialize(Hotload hotload)
         {
             Hotload = hotload;
         }
@@ -381,7 +381,7 @@ namespace Iron.HotReload
         {
             SortUpgraders();
 
-            foreach ( var upgraderIndex in ChildUpgraderOrder )
+            foreach (var upgraderIndex in ChildUpgraderOrder)
             {
                 var upgrader = ChildUpgraders[upgraderIndex];
                 upgrader.HotloadStart();
@@ -392,7 +392,7 @@ namespace Iron.HotReload
         {
             SortUpgraders();
 
-            foreach ( var upgraderIndex in ChildUpgraderOrder )
+            foreach (var upgraderIndex in ChildUpgraderOrder)
             {
                 var upgrader = ChildUpgraders[upgraderIndex];
                 upgrader.HotloadComplete();
@@ -403,7 +403,7 @@ namespace Iron.HotReload
         {
             SortUpgraders();
 
-            foreach ( var upgraderIndex in ChildUpgraderOrder )
+            foreach (var upgraderIndex in ChildUpgraderOrder)
             {
                 var upgrader = ChildUpgraders[upgraderIndex];
                 upgrader.ClearCache();
@@ -412,16 +412,16 @@ namespace Iron.HotReload
             UpgraderCache.Clear();
         }
 
-        public virtual bool ShouldProcessType( Type type )
+        public virtual bool ShouldProcessType(Type type)
         {
-            return GetUpgradersForType( type ).Length > 0;
+            return GetUpgradersForType(type).Length > 0;
         }
 
-        public bool TryCreateNewInstance( object oldInstance, out object newInstance )
+        public bool TryCreateNewInstance(object oldInstance, out object newInstance)
         {
-            foreach ( var instanceUpgrader in GetUpgradersForType( oldInstance.GetType() ) )
+            foreach (var instanceUpgrader in GetUpgradersForType(oldInstance.GetType()))
             {
-                if ( instanceUpgrader.TryCreateNewInstance( oldInstance, out newInstance ) )
+                if (instanceUpgrader.TryCreateNewInstance(oldInstance, out newInstance))
                 {
                     return true;
                 }
@@ -431,11 +431,11 @@ namespace Iron.HotReload
             return false;
         }
 
-        public bool TryUpgradeInstance( object oldInstance, object newInstance )
+        public bool TryUpgradeInstance(object oldInstance, object newInstance)
         {
-            foreach ( var instanceUpgrader in GetUpgradersForType( oldInstance.GetType() ) )
+            foreach (var instanceUpgrader in GetUpgradersForType(oldInstance.GetType()))
             {
-                if ( instanceUpgrader.TryUpgradeInstance( oldInstance, newInstance ) )
+                if (instanceUpgrader.TryUpgradeInstance(oldInstance, newInstance))
                 {
                     return true;
                 }
@@ -448,15 +448,15 @@ namespace Iron.HotReload
     [DisableAutoCreation]
     public sealed class RootUpgraderGroup : UpgraderGroup { }
 
-    [UpgraderGroup( typeof( RootUpgraderGroup ) )]
+    [UpgraderGroup(typeof(RootUpgraderGroup))]
     public sealed class ReferenceTypeUpgraderGroup : UpgraderGroup
     {
-        public override bool ShouldProcessType( Type type )
+        public override bool ShouldProcessType(Type type)
         {
-            return !type.IsValueType && base.ShouldProcessType( type );
+            return !type.IsValueType && base.ShouldProcessType(type);
         }
     }
 
-    [UpgraderGroup( typeof( ReferenceTypeUpgraderGroup ) )]
+    [UpgraderGroup(typeof(ReferenceTypeUpgraderGroup))]
     public sealed class CollectionsUpgraderGroup : UpgraderGroup { }
 }

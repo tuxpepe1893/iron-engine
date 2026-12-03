@@ -70,13 +70,13 @@ namespace Iron.HotReload
 
         }
 
-        internal HotloadResultEntry( Exception exception, FormattableString message = null, MemberInfo member = null, Hotload.ReferencePath path = null )
-            : this( HotloadEntryType.Error, message ?? $"{exception.Message}", member, path )
+        internal HotloadResultEntry(Exception exception, FormattableString message = null, MemberInfo member = null, Hotload.ReferencePath path = null)
+            : this(HotloadEntryType.Error, message ?? $"{exception.Message}", member, path)
         {
             Exception = exception;
         }
 
-        internal HotloadResultEntry( HotloadEntryType type, FormattableString message, MemberInfo member = null, Hotload.ReferencePath path = null )
+        internal HotloadResultEntry(HotloadEntryType type, FormattableString message, MemberInfo member = null, Hotload.ReferencePath path = null)
         {
             Type = type;
             Message = message;
@@ -85,8 +85,8 @@ namespace Iron.HotReload
         }
 
         public string MemberString => Member is Type type
-            ? $"{type.ToSimpleString()}.{Member.Name} ({Hotload.FormatAssemblyName( type.Assembly )})"
-            : Member != null ? $"{Member.DeclaringType.ToSimpleString()}.{Member.Name} ({Hotload.FormatAssemblyName( Member.Module.Assembly )})"
+            ? $"{type.ToSimpleString()}.{Member.Name} ({Hotload.FormatAssemblyName(type.Assembly)})"
+            : Member != null ? $"{Member.DeclaringType.ToSimpleString()}.{Member.Name} ({Hotload.FormatAssemblyName(Member.Module.Assembly)})"
                 : null;
 
         public string Context
@@ -95,7 +95,7 @@ namespace Iron.HotReload
             {
                 var ctx = MemberString;
 
-                if ( Path != null )
+                if (Path != null)
                 {
                     ctx = ctx == null ? $"Path: {Path}" : $"{ctx}{Environment.NewLine}  Path: {Path}";
                 }
@@ -114,7 +114,7 @@ namespace Iron.HotReload
         {
             var context = Context;
 
-            if ( string.IsNullOrEmpty( context ) )
+            if (string.IsNullOrEmpty(context))
             {
                 return Message.ToString();
             }
@@ -128,14 +128,14 @@ namespace Iron.HotReload
             return Member == null && Message == null ? 0 : Member == null ? Message.GetHashCode() : Member.GetHashCode();
         }
 
-        public override bool Equals( object obj )
+        public override bool Equals(object obj)
         {
-            return obj is HotloadResultEntry && Equals( (HotloadResultEntry)obj );
+            return obj is HotloadResultEntry && Equals((HotloadResultEntry)obj);
         }
 
-        public bool Equals( HotloadResultEntry other )
+        public bool Equals(HotloadResultEntry other)
         {
-            return ReferenceEquals( other.Member, Member ) && other.Type == Type;
+            return ReferenceEquals(other.Member, Member) && other.Type == Type;
         }
 #pragma warning restore CS1591
     }
@@ -152,7 +152,7 @@ namespace Iron.HotReload
         /// </summary>
         public double Milliseconds { get; set; }
 
-        internal TimingEntry( int instances, TimeSpan timeSpan )
+        internal TimingEntry(int instances, TimeSpan timeSpan)
         {
             Instances = instances;
             Milliseconds = timeSpan.TotalMilliseconds;
@@ -173,7 +173,7 @@ namespace Iron.HotReload
         /// </summary>
         public Dictionary<string, TimingEntry> Roots { get; }
 
-        internal InstanceTimingEntry( bool traceRoots )
+        internal InstanceTimingEntry(bool traceRoots)
         {
             Roots = traceRoots ? new Dictionary<string, TimingEntry>() : null;
         }
@@ -255,12 +255,12 @@ namespace Iron.HotReload
         /// <summary>
         /// Retrieves all error messages emitted during the hotload.
         /// </summary>
-        public IEnumerable<HotloadResultEntry> Errors => Entries.Where( x => x.Type == HotloadEntryType.Error );
+        public IEnumerable<HotloadResultEntry> Errors => Entries.Where(x => x.Type == HotloadEntryType.Error);
 
         /// <summary>
         /// Retrieves all warning messages emitted during the hotload.
         /// </summary>
-        public IEnumerable<HotloadResultEntry> Warnings => Entries.Where( x => x.Type == HotloadEntryType.Warning );
+        public IEnumerable<HotloadResultEntry> Warnings => Entries.Where(x => x.Type == HotloadEntryType.Warning);
 
         /// <summary>
         /// Types that were expensive to migrate, with the reason; candidates for <see cref="SkipHotloadAttribute"/>.
@@ -272,20 +272,20 @@ namespace Iron.HotReload
 
         public List<string> FlaggedTypes { get; set; } = new List<string>();
 
-        internal void FlagPathologicalTypes( MigrationOptions options )
+        internal void FlagPathologicalTypes(MigrationOptions options)
         {
-            foreach ( var pair in TypeTimings )
+            foreach (var pair in TypeTimings)
             {
-                if ( pair.Value.Milliseconds >= options.SlowTypeMilliseconds )
-                    FlaggedTypes.Add( $"{pair.Key}: {pair.Value.Milliseconds:0.#} ms for {pair.Value.Instances} instances (slow)" );
-                else if ( pair.Value.Instances >= options.LargeTypeInstances )
-                    FlaggedTypes.Add( $"{pair.Key}: {pair.Value.Instances} instances (large)" );
+                if (pair.Value.Milliseconds >= options.SlowTypeMilliseconds)
+                    FlaggedTypes.Add($"{pair.Key}: {pair.Value.Milliseconds:0.#} ms for {pair.Value.Instances} instances (slow)");
+                else if (pair.Value.Instances >= options.LargeTypeInstances)
+                    FlaggedTypes.Add($"{pair.Key}: {pair.Value.Instances} instances (large)");
             }
         }
 
-        internal void AddEntry( HotloadResultEntry entry )
+        internal void AddEntry(HotloadResultEntry entry)
         {
-            Entries.Add( entry );
+            Entries.Add(entry);
 
             HasWarnings |= entry.Type == HotloadEntryType.Warning;
             HasErrors |= entry.Type == HotloadEntryType.Error;

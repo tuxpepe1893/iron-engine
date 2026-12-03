@@ -112,7 +112,7 @@ internal static class ProjectOptions
             specific[id] = ReportDiagnostic.Error;
         int warningLevel = int.TryParse(Get("WarningLevel"), out var level) ? level : 4;
 
-        // Edit and Continue deltas need Debug codegen, so the optimisation level is fixed regardless of the project's.
+        // Edit and Continue deltas need Debug codegen, so the optimization level is fixed regardless of the project's.
         var options = new CSharpCompilationOptions(kind, optimizationLevel: OptimizationLevel.Debug, allowUnsafe: Flag("AllowUnsafeBlocks"),
                 nullableContextOptions: nullable, checkOverflow: Flag("CheckForOverflowUnderflow"), deterministic: true,
                 warningLevel: warningLevel, platform: Platform.AnyCpu,

@@ -12,7 +12,7 @@ using System.Text.RegularExpressions;
 
 namespace Iron.HotReload
 {
-    partial class DelegateUpgrader
+    public partial class DelegateUpgrader
     {
         internal enum LambdaCaptureMode
         {
@@ -40,38 +40,38 @@ namespace Iron.HotReload
             DisplayClass = 3
         }
 
-        public static bool IsCompilerGenerated( string methodName )
+        public static bool IsCompilerGenerated(string methodName)
         {
-            return methodName.StartsWith( "<" );
+            return methodName.StartsWith("<");
         }
 
 
-        public static bool IsCompilerGenerated( MethodInfo method )
+        public static bool IsCompilerGenerated(MethodInfo method)
         {
-            return IsCompilerGenerated( method.Name );
+            return IsCompilerGenerated(method.Name);
         }
 
-        public static bool IsCompilerGenerated( Type type )
+        public static bool IsCompilerGenerated(Type type)
         {
             return type.GetTypeInfo().GetCustomAttribute<CompilerGeneratedAttribute>() != null;
         }
 
         private static Regex NonCapturingDisplayClassName { get; } =
-            new( @"^<>c(?:__(?<smo>[0-9]+)(?:`(?<argCount>[0-9]+)|<(?<args>[^>]+)>))?$" );
+            new(@"^<>c(?:__(?<smo>[0-9]+)(?:`(?<argCount>[0-9]+)|<(?<args>[^>]+)>))?$");
 
-        private static LambdaCaptureMode GetLambdaCaptureMode( MethodInfo lambda )
+        private static LambdaCaptureMode GetLambdaCaptureMode(MethodInfo lambda)
         {
-            if ( lambda.DeclaringType == null || !IsCompilerGenerated( lambda ) )
+            if (lambda.DeclaringType == null || !IsCompilerGenerated(lambda))
             {
                 return LambdaCaptureMode.Unknown;
             }
 
-            if ( !IsCompilerGenerated( lambda.DeclaringType ) )
+            if (!IsCompilerGenerated(lambda.DeclaringType))
             {
                 return LambdaCaptureMode.TargetInstance;
             }
 
-            if ( NonCapturingDisplayClassName.IsMatch( lambda.DeclaringType.Name ) )
+            if (NonCapturingDisplayClassName.IsMatch(lambda.DeclaringType.Name))
             {
                 return LambdaCaptureMode.None;
             }
@@ -79,36 +79,36 @@ namespace Iron.HotReload
             return LambdaCaptureMode.DisplayClass;
         }
 
-        internal record struct LambdaMethodName( string ScopeMethodName,
+        internal record struct LambdaMethodName(string ScopeMethodName,
             int ScopeMethodOrdinal,
             int LambdaMethodOrdinal,
-            int DisplayClassOrdinal );
+            int DisplayClassOrdinal);
 
-        internal static bool GetLambdaMethodInfo( MethodInfo lambda, out Type declaringType,
-            out LambdaCaptureMode captureMode, out LambdaMethodName nameInfo )
+        internal static bool GetLambdaMethodInfo(MethodInfo lambda, out Type declaringType,
+            out LambdaCaptureMode captureMode, out LambdaMethodName nameInfo)
         {
             declaringType = null;
             captureMode = LambdaCaptureMode.Unknown;
             nameInfo = default;
 
-            if ( !IsCompilerGenerated( lambda ) )
+            if (!IsCompilerGenerated(lambda))
             {
                 return false;
             }
 
-            if ( !GetLambdaMethodInfo( lambda.Name, lambda.DeclaringType.Name, lambda.IsStatic, out captureMode, out nameInfo ) )
+            if (!GetLambdaMethodInfo(lambda.Name, lambda.DeclaringType.Name, lambda.IsStatic, out captureMode, out nameInfo))
             {
                 return false;
             }
 
-            switch ( captureMode )
+            switch (captureMode)
             {
                 case LambdaCaptureMode.DisplayClass:
                 case LambdaCaptureMode.None:
                     // A static local function lives directly in the scope's type; lambdas live in a nested "<>c" or display class.
-                    declaringType = IsCompilerGenerated( lambda.DeclaringType ) ? lambda.DeclaringType.DeclaringType : lambda.DeclaringType;
+                    declaringType = IsCompilerGenerated(lambda.DeclaringType) ? lambda.DeclaringType.DeclaringType : lambda.DeclaringType;
 
-                    if ( !lambda.DeclaringType.IsConstructedGenericType || !(declaringType?.IsGenericTypeDefinition ?? false) )
+                    if (!lambda.DeclaringType.IsConstructedGenericType || !(declaringType?.IsGenericTypeDefinition ?? false))
                     {
                         break;
                     }
@@ -116,12 +116,12 @@ namespace Iron.HotReload
                     // If the scope method is in a generic declaring type, the display class
                     // for this lambda is generic with its own copy of the type parameters.
 
-                    if ( lambda.DeclaringType.GenericTypeArguments.Length != declaringType.GetGenericArguments().Length )
+                    if (lambda.DeclaringType.GenericTypeArguments.Length != declaringType.GetGenericArguments().Length)
                     {
                         break;
                     }
 
-                    declaringType = declaringType.MakeGenericType( lambda.DeclaringType.GenericTypeArguments );
+                    declaringType = declaringType.MakeGenericType(lambda.DeclaringType.GenericTypeArguments);
 
                     break;
 
@@ -137,66 +137,66 @@ namespace Iron.HotReload
         }
 
 
-        internal static bool GetLambdaMethodInfo( string lambdaName, string declaringTypeName, bool isStatic,
-            out LambdaCaptureMode captureMode, out LambdaMethodName nameInfo )
+        internal static bool GetLambdaMethodInfo(string lambdaName, string declaringTypeName, bool isStatic,
+            out LambdaCaptureMode captureMode, out LambdaMethodName nameInfo)
         {
             captureMode = LambdaCaptureMode.Unknown;
             nameInfo = default;
 
-            if ( declaringTypeName == null )
+            if (declaringTypeName == null)
             {
                 return false;
             }
 
-            if ( !IsCompilerGenerated( lambdaName ) )
+            if (!IsCompilerGenerated(lambdaName))
             {
                 return false;
             }
 
             GeneratedName methodName;
 
-            var nonCapturingDisplayClass = NonCapturingDisplayClassName.IsMatch( declaringTypeName );
+            var nonCapturingDisplayClass = NonCapturingDisplayClassName.IsMatch(declaringTypeName);
 
             // Case 3
 
-            if ( !nonCapturingDisplayClass
-                && GeneratedName.TryParse( declaringTypeName, out var displayClassName )
-                && displayClassName.Suffix == "DisplayClass" )
+            if (!nonCapturingDisplayClass
+                && GeneratedName.TryParse(declaringTypeName, out var displayClassName)
+                && displayClassName.Suffix == "DisplayClass")
             {
-                Assert.AreEqual( GeneratedNameKind.LambdaDisplayClass, displayClassName.Kind );
-                Assert.True( displayClassName.Ordinal1 >= 0 );
-                Assert.True( displayClassName.Ordinal2 >= 0 );
+                Assert.AreEqual(GeneratedNameKind.LambdaDisplayClass, displayClassName.Kind);
+                Assert.True(displayClassName.Ordinal1 >= 0);
+                Assert.True(displayClassName.Ordinal2 >= 0);
 
-                if ( !GeneratedName.TryParse( lambdaName, out methodName ) )
+                if (!GeneratedName.TryParse(lambdaName, out methodName))
                 {
                     return false;
                 }
 
-                Assert.True( methodName.Kind == GeneratedNameKind.LambdaMethod || methodName.Kind == GeneratedNameKind.LocalFunction );
-                Assert.True( methodName.Ordinal1 >= 0 );
-                Assert.AreEqual( -1, methodName.Ordinal2 );
+                Assert.True(methodName.Kind == GeneratedNameKind.LambdaMethod || methodName.Kind == GeneratedNameKind.LocalFunction);
+                Assert.True(methodName.Ordinal1 >= 0);
+                Assert.AreEqual(-1, methodName.Ordinal2);
 
                 captureMode = LambdaCaptureMode.DisplayClass;
 
-                nameInfo = new LambdaMethodName( methodName.ScopeName,
+                nameInfo = new LambdaMethodName(methodName.ScopeName,
                     displayClassName.Ordinal1,
                     methodName.Ordinal1,
-                    displayClassName.Ordinal2 );
+                    displayClassName.Ordinal2);
 
                 return true;
             }
 
             // Case 1 or 2
 
-            if ( !GeneratedName.TryParse( lambdaName, out methodName ) )
+            if (!GeneratedName.TryParse(lambdaName, out methodName))
             {
                 return false;
             }
 
-            switch ( methodName.Kind )
+            switch (methodName.Kind)
             {
                 case GeneratedNameKind.LambdaMethod:
-                    Assert.True( nonCapturingDisplayClass || !isStatic );
+                    Assert.True(nonCapturingDisplayClass || !isStatic);
                     break;
 
                 case GeneratedNameKind.LocalFunction:
@@ -210,75 +210,75 @@ namespace Iron.HotReload
                 ? LambdaCaptureMode.None
                 : LambdaCaptureMode.TargetInstance;
 
-            Assert.True( methodName.Ordinal1 >= 0 );
-            Assert.True( methodName.Ordinal2 >= 0 );
+            Assert.True(methodName.Ordinal1 >= 0);
+            Assert.True(methodName.Ordinal2 >= 0);
 
-            nameInfo = new LambdaMethodName( methodName.ScopeName,
+            nameInfo = new LambdaMethodName(methodName.ScopeName,
                 methodName.Ordinal1,
                 methodName.Ordinal2,
-                -1 );
+                -1);
 
             return true;
         }
 
-        private object GetCachedTarget( MethodInfo lambda )
+        private object GetCachedTarget(MethodInfo lambda)
         {
-            Assert.True( NonCapturingDisplayClassName.IsMatch( lambda.DeclaringType!.Name ) );
+            Assert.True(NonCapturingDisplayClassName.IsMatch(lambda.DeclaringType!.Name));
 
-            foreach ( var field in lambda.DeclaringType.GetFields( BindingFlags.Public | BindingFlags.Static ) )
+            foreach (var field in lambda.DeclaringType.GetFields(BindingFlags.Public | BindingFlags.Static))
             {
-                if ( field.FieldType != lambda.DeclaringType ) continue;
+                if (field.FieldType != lambda.DeclaringType) continue;
 
-                var target = field.GetValue( null );
+                var target = field.GetValue(null);
 
-                Assert.NotNull( target );
+                Assert.NotNull(target);
 
                 return target;
             }
 
-            Log( HotloadEntryType.Error, $"Unable to get cached instance of lambda target.", lambda.DeclaringType );
+            Log(HotloadEntryType.Error, $"Unable to get cached instance of lambda target.", lambda.DeclaringType);
             return null;
         }
 
-        private object GetCapturedThis( object displayClassInst )
+        private object GetCapturedThis(object displayClassInst)
         {
-            Assert.NotNull( displayClassInst );
+            Assert.NotNull(displayClassInst);
 
             var displayClassType = displayClassInst.GetType();
 
-            Assert.True( displayClassType.Name.StartsWith( "<>c__DisplayClass" ) );
+            Assert.True(displayClassType.Name.StartsWith("<>c__DisplayClass"));
 
             var thisType = displayClassType.DeclaringType;
 
-            foreach ( var field in displayClassType.GetFields( BindingFlags.Instance | BindingFlags.Public ) )
+            foreach (var field in displayClassType.GetFields(BindingFlags.Instance | BindingFlags.Public))
             {
-                if ( field.FieldType != thisType ) continue;
-                if ( field.Name.EndsWith( "__this" ) )
+                if (field.FieldType != thisType) continue;
+                if (field.Name.EndsWith("__this"))
                 {
-                    return field.GetValue( displayClassInst );
+                    return field.GetValue(displayClassInst);
                 }
             }
 
             return null;
         }
 
-        private bool IsMatchingLambdaMethod( MethodBase newScopeMethod, LambdaMethodName oldName, MethodInfo newMethod )
+        private bool IsMatchingLambdaMethod(MethodBase newScopeMethod, LambdaMethodName oldName, MethodInfo newMethod)
         {
-            if ( !GetLambdaMethodInfo( newMethod, out var newDeclaringType, out _, out var newName ) )
+            if (!GetLambdaMethodInfo(newMethod, out var newDeclaringType, out _, out var newName))
             {
                 return false;
             }
 
-            if ( newName.ScopeMethodName != oldName.ScopeMethodName ||
-                newName.LambdaMethodOrdinal != oldName.LambdaMethodOrdinal )
+            if (newName.ScopeMethodName != oldName.ScopeMethodName ||
+                newName.LambdaMethodOrdinal != oldName.LambdaMethodOrdinal)
             {
                 return false;
             }
 
-            Assert.AreEqual( newDeclaringType, newScopeMethod.DeclaringType );
-            Assert.AreEqual( oldName.ScopeMethodName, newScopeMethod.Name );
+            Assert.AreEqual(newDeclaringType, newScopeMethod.DeclaringType);
+            Assert.AreEqual(oldName.ScopeMethodName, newScopeMethod.Name);
 
-            var newScopeOrdinal = GetScopeMethodOrdinal( newScopeMethod );
+            var newScopeOrdinal = GetScopeMethodOrdinal(newScopeMethod);
 
             return newName.ScopeMethodOrdinal == newScopeOrdinal;
         }

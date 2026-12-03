@@ -174,7 +174,7 @@ public class Users
     }
 
     // The straightforward reflection walk that Generation.ReferencedGenericStatics replaced, as the reference for it.
-    static HashSet<Type> ReflectionGenericStatics(Generation generation)
+    private static HashSet<Type> ReflectionGenericStatics(Generation generation)
     {
         var assemblies = generation.Assemblies.ToHashSet();
         var codes = typeof(System.Reflection.Emit.OpCodes).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
@@ -183,39 +183,39 @@ public class Users
         const System.Reflection.BindingFlags All = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance;
         var result = new HashSet<Type>();
         foreach (var assembly in assemblies)
-        foreach (var owner in assembly.GetTypes())
-        foreach (var method in owner.GetMethods(All | System.Reflection.BindingFlags.DeclaredOnly).Cast<System.Reflection.MethodBase>().Concat(owner.GetConstructors(All)))
-        {
-            var il = method.GetMethodBody()?.GetILAsByteArray();
-            if (il == null) continue;
-            for (var offset = 0; offset < il.Length;)
-            {
-                ushort code = il[offset++];
-                if (code == 0xfe) code = (ushort)(0xfe00 | il[offset++]);
-                var operand = codes[code].OperandType;
-                if (operand is System.Reflection.Emit.OperandType.InlineField or System.Reflection.Emit.OperandType.InlineTok or System.Reflection.Emit.OperandType.InlineType)
+            foreach (var owner in assembly.GetTypes())
+                foreach (var method in owner.GetMethods(All | System.Reflection.BindingFlags.DeclaredOnly).Cast<System.Reflection.MethodBase>().Concat(owner.GetConstructors(All)))
                 {
-                    var member = method.Module.ResolveMember(BitConverter.ToInt32(il, offset), owner.GetGenericArguments(), method.IsGenericMethod ? method.GetGenericArguments() : null);
-                    Type? type = member is System.Reflection.FieldInfo { IsStatic: true } field ? field.DeclaringType : member as Type;
-                    if (type != null && type.IsGenericType && assemblies.Contains(type.Assembly) &&
-                        type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Any(f => !f.IsLiteral))
+                    var il = method.GetMethodBody()?.GetILAsByteArray();
+                    if (il == null) continue;
+                    for (var offset = 0; offset < il.Length;)
                     {
-                        if (type.ContainsGenericParameters)
-                            throw new ReloadRejectedException($"{owner}.{method.Name}", "open generic static access requires development instrumentation");
-                        result.Add(type);
+                        ushort code = il[offset++];
+                        if (code == 0xfe) code = (ushort)(0xfe00 | il[offset++]);
+                        var operand = codes[code].OperandType;
+                        if (operand is System.Reflection.Emit.OperandType.InlineField or System.Reflection.Emit.OperandType.InlineTok or System.Reflection.Emit.OperandType.InlineType)
+                        {
+                            var member = method.Module.ResolveMember(BitConverter.ToInt32(il, offset), owner.GetGenericArguments(), method.IsGenericMethod ? method.GetGenericArguments() : null);
+                            Type? type = member is System.Reflection.FieldInfo { IsStatic: true } field ? field.DeclaringType : member as Type;
+                            if (type != null && type.IsGenericType && assemblies.Contains(type.Assembly) &&
+                                type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Any(f => !f.IsLiteral))
+                            {
+                                if (type.ContainsGenericParameters)
+                                    throw new ReloadRejectedException($"{owner}.{method.Name}", "open generic static access requires development instrumentation");
+                                result.Add(type);
+                            }
+                        }
+                        offset += operand switch
+                        {
+                            System.Reflection.Emit.OperandType.InlineNone => 0,
+                            System.Reflection.Emit.OperandType.ShortInlineBrTarget or System.Reflection.Emit.OperandType.ShortInlineI or System.Reflection.Emit.OperandType.ShortInlineVar => 1,
+                            System.Reflection.Emit.OperandType.InlineVar => 2,
+                            System.Reflection.Emit.OperandType.InlineI8 or System.Reflection.Emit.OperandType.InlineR => 8,
+                            System.Reflection.Emit.OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(il, offset),
+                            _ => 4,
+                        };
                     }
                 }
-                offset += operand switch
-                {
-                    System.Reflection.Emit.OperandType.InlineNone => 0,
-                    System.Reflection.Emit.OperandType.ShortInlineBrTarget or System.Reflection.Emit.OperandType.ShortInlineI or System.Reflection.Emit.OperandType.ShortInlineVar => 1,
-                    System.Reflection.Emit.OperandType.InlineVar => 2,
-                    System.Reflection.Emit.OperandType.InlineI8 or System.Reflection.Emit.OperandType.InlineR => 8,
-                    System.Reflection.Emit.OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(il, offset),
-                    _ => 4,
-                };
-            }
-        }
         return result;
     }
 }

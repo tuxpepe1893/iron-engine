@@ -15,14 +15,14 @@ namespace Iron.HotReload
 
         private ReferenceComparer() { }
 
-        bool IEqualityComparer<object>.Equals( object x, object y )
+        bool IEqualityComparer<object>.Equals(object x, object y)
         {
-            return ReferenceEquals( x, y );
+            return ReferenceEquals(x, y);
         }
 
-        public int GetHashCode( object obj )
+        public int GetHashCode(object obj)
         {
-            return RuntimeHelpers.GetHashCode( obj );
+            return RuntimeHelpers.GetHashCode(obj);
         }
     }
 }

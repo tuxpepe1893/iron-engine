@@ -14,7 +14,7 @@ internal static partial class SessionTests
             HandoffKeepsJoinAccess();
             HostLossKeepsJoinAccess();
             KickedPlayersLoseTheirInvites();
-        KickedPlayersCannotRegisterInvitesOnTheWayOut();
+            KickedPlayersCannotRegisterInvitesOnTheWayOut();
             HostLossKeepsThePassword();
             ClientInvitesAreLimited();
         }

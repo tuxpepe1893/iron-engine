@@ -37,8 +37,10 @@
  */
 
 #include "mcp_bridge.h"
+
 #include "mcp_tools.h"
 
+#include "core/config/engine.h"
 #include "core/crypto/crypto_core.h"
 #include "core/input/input.h"
 #include "core/input/input_enums.h"
@@ -48,7 +50,6 @@
 #include "core/io/json.h"
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
-#include "core/config/engine.h"
 #include "core/os/keyboard.h"
 #include "core/os/os.h"
 #include "scene/2d/node_2d.h"

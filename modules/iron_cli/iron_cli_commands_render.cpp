@@ -28,7 +28,6 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-
 // Iron CLI: `render` (one-shot scene screenshot). Like `ui render`, the parent is a headless CLI process and a hidden
 // --background child owns the real renderer.
 
@@ -42,10 +41,10 @@
 #include "core/math/aabb.h"
 #include "core/os/os.h"
 #include "main/main.h"
+#include "scene/2d/camera_2d.h"
 #include "scene/3d/camera_3d.h"
 #include "scene/3d/light_3d.h"
 #include "scene/3d/visual_instance_3d.h"
-#include "scene/2d/camera_2d.h"
 #include "scene/main/node.h"
 #include "scene/main/scene_tree.h"
 #include "scene/main/viewport.h"

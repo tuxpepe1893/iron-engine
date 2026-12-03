@@ -222,14 +222,19 @@ internal sealed class ServiceReloadSource : IReloadSource
                 case CompileKind.Failed:
                     Enqueue(new ReloadUpdate(0, ReloadUpdateKind.Failed)
                     {
-                        Diagnostics = diagnostics, Stages = stages, ChangedAtUtc = changed,
+                        Diagnostics = diagnostics,
+                        Stages = stages,
+                        ChangedAtUtc = changed,
                         Reason = DotNetBuildReloadSource.Summarize(diagnostics, result.Reason),
                     }, null, supersede: false);
                     break;
                 case CompileKind.Delta:
                     Enqueue(new ReloadUpdate(0, ReloadUpdateKind.Delta)
                     {
-                        Delta = ToDelta(result.Delta!), Diagnostics = diagnostics, Stages = stages, ChangedAtUtc = changed,
+                        Delta = ToDelta(result.Delta!),
+                        Diagnostics = diagnostics,
+                        Stages = stages,
+                        ChangedAtUtc = changed,
                         Reason = "method bodies only",
                     }, null, supersede: false);
                     break;
@@ -244,8 +249,11 @@ internal sealed class ServiceReloadSource : IReloadSource
                     _adopted = true;
                     Enqueue(new ReloadUpdate(0, ReloadUpdateKind.Swap)
                     {
-                        GenerationDirectory = directory, Diagnostics = diagnostics,
-                        Stages = stages with { Emit = stages.Emit + publish.Elapsed }, ChangedAtUtc = changed, Reason = reason,
+                        GenerationDirectory = directory,
+                        Diagnostics = diagnostics,
+                        Stages = stages with { Emit = stages.Emit + publish.Elapsed },
+                        ChangedAtUtc = changed,
+                        Reason = reason,
                     }, image.Mvid, supersede: true);
                     break;
             }
@@ -254,7 +262,9 @@ internal sealed class ServiceReloadSource : IReloadSource
         {
             Enqueue(new ReloadUpdate(0, ReloadUpdateKind.Failed)
             {
-                Diagnostics = new[] { new ReloadDiagnostic("error", "IRONRELOAD", exception.Message) }, ChangedAtUtc = changed, Reason = exception.Message,
+                Diagnostics = new[] { new ReloadDiagnostic("error", "IRONRELOAD", exception.Message) },
+                ChangedAtUtc = changed,
+                Reason = exception.Message,
             }, null, supersede: false);
         }
     }

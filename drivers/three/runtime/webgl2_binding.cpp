@@ -30,7 +30,7 @@
 
 #include "webgl2_binding.h"
 
-#include "three_gl.h"
+#include "drivers/three/runtime/three_gl.h"
 
 #include <algorithm>
 #include <cmath>

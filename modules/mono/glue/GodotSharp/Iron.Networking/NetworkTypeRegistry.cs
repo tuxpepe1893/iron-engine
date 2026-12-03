@@ -410,5 +410,5 @@ public sealed class NetworkRegistrationAttribute : Attribute
 public interface INetworkRegistration
 {
     /// <summary>Register every networked type of the assembly with <see cref="NetworkTypeRegistry"/>.</summary>
-    void Register();
+    public void Register();
 }

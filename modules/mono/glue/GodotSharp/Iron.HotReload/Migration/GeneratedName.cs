@@ -66,11 +66,11 @@ internal record struct GeneratedName(
     string Suffix,
     int Ordinal1, int Generation1,
     int Ordinal2, int Generation2,
-    int TypeParameterCount )
+    int TypeParameterCount)
 {
 
     private static readonly Regex Regex =
-        new Regex( @"
+        new Regex(@"
             ^<(?<scopeName>[^>]+)?>
             (?<kind>[a-z0-9])
             (
@@ -82,13 +82,13 @@ internal record struct GeneratedName(
                     )?
                 )?
             )?(`(?<typeParams>[0-9]+))?$
-        ", RegexOptions.Compiled | RegexOptions.IgnorePatternWhitespace );
+        ", RegexOptions.Compiled | RegexOptions.IgnorePatternWhitespace);
 
-    public static bool TryParse( string value, out GeneratedName result )
+    public static bool TryParse(string value, out GeneratedName result)
     {
-        var match = Regex.Match( value );
+        var match = Regex.Match(value);
 
-        if ( !match.Success )
+        if (!match.Success)
         {
             result = default;
             return false;
@@ -98,11 +98,11 @@ internal record struct GeneratedName(
             ScopeName: match.Groups["scopeName"].Success ? match.Groups["scopeName"].Value : null,
             Kind: (GeneratedNameKind)match.Groups["kind"].Value[0],
             Suffix: match.Groups["suffix"].Success ? match.Groups["suffix"].Value : null,
-            Ordinal1: match.Groups["ordinal1"].Success ? int.Parse( match.Groups["ordinal1"].Value ) : -1,
-            Generation1: match.Groups["generation1"].Success ? int.Parse( match.Groups["generation1"].Value ) : -1,
-            Ordinal2: match.Groups["ordinal2"].Success ? int.Parse( match.Groups["ordinal2"].Value ) : -1,
-            Generation2: match.Groups["generation2"].Success ? int.Parse( match.Groups["generation2"].Value ) : -1,
-            TypeParameterCount: match.Groups["typeParams"].Success ? int.Parse( match.Groups["typeParams"].Value ) : 0 );
+            Ordinal1: match.Groups["ordinal1"].Success ? int.Parse(match.Groups["ordinal1"].Value) : -1,
+            Generation1: match.Groups["generation1"].Success ? int.Parse(match.Groups["generation1"].Value) : -1,
+            Ordinal2: match.Groups["ordinal2"].Success ? int.Parse(match.Groups["ordinal2"].Value) : -1,
+            Generation2: match.Groups["generation2"].Success ? int.Parse(match.Groups["generation2"].Value) : -1,
+            TypeParameterCount: match.Groups["typeParams"].Success ? int.Parse(match.Groups["typeParams"].Value) : 0);
         return true;
     }
 }

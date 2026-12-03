@@ -15,25 +15,25 @@ public interface INetworkListener
     /// Called on the host to decide whether to accept a connection. If any listener returns <c>false</c> the
     /// connection is denied with <paramref name="reason"/>.
     /// </summary>
-    bool AcceptConnection(Connection channel, ref string reason) => true;
+    public bool AcceptConnection(Connection channel, ref string reason) => true;
 
     /// <summary>Called on the host when someone starts joining.</summary>
-    void OnConnected(Connection channel) { }
+    public void OnConnected(Connection channel) { }
 
     /// <summary>Called on the host when someone leaves.</summary>
-    void OnDisconnected(Connection channel) { }
+    public void OnDisconnected(Connection channel) { }
 
     /// <summary>Called on the host when someone has loaded the snapshot and entered the game.</summary>
-    void OnActive(Connection channel) { }
+    public void OnActive(Connection channel) { }
 
     /// <summary>
     /// The host left (or was lost) and this machine is the new host. After a graceful leave the scene holds the old
     /// host's final state; after a lost host it holds the last state this machine received.
     /// </summary>
-    void OnBecameHost(Connection previousHost) { }
+    public void OnBecameHost(Connection previousHost) { }
 
     /// <summary>Another machine took over as host and this machine has resynchronized with it.</summary>
-    void OnHostChanged(Connection previousHost, Connection newHost) { }
+    public void OnHostChanged(Connection previousHost, Connection newHost) { }
 }
 
 /// <summary>
@@ -42,7 +42,7 @@ public interface INetworkListener
 public interface INetworkSpawn
 {
     /// <summary>Called on every machine when the object is spawned on the network.</summary>
-    void OnNetworkSpawn(Connection? owner);
+    public void OnNetworkSpawn(Connection? owner);
 }
 
 /// <summary>
@@ -51,10 +51,10 @@ public interface INetworkSpawn
 public interface INetworkSnapshot
 {
     /// <summary>Read data written by <see cref="WriteSnapshot"/>.</summary>
-    void ReadSnapshot(NetReader reader) { }
+    public void ReadSnapshot(NetReader reader) { }
 
     /// <summary>Write data sent with the object's full state.</summary>
-    void WriteSnapshot(NetWriter writer) { }
+    public void WriteSnapshot(NetWriter writer) { }
 }
 
 /// <summary>
@@ -63,8 +63,8 @@ public interface INetworkSnapshot
 public interface ISceneStartup
 {
     /// <summary>Called on the host when a lobby is created, after scene objects are networked.</summary>
-    void OnHostInitialize() { }
+    public void OnHostInitialize() { }
 
     /// <summary>Called on a client when it has loaded the host's snapshot.</summary>
-    void OnClientInitialize() { }
+    public void OnClientInitialize() { }
 }

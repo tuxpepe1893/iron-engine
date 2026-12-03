@@ -13,7 +13,7 @@ namespace Iron.Networking;
 public interface IInterpolator<T>
 {
     /// <summary>Blend from <paramref name="a"/> to <paramref name="b"/> by <paramref name="delta"/> in [0, 1].</summary>
-    T Interpolate(T a, T b, float delta);
+    public T Interpolate(T a, T b, float delta);
 }
 
 /// <summary>
@@ -175,9 +175,9 @@ public sealed class InterpolationBuffer<T>
 
 internal interface ISyncInterpolation
 {
-    void Push(NetReader reader, double time, double sendInterval, double now, double interpolationTime);
-    void Apply(object component, double renderTime, double cullBefore);
-    void Clear();
+    public void Push(NetReader reader, double time, double sendInterval, double now, double interpolationTime);
+    public void Apply(object component, double renderTime, double cullBefore);
+    public void Clear();
 }
 
 /// <summary>

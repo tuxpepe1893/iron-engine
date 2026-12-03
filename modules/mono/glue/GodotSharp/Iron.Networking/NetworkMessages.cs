@@ -12,7 +12,7 @@ using System.Runtime.CompilerServices;
 namespace Iron.Networking;
 
 /// <summary>
-/// Known message types and their handlers. Message types are recognised on the wire by a stable hash of their full
+/// Known message types and their handlers. Message types are recognized on the wire by a stable hash of their full
 /// name, so every machine must run the same game assembly. A type becomes known when a handler is registered for it,
 /// when it is sent or requested locally, through <see cref="Networking.RegisterMessageType{T}"/>, or (for types
 /// declared in assemblies built with the Iron networking generator) on first receipt.
@@ -144,7 +144,7 @@ internal static class NetworkMessages
     /// <summary>Implemented by the wrappers around user handlers so unloading can find the user's assembly.</summary>
     internal interface IHandlerOrigin
     {
-        Assembly? Origin { get; }
+        public Assembly? Origin { get; }
     }
 }
 

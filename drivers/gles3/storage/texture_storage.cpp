@@ -293,7 +293,6 @@ TextureStorage::TextureStorage() {
 }
 
 TextureStorage::~TextureStorage() {
-
 	singleton = nullptr;
 	for (int i = 0; i < DEFAULT_GL_TEXTURE_MAX; i++) {
 		texture_free(default_gl_textures[i]);

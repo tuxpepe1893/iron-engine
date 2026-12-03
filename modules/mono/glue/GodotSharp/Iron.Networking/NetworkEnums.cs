@@ -49,7 +49,7 @@ public enum NetFlags : uint
 }
 
 /// <summary>
-/// Describes the behaviour of network synchronization for a <see cref="SyncAttribute"/> member.
+/// Describes the behavior of network synchronization for a <see cref="SyncAttribute"/> member.
 /// </summary>
 [Flags]
 public enum SyncFlags : uint

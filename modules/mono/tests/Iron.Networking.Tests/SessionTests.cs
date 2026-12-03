@@ -34,7 +34,8 @@ public class Player : TestNode, INetworkSpawn
     [Rpc.Host] public void TellHost(int value) => Record("host:" + value);
     [Rpc.Broadcast(NetFlags.OwnerOnly)] public void OwnerOnly() => Record("owneronly");
     [Rpc.Broadcast(NetFlags.HostOnly)] public void HostOnly() => Record("hostonly");
-    [Rpc.Broadcast] public void Collection(List<int> values, Dictionary<string, int> map, int[]? array, Guid id) =>
+    [Rpc.Broadcast]
+    public void Collection(List<int> values, Dictionary<string, int> map, int[]? array, Guid id) =>
         Record($"coll:{string.Join(",", values)}|{string.Join(",", map.OrderBy(p => p.Key).Select(p => p.Key + "=" + p.Value))}|{(array == null ? "null" : string.Join(",", array))}|{id}");
 
     [Rpc.Broadcast] public static void Announce(string text) => StaticCalls.Add($"announce:{text}@{Connection.Local.Name} from {Rpc.Caller.Name}");
@@ -55,7 +56,8 @@ public class Crate<T> : TestNode
     [Rpc.Broadcast] public void Put(T value) => Record("put:" + value);
     [Rpc.Broadcast] public void Tag<TTag>(T value, TTag tag, in int count) => Record($"tag:{value}:{typeof(TTag).Name}:{Describe(tag)}:{count}");
     [Rpc.Host] public void Ask<TKey>(TKey key) where TKey : notnull, IComparable<TKey> => Record($"ask:{typeof(TKey).Name}:{key}");
-    [Rpc.Broadcast] public static void Announce<TMessage>(TMessage message) =>
+    [Rpc.Broadcast]
+    public static void Announce<TMessage>(TMessage message) =>
         StaticCalls.Add($"announce<{typeof(T).Name},{typeof(TMessage).Name}>:{Describe(message)}@{Connection.Local.Name}");
 
     private static string Describe(object? value) => value is System.Collections.IEnumerable e and not string ? string.Join(",", e.Cast<object>()) : value?.ToString() ?? "null";

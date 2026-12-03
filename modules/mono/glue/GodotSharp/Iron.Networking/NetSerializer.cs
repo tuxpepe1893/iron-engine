@@ -11,10 +11,10 @@ namespace Iron.Networking;
 public interface INetSerializable<T> where T : INetSerializable<T>
 {
     /// <summary>Write this value.</summary>
-    void Write(NetWriter writer);
+    public void Write(NetWriter writer);
 
     /// <summary>Read a value written by <see cref="Write"/>.</summary>
-    static abstract T Read(NetReader reader);
+    public abstract static T Read(NetReader reader);
 }
 
 /// <summary>

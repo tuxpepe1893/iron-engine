@@ -23,28 +23,28 @@ public interface INetworkContent
     /// Read a file: a project file (<c>res://</c> path, including content mounted earlier) or, for server packages, the
     /// path the host passed to <see cref="ServerPackages.Add"/>. <c>null</c> when it does not exist.
     /// </summary>
-    byte[]? ReadFile(string path);
+    public byte[]? ReadFile(string path);
 
     /// <summary>A cached download by its SHA-256 (lower-case hex), or <c>null</c>.</summary>
-    byte[]? ReadCache(string hash);
+    public byte[]? ReadCache(string hash);
 
     /// <summary>Store a verified download by its SHA-256 (lower-case hex).</summary>
-    void WriteCache(string hash, byte[] data);
+    public void WriteCache(string hash, byte[] data);
 
     /// <summary>
     /// Mount files at their <c>res://</c> paths, replacing any existing file, so the engine's resource loader finds
     /// them. Paths are project-relative (<c>maps/arena.tscn</c>).
     /// </summary>
-    void MountFiles(IReadOnlyList<KeyValuePair<string, byte[]>> files);
+    public void MountFiles(IReadOnlyList<KeyValuePair<string, byte[]>> files);
 
     /// <summary>
     /// Mount the cached package <paramref name="hash"/> (originally <paramref name="name"/>, whose extension tells the
     /// format) over the project files. Returns whether it was mounted.
     /// </summary>
-    bool MountPackage(string hash, string name);
+    public bool MountPackage(string hash, string name);
 
     /// <summary>Whether the package with this hash is already mounted in this process.</summary>
-    bool IsPackageMounted(string hash);
+    public bool IsPackageMounted(string hash);
 }
 
 /// <summary>

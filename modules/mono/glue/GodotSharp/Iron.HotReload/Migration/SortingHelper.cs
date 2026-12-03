@@ -27,9 +27,9 @@ namespace Iron.HotReload
 
             public bool IsZero => EarlierIndex == 0 && LaterIndex == 0;
 
-            public SortConstraint Complement => new SortConstraint( LaterIndex, EarlierIndex );
+            public SortConstraint Complement => new SortConstraint(LaterIndex, EarlierIndex);
 
-            public SortConstraint( int earlierIndex, int laterIndex )
+            public SortConstraint(int earlierIndex, int laterIndex)
             {
                 EarlierIndex = earlierIndex;
                 LaterIndex = laterIndex;
@@ -40,9 +40,9 @@ namespace Iron.HotReload
                 }
             }
 
-            public bool Equals( SortConstraint other ) => EarlierIndex == other.EarlierIndex && LaterIndex == other.LaterIndex;
+            public bool Equals(SortConstraint other) => EarlierIndex == other.EarlierIndex && LaterIndex == other.LaterIndex;
 
-            public override bool Equals( object obj ) => obj is SortConstraint other && Equals( other );
+            public override bool Equals(object obj) => obj is SortConstraint other && Equals(other);
 
             public override int GetHashCode() => _hashCode;
         }
@@ -54,34 +54,34 @@ namespace Iron.HotReload
         private readonly HashSet<int> _first = new HashSet<int>();
         private readonly HashSet<int> _last = new HashSet<int>();
 
-        public SortingHelper( int itemCount )
+        public SortingHelper(int itemCount)
         {
             _itemCount = itemCount;
         }
 
-        public void AddConstraint( int earlierIndex, int laterIndex )
+        public void AddConstraint(int earlierIndex, int laterIndex)
         {
-            _initialConstraints.Add( new SortConstraint( earlierIndex, laterIndex ) );
+            _initialConstraints.Add(new SortConstraint(earlierIndex, laterIndex));
         }
 
-        public void AddFirst( int earlierIndex )
+        public void AddFirst(int earlierIndex)
         {
-            _first.Add( earlierIndex );
+            _first.Add(earlierIndex);
         }
 
-        public void AddLast( int laterIndex )
+        public void AddLast(int laterIndex)
         {
-            _last.Add( laterIndex );
+            _last.Add(laterIndex);
         }
 
-        public bool Sort( List<int> result, out SortConstraint invalidConstraint )
+        public bool Sort(List<int> result, out SortConstraint invalidConstraint)
         {
             var middle = new HashSet<int>();
 
-            for ( var index = 0; index < _itemCount; ++index )
+            for (var index = 0; index < _itemCount; ++index)
             {
-                if ( !_first.Contains( index ) && !_last.Contains( index ) )
-                    middle.Add( index );
+                if (!_first.Contains(index) && !_last.Contains(index))
+                    middle.Add(index);
             }
 
             var allConstraints = new HashSet<SortConstraint>();
@@ -89,69 +89,69 @@ namespace Iron.HotReload
             var beforeDict = new Dictionary<int, HashSet<int>>();
             var afterDict = new Dictionary<int, HashSet<int>>();
 
-            bool AddWorkingConstraint( int earlierIndex, int laterIndex, out SortConstraint constraint )
+            bool AddWorkingConstraint(int earlierIndex, int laterIndex, out SortConstraint constraint)
             {
-                constraint = new SortConstraint( earlierIndex, laterIndex );
+                constraint = new SortConstraint(earlierIndex, laterIndex);
 
-                if ( allConstraints.Contains( constraint.Complement ) )
+                if (allConstraints.Contains(constraint.Complement))
                     return false;
 
-                if ( !allConstraints.Add( constraint ) )
+                if (!allConstraints.Add(constraint))
                     return true;
 
-                newConstraints.Enqueue( constraint );
+                newConstraints.Enqueue(constraint);
 
-                if ( !beforeDict.TryGetValue( earlierIndex, out var before ) )
-                    beforeDict.Add( earlierIndex, before = new HashSet<int>() );
+                if (!beforeDict.TryGetValue(earlierIndex, out var before))
+                    beforeDict.Add(earlierIndex, before = new HashSet<int>());
 
-                if ( !afterDict.TryGetValue( laterIndex, out var after ) )
-                    afterDict.Add( laterIndex, after = new HashSet<int>() );
+                if (!afterDict.TryGetValue(laterIndex, out var after))
+                    afterDict.Add(laterIndex, after = new HashSet<int>());
 
-                before.Add( laterIndex );
-                after.Add( earlierIndex );
+                before.Add(laterIndex);
+                after.Add(earlierIndex);
 
                 return true;
             }
 
             // Add initial constraints
 
-            foreach ( var initialConstraint in _initialConstraints )
+            foreach (var initialConstraint in _initialConstraints)
             {
-                if ( !AddWorkingConstraint( initialConstraint.EarlierIndex, initialConstraint.LaterIndex, out invalidConstraint ) )
+                if (!AddWorkingConstraint(initialConstraint.EarlierIndex, initialConstraint.LaterIndex, out invalidConstraint))
                     return false;
             }
 
             // Everything in _first should be before everything in _last
 
-            foreach ( var earlierIndex in _first )
+            foreach (var earlierIndex in _first)
             {
-                foreach ( var laterIndex in _last )
+                foreach (var laterIndex in _last)
                 {
-                    if ( !AddWorkingConstraint( earlierIndex, laterIndex, out invalidConstraint ) )
+                    if (!AddWorkingConstraint(earlierIndex, laterIndex, out invalidConstraint))
                         return false;
                 }
             }
 
             // Keep propagating constraints until nothing changes
 
-            while ( newConstraints.TryDequeue( out var nextConstraint ) )
+            while (newConstraints.TryDequeue(out var nextConstraint))
             {
                 // if a < b, and b < c, then a < c etc
 
-                if ( beforeDict.TryGetValue( nextConstraint.LaterIndex, out var before ) )
+                if (beforeDict.TryGetValue(nextConstraint.LaterIndex, out var before))
                 {
-                    foreach ( var laterIndex in before )
+                    foreach (var laterIndex in before)
                     {
-                        if ( !AddWorkingConstraint( nextConstraint.EarlierIndex, laterIndex, out invalidConstraint ) )
+                        if (!AddWorkingConstraint(nextConstraint.EarlierIndex, laterIndex, out invalidConstraint))
                             return false;
                     }
                 }
 
-                if ( afterDict.TryGetValue( nextConstraint.EarlierIndex, out var after ) )
+                if (afterDict.TryGetValue(nextConstraint.EarlierIndex, out var after))
                 {
-                    foreach ( var earlierIndex in after )
+                    foreach (var earlierIndex in after)
                     {
-                        if ( !AddWorkingConstraint( earlierIndex, nextConstraint.LaterIndex, out invalidConstraint ) )
+                        if (!AddWorkingConstraint(earlierIndex, nextConstraint.LaterIndex, out invalidConstraint))
                         {
                             return false;
                         }
@@ -163,24 +163,24 @@ namespace Iron.HotReload
             // determined that they are ordered before another item with GroupOrder.First,
             // we can safely order them after all GroupOrder.First items. And vice versa.
 
-            foreach ( var middleIndex in middle )
+            foreach (var middleIndex in middle)
             {
-                var isBeforeAnyFirst = beforeDict.TryGetValue( middleIndex, out var before )
-                    && before.Any( x => _first.Contains( x ) );
+                var isBeforeAnyFirst = beforeDict.TryGetValue(middleIndex, out var before)
+                    && before.Any(x => _first.Contains(x));
 
-                var isAfterAnyLast = afterDict.TryGetValue( middleIndex, out var after )
-                    && after.Any( x => _last.Contains( x ) );
+                var isAfterAnyLast = afterDict.TryGetValue(middleIndex, out var after)
+                    && after.Any(x => _last.Contains(x));
 
-                if ( !isBeforeAnyFirst )
+                if (!isBeforeAnyFirst)
                 {
-                    foreach ( var earlierIndex in _first )
-                        AddWorkingConstraint( earlierIndex, middleIndex, out invalidConstraint );
+                    foreach (var earlierIndex in _first)
+                        AddWorkingConstraint(earlierIndex, middleIndex, out invalidConstraint);
                 }
 
-                if ( !isAfterAnyLast )
+                if (!isAfterAnyLast)
                 {
-                    foreach ( var laterIndex in _last )
-                        AddWorkingConstraint( middleIndex, laterIndex, out invalidConstraint );
+                    foreach (var laterIndex in _last)
+                        AddWorkingConstraint(middleIndex, laterIndex, out invalidConstraint);
                 }
             }
 
@@ -193,28 +193,28 @@ namespace Iron.HotReload
 
             // First, seed the queue with everything that's already not ordered after anything
 
-            for ( var index = 0; index < _itemCount; ++index )
+            for (var index = 0; index < _itemCount; ++index)
             {
-                if ( !afterDict.ContainsKey( index ) )
+                if (!afterDict.ContainsKey(index))
                 {
-                    earliestRemaining.Enqueue( index );
+                    earliestRemaining.Enqueue(index);
                 }
             }
 
             result.Clear();
 
-            while ( earliestRemaining.TryDequeue( out var nextIndex ) )
+            while (earliestRemaining.TryDequeue(out var nextIndex))
             {
-                result.Add( nextIndex );
+                result.Add(nextIndex);
 
-                foreach ( var laterIndex in beforeDict.TryGetValue( nextIndex, out var laterIndices )
-                    ? laterIndices : Enumerable.Empty<int>() )
+                foreach (var laterIndex in beforeDict.TryGetValue(nextIndex, out var laterIndices)
+                    ? laterIndices : Enumerable.Empty<int>())
                 {
                     var beforeLater = afterDict[laterIndex];
-                    beforeLater.Remove( nextIndex );
+                    beforeLater.Remove(nextIndex);
 
-                    if ( beforeLater.Count == 0 )
-                        earliestRemaining.Enqueue( laterIndex );
+                    if (beforeLater.Count == 0)
+                        earliestRemaining.Enqueue(laterIndex);
                 }
             }
 

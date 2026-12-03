@@ -15,7 +15,7 @@ namespace Iron.Networking;
 public interface INetworkVisible
 {
     /// <summary>Whether <paramref name="connection"/> should receive updates. <paramref name="worldBounds"/> covers the object.</summary>
-    bool IsVisibleToConnection(Connection connection, Aabb worldBounds);
+    public bool IsVisibleToConnection(Connection connection, Aabb worldBounds);
 }
 
 /// <summary>

@@ -30,13 +30,12 @@
 
 #include "three_runtime.h"
 
-#include "three_host.h"
-#include "webgl2_binding.h"
-
 #include "core/error/error_macros.h"
 #include "core/math/math_funcs.h"
 #include "core/string/print_string.h"
 #include "core/variant/dictionary.h"
+#include "drivers/three/runtime/three_host.h"
+#include "drivers/three/runtime/webgl2_binding.h"
 
 #include <cstring>
 #include <vector>

@@ -9,11 +9,11 @@ namespace Iron.Networking;
 public interface INetworkSessionState
 {
     /// <summary>Whether a multiplayer peer is installed.</summary>
-    bool HasPeer { get; }
+    public bool HasPeer { get; }
     /// <summary>Number of connected remote peers.</summary>
-    int RemotePeerCount { get; }
+    public int RemotePeerCount { get; }
     /// <summary>Whether replication traffic is being emitted this tick.</summary>
-    bool ReplicationInFlight { get; }
+    public bool ReplicationInFlight { get; }
 }
 
 /// <summary>
@@ -27,11 +27,11 @@ public interface INetworkDrain
     /// packets are still processed and acknowledged. A drain nobody polls through <see cref="IsDrained"/> for a while
     /// ends by itself, so an abandoned reload cannot freeze the session.
     /// </summary>
-    IDisposable BeginDrain();
+    public IDisposable BeginDrain();
 
     /// <summary>
     /// Whether replication sent before the drain began has been acknowledged, or the drain has waited long enough that
     /// anything still unacknowledged will simply be sent again afterwards.
     /// </summary>
-    bool IsDrained { get; }
+    public bool IsDrained { get; }
 }

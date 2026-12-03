@@ -34,9 +34,12 @@ INITIALIZE = {
     "jsonrpc": "2.0",
     "id": 1,
     "method": "initialize",
-    "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "stdout-clean", "version": "1"}},
+    "params": {
+        "protocolVersion": "2024-11-05",
+        "capabilities": {},
+        "clientInfo": {"name": "stdout-clean", "version": "1"},
+    },
 }
-
 
 
 def path_without_dotnet(path):
@@ -65,11 +68,12 @@ def run(label, command, env, stdin_text="", timeout=120, json_only=True):
         input=stdin_text or None,
         stdin=None if stdin_text else subprocess.DEVNULL,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         timeout=timeout,
     )
-    print(f"  {label}: exit {process.returncode}, stdout {len(process.stdout)} bytes, stderr {len(process.stderr)} bytes")
+    print(
+        f"  {label}: exit {process.returncode}, stdout {len(process.stdout)} bytes, stderr {len(process.stderr)} bytes"
+    )
     if json_only:
         check_json_lines(label, process.stdout)
     return process
@@ -80,11 +84,17 @@ def system_dotnet_hider():
     unshare = shutil.which("unshare")
     if sys.platform != "linux" or os.geteuid() != 0 or not unshare:
         return None
-    hidden = [d for d in ("/usr/share/dotnet", "/usr/local/share/dotnet", "/usr/lib/dotnet") if (Path(d) / "host/fxr").is_dir()]
+    hidden = [
+        d
+        for d in ("/usr/share/dotnet", "/usr/local/share/dotnet", "/usr/lib/dotnet")
+        if (Path(d) / "host/fxr").is_dir()
+    ]
     if Path("/etc/dotnet").is_dir():
         hidden.append("/etc/dotnet")
     mounts = " && ".join(f"mount -t tmpfs none {d}" for d in hidden)
-    probe = subprocess.run([unshare, "-m", "sh", "-c", f"{mounts} && true"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    probe = subprocess.run(
+        [unshare, "-m", "sh", "-c", f"{mounts} && true"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
     return [unshare, "-m", "sh", "-c", f'{mounts} && exec "$@"', "sh"] if probe.returncode == 0 else None
 
 
@@ -92,16 +102,45 @@ def run_case(name, engine, project, env, expected_notice, prefix=()):
     print(f"[{name}]")
     prefix = list(prefix)
     # stdin is closed right after the request, which ends the MCP server.
-    mcp = run("--mcp-server", prefix + [str(engine), "--mcp-server", "--audio-driver", "Dummy", "--path", str(project)], env, json.dumps(INITIALIZE) + "\n")
+    mcp = run(
+        "--mcp-server",
+        prefix + [str(engine), "--mcp-server", "--audio-driver", "Dummy", "--path", str(project)],
+        env,
+        json.dumps(INITIALIZE) + "\n",
+    )
     responses = [json.loads(line) for line in mcp.stdout.splitlines() if line.strip()]
-    assert any(r.get("id") == 1 and "result" in r for r in responses), f"{name}: no initialize response on stdout: {mcp.stdout[:500]!r}"
-    assert expected_notice in mcp.stderr, f"{name}: --mcp-server stderr lacks {expected_notice!r}:\n{mcp.stderr[-1500:]}"
+    assert any(r.get("id") == 1 and "result" in r for r in responses), (
+        f"{name}: no initialize response on stdout: {mcp.stdout[:500]!r}"
+    )
+    assert expected_notice in mcp.stderr, (
+        f"{name}: --mcp-server stderr lacks {expected_notice!r}:\n{mcp.stderr[-1500:]}"
+    )
     assert expected_notice not in mcp.stdout, f"{name}: the notice leaked to --mcp-server stdout"
 
-    editor = run("--headless --editor", prefix + [str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--path", str(project), "--quit-after", "60"], env, json_only=False)
+    editor = run(
+        "--headless --editor",
+        prefix
+        + [
+            str(engine),
+            "--headless",
+            "--audio-driver",
+            "Dummy",
+            "--editor",
+            "--path",
+            str(project),
+            "--quit-after",
+            "60",
+        ],
+        env,
+        json_only=False,
+    )
     # An editor that could not start .NET still opens the project: it must not crash on the missing managed plugin.
-    assert editor.returncode == 0 and "handle_crash" not in editor.stderr, f"{name}: --headless --editor exited with {editor.returncode}:\n{editor.stderr[-1500:]}"
-    assert expected_notice in editor.stderr, f"{name}: --headless --editor stderr lacks {expected_notice!r}:\n{editor.stderr[-1500:]}"
+    assert editor.returncode == 0 and "handle_crash" not in editor.stderr, (
+        f"{name}: --headless --editor exited with {editor.returncode}:\n{editor.stderr[-1500:]}"
+    )
+    assert expected_notice in editor.stderr, (
+        f"{name}: --headless --editor stderr lacks {expected_notice!r}:\n{editor.stderr[-1500:]}"
+    )
     assert expected_notice not in editor.stdout, f"{name}: the notice leaked to --headless --editor stdout"
 
     cli_env = dict(env, IRON_ENGINE=str(engine))
@@ -115,8 +154,18 @@ def run_case(name, engine, project, env, expected_notice, prefix=()):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--engine", type=Path, default=default_engine(None), help="Editor binary with the mono module (default: $IRON_ENGINE, else newest in bin/).")
-    parser.add_argument("--godot-sharp", type=Path, default=ROOT / "bin/GodotSharp", help="A built GodotSharp directory for the second case (default: bin/GodotSharp).")
+    parser.add_argument(
+        "--engine",
+        type=Path,
+        default=default_engine(None),
+        help="Editor binary with the mono module (default: $IRON_ENGINE, else newest in bin/).",
+    )
+    parser.add_argument(
+        "--godot-sharp",
+        type=Path,
+        default=ROOT / "bin/GodotSharp",
+        help="A built GodotSharp directory for the second case (default: bin/GodotSharp).",
+    )
     args = parser.parse_args()
     if args.engine is None or not args.engine.is_file():
         sys.exit("Pass --engine <editor binary with the mono module>.")
@@ -165,7 +214,11 @@ def main():
             no_dotnet_env.pop("DOTNET_ROOT_X64", None)
             prefix = ()
             notice = NO_RUNTIME_NOTICE
-            if Path("/usr/share/dotnet/host/fxr").is_dir() or Path("/usr/local/share/dotnet/host/fxr").is_dir() or Path("/etc/dotnet").is_dir():
+            if (
+                Path("/usr/share/dotnet/host/fxr").is_dir()
+                or Path("/usr/local/share/dotnet/host/fxr").is_dir()
+                or Path("/etc/dotnet").is_dir()
+            ):
                 prefix = system_dotnet_hider()
                 if prefix is None:
                     print("note: a system wide .NET install exists, so the runtime notice may not appear")
@@ -175,7 +228,9 @@ def main():
             else:
                 print("[GodotSharp present, dotnet absent] skipped: cannot hide the system .NET install")
         else:
-            print(f"[GodotSharp present, dotnet absent] skipped: {godot_sharp} has no Api directory (build the assemblies first)")
+            print(
+                f"[GodotSharp present, dotnet absent] skipped: {godot_sharp} has no Api directory (build the assemblies first)"
+            )
 
     print("CLI_STDOUT_CLEAN_PASS: stdout stayed JSON only and the .NET notices went to stderr")
 

@@ -6,7 +6,8 @@ namespace Godot
     public static partial class Mathf
     {
         /// <summary>Interpolates using Redot monotonic cubic tangents.</summary>
-        public static float MonotonicCubicInterpolate(float from, float to, float pre, float post, float weight) {
+        public static float MonotonicCubicInterpolate(float from, float to, float pre, float post, float weight)
+        {
             float d0 = from - pre;
             float d1 = to - from;
             float d2 = post - to;
@@ -14,14 +15,17 @@ namespace Godot
             float m1 = 0.0f;
             float m2 = 0.0f;
 
-            if (!IsZeroApprox(d1)) {
+            if (!IsZeroApprox(d1))
+            {
                 m1 = (d0 + d1) * (float)0.5f;
                 m2 = (d1 + d2) * (float)0.5f;
 
-                if (m1 * d1 <= 0.0f) {
+                if (m1 * d1 <= 0.0f)
+                {
                     m1 = 0.0f;
                 }
-                if (m2 * d1 <= 0.0f) {
+                if (m2 * d1 <= 0.0f)
+                {
                     m2 = 0.0f;
                 }
 
@@ -30,7 +34,8 @@ namespace Godot
 
                 float h = Sqrt(a * a + b * b);
 
-                if (h > (float)3.0f) {
+                if (h > (float)3.0f)
+                {
                     float scale_factor = (float)3.0f / h;
                     m1 *= scale_factor;
                     m2 *= scale_factor;
@@ -53,8 +58,10 @@ namespace Godot
         }
 
         /// <summary>Interpolates using Redot monotonic cubic tangents.</summary>
-        public static float MonotonicCubicInterpolateInTime(float from, float to, float pre, float post, float weight, float toT, float preT, float postT) {
-            if (IsZeroApprox(toT)) {
+        public static float MonotonicCubicInterpolateInTime(float from, float to, float pre, float post, float weight, float toT, float preT, float postT)
+        {
+            if (IsZeroApprox(toT))
+            {
                 return (from + to) * (float)0.5f;
             }
 
@@ -74,8 +81,10 @@ namespace Godot
             float d2 = IsZeroApprox(h2) ? (float)0 : (post - to) / h2;
 
             // Fritsch–Carlson monotonic tangents
-            static float Tangent(float a, float b, float ha, float hb) {
-                if (a * b <= (float)0) {
+            static float Tangent(float a, float b, float ha, float hb)
+            {
+                if (a * b <= (float)0)
+                {
                     return (float)0;
                 }
 
@@ -159,7 +168,8 @@ namespace Godot
         }
 
         /// <summary>Interpolates using Redot monotonic cubic tangents.</summary>
-        public static double MonotonicCubicInterpolate(double from, double to, double pre, double post, double weight) {
+        public static double MonotonicCubicInterpolate(double from, double to, double pre, double post, double weight)
+        {
             double d0 = from - pre;
             double d1 = to - from;
             double d2 = post - to;
@@ -167,14 +177,17 @@ namespace Godot
             double m1 = 0.0;
             double m2 = 0.0;
 
-            if (!IsZeroApprox(d1)) {
+            if (!IsZeroApprox(d1))
+            {
                 m1 = (d0 + d1) * (double)0.5;
                 m2 = (d1 + d2) * (double)0.5;
 
-                if (m1 * d1 <= 0.0) {
+                if (m1 * d1 <= 0.0)
+                {
                     m1 = 0.0;
                 }
-                if (m2 * d1 <= 0.0) {
+                if (m2 * d1 <= 0.0)
+                {
                     m2 = 0.0;
                 }
 
@@ -183,7 +196,8 @@ namespace Godot
 
                 double h = Sqrt(a * a + b * b);
 
-                if (h > (double)3.0) {
+                if (h > (double)3.0)
+                {
                     double scale_factor = (double)3.0 / h;
                     m1 *= scale_factor;
                     m2 *= scale_factor;
@@ -206,8 +220,10 @@ namespace Godot
         }
 
         /// <summary>Interpolates using Redot monotonic cubic tangents.</summary>
-        public static double MonotonicCubicInterpolateInTime(double from, double to, double pre, double post, double weight, double toT, double preT, double postT) {
-            if (IsZeroApprox(toT)) {
+        public static double MonotonicCubicInterpolateInTime(double from, double to, double pre, double post, double weight, double toT, double preT, double postT)
+        {
+            if (IsZeroApprox(toT))
+            {
                 return (from + to) * (double)0.5;
             }
 
@@ -227,8 +243,10 @@ namespace Godot
             double d2 = IsZeroApprox(h2) ? (double)0 : (post - to) / h2;
 
             // Fritsch–Carlson monotonic tangents
-            static double Tangent(double a, double b, double ha, double hb) {
-                if (a * b <= (double)0) {
+            static double Tangent(double a, double b, double ha, double hb)
+            {
+                if (a * b <= (double)0)
+                {
                     return (double)0;
                 }
 

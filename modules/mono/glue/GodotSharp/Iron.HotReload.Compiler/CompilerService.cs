@@ -134,7 +134,7 @@ public sealed class CompilerService : IDisposable
 
     /// <summary>
     /// Starts watching the project's sources. Every batch of content-changed files is compiled and reported through <see cref="CompileCompleted"/>.
-    /// The service must have been initialised.
+    /// The service must have been initialized.
     /// </summary>
     public void StartWatching()
     {

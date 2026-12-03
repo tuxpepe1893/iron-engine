@@ -28,8 +28,7 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-#ifndef PROJECT_SCAFFOLD_H
-#define PROJECT_SCAFFOLD_H
+#pragma once
 
 #include "core/object/ref_counted.h"
 #include "core/string/ustring.h"
@@ -98,5 +97,3 @@ public:
 };
 
 } // namespace IronProjectScaffold
-
-#endif // PROJECT_SCAFFOLD_H
