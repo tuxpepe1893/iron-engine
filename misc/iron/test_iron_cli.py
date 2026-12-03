@@ -1276,6 +1276,130 @@ def main():
         nuget_foreign_feed,
     )
 
+    def nuget_missing_user_source():
+        """GitHub issue #210: a user-level NuGet.Config with a missing local source must not break a new C# project."""
+        if not state.get("csharp"):
+            raise SkipStep("engine built without C# (module_mono_enabled=no)")
+        if shutil.which("dotnet") is None and not os.environ.get("DOTNET_ROOT"):
+            raise SkipStep("dotnet SDK not found")
+        feed = engine.parent / "GodotSharp" / "Tools" / "nupkgs"
+        if not list(feed.glob("Godot.NET.Sdk.*.nupkg")):
+            raise SkipStep(f"no Godot.NET.Sdk package in {feed}")
+        # A fresh machine whose user-level NuGet.Config lists a local source that does not exist (an uninstalled engine).
+        home = workdir / "missing-source-home"
+        user_config = home / ".nuget" / "NuGet" / "NuGet.Config"
+        user_config.parent.mkdir(parents=True)
+        missing = workdir / "uninstalled-engine" / "nupkgs"
+        user_config.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <packageSources>\n'
+            f'    <add key="UninstalledEngine" value="{escape(str(missing), {chr(34): "&quot;"})}" />\n'
+            "  </packageSources>\n</configuration>\n"
+        )
+        own_env = dict(
+            env, HOME=str(home), DOTNET_CLI_HOME=str(home), NUGET_PACKAGES=str(workdir / "missing-source-nuget")
+        )
+        previous_env, r.env = r.env, own_env
+        try:
+            fresh = workdir / "missing-source"
+            r.iron("project", "create", fresh, "--csharp", cwd=workdir)
+            assert (fresh / "NuGet.Config").is_file()
+            built = r.iron("build", cwd=fresh, timeout=900)["result"]
+            assert built["assembly_exists"] and built["error_count"] == 0, built
+            # The same build without the generated config fails with NU1301, so the build above proves that the config is
+            # what keeps it working. Godot.NET.Sdk stays in the package cache (the SDK is resolved from it without
+            # asking any source); the other packages are restored again, which asks every listed source.
+            (fresh / "NuGet.Config").unlink()
+            for stale in ("obj", "bin", ".godot", ".iron"):
+                shutil.rmtree(fresh / stale, ignore_errors=True)
+            packages = Path(r.env["NUGET_PACKAGES"])
+            assert (packages / "godot.net.sdk").is_dir(), list(packages.iterdir())
+            for cached in packages.iterdir():
+                if cached.name != "godot.net.sdk":
+                    shutil.rmtree(cached)
+            proc = subprocess.run(
+                ["dotnet", "build", str(next(fresh.glob("*.csproj"))), "-nologo", "-v", "q", "-nodeReuse:false"],
+                cwd=fresh,
+                env=r.env,
+                capture_output=True,
+                text=True,
+                timeout=900,
+            )
+            assert proc.returncode != 0 and "NU1301" in proc.stdout + proc.stderr, (
+                f"expected NU1301 without NuGet.Config, got exit {proc.returncode}:\n{(proc.stdout + proc.stderr)[-1500:]}"
+            )
+        finally:
+            r.env = previous_env
+
+    r.step(
+        "C#: a new project builds with a missing local source in the user-level NuGet.Config, and does not without the project's config (#210)",
+        nuget_missing_user_source,
+    )
+
+    def nuget_config_without_feed():
+        """An engine without GodotSharp/Tools/nupkgs next to it still writes a NuGet.Config that clears inherited sources (#210)."""
+        if not state.get("csharp"):
+            raise SkipStep("engine built without C# (module_mono_enabled=no)")
+        bare = workdir / "engine-without-feed"
+        bare.mkdir()
+        copy = bare / engine.name
+        shutil.copy2(engine, copy)
+        proc = subprocess.run(
+            [
+                str(copy),
+                "--headless",
+                "--audio-driver",
+                "Dummy",
+                "--cli",
+                "project",
+                "create",
+                str(workdir / "no-feed"),
+                "--csharp",
+                "--no-git",
+            ],
+            cwd=workdir,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+        try:
+            created = json.loads(proc.stdout.strip().splitlines()[-1])
+        except (IndexError, ValueError):
+            raise SkipStep(f"the engine binary does not run away from its install folder: {proc.stderr[-300:]}")
+        assert created["ok"], created
+        config = (workdir / "no-feed" / "NuGet.Config").read_text()
+        sources = config.split("<packageSources>")[1]
+        assert sources.lstrip().startswith("<clear />") and "https://api.nuget.org/v3/index.json" in sources, config
+        assert 'key="IronEngine"' not in config, config
+        none = workdir / "no-feed-flag"
+        proc = subprocess.run(
+            [
+                str(copy),
+                "--headless",
+                "--audio-driver",
+                "Dummy",
+                "--cli",
+                "project",
+                "create",
+                str(none),
+                "--csharp",
+                "--no-git",
+                "--no-nuget-config",
+            ],
+            cwd=workdir,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+        assert json.loads(proc.stdout.strip().splitlines()[-1])["ok"], proc.stdout
+        assert not (none / "NuGet.Config").exists(), "--no-nuget-config still wrote a NuGet.Config"
+
+    r.step(
+        "C#: project create writes a NuGet.Config that clears inherited sources even without a local feed (#210)",
+        nuget_config_without_feed,
+    )
+
     # ------------------------------------------------------------------ shell and batch
 
     def shell():

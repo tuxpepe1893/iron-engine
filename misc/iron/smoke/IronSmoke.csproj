@@ -5,6 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Nested standalone scenario projects (own csproj, staged by their run.py); not part of this assembly. -->
-    <Compile Remove="hl2/**/*.cs;ragdolls/**/*.cs;csharp_paths/**/*.cs;gc_handles/**/*.cs;floating_origin/**/*.cs" />
+    <Compile Remove="exposure/**/*.cs;ragdolls/**/*.cs;csharp_paths/**/*.cs;gc_handles/**/*.cs;floating_origin/**/*.cs" />
   </ItemGroup>
 </Project>

@@ -14,6 +14,8 @@ WebRTCPeerConnectionLoopback connections), which needs no extension.
 frame and the server must not log send errors for the peer whose disconnect it has not been told about yet.
 --suite=dedicated-server starts the project with --dedicated-server and --server-* options, joins it with clients
 and drives its console over stdin (status, kick, ban, unban, quit), then runs `iron server --wait` through the CLI.
+--suite=mount-files runs GodotNetworkWorld.MountFiles in one process: network files that collide with a game file (data and
+scene) must never replace it, not even when the host sends the path again with other content.
 --suite=voice runs voice chat between a host and a client (--transport applies): tones are captured through
 AudioEffectCapture, encoded, relayed and decoded, and each side checks the pitch and level it hears, voice through a
 networked object, worldspace playback and a host-side mute.
@@ -45,6 +47,9 @@ PROJECT_FILES = (
     "NetBall.cs",
     "WebRtcLoopbackTest.cs",
     "LeaveTogetherTest.cs",
+    "MountFilesTest.cs",
+    "game_data.json",
+    "Level.tscn",
     "DedicatedClient.cs",
     "VoiceTest.cs",
     "VoiceTalker.cs",
@@ -76,6 +81,18 @@ SINGLE_SUITES = {
         ("unavailable-reported", "connect", "packets", "address", "kick", "client-close", "connect-failed", "rejoin"),
     ),
     "leave-together": ("leave", ("connect", "leave-together", "stayer-notified")),
+    "mount-files": (
+        "mount",
+        (
+            "baseline",
+            "collision-skipped",
+            "network-file-mounted",
+            "collision-skipped-again",
+            "game-scene-unchanged",
+            "not-network-content",
+            "network-file-updated",
+        ),
+    ),
 }
 
 

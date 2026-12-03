@@ -11,7 +11,4 @@ CMakeUserPresets.json
 .idea/
 .tmp/
 *.b2rec
-zig-out/
-.zig-cache/
-zig-pkg
 __pycache__
