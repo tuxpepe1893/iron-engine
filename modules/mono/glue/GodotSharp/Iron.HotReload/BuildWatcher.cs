@@ -149,11 +149,11 @@ public sealed class BuildWatcher : IDisposable
                         // Packages were restored by an earlier build of this unchanged project.
                         if (_restored) arguments.Add("--no-restore");
                         Interlocked.Increment(ref _builds);
-                        var build = await DotNet(cancellation, arguments.ToArray());
+                        var build = await DotNet(cancellation, msbuildServer: true, arguments.ToArray());
                         if (revision != Revision) continue;
                         if (build.ExitCode != 0)
                         {
-                            Interlocked.Exchange(ref _latest, new(revision, null, build.Output, timer.Elapsed, watch, default, changedUtc));
+                            Interlocked.Exchange(ref _latest, new(revision, null, build.Combined, timer.Elapsed, watch, default, changedUtc));
                             continue;
                         }
                         _restored = true;
@@ -207,8 +207,9 @@ public sealed class BuildWatcher : IDisposable
             if (!projects.Add(project)) continue;
             inputs.Add(project);
             Interlocked.Increment(ref _evaluations);
-            var result = await DotNet(cancellation, "msbuild", project, "-nologo", "-getItem:Compile,ProjectReference", "-getProperty:MSBuildAllProjects,TargetFileName", "-p:Configuration=" + _configuration);
-            if (result.ExitCode != 0) throw new InvalidOperationException(result.Output);
+            var result = await DotNet(cancellation, msbuildServer: false, "msbuild", project, "-nologo", "-getItem:Compile,ProjectReference", "-getProperty:MSBuildAllProjects,TargetFileName", "-p:Configuration=" + _configuration);
+            if (result.ExitCode != 0) throw new InvalidOperationException(result.Combined);
+            // Only stdout is JSON: the CLI may print notices on stderr (for example that the MSBuild server is unavailable).
             using var json = JsonDocument.Parse(result.Output);
             if (project == _project)
                 _targetFileName = json.RootElement.GetProperty("Properties").GetProperty("TargetFileName").GetString();
@@ -344,17 +345,28 @@ public sealed class BuildWatcher : IDisposable
         pending.Timer?.Dispose();
     }
 
-    private async Task<(int ExitCode, string Output)> DotNet(CancellationToken cancellation, params string[] arguments)
+    /// <summary>A finished `dotnet` process: <see cref="Output"/> is stdout, <see cref="Error"/> is stderr, <see cref="Combined"/> is both for messages.</summary>
+    private readonly record struct DotNetResult(int ExitCode, string Output, string Error)
+    {
+        public string Combined => Output + Error;
+    }
+
+    /// <param name="msbuildServer">
+    /// Whether the CLI may use its MSBuild server. A build is long and repeated, and a warm server makes the next one faster. An evaluation is one
+    /// short call: it gains nothing from a server, and on a loaded machine the CLI waits for one to start before it falls back to an in-process run.
+    /// </param>
+    private async Task<DotNetResult> DotNet(CancellationToken cancellation, bool msbuildServer, params string[] arguments)
     {
         var info = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         if (_packageCache != null) info.Environment["NUGET_PACKAGES"] = _packageCache;
+        if (!msbuildServer) info.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
         foreach (var argument in arguments) info.ArgumentList.Add(argument);
         using var process = Process.Start(info)!;
         using var registration = cancellation.Register(() => { try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } });
         var stdout = process.StandardOutput.ReadToEndAsync(cancellation);
         var stderr = process.StandardError.ReadToEndAsync(cancellation);
         await process.WaitForExitAsync(cancellation);
-        return (process.ExitCode, await stdout + await stderr);
+        return new DotNetResult(process.ExitCode, await stdout, await stderr);
     }
 
     public void Dispose()
