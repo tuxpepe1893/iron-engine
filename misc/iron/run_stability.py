@@ -7,8 +7,10 @@ import json
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 import xml.sax.saxutils
@@ -86,18 +88,31 @@ def file_digest(path):
     return checksum.hexdigest()
 
 
-def build_command(root=ROOT):
-    return ["dotnet", "build", str(root / "misc/iron/stability/IronStability.csproj"), "--no-incremental", "--nologo"]
+def source_project(root=ROOT):
+    return root / "misc/iron/stability"
 
 
-def case_command(engine, case, root=ROOT):
+def stage_project(root, destination):
+    """Copies the stability project sources (not build output or NuGet config) into `destination`."""
+    shutil.copytree(
+        source_project(root),
+        destination,
+        ignore=shutil.ignore_patterns(".iron", ".godot", ".zen", "bin", "obj", "NuGet.Config"),
+    )
+
+
+def build_command(project):
+    return ["dotnet", "build", str(project / "IronStability.csproj"), "--no-incremental", "--nologo"]
+
+
+def case_command(engine, case, project):
     return [
         str(engine),
         "--headless",
         "--audio-driver",
         "Dummy",
         "--path",
-        str(root / "misc/iron/stability"),
+        str(project),
         "--fixed-fps",
         "60",
         "--",
@@ -171,7 +186,10 @@ def main():
     parser.add_argument("--engine", type=Path, default=default_engine(ROOT / "bin/iron.macos.editor.dev.arm64.mono"))
     parser.add_argument("--case", choices=CASES, action="append")
     parser.add_argument(
-        "--skip-build", action="store_true", help="Use already-built C# tests; cannot qualify final acceptance"
+        "--skip-build",
+        action="store_true",
+        help="Run the in-checkout project with its existing build output instead of staging and building a copy; "
+        "cannot qualify final acceptance",
     )
     parser.add_argument("--report", type=Path, help="Write hashed build, case and input evidence")
     args = parser.parse_args()
@@ -179,7 +197,8 @@ def main():
     if len(set(cases)) != len(cases):
         parser.error("Each case may be requested only once")
     engine = args.engine.resolve()
-    project = ROOT / "misc/iron/stability"
+    stage = Path(tempfile.mkdtemp(prefix="iron-stability-"))
+    project = source_project(ROOT) if args.skip_build else stage / "stability"
     payload = project / ".iron/mono/temp/bin/Debug"
     architecture = {"AMD64": "x86_64", "aarch64": "arm64"}.get(platform.machine(), platform.machine())
     system = {"Darwin": "macos", "Windows": "windows", "Linux": "linux"}.get(platform.system(), platform.system())
@@ -240,6 +259,7 @@ def main():
             )
             report["precision"] = dump(engine)["header"]["precision"]
         if not args.skip_build:
+            stage_project(ROOT, project)
             packages = engine.parent / "GodotSharp/Tools/nupkgs"
             feed = xml.sax.saxutils.escape(str(packages), {'"': "&quot;"})
             (project / "NuGet.Config").write_text(
@@ -253,9 +273,9 @@ def main():
             for package in local_packages:
                 fingerprint.update(package.name.encode())
                 fingerprint.update(package.read_bytes())
-            cache = str(project / ".iron/mono/nuget" / fingerprint.hexdigest()[:16])
+            cache = str(stage / "nuget-packages" / fingerprint.hexdigest()[:16])
             environment = dict(os.environ, NUGET_PACKAGES=cache)
-            output, record = run_logged(build_command(ROOT), timeout=180, environment=environment)
+            output, record = run_logged(build_command(project), timeout=180, environment=environment)
             record["nuget_packages"] = cache
             record["nuget_config"] = {
                 "path": str(project / "NuGet.Config"),
@@ -284,7 +304,7 @@ def main():
             }
         save()
         for case in cases:
-            output, record = run_logged(case_command(engine, case, ROOT), timeout=45)
+            output, record = run_logged(case_command(engine, case, project), timeout=45)
             ok = not record["error"] and case_passed(case, output, record["exit_code"])
             record["status"] = "pass" if ok else "fail"
             report["tests"][case] = logged(case, output, record)
@@ -311,6 +331,7 @@ def main():
                 failed.append("ending-identity-unavailable")
         report["passed"] = not failed and len(report["tests"]) == len(cases)
         save()
+        shutil.rmtree(stage, ignore_errors=True)
     print(f"Stability: {sum(case['status'] == 'pass' for case in report['tests'].values())} passed; failures: {failed}")
     return not report["passed"]
 
