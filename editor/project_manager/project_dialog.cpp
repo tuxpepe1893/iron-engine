@@ -39,10 +39,10 @@
 #include "editor/editor_node.h"
 #include "editor/editor_string_names.h"
 #include "editor/gui/editor_file_dialog.h"
+#include "editor/project_manager/project_scaffold.h"
 #include "editor/settings/editor_settings.h"
 #include "editor/themes/editor_icons.h"
 #include "editor/themes/editor_scale.h"
-#include "editor/version_control/editor_vcs_interface.h"
 #include "scene/gui/check_box.h"
 #include "scene/gui/check_button.h"
 #include "scene/gui/line_edit.h"
@@ -553,8 +553,8 @@ void ProjectDialog::ok_pressed() {
 			return;
 		}
 		fa_icon->store_string(get_default_project_icon());
-
-		EditorVCSInterface::create_vcs_metadata_files(EditorVCSInterface::VCSMetadata(vcs_metadata_selection->get_selected()), path);
+		// Close (flush) before the scaffold's `git add` reads the file back.
+		fa_icon->close();
 
 		// Ensures external editors and IDEs use UTF-8 encoding.
 		const String editor_config_path = path.path_join(".editorconfig");
@@ -569,6 +569,15 @@ void ProjectDialog::ok_pressed() {
 			f->store_line("charset = utf-8");
 			f->close();
 			FileAccess::set_hidden_attribute(editor_config_path, true);
+		}
+
+		// AGENTS.md, LLMS.md, CLAUDE.md, .gitignore, .gitattributes and a git repository with an initial commit. Last,
+		// so that the commit contains everything written above. Missing git or git identity only produce a warning.
+		IronProjectScaffold::Options scaffold_options;
+		scaffold_options.project_name = project_name->get_text().strip_edges();
+		IronProjectScaffold::Result scaffold = IronProjectScaffold::apply(path, scaffold_options);
+		for (const String &warning : scaffold.warnings) {
+			WARN_PRINT(warning);
 		}
 	}
 
@@ -730,6 +739,19 @@ void ProjectDialog::ok_pressed() {
 			dialog_error->set_text(vformat(TTR("Couldn't save project at '%s' (error %d)."), project_godot, err));
 			dialog_error->popup_centered();
 			return;
+		}
+	}
+
+	if (mode == MODE_INSTALL) {
+		// A template or asset ZIP becomes a new project: add what it does not ship (AGENTS.md, LLMS.md, CLAUDE.md,
+		// .gitignore, .gitattributes) and a git repository. Nothing is overwritten and nothing is committed, since the
+		// files are not the user's.
+		IronProjectScaffold::Options scaffold_options;
+		scaffold_options.project_name = project_name->get_text().strip_edges();
+		scaffold_options.git_initial_commit = false;
+		IronProjectScaffold::Result scaffold = IronProjectScaffold::apply(path, scaffold_options);
+		for (const String &warning : scaffold.warnings) {
+			WARN_PRINT(warning);
 		}
 	}
 
@@ -1040,15 +1062,12 @@ ProjectDialog::ProjectDialog() {
 	default_files_container = memnew(HBoxContainer);
 	vb->add_child(default_files_container);
 	l = memnew(Label);
-	l->set_text(TTRC("Version Control Metadata:"));
+	l->set_text(TTRC("Version Control:"));
 	default_files_container->add_child(l);
-	vcs_metadata_selection = memnew(OptionButton);
-	vcs_metadata_selection->set_custom_minimum_size(Size2(100, 20));
-	vcs_metadata_selection->add_item(TTRC("None"), (int)EditorVCSInterface::VCSMetadata::NONE);
-	vcs_metadata_selection->add_item(TTRC("Git"), (int)EditorVCSInterface::VCSMetadata::GIT);
-	vcs_metadata_selection->select((int)EditorVCSInterface::VCSMetadata::GIT);
-	vcs_metadata_selection->set_accessibility_name(TTRC("Version Control Metadata:"));
-	default_files_container->add_child(vcs_metadata_selection);
+	// Every new project is a git repository (with AGENTS.md and LLMS.md), so there is nothing to choose.
+	l = memnew(Label);
+	l->set_text(TTRC("Git (always initialized)"));
+	default_files_container->add_child(l);
 	Control *spacer = memnew(Control);
 	spacer->set_h_size_flags(Control::SIZE_EXPAND_FILL);
 	default_files_container->add_child(spacer);

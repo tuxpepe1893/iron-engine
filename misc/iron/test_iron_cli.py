@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 import zlib
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -82,7 +83,9 @@ class Runner:
             return
         except Exception as error:  # noqa: BLE001 - report every failure and keep going
             self.failed.append((name, error))
-            print(f"FAIL {name}: {error}")
+            print(f"FAIL {name}: {error!r}")
+            if self.verbose:
+                traceback.print_exc()
             return
         self.passed.append(name)
         print(f"PASS {name} ({time.monotonic() - started:.1f}s)")
@@ -210,6 +213,13 @@ def main():
     env["NUGET_PACKAGES"] = str(args.nuget_packages.resolve() if args.nuget_packages else Path(env.get("NUGET_PACKAGES") or workdir / "nuget"))
     env["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1"
     env["DOTNET_NOLOGO"] = "1"
+    # A throwaway git identity without commit signing, so `project create` can make its initial commit and the user's
+    # (or CI's) global git configuration cannot interfere.
+    gitconfig = workdir / "gitconfig"
+    gitconfig.write_text("[user]\n\tname = Iron CLI Test\n\temail = iron-cli-test@example.invalid\n[commit]\n\tgpgsign = false\n")
+    env["GIT_CONFIG_GLOBAL"] = str(gitconfig)
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env.pop("IRON_CO_AUTHOR", None)
     r = Runner(engine, env, args.verbose)
     project = workdir / "game"
     state = {}
@@ -245,16 +255,113 @@ def main():
 
     # ------------------------------------------------------------------ project
 
+    def git(directory, *git_args):
+        proc = subprocess.run(["git", "-C", str(directory), *git_args], env=env, capture_output=True, text=True)
+        assert proc.returncode == 0, f"git {git_args}: {proc.stderr}"
+        return proc.stdout.strip()
+
+    def check_new_project(created, directory, dirname):
+        """AGENTS.md, LLMS.md, CLAUDE.md, .gitignore, .gitattributes and a git repository with one commit."""
+        agents = (directory / "AGENTS.md").read_text()
+        llms = (directory / "LLMS.md").read_text()
+        assert len(created["agent_files"]) == 3, created
+        assert {Path(f).name for f in created["agent_files"]} == {"AGENTS.md", "LLMS.md", "CLAUDE.md"}, created
+        assert (directory / "CLAUDE.md").read_text().strip() == "@AGENTS.md"
+        for rule in ("LLMS.md", "iron help --json", "iron class info", "iron doctor", "Co-authored-by: <Model Name> <noreply@vendor>",
+                     f"git worktree add ../{dirname}-worktrees/<topic> -b <topic>", "git merge --no-ff <topic>",
+                     "git worktree remove", "git rev-parse HEAD", "iron mcp"):
+            assert rule in agents, (rule, agents)
+        for link in ("docs.godotengine.org", "learn.microsoft.com/en-us/dotnet", "threejs.org", "redotengine.org", "quickjs-ng", "git-scm.com/docs/git-worktree"):
+            assert link in llms, (link, llms)
+        assert ".iron/" in (directory / ".gitignore").read_text()
+        assert "eol=lf" in (directory / ".gitattributes").read_text()
+        if not shutil.which("git"):
+            assert created["git"]["available"] is False and created["warnings"], created
+            return
+        assert created["git"]["initialized"] and created["git"]["committed"] and created["git"]["branch"] == "main", created["git"]
+        assert (directory / ".git").exists()
+        assert git(directory, "rev-list", "--count", "HEAD") == "1"
+        assert git(directory, "symbolic-ref", "HEAD") == "refs/heads/main"
+        assert "AGENTS.md" in git(directory, "ls-files")
+
+    def scaffold_group():
+        # --no-git (CI): files are written, no repository.
+        plain = workdir / "plain"
+        created = r.iron("project", "create", plain, "--no-git", "--no-main-scene", cwd=workdir)["result"]
+        assert (plain / "AGENTS.md").is_file() and (plain / "LLMS.md").is_file() and not (plain / ".git").exists(), created
+        assert created["git"]["initialized"] is False and not created["git"]["committed"], created["git"]
+        # Never overwrites: --force over an existing project keeps the user's files.
+        (plain / "AGENTS.md").write_text("mine\n")
+        again = r.iron("project", "create", plain, "--force", "--no-git", "--no-main-scene", cwd=workdir)["result"]
+        assert (plain / "AGENTS.md").read_text() == "mine\n", again
+        assert not any(f.endswith("AGENTS.md") for f in again["files"]), again
+        # `project scaffold` retrofits what is missing and runs git init.
+        for name in ("AGENTS.md", "LLMS.md", "CLAUDE.md", ".gitignore", ".gitattributes"):
+            (plain / name).unlink()
+        (plain / "AGENTS.md").write_text("kept\n")
+        scaffolded = r.iron("project", "scaffold", plain, "--git-commit", cwd=workdir)["result"]
+        assert (plain / "AGENTS.md").read_text() == "kept\n", scaffolded
+        assert {Path(f).name for f in scaffolded["created"]} == {"LLMS.md", "CLAUDE.md", ".gitignore", ".gitattributes"}, scaffolded
+        assert [Path(f).name for f in scaffolded["skipped_existing"]] == ["AGENTS.md"], scaffolded
+        if shutil.which("git"):
+            assert scaffolded["git"]["initialized"] and scaffolded["git"]["committed"], scaffolded["git"]
+            assert git(plain, "rev-list", "--count", "HEAD") == "1"
+            repeat = r.iron("project", "scaffold", plain, cwd=workdir)["result"]
+            assert repeat["created"] == [] and repeat["git"]["existing_repo"] and not repeat["git"]["initialized"], repeat
+        # Without --git-commit the retrofit initializes the repository but commits nothing.
+        retro = workdir / "retro"
+        r.iron("project", "create", retro, "--no-git", "--no-main-scene", cwd=workdir)
+        (retro / "AGENTS.md").unlink()
+        uncommitted = r.iron("project", "scaffold", retro, cwd=workdir)["result"]
+        assert uncommitted["git"]["initialized"] and not uncommitted["git"]["committed"], uncommitted["git"]
+        r.iron("project", "scaffold", workdir / "no_such_project", cwd=workdir, expect="no_project")
+        # Without an argument it scaffolds the current project.
+        current = r.iron("project", "scaffold", cwd=plain)["result"]
+        assert Path(current["path"]).resolve() == plain.resolve(), current
+        if not shutil.which("git"):
+            return
+        # Initial commit trailer from --co-author and from $IRON_CO_AUTHOR; --no-git-commit leaves the files untracked.
+        flagged = workdir / "flagged"
+        r.iron("project", "create", flagged, "--no-main-scene", "--co-author", "Test Model 1 <noreply@example.invalid>", cwd=workdir)
+        assert "Co-authored-by: Test Model 1 <noreply@example.invalid>" in git(flagged, "log", "-1", "--format=%B")
+        r.env["IRON_CO_AUTHOR"] = "Env Model 2 <noreply@example.invalid>"
+        try:
+            from_env = workdir / "from_env"
+            r.iron("project", "create", from_env, "--no-main-scene", cwd=workdir)
+        finally:
+            del r.env["IRON_CO_AUTHOR"]
+        assert "Co-authored-by: Env Model 2 <noreply@example.invalid>" in git(from_env, "log", "-1", "--format=%B")
+        staged = workdir / "staged"
+        info = r.iron("project", "create", staged, "--no-main-scene", "--no-git-commit", cwd=workdir)["result"]
+        assert info["git"]["initialized"] and not info["git"]["committed"], info["git"]
+        assert git(staged, "ls-files") == "" and (staged / "AGENTS.md").is_file()  # nothing staged, nothing committed
+        # The documented worktree workflow works on a fresh project: worktree, commit with trailer, merge, remove.
+        worktree = workdir / "flagged-worktrees" / "feature"
+        git(flagged, "worktree", "add", str(worktree), "-b", "feature")
+        assert (worktree / "AGENTS.md").is_file()
+        (worktree / "notes.md").write_text("feature\n")
+        git(worktree, "add", "notes.md")
+        git(worktree, "commit", "-q", "-m", "Add notes", "-m", "Co-authored-by: Test Model 1 <noreply@example.invalid>")
+        git(flagged, "merge", "--no-ff", "-q", "-m", "Merge feature", "feature")
+        assert (flagged / "notes.md").is_file()
+        git(flagged, "worktree", "remove", str(worktree))
+        git(flagged, "branch", "-d", "feature")
+
+    r.step("project: AGENTS.md, LLMS.md, git init, --no-git, never overwrite, scaffold retrofit, worktree flow", scaffold_group)
+
     def project_group():
         created = r.iron("project", "create", project, "--name", "CLI Test", "--csharp", cwd=workdir)["result"]
         assert created["csharp"] and (project / "project.iron").is_file() and (project / "CLITest.csproj").is_file(), created
+        check_new_project(created, project, "game")
         # Resolve Godot.NET.Sdk and GodotSharp from the engine under test, not from the user-level NuGet sources (which
-        # may point at an installed engine with different packages).
+        # may point at an installed engine with different packages or be broken, NU1301): the generated NuGet.Config
+        # must clear the inherited sources and keep the local engine feed and nuget.org (GitHub issue #210).
         feed = engine.parent / "GodotSharp/Tools/nupkgs"
         if feed.is_dir():
-            (project / "NuGet.Config").write_text(
-                f'<configuration><packageSources><clear/><add key="Iron" value="{escape(str(feed))}"/>'
-                '<add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n')
+            nuget_config = (project / "NuGet.Config").read_text()
+            sources = nuget_config.split("<packageSources>")[1]
+            assert sources.lstrip().startswith("<clear />"), nuget_config
+            assert escape(str(feed), {'"': "&quot;"}) in nuget_config and "https://api.nuget.org/v3/index.json" in nuget_config, nuget_config
         r.iron("project", "create", project, cwd=workdir, expect="already_exists")
         info = r.iron("project", "info", cwd=project)["result"]
         assert info["name"] == "CLI Test" and info["main_scene"] == "res://main.tscn", info

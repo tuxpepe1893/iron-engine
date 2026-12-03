@@ -32,6 +32,7 @@
 
 #include "core/object/class_db.h"
 #include "editor/editor_node.h"
+#include "editor/project_manager/project_scaffold.h"
 
 EditorVCSInterface *EditorVCSInterface::singleton = nullptr;
 
@@ -369,21 +370,20 @@ void EditorVCSInterface::set_singleton(EditorVCSInterface *p_singleton) {
 }
 
 void EditorVCSInterface::create_vcs_metadata_files(VCSMetadata p_vcs_metadata_type, String &p_dir) {
+	// Overwrites existing files (the "Create/Override Version Control Metadata" dialog). New projects go through
+	// IronProjectScaffold::apply(), which never overwrites; both use the same text.
 	if (p_vcs_metadata_type == VCSMetadata::GIT) {
 		Ref<FileAccess> f = FileAccess::open(p_dir.path_join(".gitignore"), FileAccess::WRITE);
 		if (f.is_null()) {
 			ERR_FAIL_MSG("Couldn't create .gitignore in project path.");
 		} else {
-			f->store_line("# Iron Engine specific ignores");
-			f->store_line(".iron/");
-			f->store_line("/android/");
+			f->store_string(IronProjectScaffold::gitignore_text(false));
 		}
 		f = FileAccess::open(p_dir.path_join(".gitattributes"), FileAccess::WRITE);
 		if (f.is_null()) {
 			ERR_FAIL_MSG("Couldn't create .gitattributes in project path.");
 		} else {
-			f->store_line("# Normalize EOL for all files that Git considers text files.");
-			f->store_line("* text=auto eol=lf");
+			f->store_string(IronProjectScaffold::gitattributes_text());
 		}
 	}
 }
