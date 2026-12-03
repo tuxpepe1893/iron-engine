@@ -249,12 +249,14 @@ def main():
         created = r.iron("project", "create", project, "--name", "CLI Test", "--csharp", cwd=workdir)["result"]
         assert created["csharp"] and (project / "project.iron").is_file() and (project / "CLITest.csproj").is_file(), created
         # Resolve Godot.NET.Sdk and GodotSharp from the engine under test, not from the user-level NuGet sources (which
-        # may point at an installed engine with different packages).
+        # may point at an installed engine with different packages or be broken, NU1301): the generated NuGet.Config
+        # must clear the inherited sources and keep the local engine feed and nuget.org (GitHub issue #210).
         feed = engine.parent / "GodotSharp/Tools/nupkgs"
         if feed.is_dir():
-            (project / "NuGet.Config").write_text(
-                f'<configuration><packageSources><clear/><add key="Iron" value="{escape(str(feed))}"/>'
-                '<add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n')
+            nuget_config = (project / "NuGet.Config").read_text()
+            sources = nuget_config.split("<packageSources>")[1]
+            assert sources.lstrip().startswith("<clear />"), nuget_config
+            assert escape(str(feed), {'"': "&quot;"}) in nuget_config and "https://api.nuget.org/v3/index.json" in nuget_config, nuget_config
         r.iron("project", "create", project, cwd=workdir, expect="already_exists")
         info = r.iron("project", "info", cwd=project)["result"]
         assert info["name"] == "CLI Test" and info["main_scene"] == "res://main.tscn", info

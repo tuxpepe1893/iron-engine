@@ -93,6 +93,8 @@ String _nuget_config_text(const String &p_feed) {
 	t += "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n";
 	t += "<configuration>\n";
 	t += "  <packageSources>\n";
+	// Start from an empty list: a broken source in the user-level NuGet.Config (NU1301) must not break the project.
+	t += "    <clear />\n";
 	t += "    <add key=\"IronEngine\" value=\"" + p_feed.xml_escape(true) + "\" />\n";
 	t += "    <add key=\"nuget.org\" value=\"https://api.nuget.org/v3/index.json\" />\n";
 	t += "  </packageSources>\n";
