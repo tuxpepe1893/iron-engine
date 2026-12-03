@@ -80,6 +80,17 @@
 
 #include "modules/modules_tests.gen.h" // IWYU pragma: keep // TODO: Migrate module tests to compilation files.
 
+// Removes the temporary directory of this process (and the files the tests left in it).
+static void _remove_temp_root() {
+	const String temp_root = TestUtils::get_temp_root();
+	Ref<DirAccess> da = DirAccess::open(temp_root);
+	if (da.is_valid()) {
+		da->erase_contents_recursive();
+		da.unref();
+		DirAccess::remove_absolute(temp_root);
+	}
+}
+
 int test_main(int argc, char *argv[]) {
 	ForceLink::force_link_tests();
 
@@ -97,6 +108,7 @@ int test_main(int argc, char *argv[]) {
 	WorkerThreadPool::get_singleton()->init();
 
 	{
+		// Every process has its own temporary directory, so a run that overlaps with this one is not affected.
 		const String test_path = TestUtils::get_temp_path("");
 		Ref<DirAccess> da = DirAccess::open(test_path); // get_temp_path() automatically creates the folder.
 		ERR_FAIL_COND_V(da.is_null(), 0);
@@ -116,6 +128,7 @@ int test_main(int argc, char *argv[]) {
 		}
 		if (!run_tests) {
 			delete test_commands;
+			_remove_temp_root();
 			return res;
 		}
 	}
@@ -152,7 +165,9 @@ int test_main(int argc, char *argv[]) {
 		delete[] doctest_args;
 	}
 
-	return test_context.run();
+	const int result = test_context.run();
+	_remove_temp_root();
+	return result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

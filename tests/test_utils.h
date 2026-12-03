@@ -39,6 +39,9 @@ namespace TestUtils {
 
 String get_data_path(const String &p_file);
 String get_executable_dir();
+// The temporary directory of this process (`<cache>/godot_test/<process id>`). It is not created by this call.
+String get_temp_root();
+// A path inside the temporary directory of this process; the directory is created.
 String get_temp_path(const String &p_suffix);
 } // namespace TestUtils
 

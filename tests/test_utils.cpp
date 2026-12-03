@@ -43,10 +43,16 @@ String TestUtils::get_executable_dir() {
 	return OS::get_singleton()->get_executable_path().get_base_dir();
 }
 
-String TestUtils::get_temp_path(const String &p_suffix) {
+String TestUtils::get_temp_root() {
+	// One directory per process: test runs that overlap must not clear each other's files.
 	const String temp_base = OS::get_singleton()->get_cache_path().path_join("godot_test");
-	DirAccess::make_dir_absolute(temp_base); // Ensure the directory exists.
-	return temp_base.path_join(p_suffix);
+	return temp_base.path_join(itos(OS::get_singleton()->get_process_id()));
+}
+
+String TestUtils::get_temp_path(const String &p_suffix) {
+	const String temp_root = get_temp_root();
+	DirAccess::make_dir_recursive_absolute(temp_root); // Ensure the directory exists.
+	return temp_root.path_join(p_suffix);
 }
 
 String &TestProjectSettingsInternalsAccessor::resource_path() {
