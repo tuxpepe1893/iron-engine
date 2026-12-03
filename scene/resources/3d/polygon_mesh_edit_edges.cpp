@@ -16,14 +16,13 @@
 // Operations that orphan vertices compact the vertex array at the end; returned indices are
 // remapped accordingly.
 
-#include "polygon_mesh.h"
-
 #include "core/math/basis.h"
 #include "core/math/geometry_3d.h"
 #include "core/math/vector3i.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/hash_set.h"
 #include "core/templates/local_vector.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 using PMCorner = PolygonMesh::Corner;
 using PMFace = PolygonMesh::Face;
@@ -984,15 +983,15 @@ static bool _dissolve_vertex(PolygonMesh *p_mesh, int p_vertex) {
 		int corner;
 	};
 	LocalVector<Use> uses;
-	HashSet<int> neighbours;
+	HashSet<int> neighbors;
 	for (uint32_t f = 0; f < p_mesh->faces.size(); f++) {
 		const LocalVector<PMCorner> &cs = p_mesh->faces[f].corners;
 		int count = 0;
 		for (uint32_t i = 0; i < cs.size(); i++) {
 			if (cs[i].vertex == p_vertex) {
 				uses.push_back({ int(f), int(i) });
-				neighbours.insert(cs[(i + 1) % cs.size()].vertex);
-				neighbours.insert(cs[(i + cs.size() - 1) % cs.size()].vertex);
+				neighbors.insert(cs[(i + 1) % cs.size()].vertex);
+				neighbors.insert(cs[(i + cs.size() - 1) % cs.size()].vertex);
 				count++;
 			}
 		}
@@ -1003,7 +1002,7 @@ static bool _dissolve_vertex(PolygonMesh *p_mesh, int p_vertex) {
 	if (uses.is_empty()) {
 		return false;
 	}
-	if (neighbours.size() == 2) {
+	if (neighbors.size() == 2) {
 		for (const Use &u : uses) {
 			LocalVector<PMCorner> &cs = p_mesh->faces[u.face].corners;
 			if (cs.size() <= 3) {
@@ -1124,7 +1123,7 @@ namespace {
 // For a vertex, the new vertex placed p_distance along each of its edges (shared by the faces on
 // either side), and the faces using it. Used by bevel and extrude of vertices.
 struct VertexRing {
-	HashMap<int, int> edge_vertex; // Neighbour -> new vertex on the edge to it.
+	HashMap<int, int> edge_vertex; // Neighbor -> new vertex on the edge to it.
 	LocalVector<int> new_vertices;
 	LocalVector<int> faces;
 	LocalVector<int> corners;
@@ -1177,7 +1176,7 @@ bool _build_vertex_ring(PolygonMesh *p_mesh, int p_vertex, real_t p_distance, re
 	return true;
 }
 
-// Corner for the new vertex on the edge from corner p_corner of a face to its neighbour p_other.
+// Corner for the new vertex on the edge from corner p_corner of a face to its neighbor p_other.
 PMCorner _ring_corner(const PolygonMesh *p_mesh, const PMCorner &p_corner, const PMCorner &p_other, int p_new_vertex) {
 	const Vector3 &a = p_mesh->vertices[p_corner.vertex];
 	const Vector3 &b = p_mesh->vertices[p_other.vertex];
@@ -1705,20 +1704,20 @@ namespace {
 
 // Removes a vertex that sits between exactly two collinear edges (s&box RemoveColinearVertex).
 void _remove_collinear_vertex(PolygonMesh *p_mesh, int p_vertex, real_t p_angle_degrees) {
-	HashSet<int> neighbours;
+	HashSet<int> neighbors;
 	for (const PMFace &f : p_mesh->faces) {
 		const LocalVector<PMCorner> &cs = f.corners;
 		for (uint32_t i = 0; i < cs.size(); i++) {
 			if (cs[i].vertex == p_vertex) {
-				neighbours.insert(cs[(i + 1) % cs.size()].vertex);
-				neighbours.insert(cs[(i + cs.size() - 1) % cs.size()].vertex);
+				neighbors.insert(cs[(i + 1) % cs.size()].vertex);
+				neighbors.insert(cs[(i + cs.size() - 1) % cs.size()].vertex);
 			}
 		}
 	}
-	if (neighbours.size() != 2) {
+	if (neighbors.size() != 2) {
 		return;
 	}
-	HashSet<int>::Iterator it = neighbours.begin();
+	HashSet<int>::Iterator it = neighbors.begin();
 	int a = *it;
 	++it;
 	int b = *it;
@@ -1822,7 +1821,7 @@ void PolygonMesh::dissolve_edges(const Vector<Vector2i> &p_edges) {
 // With one beveled edge at a vertex of three faces (a box corner) the middle face takes the
 // strip's profile into its outline, as Hammer and s&box do. Where three or more beveled edges
 // meet, or the original vertex is kept, the remaining hole is capped with a polygon (a fan
-// around a centre on the rounded surface for round multi-segment bevels).
+// around a center on the rounded surface for round multi-segment bevels).
 // Limits: only edges with exactly two faces are beveled, and every endpoint must have a closed,
 // manifold fan of faces (no border vertices); a vertex with a single beveled edge needs at least
 // three faces. The distance is not clamped against the faces' size beyond keeping sliding points
@@ -1915,7 +1914,7 @@ struct BevelBuilder {
 	// The profile at bevel vertex p_vertex from point p_from to point p_to (inclusive), for the
 	// beveled edge towards p_edge_other. The round profile is the quarter ellipse inscribed in the
 	// parallelogram spanned by the two points and a corner point: the original vertex where one or
-	// two beveled edges meet (exact on the mitre of two right-angled roundings), else the point of
+	// two beveled edges meet (exact on the miter of two right-angled roundings), else the point of
 	// the edge level with the profile (exact for a rounding ending in a corner cap).
 	LocalVector<int> profile(int p_vertex, int p_from, int p_to, int p_edge_other) {
 		LocalVector<int> chain;
@@ -2068,19 +2067,19 @@ bool _bevel_plan_vertex(BevelBuilder &b, const BevelFan &p_fan, const HashSet<in
 			all_single = false;
 		}
 	}
-	// Centre for a rounded corner cap where three or more single-face sectors meet: on the
+	// Center for a rounded corner cap where three or more single-face sectors meet: on the
 	// sphere-like surface through the side points (exact for right-angled corners).
 	if (b.round && b.segments > 1 && k >= 3 && all_single) {
-		Vector3 centre = origin + side_sum / real_t(k - 1);
+		Vector3 center = origin + side_sum / real_t(k - 1);
 		real_t radius = 0;
 		for (int s = 0; s < k; s++) {
 			int f = p_fan.faces[(bev[s] + 1) % n];
-			radius += b.position(b.side[_vf_key(v, f)]).distance_to(centre);
+			radius += b.position(b.side[_vf_key(v, f)]).distance_to(center);
 		}
 		radius /= k;
-		Vector3 dir = origin - centre;
+		Vector3 dir = origin - center;
 		if (dir.length() > CMP_EPSILON) {
-			b.cap_centres[v] = centre + dir.normalized() * radius;
+			b.cap_centres[v] = center + dir.normalized() * radius;
 		}
 	}
 	return true;
@@ -2280,9 +2279,9 @@ bool PolygonMesh::bevel_edges(const Vector<Vector2i> &p_edges, real_t p_distance
 			// The cap runs against the hole's half-edges.
 			loop.reverse();
 			int material = faces[new_faces.is_empty() ? 0 : new_faces[0]].material;
-			const Vector3 *centre = b.cap_centres.getptr(kv.key);
-			if (centre && loop.size() > 4) {
-				vertices.push_back(*centre);
+			const Vector3 *center = b.cap_centres.getptr(kv.key);
+			if (center && loop.size() > 4) {
+				vertices.push_back(*center);
 				int cv = vertices.size() - 1;
 				for (uint32_t i = 0; i < loop.size(); i++) {
 					PMFace nf;
@@ -2840,7 +2839,7 @@ bool PolygonMesh::cut_face(int p_face, const Vector<Vector3> &p_points, Vector<V
 		points.push_back(p);
 	}
 
-	// Anchors: existing corners, or new vertices on the face's edges (shared with the neighbour).
+	// Anchors: existing corners, or new vertices on the face's edges (shared with the neighbor).
 	LocalVector<int> ids;
 	bool any = false;
 	for (uint32_t i = 0; i < points.size(); i++) {

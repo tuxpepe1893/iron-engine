@@ -42,7 +42,7 @@
 
 // The three.js renderer cannot run custom spatial shaders or read the screen and depth textures, so the water is
 // drawn with two StandardMaterial3D meshes and no scene depth: an animated surface (the waves are displaced on the
-// CPU, the same function as get_surface_height()) and a tinted box that colours the volume below it.
+// CPU, the same function as get_surface_height()) and a tinted box that colors the volume below it.
 static const real_t wave_update_interval = 1.0 / 20.0;
 
 WaterVolume3D::WaterVolume3D() {

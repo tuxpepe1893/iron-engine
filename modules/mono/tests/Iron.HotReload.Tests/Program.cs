@@ -49,7 +49,7 @@ try
 }
 finally { Directory.Delete(temporary, recursive: true); }
 
-static class Tests
+internal static class Tests
 {
     public static void Check(bool condition, string message)
     {
@@ -308,23 +308,23 @@ static class Tests
         // Threads and native handles cannot be reconstructed by any reload; a pending task of the runtime or host is shared
         // (its continuations are re-pointed), a plain object is shared too.
         foreach (var (unsupported, acceptedStrict, acceptedLenient) in new (object, bool, bool)[] { (new TaskCompletionSource().Task, true, true), (new IntPtr(42), false, true), (new Thread(() => { }), false, false) })
-        foreach (var options in new[] { MigrationOptions.StrictOptions, MigrationOptions.Default })
-        {
-            var source = Create(initial);
-            source.GetType().GetField("Extra")!.SetValue(source, unsupported);
-            var accepted = false;
-            try
+            foreach (var options in new[] { MigrationOptions.StrictOptions, MigrationOptions.Default })
             {
-                new MigrationContext(candidate.ReplacementsFor(initial), options, Array.Empty<IReloadAdapter>()).Migrate(source);
-                accepted = true;
+                var source = Create(initial);
+                source.GetType().GetField("Extra")!.SetValue(source, unsupported);
+                var accepted = false;
+                try
+                {
+                    new MigrationContext(candidate.ReplacementsFor(initial), options, Array.Empty<IReloadAdapter>()).Migrate(source);
+                    accepted = true;
+                }
+                catch (ReloadRejectedException exception)
+                {
+                    Check(exception.ReferencePath.Contains("Extra"), "diagnostic lost reference path");
+                }
+                Check(accepted == (options.Strict ? acceptedStrict : acceptedLenient), $"unsupported state {unsupported.GetType().Name} handled wrongly with strict={options.Strict}");
+                Check(ReferenceEquals(source.GetType().GetField("Extra")!.GetValue(source), unsupported), "rejected state was modified");
             }
-            catch (ReloadRejectedException exception)
-            {
-                Check(exception.ReferencePath.Contains("Extra"), "diagnostic lost reference path");
-            }
-            Check(accepted == (options.Strict ? acceptedStrict : acceptedLenient), $"unsupported state {unsupported.GetType().Name} handled wrongly with strict={options.Strict}");
-            Check(ReferenceEquals(source.GetType().GetField("Extra")!.GetValue(source), unsupported), "rejected state was modified");
-        }
         var plain = Create(initial);
         var lock_ = new object();
         plain.GetType().GetField("Extra")!.SetValue(plain, lock_);

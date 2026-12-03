@@ -761,7 +761,6 @@ void EditorNode::_update_theme(bool p_skip_creation) {
 		update_distraction_free_button_theme();
 
 		_update_system_menu_icons(dark_mode);
-
 	}
 
 	Ref<Texture2D> thumbnail_icon = gui_base->get_theme_icon(SNAME("file_thumbnail"), SNAME("FileDialog"));

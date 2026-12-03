@@ -1,6 +1,6 @@
 // Hammer-style level mapping in the 3D editor, editing PolygonMeshInstance3D nodes.
 //
-// Workflow and tool behaviour ported from s&box's mesh editor, Facepunch/sbox-public
+// Workflow and tool behavior ported from s&box's mesh editor, Facepunch/sbox-public
 // game/addons/tools/Code/Scene/Mesh/ (MeshTool, SelectionTool, VertexTool, EdgeTool,
 // FaceTool, PrimitiveTool, BlockEditor, ClipTool, MirrorTool, VertexPaintTool,
 // DisplacementTool, BevelTool, BridgeTool, EdgeCutTool, PolygonEditor, WallEditor, CableEditor,
@@ -14,10 +14,9 @@
 
 #pragma once
 
-#include "mapping_selection.h"
-
 #include "editor/plugins/editor_plugin.h"
 #include "editor/scene/3d/mapping/mapping_modal_tool.h"
+#include "editor/scene/3d/mapping/mapping_selection.h"
 #include "editor/scene/3d/node_3d_editor_gizmos.h"
 #include "scene/3d/polygon_mesh_instance_3d.h"
 #include "scene/resources/3d/polygon_mesh_brush.h"

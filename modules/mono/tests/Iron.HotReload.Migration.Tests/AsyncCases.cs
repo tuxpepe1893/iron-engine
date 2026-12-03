@@ -4,15 +4,15 @@ using Native;
 using Iron.HotReload;
 using static H;
 
-static partial class Cases
+internal static partial class Cases
 {
     // Applies what the reload transaction would: the writes into persistent objects that were staged while migrating.
-    static void Commit(Fx fx)
+    private static void Commit(Fx fx)
     {
         foreach (var (root, value) in fx.Ctx.DeferredWrites) root.Write(value);
     }
 
-    static void Async()
+    private static void Async()
     {
         const string worker = "public class W { public static TaskCompletionSource Gate = new(); public Task Pending; public int Result; public int Phase; public int Plain; public void Start() { Pending = Run(); } public async Task Run() { Phase = 1; await Gate.Task; Result = Compute(); Phase = 2; } int Compute() => 1; }";
 
@@ -106,7 +106,7 @@ static partial class Cases
             Check((int)Fx.Get(moved, "V")! == 3, "new async method body not used");
         });
 
-        Add("Reload of an Erik Fury shaped assembly is no longer rejected", () =>
+        Add("Reload of an assembly with async void, ToSignal-style awaiters, lambdas and threads is not rejected", () =>
         {
             // async void, async Task, ToSignal-style awaiters, lambdas, Thread and Task.Run references: all of it used to be refused.
             const string src = "public class Level { public int Score; public async void _Ready() { await Task.Delay(1); Score++; } public async Task Spawn() { await Task.Yield(); } public void Fire() { Task.Run(() => Score++); var t = new Thread(() => { }); } public Func<int> Cb() => () => Score; }";

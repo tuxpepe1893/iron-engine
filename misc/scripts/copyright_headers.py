@@ -77,7 +77,11 @@ def process(path, iron):
 
     if any(product in banner for product in LICENSED_BANNERS):
         # Keep the inherited or existing license text as it is; only follow renames.
-        if end - start > 1 and lines[start + 1].startswith("/*  ") and lines[start + 1].rstrip("\n") != filename_line(name):
+        if (
+            end - start > 1
+            and lines[start + 1].startswith("/*  ")
+            and lines[start + 1].rstrip("\n") != filename_line(name)
+        ):
             lines[start + 1] = filename_line(name) + "\n"
             with open(path, "w", encoding="utf-8", newline="\n") as stream:
                 stream.write("".join(lines))

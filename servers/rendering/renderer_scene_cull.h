@@ -57,32 +57,56 @@
 #define IRON_CULL_SIMD_F32X4
 namespace iron_cull_simd {
 typedef __m128 f32x4;
-_FORCE_INLINE_ f32x4 load(const float *p_ptr) { return _mm_loadu_ps(p_ptr); }
-_FORCE_INLINE_ f32x4 splat(float p_value) { return _mm_set1_ps(p_value); }
-_FORCE_INLINE_ f32x4 mul(f32x4 p_a, f32x4 p_b) { return _mm_mul_ps(p_a, p_b); }
-_FORCE_INLINE_ f32x4 add(f32x4 p_a, f32x4 p_b) { return _mm_add_ps(p_a, p_b); }
-_FORCE_INLINE_ f32x4 sub(f32x4 p_a, f32x4 p_b) { return _mm_sub_ps(p_a, p_b); }
+_FORCE_INLINE_ f32x4 load(const float *p_ptr) {
+	return _mm_loadu_ps(p_ptr);
+}
+_FORCE_INLINE_ f32x4 splat(float p_value) {
+	return _mm_set1_ps(p_value);
+}
+_FORCE_INLINE_ f32x4 mul(f32x4 p_a, f32x4 p_b) {
+	return _mm_mul_ps(p_a, p_b);
+}
+_FORCE_INLINE_ f32x4 add(f32x4 p_a, f32x4 p_b) {
+	return _mm_add_ps(p_a, p_b);
+}
+_FORCE_INLINE_ f32x4 sub(f32x4 p_a, f32x4 p_b) {
+	return _mm_sub_ps(p_a, p_b);
+}
 // Per lane: p_value > 0 ? p_if_true : p_if_false (false for NaN, like the scalar comparison).
 _FORCE_INLINE_ f32x4 select_positive(f32x4 p_value, f32x4 p_if_true, f32x4 p_if_false) {
 	const f32x4 mask = _mm_cmpgt_ps(p_value, _mm_setzero_ps());
 	return _mm_or_ps(_mm_and_ps(mask, p_if_true), _mm_andnot_ps(mask, p_if_false));
 }
-_FORCE_INLINE_ bool any_non_negative(f32x4 p_value) { return _mm_movemask_ps(_mm_cmpge_ps(p_value, _mm_setzero_ps())) != 0; }
+_FORCE_INLINE_ bool any_non_negative(f32x4 p_value) {
+	return _mm_movemask_ps(_mm_cmpge_ps(p_value, _mm_setzero_ps())) != 0;
+}
 } //namespace iron_cull_simd
 #elif defined(__aarch64__) && defined(__ARM_NEON) && defined(__APPLE__)
 #include <arm_neon.h>
 #define IRON_CULL_SIMD_F32X4
 namespace iron_cull_simd {
 typedef float32x4_t f32x4;
-_FORCE_INLINE_ f32x4 load(const float *p_ptr) { return vld1q_f32(p_ptr); }
-_FORCE_INLINE_ f32x4 splat(float p_value) { return vdupq_n_f32(p_value); }
-_FORCE_INLINE_ f32x4 mul(f32x4 p_a, f32x4 p_b) { return vmulq_f32(p_a, p_b); }
-_FORCE_INLINE_ f32x4 add(f32x4 p_a, f32x4 p_b) { return vaddq_f32(p_a, p_b); }
-_FORCE_INLINE_ f32x4 sub(f32x4 p_a, f32x4 p_b) { return vsubq_f32(p_a, p_b); }
+_FORCE_INLINE_ f32x4 load(const float *p_ptr) {
+	return vld1q_f32(p_ptr);
+}
+_FORCE_INLINE_ f32x4 splat(float p_value) {
+	return vdupq_n_f32(p_value);
+}
+_FORCE_INLINE_ f32x4 mul(f32x4 p_a, f32x4 p_b) {
+	return vmulq_f32(p_a, p_b);
+}
+_FORCE_INLINE_ f32x4 add(f32x4 p_a, f32x4 p_b) {
+	return vaddq_f32(p_a, p_b);
+}
+_FORCE_INLINE_ f32x4 sub(f32x4 p_a, f32x4 p_b) {
+	return vsubq_f32(p_a, p_b);
+}
 _FORCE_INLINE_ f32x4 select_positive(f32x4 p_value, f32x4 p_if_true, f32x4 p_if_false) {
 	return vbslq_f32(vcgtq_f32(p_value, vdupq_n_f32(0.0f)), p_if_true, p_if_false);
 }
-_FORCE_INLINE_ bool any_non_negative(f32x4 p_value) { return vmaxvq_u32(vcgeq_f32(p_value, vdupq_n_f32(0.0f))) != 0; }
+_FORCE_INLINE_ bool any_non_negative(f32x4 p_value) {
+	return vmaxvq_u32(vcgeq_f32(p_value, vdupq_n_f32(0.0f))) != 0;
+}
 } //namespace iron_cull_simd
 #endif
 #endif
@@ -1025,7 +1049,6 @@ public:
 
 	void render_camera(const Ref<RenderSceneBuffers> &p_render_buffers, RID p_camera, RID p_scenario, RID p_viewport, Size2 p_viewport_size, float p_screen_mesh_lod_threshold, bool p_positional_shadows, float p_window_output_max_value, RenderingServerTypes::RenderInfo *r_render_info = nullptr);
 	void update_dirty_instances() const;
-
 
 	TypedArray<Image> bake_render_uv2(RID p_base, const TypedArray<RID> &p_material_overrides, const Size2i &p_image_size);
 	PackedByteArray bake_render_area_light_atlas(const TypedArray<RID> &p_area_light_textures, const TypedArray<Rect2> &p_area_light_atlas_texture_rects, const Size2i &p_size, int p_mipmaps);

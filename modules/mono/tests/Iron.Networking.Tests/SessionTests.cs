@@ -2,7 +2,7 @@ using Iron.Networking;
 
 namespace Iron.Networking.Tests;
 
-/// <summary>A networked test component: synced members of every flavour and one RPC of every kind.</summary>
+/// <summary>A networked test component: synced members of every flavor and one RPC of every kind.</summary>
 public class Player : TestNode, INetworkSpawn
 {
     [Sync] public int Health { get; set; } = 100;

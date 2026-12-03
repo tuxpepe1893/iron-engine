@@ -34,6 +34,8 @@ import time
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from engine_defaults import default_engine
+
 HERE = Path(__file__).resolve().parent
 PROJECT_FILES = ("project.iron", "NetTest.csproj", "Main.tscn", "NetTest.cs", "NetBall.cs", "WebRtcLoopbackTest.cs", "LeaveTogetherTest.cs", "DedicatedClient.cs", "VoiceTest.cs", "VoiceTalker.cs")
 ROLES = ("host", "c1", "c2", "c3")
@@ -228,7 +230,7 @@ def run_dedicated(engine, project, env, port, deadline, processes):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=Path(os.environ.get("IRON_ENGINE", "/Applications/Iron Engine.app/Contents/MacOS/iron-engine")), help="Iron editor binary (default: $IRON_ENGINE, else the installed app)")
+    parser.add_argument("--engine", type=Path, default=default_engine(), help="Iron editor binary (default: $IRON_ENGINE, else the newest bin/ build, else the installed app)")
     parser.add_argument("--packages", type=Path, help="NuGet package cache to use (default: a fresh one in the temp dir)")
     parser.add_argument("--timeout", type=float, default=150.0, help="hard timeout in seconds for the whole run")
     parser.add_argument("--suite", choices=("session", "dedicated-server", "voice") + tuple(SINGLE_SUITES), default="session", help="what to run (default: the 4-process session suite)")

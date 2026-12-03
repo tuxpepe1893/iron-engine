@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build and run the C# Redot feature and animated-import regression project."""
+
 import argparse
 import os
 import shutil
@@ -8,13 +9,15 @@ import tempfile
 import xml.sax.saxutils
 from pathlib import Path
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "misc/iron/redot"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=ROOT / "bin/iron.macos.editor.dev.arm64.mono")
+    parser.add_argument("--engine", type=Path, default=default_engine(ROOT / "bin/iron.macos.editor.dev.arm64.mono"))
     args = parser.parse_args()
     engine = args.engine.resolve()
     fixtures = PROJECT / "fixtures"
@@ -44,7 +47,9 @@ def main():
             result = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
             print(result.stdout, flush=True)
             assert result.returncode == 0, command
-            assert not any(marker in result.stdout for marker in ("ERROR:", "WARNING:", "leaked", "not have been freed")), command
+            assert not any(
+                marker in result.stdout for marker in ("ERROR:", "WARNING:", "leaked", "not have been freed")
+            ), command
         assert "IRON_REDOT_PASS:" in result.stdout, "Missing completion marker"
 
 

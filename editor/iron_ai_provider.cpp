@@ -45,7 +45,7 @@ static String provider_binary(const String &p_provider) {
 	return "codex";
 }
 
-// Compatibility: the earlier Zen builds read ZEN_ENGINE_* environment variables; they are honoured when the
+// Compatibility: the earlier Zen builds read ZEN_ENGINE_* environment variables; they are honored when the
 // IRON_ENGINE_* variable of the same name is not set.
 static String get_iron_environment(const String &p_name) {
 	String value = OS::get_singleton()->get_environment(p_name);

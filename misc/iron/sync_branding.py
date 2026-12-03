@@ -80,7 +80,11 @@ def _pack_rle(data):
             position += run
             continue
         end = position
-        while end < len(data) and end - position < 128 and not (end + 2 < len(data) and data[end] == data[end + 1] == data[end + 2]):
+        while (
+            end < len(data)
+            and end - position < 128
+            and not (end + 2 < len(data) and data[end] == data[end + 1] == data[end + 2])
+        ):
             end += 1
         end = max(end, position + 1)
         out += bytes((end - position - 1,)) + data[position:end]
@@ -322,7 +326,9 @@ def write_windows(art):
     for target, source in (("platform/windows/iron.ico", None), ("platform/windows/iron_console.ico", console)):
         images = [art.icon(size) if source is None else source.resize((size, size), Image.LANCZOS) for size in sizes]
         images[-1].save(ROOT / target, format="ICO", sizes=[(size, size) for size in sizes], append_images=images[:-1])
-    (ROOT / "misc/dist/windows/icon_console.svg").write_text(embedded_svg(console.resize((256, 256), Image.LANCZOS), 256))
+    (ROOT / "misc/dist/windows/icon_console.svg").write_text(
+        embedded_svg(console.resize((256, 256), Image.LANCZOS), 256)
+    )
 
 
 def catalog_has_app_icon(path):
@@ -339,11 +345,30 @@ def compile_catalog(resources, directory):
     # Same catalog as misc/iron/package_macos.py: native light/dark Liquid Glass renditions named "IronEngine".
     subprocess.run(
         [
-            "xcrun", "actool", str(ICON_DOCUMENT), "--compile", str(catalog), "--output-format",
-            "human-readable-text", "--lightweight-asset-runtime-mode", "enabled", "--app-icon", "IronEngine",
-            "--include-all-app-icons", "--enable-on-demand-resources", "NO", "--development-region", "en",
-            "--target-device", "mac", "--minimum-deployment-target", "26", "--platform", "macosx",
-            "--output-partial-info-plist", str(catalog / "partial.plist"),
+            "xcrun",
+            "actool",
+            str(ICON_DOCUMENT),
+            "--compile",
+            str(catalog),
+            "--output-format",
+            "human-readable-text",
+            "--lightweight-asset-runtime-mode",
+            "enabled",
+            "--app-icon",
+            "IronEngine",
+            "--include-all-app-icons",
+            "--enable-on-demand-resources",
+            "NO",
+            "--development-region",
+            "en",
+            "--target-device",
+            "mac",
+            "--minimum-deployment-target",
+            "26",
+            "--platform",
+            "macosx",
+            "--output-partial-info-plist",
+            str(catalog / "partial.plist"),
         ],
         check=True,
         stdout=subprocess.DEVNULL,
@@ -365,7 +390,11 @@ def write_macos(art, directory, rebuild_catalog):
         catalog = resources / "Assets.car"
         print(
             "SKIPPED (needs macOS with Xcode): misc/dist/macos_tools.app/Contents/Resources/Assets.car "
-            + ("keeps the art of the last macOS run" if catalog.is_file() else "is not committed, macOS uses IronEngine.icns")
+            + (
+                "keeps the art of the last macOS run"
+                if catalog.is_file()
+                else "is not committed, macOS uses IronEngine.icns"
+            )
             + ". Run `python3 misc/iron/sync_branding.py --rebuild-catalog` on a Mac to refresh it."
         )
     elif rebuild_catalog or not catalog_has_app_icon(resources / "Assets.car"):
@@ -418,7 +447,14 @@ LOGO_FONT_DIRECTORIES = (
     Path("C:/Windows/Fonts"),
 )
 LOGO_TITLE = {"text": "iron", "font": "Inter-Bold.otf", "size": 250, "x": 424, "baseline": 230, "fill": "#282f39"}
-LOGO_SUBTITLE = {"text": "Game engine", "font": "Inter-Regular.otf", "size": 80, "x": 430, "baseline": 330, "fill": "#6d6e71"}
+LOGO_SUBTITLE = {
+    "text": "Game engine",
+    "font": "Inter-Regular.otf",
+    "size": 80,
+    "x": 430,
+    "baseline": 330,
+    "fill": "#6d6e71",
+}
 LOGO_ICON = {"x": 0, "y": 7, "size": 400}
 LOGO_OUTLINE_WIDTH = 16
 
@@ -483,6 +519,7 @@ def write_logos(art):
     """
     try:
         import fontTools  # noqa: F401
+
         title_path, title_positions = glyph_runs(LOGO_TITLE)
         subtitle_path, subtitle_positions = glyph_runs(LOGO_SUBTITLE)
     except (ImportError, RuntimeError) as error:
@@ -494,7 +531,9 @@ def write_logos(art):
     # Icon: a 1024 unit canvas that embeds the 512 px rendition.
     source = art.icon(512)
     margin = 24
-    (logo_dir / "icon.svg").write_text(header.format(w=1024, h=1024) + image_element(source, 0, 0, 1024, 1024) + "</svg>\n")
+    (logo_dir / "icon.svg").write_text(
+        header.format(w=1024, h=1024) + image_element(source, 0, 0, 1024, 1024) + "</svg>\n"
+    )
     save_raster(art.icon(256), logo_dir / "icon.png")
     outlined = outlined_icon(source, margin)
     (logo_dir / "icon_outlined.svg").write_text(
@@ -517,10 +556,14 @@ def write_logos(art):
             offset = round(ring * icon["size"] / 512)
             side = halo.width * icon["size"] / 512
             svg.append(image_element(halo, icon["x"] - offset, icon["y"] - offset, side, side))
-            canvas.alpha_composite(halo.resize((round(side * scale), round(side * scale)), Image.LANCZOS),
-                                   ((icon["x"] - offset) * scale, (icon["y"] - offset) * scale))
+            canvas.alpha_composite(
+                halo.resize((round(side * scale), round(side * scale)), Image.LANCZOS),
+                ((icon["x"] - offset) * scale, (icon["y"] - offset) * scale),
+            )
             for path, line in ((title_path, LOGO_TITLE), (subtitle_path, LOGO_SUBTITLE)):
-                svg.append(f'<path fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="{LOGO_OUTLINE_WIDTH}" d="{path}"/>')
+                svg.append(
+                    f'<path fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="{LOGO_OUTLINE_WIDTH}" d="{path}"/>'
+                )
             stroke = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
             for line, positions in ((LOGO_TITLE, title_positions), (LOGO_SUBTITLE, subtitle_positions)):
                 draw_logo_text(stroke, dict(line, fill="#ffffff"), positions, scale)
@@ -530,8 +573,13 @@ def write_logos(art):
             canvas = Image.alpha_composite(white, canvas)
         else:
             svg.append(image_element(art_icon, icon["x"], icon["y"], icon["size"], icon["size"]))
-            canvas.alpha_composite(art_icon.resize((icon["size"] * scale,) * 2, Image.LANCZOS), (icon["x"] * scale, icon["y"] * scale))
-        for line, path, positions in ((LOGO_TITLE, title_path, title_positions), (LOGO_SUBTITLE, subtitle_path, subtitle_positions)):
+            canvas.alpha_composite(
+                art_icon.resize((icon["size"] * scale,) * 2, Image.LANCZOS), (icon["x"] * scale, icon["y"] * scale)
+            )
+        for line, path, positions in (
+            (LOGO_TITLE, title_path, title_positions),
+            (LOGO_SUBTITLE, subtitle_path, subtitle_positions),
+        ):
             svg.append(f'<path fill="{line["fill"]}" d="{path}"/>')
             draw_logo_text(canvas, line, positions, scale)
         svg.append("</svg>\n")
@@ -557,7 +605,7 @@ def write_android(art):
         size = Image.open(directory / "icon.webp").width
         save_raster(art.icon(size), directory / "icon.webp")
         layer = Image.open(directory / "icon_foreground.webp").width
-        # Adaptive icon layers are 108 dp, of which the launcher shows the 72 dp centre: draw the glyph at the size
+        # Adaptive icon layers are 108 dp, of which the launcher shows the 72 dp center: draw the glyph at the size
         # it has on the full icon.
         glyph = round(layer * 72 / 108)
         alpha = art.glyph_alpha(glyph)
@@ -585,7 +633,8 @@ def write_apple_embedded(art):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument(
-        "--rebuild-catalog", action="store_true",
+        "--rebuild-catalog",
+        action="store_true",
         help="Recompile misc/dist/macos_tools.app/Contents/Resources/Assets.car (macOS only; after changing IronEngine.icon)",
     )
     args = parser.parse_args()

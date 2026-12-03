@@ -2,15 +2,17 @@
 """Verify a managed project exits cleanly when editor API assemblies are missing."""
 
 import argparse
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
+
+from engine_defaults import default_engine
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", required=True, type=Path)
+    parser.add_argument("--engine", type=Path, default=default_engine())
     args = parser.parse_args()
 
     with tempfile.TemporaryDirectory(prefix="iron-missing-assemblies-") as directory:
@@ -32,8 +34,7 @@ def main():
         result = subprocess.run(
             [str(engine), "--headless", "--editor", "--import", "--path", str(project)],
             text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             timeout=60,
         )
         output = result.stdout + result.stderr

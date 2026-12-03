@@ -38,11 +38,11 @@ TEST_FORCE_LINK(test_gltf_document)
 
 #ifdef MODULE_GLTF_ENABLED
 
+#include "scene/resources/material.h"
 #include "tests/test_utils.h"
 
 #include "modules/gltf/extensions/gltf_document_extension_convert_importer_mesh.h"
 #include "modules/gltf/gltf_document.h"
-#include "scene/resources/material.h"
 
 namespace TestGLTFDocument {
 
@@ -357,7 +357,6 @@ TEST_CASE("[SceneTree][GLTFDocument] Import separate clearcoat maps and UV sets"
 	separate->set_texture(BaseMaterial3D::TEXTURE_CLEARCOAT_ROUGHNESS, Ref<Texture2D>());
 	CHECK(separate->get_texture_by_name("texture_clearcoat_roughness") == separate->get_texture(BaseMaterial3D::TEXTURE_CLEARCOAT));
 }
-
 
 TEST_CASE("[SceneTree][GLTFDocument] Accept required clearcoat extension now that clearcoat normal maps import") {
 	Ref<GLTFDocument> gltf_document;

@@ -1,9 +1,9 @@
 using Iron.HotReload;
 using static H;
 
-static partial class Cases
+internal static partial class Cases
 {
-    static void Replace()
+    private static void Replace()
     {
         Add("StaticField1", () =>
         {
@@ -65,7 +65,7 @@ static partial class Cases
         {
             using var fx = Build("public class C { public int A; }",
                 "[assembly: ReloadFieldDefault(\"C\", \"B\", 5)] public class C { public int A; public int B = 5; }");
-            Check((int)Fx.Get(fx.Mig(fx.Create("C"))!, "B")! == 5, "ReloadFieldDefault not honoured");
+            Check((int)Fx.Get(fx.Mig(fx.Create("C"))!, "B")! == 5, "ReloadFieldDefault not honored");
         });
 
         Add("Added field InitializedBy", () =>

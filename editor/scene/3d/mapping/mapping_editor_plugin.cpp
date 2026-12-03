@@ -8,8 +8,6 @@
 
 #include "mapping_editor_plugin.h"
 
-#include "mapping_texture_tools.h"
-
 #include "core/input/input.h"
 #include "core/io/resource_loader.h"
 #include "core/math/geometry_2d.h"
@@ -22,6 +20,7 @@
 #include "editor/editor_undo_redo_manager.h"
 #include "editor/file_system/editor_file_system.h"
 #include "editor/inspector/editor_resource_picker.h"
+#include "editor/scene/3d/mapping/mapping_texture_tools.h"
 #include "editor/scene/3d/node_3d_editor_plugin.h"
 #include "editor/scene/3d/node_3d_editor_viewport.h"
 #include "editor/settings/editor_settings.h"
@@ -1863,7 +1862,7 @@ void MappingEditorPlugin::_build_ui() {
 	_header(s, TTR("Selection"));
 	add_op_button(s, OP_SELECT_ALL, TTR("Select All"), TTR("Select every element."), "mapping/select_all");
 	add_op_button(s, OP_SELECT_INVERT, TTR("Invert"), TTR("Invert the element selection."), "mapping/invert_selection");
-	add_op_button(s, OP_SELECT_GROW, TTR("Grow"), TTR("Add neighbouring elements."), "mapping/grow_selection");
+	add_op_button(s, OP_SELECT_GROW, TTR("Grow"), TTR("Add neighboring elements."), "mapping/grow_selection");
 	add_op_button(s, OP_SELECT_SHRINK, TTR("Shrink"), TTR("Remove border elements."), "mapping/shrink_selection");
 	add_op_button(s, OP_SELECT_LOOP, TTR("Loop"), TTR("Select the edge or face loop through the selection."), "mapping/select_loop");
 	add_op_button(s, OP_SELECT_RING, TTR("Ring"), TTR("Select the edge ring through the selected edge."), "mapping/select_ring");
@@ -1955,7 +1954,7 @@ void MappingEditorPlugin::_build_ui() {
 	s = sections[TOOL_TEXTURE];
 	_header(s, TTR("Texture"));
 	Label *tex_help = memnew(Label);
-	tex_help->set_text(TTR("Click faces to select them. Ctrl+right-click paints the active material, Alt+right-click wraps the selected face's texture onto a neighbour, Shift+right-click picks a face's material."));
+	tex_help->set_text(TTR("Click faces to select them. Ctrl+right-click paints the active material, Alt+right-click wraps the selected face's texture onto a neighbor, Shift+right-click picks a face's material."));
 	tex_help->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
 	s->add_child(tex_help);
 	active_material = memnew(EditorResourcePicker);

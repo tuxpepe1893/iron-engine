@@ -4,9 +4,9 @@ using System.Diagnostics;
 using Iron.HotReload;
 using static H;
 
-static partial class Cases
+internal static partial class Cases
 {
-    static void Containers()
+    private static void Containers()
     {
         const string item = "public class Item { public int Id; public override int GetHashCode() => Id; public override bool Equals(object o) => o is Item i && i.Id == Id; } ";
 

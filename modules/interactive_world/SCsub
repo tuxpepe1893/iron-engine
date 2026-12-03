@@ -1,3 +1,4 @@
 from misc.utility.scons_hints import *
-Import('env')
-env.add_source_files(env.modules_sources, '*.cpp')
+
+Import("env")
+env.add_source_files(env.modules_sources, "*.cpp")

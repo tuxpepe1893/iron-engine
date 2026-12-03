@@ -37,12 +37,14 @@ class StabilityEvidenceTests(unittest.TestCase):
                 argv.remove("--skip-build")
             response = subprocess.CompletedProcess([], 1 if build_failure else 0, output)
             error = subprocess.TimeoutExpired("engine", 45, output=output.encode()) if timeout else None
+
             def run(*args, **kwargs):
                 if sdk_changes:
                     package.write_bytes(b"replaced during run")
                 if error:
                     raise error
                 return response
+
             with (
                 patch.object(run_stability, "ROOT", work),
                 patch("sys.argv", argv),
@@ -96,9 +98,11 @@ class StabilityEvidenceTests(unittest.TestCase):
         self.assertTrue(result["build"]["log_sha256"])
 
     def test_duplicate_wrong_and_error_markers_fail(self):
-        for output in ("IRON_STABILITY_PASS: native-body-events\n" * 2,
-                       "IRON_STABILITY_PASS: another-case\n",
-                       "IRON_STABILITY_PASS: native-body-events\nAddressSanitizer: heap-use-after-free\n"):
+        for output in (
+            "IRON_STABILITY_PASS: native-body-events\n" * 2,
+            "IRON_STABILITY_PASS: another-case\n",
+            "IRON_STABILITY_PASS: native-body-events\nAddressSanitizer: heap-use-after-free\n",
+        ):
             with self.subTest(output=output):
                 failed, result = self.run_fixture(output)
                 self.assertTrue(failed)

@@ -42,7 +42,8 @@
 #include "core/crypto/crypto_core.h"
 #include "core/io/json.h"
 #include "scene/resources/3d/importer_mesh.h"
-#include "thirdparty/meshoptimizer/meshoptimizer.h"
+
+#include <thirdparty/meshoptimizer/meshoptimizer.h>
 
 namespace TestGltf {
 

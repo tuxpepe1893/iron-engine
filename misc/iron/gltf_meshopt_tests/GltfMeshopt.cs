@@ -78,17 +78,17 @@ public partial class GltfMeshopt : Node
                 $"{name} keeps all five buffer views");
         }
 
-        // KHR_mesh_quantization alone: normalised int16/int8/uint16 attributes decode to the plain floats.
+        // KHR_mesh_quantization alone: normalized int16/int8/uint16 attributes decode to the plain floats.
         (Godot.Collections.Array[] quantized, _) = Surfaces("quantized.gltf");
         CompareApprox("quantized.gltf", plain, quantized, 1e-4f, 0.02f, 1e-4f);
 
-        // Meshopt filters: exponential positions, octahedral normals, and YCoCg colours.
+        // Meshopt filters: exponential positions, octahedral normals, and YCoCg colors.
         (Godot.Collections.Array[] filtered, _) = Surfaces("meshopt_filters.gltf");
         CompareApprox("meshopt_filters.gltf", plain, filtered, 2e-5f, 0.03f, 0.0f);
         if (filtered.Length == 2)
         {
             Color[] colors = filtered[0][(int)Mesh.ArrayType.Color].AsColorArray();
-            Check(colors.Length == 441, "meshopt_filters.gltf has vertex colours");
+            Check(colors.Length == 441, "meshopt_filters.gltf has vertex colors");
             for (int i = 0; i < colors.Length && i < 441; i += 7)
             {
                 int x = i % 21;
@@ -166,7 +166,7 @@ public partial class GltfMeshopt : Node
             new Quaternion(0.1f, 0.2f, 0.9f, 0.3741657f).Normalized(),
         };
 
-        // The decoded buffer view holds the five rotations as normalised int16 vec4s.
+        // The decoded buffer view holds the five rotations as normalized int16 vec4s.
         GltfBufferView view = state.GetBufferViews()[1];
         byte[] bytes = view.LoadBufferViewData(state);
         Check(bytes.Length == 40, $"the decoded rotation view has 40 bytes (got {bytes.Length})");

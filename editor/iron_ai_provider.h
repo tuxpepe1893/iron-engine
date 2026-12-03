@@ -28,8 +28,7 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-#ifndef IRON_AI_PROVIDER_H
-#define IRON_AI_PROVIDER_H
+#pragma once
 
 #include "core/templates/list.h"
 #include "core/variant/dictionary.h"
@@ -42,5 +41,3 @@ String iron_ai_provider_name(const String &p_provider);
 void iron_ai_build_account_arguments(const String &p_provider, const String &p_operation, List<String> &r_args);
 void iron_ai_build_task_arguments(const String &p_provider, const String &p_project_path, const String &p_response_path, const String &p_instruction, const String &p_model, const String &p_effort, List<String> &r_args);
 Dictionary iron_ai_execute_with_pipe(const String &p_executable, const List<String> &p_args);
-
-#endif

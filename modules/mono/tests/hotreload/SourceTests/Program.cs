@@ -26,7 +26,7 @@ finally
     try { Directory.Delete(root, recursive: true); } catch (IOException) { }
 }
 
-static class Tests
+internal static class Tests
 {
     public static void Check(bool condition, string message)
     {
@@ -328,7 +328,7 @@ static class Tests
     public static object Delta() => new object();
 }
 
-sealed class FakeSource : IReloadSource
+internal sealed class FakeSource : IReloadSource
 {
     private ReloadUpdate? _next;
     public string Name => "fake";
@@ -348,7 +348,7 @@ sealed class FakeSource : IReloadSource
     public void Dispose() { }
 }
 
-sealed class FakeApplier : IReloadDeltaApplier
+internal sealed class FakeApplier : IReloadDeltaApplier
 {
     public int Applied;
     public string? Refuse;
@@ -362,7 +362,7 @@ sealed class FakeApplier : IReloadDeltaApplier
     }
 }
 
-sealed class FakeHost : IReloadPumpHost
+internal sealed class FakeHost : IReloadPumpHost
 {
     public List<string> Reloads { get; } = new();
     public List<ReloadReport> Reports { get; } = new();

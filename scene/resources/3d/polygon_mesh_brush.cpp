@@ -437,7 +437,7 @@ int PolygonMeshBrush::displace(const Ref<PolygonMesh> &p_mesh, const Transform3D
 		}
 	}
 
-	// Smoothing reads neighbours, so compute from a snapshot of the positions.
+	// Smoothing reads neighbors, so compute from a snapshot of the positions.
 	LocalVector<Vector3> start;
 	start = p_mesh->vertices;
 	int changed = 0;

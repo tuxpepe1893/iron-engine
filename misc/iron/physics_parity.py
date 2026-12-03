@@ -34,4 +34,3 @@ def source_digest(root=ROOT):
             checksum.update(b"missing\0")
         checksum.update(b"\0")
     return checksum.hexdigest()
-

@@ -5,15 +5,14 @@
 // FaceTool.UI.Texture.cs, ObjectSelection.UI.cs, MirrorTool.cs, BooleanTool.cs).
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 
-#include "mapping_editor_plugin.h"
-#include "mapping_texture_tools.h"
-
 #include "core/object/class_db.h"
 #include "editor/docks/scene_tree_dock.h"
 #include "editor/editor_interface.h"
 #include "editor/editor_node.h"
 #include "editor/editor_undo_redo_manager.h"
 #include "editor/inspector/editor_resource_picker.h"
+#include "editor/scene/3d/mapping/mapping_editor_plugin.h"
+#include "editor/scene/3d/mapping/mapping_texture_tools.h"
 #include "editor/scene/3d/node_3d_editor_plugin.h"
 #include "editor/scene/3d/node_3d_editor_viewport.h"
 #include "scene/3d/camera_3d.h"

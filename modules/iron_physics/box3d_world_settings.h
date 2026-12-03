@@ -56,32 +56,127 @@ public:
 	Box3DWorldSettings();
 	bool apply_to_space(RID p_space) const;
 	bool capture_from_space(RID p_space);
-	void set_linear_sleep_threshold(real_t p_value) { ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0); if (linear_sleep_threshold == p_value) { return; } linear_sleep_threshold = p_value; emit_changed(); }
+	void set_linear_sleep_threshold(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0);
+		if (linear_sleep_threshold == p_value) {
+			return;
+		}
+		linear_sleep_threshold = p_value;
+		emit_changed();
+	}
 	real_t get_linear_sleep_threshold() const { return linear_sleep_threshold; }
-	void set_angular_sleep_threshold(real_t p_value) { ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0); if (angular_sleep_threshold == p_value) { return; } angular_sleep_threshold = p_value; emit_changed(); }
+	void set_angular_sleep_threshold(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0);
+		if (angular_sleep_threshold == p_value) {
+			return;
+		}
+		angular_sleep_threshold = p_value;
+		emit_changed();
+	}
 	real_t get_angular_sleep_threshold() const { return angular_sleep_threshold; }
-	void set_allowed_penetration(real_t p_value) { ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0); if (allowed_penetration == p_value) { return; } allowed_penetration = p_value; emit_changed(); }
+	void set_allowed_penetration(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0);
+		if (allowed_penetration == p_value) {
+			return;
+		}
+		allowed_penetration = p_value;
+		emit_changed();
+	}
 	real_t get_allowed_penetration() const { return allowed_penetration; }
-	void set_time_to_sleep(real_t p_value) { ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0); if (time_to_sleep == p_value) { return; } time_to_sleep = p_value; emit_changed(); }
+	void set_time_to_sleep(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0);
+		if (time_to_sleep == p_value) {
+			return;
+		}
+		time_to_sleep = p_value;
+		emit_changed();
+	}
 	real_t get_time_to_sleep() const { return time_to_sleep; }
-	void set_sleeping_enabled(bool p_value) { if (sleeping_enabled == p_value) { return; } sleeping_enabled = p_value; emit_changed(); }
+	void set_sleeping_enabled(bool p_value) {
+		if (sleeping_enabled == p_value) {
+			return;
+		}
+		sleeping_enabled = p_value;
+		emit_changed();
+	}
 	bool get_sleeping_enabled() const { return sleeping_enabled; }
-	void set_continuous_enabled(bool p_value) { if (continuous_enabled == p_value) { return; } continuous_enabled = p_value; emit_changed(); }
+	void set_continuous_enabled(bool p_value) {
+		if (continuous_enabled == p_value) {
+			return;
+		}
+		continuous_enabled = p_value;
+		emit_changed();
+	}
 	bool get_continuous_enabled() const { return continuous_enabled; }
-	void set_warm_starting_enabled(bool p_value) { if (warm_starting_enabled == p_value) { return; } warm_starting_enabled = p_value; emit_changed(); }
+	void set_warm_starting_enabled(bool p_value) {
+		if (warm_starting_enabled == p_value) {
+			return;
+		}
+		warm_starting_enabled = p_value;
+		emit_changed();
+	}
 	bool get_warm_starting_enabled() const { return warm_starting_enabled; }
-	void set_substeps(int p_value) { ERR_FAIL_COND(p_value < 1 || p_value > 64); if (substeps == p_value) { return; } substeps = p_value; emit_changed(); }
+	void set_substeps(int p_value) {
+		ERR_FAIL_COND(p_value < 1 || p_value > 64);
+		if (substeps == p_value) {
+			return;
+		}
+		substeps = p_value;
+		emit_changed();
+	}
 	int get_substeps() const { return substeps; }
-	void set_maximum_linear_speed(real_t p_value) { ERR_FAIL_COND(!Math::is_finite(p_value) || p_value <= 0); if (maximum_linear_speed == p_value) { return; } maximum_linear_speed = p_value; emit_changed(); }
+	void set_maximum_linear_speed(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value <= 0);
+		if (maximum_linear_speed == p_value) {
+			return;
+		}
+		maximum_linear_speed = p_value;
+		emit_changed();
+	}
 	real_t get_maximum_linear_speed() const { return maximum_linear_speed; }
-	void set_restitution_threshold(real_t p_value) { ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0); if (restitution_threshold == p_value) { return; } restitution_threshold = p_value; emit_changed(); }
+	void set_restitution_threshold(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0);
+		if (restitution_threshold == p_value) {
+			return;
+		}
+		restitution_threshold = p_value;
+		emit_changed();
+	}
 	real_t get_restitution_threshold() const { return restitution_threshold; }
-	void set_hit_event_threshold(real_t p_value) { ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0); if (hit_event_threshold == p_value) { return; } hit_event_threshold = p_value; emit_changed(); }
+	void set_hit_event_threshold(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0);
+		if (hit_event_threshold == p_value) {
+			return;
+		}
+		hit_event_threshold = p_value;
+		emit_changed();
+	}
 	real_t get_hit_event_threshold() const { return hit_event_threshold; }
-	void set_contact_hertz(real_t p_value) { ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0); if (contact_hertz == p_value) { return; } contact_hertz = p_value; emit_changed(); }
+	void set_contact_hertz(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0);
+		if (contact_hertz == p_value) {
+			return;
+		}
+		contact_hertz = p_value;
+		emit_changed();
+	}
 	real_t get_contact_hertz() const { return contact_hertz; }
-	void set_contact_damping_ratio(real_t p_value) { ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0); if (contact_damping_ratio == p_value) { return; } contact_damping_ratio = p_value; emit_changed(); }
+	void set_contact_damping_ratio(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0);
+		if (contact_damping_ratio == p_value) {
+			return;
+		}
+		contact_damping_ratio = p_value;
+		emit_changed();
+	}
 	real_t get_contact_damping_ratio() const { return contact_damping_ratio; }
-	void set_contact_push_speed(real_t p_value) { ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0); if (contact_push_speed == p_value) { return; } contact_push_speed = p_value; emit_changed(); }
+	void set_contact_push_speed(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0);
+		if (contact_push_speed == p_value) {
+			return;
+		}
+		contact_push_speed = p_value;
+		emit_changed();
+	}
 	real_t get_contact_push_speed() const { return contact_push_speed; }
 };

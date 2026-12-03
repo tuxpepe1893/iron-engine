@@ -2,9 +2,9 @@
 
 import hashlib
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 
 def file_digest(path):
@@ -73,18 +73,39 @@ def products(root):
 
 def build_commands(root, installed_engine, api_hash, jobs, report_directory):
     binaries = products(root)
-    common = ["platform=macos", "arch=arm64", "precision=single", "module_mono_enabled=yes",
-              "debug_symbols=no", "accesskit=no", "angle=no", f"-j{jobs}"]
+    common = [
+        "platform=macos",
+        "arch=arm64",
+        "precision=single",
+        "module_mono_enabled=yes",
+        "debug_symbols=no",
+        "accesskit=no",
+        "angle=no",
+        f"-j{jobs}",
+    ]
     return {
         "editor": ["scons", *common, "target=editor", "dev_build=yes", "optimize=speed_trace", "tests=yes"],
         "mono_glue": [str(binaries["editor"]), "--headless", "--generate-mono-glue", str(root / "modules/mono/glue")],
-        "mono_assemblies": [sys.executable, str(root / "modules/mono/build_scripts/build_assemblies.py"),
-                            "--godot-output-dir", str(root / "bin"), "--no-documentation"],
+        "mono_assemblies": [
+            sys.executable,
+            str(root / "modules/mono/build_scripts/build_assemblies.py"),
+            "--godot-output-dir",
+            str(root / "bin"),
+            "--no-documentation",
+        ],
         "template_debug": ["scons", *common, "target=template_debug", "dev_build=no", f"mono_api_hash={api_hash}"],
         "template_release": ["scons", *common, "target=template_release", "dev_build=no", f"mono_api_hash={api_hash}"],
         "installed_api": [sys.executable, str(root / "misc/iron/physics_api.py"), "--engine", str(installed_engine)],
-        "installed_smoke": [sys.executable, str(root / "misc/iron/run_stability.py"), "--engine", str(installed_engine),
-                            "--case", "native-body-events", "--report", str(report_directory / "installed-smoke.json")],
+        "installed_smoke": [
+            sys.executable,
+            str(root / "misc/iron/run_stability.py"),
+            "--engine",
+            str(installed_engine),
+            "--case",
+            "native-body-events",
+            "--report",
+            str(report_directory / "installed-smoke.json"),
+        ],
     }
 
 
@@ -98,9 +119,17 @@ def generated_api_hash(root):
 
 def build_errors(report, identity, evidence, root, installed_engine):
     errors = []
-    if (report.get("schema"), report.get("evidence_kind"), report.get("target"), report.get("precision")) != (1, "physics-build", "macos-arm64", "single"):
+    if (report.get("schema"), report.get("evidence_kind"), report.get("target"), report.get("precision")) != (
+        1,
+        "physics-build",
+        "macos-arm64",
+        "single",
+    ):
         errors.append("Build has the wrong schema, kind, target, or precision")
-    if report.get("source_digest") != identity["source_digest"] or report.get("ending_source_digest") != identity["source_digest"]:
+    if (
+        report.get("source_digest") != identity["source_digest"]
+        or report.get("ending_source_digest") != identity["source_digest"]
+    ):
         errors.append("Build inputs differ from current engine source")
     if report.get("status") != "pass":
         errors.append("Build/installation did not finish successfully")
@@ -133,9 +162,16 @@ def build_errors(report, identity, evidence, root, installed_engine):
         }
         if markers[name] not in log:
             errors.append(f"Build log lacks completion: {name}")
-        if name == "mono_assemblies" and any(marker not in log for marker in (
-                "GodotSharp ->", "GodotSharpEditor ->", "GodotTools ->",
-                "/p:Configuration=Debug", "/p:Configuration=Release")):
+        if name == "mono_assemblies" and any(
+            marker not in log
+            for marker in (
+                "GodotSharp ->",
+                "GodotSharpEditor ->",
+                "GodotTools ->",
+                "/p:Configuration=Debug",
+                "/p:Configuration=Release",
+            )
+        ):
             errors.append("Managed build log lacks Debug/Release API, editor tools, or SDK outputs")
     artifacts = report.get("artifacts", {})
     if set(artifacts) != set(products(root)):
@@ -159,18 +195,34 @@ def build_errors(report, identity, evidence, root, installed_engine):
     if report.get("installed_engine") != str(installed_engine):
         errors.append("Build was not qualified at the installed application path")
     smoke = evidence.document(report.get("installed_smoke"))
-    if (smoke.get("schema"), smoke.get("evidence_kind"), smoke.get("target"), smoke.get("precision")) != (1, "stability", "macos-arm64", "single"):
+    if (smoke.get("schema"), smoke.get("evidence_kind"), smoke.get("target"), smoke.get("precision")) != (
+        1,
+        "stability",
+        "macos-arm64",
+        "single",
+    ):
         errors.append("Installed smoke has the wrong schema, kind, target, or precision")
-    if (smoke.get("passed") is not True or smoke.get("engine") != str(installed_engine) or smoke.get("execution_location") != "installed_app"
-            or set(smoke.get("tests", {})) != {"native-body-events"} or smoke.get("complete_suite") is not False):
+    if (
+        smoke.get("passed") is not True
+        or smoke.get("engine") != str(installed_engine)
+        or smoke.get("execution_location") != "installed_app"
+        or set(smoke.get("tests", {})) != {"native-body-events"}
+        or smoke.get("complete_suite") is not False
+    ):
         errors.append("Installed smoke does not prove the requested installed single-case run")
-    if (smoke.get("source_digest") != identity["source_digest"] or smoke.get("engine_sha256") != identity["engine_binary_sha256"]
-            or smoke.get("unchanged_during_run") is not True or smoke.get("csharp_built") is not True):
+    if (
+        smoke.get("source_digest") != identity["source_digest"]
+        or smoke.get("engine_sha256") != identity["engine_binary_sha256"]
+        or smoke.get("unchanged_during_run") is not True
+        or smoke.get("csharp_built") is not True
+    ):
         errors.append("Installed smoke does not match stable source, binary, and rebuilt C#")
     case = smoke.get("tests", {}).get("native-body-events", {})
     if case.get("status") != "pass" or type(case.get("exit_code")) is not int or case["exit_code"] != 0:
         return errors + ["Installed smoke failed or did not complete"]
     log = evidence.read({"path": case.get("log"), "sha256": case.get("log_sha256")}).decode()
-    if "IRON_STABILITY_PASS: native-body-events" not in log or any(marker in log for marker in ("ERROR:", "WARNING:", "leaked", "not have been freed")):
+    if "IRON_STABILITY_PASS: native-body-events" not in log or any(
+        marker in log for marker in ("ERROR:", "WARNING:", "leaked", "not have been freed")
+    ):
         errors.append("Installed smoke log failed validation")
     return errors

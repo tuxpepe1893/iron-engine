@@ -40,7 +40,9 @@ Box3DWorldSettings::Box3DWorldSettings() {
 		set_angular_sleep_threshold(settings->get_setting("physics/3d/sleep_threshold_angular", Math::deg_to_rad(8.0)));
 		set_allowed_penetration(settings->get_setting("physics/3d/solver/contact_max_allowed_penetration", 0.01));
 	}
-	if (settings) { set_time_to_sleep(settings->get_setting("physics/3d/time_before_sleep", 0.5)); }
+	if (settings) {
+		set_time_to_sleep(settings->get_setting("physics/3d/time_before_sleep", 0.5));
+	}
 }
 
 void Box3DWorldSettings::_bind_methods() {
@@ -94,10 +96,18 @@ bool Box3DWorldSettings::apply_to_space(RID p_space) const {
 	PhysicsServer3D *server = PhysicsServer3D::get_singleton();
 	ERR_FAIL_NULL_V(server, false);
 	ERR_FAIL_COND_V(!server->has_method("space_is_mutable"), false);
-	if (!bool(server->call("space_is_mutable", p_space))) { return false; }
-	if (!bool(server->call("space_set_sleep_thresholds", p_space, linear_sleep_threshold, angular_sleep_threshold))) { return false; }
-	if (!bool(server->call("space_set_time_to_sleep", p_space, time_to_sleep))) { return false; }
-	if (!bool(server->call("space_set_allowed_penetration", p_space, allowed_penetration))) { return false; }
+	if (!bool(server->call("space_is_mutable", p_space))) {
+		return false;
+	}
+	if (!bool(server->call("space_set_sleep_thresholds", p_space, linear_sleep_threshold, angular_sleep_threshold))) {
+		return false;
+	}
+	if (!bool(server->call("space_set_time_to_sleep", p_space, time_to_sleep))) {
+		return false;
+	}
+	if (!bool(server->call("space_set_allowed_penetration", p_space, allowed_penetration))) {
+		return false;
+	}
 	server->call("space_enable_sleeping", p_space, sleeping_enabled);
 	server->call("space_enable_continuous", p_space, continuous_enabled);
 	server->call("space_enable_warm_starting", p_space, warm_starting_enabled);
@@ -113,13 +123,21 @@ bool Box3DWorldSettings::capture_from_space(RID p_space) {
 	PhysicsServer3D *server = PhysicsServer3D::get_singleton();
 	ERR_FAIL_NULL_V(server, false);
 	ERR_FAIL_COND_V(!server->has_method("space_is_mutable"), false);
-	if (!bool(server->call("space_is_mutable", p_space))) { return false; }
+	if (!bool(server->call("space_is_mutable", p_space))) {
+		return false;
+	}
 	const real_t penetration = server->call("space_get_allowed_penetration", p_space);
-	if (penetration < 0) { return false; }
+	if (penetration < 0) {
+		return false;
+	}
 	const real_t delay = server->call("space_get_time_to_sleep", p_space);
-	if (delay < 0) { return false; }
+	if (delay < 0) {
+		return false;
+	}
 	const Vector2 thresholds = server->call("space_get_sleep_thresholds", p_space);
-	if (thresholds.x < 0 || thresholds.y < 0) { return false; }
+	if (thresholds.x < 0 || thresholds.y < 0) {
+		return false;
+	}
 	linear_sleep_threshold = thresholds.x;
 	angular_sleep_threshold = thresholds.y;
 	time_to_sleep = delay;

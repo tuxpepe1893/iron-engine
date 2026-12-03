@@ -28,6 +28,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from engine_defaults import default_engine
+
 KEY_EVENT = ('Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,'
              '"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":%d,'
              '"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)')
@@ -189,7 +191,7 @@ class Bridge:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--engine', type=Path, default=Path(os.environ.get('IRON_ENGINE', '/Applications/Iron Engine.app/Contents/MacOS/iron-engine')), help='Iron Engine binary (default: $IRON_ENGINE)')
+    parser.add_argument('--engine', type=Path, default=default_engine(), help='Iron Engine binary (default: $IRON_ENGINE, else the newest bin/ build)')
     parser.add_argument('--render', action='store_true', help='also render every menu to a PNG (needs a display or xvfb-run)')
     parser.add_argument('--out', type=Path, help='with --render: directory for the PNGs')
     parser.add_argument('--kit-dir', type=Path, help='run the menus from this directory (linked as res://ui/menus, which takes precedence over the embedded kit), e.g. modules/panorama/menu_kit')

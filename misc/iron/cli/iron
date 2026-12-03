@@ -18,7 +18,7 @@ while [ -L "$script" ]; do
 done
 here="$(CDPATH= cd -- "$(dirname -- "$script")" && pwd)"
 
-# ZEN_ENGINE is the variable of the earlier Zen builds; it is still honoured (compatibility).
+# ZEN_ENGINE is the variable of the earlier Zen builds; it is still honored (compatibility).
 engine="${IRON_ENGINE:-${ZEN_ENGINE:-}}"
 if [ -z "$engine" ]; then
 	for candidate in "$here/iron-engine" "$here/iron-engine.x86_64" "$here/iron-engine.arm64"; do

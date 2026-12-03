@@ -46,8 +46,8 @@
 #include "core/io/config_file.h"
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
-#include "core/os/os.h"
 #include "core/os/keyboard.h"
+#include "core/os/os.h"
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
 #include "scene/resources/font.h"
@@ -919,7 +919,6 @@ TEST_CASE("[SceneTree][Panorama] Engine objects handed to scripts are released w
 	_free_view(view);
 }
 
-
 // ---------------------------------------------------------------------------
 // HTML layouts, CSS additions, the DOM layer and the menu kit
 // ---------------------------------------------------------------------------
@@ -1484,7 +1483,6 @@ TEST_CASE("[SceneTree][Panorama] Menu kit: install_menu_kit copies the editable 
 		_free_view(view);
 	}
 }
-
 
 TEST_CASE("[SceneTree][Panorama] Menu kit: settings are applied to the engine, saved and applied again") {
 	String path = TestUtils::get_temp_path("panorama_tests/settings.cfg");

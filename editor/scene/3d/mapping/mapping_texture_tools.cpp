@@ -8,8 +8,6 @@
 
 #include "mapping_texture_tools.h"
 
-#include "mapping_editor_plugin.h"
-
 #include "core/io/resource_loader.h"
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
@@ -17,6 +15,7 @@
 #include "editor/editor_string_names.h"
 #include "editor/editor_undo_redo_manager.h"
 #include "editor/inspector/editor_resource_preview.h"
+#include "editor/scene/3d/mapping/mapping_editor_plugin.h"
 #include "editor/settings/editor_settings.h"
 #include "editor/themes/editor_scale.h"
 #include "scene/gui/button.h"
@@ -364,7 +363,6 @@ MappingHotspotEditor::MappingHotspotEditor() {
 	help->set_text(TTR("Drag on the texture to draw a rectangle. Click a rectangle to select it and drag to move it. Hotspot mapping picks the rectangle whose shape best fits each face."));
 	help->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
 	vb->add_child(help);
-
 }
 
 void MappingHotspotEditor::edit(const Ref<Material> &p_material) {
@@ -492,7 +490,6 @@ MappingFastTextureDialog::MappingFastTextureDialog() {
 	help->set_text(TTR("Drag on the texture to choose the rectangle the selected faces fill, or click one of the material's hotspot rectangles. The yellow outline shows the result."));
 	help->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
 	vb->add_child(help);
-
 }
 
 PolygonMesh::FastTextureMapping MappingFastTextureDialog::get_mapping() const {

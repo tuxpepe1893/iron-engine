@@ -5,12 +5,11 @@
 // DisplacementTool.cs).
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 
-#include "mapping_editor_plugin.h"
-
 #include "editor/editor_interface.h"
 #include "editor/editor_node.h"
 #include "editor/editor_undo_redo_manager.h"
 #include "editor/inspector/editor_resource_picker.h"
+#include "editor/scene/3d/mapping/mapping_editor_plugin.h"
 #include "editor/scene/3d/node_3d_editor_plugin.h"
 #include "editor/themes/editor_scale.h"
 #include "scene/3d/camera_3d.h"
@@ -285,7 +284,7 @@ void MappingEditorPlugin::create_block(const AABB &p_bounds) {
 		return;
 	}
 	Transform3D xform(Basis(), p_bounds.get_center());
-	// World aligned textures, so neighbouring blocks line up (Hammer default).
+	// World aligned textures, so neighboring blocks line up (Hammer default).
 	Vector<int> all;
 	for (int f = 0; f < mesh->get_face_count(); f++) {
 		all.push_back(f);
@@ -416,7 +415,7 @@ EditorPlugin::AfterGUIInput MappingEditorPlugin::texture_input(Camera3D *p_camer
 		// Alt+right-click wraps the texture of the selected face onto the clicked one (s&box wrap).
 		Vector<int> selected = node == get_edited() ? get_selected_faces() : Vector<int>();
 		if (selected.is_empty() || selected[0] == face) {
-			status->set_text(TTR("Select a source face, then Alt+right-click a neighbouring face."));
+			status->set_text(TTR("Select a source face, then Alt+right-click a neighboring face."));
 			return AFTER_GUI_INPUT_STOP;
 		}
 		mesh->set_face_material({ face }, mesh->get_face_material(selected[0]));

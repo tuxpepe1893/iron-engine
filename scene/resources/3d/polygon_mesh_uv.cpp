@@ -31,14 +31,13 @@
 //   -Z      -X      -Y
 // Walls keep v along -Y so the texture's top edge is up, and u runs to the viewer's right.
 
-#include "polygon_mesh.h"
-
 #include "core/math/basis.h"
 #include "core/math/math_funcs.h"
 #include "core/math/rect2.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/hash_set.h"
 #include "core/templates/local_vector.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 namespace {
 

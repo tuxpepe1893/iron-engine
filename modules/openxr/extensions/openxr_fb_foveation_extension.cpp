@@ -123,7 +123,6 @@ void *OpenXRFBFoveationExtension::set_swapchain_create_info_and_get_next_pointer
 	if (is_enabled()) {
 		swapchain_create_info_foveation_fb.next = next;
 		next = &swapchain_create_info_foveation_fb;
-
 	}
 
 	return next;

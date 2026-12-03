@@ -478,12 +478,16 @@ void RaycastOcclusionCull::Scenario::update() {
 		if (occ->backface_culling) {
 			rtcSetGeometryIntersectFilterFunction(geom, [](const RTCFilterFunctionNArguments *p_args) {
 				for (unsigned int i = 0; i < p_args->N; i++) {
-					if (!p_args->valid[i]) { continue; }
+					if (!p_args->valid[i]) {
+						continue;
+					}
 					const float facing = RTCRayN_dir_x(p_args->ray, p_args->N, i) * RTCHitN_Ng_x(p_args->hit, p_args->N, i) +
 							RTCRayN_dir_y(p_args->ray, p_args->N, i) * RTCHitN_Ng_y(p_args->hit, p_args->N, i) +
 							RTCRayN_dir_z(p_args->ray, p_args->N, i) * RTCHitN_Ng_z(p_args->hit, p_args->N, i);
 					// Godot's front face is clockwise, opposite Embree's geometric normal.
-					if (facing <= 0.0f) { p_args->valid[i] = 0; }
+					if (facing <= 0.0f) {
+						p_args->valid[i] = 0;
+					}
 				}
 			});
 		}

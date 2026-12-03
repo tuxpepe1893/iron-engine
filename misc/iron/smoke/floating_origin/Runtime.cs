@@ -122,7 +122,7 @@ public partial class Runtime : Node
         GD.Print(string.Create(CultureInfo.InvariantCulture, $"IRON_FLOATING_ORIGIN_SIM shifts={shifts.Count} offset=({total.X},{total.Y},{total.Z}) ball={ballError:E2} velocity={velocityError:E2} raw={rawError:E2} rider={riderError:E2} platform={platformError:E2} farthest={farthest:F1} control_x={controlRange:F1}"));
         Check(shifts.Count >= 2, $"Expected at least two shifts, got {shifts.Count}");
         Check(origin.GetShiftCount() == shifts.Count, "Shift counter and signal count disagree");
-        Check(total.IsEqualApprox(origin.GetTotalOffset()), "Signalled shifts do not add up to the total offset");
+        Check(total.IsEqualApprox(origin.GetTotalOffset()), "Signaled shifts do not add up to the total offset");
         Check(shifts.All(s => s.Y == 0 && MathF.Abs(s.X % 8) < 1e-4f && MathF.Abs(s.Z % 8) < 1e-4f), "Shifts are not snapped to 8 m or move vertically");
         Check(controlRange > 40, $"Control ball only reached x={controlRange}; the scene never needed rebasing");
         Check(farthest < 20 + 12 * 0.2f, $"Rebased ball strayed {farthest} m from the origin");

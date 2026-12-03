@@ -104,7 +104,7 @@ static void _check_tag_balance(PanoramaLayoutDocument *p_doc, const String &p_so
 			i = end;
 			continue;
 		}
-		// Find the end of the tag, honouring quotes.
+		// Find the end of the tag, honoring quotes.
 		int j = i + 1;
 		char32_t quote = 0;
 		int tag_line = line;

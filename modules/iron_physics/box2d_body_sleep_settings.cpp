@@ -57,8 +57,12 @@ void Box2DBodySleepSettings::_bind_methods() {
 bool Box2DBodySleepSettings::apply_to_body(RID p_body) const {
 	PhysicsServer2D *server = PhysicsServer2D::get_singleton();
 	ERR_FAIL_NULL_V(server, false);
-	if (!bool(server->call("body_set_sleep_threshold", p_body, native_threshold))) { return false; }
-	if (!bool(server->call("body_set_use_world_sleep_thresholds", p_body, use_world_thresholds))) { return false; }
+	if (!bool(server->call("body_set_sleep_threshold", p_body, native_threshold))) {
+		return false;
+	}
+	if (!bool(server->call("body_set_use_world_sleep_thresholds", p_body, use_world_thresholds))) {
+		return false;
+	}
 	server->body_set_state(p_body, PhysicsServer2DEnums::BODY_STATE_CAN_SLEEP, can_sleep);
 	return true;
 }
@@ -68,7 +72,9 @@ bool Box2DBodySleepSettings::capture_from_body(RID p_body) {
 	ERR_FAIL_NULL_V(server, false);
 	const real_t threshold = server->call("body_get_sleep_threshold", p_body);
 	const int mode = server->call("body_get_use_world_sleep_thresholds", p_body);
-	if (threshold < 0 || mode < 0) { return false; }
+	if (threshold < 0 || mode < 0) {
+		return false;
+	}
 	native_threshold = threshold;
 	set_use_world_thresholds(mode == 1);
 	can_sleep = server->body_get_state(p_body, PhysicsServer2DEnums::BODY_STATE_CAN_SLEEP);

@@ -30,9 +30,8 @@
 
 // PolygonMesh ClassDB bindings, so C#, scripts, the CLI and agents can build and edit maps.
 
-#include "polygon_mesh.h"
-
 #include "core/object/class_db.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 #ifndef PHYSICS_3D_DISABLED
 #include "scene/resources/3d/concave_polygon_shape_3d.h"

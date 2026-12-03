@@ -109,7 +109,8 @@ repos:
         name: eslint
         language: node
         entry: eslint
-        files: ^(platform/web/js/|modules/|misc/dist/html/).*\.(js|html)$
+        # modules/panorama scripts run in QuickJS (globals such as $ and GameEvents), not in a browser.
+        files: ^(platform/web/js/|modules/(?!panorama/)|misc/dist/html/).*\.(js|html)$
         args:
           - --fix
           - --no-warn-ignored
@@ -188,6 +189,7 @@ repos:
 
       - id: dotnet-format
         name: dotnet-format
+        # Projects that reference Godot.NET.Sdk are skipped (see needs_engine_sdk()): they restore from the locally built nupkgs.
         language: python
         entry: python misc/scripts/dotnet_format.py
         require_serial: true

@@ -97,7 +97,7 @@ list and the design are in [drivers/three/README.md](drivers/three/README.md).
 
 ## Panorama game menus
 
-`modules/panorama` is a UI system modelled on Valve's Panorama: layouts in XML
+`modules/panorama` is a UI system modeled on Valve's Panorama: layouts in XML
 or an HTML dialect, CSS styling and JavaScript on QuickJS-ng. It ships a menu
 kit (main menu, pause menu, settings, loading screen and credits) that the
 `PanoramaGameMenu` node shows and wires up natively; see
@@ -170,9 +170,10 @@ exports. On other platforms use Project Settings.
 To run the engine's unit tests, build with `tests=yes` and run
 `bin/<editor binary>.mono --headless --test` (add a doctest filter such as
 `--test-case="*Panorama*"`). Other checks: `python3 misc/iron/run_panorama_tests.py`
-and `python3 misc/iron/run_panorama_menu_tests.py` (pass the editor binary with
-`--engine` or `IRON_ENGINE`) start it on a throwaway project and exercise
-Panorama and the menu kit. `python3 misc/iron/run_three_render_test.py` renders a known 3D scene under Xvfb
+and `python3 misc/iron/run_panorama_menu_tests.py` start it on a throwaway project
+and exercise Panorama and the menu kit (the editor binary defaults to `$IRON_ENGINE`,
+else the newest `bin/iron.*.editor*.mono`; override it with `--engine`).
+`python3 misc/iron/run_three_render_test.py` renders a known 3D scene under Xvfb
 (`--rendering-driver opengl3`) and checks the pixels; to iterate on the three.js renderer without building the
 engine, run `drivers/three/tests/standalone/build.sh`.
 

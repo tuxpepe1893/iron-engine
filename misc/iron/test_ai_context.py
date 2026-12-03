@@ -2,67 +2,90 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 from xml.sax.saxutils import escape
+
+from engine_defaults import default_engine
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--engine', required=True, type=Path)
-    parser.add_argument('--live', action='store_true')
-    parser.add_argument('--model', help='Model for the isolated provider settings')
-    parser.add_argument('--provider', choices=('codex', 'agy', 'cursor'), default='codex')
+    parser.add_argument("--engine", type=Path, default=default_engine())
+    parser.add_argument("--live", action="store_true")
+    parser.add_argument("--model", help="Model for the isolated provider settings")
+    parser.add_argument("--provider", choices=("codex", "agy", "cursor"), default="codex")
     args = parser.parse_args()
     engine = args.engine.resolve()
-    with tempfile.TemporaryDirectory(prefix='iron-ai-context-') as temporary:
+    with tempfile.TemporaryDirectory(prefix="iron-ai-context-") as temporary:
         root = Path(temporary).resolve()
-        print(f'AI_SMOKE_TEMP: {root}', flush=True)
-        project = root / 'project'
-        plugin = project / 'addons/ai-smoke'
+        print(f"AI_SMOKE_TEMP: {root}", flush=True)
+        project = root / "project"
+        plugin = project / "addons/ai-smoke"
         plugin.mkdir(parents=True)
-        outside = root / 'outside'
+        outside = root / "outside"
         outside.mkdir()
-        external_request = outside / 'position-request.txt'
-        external_request.write_text('Set ONLY target 0 position to Vector3(1, 2, 3). Return precisely that one property change.\n')
-        (project / 'linked').symlink_to(outside, target_is_directory=True)
-        shutil.copy2(ROOT / 'misc/iron/tests/IronAIContextSmoke.cs', plugin)
-        (plugin / 'plugin.cfg').write_text('[plugin]\nname="AI smoke"\ndescription=""\nauthor=""\nversion="1"\nscript="IronAIContextSmoke.cs"\n')
-        (project / 'project.iron').write_text('config_version=5\n[application]\nconfig/name="AI context smoke"\n[dotnet]\nproject/assembly_name="IronAIContextSmoke"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/ai-smoke/plugin.cfg")\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
-        (project / 'ExistingNode.cs').write_text('using Godot;\npublic partial class ExistingNode : MeshInstance3D\n{\n    public string State => "before";\n}\n')
-        (project / 'fixture.tscn').write_text('[gd_scene load_steps=3 format=3]\n[ext_resource type="Script" path="res://ExistingNode.cs" id="Script"]\n[sub_resource type="CapsuleMesh" id="Mesh"]\n[node name="AIContextFixture" type="MeshInstance3D"]\nscript = ExtResource("Script")\nmesh = SubResource("Mesh")\n[node name="Scriptless" type="Node3D" parent="."]\n')
-        (project / 'IronAIContextSmoke.csproj').write_text('<Project Sdk="Godot.NET.Sdk/4.8.0-rc"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>\n')
-        feed = escape(str(engine.parent / 'GodotSharp/Tools/nupkgs'), {'"': '&quot;'})
-        (project / 'NuGet.Config').write_text(f'<configuration><packageSources><clear/><add key="Iron" value="{feed}"/><add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n')
-        build = subprocess.run(['dotnet', 'build', str(project / 'IronAIContextSmoke.csproj')], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        external_request = outside / "position-request.txt"
+        external_request.write_text(
+            "Set ONLY target 0 position to Vector3(1, 2, 3). Return precisely that one property change.\n"
+        )
+        (project / "linked").symlink_to(outside, target_is_directory=True)
+        shutil.copy2(ROOT / "misc/iron/tests/IronAIContextSmoke.cs", plugin)
+        (plugin / "plugin.cfg").write_text(
+            '[plugin]\nname="AI smoke"\ndescription=""\nauthor=""\nversion="1"\nscript="IronAIContextSmoke.cs"\n'
+        )
+        (project / "project.iron").write_text(
+            'config_version=5\n[application]\nconfig/name="AI context smoke"\n[dotnet]\nproject/assembly_name="IronAIContextSmoke"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/ai-smoke/plugin.cfg")\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
+        )
+        (project / "ExistingNode.cs").write_text(
+            'using Godot;\npublic partial class ExistingNode : MeshInstance3D\n{\n    public string State => "before";\n}\n'
+        )
+        (project / "fixture.tscn").write_text(
+            '[gd_scene load_steps=3 format=3]\n[ext_resource type="Script" path="res://ExistingNode.cs" id="Script"]\n[sub_resource type="CapsuleMesh" id="Mesh"]\n[node name="AIContextFixture" type="MeshInstance3D"]\nscript = ExtResource("Script")\nmesh = SubResource("Mesh")\n[node name="Scriptless" type="Node3D" parent="."]\n'
+        )
+        (project / "IronAIContextSmoke.csproj").write_text(
+            '<Project Sdk="Godot.NET.Sdk/4.8.0-rc"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>\n'
+        )
+        feed = escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
+        (project / "NuGet.Config").write_text(
+            f'<configuration><packageSources><clear/><add key="Iron" value="{feed}"/><add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n'
+        )
+        build = subprocess.run(
+            ["dotnet", "build", str(project / "IronAIContextSmoke.csproj")],
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
         if build.returncode:
             raise RuntimeError(build.stdout)
         binary = engine
         env = dict(os.environ)
-        settings_home = root / 'ai-settings'
+        settings_home = root / "ai-settings"
         settings_home.mkdir()
-        settings = {'active_provider': args.provider}
+        settings = {"active_provider": args.provider}
         if args.model:
-            settings[args.provider] = {'model': args.model}
-        (settings_home / 'providers.json').write_text(json.dumps(settings))
-        env['IRON_ENGINE_AI_HOME'] = str(settings_home)
+            settings[args.provider] = {"model": args.model}
+        (settings_home / "providers.json").write_text(json.dumps(settings))
+        env["IRON_ENGINE_AI_HOME"] = str(settings_home)
         if args.live:
-            env['IRON_AI_LIVE'] = '1'
-            env['IRON_AI_EXTERNAL_FILE'] = str(external_request)
+            env["IRON_AI_LIVE"] = "1"
+            env["IRON_AI_EXTERNAL_FILE"] = str(external_request)
         else:
-            bundle = root / 'app'
+            bundle = root / "app"
             bundle.mkdir()
-            binary = bundle / 'iron-engine'
+            binary = bundle / "iron-engine"
             shutil.copy2(engine, binary)
-            (bundle / '_sc_').touch()
-            (bundle / 'GodotSharp').symlink_to(engine.parent / 'GodotSharp', target_is_directory=True)
-            launcher = root / 'fake-codex'
-            launcher.write_text(f'#!{sys.executable}\nPROVIDER={args.provider!r}\n'+'''import sys,json,time
+            (bundle / "_sc_").touch()
+            (bundle / "GodotSharp").symlink_to(engine.parent / "GodotSharp", target_is_directory=True)
+            launcher = root / "fake-codex"
+            launcher.write_text(
+                f"#!{sys.executable}\nPROVIDER={args.provider!r}\n"
+                + """import sys,json,time
 from pathlib import Path
 args=sys.argv[1:]
 assert Path('fixture.tscn').is_file(), 'provider working directory is not the project'
@@ -134,30 +157,58 @@ else:
   sys.stdout.buffer.write(data[:split]);sys.stdout.buffer.flush();time.sleep(0.1)
   sys.stdout.buffer.write(data[split:]);sys.stdout.buffer.flush()
  else: print(encoded)
-''')
+"""
+            )
             launcher.chmod(0o755)
-            env[{'codex': 'IRON_ENGINE_CODEX_CLI', 'agy': 'IRON_ENGINE_AGY_CLI', 'cursor': 'IRON_ENGINE_CURSOR_AGENT'}[args.provider]] = str(launcher)
+            env[
+                {"codex": "IRON_ENGINE_CODEX_CLI", "agy": "IRON_ENGINE_AGY_CLI", "cursor": "IRON_ENGINE_CURSOR_AGENT"}[
+                    args.provider
+                ]
+            ] = str(launcher)
+
         def run_engine(arguments, timeout, name):
-            log = root / (name + '.log')
-            with log.open('w') as output:
+            log = root / (name + ".log")
+            with log.open("w") as output:
                 try:
-                    result = subprocess.run([str(binary), *arguments], env=env, text=True, stdout=output, stderr=subprocess.STDOUT, timeout=timeout)
+                    result = subprocess.run(
+                        [str(binary), *arguments],
+                        env=env,
+                        text=True,
+                        stdout=output,
+                        stderr=subprocess.STDOUT,
+                        timeout=timeout,
+                    )
                 except subprocess.TimeoutExpired:
                     print(log.read_text(), flush=True)
                     raise
             result.stdout = log.read_text()
             return result
-        imported = run_engine(['--headless', '--editor', '--import', '--path', str(project)], 180, 'import')
+
+        imported = run_engine(["--headless", "--editor", "--import", "--path", str(project)], 180, "import")
         if imported.returncode:
             raise RuntimeError(imported.stdout)
-        result = run_engine(['--headless', '--editor', '--max-fps', '60', '--path', str(project), 'fixture.tscn'], 1250 if args.live else 90, 'test')
+        result = run_engine(
+            ["--headless", "--editor", "--max-fps", "60", "--path", str(project), "fixture.tscn"],
+            1250 if args.live else 90,
+            "test",
+        )
         print(result.stdout)
-        if result.returncode or 'IRON_AI_CONTEXT_PASS:' not in result.stdout or 'Unicode parsing error' in result.stdout:
-            raise RuntimeError('AI context smoke failed')
+        if (
+            result.returncode
+            or "IRON_AI_CONTEXT_PASS:" not in result.stdout
+            or "Unicode parsing error" in result.stdout
+        ):
+            raise RuntimeError("AI context smoke failed")
         if not args.live:
-            rebuilt = subprocess.run(['dotnet', 'build', str(project / 'IronAIContextSmoke.csproj')], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            if rebuilt.returncode or '0 Error(s)' not in rebuilt.stdout:
+            rebuilt = subprocess.run(
+                ["dotnet", "build", str(project / "IronAIContextSmoke.csproj")],
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+            )
+            if rebuilt.returncode or "0 Error(s)" not in rebuilt.stdout:
                 raise RuntimeError(rebuilt.stdout)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()

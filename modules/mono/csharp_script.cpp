@@ -2101,7 +2101,7 @@ void CSharpInstance::_replace_collected_managed() {
 			script.ptr(), owner, nullptr, 0);
 
 	if (gchandle.is_released()) {
-		// Not tied to a new managed instance: keep the old behaviour, the finalizer drops the reference and retries.
+		// Not tied to a new managed instance: keep the old behavior, the finalizer drops the reference and retries.
 		unsafe_referenced = true;
 		return;
 	}

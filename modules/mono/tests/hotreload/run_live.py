@@ -1,39 +1,69 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import queue
 import re
 import subprocess
+import sys
 import threading
 import time
 import uuid
 import zipfile
+from pathlib import Path
 from xml.sax.saxutils import escape
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "misc/iron"))
+from engine_defaults import default_engine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[4]
 
 # The engine prints one line per reload:
 #   C# hot reload Applied: <generation> [swap] (save-to-applied 1234 ms; watch 52 ms, compile 1100 ms, ...)
-REPORT = re.compile(r"C# hot reload (?P<status>\w+): (?P<generation>\S*) \[(?P<kind>\w+)\] \(save-to-applied (?P<ms>\d+) ms; (?P<stages>[^)]*)\)")
+REPORT = re.compile(
+    r"C# hot reload (?P<status>\w+): (?P<generation>\S*) \[(?P<kind>\w+)\] \(save-to-applied (?P<ms>\d+) ms; (?P<stages>[^)]*)\)"
+)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Live C# hot reload check against a running engine, with per-save latency.")
-    parser.add_argument("--engine", type=Path, required=True)
+    parser = argparse.ArgumentParser(
+        description="Live C# hot reload check against a running engine, with per-save latency."
+    )
+    parser.add_argument("--engine", type=Path, default=default_engine())
     parser.add_argument("--editor", action="store_true")
-    parser.add_argument("--failure-first", action="store_true", help="start with a compile error (same as a leading 'error' in --sequence)")
-    parser.add_argument("--cycles", type=int, default=1, help="saves of the default sequence: each edits the method body and adds a field")
-    parser.add_argument("--sequence", help="comma-separated saves, one per cycle: body (edit one method body), field (add a field and edit a body), error (a compile error that must be rejected and then fixed by the next save)")
-    parser.add_argument("--compiler", choices=["auto", "service", "dotnet"], help="IRON_CSHARP_HOT_RELOAD_COMPILER for the run")
-    parser.add_argument("--require-delta", action="store_true", help="fail unless every body save is applied as a delta")
+    parser.add_argument(
+        "--failure-first",
+        action="store_true",
+        help="start with a compile error (same as a leading 'error' in --sequence)",
+    )
+    parser.add_argument(
+        "--cycles",
+        type=int,
+        default=1,
+        help="saves of the default sequence: each edits the method body and adds a field",
+    )
+    parser.add_argument(
+        "--sequence",
+        help="comma-separated saves, one per cycle: body (edit one method body), field (add a field and edit a body), error (a compile error that must be rejected and then fixed by the next save)",
+    )
+    parser.add_argument(
+        "--compiler", choices=["auto", "service", "dotnet"], help="IRON_CSHARP_HOT_RELOAD_COMPILER for the run"
+    )
+    parser.add_argument(
+        "--require-delta", action="store_true", help="fail unless every body save is applied as a delta"
+    )
     parser.add_argument("--delta-target-ms", type=int, default=500, help="warn when a delta save takes longer")
-    parser.add_argument("--delta-budget-ms", type=int, default=1000, help="fail when a delta save takes longer (hard budget under load)")
-    parser.add_argument("--swap-budget-ms", type=int, default=0, help="fail when a swap save takes longer (0 = no budget)")
+    parser.add_argument(
+        "--delta-budget-ms", type=int, default=1000, help="fail when a delta save takes longer (hard budget under load)"
+    )
+    parser.add_argument(
+        "--swap-budget-ms", type=int, default=0, help="fail when a swap save takes longer (0 = no budget)"
+    )
     parser.add_argument("--json", type=Path, help="write the per-cycle latency records here")
     args = parser.parse_args()
 
-    sequence = [token.strip() for token in (args.sequence or ",".join(["field"] * args.cycles)).split(",") if token.strip()]
+    sequence = [
+        token.strip() for token in (args.sequence or ",".join(["field"] * args.cycles)).split(",") if token.strip()
+    ]
     if args.failure_first and (not sequence or sequence[0] != "error"):
         sequence.insert(0, "error")
     for token in sequence:
@@ -55,25 +85,41 @@ def main():
         entry = next(name for name in archive.namelist() if name.endswith("/Godot.SourceGenerators.dll"))
         generator.write_bytes(archive.read(entry))
     source = Path(__file__).with_name("Live.cs").read_text()
-    if args.editor: source = source.replace("public partial class Live", "[Tool]\npublic partial class Live")
+    if args.editor:
+        source = source.replace("public partial class Live", "[Tool]\npublic partial class Live")
     (project / "Live.cs").write_text(source)
-    (project / "project.iron").write_text('config_version=5\n_custom_features="dotnet"\n[application]\nconfig/name="IronHotReloadLive"\nconfig/features=PackedStringArray("C#", "GL Compatibility")\nrun/main_scene="res://Live.tscn"\n[dotnet]\nproject/assembly_name="IronHotReloadLive"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
-    (project / "Live.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://Live.cs" id="1"]\n[node name="Live" type="Node3D"]\nscript = ExtResource("1")\n')
+    (project / "project.iron").write_text(
+        'config_version=5\n_custom_features="dotnet"\n[application]\nconfig/name="IronHotReloadLive"\nconfig/features=PackedStringArray("C#", "GL Compatibility")\nrun/main_scene="res://Live.tscn"\n[dotnet]\nproject/assembly_name="IronHotReloadLive"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
+    )
+    (project / "Live.tscn").write_text(
+        '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://Live.cs" id="1"]\n[node name="Live" type="Node3D"]\nscript = ExtResource("1")\n'
+    )
     (project / "IronHotReloadLive.csproj").write_text(f'''<Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup><TargetFramework>net11.0</TargetFramework><Nullable>enable</Nullable><DefineConstants Condition="'$(Configuration)' == 'ExportDebug'">$(DefineConstants);DEBUG</DefineConstants><EnableDynamicLoading>true</EnableDynamicLoading><EnableDefaultCompileItems>false</EnableDefaultCompileItems><DisableImplicitGodotGeneratorReferences>true</DisableImplicitGodotGeneratorReferences><DisableImplicitGodotSharpReferences>true</DisableImplicitGodotSharpReferences><RollForward>LatestMajor</RollForward><GodotProjectDir>$(MSBuildProjectDirectory)/</GodotProjectDir><BaseIntermediateOutputPath>.iron/mono/temp/obj/</BaseIntermediateOutputPath><OutputPath>.iron/mono/temp/bin/Debug/</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath></PropertyGroup>
 <ItemGroup><Compile Include="Live.cs" /><CompilerVisibleProperty Include="GodotProjectDir" />
-<Reference Include="GodotSharp"><HintPath>{escape(str(managed / 'GodotSharp.dll'))}</HintPath></Reference>
-<Reference Include="Iron.HotReload"><HintPath>{escape(str(managed / 'Iron.HotReload.dll'))}</HintPath></Reference>
+<Reference Include="GodotSharp"><HintPath>{escape(str(managed / "GodotSharp.dll"))}</HintPath></Reference>
+<Reference Include="Iron.HotReload"><HintPath>{escape(str(managed / "Iron.HotReload.dll"))}</HintPath></Reference>
 <Analyzer Include="{escape(str(generator))}" /></ItemGroup></Project>''')
-    build = subprocess.run(["dotnet", "build", str(project / "IronHotReloadLive.csproj"), "--nologo"], cwd=ROOT, capture_output=True, text=True)
+    build = subprocess.run(
+        ["dotnet", "build", str(project / "IronHotReloadLive.csproj"), "--nologo"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
     (project / "build.log").write_text(build.stdout + build.stderr)
     if build.returncode:
         raise RuntimeError(build.stdout + build.stderr)
-    env = dict(os.environ, IRON_HOT_RELOAD_TEST_CYCLES=str(versions), IRON_CSHARP_HOT_RELOAD="1", IRON_CSHARP_PROJECT=str(project / "IronHotReloadLive.csproj"))
+    env = dict(
+        os.environ,
+        IRON_HOT_RELOAD_TEST_CYCLES=str(versions),
+        IRON_CSHARP_HOT_RELOAD="1",
+        IRON_CSHARP_PROJECT=str(project / "IronHotReloadLive.csproj"),
+    )
     if args.compiler:
         env["IRON_CSHARP_HOT_RELOAD_COMPILER"] = args.compiler
     command = [str(engine), "--headless", "--path", str(project)]
-    if args.editor: command += ["--editor", str(project / "Live.tscn")]
+    if args.editor:
+        command += ["--editor", str(project / "Live.tscn")]
     process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     lines = queue.Queue()
 
@@ -81,6 +127,7 @@ def main():
         for line in process.stdout:
             lines.put((time.time(), line))
         lines.put((time.time(), None))
+
     reader = threading.Thread(target=read, daemon=True)
     reader.start()
 
@@ -94,7 +141,9 @@ def main():
             state["added"] = True
         text = text.replace("private int Version() => 1;", f"private int Version() => {version};")
         if state["added"]:
-            text = text.replace("private int AddedValue() => 0;", "private int _added = 99;\n    private int AddedValue() => _added;")
+            text = text.replace(
+                "private int AddedValue() => 0;", "private int _added = 99;\n    private int AddedValue() => _added;"
+            )
             text = text.replace("private int ExpectedAdded() => 0;", "private int ExpectedAdded() => 99;")
         return text
 
@@ -111,7 +160,18 @@ def main():
         saved = time.time()
         if token != "error":
             state["version"] = version
-        return {"index": index, "token": token, "version": version, "saved": saved, "applied": None, "effect": None, "kind": None, "engine_ms": None, "stages": None, "status": None}
+        return {
+            "index": index,
+            "token": token,
+            "version": version,
+            "saved": saved,
+            "applied": None,
+            "effect": None,
+            "kind": None,
+            "engine_ms": None,
+            "stages": None,
+            "status": None,
+        }
 
     started = False
     awaiting_baseline = None
@@ -139,8 +199,15 @@ def main():
                     else:
                         awaiting_baseline = time.monotonic()
                     continue
-                if awaiting_baseline is not None and current is None and (
-                        "baseline: the in-process compiler" in line or "using dotnet build" in line or time.monotonic() - awaiting_baseline > 60):
+                if (
+                    awaiting_baseline is not None
+                    and current is None
+                    and (
+                        "baseline: the in-process compiler" in line
+                        or "using dotnet build" in line
+                        or time.monotonic() - awaiting_baseline > 60
+                    )
+                ):
                     # The in-process compiler first replaces the build the game started from (its baseline); a delta
                     # needs that baseline, so the first save waits for it.
                     awaiting_baseline = None
@@ -150,7 +217,13 @@ def main():
                 match = REPORT.search(line)
                 if match and current is not None and current["applied"] is None:
                     status = match.group("status")
-                    current.update(status=status, applied=stamp, kind=match.group("kind"), engine_ms=int(match.group("ms")), stages=match.group("stages"))
+                    current.update(
+                        status=status,
+                        applied=stamp,
+                        kind=match.group("kind"),
+                        engine_ms=int(match.group("ms")),
+                        stages=match.group("stages"),
+                    )
                     if current["token"] == "error":
                         if status != "Rejected":
                             failure = f"the compile error was {status}, not Rejected"
@@ -200,9 +273,12 @@ def ms(later, earlier):
 def report_cycle(record):
     record["saved_to_applied_ms"] = ms(record["applied"], record["saved"])
     record["saved_to_effect_ms"] = ms(record["effect"], record["saved"])
-    print(f"LIVE_LATENCY cycle={record['index'] + 1} save={record['token']} status={record['status']} kind={record['kind']} "
-          f"save_to_applied_ms={record['saved_to_applied_ms']} save_to_effect_ms={record['saved_to_effect_ms']} "
-          f"engine_save_to_applied_ms={record['engine_ms']} stages=[{record['stages']}]", flush=True)
+    print(
+        f"LIVE_LATENCY cycle={record['index'] + 1} save={record['token']} status={record['status']} kind={record['kind']} "
+        f"save_to_applied_ms={record['saved_to_applied_ms']} save_to_effect_ms={record['saved_to_effect_ms']} "
+        f"engine_save_to_applied_ms={record['engine_ms']} stages=[{record['stages']}]",
+        flush=True,
+    )
 
 
 def check_budgets(args, records, project):
@@ -229,7 +305,10 @@ def check_budgets(args, records, project):
             kinds.setdefault(record["kind"], []).append(record["saved_to_applied_ms"])
     for kind, values in kinds.items():
         values.sort()
-        print(f"LIVE_SUMMARY kind={kind} n={len(values)} median_ms={values[len(values) // 2]} max_ms={values[-1]}", flush=True)
+        print(
+            f"LIVE_SUMMARY kind={kind} n={len(values)} median_ms={values[len(values) // 2]} max_ms={values[-1]}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

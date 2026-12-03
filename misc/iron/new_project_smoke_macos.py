@@ -32,12 +32,16 @@ def main():
             if preset == "Dracula Light":
                 settings = next((work / "editor_data").rglob("editor_settings-*.tres"))
                 text = settings.read_text()
-                text = re.sub(r'interface/theme/color_preset = "[^"]*"',
-                              'interface/theme/color_preset = "Dracula Light"', text)
+                text = re.sub(
+                    r'interface/theme/color_preset = "[^"]*"', 'interface/theme/color_preset = "Dracula Light"', text
+                )
                 settings.write_text(text)
             result = subprocess.run(
                 [str(binary), "--editor", "--path", str(project), "--quit-after", "120", "--max-fps", "60"],
-                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=120,
             )
             print(result.stdout, flush=True)
             if result.returncode or "ERROR:" in result.stdout:

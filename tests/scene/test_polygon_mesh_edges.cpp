@@ -402,7 +402,7 @@ TEST_CASE("[PolygonMesh][Edges] Bevel loops and every edge of a box") {
 		CHECK(m->get_vertex_count() == 56);
 		CHECK(is_closed(m));
 		CHECK(normals_outward(m, Vector3()));
-		// Corner fan centres lie on the corner sphere.
+		// Corner fan centers lie on the corner sphere.
 		CHECK(find_vertex(m, Vector3(1, 1, 1) - Vector3(d, d, d) + Vector3(1, 1, 1).normalized() * d) >= 0);
 	}
 }

@@ -2,6 +2,7 @@
 
 import glob
 import os
+import re
 import subprocess
 import sys
 
@@ -28,9 +29,32 @@ projects = {
     for path in [os.path.dirname(f) for f in glob.glob("**/*.csproj", recursive=True)]
 }
 
+
+def needs_engine_sdk(project_file, seen=None):
+    """True if the project, or a project it references, builds with the Godot.NET.Sdk package.
+
+    That package restores from the local feed of a built engine (bin/GodotSharp/Tools/nupkgs), which a plain
+    checkout does not have, so dotnet format cannot load such projects.
+    """
+    seen = set() if seen is None else seen
+    project_file = os.path.normpath(project_file)
+    if project_file in seen or not os.path.exists(project_file):
+        return False
+    seen.add(project_file)
+    with open(project_file, encoding="utf-8-sig") as f:
+        text = f.read()
+    if 'Sdk="Godot.NET.Sdk/' in text:
+        return True
+    references = re.findall(r'<ProjectReference\s+Include="([^"]+\.csproj)"', text)
+    return any(
+        needs_engine_sdk(os.path.join(os.path.dirname(project_file), reference.replace("\\", "/")), seen)
+        for reference in references
+    )
+
+
 # Run dotnet format on all projects with more than 0 modified files.
 for path, files in projects.items():
-    if files:
+    if files and not any(needs_engine_sdk(project_file) for project_file in glob.glob(os.path.join(path, "*.csproj"))):
         try:
             result = subprocess.run(["dotnet", "format", path, "--include", *files], check=False)
         except FileNotFoundError:

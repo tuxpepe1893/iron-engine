@@ -7,12 +7,11 @@
 // FaceTool.UI.cs, InsetTool.cs.
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 
-#include "polygon_mesh.h"
-
 #include "core/math/math_funcs.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/hash_set.h"
 #include "core/templates/local_vector.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 typedef PolygonMesh::Corner PMCorner;
 typedef PolygonMesh::Face PMFace;
@@ -404,7 +403,7 @@ bool extrude_region(PolygonMesh *p_mesh, const Vector<int> &p_faces, const HashM
 
 	Vector<int> sides;
 	for (const BoundaryEdge &e : boundary) {
-		// The outside neighbour keeps b -> a, the moved cap uses a' -> b'.
+		// The outside neighbor keeps b -> a, the moved cap uses a' -> b'.
 		PMFace side;
 		side.material = p_mesh->faces[e.face].material;
 		PMCorner c0 = e.a;
@@ -630,7 +629,7 @@ Vector<int> find_corner_indices(const PolygonMesh *p_mesh, const LocalVector<PMC
 }
 
 // Builds the corner chain between two face corners and places p_segments + 1 grid points on
-// it by arc length, inserting vertices (also into the neighbouring faces) where needed.
+// it by arc length, inserting vertices (also into the neighboring faces) where needed.
 void build_chain(PolygonMesh *p_mesh, int p_face, const LocalVector<PMCorner> &p_loop, int p_from, int p_to, int p_segments, LocalVector<PMCorner> &r_chain, LocalVector<int> &r_grid) {
 	int n = p_loop.size();
 	r_chain.clear();
@@ -1122,7 +1121,7 @@ int PolygonMesh::combine_faces(const Vector<int> &p_faces) {
 // Collapse
 
 // Ported from s&box PolygonMesh.cs CollapseFace: each face becomes one vertex at the center
-// of its corners. Faces sharing vertices collapse together. Neighbouring faces lose the
+// of its corners. Faces sharing vertices collapse together. Neighboring faces lose the
 // collapsed corners; faces left with fewer than three corners are removed, as are vertices
 // no face uses any more.
 void PolygonMesh::collapse_faces(const Vector<int> &p_faces) {
@@ -1234,7 +1233,7 @@ void PolygonMesh::triangulate_faces(const Vector<int> &p_faces) {
 // Quad slice
 
 // Ported from s&box PolygonMesh.cs QuadSliceFaces. Edge vertices are shared with the
-// neighbouring faces, so the slice leaves no T-junctions.
+// neighboring faces, so the slice leaves no T-junctions.
 void PolygonMesh::quad_slice_faces(const Vector<int> &p_faces, int p_cuts_x, int p_cuts_y, Vector<int> *r_new_faces) {
 	int cuts_x = MAX(p_cuts_x, 0);
 	int cuts_y = MAX(p_cuts_y, 0);
@@ -1254,7 +1253,7 @@ void PolygonMesh::quad_slice_faces(const Vector<int> &p_faces, int p_cuts_x, int
 
 // Ported from s&box PolygonMesh.Subdivision.cs SubdivideFace: each face splits into quads
 // joining its corners, edge midpoints and center. Midpoints are inserted into unselected
-// neighbours too, so no T-junctions remain. With p_smooth the new and old points take
+// neighbors too, so no T-junctions remain. With p_smooth the new and old points take
 // Catmull-Clark positions (s&box only builds the topology); boundary vertices of the
 // selection stay put and open mesh borders use the crease rules.
 void PolygonMesh::subdivide_faces(const Vector<int> &p_faces, bool p_smooth) {

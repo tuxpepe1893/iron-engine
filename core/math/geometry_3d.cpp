@@ -411,4 +411,3 @@ Vector<Vector3> Geometry3D::compute_convex_mesh_points(const Plane *p_planes, in
 
 	return points;
 }
-

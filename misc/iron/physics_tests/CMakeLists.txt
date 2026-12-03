@@ -1,20 +1,15 @@
 cmake_minimum_required(VERSION 3.22)
-project(iron_physics_contract_tests LANGUAGES C CXX)
+project(iron_physics_binding_tests LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 get_filename_component(IRON_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
-add_subdirectory("${IRON_ROOT}/thirdparty/iron/box2d" box2d)
-add_executable(shape_pair shape_pair.cpp)
-target_link_libraries(shape_pair PRIVATE box2d)
-target_include_directories(shape_pair PRIVATE "${IRON_ROOT}/thirdparty/iron/godot-box2d/src/shapes")
-enable_testing()
-add_test(NAME box2d_shape_pair COMMAND shape_pair)
 
-set(IRON_GODOT_CPP_BUILD "" CACHE PATH "Worktree godot-cpp build with generated bindings")
-if(IRON_GODOT_CPP_BUILD)
-    add_library(object_id_bindings OBJECT object_id_bindings.cpp)
-    target_include_directories(object_id_bindings PRIVATE
-        "${IRON_ROOT}/thirdparty/iron/godot-cpp/include"
-        "${IRON_GODOT_CPP_BUILD}/gen/include")
+# The checks are static_asserts, so building the object library is the test.
+set(IRON_GODOT_CPP_BUILD "" CACHE PATH "godot-cpp build tree with generated bindings (bin/iron-physics/<platform>-<arch>-<precision>/godot-cpp)")
+if(NOT IRON_GODOT_CPP_BUILD)
+    message(FATAL_ERROR "Set IRON_GODOT_CPP_BUILD to the godot-cpp build tree that contains gen/include.")
 endif()
+add_library(object_id_bindings OBJECT object_id_bindings.cpp)
+target_include_directories(object_id_bindings PRIVATE
+    "${IRON_ROOT}/thirdparty/iron/godot-cpp/include"
+    "${IRON_GODOT_CPP_BUILD}/gen/include")

@@ -83,7 +83,6 @@ double Engine::get_physics_jitter_fix() const {
 
 void Engine::set_max_fps(int p_fps) {
 	_max_fps = p_fps > 0 ? p_fps : 0;
-
 }
 
 int Engine::get_max_fps() const {

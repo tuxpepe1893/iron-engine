@@ -68,7 +68,7 @@
 #include "modules/modules_enabled.gen.h" // For csg, gridmap, meshoptimizer.
 
 #ifdef MODULE_MESHOPTIMIZER_ENABLED
-#include "thirdparty/meshoptimizer/meshoptimizer.h"
+#include <thirdparty/meshoptimizer/meshoptimizer.h>
 #endif
 
 #ifdef MODULE_CSG_ENABLED

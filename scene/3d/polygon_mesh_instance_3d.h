@@ -1,6 +1,6 @@
 // PolygonMeshInstance3D: renders and collides an editable PolygonMesh (level geometry).
 //
-// Behaviour follows s&box MeshComponent (Facepunch/sbox-public
+// Behavior follows s&box MeshComponent (Facepunch/sbox-public
 // engine/Sandbox.Engine/Scene/Components/Mesh/MeshComponent.cs): the polygon mesh is the
 // saved source, the render mesh and the static collision are rebuilt from it when it
 // changes, in the editor, at runtime and in exported games.

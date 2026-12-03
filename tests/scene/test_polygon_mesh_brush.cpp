@@ -227,7 +227,7 @@ TEST_CASE("[SceneTree][PolygonMeshBrush] Smooth, pinch, move and vertex limits")
 	int side = find_vertex(mesh, Vector3(1, 0, 0));
 	Vector3 up(0, 1, 0);
 
-	// Smoothing a spike pulls it back toward its neighbours.
+	// Smoothing a spike pulls it back toward its neighbors.
 	mesh->vertices[center].y = 1.0;
 	Ref<PolygonMeshBrush> brush = make_brush(0.5, 1.0, 1.0);
 	CHECK(brush->displace(mesh, Transform3D(), Vector3(0, 1, 0), up, Vector3(0, 5, 0), -up, false, true) == 1);

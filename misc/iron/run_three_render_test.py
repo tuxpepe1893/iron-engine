@@ -24,6 +24,8 @@ import tempfile
 import zlib
 from pathlib import Path
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ENGINE = ROOT / 'bin' / 'iron.linuxbsd.editor.x86_64.llvm.mono'
 WIDTH, HEIGHT = 640, 360
@@ -156,7 +158,7 @@ def read_png(path):
 
 def write_project(project, extra_rendering_settings=''):
     """Writes the test project into the (existing) directory `project`."""
-    (project / 'project.godot').write_text(PROJECT + extra_rendering_settings)
+    (project / 'project.iron').write_text(PROJECT + extra_rendering_settings)
     (project / 'main.tscn').write_text(SCENE)
 
 
@@ -222,7 +224,7 @@ def check(frame_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--engine', type=Path, default=Path(os.environ.get('IRON_ENGINE', DEFAULT_ENGINE)), help='Iron Engine editor binary (default: $IRON_ENGINE, else bin/iron.linuxbsd.editor.x86_64.llvm.mono)')
+    parser.add_argument('--engine', type=Path, default=default_engine(DEFAULT_ENGINE), help='Iron Engine editor binary (default: $IRON_ENGINE, else the newest bin/ build)')
     parser.add_argument('--out', type=Path, help='copy the checked frame to this PNG file')
     parser.add_argument('--rendering-driver', default='opengl3', help='rendering driver passed to the engine (default: opengl3)')
     parser.add_argument('--env', action='append', default=[], metavar='KEY=VALUE', help='environment variable for the engine (repeatable)')

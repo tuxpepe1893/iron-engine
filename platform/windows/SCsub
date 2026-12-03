@@ -3,7 +3,6 @@ from misc.utility.scons_hints import *
 
 Import("env")
 
-import os
 from pathlib import Path
 
 import platform_windows_builders

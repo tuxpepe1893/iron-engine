@@ -130,7 +130,6 @@ private:
 	void _destroy_mesher(const bool p_final = false);
 	void _update_mesher_aabbs() { _mesher ? _mesher->update_aabbs() : void(); }
 
-
 	void _generate_triangles(PackedVector3Array &p_vertices, PackedVector2Array *p_uvs, const int32_t p_lod,
 			const WorldScape3DData::HeightFilter p_filter, const bool require_nav, const AABB &p_global_aabb) const;
 	void _generate_triangle_pair(PackedVector3Array &p_vertices, PackedVector2Array *p_uvs, const int32_t p_lod,

@@ -366,7 +366,7 @@ TEST_CASE("[PolygonMesh][Faces] Quad slice") {
 		CHECK(Math::is_equal_approx(m3->get_face_area(f), real_t(1.0 / 9.0)));
 	}
 
-	// Slicing a box face splits the neighbouring edges as well: no T-junctions.
+	// Slicing a box face splits the neighboring edges as well: no T-junctions.
 	Ref<PolygonMesh> box = make_box();
 	int top = find_face(box, Vector3(0, 1, 0));
 	box->quad_slice_faces(Vector<int>({ top }), 1, 1, &sliced);

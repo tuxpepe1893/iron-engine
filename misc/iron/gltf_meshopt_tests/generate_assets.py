@@ -33,7 +33,7 @@ def surface():
     px = u * 2 - 1
     py = v * 2 - 1
     pz = 0.5 * np.sin(px * 3.0) * np.cos(py * 2.0)
-    # Normal of z = f(x, y) is (-df/dx, -df/dy, 1) normalised.
+    # Normal of z = f(x, y) is (-df/dx, -df/dy, 1) normalized.
     dzdx = 0.5 * 3.0 * np.cos(px * 3.0) * np.cos(py * 2.0)
     dzdy = -0.5 * 2.0 * np.sin(px * 3.0) * np.sin(py * 2.0)
     normals = np.stack([-dzdx, -dzdy, np.ones_like(dzdx)], axis=-1)
@@ -129,13 +129,18 @@ class Gltf:
         """A buffer view stored as a meshopt stream in buffer 0; the view itself describes the fallback in buffer 1."""
         while len(self.data) % 4:
             self.data.append(0)
-        ext = {"buffer": 0, "byteOffset": len(self.data), "byteLength": len(encoded), "byteStride": stride,
-               "mode": mode, "count": count}
+        ext = {
+            "buffer": 0,
+            "byteOffset": len(self.data),
+            "byteLength": len(encoded),
+            "byteStride": stride,
+            "mode": mode,
+            "count": count,
+        }
         if filter_name != "NONE":
             ext["filter"] = filter_name
         self.data += encoded
-        view = {"buffer": 1, "byteOffset": self.fallback, "byteLength": count * stride,
-                "extensions": {extension: ext}}
+        view = {"buffer": 1, "byteOffset": self.fallback, "byteLength": count * stride, "extensions": {extension: ext}}
         if target:
             view["target"] = target
         if mode == "ATTRIBUTES":
@@ -154,8 +159,12 @@ class Gltf:
         return len(self.accessors) - 1
 
     def document(self, meshes, nodes, animations=None, extension=None):
-        buffers = [{"byteLength": len(self.data),
-                    "uri": "data:application/octet-stream;base64," + base64.b64encode(bytes(self.data)).decode()}]
+        buffers = [
+            {
+                "byteLength": len(self.data),
+                "uri": "data:application/octet-stream;base64," + base64.b64encode(bytes(self.data)).decode(),
+            }
+        ]
         if self.fallback:
             buffers.append({"byteLength": self.fallback, "extensions": {extension: {"fallback": True}}})
         doc = {
@@ -188,12 +197,15 @@ def mesh_doc(kind, extension="KHR_meshopt_compression"):
         v_tri = g.view(triangles.tobytes(), ELEMENT_ARRAY_BUFFER)
         v_lin = g.view(lines.tobytes(), ELEMENT_ARRAY_BUFFER)
         pos = g.accessor(v_pos, FLOAT, count, "VEC3", minmax=[positions.min(0).tolist(), positions.max(0).tolist()])
-        attributes = {"POSITION": pos, "NORMAL": g.accessor(v_nrm, FLOAT, count, "VEC3"),
-                      "TEXCOORD_0": g.accessor(v_uv, FLOAT, count, "VEC2")}
+        attributes = {
+            "POSITION": pos,
+            "NORMAL": g.accessor(v_nrm, FLOAT, count, "VEC3"),
+            "TEXCOORD_0": g.accessor(v_uv, FLOAT, count, "VEC2"),
+        }
         tri = g.accessor(v_tri, USHORT, len(triangles), "SCALAR")
         lin = g.accessor(v_lin, UINT, len(lines), "SCALAR")
     elif kind == "quantized":
-        # KHR_mesh_quantization without compression: normalised integers for every attribute.
+        # KHR_mesh_quantization without compression: normalized integers for every attribute.
         g = Gltf(required=["KHR_mesh_quantization"], used=["KHR_mesh_quantization"])
         qpos = np.zeros((count, 4), np.int16)
         qpos[:, :3] = np.round(positions * 32767)
@@ -206,49 +218,128 @@ def mesh_doc(kind, extension="KHR_meshopt_compression"):
         v_tri = g.view(triangles.tobytes(), ELEMENT_ARRAY_BUFFER)
         v_lin = g.view(lines.tobytes(), ELEMENT_ARRAY_BUFFER)
         pos = g.accessor(v_pos, SHORT, count, "VEC3", True, [[-32767] * 3, [32767] * 3])
-        attributes = {"POSITION": pos, "NORMAL": g.accessor(v_nrm, BYTE, count, "VEC3", True),
-                      "TEXCOORD_0": g.accessor(v_uv, USHORT, count, "VEC2", True)}
+        attributes = {
+            "POSITION": pos,
+            "NORMAL": g.accessor(v_nrm, BYTE, count, "VEC3", True),
+            "TEXCOORD_0": g.accessor(v_uv, USHORT, count, "VEC2", True),
+        }
         tri = g.accessor(v_tri, USHORT, len(triangles), "SCALAR")
         lin = g.accessor(v_lin, UINT, len(lines), "SCALAR")
     else:
         g = Gltf(required=[extension], used=[extension])
         if kind == "meshopt":
             # Lossless: every attribute keeps its plain encoding, only the bytes are compressed.
-            v_pos = g.packed_view(positions, "ATTRIBUTES", count, 12, extension, ARRAY_BUFFER,
-                                  encoded=meshoptimizer.encode_vertex_buffer(positions, count, 12))
-            v_nrm = g.packed_view(normals, "ATTRIBUTES", count, 12, extension, ARRAY_BUFFER,
-                                  encoded=meshoptimizer.encode_vertex_buffer(normals, count, 12))
-            v_uv = g.packed_view(uvs, "ATTRIBUTES", count, 8, extension, ARRAY_BUFFER,
-                                 encoded=meshoptimizer.encode_vertex_buffer(uvs, count, 8))
-            pos = g.accessor(v_pos, FLOAT, count, "VEC3",
-                             minmax=[positions.min(0).tolist(), positions.max(0).tolist()])
-            attributes = {"POSITION": pos, "NORMAL": g.accessor(v_nrm, FLOAT, count, "VEC3"),
-                          "TEXCOORD_0": g.accessor(v_uv, FLOAT, count, "VEC2")}
+            v_pos = g.packed_view(
+                positions,
+                "ATTRIBUTES",
+                count,
+                12,
+                extension,
+                ARRAY_BUFFER,
+                encoded=meshoptimizer.encode_vertex_buffer(positions, count, 12),
+            )
+            v_nrm = g.packed_view(
+                normals,
+                "ATTRIBUTES",
+                count,
+                12,
+                extension,
+                ARRAY_BUFFER,
+                encoded=meshoptimizer.encode_vertex_buffer(normals, count, 12),
+            )
+            v_uv = g.packed_view(
+                uvs,
+                "ATTRIBUTES",
+                count,
+                8,
+                extension,
+                ARRAY_BUFFER,
+                encoded=meshoptimizer.encode_vertex_buffer(uvs, count, 8),
+            )
+            pos = g.accessor(v_pos, FLOAT, count, "VEC3", minmax=[positions.min(0).tolist(), positions.max(0).tolist()])
+            attributes = {
+                "POSITION": pos,
+                "NORMAL": g.accessor(v_nrm, FLOAT, count, "VEC3"),
+                "TEXCOORD_0": g.accessor(v_uv, FLOAT, count, "VEC2"),
+            }
         else:  # "filtered": every attribute goes through a meshopt filter and a quantized accessor type.
             g.required.append("KHR_mesh_quantization")
             g.used.append("KHR_mesh_quantization")
             words = exp_encode(positions)
-            v_pos = g.packed_view(positions, "ATTRIBUTES", count, 12, extension, ARRAY_BUFFER, "EXPONENTIAL",
-                                  meshoptimizer.encode_vertex_buffer(words, count, 12))
-            v_nrm = g.packed_view(normals, "ATTRIBUTES", count, 4, extension, ARRAY_BUFFER, "OCTAHEDRAL",
-                                  meshoptimizer.encode_vertex_buffer(oct_encode(normals), count, 4))
-            v_uv = g.packed_view(uvs, "ATTRIBUTES", count, 8, extension, ARRAY_BUFFER,
-                                 encoded=meshoptimizer.encode_vertex_buffer(uvs, count, 8))
-            v_col = g.packed_view(colors, "ATTRIBUTES", count, 4, extension, ARRAY_BUFFER, "COLOR",
-                                  meshoptimizer.encode_vertex_buffer(color_encode(colors), count, 4))
-            pos = g.accessor(v_pos, FLOAT, count, "VEC3",
-                             minmax=[positions.min(0).tolist(), positions.max(0).tolist()])
-            attributes = {"POSITION": pos, "NORMAL": g.accessor(v_nrm, BYTE, count, "VEC3", True),
-                          "TEXCOORD_0": g.accessor(v_uv, FLOAT, count, "VEC2"),
-                          "COLOR_0": g.accessor(v_col, UBYTE, count, "VEC4", True)}
-        v_tri = g.packed_view(triangles, "TRIANGLES", len(triangles), 2, extension, ELEMENT_ARRAY_BUFFER,
-                              encoded=meshoptimizer.encode_index_buffer(triangles, len(triangles), count))
-        v_lin = g.packed_view(lines, "INDICES", len(lines), 4, extension, ELEMENT_ARRAY_BUFFER,
-                              encoded=meshoptimizer.encode_index_sequence(lines, len(lines), count))
+            v_pos = g.packed_view(
+                positions,
+                "ATTRIBUTES",
+                count,
+                12,
+                extension,
+                ARRAY_BUFFER,
+                "EXPONENTIAL",
+                meshoptimizer.encode_vertex_buffer(words, count, 12),
+            )
+            v_nrm = g.packed_view(
+                normals,
+                "ATTRIBUTES",
+                count,
+                4,
+                extension,
+                ARRAY_BUFFER,
+                "OCTAHEDRAL",
+                meshoptimizer.encode_vertex_buffer(oct_encode(normals), count, 4),
+            )
+            v_uv = g.packed_view(
+                uvs,
+                "ATTRIBUTES",
+                count,
+                8,
+                extension,
+                ARRAY_BUFFER,
+                encoded=meshoptimizer.encode_vertex_buffer(uvs, count, 8),
+            )
+            v_col = g.packed_view(
+                colors,
+                "ATTRIBUTES",
+                count,
+                4,
+                extension,
+                ARRAY_BUFFER,
+                "COLOR",
+                meshoptimizer.encode_vertex_buffer(color_encode(colors), count, 4),
+            )
+            pos = g.accessor(v_pos, FLOAT, count, "VEC3", minmax=[positions.min(0).tolist(), positions.max(0).tolist()])
+            attributes = {
+                "POSITION": pos,
+                "NORMAL": g.accessor(v_nrm, BYTE, count, "VEC3", True),
+                "TEXCOORD_0": g.accessor(v_uv, FLOAT, count, "VEC2"),
+                "COLOR_0": g.accessor(v_col, UBYTE, count, "VEC4", True),
+            }
+        v_tri = g.packed_view(
+            triangles,
+            "TRIANGLES",
+            len(triangles),
+            2,
+            extension,
+            ELEMENT_ARRAY_BUFFER,
+            encoded=meshoptimizer.encode_index_buffer(triangles, len(triangles), count),
+        )
+        v_lin = g.packed_view(
+            lines,
+            "INDICES",
+            len(lines),
+            4,
+            extension,
+            ELEMENT_ARRAY_BUFFER,
+            encoded=meshoptimizer.encode_index_sequence(lines, len(lines), count),
+        )
         tri = g.accessor(v_tri, USHORT, len(triangles), "SCALAR")
         lin = g.accessor(v_lin, UINT, len(lines), "SCALAR")
-    meshes = [{"primitives": [{"attributes": attributes, "indices": tri, "mode": 4},
-                              {"attributes": {"POSITION": pos}, "indices": lin, "mode": 1}]}]
+    meshes = [
+        {
+            "primitives": [
+                {"attributes": attributes, "indices": tri, "mode": 4},
+                {"attributes": {"POSITION": pos}, "indices": lin, "mode": 1},
+            ]
+        }
+    ]
     return g.document(meshes, [{"mesh": 0}], extension=extension)
 
 
@@ -267,12 +358,22 @@ def quaternion_doc(extension="KHR_meshopt_compression"):
     times = np.arange(len(ROTATIONS), dtype=np.float32) * 0.25
     encoded = quat_encode(ROTATIONS)
     v_time = g.view(times.tobytes())
-    v_rot = g.packed_view(encoded, "ATTRIBUTES", len(ROTATIONS), 8, extension, None, "QUATERNION",
-                          meshoptimizer.encode_vertex_buffer(encoded, len(ROTATIONS), 8))
+    v_rot = g.packed_view(
+        encoded,
+        "ATTRIBUTES",
+        len(ROTATIONS),
+        8,
+        extension,
+        None,
+        "QUATERNION",
+        meshoptimizer.encode_vertex_buffer(encoded, len(ROTATIONS), 8),
+    )
     time = g.accessor(v_time, FLOAT, len(times), "SCALAR", minmax=[[0.0], [float(times[-1])]])
     rot = g.accessor(v_rot, SHORT, len(ROTATIONS), "VEC4", True)
-    animation = {"samplers": [{"input": time, "output": rot, "interpolation": "LINEAR"}],
-                 "channels": [{"sampler": 0, "target": {"node": 0, "path": "rotation"}}]}
+    animation = {
+        "samplers": [{"input": time, "output": rot, "interpolation": "LINEAR"}],
+        "channels": [{"sampler": 0, "target": {"node": 0, "path": "rotation"}}],
+    }
     doc = g.document([], [{"name": "Spinner"}], [animation], extension=extension)
     return doc
 

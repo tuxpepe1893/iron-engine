@@ -25,6 +25,8 @@ import zlib
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 LAUNCHER = ROOT / "misc/iron/cli/iron"
 
@@ -195,7 +197,7 @@ def read_png(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--engine", type=Path, default=Path(os.environ.get("IRON_ENGINE", "/Applications/Iron Engine.app/Contents/MacOS/iron-engine")), help="Engine binary with the iron_cli module (C# build for exec; default: $IRON_ENGINE, else the installed app).")
+    parser.add_argument("--engine", type=Path, default=default_engine(), help="Engine binary with the iron_cli module (C# build for exec; default: $IRON_ENGINE, else the newest bin/ build, else the installed app).")
     parser.add_argument("--tests-binary", type=Path, help="A tests=yes build for `iron test engine` (optional).")
     parser.add_argument("--nuget-packages", type=Path, help="Private NUGET_PACKAGES directory (default: $NUGET_PACKAGES, else a temporary one).")
     parser.add_argument("--keep", action="store_true", help="Keep the temporary project.")

@@ -28,7 +28,7 @@ internal static partial class SessionTests
         lan.Pump(0.3);
         Check(copy.Health == 11, "replication resumes after the reload");
 
-        // Clients drain too, and a drain gives up waiting for acknowledgements that never come.
+        // Clients drain too, and a drain gives up waiting for acknowledgments that never come.
         lan.Network.UnreliableLoss = 1;
         var mine = SpawnPlayer(a, "Mine");
         lan.Pump(0.1);
@@ -36,7 +36,7 @@ internal static partial class SessionTests
         lan.Pump(0.1);
         Check(!a.Run(() => participant.TryPause(out _)), "a client with unacknowledged deltas defers");
         lan.Pump(0.2);
-        Check(!a.Run(() => participant.TryPause(out _)), "it keeps waiting for acknowledgements");
+        Check(!a.Run(() => participant.TryPause(out _)), "it keeps waiting for acknowledgments");
         lan.Pump(0.4);
         Check(a.Run(() => participant.TryPause(out lease)), "after the drain timeout it pauses anyway");
         lease!.Dispose();
@@ -44,7 +44,7 @@ internal static partial class SessionTests
         lan.Pump(0.5);
         Check(Find(host, "Mine")?.Health == 5, "unacknowledged values are sent again after the drain");
 
-        // Cancelling (a reload given up) and abandoning (nobody polls) both end the drain.
+        // Canceling (a reload given up) and abandoning (nobody polls) both end the drain.
         Check(!host.Run(() => participant.TryPause(out _)), "drain restarts");
         participant.CancelDrain();
         Check(!host.System.IsDraining, "CancelDrain ends the drain");
