@@ -146,6 +146,14 @@ static class Tests
         bool rejectedLambda = false;
         try { strictContext.Migrate(changedLambda); } catch (ReloadRejectedException) { rejectedLambda = true; }
         Check(rejectedLambda, "changed active lambda owner was accepted");
+        // The generated fingerprints only prove an unchanged body until an Edit and Continue delta replaces that body in the running assembly.
+        Check(((Func<int>)strictContext.Migrate(lambda)!)() == 5, "strict reload did not keep a lambda whose owner is unchanged");
+        DeltaPatches.Record(oldGeneration.Entry, new[] { lambda.Method.MetadataToken });
+        bool rejectedPatched = false;
+        var patchedContext = new MigrationContext(newGeneration.ReplacementsFor(oldGeneration), MigrationOptions.StrictOptions, Array.Empty<IReloadAdapter>());
+        try { patchedContext.Migrate(lambda); } catch (ReloadRejectedException) { rejectedPatched = true; }
+        Check(rejectedPatched, "strict reload trusted a lambda owner fingerprint after a delta replaced the body");
+        Check(((Func<int>)context.Migrate(lambda)!)() == 5, "lenient reload must still rebind a lambda after a delta");
         var candidate = context.Migrate(source)!;
         var type = candidate.GetType();
         Check(!ReferenceEquals(source, candidate), "replacement identity");

@@ -72,6 +72,7 @@ internal static class Suites
             ("async method with optional parameters (the compiler re-emits their default values)", AsyncOptionalParameters),
             ("two methods in one delta", TwoMethods),
             ("MetadataUpdateHandlers run after the delta", Handlers),
+            ("patched methods are remembered so generated fingerprints are not trusted", PatchedMethods),
             ("a chain of 50 deltas", Chain),
             ("a chain mixing lambda, async, accessor and constructor edits", MixedChain),
             ("the generation stays collectible after deltas", Collectible),
@@ -208,6 +209,22 @@ internal static class Suites
         T.Check(finished is 1 or 2, "the in-flight call returns a result of one of the two bodies, got " + finished);
         T.Equal(2, ((Task<int>)T.Call(a, "AsyncWork", Task.CompletedTask)!).Result, "the next call uses the new body");
         Console.WriteLine($"        (the call in flight during the edit finished with {finished}: {(finished == 2 ? "it resumed in the new body" : "it finished in the old body")})");
+    }
+
+    private static void PatchedMethods()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        foreach (var method in new[] { "MakeLambda", "AsyncWork", "Instance" })
+            T.Check(!DeltaPatches.IsPatched(type, method), method + " is not patched before any delta");
+        T.Applied(s.Apply("local + Field + 100", "local + Field + 200"), "lambda body");
+        T.Check(DeltaPatches.IsPatched(type, "MakeLambda"), "the method that declares the edited lambda is patched");
+        T.Check(!DeltaPatches.IsPatched(type, "AsyncWork") && !DeltaPatches.IsPatched(type, "Instance"), "other methods are not");
+        T.Applied(s.Apply("await gate; return 1;", "await gate; return 2;"), "async body");
+        T.Check(DeltaPatches.IsPatched(type, "AsyncWork"), "the method that declares the edited state machine is patched");
+        T.Check(!DeltaPatches.IsPatched(type, "Instance"), "an unedited method stays unpatched");
+        T.Applied(s.Apply("public int Instance() => Field * 2;", "public int Instance() => Field * 3;"), "plain body");
+        T.Check(DeltaPatches.IsPatched(type, "Instance"), "a plain method is patched by its own name");
     }
 
     private static void AsyncOptionalParameters()
