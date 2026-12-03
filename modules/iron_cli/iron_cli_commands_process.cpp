@@ -33,6 +33,7 @@
 #include "iron_cli.h"
 #include "iron_cli_util.h"
 
+#include "core/config/engine.h"
 #include "core/config/project_settings.h"
 #include "core/io/config_file.h"
 #include "core/io/dir_access.h"
@@ -43,7 +44,15 @@
 #include "core/os/os.h"
 #include "core/templates/hash_set.h"
 #include "core/version.h"
+#include "editor/export/editor_export.h"
+#include "editor/export/editor_export_platform.h"
+#include "editor/export/editor_export_preset.h"
+#include "editor/export/export_template_manager.h"
+#include "editor/export/register_exporters.h"
 #include "editor/file_system/editor_paths.h"
+#include "editor/settings/editor_settings.h"
+#include "scene/main/scene_tree.h"
+#include "scene/main/window.h"
 
 #include "modules/modules_enabled.gen.h" // For mcp.
 
@@ -431,7 +440,8 @@ Array _read_presets(String &r_error) {
 		p["index"] = section.get_slicec('.', 1).to_int();
 		p["name"] = cfg->get_value(section, "name", "");
 		p["platform"] = cfg->get_value(section, "platform", "");
-		p["runnable"] = cfg->get_value(section, "runnable", false);
+		// The runnable preset of each platform is stored in the [runnable_presets] section, by platform name.
+		p["runnable"] = cfg->has_section_key("runnable_presets", String(cfg->get_value(section, "platform", ""))) && String(cfg->get_value("runnable_presets", String(cfg->get_value(section, "platform", "")))) == String(cfg->get_value(section, "name", ""));
 		p["export_path"] = cfg->get_value(section, "export_path", "");
 		p["export_filter"] = cfg->get_value(section, "export_filter", "");
 		p["custom_features"] = cfg->get_value(section, "custom_features", "");
@@ -463,6 +473,201 @@ void cmd_export_presets(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	String dir = _templates_dir();
 	out["templates_dir"] = dir;
 	out["templates_installed"] = !dir.is_empty() && DirAccess::exists(dir);
+	r.result = out;
+}
+
+// The engine's own export classes, as the editor's Export dialog uses them: an EditorExport with every platform
+// registered, holding export_presets.cfg. The one-shot CLI has no editor, so it makes its own (and removes it
+// again); inside a running editor (the MCP server) the editor's is used.
+class ExportSession {
+	EditorExport *export_node = nullptr;
+	bool owns = false;
+	bool owns_settings = false;
+	bool restore_editor_hint = false;
+
+public:
+	ExportSession() {
+		if (EditorExport::get_singleton()) {
+			export_node = EditorExport::get_singleton();
+			return;
+		}
+		SceneTree *tree = SceneTree::get_singleton();
+		if (!tree || !tree->get_root()) {
+			return;
+		}
+		if (!Engine::get_singleton()->is_editor_hint()) {
+			// EditorSettings (and the editor-only classes in a saved settings file) need the editor hint, like in the editor.
+			Engine::get_singleton()->set_editor_hint(true);
+			restore_editor_hint = true;
+		}
+		if (!EditorSettings::get_singleton()) {
+			// The platforms read their options from the editor settings (created on first use, like the editor does).
+			EditorSettings::create();
+			owns_settings = true;
+		}
+		export_node = memnew(EditorExport);
+		// Options of editor plugins that are not loaded here (Panorama, OpenXR, ...) stay in the file.
+		export_node->set_keep_unknown_options(true);
+		register_exporters();
+		tree->get_root()->add_child(export_node); // Loads export_presets.cfg.
+		owns = true;
+	}
+
+	~ExportSession() {
+		if (owns && export_node) {
+			export_node->get_parent()->remove_child(export_node); // Cleans the platforms up.
+			memdelete(export_node);
+		}
+		if (owns_settings) {
+			EditorSettings::destroy();
+		}
+		if (restore_editor_hint) {
+			Engine::get_singleton()->set_editor_hint(false);
+		}
+	}
+
+	EditorExport *get() const { return export_node; }
+};
+
+Dictionary _preset_entry(const String &p_name) {
+	String err;
+	Array presets = _read_presets(err);
+	for (int i = 0; i < presets.size(); i++) {
+		if (String(Dictionary(presets[i])["name"]) == p_name) {
+			return presets[i];
+		}
+	}
+	return Dictionary();
+}
+
+void cmd_export_preset_add(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
+	ExportSession session;
+	EditorExport *exp = session.get();
+	if (!exp) {
+		r.fail("unavailable", "The export system is not available in this process");
+		return;
+	}
+	const String name = str(p_inv, "name").strip_edges();
+	const String platform_name = str(p_inv, "platform").strip_edges();
+	if (name.is_empty()) {
+		r.fail("usage", "The preset name must not be empty");
+		return;
+	}
+	// The platform by name (case-insensitive), or by a unique prefix such as "windows".
+	int platform_index = exp->get_export_platform_index_by_name(platform_name);
+	Array names;
+	for (int i = 0; i < exp->get_export_platform_count(); i++) {
+		const String n = exp->get_export_platform(i)->get_name();
+		names.push_back(n);
+		if (platform_index < 0 && !platform_name.is_empty() && n.to_lower().begins_with(platform_name.to_lower())) {
+			platform_index = platform_index == -1 ? i : -2;
+		}
+	}
+	if (platform_index < 0) {
+		Dictionary d;
+		d["platforms"] = names;
+		r.fail("invalid_value", "Unknown or ambiguous export platform '" + platform_name + "'", d);
+		return;
+	}
+	if (exp->has_preset_with_name(name)) {
+		r.fail("already_exists", "An export preset named '" + name + "' already exists");
+		return;
+	}
+	Ref<EditorExportPlatform> platform = exp->get_export_platform(platform_index);
+	Ref<EditorExportPreset> preset = platform->create_preset(); // The platform's default options.
+	if (preset.is_null()) {
+		r.fail("failed", "The platform " + platform->get_name() + " could not create a preset");
+		return;
+	}
+	preset->set_name(name);
+	if (has(p_inv, "export-path")) {
+		preset->set_export_path(str(p_inv, "export-path"));
+	}
+	// Like the Export dialog: the first preset of a platform becomes its runnable one.
+	const bool make_runnable = boolean(p_inv, "runnable") || exp->get_runnable_preset_for_platform(platform).is_null();
+	exp->add_export_preset(preset);
+	if (make_runnable) {
+		exp->set_runnable_preset(preset);
+	}
+	exp->save_presets_now();
+	Dictionary entry = _preset_entry(name);
+	if (entry.is_empty()) {
+		r.fail("io_error", "The preset was not written to " + IronCLI::get_project_dir().path_join("export_presets.cfg"));
+		return;
+	}
+	Dictionary out;
+	out["preset"] = entry;
+	out["presets_file"] = IronCLI::get_project_dir().path_join("export_presets.cfg");
+	r.result = out;
+}
+
+void cmd_export_preset_remove(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
+	ExportSession session;
+	EditorExport *exp = session.get();
+	if (!exp) {
+		r.fail("unavailable", "The export system is not available in this process");
+		return;
+	}
+	const String name = str(p_inv, "name");
+	int index = -1;
+	Array names;
+	for (int i = 0; i < exp->get_export_preset_count(); i++) {
+		const String n = exp->get_export_preset(i)->get_name();
+		names.push_back(n);
+		if (n == name) {
+			index = i;
+		}
+	}
+	if (index < 0) {
+		Dictionary d;
+		d["presets"] = names;
+		r.fail("not_found", "No export preset named '" + name + "' in export_presets.cfg", d);
+		return;
+	}
+	Ref<EditorExportPreset> preset = exp->get_export_preset(index);
+	const String platform = preset->get_platform()->get_name();
+	exp->unset_runnable_preset(preset);
+	exp->remove_export_preset(index);
+	exp->save_presets_now();
+	Dictionary out;
+	out["removed"] = name;
+	out["platform"] = platform;
+	out["presets_file"] = IronCLI::get_project_dir().path_join("export_presets.cfg");
+	out["remaining"] = exp->get_export_preset_count();
+	r.result = out;
+}
+
+void cmd_export_templates_install(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
+	String file = str(p_inv, "file");
+	if (file.is_relative_path()) {
+		file = OS::get_singleton()->get_cwd().path_join(file);
+	}
+	file = file.simplify_path();
+	if (!FileAccess::exists(file)) {
+		r.fail("not_found", "Templates archive not found: " + file);
+		return;
+	}
+	if (!EditorPaths::get_singleton()) {
+		r.fail("unavailable", "The editor paths are not available in this process");
+		return;
+	}
+	String version;
+	String error;
+	int count = 0;
+	Error err = ExportTemplateManager::install_templates_from_file(file, version, count, error);
+	if (err != OK) {
+		r.fail(err == ERR_CANT_OPEN || err == ERR_FILE_NOT_FOUND ? "invalid_value" : "io_error", error.is_empty() ? "Installing the templates failed" : error);
+		return;
+	}
+	Dictionary out;
+	out["file"] = file;
+	out["version"] = version;
+	out["installed_files"] = count;
+	out["templates_dir"] = EditorPaths::get_singleton()->get_export_templates_dir().path_join(version);
+	out["matches_engine_version"] = version == String(GODOT_VERSION_FULL_CONFIG);
+	if (version != String(GODOT_VERSION_FULL_CONFIG)) {
+		out["note"] = "The archive is for " + version + " but this engine is " + String(GODOT_VERSION_FULL_CONFIG) + ": export will not use these templates.";
+	}
 	r.result = out;
 }
 
@@ -1056,6 +1261,46 @@ void iron_cli_register_process_commands() {
 		c.examples.push_back("iron export presets");
 		c.output = "{presets: [{index, name, platform, runnable, export_path, ...}], templates_dir, templates_installed}";
 		c.handler = cmd_export_presets;
+		IronCLI::add_command(c);
+	}
+	{
+		IronCLI::CommandSpec c;
+		c.name = "export preset add";
+		c.group = "export";
+		c.summary = "Create an export preset in export_presets.cfg with the platform's default options.";
+		c.description = "Uses the engine's own export classes, as the editor's Export dialog does. <platform> is a platform name as `export preset add` lists it when it is unknown: Linux, Windows Desktop, macOS, Web, Android or iOS (case-insensitive, a unique prefix such as `windows` works). The first preset of a platform becomes its runnable one; --runnable makes this one it.";
+		c.needs_project = true;
+		c.positionals.push_back(pos("name", IronCLI::ARG_STRING, "Name of the new preset."));
+		c.positionals.push_back(pos("platform", IronCLI::ARG_STRING, "Export platform."));
+		c.flags.push_back(flag("export-path", IronCLI::ARG_STRING, "Default export path of the preset (relative to the project). Not --path: that selects the project."));
+		c.flags.push_back(flag("runnable", IronCLI::ARG_BOOL, "Make this the runnable preset of its platform."));
+		c.examples.push_back("iron export preset add Linux Linux --export-path build/game.x86_64");
+		c.output = "{preset: {index, name, platform, runnable, export_path, ...}, presets_file}";
+		c.handler = cmd_export_preset_add;
+		IronCLI::add_command(c);
+	}
+	{
+		IronCLI::CommandSpec c;
+		c.name = "export preset remove";
+		c.group = "export";
+		c.summary = "Delete an export preset from export_presets.cfg.";
+		c.needs_project = true;
+		c.positionals.push_back(pos("name", IronCLI::ARG_STRING, "Name of the preset to delete."));
+		c.examples.push_back("iron export preset remove Linux");
+		c.output = "{removed, platform, presets_file, remaining}";
+		c.handler = cmd_export_preset_remove;
+		IronCLI::add_command(c);
+	}
+	{
+		IronCLI::CommandSpec c;
+		c.name = "export templates install";
+		c.group = "export";
+		c.summary = "Install a local export templates archive (.tpz) into the editor's templates folder.";
+		c.description = "Does what the editor's Export Template Manager does for \"Install from File\": reads templates/version.txt, extracts the archive under <data dir>/export_templates/<version>. Downloading templates is not supported.";
+		c.positionals.push_back(pos("file", IronCLI::ARG_PATH, "The .tpz archive (relative to the working directory)."));
+		c.examples.push_back("iron export templates install Downloads/export_templates.tpz");
+		c.output = "{file, version, installed_files, templates_dir, matches_engine_version, note?}";
+		c.handler = cmd_export_templates_install;
 		IronCLI::add_command(c);
 	}
 	{

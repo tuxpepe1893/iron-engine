@@ -145,6 +145,10 @@ protected:
 	void _notification(int p_what);
 
 public:
+	// Installs the export templates of a .tpz archive into the editor's templates folder, under the version its
+	// version.txt names. Needs no editor window (the iron CLI uses it). On failure r_error says why.
+	static Error install_templates_from_file(const String &p_file, String &r_version, int &r_file_count, String &r_error);
+
 	static String get_android_build_directory(const Ref<EditorExportPreset> &p_preset);
 	static String get_android_source_zip(const Ref<EditorExportPreset> &p_preset);
 	static String get_android_template_identifier(const Ref<EditorExportPreset> &p_preset);

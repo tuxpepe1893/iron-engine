@@ -88,14 +88,14 @@ void ExportTemplateManager::_delete_file(const TreeItem *p_item) {
 	}
 }
 
-void ExportTemplateManager::_tpz_file_selected(const String &p_file) {
+Error ExportTemplateManager::install_templates_from_file(const String &p_file, String &r_version, int &r_file_count, String &r_error) {
 	Ref<FileAccess> io_fa;
 	zlib_filefunc_def io = zipio_create_io(&io_fa);
 
 	unzFile pkg = unzOpen2(p_file.utf8().get_data(), &io);
 	if (!pkg) {
-		EditorNode::get_singleton()->show_warning(TTR("Can't open the export templates file."));
-		return;
+		r_error = TTR("Can't open the export templates file.");
+		return ERR_CANT_OPEN;
 	}
 	int ret = unzGoToFirstFile(pkg);
 
@@ -136,9 +136,9 @@ void ExportTemplateManager::_tpz_file_selected(const String &p_file) {
 			// Version number should be of the form major.minor[.patch].status[.module_config]
 			// so it can in theory have 3 or more slices.
 			if (data_str.get_slice_count(".") < 3) {
-				EditorNode::get_singleton()->show_warning(vformat(TTR("Invalid version.txt format inside the export templates file: %s."), data_str));
+				r_error = vformat(TTR("Invalid version.txt format inside the export templates file: %s."), data_str);
 				unzClose(pkg);
-				return;
+				return ERR_FILE_CORRUPT;
 			}
 
 			version = data_str;
@@ -153,22 +153,24 @@ void ExportTemplateManager::_tpz_file_selected(const String &p_file) {
 	}
 
 	if (version.is_empty()) {
-		EditorNode::get_singleton()->show_warning(TTR("No version.txt found inside the export templates file."));
+		r_error = TTR("No version.txt found inside the export templates file.");
 		unzClose(pkg);
-		return;
+		return ERR_FILE_NOT_FOUND;
 	}
 
 	Ref<DirAccess> d = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 	String template_path = EditorPaths::get_singleton()->get_export_templates_dir().path_join(version);
 	Error err = d->make_dir_recursive(template_path);
 	if (err != OK) {
-		EditorNode::get_singleton()->show_warning(TTR("Error creating path for extracting templates:") + "\n" + template_path);
+		r_error = TTR("Error creating path for extracting templates:") + "\n" + template_path;
 		unzClose(pkg);
-		return;
+		return err;
 	}
 
-	EditorProgress ep("export_tpz", TTR("Extracting Export Templates"), fc);
+	// The progress dialog belongs to the editor window: a command-line run has none.
+	EditorProgress *ep = EditorNode::get_singleton() ? memnew(EditorProgress("export_tpz", TTR("Extracting Export Templates"), fc)) : nullptr;
 
+	int extracted = 0;
 	fc = 0;
 	ret = unzGoToFirstFile(pkg);
 	while (ret == UNZ_OK) {
@@ -222,7 +224,9 @@ void ExportTemplateManager::_tpz_file_selected(const String &p_file) {
 				ERR_CONTINUE(mkdir_err != OK);
 			}
 		}
-		ep.step(TTR("Importing:") + " " + file, fc);
+		if (ep) {
+			ep->step(TTR("Importing:") + " " + file, fc);
+		}
 
 		String to_write = template_path.path_join(file);
 		Ref<FileAccess> f = FileAccess::open(to_write, FileAccess::WRITE);
@@ -241,9 +245,27 @@ void ExportTemplateManager::_tpz_file_selected(const String &p_file) {
 
 		ret = unzGoToNextFile(pkg);
 		fc++;
+		extracted++;
 	}
 
 	unzClose(pkg);
+	if (ep) {
+		memdelete(ep);
+	}
+
+	r_version = version;
+	r_file_count = extracted;
+	return OK;
+}
+
+void ExportTemplateManager::_tpz_file_selected(const String &p_file) {
+	String version;
+	String error;
+	int file_count = 0;
+	if (install_templates_from_file(p_file, version, file_count, error) != OK) {
+		EditorNode::get_singleton()->show_warning(error);
+		return;
+	}
 
 	EditorSettings::get_singleton()->set("_export_template_download_directory", p_file.get_base_dir());
 

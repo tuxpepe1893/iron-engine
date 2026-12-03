@@ -113,6 +113,8 @@ void EditorExport::_save() {
 				credentials->set_value(option_section, E.key, E.value);
 			} else if (prop && prop->usage & PROPERTY_USAGE_STORAGE) {
 				config->set_value(option_section, E.key, E.value);
+			} else if (!prop && keep_unknown_options) {
+				config->set_value(option_section, E.key, E.value);
 			}
 		}
 	}
@@ -544,4 +546,10 @@ EditorExport::EditorExport() {
 
 	singleton = this;
 	set_process(true);
+}
+
+EditorExport::~EditorExport() {
+	if (singleton == this) {
+		singleton = nullptr;
+	}
 }

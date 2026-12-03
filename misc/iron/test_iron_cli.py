@@ -1345,6 +1345,110 @@ def main():
 
     r.step("export: presets, --pack, template export", exports)
 
+    def export_setup():
+        # A project without presets and an engine without templates: set both up through the CLI alone. The editor's
+        # data and config folders are private to this step, so the user's installed templates are not touched.
+        home = workdir / "export-home"
+        home.mkdir()
+        env2 = dict(env, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CONFIG_HOME=str(home / "config"))
+        r2 = Runner(engine, env2, args.verbose)
+        proj = workdir / "export-project"
+        proj.mkdir()
+        (proj / "project.iron").write_text(
+            'config_version=5\n\n[application]\nconfig/name="Export Setup"\nrun/main_scene="res://main.tscn"\n'
+        )
+        (proj / "main.tscn").write_text('[gd_scene format=3]\n\n[node name="Main" type="Node"]\n')
+        listed = r2.iron("export", "presets", cwd=proj)["result"]
+        assert listed["presets"] == [] and not listed["templates_installed"], listed
+
+        # -- presets: add (default options), list, --pack, errors, remove
+        added = r2.iron("export", "preset", "add", "Linux Test", "linux", "--export-path", "build/game.x86_64", cwd=proj)
+        entry = added["result"]["preset"]
+        assert entry["name"] == "Linux Test" and entry["platform"] == "Linux", entry
+        assert entry["export_path"] == "build/game.x86_64" and entry["runnable"] is True, entry
+        config = (proj / "export_presets.cfg").read_text()
+        assert "[preset.0]" in config and 'platform="Linux"' in config and "[preset.0.options]" in config, config
+        assert "custom_template/release" in config and "binary_format/embed_pck" in config, "default options missing"
+        windows = r2.iron("export", "preset", "add", "Win", "windows", cwd=proj)["result"]["preset"]
+        assert windows["platform"] == "Windows Desktop", windows
+        r2.iron("export", "preset", "add", "Linux Test", "linux", cwd=proj, expect="already_exists")
+        bad = r2.iron("export", "preset", "add", "Odd", "plan9", cwd=proj, expect="invalid_value")
+        assert "Linux" in bad["error"]["details"]["platforms"], bad
+        names = [p["name"] for p in r2.iron("export", "presets", cwd=proj)["result"]["presets"]]
+        assert names == ["Linux Test", "Win"], names
+        pck = workdir / "export-out/game.pck"
+        packed = r2.iron("export", "Linux Test", pck, "--pack", cwd=proj, timeout=900)["result"]
+        assert packed["output_exists"] and pck.stat().st_size > 0, packed
+        removed = r2.iron("export", "preset", "remove", "Win", cwd=proj)["result"]
+        assert removed["removed"] == "Win" and removed["remaining"] == 1, removed
+        r2.iron("export", "preset", "remove", "Win", cwd=proj, expect="not_found")
+        assert [p["name"] for p in r2.iron("export", "presets", cwd=proj)["result"]["presets"]] == ["Linux Test"]
+        # Options a loaded engine does not know (editor plugins) survive a save.
+        config = (proj / "export_presets.cfg").read_text()
+        (proj / "export_presets.cfg").write_text(config + "plugin_option/kept=\"yes\"\n")
+        r2.iron("export", "preset", "add", "Another", "linux", cwd=proj)
+        assert 'plugin_option/kept="yes"' in (proj / "export_presets.cfg").read_text(), "unknown option was dropped"
+        r2.iron("export", "preset", "remove", "Another", cwd=proj)
+        r2.iron("export", "preset", "remove", "Linux Test", cwd=proj)
+        assert r2.iron("export", "presets", cwd=proj)["result"]["presets"] == []
+
+        # -- templates: a bad archive is refused, a good one is installed and found by doctor
+        def templates_check():
+            checks = r2.iron("doctor", cwd=proj)["result"]["checks"]
+            return next(c for c in checks if c["name"] == "export_templates")
+
+        assert not templates_check()["ok"], templates_check()
+        version = Path(listed["templates_dir"]).name
+        template_names = ["linux_release.x86_64", "linux_debug.x86_64"]
+        bad_tpz = workdir / "bad.tpz"
+        with zipfile.ZipFile(bad_tpz, "w") as z:
+            z.writestr("templates/linux_release.x86_64", "x")
+        r2.iron("export", "templates", "install", bad_tpz, cwd=proj, expect="invalid_value")
+        r2.iron("export", "templates", "install", workdir / "missing.tpz", cwd=proj, expect="not_found")
+        assert not templates_check()["ok"]
+        # On Linux the editor binary itself is a working template: this makes a real export testable.
+        real = sys.platform.startswith("linux")
+        good_tpz = workdir / "templates.tpz"
+        with zipfile.ZipFile(good_tpz, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("templates/version.txt", version + "\n")
+            for name in template_names:
+                info = zipfile.ZipInfo("templates/" + name)
+                info.external_attr = 0o755 << 16
+                info.compress_type = zipfile.ZIP_DEFLATED
+                z.writestr(info, engine.read_bytes() if real else b"template")
+        installed = r2.iron("export", "templates", "install", good_tpz, cwd=proj, timeout=900)["result"]
+        assert installed["version"] == version and installed["matches_engine_version"], installed
+        assert installed["installed_files"] == 3, installed
+        found = templates_check()
+        assert found["ok"] and set(template_names) <= set(found["data"]["files"]), found
+        assert Path(found["data"]["dir"]) == Path(listed["templates_dir"]), found
+        assert r2.iron("export", "presets", cwd=proj)["result"]["templates_installed"] is True
+        if not real:
+            raise SkipStep("presets and templates passed; the real export is only run on Linux")
+
+        # -- a real release and debug export with the installed templates, then run the exported game headless
+        r2.iron("export", "preset", "add", "Linux", "linux", cwd=proj)
+        for mode in ("--release", "--debug"):
+            out = workdir / ("export-game" + mode) / "game.x86_64"
+            exported = r2.iron("export", "Linux", out, mode, cwd=proj, timeout=1800)["result"]
+            assert exported["output_exists"] and exported["size"] > 1_000_000, exported
+            assert (out.parent / "game.pck").is_file(), list(out.parent.iterdir())
+            sharp = engine.parent / "GodotSharp"
+            if sharp.is_dir():  # The template is a C# build: it looks for GodotSharp next to the executable.
+                (out.parent / "GodotSharp").symlink_to(sharp)
+            run = subprocess.run(
+                [str(out), "--headless", "--audio-driver", "Dummy", "--quit-after", "3", "--verbose"],
+                cwd=out.parent,
+                env=env2,
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            assert run.returncode == 0, run.stdout[-1500:] + run.stderr[-1500:]
+            assert "res://main.tscn" in run.stdout, run.stdout[-1500:]
+
+    r.step("export: preset add/remove, templates install, real export", export_setup)
+
     # ------------------------------------------------------------------ Panorama UI
 
     def ui():
