@@ -54,7 +54,7 @@
 			<description>
 				Customize a scene. If changes are made to it, return the same or a new scene. Otherwise, return [code]null[/code]. If a new scene is returned, it is up to you to dispose of the old one.
 				Implementing this method is required if [method _begin_customize_scenes] returns [code]true[/code].
-				[b]Note:[/b] To change a variable in your scene, use the [code]@export[/code] annotation when declaring it.
+				[b]Note:[/b] To change a variable in your scene, use the [code][Export][/code] attribute when declaring it.
 			</description>
 		</method>
 		<method name="_end_customize_resources" qualifiers="virtual">
