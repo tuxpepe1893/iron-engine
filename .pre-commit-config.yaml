@@ -109,7 +109,8 @@ repos:
         name: eslint
         language: node
         entry: eslint
-        files: ^(platform/web/js/|modules/|misc/dist/html/).*\.(js|html)$
+        # modules/panorama scripts run in QuickJS (globals such as $ and GameEvents), not in a browser.
+        files: ^(platform/web/js/|modules/(?!panorama/)|misc/dist/html/).*\.(js|html)$
         args:
           - --fix
           - --no-warn-ignored
