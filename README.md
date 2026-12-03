@@ -11,9 +11,10 @@ Built for agents:
   `iron help --json` describes every command. See
   [modules/iron_cli](modules/iron_cli/README.md).
 - **MCP server:** `--mcp-server` lets AI tools work with scenes, resources, project
-  settings, code and running games, call any bound engine method, run any CLI command
-  (`iron_cli` tool) and read project resources and prompts. See
-  [modules/mcp](modules/mcp/README.md).
+  settings, code and running games, call any bound engine method, run CLI commands
+  (`iron_cli` tool; `api`, `exec`, `game`, `shell`, `batch` and `mcp` are refused there,
+  `engine_api`, `game_control` and `project_config` cover them) and read project
+  resources and prompts. See [modules/mcp](modules/mcp/README.md).
 - **AI in the editor:** edit nodes and generate assets with AI, and follow the tasks
   in the AI dock.
 

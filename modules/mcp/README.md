@@ -4,25 +4,25 @@
 
 ## Tools
 
-Every tool with an `action` argument declares it as a JSON-schema enum; an unknown action is an `isError` result with code `unknown_action`. Failures carry `structuredContent.error {code, message}` (`not_found`, `invalid_value`, `call_failed`, `denied`, `limit`, `unavailable`, `unknown_action`).
+Every tool with an `action` argument declares it as a JSON-schema enum; an unknown action is an `isError` result with code `unknown_action`. Every failure carries `structuredContent.error {code, message}`, with a code from `not_found`, `invalid_value`, `io_error`, `call_failed`, `denied`, `limit`, `unavailable`, `timeout` and `unknown_action`; a tool that does not name its failure reports `call_failed`. A failing `iron_cli` call carries the CLI error code instead (see `iron help --json`, `error_codes`; the CLI has `denied` and `limit` too, so an `engine_api` failure keeps its code through `iron api`). JSON numbers written as integers reach the tools as integers, and integers in results stay integers.
 
 | Tool | Purpose |
 | --- | --- |
-| `scene_action`, `resource_action`, `code_intel`, `project_config` | Scenes, resources, scripts, project settings and running the game |
+| `scene_action`, `resource_action`, `code_intel`, `project_config` | Scenes, resources, scripts, project settings and running the game. `scene_action` reads the scene file from disk, writes it back and, when the scene is open in the editor, reloads it there; `groups` (an array of names) goes with `add` and `instance`, and `set_prop` with `property: "groups"` leaves the node in exactly those groups. `resource_action` creates, inspects, modifies and duplicates resources and reads import settings (`inspect_asset`); it does not change imports (use `iron_cli` `import`). |
 | `game_control` | Running game: `capture`, `click`, `type`, `trigger_action`, `inspect_live`, `wait`, `input`, `wait_frames`, `pause`, `time_scale` (property get/set and method calls on the live game go through `engine_api` with `context=game`) |
 | `engine_api` | Reflection and calls on any class, node, resource or autoload (see below) |
 | `ui_action` | Panorama UI |
-| `iron_cli` | The whole `iron` CLI (every command that is not `mcp_hidden`); `command: "help"` returns the CLI schema |
+| `iron_cli` | The `iron` CLI: every command that is not `mcp_hidden` (`api`, `exec` and `game` are, with `shell`, `batch` and `mcp` refused too); `command: "help"` returns the CLI schema |
 
 `project_config run` takes `scene`, `render` (`auto`, `headless`, `background`, `window`), `fixed_fps`, `quit_after` and `args`, and returns `pid`, `port`, `log`, `command_line`, `render`. `auto` uses `--background` when a display exists, otherwise `--headless`. Headless games cannot `capture`. `output` supports `tail` and `since`/`next_offset`. Bridge calls accept `timeout` (seconds, default 5, max 120).
 
-`engine_api` targets: `node:<path>`, `res://...`, `user://...`, `class:<Name>`, `autoload:<Name>`, a singleton name or a handle. Values are handles by default; pass `inline: true` for JSON-encoded values. Actions include `describe`, `get`, `set`, `call`, `tree`, `find_nodes`, `step`, `list_handles`, `release_all`. Replies larger than `max_chars` are truncated.
+`engine_api` targets: `node:<path>`, `res://...`, `user://...`, `class:<Name>`, `autoload:<Name>`, a singleton name or a handle. Values are handles by default; pass `inline: true` for JSON-encoded values. Actions include `describe`, `get`, `set`, `call`, `tree`, `find_nodes`, `step`, `list_handles`, `release_all`. Replies larger than `max_chars` are truncated. `free` and `queue_free` are refused with `denied` for objects the engine owns (the editor, its nodes, singletons); only objects created with `create` can be freed.
 
 `MCPServer.register_tool(name, description, input_schema, handler)` (callable from C#) adds a custom tool; `unregister_tool` removes it. The handler is a `Callable` that receives the arguments dictionary.
 
 ## Resources and prompts
 
-Resources: `iron://cli/schema`, `iron://project/info`, `iron://project/settings`, `iron://scene/{path}`, `iron://api/singletons`, `iron://api/class/{name}`, `iron://docs/agents`, `iron://docs/llms`, `iron://game/log`. Prompts: `iron_new_feature`, `iron_debug_game`, `iron_add_physics_body`, `iron_new_project`.
+Resources: `iron://cli/schema`, `iron://project/info`, `iron://project/settings`, `iron://scene/{path}`, `iron://api/singletons`, `iron://api/class/{name}`, `iron://docs/agents` (listed only when the project has an `AGENTS.md`), `iron://docs/llms` (only with an `LLMS.md`), `iron://game/log`. Prompts: `iron_new_feature`, `iron_debug_game`, `iron_add_physics_body`, `iron_new_project`.
 
 ## Bridge and security
 
