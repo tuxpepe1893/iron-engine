@@ -448,7 +448,7 @@ public sealed class GodotNetworkWorld : INetworkWorld, INetworkContent
             Log($"Could not create '{pack}' for network files", true);
             return;
         }
-        int added = 0;
+        var added = new List<string>();
         foreach (var (path, data) in files)
         {
             // Network files may update earlier network files, but never replace a file of the game itself.
@@ -461,15 +461,17 @@ public sealed class GodotNetworkWorld : INetworkWorld, INetworkContent
             if (packer.AddFileFromBuffer(resPath, data) != Error.Ok)
                 Log($"Could not add network file '{path}'", true);
             else
-                added++;
+                added.Add(resPath);
         }
-        if (packer.Flush() != Error.Ok || (added > 0 && !ProjectSettings.LoadResourcePack(pack, replaceFiles: true)))
+        if (packer.Flush() != Error.Ok || (added.Count > 0 && !ProjectSettings.LoadResourcePack(pack, replaceFiles: true)))
         {
             Log("Could not mount network files", true);
             return;
         }
-        foreach (var (path, _) in files)
-            NetworkMountedFiles.Add("res://" + path);
+        // Only paths that were written to the pack count as network content: a skipped path that collided with a game
+        // file must stay rejected the next time the host sends it.
+        foreach (string resPath in added)
+            NetworkMountedFiles.Add(resPath);
     }
 
     /// <summary>Remove packs of network files left by earlier runs (packs in use by a running game are kept).</summary>
