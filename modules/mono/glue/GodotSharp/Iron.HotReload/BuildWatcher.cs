@@ -46,10 +46,13 @@ public sealed class BuildWatcher : IDisposable
     private const int MaxSettleRetries = 20;
     private static readonly string EmptyHash = Convert.ToHexString(SHA256.HashData(Array.Empty<byte>()));
 
+    private static int _settleGeneration;
+
     private sealed class PendingFile
     {
         public Timer? Timer;
         public int Retries;
+        public int Generation;
         public long FirstTicks;
         public long FirstUtcTicks;
     }
@@ -291,8 +294,10 @@ public sealed class BuildWatcher : IDisposable
             if (!_pending.TryGetValue(path, out var pending))
                 _pending[path] = pending = new PendingFile { FirstTicks = Stopwatch.GetTimestamp(), FirstUtcTicks = DateTime.UtcNow.Ticks };
             pending.Retries = 0;
-            pending.Timer ??= new Timer(_ => Settle(path), null, Timeout.Infinite, Timeout.Infinite);
-            pending.Timer.Change(SettleDelay, Timeout.InfiniteTimeSpan);
+            int generation = pending.Generation = Interlocked.Increment(ref _settleGeneration);
+            // A new timer per event: a callback of the old one that is already queued sees a stale generation and returns.
+            pending.Timer?.Dispose();
+            pending.Timer = new Timer(_ => Settle(path, generation), null, SettleDelay, Timeout.InfiniteTimeSpan);
         }
     }
 
@@ -301,11 +306,11 @@ public sealed class BuildWatcher : IDisposable
     /// An empty file is a rewrite in progress (or a new file that has no text yet) and a locked file is being written: both are looked at again
     /// for a while before they count. A deleted file is a change.
     /// </summary>
-    private void Settle(string path)
+    private void Settle(string path, int generation)
     {
         lock (_pending)
         {
-            if (_disposed || !_pending.TryGetValue(path, out var pending)) return;
+            if (_disposed || !_pending.TryGetValue(path, out var pending) || pending.Generation != generation) return;
             bool known = _hashes.TryGetValue(path, out var knownHash);
             if (TryHash(path, out var hash))
             {

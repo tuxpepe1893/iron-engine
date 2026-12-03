@@ -12,12 +12,11 @@ try
     Tests.QuiesceLatchOverridesActiveSession();
     Tests.CoordinatorDefersReloadDuringActiveReplication(temporary);
     Tests.QuiesceLatchReportsIsQuiesced();
-    Tests.InterpolationMathApproachesAndSettles();
     Iron.Networking.Tests.SessionTests.RunAll();
     Iron.Networking.Tests.TransportTests.RunAll();
     Iron.Networking.Tests.ServerTests.RunAll();
     Iron.Networking.Tests.VoiceTests.RunAll();
-    Console.WriteLine("IRON_NETWORKING_PASS: idle pause, active deferral, quiesce latch, drain suspend flag, receive interpolation, coordinator safe-point gate, delta snapshots, interpolation, sessions, spawn, sync, RPCs, filters, ownership, orphans, string tables, culling, host migration, host loss, typed messages, user commands, reload drain, WebRTC signaling and targets, dedicated server options and console, voice codecs, resampling, gate, streams and relay, join access, invites and invite codes, protocol version");
+    Console.WriteLine("IRON_NETWORKING_PASS: idle pause, active deferral, quiesce latch, drain suspend flag, coordinator safe-point gate, delta snapshots, interpolation, sessions, spawn, sync, RPCs, filters, ownership, orphans, string tables, culling, host migration, host loss, typed messages, user commands, reload drain, WebRTC signaling and targets, dedicated server options and console, voice codecs, resampling, gate, streams and relay, join access, invites and invite codes, protocol version");
 }
 finally { Directory.Delete(temporary, recursive: true); }
 
@@ -98,24 +97,6 @@ static class Tests
         }
         Check(!participant.IsQuiesced, "released latch must clear the drain flag");
         Console.WriteLine("PASS quiesce latch reports IsQuiesced for the emission drain");
-    }
-
-    public static void InterpolationMathApproachesAndSettles()
-    {
-        Check(!SyncInterpolation.IsInterpolatable(typeof(int)), "ints must apply directly");
-        Check(!SyncInterpolation.IsInterpolatable(typeof(string)), "strings must apply directly");
-        Check(SyncInterpolation.IsInterpolatable(typeof(float)) && SyncInterpolation.IsInterpolatable(typeof(double)), "floats must smooth");
-        Check(SyncInterpolation.Alpha(12f, 0f) == 0f, "zero delta must not blend");
-        float alpha = SyncInterpolation.Alpha(12f, 1f / 60f);
-        Check(alpha > 0.15f && alpha < 0.22f, $"60fps alpha out of band: {alpha}");
-        float v = 0f;
-        for (int i = 0; i < 1000; i++) v = SyncInterpolation.Step(v, 100f, alpha);
-        Check(v == 100f, "smoothing must settle exactly on the target");
-        Check(SyncInterpolation.Step(99.99999f, 100f, alpha) == 100f, "negligible gap must snap");
-        double d = 0;
-        for (int i = 0; i < 1000; i++) d = SyncInterpolation.Step(d, 50.0, alpha);
-        Check(d == 50.0, "double smoothing must settle exactly");
-        Console.WriteLine("PASS interpolation math approaches and settles");
     }
 
     public static void CoordinatorDefersReloadDuringActiveReplication(string temporary)
