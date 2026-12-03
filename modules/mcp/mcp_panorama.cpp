@@ -68,8 +68,9 @@ static void _record_js_event(const String &p_name, const Variant &p_data) {
 
 void MCPTools::add_ui_action_tool_definition(Array &r_tools) {
 	Dictionary props;
-	props["action"] = MCPSchemaBuilder::make_string_property("Action: list_views, load_layout, validate, dump_tree, query, set_class, set_style, set_text, run_js, dispatch_event, send_event, simulate_click, capture, panel_types, css_properties, js_api");
-	props["context"] = MCPSchemaBuilder::make_string_property("editor (default) or game (the running game connected through the bridge)");
+	props["action"] = MCPSchemaBuilder::make_enum_property("What to do. panel_types, css_properties and js_api describe what layouts can use.", Vector<String>({ "list_views", "load_layout", "validate", "dump_tree", "query", "set_class", "set_style", "set_text", "run_js", "dispatch_event", "send_event", "simulate_click", "capture", "panel_types", "css_properties", "js_api" }));
+	props["context"] = MCPSchemaBuilder::make_enum_property("editor (default) or game (the running game connected through the bridge)", Vector<String>({ "editor", "game" }));
+	props["timeout"] = MCPSchemaBuilder::make_number_property("context=game: seconds to wait for the game's reply (default 5, at most 120)");
 	props["view"] = MCPSchemaBuilder::make_string_property("Which PanoramaView: index from list_views, node path, or instance id. Default: the first view (load_layout creates one when none exists)");
 	props["path"] = MCPSchemaBuilder::make_string_property("Layout XML or HTML path (res://... or panorama://menu_kit/...) for load_layout and validate");
 	props["panel_id"] = MCPSchemaBuilder::make_string_property("Panel id (without #)");
@@ -214,14 +215,7 @@ MCPTools::ToolResult MCPTools::tool_ui_action(const Dictionary &p_args) {
 			result.set_error("MCP bridge is not available");
 			return result;
 		}
-		Dictionary response = bridge->send_command("ui_action", p_args);
-		if (response.has("error")) {
-			result.set_error(response["error"]);
-		} else {
-			result.content = response.get("content", Array());
-			result.success = !bool(response.get("isError", true));
-		}
-		return result;
+		return _bridge_result(bridge->send_command("ui_action", p_args, true, _bridge_timeout(p_args)));
 	}
 
 	String action = p_args.get("action", "");

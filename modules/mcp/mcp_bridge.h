@@ -59,6 +59,9 @@ private:
 	Ref<StreamPeerTCP> connection;
 
 	bool is_host = false;
+	bool is_listener = false; ///< Game side, opt-in (--mcp-bridge-listen): the game is the TCP server and controllers connect to it.
+	bool is_controller = false; ///< Controller side of a listening game (iron game ...): connect_as_controller() succeeded.
+	Ref<StreamPeerTCP> pending_connection; ///< Listener: an accepted connection that has not sent its token yet.
 	int port = 0;
 	String partial_data;
 	Vector<uint8_t> command_bytes;
@@ -69,8 +72,21 @@ private:
 	MCPTools *runtime_tools = nullptr;
 	HashMap<String, int> held_inputs; ///< Active trigger_action holds per input
 
+	/// A wait_frames command whose reply is sent once enough frames have been processed (game side).
+	bool wait_active = false;
+	bool wait_physics = false;
+	int wait_frames_left = 0;
+	int64_t wait_seq = -1;
+	int64_t command_seq = 0; ///< Host side: sequence number of the last command sent
+	uint64_t wait_physics_target = 0;
+	void _finish_wait_if_due();
+	void _send_response(const Dictionary &p_response);
+	void _process_game_connection(const Ref<StreamPeerTCP> &p_connection); ///< Game side: reads and answers commands (mutex held).
+	void _update_listener(); ///< Game side listener: accepts and authenticates controllers (mutex held).
+
 	/// Internal command handling
 	Dictionary _process_command(const Dictionary &p_cmd);
+	Dictionary _process_input(const Dictionary &p_args);
 	void _trigger_action_event(const StringName &p_action, double p_hold_sec = 0.1);
 	void _release_held_input(const String &p_key, const Ref<InputEvent> &p_release);
 
@@ -91,9 +107,17 @@ public:
 	/// Client (Game) side
 	Error connect_to_server(const String &p_host, int p_port);
 
+	/// Listener (Game) side: the game accepts one authenticated controller at a time on 127.0.0.1:p_port (0 = pick one).
+	/// The shared secret is taken from IRON_ENGINE_MCP_BRIDGE_TOKEN (at least 16 characters, else ERR_UNAUTHORIZED).
+	Error start_listening(int p_port);
+	bool is_listening() const { return is_listener; }
+	/// Controller side: connects to a listening game on 127.0.0.1 and authenticates with p_token. Blocks up to p_timeout_sec.
+	/// Afterwards send_command() talks to the game. Returns OK, ERR_CANT_CONNECT, ERR_TIMEOUT or ERR_UNAUTHORIZED.
+	Error connect_as_controller(int p_port, const String &p_token, double p_timeout_sec = 5.0);
+
 	/// Communication
 	/// Sends a command and optionally waits for its response.
-	Dictionary send_command(const String &p_action, const Dictionary &p_args = Dictionary(), bool p_wait_for_response = true);
+	Dictionary send_command(const String &p_action, const Dictionary &p_args = Dictionary(), bool p_wait_for_response = true, double p_timeout_sec = 5.0);
 	void disconnect_peer(); ///< Closes and clears the current bridge connection.
 	void update(); ///< Called by MainLoop or Server loop
 };

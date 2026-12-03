@@ -38,6 +38,7 @@
 
 #include "mcp_protocol.h"
 
+#include "mcp_resources.h"
 #include "mcp_tools.h"
 
 #include "core/io/json.h"
@@ -52,6 +53,11 @@ MCPProtocol::MCPProtocol() {
 	set_method("ping", Callable(this, "_handle_ping"));
 	set_method("tools/list", Callable(this, "_handle_tools_list"));
 	set_method("tools/call", Callable(this, "_handle_tools_call"));
+	set_method("resources/list", Callable(this, "_handle_resources_list"));
+	set_method("resources/templates/list", Callable(this, "_handle_resources_templates_list"));
+	set_method("resources/read", Callable(this, "_handle_resources_read"));
+	set_method("prompts/list", Callable(this, "_handle_prompts_list"));
+	set_method("prompts/get", Callable(this, "_handle_prompts_get"));
 }
 
 MCPProtocol::~MCPProtocol() {
@@ -69,6 +75,11 @@ void MCPProtocol::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("_handle_ping", "params"), &MCPProtocol::_handle_ping, DEFVAL(Variant()));
 	ClassDB::bind_method(D_METHOD("_handle_tools_list", "params"), &MCPProtocol::_handle_tools_list, DEFVAL(Variant()));
 	ClassDB::bind_method(D_METHOD("_handle_tools_call", "params"), &MCPProtocol::_handle_tools_call, DEFVAL(Variant()));
+	ClassDB::bind_method(D_METHOD("_handle_resources_list", "params"), &MCPProtocol::_handle_resources_list, DEFVAL(Variant()));
+	ClassDB::bind_method(D_METHOD("_handle_resources_templates_list", "params"), &MCPProtocol::_handle_resources_templates_list, DEFVAL(Variant()));
+	ClassDB::bind_method(D_METHOD("_handle_resources_read", "params"), &MCPProtocol::_handle_resources_read, DEFVAL(Variant()));
+	ClassDB::bind_method(D_METHOD("_handle_prompts_list", "params"), &MCPProtocol::_handle_prompts_list, DEFVAL(Variant()));
+	ClassDB::bind_method(D_METHOD("_handle_prompts_get", "params"), &MCPProtocol::_handle_prompts_get, DEFVAL(Variant()));
 }
 
 Dictionary MCPProtocol::_make_capabilities() const {
@@ -76,6 +87,13 @@ Dictionary MCPProtocol::_make_capabilities() const {
 	Dictionary tools_cap;
 	tools_cap["listChanged"] = false;
 	caps["tools"] = tools_cap;
+	Dictionary resources_cap;
+	resources_cap["subscribe"] = false;
+	resources_cap["listChanged"] = false;
+	caps["resources"] = resources_cap;
+	Dictionary prompts_cap;
+	prompts_cap["listChanged"] = false;
+	caps["prompts"] = prompts_cap;
 	return caps;
 }
 
@@ -162,16 +180,78 @@ Variant MCPProtocol::_handle_tools_call(const Variant &p_params) {
 	// Execute the tool
 	MCPTools::ToolResult result = tools->execute_tool(tool_name, arguments);
 
-	return _make_tool_result(result.content, !result.success);
+	return _make_tool_result(result.content, !result.success, result.error_code, result.error_message);
 }
 
-Dictionary MCPProtocol::_make_tool_result(const Array &p_content, bool p_is_error) const {
+Dictionary MCPProtocol::_make_tool_result(const Array &p_content, bool p_is_error, const String &p_error_code, const String &p_error_message) const {
 	Dictionary result;
 	result["content"] = p_content;
 	if (p_is_error) {
 		result["isError"] = true;
+		if (!p_error_code.is_empty()) {
+			// Machine-readable form of the "[code] message" text.
+			Dictionary error;
+			error["code"] = p_error_code;
+			error["message"] = p_error_message;
+			Dictionary structured;
+			structured["error"] = error;
+			result["structuredContent"] = structured;
+		}
 	}
 	return result;
+}
+
+Variant MCPProtocol::_handle_resources_list(const Variant &p_params) {
+	Dictionary result;
+	result["resources"] = initialized ? MCPResources::list_resources() : Array();
+	return result;
+}
+
+Variant MCPProtocol::_handle_resources_templates_list(const Variant &p_params) {
+	Dictionary result;
+	result["resourceTemplates"] = initialized ? MCPResources::list_resource_templates() : Array();
+	return result;
+}
+
+Variant MCPProtocol::_handle_resources_read(const Variant &p_params) {
+	Dictionary params = p_params.get_type() == Variant::DICTIONARY ? Dictionary(p_params) : Dictionary();
+	String uri = params.get("uri", "");
+	if (uri.is_empty()) {
+		pending_error_code = JSONRPC::INVALID_PARAMS;
+		pending_error_message = "resources/read needs a uri";
+		return Variant();
+	}
+	Dictionary content;
+	String error;
+	if (MCPResources::read_resource(tools, uri, content, error) != OK) {
+		pending_error_code = -32002; // MCP: resource not found.
+		pending_error_message = error;
+		return Variant();
+	}
+	Array contents;
+	contents.push_back(content);
+	Dictionary result;
+	result["contents"] = contents;
+	return result;
+}
+
+Variant MCPProtocol::_handle_prompts_list(const Variant &p_params) {
+	Dictionary result;
+	result["prompts"] = MCPResources::list_prompts();
+	return result;
+}
+
+Variant MCPProtocol::_handle_prompts_get(const Variant &p_params) {
+	Dictionary params = p_params.get_type() == Variant::DICTIONARY ? Dictionary(p_params) : Dictionary();
+	String name = params.get("name", "");
+	Dictionary prompt;
+	String error;
+	if (MCPResources::get_prompt(name, params.get("arguments", Dictionary()), prompt, error) != OK) {
+		pending_error_code = JSONRPC::INVALID_PARAMS;
+		pending_error_message = error;
+		return Variant();
+	}
+	return prompt;
 }
 
 Dictionary MCPProtocol::_make_tool_result_error(const String &p_message) const {
@@ -209,7 +289,7 @@ String MCPProtocol::process_string(const String &p_input) {
 			if (data.get_type() == Variant::DICTIONARY) {
 				Dictionary req = data;
 				String method = req.get("method", "");
-				if (method == "tools/list" || method == "tools/call") {
+				if (method == "tools/list" || method == "tools/call" || method.begins_with("resources/") || method.begins_with("prompts/")) {
 					if (req.has("id")) {
 						Variant id = req["id"];
 						if (id.get_type() == Variant::FLOAT && id.operator float() == (float)(id.operator int())) {
@@ -224,5 +304,20 @@ String MCPProtocol::process_string(const String &p_input) {
 			}
 		}
 	}
-	return JSONRPC::process_string(p_input);
+	pending_error_code = 0;
+	String response = JSONRPC::process_string(p_input);
+	if (pending_error_code != 0) {
+		// A handler failed: answer with a JSON-RPC error carrying the request's id.
+		Variant id;
+		JSON json;
+		if (json.parse(p_input) == OK && json.get_data().get_type() == Variant::DICTIONARY) {
+			id = Dictionary(json.get_data()).get("id", Variant());
+			if (id.get_type() == Variant::FLOAT && id.operator float() == (float)(id.operator int())) {
+				id = id.operator int();
+			}
+		}
+		response = JSON::stringify(make_response_error(pending_error_code, pending_error_message, id));
+		pending_error_code = 0;
+	}
+	return response;
 }

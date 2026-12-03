@@ -115,6 +115,14 @@ Variant IronCLIUtil::last_envelope(const String &p_output) {
 	return Variant();
 }
 
+bool IronCLIUtil::display_available() {
+#if defined(WINDOWS_ENABLED) || defined(MACOS_ENABLED)
+	return true;
+#else
+	return OS::get_singleton()->has_environment("DISPLAY") || OS::get_singleton()->has_environment("WAYLAND_DISPLAY");
+#endif
+}
+
 Array IronCLIUtil::list_to_array(const List<String> &p_list) {
 	Array a;
 	for (const String &s : p_list) {

@@ -5,10 +5,15 @@ game engine: one that AI agents can use as easily as people can.
 
 Built for agents:
 
-- **`iron` command line:** agents can create and edit projects and scenes. Commands
-  return JSON, and `iron help --json` describes every command.
+- **`iron` command line:** agents can create and edit projects and scenes, build,
+  test, export, take a one-shot screenshot of a scene (`iron render`), create C#
+  scripts and drive a running game (`iron game`). Commands return JSON, and
+  `iron help --json` describes every command. See
+  [modules/iron_cli](modules/iron_cli/README.md).
 - **MCP server:** `--mcp-server` lets AI tools work with scenes, resources, project
-  settings, code and running games.
+  settings, code and running games, call any bound engine method, run any CLI command
+  (`iron_cli` tool) and read project resources and prompts. See
+  [modules/mcp](modules/mcp/README.md).
 - **AI in the editor:** edit nodes and generate assets with AI, and follow the tasks
   in the AI dock.
 

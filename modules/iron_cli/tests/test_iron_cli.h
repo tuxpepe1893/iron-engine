@@ -437,14 +437,74 @@ TEST_CASE("[IronCLI] help --json describes every public command completely") {
 	}
 	// The command set promised to agents.
 	for (const char *required : { "help", "version", "doctor", "project create", "project info", "project settings get",
-				 "project settings set", "project settings list", "project settings unset", "editor", "run", "import", "build",
+				 "project settings set", "project settings list", "project settings unset", "project input add", "editor", "run", "import", "build",
 				 "export presets", "export", "test engine", "test project", "scene new", "scene tree", "scene add-node",
 				 "scene remove-node", "scene set", "scene get", "scene instance", "scene list", "scene save", "node get",
 				 "node set", "resource create", "resource info", "resource set", "resource list", "class list", "class info",
 				 "doc", "api call", "api get", "api set", "exec", "ui validate", "ui dump", "ui eval", "ui render", "ui types",
-				 "ui css", "ui jsapi", "ui install-menus", "mcp", "batch", "shell" }) {
+				 "ui css", "ui jsapi", "ui install-menus", "mcp", "batch", "shell", "render", "script new", "script list",
+				 "script reload", "api step", "api tree", "api find", "game start", "game status", "game stop", "game log",
+				 "game capture", "game input", "game tree", "game wait" }) {
 		CHECK_MESSAGE(names.has(String(required)), "missing command: ", required);
 	}
+}
+
+TEST_CASE("[IronCLI] Commands that cannot run through the MCP iron_cli tool are exactly the api, exec and game commands") {
+	for (const IronCLI::CommandSpec &spec : IronCLI::get_commands()) {
+		const bool expected = spec.name.begins_with("api ") || spec.name.begins_with("game ") || spec.name == "exec";
+		if (spec.internal) {
+			continue;
+		}
+		CHECK_MESSAGE(spec.mcp_hidden == expected, spec.name, " has an unexpected mcp_hidden value");
+	}
+}
+
+TEST_CASE("[IronCLI] game, render and script commands parse their flags") {
+	IronCLI::GlobalOptions g;
+	IronCLI::Invocation inv;
+	IronCLI::Result err;
+
+	REQUIRE(IronCLI::parse(argv({ "game", "start", "--render", "background", "--fixed-fps", "30", "--", "--seed=4" }), g, inv, err));
+	CHECK(inv.spec->name == "game start");
+	CHECK(String(inv.args["render"]) == "background");
+	CHECK(int(inv.args["fixed-fps"]) == 30);
+	CHECK(inv.passthrough.size() == 1);
+
+	IronCLI::Invocation bad;
+	CHECK_FALSE(IronCLI::parse(argv({ "game", "start", "--render", "carrier-pigeon" }), g, bad, err));
+	CHECK(err.error_code == "usage");
+
+	IronCLI::Invocation input;
+	REQUIRE(IronCLI::parse(argv({ "game", "input", "--key", "Space", "--wait-frames", "2" }), g, input, err));
+	CHECK(String(input.args["key"]) == "Space");
+	CHECK(int(input.args["wait-frames"]) == 2);
+
+	IronCLI::Invocation api;
+	REQUIRE(IronCLI::parse(argv({ "api", "step", "--frames", "5", "--physics", "--context", "game" }), g, api, err));
+	CHECK(int(api.args["frames"]) == 5);
+	CHECK(bool(api.args["physics"]));
+	CHECK(String(api.args["context"]) == "game");
+
+	IronCLI::Invocation render;
+	REQUIRE(IronCLI::parse(argv({ "render", "res://main.tscn", "out.png", "--size", "640x360" }), g, render, err));
+	CHECK(String(render.args["scene"]) == "res://main.tscn");
+	CHECK(String(render.args["output"]) == "out.png");
+
+	IronCLI::Invocation script;
+	REQUIRE(IronCLI::parse(argv({ "script", "new", "res://Hero.cs", "--base", "CharacterBody3D" }), g, script, err));
+	CHECK(String(script.args["base"]) == "CharacterBody3D");
+}
+
+TEST_CASE("[IronCLI] game and script commands need a project") {
+	if (IronCLI::is_project_loaded()) {
+		return; // The suite normally runs without a project.
+	}
+	for (const char *command : { "status", "stop", "log", "tree" }) {
+		Dictionary env = run({ "game", command });
+		CHECK_MESSAGE(error_code(env) == "no_project", "game ", command);
+	}
+	CHECK(error_code(run({ "script", "list" })) == "no_project");
+	CHECK(error_code(run({ "render", "res://a.tscn", "a.png" })) == "no_project");
 }
 
 TEST_CASE("[IronCLI] help output") {

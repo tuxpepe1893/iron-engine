@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Drive a game from an MCP-only session: run it with the MCP server, capture it, inject input, read its log, stop it.
+
+Needs a display for the rendered half, so run it under a virtual one:
+    xvfb-run -a -s "-screen 0 1280x720x24" python3 misc/iron/test_mcp_game.py --engine bin/iron.linuxbsd.editor.x86_64.mono
+"""
+import argparse
+import base64
+import json
+import os
+import selectors
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_iron_cli import read_png  # noqa: E402
+
+MAIN_SCENE = """[gd_scene format=3]
+
+[node name="Main" type="Node2D"]
+
+[node name="Backdrop" type="ColorRect" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.9, 0.1, 0.1, 1)
+
+[node name="Marker" type="ColorRect" parent="."]
+offset_left = 100.0
+offset_top = 100.0
+offset_right = 200.0
+offset_bottom = 180.0
+color = Color(0.1, 0.9, 0.2, 1)
+"""
+
+PROJECT = """config_version=5
+
+[application]
+config/name="MCP Game Test"
+run/main_scene="res://main.tscn"
+
+[display]
+window/size/viewport_width=640
+window/size/viewport_height=360
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+"""
+
+
+class Session:
+    def __init__(self, engine, project, errors):
+        self.process = subprocess.Popen([str(engine), "--headless", "--audio-driver", "Dummy", "--mcp-server", "--path", str(project)],
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors, text=True, bufsize=1)
+        self.selector = selectors.DefaultSelector()
+        self.selector.register(self.process.stdout, selectors.EVENT_READ)
+        self.sequence = 0
+
+    def rpc(self, method, params, timeout=60):
+        self.sequence += 1
+        self.process.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.sequence, "method": method, "params": params}) + "\n")
+        self.process.stdin.flush()
+        if not self.selector.select(timeout):
+            raise AssertionError(f"MCP timeout: {method} {params}")
+        response = json.loads(self.process.stdout.readline())
+        assert response["id"] == self.sequence, response
+        assert "error" not in response, response
+        return response["result"]
+
+    def tool(self, name, arguments, fail=False):
+        result = self.rpc("tools/call", {"name": name, "arguments": arguments})
+        assert bool(result.get("isError")) == fail, result
+        return result
+
+    def text(self, name, arguments, fail=False):
+        return self.tool(name, arguments, fail)["content"][0]["text"]
+
+    def json(self, name, arguments):
+        return json.loads(self.text(name, arguments))
+
+    def api(self, action, **arguments):
+        return json.loads(self.text("engine_api", {"action": action, **arguments}))
+
+    def game(self, action, fail=False, **arguments):
+        # A loaded CI machine can need more than the default 5 s bridge timeout.
+        arguments.setdefault("timeout", 30)
+        return self.tool("game_control", {"action": action, **arguments}, fail=fail)
+
+    def game_api(self, action, **arguments):
+        arguments.setdefault("timeout", 30)
+        return self.api(action, context="game", **arguments)
+
+    def call(self, target, method, *arguments, **extra):
+        extra.setdefault("timeout", 30)
+        return self.api("call", target=target, method=method, arguments=list(arguments), context="game", **extra)
+
+    def wait_connected(self, timeout=60):
+        deadline = time.monotonic() + timeout
+        while True:
+            response = self.rpc("tools/call", {"name": "engine_api", "arguments": {"action": "capabilities", "context": "game"}})
+            if not response.get("isError"):
+                return json.loads(response["content"][0]["text"])
+            assert time.monotonic() < deadline, response
+            time.sleep(0.2)
+
+
+def png_info(data, directory, name):
+    path = Path(directory) / name
+    path.write_bytes(data)
+    width, height, pixel = read_png(path)
+    colors = {pixel(x, y)[:3] for y in range(0, height, max(1, height // 36)) for x in range(0, width, max(1, width // 64))}
+    return width, height, colors
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--engine", type=Path, required=True)
+    args = parser.parse_args()
+    if not os.environ.get("DISPLAY"):
+        print("SKIP: no DISPLAY; run under xvfb-run to exercise the rendered game")
+        sys.exit(0)
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-game-") as directory, tempfile.TemporaryFile(mode="w+") as errors:
+        project = Path(directory) / "project"
+        project.mkdir()
+        (project / "project.iron").write_text(PROJECT)
+        (project / "main.tscn").write_text(MAIN_SCENE)
+        out_dir = Path(directory) / "captures"
+        session = Session(args.engine.resolve(), project, errors)
+        try:
+            session.rpc("initialize", {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "Iron game acceptance", "version": "1"}})
+            session.process.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+            session.process.stdin.flush()
+
+            # -- a game that renders: auto picks background because a display exists
+            started = session.json("project_config", {"action": "run"})
+            assert started["render"] == "background", started
+            assert started["pid"] > 0 and started["port"] > 0, started
+            assert started["log"].endswith("mcp_game.log"), started
+            assert "--background" in started["command_line"] and "--headless" not in started["command_line"], started
+            session.wait_connected()
+            frames = session.game("wait_frames", frames=10, timeout=30)
+            assert json.loads(frames["content"][0]["text"])["status"] == "waited", frames
+
+            # -- capture returns a real PNG (issue #168)
+            target = out_dir / "shot.png"
+            capture = session.game("capture", path=str(target))
+            image = capture["content"][0]
+            assert image["type"] == "image" and image["mimeType"] == "image/png", capture
+            png = base64.b64decode(image["data"])
+            assert len(png) > 100 and png[:8] == b"\x89PNG\r\n\x1a\n", "capture is not a PNG"
+            width, height, colors = png_info(png, directory, "decoded.png")
+            assert width > 0 and height > 0, (width, height)
+            assert len(colors) >= 2, f"capture is a single colour: {colors}"
+            info = json.loads(capture["content"][1]["text"])
+            assert info["path"] == str(target) and info["width"] == width, info
+            assert target.read_bytes() == png, "the file differs from the returned image"
+            scaled = session.game("capture", scale=0.5)["content"][0]
+            half_width, _, _ = png_info(base64.b64decode(scaled["data"]), directory, "half.png")
+            assert half_width < width, (half_width, width)
+
+            # -- input events reach Input
+            assert session.call("Input", "is_key_pressed", 87) is False
+            session.game("input", events=[{"type": "key", "keycode": "W", "pressed": True}])
+            assert session.call("Input", "is_key_pressed", 87) is True
+            session.game("input", events=[{"type": "key", "keycode": "W", "pressed": False}])
+            assert session.call("Input", "is_key_pressed", 87) is False
+            session.game("input", events=[{"type": "mouse_motion", "x": 120, "y": 140}, {"type": "mouse_button", "button": "left", "pressed": True, "x": 120, "y": 140}])
+            assert session.call("Input", "is_mouse_button_pressed", 1) is True
+            session.game("input", events=[{"type": "mouse_button", "button": "left", "pressed": False}])
+            assert session.call("Input", "is_mouse_button_pressed", 1) is False
+            session.game("input", events=[{"type": "scroll", "x": 120, "y": 140, "dy": 1}, {"type": "mouse_button", "button": "right"}])
+            session.game("input", events=[{"type": "joy_button", "device": 0, "index": 0, "pressed": True}, {"type": "joy_motion", "device": 0, "axis": 0, "value": 0.75}])
+            assert session.call("Input", "is_joy_button_pressed", 0, 0) is True
+            assert abs(session.call("Input", "get_joy_axis", 0, 0) - 0.75) < 0.01
+            session.game("input", events=[{"type": "action", "action": "ui_accept", "pressed": True}])
+            assert session.call("Input", "is_action_pressed", "ui_accept") is True
+            session.game("input", events=[{"type": "action", "action": "ui_accept", "pressed": False}])
+            # Bad events are errors and apply nothing.
+            session.game("input", events=[{"type": "key", "keycode": "W", "pressed": True}, {"type": "nope"}], fail=True)
+            assert session.call("Input", "is_key_pressed", 87) is False
+            session.game("input", events=[{"type": "key", "keycode": "NotAKey"}], fail=True)
+            session.game("input", fail=True)
+
+            # -- pause and time scale
+            assert json.loads(session.game("pause", paused=True)["content"][0]["text"])["paused"] is True
+            assert session.call("SceneTree", "is_paused") is True
+            session.game("pause", paused=False)
+            assert json.loads(session.game("time_scale", value=0.5)["content"][0]["text"])["time_scale"] == 0.5
+            session.game("time_scale", value=1.0)
+            session.game("time_scale", value=-1, fail=True)
+
+            # -- scene introspection in the game
+            tree = session.game_api("tree", depth=2)
+            assert tree["name"] == "root" and any(child["name"] == "Main" for child in tree["children"]), tree
+            found = session.game_api("find_nodes", **{"class": "ColorRect"})
+            assert found["count"] == 2, found
+            stepped = session.game_api("step", frames=3)
+            assert stepped["status"] == "waited", stepped
+            color = session.api("get", context="game", target="node:/root/Main/Marker", property="color", inline=True)
+            assert color["$type"] == "Color" and abs(color["arguments"][1] - 0.9) < 0.01, color
+
+            # -- output: tail and incremental reads
+            log = session.json("project_config", {"action": "output", "tail": 3})
+            assert len(log["text"].splitlines()) <= 3 and log["next_offset"] == log["size"] > 0, log
+            again = session.json("project_config", {"action": "output", "since": log["next_offset"]})
+            assert again["next_offset"] >= log["next_offset"], again
+            assert session.json("project_config", {"action": "output"})["size"] >= log["size"]
+
+            # -- stop
+            assert session.text("project_config", {"action": "stop"}) == "Stopped"
+            session.tool("project_config", {"action": "stop"}, fail=True)
+            assert session.tool("engine_api", {"action": "capabilities", "context": "game"}, fail=True)
+            assert session.json("project_config", {"action": "output", "tail": 1})["size"] > 0
+
+            # -- a headless game cannot be captured and says so
+            headless = session.json("project_config", {"action": "run", "render": "headless", "scene": "res://main.tscn", "fixed_fps": 30, "quit_after": 100000, "args": ["--user-flag"]})
+            assert headless["render"] == "headless" and "--headless" in headless["command_line"], headless
+            line = headless["command_line"]
+            assert line[line.index("--scene") + 1] == "res://main.tscn" and line[line.index("--fixed-fps") + 1] == "30", line
+            assert line[line.index("--quit-after") + 1] == "100000" and line[-2:] == ["--", "--user-flag"], line
+            session.wait_connected()
+            failed = session.game("capture", fail=True)
+            assert "headless" in failed["content"][0]["text"], failed
+            assert failed["structuredContent"]["error"]["code"] == "unavailable", failed
+            session.game("wait_frames", frames=2)  # everything else still works headless
+            assert session.text("project_config", {"action": "stop"}) == "Stopped"
+
+            # -- bad run arguments
+            session.tool("project_config", {"action": "run", "render": "sideways"}, fail=True)
+            session.tool("project_config", {"action": "run", "scene": "res://missing.tscn"}, fail=True)
+
+            session.process.stdin.close()
+            assert session.process.wait(timeout=30) == 0
+            errors.seek(0)
+            log_text = errors.read()
+            assert not any(text in log_text for text in ["ERROR:", "leaked", "not have been freed"]), log_text
+            print("IRON_MCP_GAME_PASS: run, capture (PNG), input events, pause/time scale, live tree, log tail, stop, headless capture error")
+        finally:
+            session.selector.close()
+            if session.process.poll() is None:
+                session.process.terminate()
+                try:
+                    session.process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    session.process.kill()
+                    session.process.wait()
+            session.process.stdout.close()
+            errors.seek(0)
+            if session.process.returncode:
+                print(errors.read())
+
+
+if __name__ == "__main__":
+    main()

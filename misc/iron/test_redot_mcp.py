@@ -37,11 +37,13 @@ def main():
             {"method": "notifications/initialized"},
             {"id": 3, "method": "tools/list"},
         ]
+        # (tool, arguments, expect an error result)
         calls = [
-            ("project_config", {"action": "get_info"}),
+            ("project_config", {"action": "get_info"}, False),
             (
                 "scene_action",
                 {"action": "create", "scene_path": "res://Test.tscn", "node_type": "Node3D", "node_name": "Test"},
+                False,
             ),
             (
                 "scene_action",
@@ -52,35 +54,103 @@ def main():
                     "node_name": "Mode7",
                     "node_path": ".",
                 },
+                False,
             ),
-            ("scene_action", {"action": "inspect", "scene_path": "res://Test.tscn"}),
-            ("resource_action", {"action": "create", "path": "res://Region.tres", "type": "WorldScape3DRegion"}),
-            ("project_config", {"action": "read_file_res", "path": "res://../outside.txt"}),
-            ("project_config", {"action": "create_file_res", "path": "res://Existing.cs", "content": "overwritten"}),
-            ("project_config", {"action": "create_file_res", "path": "res://New.cs", "content": "// New C# source.\n"}),
-            ("code_intel", {"action": "validate", "path": "res://Existing.cs"}),
+            ("scene_action", {"action": "get_node", "scene_path": "res://Test.tscn"}, False),
+            ("resource_action", {"action": "create", "path": "res://Region.tres", "type": "WorldScape3DRegion"}, False),
+            ("project_config", {"action": "read_file_res", "path": "res://../outside.txt"}, True),
+            (
+                "project_config",
+                {"action": "create_file_res", "path": "res://Existing.cs", "content": "overwritten"},
+                True,
+            ),
+            (
+                "project_config",
+                {"action": "create_file_res", "path": "res://New.cs", "content": "// New C# source.\n"},
+                False,
+            ),
+            # Actions the tools do not implement are errors, never empty successes.
+            ("scene_action", {"action": "inspect", "scene_path": "res://Test.tscn"}, True),
+            ("resource_action", {"action": "frobnicate", "path": "res://Region.tres"}, True),
+            ("project_config", {"action": "frobnicate"}, True),
+            ("code_intel", {"action": "validate", "path": "res://Existing.cs"}, True),
+            ("code_intel", {"action": "get_symbols", "path": "res://Existing.cs"}, True),
+            ("game_control", {"action": "frobnicate"}, True),
+            ("engine_api", {"action": "frobnicate"}, True),
+            # set_setting converts to the setting's type like `iron project settings set`; project info matches the CLI.
+            (
+                "project_config",
+                {"action": "set_setting", "setting": "display/window/size/viewport_width", "value": 1280},
+                False,
+            ),
+            (
+                "project_config",
+                {"action": "set_setting", "setting": "display/window/size/viewport_width", "value": "wide"},
+                True,
+            ),
+            ("project_config", {"action": "set_setting", "setting": "NoSection", "value": 1}, True),
+            ("project_config", {"action": "get_info"}, False),
+            # iron_cli runs CLI commands in process.
+            ("iron_cli", {"command": "version"}, False),
+            ("iron_cli", {"command": "help"}, False),
+            ("iron_cli", {"command": "scene tree", "args": {"scene": "res://Test.tscn", "depth": 1}}, False),
+            ("iron_cli", {"command": "scene tree", "args": {"scene": "res://Missing.tscn"}}, True),
+            ("iron_cli", {"command": "api singletons"}, True),
+            ("iron_cli", {"command": "shell"}, True),
+            ("iron_cli", {"command": "project create", "args": {"dir": "CREATED_DIR", "no_main_scene": True}}, False),
+            ("iron_cli", {"command": "project info", "project": "CREATED_DIR"}, False),
+            # An integral JSON number written to a String setting is "5", not "5.0" (as `iron project settings set` does).
+            ("project_config", {"action": "set_setting", "setting": "application/config/name", "value": 5}, False),
+            (
+                "project_config",
+                {"action": "set_setting", "setting": "application/config/name", "value": "MCP Test"},
+                False,
+            ),
         ]
-        for request_id, (name, arguments) in enumerate(calls, 4):
+        created_dir = Path(temp) / "created"
+        first_call_id = 4
+        for request_id, (name, arguments, _) in enumerate(calls, first_call_id):
+            arguments = json.loads(json.dumps(arguments).replace("CREATED_DIR", str(created_dir)))
             requests.append({
                 "id": request_id,
                 "method": "tools/call",
                 "params": {"name": name, "arguments": arguments},
             })
+        last_call_id = first_call_id + len(calls) - 1
+        # Resources and prompts.
+        extra = last_call_id + 1
+        requests += [
+            {"id": extra, "method": "resources/list"},
+            {"id": extra + 1, "method": "resources/templates/list"},
+            {"id": extra + 2, "method": "resources/read", "params": {"uri": "iron://cli/schema"}},
+            {"id": extra + 3, "method": "resources/read", "params": {"uri": "iron://project/info"}},
+            {"id": extra + 4, "method": "resources/read", "params": {"uri": "iron://api/class/Node3D"}},
+            {"id": extra + 5, "method": "resources/read", "params": {"uri": "iron://nothing/here"}},
+            {"id": extra + 6, "method": "prompts/list"},
+            {
+                "id": extra + 7,
+                "method": "prompts/get",
+                "params": {"name": "iron_new_feature", "arguments": {"name": "double jump"}},
+            },
+            {"id": extra + 8, "method": "prompts/get", "params": {"name": "iron_new_feature", "arguments": {}}},
+        ]
         payload = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
         result = subprocess.run(
             [str(args.engine.resolve()), "--headless", "--mcp-server", "--path", str(project)],
             input=payload,
             text=True,
             capture_output=True,
-            timeout=60,
+            timeout=120,
         )
         assert result.returncode == 0, result.stderr
         # Every stdout line must be a protocol response, never engine logging.
         responses = {r["id"]: r for r in map(json.loads, result.stdout.splitlines())}
-        assert set(responses) == set(range(1, 13)), responses
+        assert set(responses) == set(range(1, extra + 9)), sorted(responses)
         assert "error" in responses[1], responses[1]
         assert "result" in responses[2], responses[2]
-        tool_names = {tool["name"] for tool in responses[3]["result"]["tools"]}
+        capabilities = responses[2]["result"]["capabilities"]
+        assert set(capabilities) == {"tools", "resources", "prompts"}, capabilities
+        tools = {tool["name"]: tool for tool in responses[3]["result"]["tools"]}
         expected_tools = {
             "scene_action",
             "resource_action",
@@ -88,13 +158,76 @@ def main():
             "project_config",
             "game_control",
             "engine_api",
+            "iron_cli",
             "ui_action",
         }
-        assert tool_names == expected_tools, tool_names
-        for request_id in (4, 5, 6, 7, 8, 11):
-            assert not responses[request_id]["result"].get("isError"), responses[request_id]
-        for request_id in (9, 10, 12):
-            assert responses[request_id]["result"].get("isError"), responses[request_id]
+        assert set(tools) == expected_tools, set(tools)
+        for name, tool in tools.items():
+            if name != "iron_cli":
+                action = tool["inputSchema"]["properties"]["action"]
+                assert action.get("enum"), f"{name}.action is not an enum"
+        assert "validate" not in tools["code_intel"]["inputSchema"]["properties"]["action"]["enum"]
+        assert "input" in tools["game_control"]["inputSchema"]["properties"]["action"]["enum"]
+        for offset, (name, arguments, expect_error) in enumerate(calls):
+            response = responses[first_call_id + offset]
+            assert bool(response["result"].get("isError")) == expect_error, (name, arguments, response)
+
+        def call_text(index):
+            return responses[first_call_id + index]["result"]["content"][0]["text"]
+
+        def call_json(index):
+            return json.loads(call_text(index))
+
+        info = call_json(0)
+        assert (
+            info["name"] == "MCP Test"
+            and "renderer" in info
+            and "autoloads" in info
+            and "csharp" in info
+            and "engine" in info
+        ), info
+        assert "unknown_action" in json.dumps(responses[first_call_id + 8]["result"]), responses[first_call_id + 8]
+        assert call_json(15)["type"] == "int" and call_json(15)["value"] == 1280, call_json(15)
+        assert "viewport_width=1280" in (project / "project.iron").read_text()
+        assert call_json(18)["name"] == "MCP Test" and call_json(18)["path"], call_json(18)
+        assert call_json(19)["ok"] and call_json(19)["command"] == "version"
+        schema = call_json(20)["result"]
+        assert any(command["name"] == "build" for command in schema["commands"]), "help lacks build"
+        assert not any(command["name"].startswith("api ") for command in schema["commands"]), (
+            "api commands must be hidden"
+        )
+        assert call_json(21)["ok"] and call_json(21)["result"]["root"]["name"] == "Test", call_json(21)
+        assert json.loads(call_text(22))["error"]["code"] == "not_found"
+        assert json.loads(call_text(23))["error"]["code"] == "usage"
+        assert json.loads(call_text(24))["error"]["code"] == "usage"
+        assert (created_dir / "project.iron").is_file(), "project create through iron_cli wrote nothing"
+        assert call_json(26)["result"]["name"] == created_dir.name, call_json(26)
+        assert call_json(27)["value"] == "5", call_json(27)
+        assert call_json(28)["value"] == "MCP Test", call_json(28)
+        resources = {r["uri"] for r in responses[extra]["result"]["resources"]}
+        assert {
+            "iron://cli/schema",
+            "iron://project/info",
+            "iron://project/settings",
+            "iron://api/singletons",
+            "iron://game/log",
+        } <= resources, resources
+        templates = {t["uriTemplate"] for t in responses[extra + 1]["result"]["resourceTemplates"]}
+        assert {"iron://api/class/{name}", "iron://scene/{path}"} <= templates, templates
+        schema_resource = json.loads(responses[extra + 2]["result"]["contents"][0]["text"])
+        assert any(command["name"] == "project create" for command in schema_resource["commands"])
+        assert json.loads(responses[extra + 3]["result"]["contents"][0]["text"])["name"] == "MCP Test"
+        assert json.loads(responses[extra + 4]["result"]["contents"][0]["text"])["class"] == "Node3D"
+        assert responses[extra + 5]["error"]["code"] == -32002, responses[extra + 5]
+        assert {p["name"] for p in responses[extra + 6]["result"]["prompts"]} == {
+            "iron_new_feature",
+            "iron_debug_game",
+            "iron_add_physics_body",
+            "iron_new_project",
+        }
+        prompt = responses[extra + 7]["result"]["messages"][0]["content"]["text"]
+        assert "git worktree" in prompt and "Co-authored-by" in prompt and "merge" in prompt, prompt
+        assert responses[extra + 8]["error"]["code"] == -32602, responses[extra + 8]
         assert "Mode7Sprite2D" in (project / "Test.tscn").read_text()
         assert (project / "Existing.cs").read_text() == "// Preserve existing C# source.\n"
         assert (project / "New.cs").read_text() == "// New C# source.\n"

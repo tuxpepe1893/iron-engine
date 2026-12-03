@@ -63,6 +63,7 @@
 #ifdef WINDOWS_ENABLED
 #include <io.h>
 #else
+#include <fcntl.h>
 #include <unistd.h>
 #endif
 
@@ -77,6 +78,7 @@ String IronCLI::project_dir;
 bool IronCLI::project_loaded = false;
 int IronCLI::session_depth = 0;
 bool IronCLI::main_loop_active = false;
+bool IronCLI::embedded = false;
 
 // ============================================================================
 // Log capture
@@ -291,6 +293,9 @@ void IronCLI::_register_commands() {
 	iron_cli_register_api_commands();
 	iron_cli_register_ui_commands();
 	iron_cli_register_session_commands();
+	iron_cli_register_game_commands();
+	iron_cli_register_render_commands();
+	iron_cli_register_script_commands();
 }
 
 const Vector<IronCLI::CommandSpec> &IronCLI::get_commands() {
@@ -897,6 +902,18 @@ void IronCLI::execute(const Invocation &p_inv, Result &r_result) {
 		}
 		return;
 	}
+	if (p_inv.spec->mcp_hidden && embedded) {
+		// The dedicated MCP tool that covers the command (misc/iron/cli_mcp_parity.json has the exact action).
+		const String &hidden = p_inv.spec->name;
+		String tool = "engine_api";
+		if (hidden == "game start" || hidden == "game status" || hidden == "game stop" || hidden == "game log") {
+			tool = "project_config (run, stop, output)";
+		} else if (hidden.begins_with("game ")) {
+			tool = "game_control";
+		}
+		r_result.fail("usage", vformat("'%s' is not available through iron_cli; use the %s tool instead", hidden, tool));
+		return;
+	}
 	if (p_inv.spec->session && session_depth > 0) {
 		r_result.fail("usage", vformat("'%s' cannot run inside a shell or batch session", p_inv.spec->name));
 		return;
@@ -1081,6 +1098,9 @@ Dictionary IronCLI::get_command_schema(const CommandSpec &p_spec) {
 	d["output"] = p_spec.output;
 	d["examples"] = Variant(p_spec.examples);
 	d["shell_request"] = vformat("{\"id\": 1, \"command\": \"%s\", \"args\": {...}}", p_spec.name);
+	if (p_spec.mcp_hidden) {
+		d["mcp_hidden"] = true;
+	}
 	return d;
 }
 
@@ -1622,12 +1642,19 @@ String IronCLI::find_project_upwards(const String &p_from) {
 }
 
 String IronCLI::to_res_path(const String &p_path) {
-	if (p_path.begins_with("res://") || p_path.begins_with("uid://") || p_path.begins_with("user://")) {
+	if (p_path.begins_with("uid://") || p_path.begins_with("user://")) {
 		return p_path;
 	}
 	String root = project_dir;
 	String abs = p_path;
-	if (abs.is_relative_path()) {
+	if (p_path.begins_with("res://")) {
+		// res:// paths without ".." segments are returned as they are. With them, resolve against the project
+		// directory so that `res://../x` is seen as the outside path it really is (and rejected by callers).
+		if (!p_path.contains("..") || root.is_empty()) {
+			return p_path;
+		}
+		abs = root.path_join(p_path.substr(6));
+	} else if (abs.is_relative_path()) {
 		String cwd = OS::get_singleton()->get_cwd();
 		if (!root.is_empty() && !(cwd + "/").begins_with(root.trim_suffix("/") + "/")) {
 			abs = root.path_join(p_path);
@@ -1657,7 +1684,17 @@ String IronCLI::to_global_path(const String &p_path) {
 }
 
 bool IronCLI::is_inside_project(const String &p_path) {
-	return to_res_path(p_path).begins_with("res://");
+	const String res = to_res_path(p_path);
+	if (!res.begins_with("res://")) {
+		return false;
+	}
+	// A ".." segment that survived to_res_path (no project directory known) can still leave the project.
+	for (const String &seg : res.substr(6).split("/")) {
+		if (seg == "..") {
+			return false;
+		}
+	}
+	return true;
 }
 
 // ============================================================================
@@ -1905,7 +1942,8 @@ void IronCLI::set_command_line(const List<String> &p_args) {
 		json_out = _fdopen(saved, "w");
 	}
 #else
-	int saved = dup(STDOUT_FILENO);
+	// Close-on-exec: a detached child (`iron game start`) must not keep the caller's stdout pipe open.
+	int saved = fcntl(STDOUT_FILENO, F_DUPFD_CLOEXEC, 3);
 	if (saved >= 0) {
 		json_out_is_tty = isatty(saved);
 		dup2(STDERR_FILENO, STDOUT_FILENO);
@@ -1952,6 +1990,31 @@ String IronCLI::get_setup_project_path() {
 		return String();
 	}
 	return find_project_upwards(cwd);
+}
+
+void IronCLI::attach_running_engine() {
+	if (embedded) {
+		return;
+	}
+	_register_commands();
+	if (!logger_installed) {
+		OS::get_singleton()->add_logger(memnew(IronCLILogger));
+		logger_installed = true;
+	}
+	ProjectSettings *ps = ProjectSettings::get_singleton();
+	project_loaded = ps && ps->is_project_loaded();
+	project_dir = project_loaded ? ps->get_resource_path() : String();
+	// The host owns the main loop and pumps it between requests; commands that wait on frames may pump it too.
+	main_loop_active = true;
+	// Like a shell: `shell`, `batch` and `mcp` cannot start inside this process.
+	session_depth = 1;
+	embedded = true;
+}
+
+void IronCLI::detach_running_engine() {
+	embedded = false;
+	main_loop_active = false;
+	session_depth = 0;
 }
 
 int IronCLI::main_start() {

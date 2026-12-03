@@ -380,8 +380,18 @@ def main():
         r.iron("project", "settings", "unset", "custom/spawn", cwd=project)
         r.iron("project", "settings", "get", "custom/spawn", cwd=project, expect="not_found")
         assert "1.2.3" in (project / "project.iron").read_text()
+        # Input actions need real InputEvent objects, which `project settings set` cannot build.
+        added = r.iron("project", "input", "add", "jump", "--key", "Space", "--mouse-button", "left", "--deadzone", "0.4", cwd=project)["result"]
+        assert added["events"] == ["key:Space", "mouse:left"] and not added["replaced"], added
+        saved = (project / "project.iron").read_text()
+        assert "Object(InputEventKey" in saved and "Object(InputEventMouseButton" in saved, saved
+        replaced = r.iron("project", "input", "add", "jump", "--key", "W", cwd=project)["result"]
+        assert replaced["replaced"], replaced
+        r.iron("project", "input", "add", "jump", "--key", "NoSuchKey", cwd=project, expect="invalid_value")
+        r.iron("project", "input", "add", "jump", cwd=project, expect="usage")
+        r.iron("project", "settings", "unset", "input/jump", cwd=project)
 
-    r.step("project: create, info, settings get/set/list/unset", project_group)
+    r.step("project: create, info, settings get/set/list/unset, input add", project_group)
 
     # ------------------------------------------------------------------ scenes and resources
 
@@ -438,8 +448,21 @@ def main():
         r.iron("api", "call", "OS", "no_such_method", cwd=workdir, expect="not_found")
         singletons = r.iron("api", "singletons", cwd=workdir)["result"]
         assert "Engine" in singletons, singletons
+        # Errors carry the engine_api error code, not a guess from the message.
+        r.iron("api", "call", "NoSuchTarget", "x", cwd=workdir, expect="not_found")
+        r.iron("api", "get", "node:/root/Nope", "name", cwd=workdir, expect="not_found")
+        # One-shot stepping, scene tree introspection and the (absent) game context.
+        # Every `iron api` call is a new engine process, so the frame counters start from zero each time.
+        stepped = r.iron("api", "step", "--frames", "3", cwd=workdir)["result"]
+        assert stepped["iterations"] == 3 and stepped["process_frames"] >= 3 and not stepped["quit_requested"], stepped
+        tree = r.iron("api", "tree", "--depth", "1", cwd=workdir)["result"]
+        assert tree["name"] == "root" and tree["class"] == "Window", tree
+        found = r.iron("api", "find", "--class", "Window", cwd=workdir)["result"]
+        assert found["count"] >= 1 and found["nodes"][0]["path"] == "/root", found
+        r.iron("api", "call", "--context", "game", "OS", "get_name", cwd=project if project.exists() else workdir, expect="not_found")
+        r.iron("api", "call", "OS", "get_name", "--context", "nowhere", cwd=workdir, expect="usage")
 
-    r.step("class/doc/api: class list/info, doc, api call/get/singletons", reflection)
+    r.step("class/doc/api: class list/info, doc, api call/get/singletons/step/tree/find, error codes", reflection)
 
     # ------------------------------------------------------------------ C# build and exec
 
@@ -470,6 +493,84 @@ def main():
         (project / "scripts/Broken.cs").unlink()
 
     r.step("C#: build (diagnostics as JSON), exec static/instance/return conversion", csharp)
+
+    # ------------------------------------------------------------------ render
+
+    def render():
+        if not project.exists():
+            raise SkipStep("no project")
+        (project / "render_2d.tscn").write_text(
+            '[gd_scene format=3]\n\n[node name="Main" type="Node2D"]\n\n[node name="Backdrop" type="ColorRect" parent="."]\n'
+            'offset_right = 640.0\noffset_bottom = 360.0\ncolor = Color(0.9, 0.1, 0.1, 1)\n\n[node name="Marker" type="ColorRect" parent="."]\n'
+            'offset_left = 100.0\noffset_top = 60.0\noffset_right = 300.0\noffset_bottom = 200.0\ncolor = Color(0.1, 0.9, 0.2, 1)\n')
+        r.iron("render", "res://nope.tscn", workdir / "x.png", cwd=project, expect="not_found")
+        r.iron("render", "res://render_2d.tscn", workdir / "x.png", "--size", "0x0", cwd=project, expect="usage")
+        png = workdir / "render_2d.png"
+        if not env.get("DISPLAY") and sys.platform.startswith("linux"):
+            failed = r.iron("render", "res://render_2d.tscn", png, cwd=project, expect="unavailable")
+            assert "display" in failed["error"]["message"].lower(), failed
+            raise SkipStep("no DISPLAY: checked the clean 'unavailable' answer only (run under xvfb-run to render)")
+        done = r.iron("render", "res://render_2d.tscn", png, "--size", "320x180", cwd=project, timeout=300)["result"]
+        assert done["size"]["arguments"] == [320, 180] and not done["uniform"], done
+        width, height, pixel = read_png(png)
+        assert (width, height) == (320, 180), (width, height)
+        colors = {pixel(x, y)[:3] for x in range(0, width, 20) for y in range(0, height, 20)}
+        assert len(colors) >= 2, f"the render is a single colour: {colors}"
+        # 3D too: a lone mesh gets a camera and a light.
+        r.iron("scene", "new", "res://render_3d.tscn", "--root-type", "Node3D", cwd=project)
+        r.iron("scene", "add-node", "res://render_3d.tscn", "MeshInstance3D", "--name", "Box",
+              "--props", '{"mesh": {"$type": "BoxMesh", "properties": {"size": "Vector3(2, 2, 2)"}}}', cwd=project)
+        png3d = workdir / "render_3d.png"
+        done3d = r.iron("render", "res://render_3d.tscn", png3d, "--size", "320x180", "--frames", "8", cwd=project, timeout=300)["result"]
+        assert any("Camera3D" in w for w in done3d["warnings"]), done3d
+        width, height, pixel = read_png(png3d)
+        colors = {pixel(x, y)[:3] for x in range(0, width, 10) for y in range(0, height, 10)}
+        assert not done3d["uniform"] and len(colors) >= 2, f"the 3D render is a single colour: {colors} {done3d}"
+
+    r.step("render: 2D and 3D scene to PNG (non-uniform), unavailable without a display", render)
+
+    # ------------------------------------------------------------------ script
+
+    def script():
+        if not state.get("csharp"):
+            raise SkipStep("engine built without C# (module_mono_enabled=no)")
+        if not project.exists():
+            raise SkipStep("no project")
+        if shutil.which("dotnet") is None and not os.environ.get("DOTNET_ROOT"):
+            raise SkipStep("dotnet SDK not found")
+        created = r.iron("script", "new", "res://scripts/Hero.cs", "--base", "CharacterBody3D", "--template", "basic-movement", cwd=project)["result"]
+        assert created["class"] == "Hero" and created["template"] == "basic-movement", created
+        hero = (project / "scripts/Hero.cs").read_text()
+        assert "public partial class Hero : CharacterBody3D" in hero and "MoveAndSlide" in hero, hero
+        original = hero
+        r.iron("script", "new", "scripts/Hero", "--base", "CharacterBody3D", cwd=project, expect="already_exists")
+        assert (project / "scripts/Hero.cs").read_text() == original, "an existing script must never be overwritten"
+        r.iron("script", "new", "res://scripts/Ghost.cs", "--base", "NoSuchClass", cwd=project, expect="not_found")
+        missing = r.iron("script", "new", "res://scripts/Ghost.cs", "--template", "nope", cwd=project, expect="not_found")
+        assert missing["error"]["details"]["available"], missing
+        r.iron("script", "new", "res://scripts/Bad Name.cs", cwd=project, expect="invalid_value")
+        r.iron("script", "new", "res://scripts/Ghost.gd", cwd=project, expect="usage")
+        # A res:// path must not climb out of the project (nor must scene new).
+        r.iron("script", "new", "res://../Escape.cs", cwd=project, expect="usage")
+        r.iron("scene", "new", "res://../Escape.tscn", cwd=project, expect="invalid_value")
+        assert not (project.parent / "Escape.cs").exists() and not (project.parent / "Escape.tscn").exists(), "path escaped the project"
+        r.iron("script", "new", "res://scripts/Probe", "--base", "Node3D", cwd=project)
+        probe = project / "scripts/Probe.cs"
+        text = probe.read_text()
+        assert "public partial class Probe : Node3D" in text, text
+        probe.write_text(text.rstrip().rstrip("}") + "\n    public int Answer() => 42;\n}\n")
+        listed = r.iron("script", "list", cwd=project)["result"]
+        paths = {x["path"]: x["class"] for x in listed["scripts"]}
+        assert paths.get("res://scripts/Hero.cs") == "Hero" and paths.get("res://scripts/Probe.cs") == "Probe", listed
+        assert "classes" in listed and listed["count"] == len(listed["classes"]), listed
+        built = r.iron("build", cwd=project, timeout=900)["result"]
+        assert built["assembly_exists"] and built["error_count"] == 0, built
+        answer = r.iron("exec", "--script", "res://scripts/Probe.cs", "--method", "Answer", cwd=project)["result"]
+        assert answer["return"] == 42, answer
+        # A one-shot process starts fresh every time: there is nothing to reload.
+        r.iron("script", "reload", cwd=project, expect="unavailable")
+
+    r.step("script: new from templates (never overwrites), list, build + exec, reload is unavailable one-shot", script)
 
     # ------------------------------------------------------------------ shell and batch
 

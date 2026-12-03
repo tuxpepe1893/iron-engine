@@ -48,6 +48,8 @@
 
 #include "modules/modules_enabled.gen.h" // For MODULE_PANORAMA_ENABLED.
 
+class Node;
+
 class MCPTools : public Object {
 	GDCLASS(MCPTools, Object)
 
@@ -56,6 +58,7 @@ public:
 	struct ToolResult {
 		bool success = true;
 		String error_message;
+		String error_code; ///< Machine-readable code (not_found, invalid_value, call_failed, denied, limit, unavailable, unknown_action, timeout), empty when unspecified.
 		Array content; ///< Array of content items (text, image, resource)
 
 		void add_text(const String &p_text) {
@@ -65,11 +68,12 @@ public:
 			content.push_back(d);
 		}
 
-		void set_error(const String &p_message) {
+		void set_error(const String &p_message, const String &p_code = String()) {
 			success = false;
 			error_message = p_message;
+			error_code = p_code;
 			content.clear();
-			add_text("Error: " + p_message);
+			add_text(p_code.is_empty() ? "Error: " + p_message : "Error: [" + p_code + "] " + p_message);
 		}
 	};
 
@@ -77,7 +81,10 @@ private:
 	HashMap<String, Variant> api_handles;
 	HashSet<ObjectID> api_owned_objects;
 	uint64_t api_next_handle = 1;
+	bool api_inline = false; ///< engine_api inline:true for the call in progress.
 	Variant _api_encode(const Variant &p_value, int p_depth = 0);
+	Dictionary _api_describe(const String &p_class, Object *p_object, const String &p_method, bool p_inherited);
+	Dictionary _api_tree(Node *p_node, int p_depth, const Array &p_properties, int &r_budget);
 	Variant _api_decode(const Variant &p_value, String &r_error, int p_depth = 0);
 	void _api_clear();
 	/// @name Path Utilities
@@ -93,11 +100,18 @@ public:
 	MCPTools();
 	~MCPTools();
 
-	/// Get all tool definitions
+	/// Get all tool definitions (built-in tools, then tools added with MCPServer.register_tool)
 	static Array get_tool_definitions();
+	static Array get_builtin_tool_definitions();
+	static bool is_builtin_tool(const String &p_name);
 
 	/// Execute a tool by name
 	ToolResult execute_tool(const String &p_name, const Dictionary &p_arguments);
+
+	/// Whether engine_api `step` may pump Main::iteration() from a tool call. Enabled while the MCP server loop runs
+	/// (and by hosts, like a CLI shell, that drive the main loop between requests).
+	static void set_frame_pump_enabled(bool p_enabled);
+	static bool is_frame_pump_enabled();
 
 	/// @name
 	/// @{=== Master Controllers ===
@@ -107,6 +121,12 @@ public:
 	ToolResult tool_project_config(const Dictionary &p_args);
 	ToolResult tool_game_control(const Dictionary &p_args);
 	ToolResult tool_engine_api(const Dictionary &p_args);
+#if defined(TOOLS_ENABLED) && defined(MODULE_IRON_CLI_ENABLED)
+	ToolResult tool_iron_cli(const Dictionary &p_args); // mcp_cli.cpp
+	static void add_iron_cli_tool_definition(Array &r_tools);
+	/// Runs an Iron CLI request ({command, args} or {argv}) inside this engine and returns its envelope.
+	static Dictionary run_cli_request(const Dictionary &p_request);
+#endif
 #ifdef MODULE_PANORAMA_ENABLED
 	ToolResult tool_ui_action(const Dictionary &p_args); // mcp_panorama.cpp
 	static void add_ui_action_tool_definition(Array &r_tools);
@@ -118,5 +138,7 @@ private:
 	/// @{
 	static Variant _json_to_variant(const Variant &p_json, Variant::Type p_type = Variant::NIL);
 	static bool _set_property(Object *p_object, const String &p_property, const Variant &p_json, String &r_error);
+	static double _bridge_timeout(const Dictionary &p_args);
+	static ToolResult _bridge_result(const Dictionary &p_response);
 	/// @}
 };

@@ -61,6 +61,10 @@ Variant last_envelope(const String &p_output);
 
 Array list_to_array(const List<String> &p_list);
 
+// Whether a window can be opened (--background rendering): always on Windows and macOS, on Linux/BSD when DISPLAY or
+// WAYLAND_DISPLAY is set.
+bool display_available();
+
 Dictionary project_info();
 Dictionary csharp_info();
 String sanitize_identifier(const String &p_name);

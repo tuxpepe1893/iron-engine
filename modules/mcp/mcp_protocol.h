@@ -61,7 +61,16 @@ private:
 	Variant _handle_tools_call(const Variant &p_params);
 	Variant _handle_initialized_notification(const Variant &p_params);
 	Variant _handle_ping(const Variant &p_params);
+	Variant _handle_resources_list(const Variant &p_params);
+	Variant _handle_resources_templates_list(const Variant &p_params);
+	Variant _handle_resources_read(const Variant &p_params);
+	Variant _handle_prompts_list(const Variant &p_params);
+	Variant _handle_prompts_get(const Variant &p_params);
 	/// @}
+
+	/// A JSON-RPC error a handler asks process_string to send instead of a result (handlers can only return results).
+	int pending_error_code = 0;
+	String pending_error_message;
 	/// @name Helper methods
 	/// @{
 	Dictionary _make_capabilities() const;
@@ -71,7 +80,7 @@ private:
 	/// @}
 
 	/// Make MCP-formatted tool result
-	Dictionary _make_tool_result(const Array &p_content, bool p_is_error = false) const;
+	Dictionary _make_tool_result(const Array &p_content, bool p_is_error = false, const String &p_error_code = String(), const String &p_error_message = String()) const;
 	Dictionary _make_tool_result_error(const String &p_message) const;
 
 protected:
