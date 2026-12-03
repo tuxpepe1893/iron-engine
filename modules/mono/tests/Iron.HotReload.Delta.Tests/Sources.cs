@@ -26,4 +26,17 @@ namespace T
         public int Two() => 1;
     }
 }";
+
+    /// <summary>A type a strict reload accepts (no plain async methods), with the fingerprint the source generator would emit for the lambda owner MakeLambda.</summary>
+    public const string StrictCounter = @"
+using System;
+[assembly: Iron.HotReload.ReloadLambdaOwner(""T.Counter"", ""MakeLambda"", ""fingerprint-1"")]
+namespace T
+{
+    public class Counter
+    {
+        public int Field = 10;
+        public Func<int> MakeLambda() { int local = Field; return () => local + Field + 100; }
+    }
+}";
 }

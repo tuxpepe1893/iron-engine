@@ -73,6 +73,7 @@ internal static class Suites
             ("two methods in one delta", TwoMethods),
             ("MetadataUpdateHandlers run after the delta", Handlers),
             ("patched methods are remembered so generated fingerprints are not trusted", PatchedMethods),
+            ("a strict reload refuses a live lambda whose owner a delta patched", StrictReloadAfterDelta),
             ("a chain of 50 deltas", Chain),
             ("a chain mixing lambda, async, accessor and constructor edits", MixedChain),
             ("the generation stays collectible after deltas", Collectible),
@@ -225,6 +226,44 @@ internal static class Suites
         T.Check(!DeltaPatches.IsPatched(type, "Instance"), "an unedited method stays unpatched");
         T.Applied(s.Apply("public int Instance() => Field * 2;", "public int Instance() => Field * 3;"), "plain body");
         T.Check(DeltaPatches.IsPatched(type, "Instance"), "a plain method is patched by its own name");
+    }
+
+    // The same strict reload of a live lambda is applied when no delta ran (control) and refused after a real delta replaced the body of the
+    // method that declares it: the generated fingerprint then describes code that is no longer running.
+    private static void StrictReloadAfterDelta()
+    {
+        foreach (var patched in new[] { false, true })
+        {
+            using var s = new Scenario(Sources.StrictCounter);
+            var after = s.Factory.Publish(s.Work);
+            var instance = T.New(s.Type("T.Counter"));
+            var lambda = (Func<int>)T.Call(instance, "MakeLambda")!;
+            if (patched) T.Applied(s.Apply("local + Field + 100", "local + Field + 200"), "lambda body");
+            var root = new LambdaRoot(lambda);
+            var coordinator = new ReloadCoordinator(s.Generation!, exception => throw exception) { Options = MigrationOptions.StrictOptions };
+            coordinator.AddRoot(root);
+            var result = coordinator.Reload(after);
+            if (patched)
+            {
+                T.Check(result.Status == ReloadStatus.Rejected, $"strict reload kept a lambda whose owner a delta patched ({result.Status}: {result.Diagnostic})");
+                T.Check(ReferenceEquals(root.Value, lambda), "a rejected reload keeps the outgoing lambda");
+            }
+            else
+            {
+                T.Check(result.Status == ReloadStatus.Applied, $"control: strict reload of an unpatched lambda failed ({result.Status}: {result.Diagnostic})");
+                T.Check(!ReferenceEquals(root.Value, lambda), "control: the lambda was migrated");
+            }
+            root.Value = null;
+            coordinator.Dispose();
+        }
+    }
+
+    private sealed class LambdaRoot(Func<int> value) : IReloadRoot
+    {
+        public Func<int>? Value = value;
+        public string Name => "lambda root";
+        public object? Read() => Value;
+        public void Write(object? value) => Value = (Func<int>?)value;
     }
 
     private static void AsyncOptionalParameters()
