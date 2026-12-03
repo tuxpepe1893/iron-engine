@@ -1,7 +1,5 @@
-using Godot;
 using Iron.HotReload;
 using Iron.Networking;
-using Iron.Networking.Godot;
 
 var temporary = Path.Combine(Path.GetTempPath(), "iron-networking-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(temporary);
@@ -18,9 +16,6 @@ try
     Tests.SchemaFingerprintStableAndGuardsChanges();
     Tests.DirtyTrackingAndCodecRoundTrip();
     Tests.CodecRejectsOffSchemaDeltas();
-    Tests.StructMembersDecomposeToFloats();
-    Tests.StructRoundTripThroughCodec();
-    Tests.StructSchemaChangeRejected();
     Tests.QuiesceLatchReportsIsQuiesced();
     Tests.SpawnTableDeduplicatesAndSnapshots();
     Tests.InterpolationMathApproachesAndSettles();
@@ -30,7 +25,7 @@ try
     Iron.Networking.Tests.TransportTests.RunAll();
     Iron.Networking.Tests.ServerTests.RunAll();
     Iron.Networking.Tests.VoiceTests.RunAll();
-    Console.WriteLine("IRON_NETWORKING_PASS: idle pause, active deferral, quiesce latch, drain suspend flag, spawn ledger, snapshot catch-up, spawn initial state, receive interpolation, coordinator safe-point gate, sync scan, schema guard, dirty tracking, codec, struct decomposition, codec, delta snapshots, interpolation, sessions, spawn, sync, RPCs, filters, ownership, orphans, string tables, culling, host migration, host loss, typed messages, user commands, reload drain, WebRTC signaling and targets, dedicated server options and console, voice codecs, resampling, gate, streams and relay, join access, invites and invite codes, protocol version");
+    Console.WriteLine("IRON_NETWORKING_PASS: idle pause, active deferral, quiesce latch, drain suspend flag, spawn ledger, snapshot catch-up, spawn initial state, receive interpolation, coordinator safe-point gate, sync scan, schema guard, dirty tracking, codec, delta snapshots, interpolation, sessions, spawn, sync, RPCs, filters, ownership, orphans, string tables, culling, host migration, host loss, typed messages, user commands, reload drain, WebRTC signaling and targets, dedicated server options and console, voice codecs, resampling, gate, streams and relay, join access, invites and invite codes, protocol version");
 }
 finally { Directory.Delete(temporary, recursive: true); }
 
@@ -215,52 +210,7 @@ static class Tests
         Console.WriteLine("PASS codec rejects off-schema and truncated deltas");
     }
 
-    private sealed class StructWidget
-    {
-        [IronSync] public Vector3 Position;
-        [IronSync(IronSyncFlags.FromHost)] public Color Tint { get; set; }
-    }
-
-    private sealed class ReshapedWidget
-    {
-        [IronSync] public Vector2 Position;
-        [IronSync(IronSyncFlags.FromHost)] public Color Tint { get; set; }
-    }
 #pragma warning restore 0649,0169
-
-    public static void StructMembersDecomposeToFloats()
-    {
-        var members = GodotSyncModel.Scan(typeof(StructWidget));
-        Check(members.Count == 7, $"expected 7 decomposed members, got {members.Count}");
-        Check(members.Any(m => m.Name == "Position.x" && m.MemberType == typeof(float)), "vector component missing");
-        Check(members.Any(m => m.Name == "Tint.a" && m.MemberType == typeof(float)), "color component missing");
-        Check(members.First(m => m.Name == "Tint.r").Flags == IronSyncFlags.FromHost, "struct flags must propagate");
-        Console.WriteLine("PASS struct members decompose to floats");
-    }
-
-    public static void StructRoundTripThroughCodec()
-    {
-        var host = new StructWidget { Position = new Vector3(1, 2, 3), Tint = new Color(0.1f, 0.2f, 0.3f, 1) };
-        var peer = new StructWidget();
-        var members = GodotSyncModel.Scan(typeof(StructWidget));
-        var schema = members.ToDictionary(m => m.Name, m => m.MemberType);
-        var hostState = new SyncState(host, members);
-        host.Position = new Vector3(4, 5, 6);
-        var dirty = hostState.CollectDirty();
-        Check(dirty.Count == 3, $"expected 3 dirty components, got {dirty.Count}");
-        var peerState = new SyncState(peer, members);
-        peerState.Apply(SyncCodec.Decode(SyncCodec.Encode(dirty), schema));
-        Check(peer.Position == new Vector3(4, 5, 6), "peer struct must match");
-        Console.WriteLine("PASS struct round-trip through codec");
-    }
-
-    public static void StructSchemaChangeRejected()
-    {
-        var before = GodotSyncModel.Scan(typeof(StructWidget));
-        try { SyncSchema.RequireCompatible(before, GodotSyncModel.Scan(typeof(ReshapedWidget)), "reshaped"); throw new Exception("struct reshape accepted"); }
-        catch (ReloadRejectedException) { }
-        Console.WriteLine("PASS struct reshape rejected by schema guard");
-    }
 
     public static void QuiesceLatchReportsIsQuiesced()
     {

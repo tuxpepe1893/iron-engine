@@ -41,7 +41,7 @@ public sealed class NetworkQuiesceParticipant : IReloadParticipant
 
     /// <summary>
     /// Whether emission is suspended: a quiesce latch is held or a reload drain is in progress, so emission-side code
-    /// (IronNetworkObject) stops producing deltas instead of racing a reload generation.
+    /// stops producing deltas instead of racing a reload generation.
     /// </summary>
     public bool IsQuiesced => Volatile.Read(ref _quiesceDepth) > 0 || _drainScope != null;
 
