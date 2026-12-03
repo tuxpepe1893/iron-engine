@@ -4,14 +4,17 @@
 Starts the editor headless with --mcp-server on a throwaway project, then loads a layout, dumps the
 panel tree, clicks a button and checks that its JavaScript ran and that its js_event arrived. With
 --game it also runs a scene with a PanoramaView and drives it through the game bridge; with --render it
-captures a PNG from a game that renders with --background.
+captures a PNG from a game that renders with --background (it runs under xvfb-run when DISPLAY is unset).
 """
 import argparse
 import base64
+import contextlib
 import json
 import os
 import secrets
 import selectors
+import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -261,13 +264,19 @@ def render_capture(engine, project, capture_out):
     settings = (project / 'project.iron').read_text()
     if 'run/main_scene' not in settings:
         (project / 'project.iron').write_text(settings.replace('[application]\n', '[application]\nrun/main_scene="res://Main.tscn"\n', 1))
+    command = [str(engine), '--background', '--audio-driver', 'Dummy', '--path', str(project)]
+    if not os.environ.get('DISPLAY'):
+        if not shutil.which('xvfb-run'):
+            raise SystemExit('--render needs a display: set DISPLAY or install xvfb-run')
+        command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24'] + command
     token = secrets.token_hex(16)
     server = socket.socket()
     server.bind(('127.0.0.1', 0))
     server.listen(1)
     server.settimeout(60)
-    game = subprocess.Popen([str(engine), '--background', '--audio-driver', 'Dummy', '--path', str(project), '--mcp-bridge-port', str(server.getsockname()[1])],
-                            env=dict(os.environ, IRON_ENGINE_MCP_BRIDGE_TOKEN=token), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Own process group, so teardown also reaches the engine and Xvfb that an xvfb-run wrapper starts.
+    game = subprocess.Popen(command + ['--mcp-bridge-port', str(server.getsockname()[1])],
+                            env=dict(os.environ, IRON_ENGINE_MCP_BRIDGE_TOKEN=token), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:
         connection, _ = server.accept()
         connection.settimeout(60)
@@ -298,8 +307,15 @@ def render_capture(engine, project, capture_out):
         return 1
     finally:
         server.close()
-        game.terminate()
-        game.wait(timeout=30)
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(game.pid, signal.SIGTERM)
+        try:
+            game.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            pass
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(game.pid, signal.SIGKILL)
+        game.wait()
 
 
 if __name__ == '__main__':
