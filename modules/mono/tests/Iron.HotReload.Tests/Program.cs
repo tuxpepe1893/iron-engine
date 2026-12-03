@@ -30,6 +30,7 @@ try
     Tests.GenerationCaches(artifacts["BEFORE"]);
     Tests.Coordinator(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.Worker(artifacts["BEFORE"], artifacts["AFTER"]);
+    Tests.PatchedCooperativeAsync(artifacts["BEFORE"], artifacts["AFTER"]);
     await Tests.CooperativeAsync(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.SafePoint();
     Tests.Unsupported(artifacts["BEFORE"], artifacts["AFTER"]);
@@ -330,6 +331,31 @@ static class Tests
         Check((int)root.Value!.GetType().GetField("AsyncResult")!.GetValue(root.Value)! == 2, "continuation didn't resume on the candidate");
         Check((int)source.GetType().GetField("AsyncResult")!.GetValue(source)! == 0, "continuation ran on the outgoing instance");
         Console.WriteLine("PASS compatible suspended async work resumes on candidate exactly once");
+    }
+
+    // The layout fingerprint of a ReloadTask method hashes the body it was generated from. Once a delta replaced that body the strict reload has
+    // nothing to compare against and must refuse to resume the suspended method.
+    public static void PatchedCooperativeAsync(string before, string after)
+    {
+        var initial = Generation.Load(before);
+        var source = Create(initial);
+        var root = new Root(source);
+        var coordinator = new ReloadCoordinator(initial, exception => throw exception) { Options = MigrationOptions.StrictOptions };
+        coordinator.AddRoot(root);
+        var work = (ReloadTask)source.GetType().GetMethod("DoWork")!.Invoke(source, null)!;
+        var machine = source.GetType().GetMethod("DoWork")!.GetCustomAttribute<System.Runtime.CompilerServices.AsyncStateMachineAttribute>()!.StateMachineType;
+        DeltaPatches.Record(initial.Entry, new[] { machine.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.MetadataToken });
+        Check(DeltaPatches.IsPatched(source.GetType(), "DoWork"), "the patched async method is recorded under its source method name");
+        var result = coordinator.Reload(after);
+        Check(result.Status == ReloadStatus.Rejected, "strict reload resumed a suspended ReloadTask method after a delta replaced its body (" + result.Status + ": " + result.Diagnostic + ")");
+        Check(result.Diagnostic?.Contains("state-machine metadata") == true, "rejection names the missing state-machine metadata: " + result.Diagnostic);
+        Check(ReferenceEquals(root.Value, source), "a rejected reload keeps the outgoing instance");
+        coordinator.Dispose();
+        // Poll instead of awaiting: an awaiting continuation would run inside the cooperative gate and keep it held for the tests after this one.
+        var finished = DateTime.UtcNow.AddSeconds(5);
+        while (!work.GetAwaiter().IsCompleted && DateTime.UtcNow < finished) Thread.Sleep(10);
+        Check(work.GetAwaiter().IsCompleted && (int)source.GetType().GetField("AsyncResult")!.GetValue(source)! == 1, "the suspended method still finishes on the outgoing instance");
+        Console.WriteLine("PASS a ReloadTask method patched by a delta is not resumed by a strict reload");
     }
 
     public static void SafePoint()
