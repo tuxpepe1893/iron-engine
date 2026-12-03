@@ -28,7 +28,6 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-
 // Iron CLI: `game` commands. A game started with `iron game start` listens on 127.0.0.1 (--mcp-bridge-listen) and the
 // other `iron game ...` processes attach to it, send one command and exit.
 //

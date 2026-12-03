@@ -141,7 +141,6 @@ DisplayServerMacOSEmbedded::~DisplayServerMacOSEmbedded() {
 		gl_manager = nullptr;
 	}
 #endif
-
 }
 
 DisplayServer *DisplayServerMacOSEmbedded::create_func(const String &p_rendering_driver, DisplayServerEnums::WindowMode p_mode, DisplayServerEnums::VSyncMode p_vsync_mode, uint32_t p_flags, const Vector2i *p_position, const Vector2i &p_resolution, int p_screen, DisplayServerEnums::Context p_context, int64_t /* p_parent_window */, Error &r_error) {
@@ -637,7 +636,6 @@ void DisplayServerMacOSEmbedded::window_set_vsync_mode(DisplayServerEnums::VSync
 		gl_manager->set_vsync_enabled(p_vsync_mode != DisplayServerEnums::VSYNC_DISABLED);
 	}
 #endif
-
 }
 
 DisplayServerEnums::VSyncMode DisplayServerMacOSEmbedded::window_get_vsync_mode(DisplayServerEnums::WindowID p_window) const {

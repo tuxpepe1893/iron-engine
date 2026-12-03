@@ -730,7 +730,6 @@ DisplayServerAndroid::~DisplayServerAndroid() {
 		memdelete(native_menu);
 		native_menu = nullptr;
 	}
-
 }
 
 void DisplayServerAndroid::process_accelerometer(const Vector3 &p_accelerometer) {

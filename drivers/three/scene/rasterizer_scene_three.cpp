@@ -1116,8 +1116,8 @@ void RasterizerSceneThree::render_scene(const Ref<RenderSceneBuffers> &p_render_
 	if (r_render_info) {
 		// The statistics of the last render of the viewport (RenderingServer.viewport_get_render_info).
 		Dictionary d = stats.get_type() == Variant::DICTIONARY ? Dictionary(stats) : Dictionary();
-		int(&visible_info)[RSE::VIEWPORT_RENDER_INFO_MAX] = r_render_info->info[RSE::VIEWPORT_RENDER_INFO_TYPE_VISIBLE];
-		int(&shadow_info)[RSE::VIEWPORT_RENDER_INFO_MAX] = r_render_info->info[RSE::VIEWPORT_RENDER_INFO_TYPE_SHADOW];
+		int (&visible_info)[RSE::VIEWPORT_RENDER_INFO_MAX] = r_render_info->info[RSE::VIEWPORT_RENDER_INFO_TYPE_VISIBLE];
+		int (&shadow_info)[RSE::VIEWPORT_RENDER_INFO_MAX] = r_render_info->info[RSE::VIEWPORT_RENDER_INFO_TYPE_SHADOW];
 		visible_info[RSE::VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME] += visible_count;
 		visible_info[RSE::VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME] += (int)d.get("primitives", 0);
 		visible_info[RSE::VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME] += (int)d.get("calls", 0);

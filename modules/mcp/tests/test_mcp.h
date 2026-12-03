@@ -41,8 +41,9 @@
 #include "core/io/json.h"
 #include "core/object/callable_mp.h"
 #include "core/object/object.h"
-#include "modules/modules_enabled.gen.h"
 #include "tests/test_macros.h"
+
+#include "modules/modules_enabled.gen.h"
 
 #if defined(TOOLS_ENABLED) && defined(MODULE_IRON_CLI_ENABLED)
 #include "modules/iron_cli/iron_cli.h"

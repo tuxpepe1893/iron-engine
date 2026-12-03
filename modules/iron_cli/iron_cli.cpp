@@ -52,10 +52,11 @@
 #include "core/variant/variant_parser.h"
 #include "core/variant/variant_utility.h"
 #include "core/version.h"
-#include "modules/modules_enabled.gen.h" // For mcp.
 #include "scene/main/node.h"
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
+
+#include "modules/modules_enabled.gen.h" // For mcp.
 
 #ifdef MODULE_MCP_ENABLED
 #include "modules/mcp/mcp_tools.h"

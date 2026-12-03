@@ -28,7 +28,6 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-
 // Iron CLI: `script` commands for C# scripts: create one from the engine's script templates, list the project's script
 // classes and reload them where the process can.
 

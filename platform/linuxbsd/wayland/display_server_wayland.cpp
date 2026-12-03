@@ -190,7 +190,6 @@ void DisplayServerWayland::_delete_window(DisplayServerEnums::WindowID p_window_
 	AccessibilityServer::get_singleton()->window_destroy(p_window_id);
 
 	if (wd.visible) {
-
 #ifdef GLES3_ENABLED
 		if (egl_manager) {
 			egl_manager->window_destroy(p_window_id);

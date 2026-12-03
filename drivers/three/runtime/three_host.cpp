@@ -30,8 +30,7 @@
 
 #include "three_host.h"
 
-#include "webgl2_binding.h"
-
+#include "drivers/three/runtime/webgl2_binding.h"
 #include "drivers/three/three_embedded.gen.h"
 
 #include <chrono>

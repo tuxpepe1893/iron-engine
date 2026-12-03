@@ -108,7 +108,6 @@ DisplayServerAppleEmbedded::~DisplayServerAppleEmbedded() {
 		memdelete(native_menu);
 		native_menu = nullptr;
 	}
-
 }
 
 Vector<String> DisplayServerAppleEmbedded::get_rendering_drivers_func() {
@@ -735,7 +734,7 @@ void DisplayServerAppleEmbedded::resize_window(CGSize viewSize) {
 	_window_callback(window_resize_callback, resize_rect);
 }
 
-void DisplayServerAppleEmbedded::window_set_vsync_mode(DisplayServerEnums::VSyncMode p_vsync_mode, DisplayServerEnums::WindowID p_window) {
+void DisplayServerAppleEmbedded::window_set_vsync_mode(DisplayServerEnums::VSyncMode p_vsync_mode, DisplayServerEnums::WindowID p_window){
 	_THREAD_SAFE_METHOD_
 }
 
