@@ -19,6 +19,9 @@ namespace Godot.SourceGenerators
             if (context.IsGodotSourceGeneratorDisabled("ScriptSignals"))
                 return;
 
+            if (!context.Compilation.ReferencesGodotSharp())
+                return;
+
             INamedTypeSymbol[] godotClasses = context
                 .Compilation.SyntaxTrees
                 .SelectMany(tree =>

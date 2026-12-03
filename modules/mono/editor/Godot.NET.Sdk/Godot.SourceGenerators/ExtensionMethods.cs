@@ -16,6 +16,13 @@ namespace Godot.SourceGenerators
         ) => context.AnalyzerConfigOptions.GlobalOptions
             .TryGetValue("build_property." + property, out value);
 
+        /// <summary>
+        /// Whether the compilation references GodotSharp. A project that uses the analyzers and generators without it
+        /// (for example the networking library) has no Godot types to analyze or to generate code for.
+        /// </summary>
+        public static bool ReferencesGodotSharp(this Compilation compilation)
+            => compilation.GetTypeByMetadataName(GodotClasses.GodotObject) != null;
+
         public static bool AreGodotSourceGeneratorsDisabled(this GeneratorExecutionContext context)
             => context.TryGetGlobalAnalyzerProperty("GodotSourceGenerators", out string? toggle) &&
                toggle != null &&

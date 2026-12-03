@@ -5,15 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- The Godot analyzers that ship with the generator assembly look up Godot.GodotObject, which this project does not reference. -->
-    <NoWarn>$(NoWarn);AD0001</NoWarn>
     <!-- Calls to [Rpc.*] methods are redirected by interceptors from the networking source generator. -->
     <InterceptorsNamespaces>$(InterceptorsNamespaces);Iron.Networking.Generated</InterceptorsNamespaces>
-    <!--
-      Only the networking generator is wanted here (the project does not reference GodotSharp). Listing several generators also checks that every entry of the
-      ';'-separated list reaches the generators (ScriptPathAttribute fails with CS8785 without a GodotProjectDir).
-    -->
-    <GodotDisabledSourceGenerators>GodotPluginsInitializer;ScriptMethods;ScriptPathAttribute;ScriptProperties;ScriptSignals</GodotDisabledSourceGenerators>
   </PropertyGroup>
   <!-- What the Godot.SourceGenerators package adds to projects that reference it. -->
   <Import Project="../../editor/Godot.NET.Sdk/Godot.SourceGenerators/Godot.SourceGenerators.props" />

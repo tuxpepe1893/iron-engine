@@ -21,7 +21,12 @@ namespace Godot.SourceGenerators
         {
             context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
             context.EnableConcurrentExecution();
-            context.RegisterSyntaxNodeAction(AnalyzeNode, SyntaxKind.ClassDeclaration);
+            context.RegisterCompilationStartAction(start =>
+            {
+                if (!start.Compilation.ReferencesGodotSharp())
+                    return;
+                start.RegisterSyntaxNodeAction(AnalyzeNode, SyntaxKind.ClassDeclaration);
+            });
         }
 
         private void AnalyzeNode(SyntaxNodeAnalysisContext context)
