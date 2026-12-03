@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Pause Menu</title>
+	<link rel="stylesheet" href="theme.css">
+	<script src="menu.js"></script>
+	<style>
+		body.pause-menu { background-color: var(--shade); }
+		.pause-panel { width: 620px; }
+		.pause-panel h2 { text-align: center; margin-bottom: 6px; }
+		.pause-panel .eyebrow { text-align: center; }
+		.pause-panel .menu { margin-top: 34px; }
+	</style>
+</head>
+<body class="pause-menu">
+	<div class="screen screen-center">
+		<div class="panel pause-panel">
+			<div class="eyebrow" data-i18n="menu.paused_eyebrow">Game</div>
+			<h2 id="title" data-i18n="menu.paused">Paused</h2>
+			<nav class="menu" id="menu">
+				<button id="resume" class="menu-button primary" data-action="resume" data-i18n="menu.resume">Resume</button>
+				<button id="settings" class="menu-button" data-navigate="settings" data-i18n="menu.settings">Settings</button>
+				<button id="main_menu" class="menu-button" data-action="main_menu" data-requires="main"
+					data-confirm="Return to the main menu? Progress since your last save is lost."
+					data-confirm-title="Main Menu" data-confirm-button="Main Menu" data-danger
+					data-i18n="menu.main_menu">Main Menu</button>
+				<button id="quit" class="menu-button" data-action="quit"
+					data-confirm="Quit the game? Progress since your last save is lost."
+					data-confirm-title="Quit" data-confirm-button="Quit" data-danger
+					data-i18n="menu.quit">Quit</button>
+			</nav>
+		</div>
+	</div>
+	<script>Menu.start();</script>
+</body>
+</html>

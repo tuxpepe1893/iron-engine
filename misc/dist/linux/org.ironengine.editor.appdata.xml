@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2017-2022 Rémi Verschelde <remi@godotengine.org> -->
+<component type="desktop">
+  <id>org.ironengine.editor</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Iron Engine</name>
+  <summary>Experimental, agentic-friendly 2D and 3D game engine</summary>
+  <launchable type="desktop-id">org.ironengine.editor.desktop</launchable>
+  <description>
+    <p>
+      Iron Engine is an experimental project that aims to produce an
+      agentic-friendly 2D and 3D game engine with C# scripting. It is a fork of the Godot Engine and the Redot Engine and
+      follows the Godot API.
+    </p>
+    <p>
+      Iron Engine is free and open source under the MIT license. Your game is
+      yours, down to the last line of engine code.
+    </p>
+  </description>
+  <url type="homepage">https://github.com/tuxpepe1893/iron-engine</url>
+  <url type="bugtracker">https://github.com/tuxpepe1893/iron-engine/issues</url>
+  <developer_name>Iron Engine contributors</developer_name>
+</component>

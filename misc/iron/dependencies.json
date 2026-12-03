@@ -1,0 +1,47 @@
+{
+  "godot-box3d": {
+    "repository": "https://github.com/bearlikelion/godot-box3d.git",
+    "revision": "f073c2de2523bf12163095e920347881352dc8a9"
+  },
+  "box3d": {
+    "repository": "https://github.com/erincatto/box3d.git",
+    "revision": "336263320469e5e9febfe18697ab562488f7e97a"
+  },
+  "godot-box2d": {
+    "repository": "https://github.com/Pizzaandy/godot-box2d-v3.git",
+    "revision": "5938336959b7934dc51de99f55d38d3a331bfc15"
+  },
+  "box2d": {
+    "repository": "https://github.com/erincatto/box2d.git",
+    "revision": "dd8bd3fb525f0f33f1079f8ca3c5770783c44a53"
+  },
+  "godot-cpp": {
+    "repository": "https://github.com/godotengine/godot-cpp.git",
+    "revision": "1b089f20a959e67e79e32e352a57065b3058dbfd"
+  },
+  "worldscape_3d": {
+    "repository": "https://github.com/TokisanGames/Terrain3D.git",
+    "revision": "69e048bd7f733c9b61195f61ca0b6504b69f4670",
+    "note": "Native engine-module port of Terrain3D logic circa 2026-08-29; renamed to Worldscape3D with engine integration, not a verbatim vendor."
+  },
+  "quickjs": {
+    "repository": "https://github.com/quickjs-ng/quickjs.git",
+    "revision": "d7215b0ad3fc2c562e8317fd9bca058fd4863804",
+    "note": "Release tag v0.18.0, vendored unmodified (subset of sources) in thirdparty/quickjs."
+  },
+  "three": {
+    "repository": "https://github.com/mrdoob/three.js.git",
+    "revision": "0.187.0",
+    "note": "npm package three@0.187.0 (not a git revision); vendored unmodified build/three.core.js and build/three.module.js plus LICENSE in thirdparty/three. Hosted in QuickJS by drivers/three as the 3D renderer."
+  },
+  "sbox-public": {
+    "repository": "https://github.com/Facepunch/sbox-public.git",
+    "revision": "ba091eddc2243e5ae643f188140ad10004121e55",
+    "note": "MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd). Source of the code ported into Iron networking and the PolygonMesh/mapping tools; ported, not vendored."
+  },
+  "sbox-public-hotload": {
+    "repository": "https://github.com/Facepunch/sbox-public.git",
+    "revision": "28ee8249131622d4dfd60be0ffe606ccbed57f14",
+    "note": "Same repository as sbox-public, pinned separately for the hot reload code ported into Iron.HotReload (Sandbox.Hotload object-graph migration, the Sandbox.Compiling incremental compiler and the ILHotload change classification). MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd); ported files carry a header naming their s&box path at this revision. Ported, not vendored."
+  }
+}

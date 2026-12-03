@@ -1,0 +1,85 @@
+{
+  "asset": { "version": "2.0", "generator": "Test for the KHR sheen, iridescence, transmission, volume and dispersion extensions" },
+  "extensionsUsed": ["KHR_materials_sheen", "KHR_materials_iridescence", "KHR_materials_transmission", "KHR_materials_volume", "KHR_materials_dispersion", "KHR_materials_ior", "KHR_materials_clearcoat"],
+  "extensionsRequired": ["KHR_materials_clearcoat"],
+  "scene": 0,
+  "scenes": [{ "name": "Scene", "nodes": [0, 1, 2, 3] }],
+  "nodes": [
+    { "name": "Sheen", "mesh": 0 },
+    { "name": "Iridescence", "mesh": 1 },
+    { "name": "Glass", "mesh": 2 },
+    { "name": "Malformed", "mesh": 3 }
+  ],
+  "meshes": [
+    { "name": "Sheen", "primitives": [{ "attributes": { "POSITION": 0 }, "material": 0 }] },
+    { "name": "Iridescence", "primitives": [{ "attributes": { "POSITION": 0 }, "material": 1 }] },
+    { "name": "Glass", "primitives": [{ "attributes": { "POSITION": 0 }, "material": 2 }] },
+    { "name": "Malformed", "primitives": [{ "attributes": { "POSITION": 0 }, "material": 3 }] }
+  ],
+  "materials": [
+    {
+      "name": "Sheen",
+      "extensions": {
+        "KHR_materials_sheen": {
+          "sheenColorFactor": [0.8, 0.4, 0.2],
+          "sheenRoughnessFactor": 0.35,
+          "sheenColorTexture": { "index": 0 },
+          "sheenRoughnessTexture": { "index": 0 }
+        }
+      }
+    },
+    {
+      "name": "Iridescence",
+      "extensions": {
+        "KHR_materials_iridescence": {
+          "iridescenceFactor": 0.8,
+          "iridescenceIor": 1.6,
+          "iridescenceThicknessMinimum": 150.0,
+          "iridescenceThicknessMaximum": 550.0,
+          "iridescenceTexture": { "index": 0 },
+          "iridescenceThicknessTexture": { "index": 0 }
+        }
+      }
+    },
+    {
+      "name": "Glass",
+      "extensions": {
+        "KHR_materials_ior": { "ior": 1.45 },
+        "KHR_materials_transmission": { "transmissionFactor": 0.9, "transmissionTexture": { "index": 0 } },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.25,
+          "attenuationDistance": 0.5,
+          "attenuationColor": [0.9, 0.5, 0.2],
+          "thicknessTexture": { "index": 0 }
+        },
+        "KHR_materials_dispersion": { "dispersion": 2.5 },
+        "KHR_materials_clearcoat": { "clearcoatFactor": 0.5, "clearcoatRoughnessFactor": 0.2, "clearcoatNormalTexture": { "index": 0, "scale": 0.7 } }
+      }
+    },
+    {
+      "name": "Malformed",
+      "extensions": {
+        "KHR_materials_sheen": { "sheenColorFactor": [1.0], "sheenColorTexture": { "texCoord": 0 }, "sheenRoughnessTexture": { "index": 99 } },
+        "KHR_materials_iridescence": { "iridescenceFactor": 1.0, "iridescenceTexture": { "index": 0, "texCoord": -2 } },
+        "KHR_materials_transmission": { "transmissionFactor": 1.0, "transmissionTexture": { "index": 0, "extensions": { "KHR_texture_transform": { "scale": [2, 2] } } } },
+        "KHR_materials_volume": { "thicknessFactor": 1.0, "attenuationDistance": -3.0, "attenuationColor": "red" },
+        "KHR_materials_dispersion": { "dispersion": "high" }
+      }
+    }
+  ],
+  "textures": [{ "source": 0 }],
+  "images": [{ "uri": "texture.png" }],
+  "accessors": [{
+    "bufferView": 0,
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC3",
+    "max": [1, 1, 0],
+    "min": [-1, -1, 0]
+  }],
+  "bufferViews": [{ "buffer": 0, "byteLength": 36 }],
+  "buffers": [{
+    "uri": "data:application/octet-stream;base64,AAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AACAvwAAgD8AAAAA",
+    "byteLength": 36
+  }]
+}

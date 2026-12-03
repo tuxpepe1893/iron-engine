@@ -1,0 +1,387 @@
+using System.Diagnostics;
+using Iron.HotReload;
+
+// Checks the reload source abstraction, the pump that turns updates into reloads, the debugger status payload, and
+// the build watcher's fast path (one `dotnet build` per save, no project re-evaluation, content-hash dedupe).
+var root = Path.Combine(Path.GetTempPath(), "iron-hotreload-source-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(root);
+try
+{
+    Tests.Diagnostics();
+    Tests.StatusMessage();
+    Tests.Selection();
+    Tests.PumpSwap();
+    Tests.PumpDelta();
+    Tests.PumpDeltaRefused();
+    Tests.PumpDeltaUnavailable();
+    Tests.PumpFailureRecovery();
+    Tests.PumpStaleAndSafePoint();
+    Tests.Artifacts(root);
+    await Tests.Watcher(root);
+    Console.WriteLine("ALL PASS");
+}
+finally
+{
+    ReloadSources.DeltaApplier = null;
+    try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+}
+
+static class Tests
+{
+    public static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception("FAIL: " + message);
+    }
+
+    public static void Diagnostics()
+    {
+        const string output = """
+            /work/Game/Level.cs(12,34): error CS1002: ; expected [/work/Game/Game.csproj]
+            /work/Game/Level.cs(12,34): error CS1002: ; expected [/work/Game/Game.csproj]
+            /work/Game/Hud.cs(7,9,7,15): warning CS0168: The variable 'x' is declared but never used [/work/Game/Game.csproj]
+            MSBUILD : error MSB1009: Project file does not exist.
+            /work/Game/Game.csproj : error NU1101: Unable to find package Foo. No packages exist with this id
+            This line is not a diagnostic.
+            """;
+        var list = DotNetBuildReloadSource.ParseDiagnostics(output);
+        Check(list.Count == 4, $"expected 4 distinct diagnostics, got {list.Count}");
+        Check(list[0] == new ReloadDiagnostic("error", "CS1002", "; expected", "/work/Game/Level.cs", 12, 34), "first diagnostic fields");
+        Check(!list[1].IsError && list[1].Id == "CS0168" && list[1].Line == 7 && list[1].Column == 9, "span ranges keep the start position");
+        Check(list[2].Id == "MSB1009" && list[2].File == null, "origin-only diagnostics have no file");
+        Check(list[3].Id == "NU1101", "project-file diagnostics");
+        Check(DotNetBuildReloadSource.Summarize(list, output).Split('\n').Length == 3, "summary lists the errors only");
+        Check(list[0].ToString() == "/work/Game/Level.cs(12,34): error CS1002: ; expected", "diagnostic formatting");
+        Check(DotNetBuildReloadSource.ParseDiagnostics(null).Count == 0, "null output");
+        Console.WriteLine("PASS MSBuild diagnostics are structured and deduplicated");
+    }
+
+    public static void StatusMessage()
+    {
+        var stages = new ReloadStages { Watch = Ms(52), Compile = Ms(1500), Emit = Ms(30), Apply = Ms(25), Pause = Ms(20) };
+        var diagnostics = new[] { new ReloadDiagnostic("error", "CS1002", "; expected", "res://Level.cs", 12, 34) };
+        var report = new ReloadReport(new ReloadResult(ReloadStatus.Applied, "abc", null, Ms(20), Ms(1582)), ReloadReport.KindSwap, "rude edit: new field", stages, Ms(1627), diagnostics, "dotnet");
+        var data = ReloadStatusMessage.Encode(report);
+        Check(data.Length == 11, "payload size");
+        Check((string)data[0]! == "Applied" && (string)data[1]! == "abc" && (double)data[2]! == 20 && (string)data[3]! == "" && (double)data[4]! == 1582, "the first five fields keep their original meaning");
+        var decoded = ReloadStatusMessage.Decode(data)!;
+        Check(decoded.Kind == "swap" && decoded.Reason == "rude edit: new field" && decoded.Source == "dotnet", "kind, reason and source survive");
+        Check(decoded.SaveToApplied == Ms(1627) && decoded.Stages == stages, "timings survive");
+        Check(decoded.Diagnostics.Count == 1 && decoded.Diagnostics[0] == diagnostics[0], "diagnostics survive with file and position");
+        Check(decoded.Headline == "Reloaded (swap) 1.6 s", "swap headline: " + decoded.Headline);
+        var delta = decoded with { Kind = ReloadReport.KindDelta, SaveToApplied = Ms(140) };
+        Check(delta.Headline == "Hot reloaded (delta) 140 ms", "delta headline: " + delta.Headline);
+        var failed = new ReloadReport(new ReloadResult(ReloadStatus.Rejected, "", "boom", TimeSpan.Zero), ReloadReport.KindNone, null, new ReloadStages(), TimeSpan.Zero, diagnostics.Concat(diagnostics.Select(d => d with { Line = 13 })).ToArray(), "dotnet");
+        Check(failed.Headline == "Reload failed: 2 errors", "failure headline: " + failed.Headline);
+        Check(failed.LogLine().StartsWith("C# hot reload Rejected: ") && failed.LogLine().EndsWith(" boom"), "log line keeps the status prefix scripts match on and says why: " + failed.LogLine());
+        Check(report.LogLine().Contains("[swap]") && report.LogLine().Contains("save-to-applied 1627 ms") && report.LogLine().Contains("compile 1500 ms"), "log line: " + report.LogLine());
+
+        // An older game sends exactly the five original fields.
+        var legacy = ReloadStatusMessage.Decode(new object?[] { "Rejected", "", 0.0, "build failed", 12.5 })!;
+        Check(legacy.Result.Status == ReloadStatus.Rejected && legacy.Result.Diagnostic == "build failed" && legacy.Kind == "swap", "legacy payload decodes");
+        Check(ReloadStatusMessage.Decode(new object?[] { "x" }) == null, "short payload is not a status message");
+        // A newer game may append fields; unknown ones are ignored.
+        Check(ReloadStatusMessage.Decode(data.Append("future").ToArray())!.Kind == "swap", "extra fields are ignored");
+        Console.WriteLine("PASS debugger status payload is additive and round-trips");
+    }
+
+    public static void Selection()
+    {
+        var context = new ReloadSourceContext("/p/Game.csproj", "/p/.iron/gen", "Debug", null);
+        Check(ReloadSources.Preference(null) == "auto" && ReloadSources.Preference("DOTNET") == "dotnet" && ReloadSources.Preference("service") == "service" && ReloadSources.Preference("junk") == "auto", "preference parsing");
+        Check(ReloadSources.DeltaEnabled("0") == false && ReloadSources.DeltaEnabled("1") && ReloadSources.DeltaEnabled(null), "delta toggle");
+        ReloadSources.Unregister(ReloadSources.Service);
+        using (var source = ReloadSources.Create(context, out var note, "auto")) Check(source is DotNetBuildReloadSource && note == null, "auto without a compiler uses dotnet silently");
+        using (var source = ReloadSources.Create(context, out var note, "service")) Check(source is DotNetBuildReloadSource && note != null, "asking for the compiler without one says so");
+        var fake = new FakeSource();
+        ReloadSources.Register(ReloadSources.Service, _ => fake);
+        Check(ReferenceEquals(ReloadSources.Create(context, out var none, "auto"), fake) && none == null, "auto prefers the compiler");
+        Check(ReferenceEquals(ReloadSources.Create(context, out _, "service"), fake), "service uses the compiler");
+        using (var source = ReloadSources.Create(context, out _, "dotnet")) Check(source is DotNetBuildReloadSource, "dotnet forces the fallback");
+        ReloadSources.Register(ReloadSources.Service, _ => null);
+        using (var source = ReloadSources.Create(context, out var note, "service")) Check(source is DotNetBuildReloadSource && note != null, "a factory that declines falls back");
+        ReloadSources.Register(ReloadSources.Service, _ => throw new InvalidOperationException("no roslyn"));
+        using (var source = ReloadSources.Create(context, out var note, "auto")) Check(source is DotNetBuildReloadSource && note!.Contains("no roslyn"), "a factory that throws falls back with its reason");
+        ReloadSources.Unregister(ReloadSources.Service);
+        Console.WriteLine("PASS source selection and fallback");
+    }
+
+    public static void PumpSwap()
+    {
+        ReloadSources.DeltaApplier = null;
+        var source = new FakeSource();
+        var host = new FakeHost();
+        var pump = new ReloadPump(source, host);
+        var changed = DateTime.UtcNow - TimeSpan.FromMilliseconds(400);
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/1", ChangedAtUtc = changed, Stages = new ReloadStages { Watch = Ms(50), Compile = Ms(200), Emit = Ms(10) } });
+        pump.Tick();
+        Check(host.Reloads.SequenceEqual(new[] { "/gen/1" }), "the generation is swapped");
+        var report = host.Reports.Single();
+        Check(report.Kind == "swap" && report.Result.Status == ReloadStatus.Applied, "swap report");
+        Check(report.SaveToApplied >= Ms(400) && report.SaveToApplied < Ms(5000), "save-to-applied counts from the first change");
+        Check(report.Stages.Compile == Ms(200) && report.Stages.Pause == Ms(7) && report.Result.BuildTime == Ms(260), "stages: " + report.Stages);
+        pump.Tick();
+        Check(host.Reports.Count == 1, "an update is applied once");
+        Console.WriteLine("PASS swap update is applied with per-stage statistics");
+    }
+
+    public static void PumpDelta()
+    {
+        var applier = new FakeApplier();
+        ReloadSources.DeltaApplier = applier;
+        var source = new FakeSource();
+        var host = new FakeHost();
+        var pump = new ReloadPump(source, host);
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = Delta(), ChangedAtUtc = DateTime.UtcNow, Stages = new ReloadStages { Watch = Ms(50), Compile = Ms(90), Emit = Ms(30) } });
+        pump.Tick();
+        Check(applier.Applied == 1 && host.Reloads.Count == 0, "a delta never reaches the coordinator");
+        var report = host.Reports.Single();
+        Check(report.Kind == "delta" && report.Result.Status == ReloadStatus.Applied && report.Result.Generation == "gen-active", "delta report");
+        Check(report.Stages.Pause == TimeSpan.Zero && report.Headline.StartsWith("Hot reloaded (delta)"), "a delta pauses nothing: " + report.Headline);
+        ReloadSources.DeltaApplier = null;
+        Console.WriteLine("PASS delta update bypasses the swap");
+    }
+
+    public static void PumpDeltaRefused()
+    {
+        var applier = new FakeApplier { Refuse = "rude edit: field added" };
+        ReloadSources.DeltaApplier = applier;
+        var source = new FakeSource();
+        var host = new FakeHost();
+        var pump = new ReloadPump(source, host);
+        var changed = DateTime.UtcNow - TimeSpan.FromMilliseconds(300);
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = Delta(), ChangedAtUtc = changed, Stages = new ReloadStages { Watch = Ms(50), Compile = Ms(90), Emit = Ms(30) } });
+        pump.Tick();
+        Check(source.SwapRequests.SequenceEqual(new[] { "rude edit: field added" }), "the source is asked for a swap with the reason");
+        Check(host.Reports.Count == 0 && host.Statuses.Last() == ReloadStatus.Building, "nothing is reported until the swap lands");
+        // The source answers with a swap that contains every edit so far; its own clock restarted at the request.
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/2", ChangedAtUtc = DateTime.UtcNow, Stages = new ReloadStages { Compile = Ms(500), Emit = Ms(20) } });
+        pump.Tick();
+        var report = host.Reports.Single();
+        Check(report.Kind == "swap" && report.Reason == "rude edit: field added", "the swap report says why it was not a delta");
+        Check(report.Stages.Compile == Ms(590) && report.Stages.Watch == Ms(50), "the refused delta's cost is carried: " + report.Stages);
+        Check(report.SaveToApplied >= Ms(300), "save-to-applied counts from the original save");
+        applier.Refuse = null;
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = Delta(), ChangedAtUtc = DateTime.UtcNow });
+        pump.Tick();
+        Check(host.Reports.Last().Kind == "delta" && host.Reports.Last().Reason == null, "the carried reason does not leak into the next save");
+        applier.Throw = true;
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = Delta(), ChangedAtUtc = DateTime.UtcNow });
+        pump.Tick();
+        Check(host.Errors.Count == 1 && source.SwapRequests.Count == 2 && source.SwapRequests[1].Contains("threw"), "an applier that throws forces a swap");
+        ReloadSources.DeltaApplier = null;
+        Console.WriteLine("PASS refused delta falls back to a swap and keeps the accounting");
+    }
+
+    public static void PumpDeltaUnavailable()
+    {
+        ReloadSources.DeltaApplier = null;
+        var source = new FakeSource();
+        var pump = new ReloadPump(source, new FakeHost());
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = Delta() });
+        pump.Tick();
+        Check(source.SwapRequests.Count == 1 && source.SwapRequests[0].Contains("not available"), "no applier means swap");
+        ReloadSources.DeltaApplier = new FakeApplier();
+        Environment.SetEnvironmentVariable(ReloadSources.DeltaVariable, "0");
+        try
+        {
+            source.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = Delta() });
+            pump.Tick();
+            Check(source.SwapRequests.Count == 2 && source.SwapRequests[1].Contains("turned off"), "the delta toggle forces swaps");
+        }
+        finally { Environment.SetEnvironmentVariable(ReloadSources.DeltaVariable, null); ReloadSources.DeltaApplier = null; }
+        Console.WriteLine("PASS deltas become swaps without an applier or when turned off");
+    }
+
+    public static void PumpFailureRecovery()
+    {
+        ReloadSources.DeltaApplier = null;
+        var source = new FakeSource();
+        var host = new FakeHost();
+        var pump = new ReloadPump(source, host);
+        var errors = new[] { new ReloadDiagnostic("error", "CS1002", "; expected", "/p/Level.cs", 12, 34) };
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Failed) { Diagnostics = errors, Reason = "ignored when diagnostics exist", Stages = new ReloadStages { Compile = Ms(800) } });
+        pump.Tick();
+        var failed = host.Reports.Single();
+        Check(failed.Result.Status == ReloadStatus.Rejected && failed.Kind == "none" && failed.Diagnostics.SequenceEqual(errors), "compile error is reported with file and position");
+        Check(failed.Result.Diagnostic == errors[0].ToString() && host.Reloads.Count == 0, "the game is not touched");
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/3", Stages = new ReloadStages { Compile = Ms(100) } });
+        pump.Tick();
+        Check(host.Reports.Last().Result.Status == ReloadStatus.Applied && host.Reloads.Single() == "/gen/3", "the next fix applies");
+        Check(host.Reports.Last().Diagnostics.Count == 0 && host.Reports.Last().Stages.Compile == Ms(100), "the failure's cost does not leak into the next save");
+        // A coordinator rejection (for example validation) still yields a diagnostic the editor can show.
+        host.NextReload = new ReloadResult(ReloadStatus.Rejected, "", "async work must use ReloadTask", Ms(3));
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/4" });
+        pump.Tick();
+        Check(host.Reports.Last().Diagnostics.Single().Message == "async work must use ReloadTask", "rejections become diagnostics");
+        Console.WriteLine("PASS compile errors are structured and the next fix applies");
+    }
+
+    public static void PumpStaleAndSafePoint()
+    {
+        ReloadSources.DeltaApplier = null;
+        var source = new FakeSource();
+        var host = new FakeHost();
+        var pump = new ReloadPump(source, host) { SafePointTimeout = Ms(50) };
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/old" }, revision: 0);
+        source.Revision = 5; // the files changed again while the build ran
+        pump.Tick();
+        Check(host.Reloads.Count == 0 && host.Reports.Count == 0, "a stale update is dropped");
+        host.NextReload = new ReloadResult(ReloadStatus.WaitingForSafePoint, "", "busy", TimeSpan.Zero);
+        host.Sticky = true;
+        source.Push(new ReloadUpdate(5, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/new" }, revision: 5);
+        pump.Tick();
+        Check(host.Reports.Count == 0 && host.Statuses.Last() == ReloadStatus.WaitingForSafePoint, "waiting for a safe point is retried");
+        Thread.Sleep(80);
+        pump.Tick();
+        Check(host.Reports.Single().Result.Status == ReloadStatus.Rejected && host.Reports.Single().Result.Diagnostic!.Contains("safe point"), "gives up after the timeout");
+        Check(host.Ended > 0, "network drain is cancelled when the attempt ends");
+        Console.WriteLine("PASS stale updates are dropped and safe-point waits time out");
+    }
+
+    public static void Artifacts(string root)
+    {
+        var build = Path.Combine(root, "build");
+        Directory.CreateDirectory(build);
+        File.WriteAllBytes(Path.Combine(build, "A.dll"), new byte[] { 1, 2, 3 });
+        File.WriteAllBytes(Path.Combine(build, "Dep.dll"), new byte[] { 9, 9 });
+        var first = GenerationArtifact.Publish(build, Path.Combine(root, "gens"), "A.dll", move: true);
+        Check(!File.Exists(Path.Combine(build, "A.dll")) && File.Exists(Path.Combine(first, "A.dll")), "move publishes without copying");
+        var second = GenerationArtifact.PublishFiles(Path.Combine(root, "gens"), "A.dll", new Dictionary<string, byte[]> { ["A.dll"] = new byte[] { 4, 5 }, ["A.pdb"] = new byte[] { 6 } }, first);
+        var (manifest, files) = GenerationArtifact.Read(second);
+        Check(files["A.dll"].SequenceEqual(new byte[] { 4, 5 }) && files["A.pdb"].SequenceEqual(new byte[] { 6 }) && files["Dep.dll"].SequenceEqual(new byte[] { 9, 9 }), "replaced files, new files and carried-over files");
+        Check(manifest.Id != GenerationArtifact.Read(first).Manifest.Id, "a new generation id");
+        try { GenerationArtifact.PublishFiles(Path.Combine(root, "gens"), "Missing.dll", new Dictionary<string, byte[]> { ["A.dll"] = new byte[] { 1 } }); Check(false, "entry assembly must be provided"); }
+        catch (ArgumentException) { }
+        Console.WriteLine("PASS generation artifacts from memory and by move");
+    }
+
+    public static async Task Watcher(string root)
+    {
+        var project = Path.Combine(root, "watched");
+        Directory.CreateDirectory(project);
+        var csproj = Path.Combine(project, "Watched.csproj");
+        await File.WriteAllTextAsync(csproj, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>");
+        var file = Path.Combine(project, "State.cs");
+        await File.WriteAllTextAsync(file, "public class State { public int Value() => 1; }");
+        var context = new ReloadSourceContext(csproj, Path.Combine(root, "watch-generations"), "Debug", Path.Combine(root, "sdk-cache"));
+        using var source = new DotNetBuildReloadSource(context);
+        source.Start();
+        source.RequestBuild();
+        var first = await Await(source);
+        Check(first.Kind == ReloadUpdateKind.Swap && first.GenerationDirectory != null, first.Reason ?? "first build");
+
+        Check(source.ProcessLaunches == (1, 1), $"start: one evaluation and one build, got {source.ProcessLaunches}");
+        // A save that leaves the text unchanged is not a change, and an editor's double write is one build.
+        var revision = source.Revision;
+        await File.WriteAllTextAsync(file, "public class State { public int Value() => 1; }");
+        await Task.Delay(600);
+        Check(source.Revision == revision, "re-saving identical text must not start a build");
+        var saved = DateTime.UtcNow;
+        await File.WriteAllTextAsync(file, "public class State { public int Value() => 2; }");
+        await File.WriteAllTextAsync(file, "public class State { public int Value() => 2; } // again");
+        var second = await Await(source);
+        Check(second.Kind == ReloadUpdateKind.Swap && second.GenerationDirectory != null, second.Reason ?? "second build");
+        Check(second.ChangedAtUtc >= saved - TimeSpan.FromMilliseconds(50) && second.ChangedAtUtc <= DateTime.UtcNow, "the first change time is recorded");
+        Check(second.Stages.Watch >= TimeSpan.Zero && second.Stages.Watch < TimeSpan.FromSeconds(1) && second.Stages.Compile > TimeSpan.Zero, "stage timings are filled");
+        await Task.Delay(700);
+        Check(source.TakeLatest() == null, "two quick writes make one update");
+        Check(source.ProcessLaunches == (1, 2), $"a save costs exactly one dotnet build and no project evaluation, got {source.ProcessLaunches}");
+        using (var generation = Generation.Load(second.GenerationDirectory!))
+        {
+            var type = generation.Entry.GetType("State")!;
+            Check((int)type.GetMethod("Value")!.Invoke(Activator.CreateInstance(type), null)! == 2, "the update holds the new code");
+        }
+        Console.WriteLine($"INFO fallback save-to-applied (build only): watch {second.Stages.Watch.TotalMilliseconds:F0} ms, compile {second.Stages.Compile.TotalMilliseconds:F0} ms, publish {second.Stages.Emit.TotalMilliseconds:F0} ms");
+
+        // A compile error gives file, line and id, and the next fix recovers.
+        await File.WriteAllTextAsync(file, "public class State { public int Value() => ; }");
+        var failed = await Await(source);
+        Check(failed.Kind == ReloadUpdateKind.Failed && failed.GenerationDirectory == null, "a compile error publishes nothing");
+        var error = failed.Diagnostics.FirstOrDefault(d => d.IsError);
+        Check(error != null && error.Id.StartsWith("CS") && error.File != null && error.File.EndsWith("State.cs") && error.Line == 1 && error.Column > 0, "structured error: " + string.Join("; ", failed.Diagnostics));
+        await File.WriteAllTextAsync(file, "public class State { public int Value() => 3; }");
+        var fixedBuild = await Await(source);
+        Check(fixedBuild.Kind == ReloadUpdateKind.Swap, "the fix builds: " + fixedBuild.Reason);
+        Check(source.ProcessLaunches == (1, 4), $"errors and fixes need no re-evaluation, got {source.ProcessLaunches}");
+
+        // Changing the project re-evaluates it once and keeps working.
+        await File.WriteAllTextAsync(csproj, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net11.0</TargetFramework><AssemblyName>Renamed</AssemblyName></PropertyGroup></Project>");
+        var renamed = await Await(source);
+        Check(renamed.Kind == ReloadUpdateKind.Swap && GenerationArtifact.Read(renamed.GenerationDirectory!).Manifest.EntryAssembly == "Renamed.dll", "the project file change is picked up: " + renamed.Reason);
+        Check(source.ProcessLaunches == (2, 5), $"a project change evaluates the project once, got {source.ProcessLaunches}");
+        Console.WriteLine("PASS fallback source: dedupe, coalescing, structured errors, recovery, project change");
+    }
+
+    private static async Task<ReloadUpdate> Await(IReloadSource source)
+    {
+        var timer = Stopwatch.StartNew();
+        while (timer.Elapsed < TimeSpan.FromSeconds(90))
+        {
+            var update = source.TakeLatest();
+            if (update != null && update.Revision == source.Revision) return update;
+            await Task.Delay(25);
+        }
+        throw new TimeoutException("the source published nothing");
+    }
+
+    public static TimeSpan Ms(double value) => TimeSpan.FromMilliseconds(value);
+    public static object Delta() => new object();
+}
+
+sealed class FakeSource : IReloadSource
+{
+    private ReloadUpdate? _next;
+    public string Name => "fake";
+    public bool SupportsDelta => true;
+    public long Revision { get; set; }
+    public List<string> SwapRequests { get; } = new();
+    public void Start() { }
+    public void RequestBuild() => Revision++;
+    public void RequireSwap(string reason) { SwapRequests.Add(reason); Revision++; }
+    public void Push(ReloadUpdate update, long? revision = null) => _next = update with { Revision = revision ?? Revision };
+    public ReloadUpdate? TakeLatest()
+    {
+        var update = _next;
+        _next = null;
+        return update;
+    }
+    public void Dispose() { }
+}
+
+sealed class FakeApplier : IReloadDeltaApplier
+{
+    public int Applied;
+    public string? Refuse;
+    public bool Throw;
+    public ReloadDeltaOutcome Apply(object delta)
+    {
+        if (Throw) throw new InvalidOperationException("apply exploded");
+        if (Refuse != null) return ReloadDeltaOutcome.NeedsSwap(Refuse);
+        Applied++;
+        return ReloadDeltaOutcome.Done;
+    }
+}
+
+sealed class FakeHost : IReloadPumpHost
+{
+    public List<string> Reloads { get; } = new();
+    public List<ReloadReport> Reports { get; } = new();
+    public List<ReloadStatus> Statuses { get; } = new();
+    public List<Exception> Errors { get; } = new();
+    public ReloadResult? NextReload;
+    public bool Sticky;
+    public int Ended;
+    public string ActiveGeneration => "gen-active";
+    public ReloadResult Reload(string generationDirectory)
+    {
+        Reloads.Add(generationDirectory);
+        var result = NextReload ?? new ReloadResult(ReloadStatus.Applied, "gen-new", null, Tests.Ms(7));
+        if (!Sticky) NextReload = null;
+        return result;
+    }
+    public void SetStatus(ReloadStatus status) => Statuses.Add(status);
+    public void Publish(ReloadReport report) => Reports.Add(report);
+    public void ReportError(Exception exception) => Errors.Add(exception);
+    public void Log(string message) { }
+    public void ReloadEnded() => Ended++;
+}

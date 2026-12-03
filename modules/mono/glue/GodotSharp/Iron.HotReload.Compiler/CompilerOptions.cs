@@ -1,0 +1,50 @@
+// Iron Engine, MIT License.
+
+using Microsoft.CodeAnalysis;
+
+namespace Iron.HotReload.Compiler;
+
+public sealed class CompilerOptions
+{
+    /// <summary>The project (csproj) to compile. Also the key used by the evaluator.</summary>
+    public required string ProjectPath { get; init; }
+
+    /// <summary>Evaluates the project. Defaults to <see cref="MSBuildProjectEvaluator"/>.</summary>
+    public IProjectEvaluator? Evaluator { get; init; }
+
+    /// <summary>When false every change is compiled structurally (useful as an escape hatch).</summary>
+    public bool EnableDeltas { get; init; } = true;
+
+    /// <summary>
+    /// A body edit that makes Roslyn add members or types (for example a new lambda or closure) is a valid delta only if the runtime reports
+    /// the AddMethodToExistingType / NewTypeDefinition capabilities. False (default) falls back to a structural build for those edits.
+    /// </summary>
+    public bool AllowDeltaAdditions { get; init; }
+
+    public GeneratorReusePolicy GeneratorPolicy { get; init; } = GeneratorReusePolicy.ReplayWhenInputsUnchanged;
+
+    /// <summary>Generators that only read declarations (not method bodies). Their output is replayed while declarations are unchanged.</summary>
+    public Func<Type, bool> IsGeneratorBodyInsensitive { get; init; } = DefaultBodyInsensitive;
+
+    /// <summary>Extra in-process generators, in addition to the analyzers the project references.</summary>
+    public IReadOnlyList<ISourceGenerator> AdditionalGenerators { get; init; } = Array.Empty<ISourceGenerator>();
+
+    /// <summary>
+    /// Generators that are not run at all. Their output is metadata for editor and export tooling (Godot's NativeDependenciesGenerator walks the
+    /// semantic model of every syntax node, 4 to 7 s on a 179-file project) and nothing in a running, hot-reloaded game reads it. The default
+    /// skips only that one; the image produced by a structural compile therefore lacks the <c>Iron.NativeDependencies.*</c> assembly metadata.
+    /// </summary>
+    public Func<Type, bool> IsGeneratorSkipped { get; init; } = DefaultSkipped;
+
+    /// <summary>Trailing-edge debounce of the file watcher.</summary>
+    public int DebounceMilliseconds { get; init; } = 30;
+
+    public IReadOnlyList<string> IgnoredDirectories { get; init; } = SourceWatcher.DefaultIgnoredDirectories;
+
+    public static bool DefaultSkipped(Type generator) => generator.Name == "NativeDependenciesGenerator";
+
+    /// <summary>Godot.SourceGenerators members that only read declaration-level syntax.</summary>
+    public static bool DefaultBodyInsensitive(Type generator) => generator.Name is
+        "ScriptPropertiesGenerator" or "ScriptMethodsGenerator" or "ScriptSignalsGenerator" or "ScriptPathAttributeGenerator" or
+        "ScriptSerializationGenerator" or "ScriptRegistrarGenerator" or "GodotPluginsInitializerGenerator";
+}

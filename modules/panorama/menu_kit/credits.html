@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Credits</title>
+	<link rel="stylesheet" href="theme.css">
+	<script src="menu.js"></script>
+	<style>
+		@keyframes credits-roll {
+			from { transform: translateY(1080px); }
+			to { transform: translateY(-100%); }
+		}
+		body.credits {
+			background-color: var(--bg);
+			background-image: linear-gradient(to bottom right, var(--bg-glow), var(--bg) 62%);
+		}
+		.credits-view { width: 100%; height: 100%; overflow: clip; }
+		.credits-roll { width: 100%; display: flex; flex-direction: column; align-items: center; }
+		.credits-line { font-size: 30px; color: var(--text); text-align: center; margin-bottom: 12px; }
+		.credits-heading { font-size: 22px; font-weight: 700; letter-spacing: 6px; text-transform: uppercase; color: var(--accent); margin-top: 56px; margin-bottom: 18px; text-align: center; }
+		.credits-title { font-size: 84px; font-weight: 800; color: var(--text); text-align: center; margin-bottom: 20px; }
+		.credits-back { position: absolute; left: 70px; top: 54px; }
+		.credits-hint { position: absolute; right: 70px; bottom: 44px; font-size: 19px; color: var(--text-faint); }
+	</style>
+</head>
+<body class="credits">
+	<div class="screen credits-view">
+		<div class="credits-roll" id="roll"></div>
+	</div>
+	<button id="back" class="credits-back" data-action="back" data-i18n="menu.back">Back</button>
+	<div class="credits-hint" data-i18n="menu.credits_hint">Escape to go back</div>
+	<script>
+		// Credits come from res://credits.txt (or res://ui/menus/credits.txt), one line per line: a line that starts
+		// with "# " is a heading and "## " is the big title. Without a file, these are shown.
+		var defaultCredits = [
+			'## Credits',
+			'# Created by',
+			'Your team',
+			'# Engine',
+			'Iron Engine',
+			'# Thank you for playing'
+		].join('\n');
+
+		var roll = document.getElementById('roll');
+		function build(text) {
+			roll.innerHTML = '';
+			var lines = String(text).split('\n');
+			var count = 0;
+			for (var i = 0; i < lines.length; i++) {
+				var line = lines[i].trim();
+				var el = document.createElement('p');
+				if (line.indexOf('## ') === 0) { el.className = 'credits-title'; line = line.substring(3); }
+				else if (line.indexOf('# ') === 0) { el.className = 'credits-heading'; line = line.substring(2); }
+				else if (line === '') { el.className = 'credits-line'; line = ' '; }
+				else { el.className = 'credits-line'; }
+				el.textContent = line;
+				roll.appendChild(el);
+				count++;
+			}
+			// About 100 pixels per second.
+			var seconds = Math.max(12, Math.round((count * 56 + 1080) / 100));
+			roll.style.animation = 'credits-roll ' + seconds + 's linear 1';
+		}
+		Menu.on('menu_credits', function (data) { build(data.found ? data.text : defaultCredits); });
+		build(defaultCredits);
+		Menu.start();
+		Menu.send('credits_get');
+	</script>
+</body>
+</html>

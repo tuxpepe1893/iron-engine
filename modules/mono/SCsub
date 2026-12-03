@@ -1,0 +1,29 @@
+#!/usr/bin/env python
+from misc.utility.scons_hints import *
+
+import build_scripts.mono_configure as mono_configure
+
+Import("env")
+Import("env_modules")
+
+env_mono = env_modules.Clone()
+
+# Configure Mono
+
+mono_configure.configure(env, env_mono)
+
+api_hash = str(env["mono_api_hash"])
+if not api_hash.isascii() or not api_hash.isdecimal() or int(api_hash) > 0xFFFFFFFF:
+    raise ValueError("mono_api_hash must be an unsigned 32-bit decimal integer")
+env_mono.Append(CPPDEFINES=[("GODOT_MONO_EXPECTED_API_HASH", int(api_hash))])
+
+# Add sources
+
+env_mono.add_source_files(env.modules_sources, "*.cpp")
+env_mono.add_source_files(env.modules_sources, "glue/*.cpp")
+env_mono.add_source_files(env.modules_sources, "mono_gd/*.cpp")
+env_mono.add_source_files(env.modules_sources, "utils/*.cpp")
+
+if env.editor_build:
+    env_mono.add_source_files(env.modules_sources, "editor/*.cpp")
+    SConscript("editor/script_templates/SCsub")

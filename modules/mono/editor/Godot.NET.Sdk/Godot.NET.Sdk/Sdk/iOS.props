@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- NativeAOT is the only runtime on iOS: it is compiled ahead of time and linked into the native library. -->
+    <PublishAot>true</PublishAot>
+    <!-- Compile against the ios-* NativeAOT runtime pack instead of the framework of the host SDK. The SDK only turns this on by itself with the iOS workload. -->
+    <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
+    <!-- Report every trim/AOT warning instead of one summary line per assembly (the SDK default is true). -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,19 @@
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronRedot", "IronRedot.csproj", "{BC9D124E-421F-486B-AB96-B2BA42A77F1C}"
+EndProject
+Global
+    GlobalSection(SolutionConfigurationPlatforms) = preSolution
+        Debug|Any CPU = Debug|Any CPU
+        ExportDebug|Any CPU = ExportDebug|Any CPU
+        ExportRelease|Any CPU = ExportRelease|Any CPU
+    EndGlobalSection
+    GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {BC9D124E-421F-486B-AB96-B2BA42A77F1C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {BC9D124E-421F-486B-AB96-B2BA42A77F1C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {BC9D124E-421F-486B-AB96-B2BA42A77F1C}.ExportDebug|Any CPU.ActiveCfg = ExportDebug|Any CPU
+        {BC9D124E-421F-486B-AB96-B2BA42A77F1C}.ExportDebug|Any CPU.Build.0 = ExportDebug|Any CPU
+        {BC9D124E-421F-486B-AB96-B2BA42A77F1C}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
+        {BC9D124E-421F-486B-AB96-B2BA42A77F1C}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+    EndGlobalSection
+EndGlobal

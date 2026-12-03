@@ -1,0 +1,22 @@
+<Project>
+  <ItemGroup>
+    <!-- $(GodotProjectDir) is defined by Godot.NET.Sdk -->
+    <CompilerVisibleProperty Include="GodotDisabledSourceGenerators" />
+    <CompilerVisibleProperty Include="GodotDisabledSourceGeneratorsList" />
+    <CompilerVisibleProperty Include="GodotProjectDir" />
+    <CompilerVisibleProperty Include="GodotProjectDirBase64" />
+    <CompilerVisibleProperty Include="GodotSourceGenerators" />
+    <CompilerVisibleProperty Include="IsGodotToolsProject" />
+  </ItemGroup>
+
+  <!--
+    Properties reach the generators through the generated .editorconfig, where ';' starts a comment, so only the first
+    entry of a ';'-separated GodotDisabledSourceGenerators would survive. Pass a ','-separated copy as well. This runs as
+    a target because the project sets GodotDisabledSourceGenerators after this file is imported.
+  -->
+  <Target Name="_GodotListDisabledSourceGenerators" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun;GenerateMSBuildEditorConfigFileCore">
+    <PropertyGroup>
+      <GodotDisabledSourceGeneratorsList>$(GodotDisabledSourceGenerators.Replace(';', ','))</GodotDisabledSourceGeneratorsList>
+    </PropertyGroup>
+  </Target>
+</Project>

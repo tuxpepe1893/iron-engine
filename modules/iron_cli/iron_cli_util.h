@@ -1,0 +1,69 @@
+/**************************************************************************/
+/* iron_cli_util.h                                                        */
+/**************************************************************************/
+/*                         This file is part of:                          */
+/*                             GODOT ENGINE                               */
+/*                        https://godotengine.org                         */
+/**************************************************************************/
+/* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
+/* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
+/*                                                                        */
+/* Permission is hereby granted, free of charge, to any person obtaining  */
+/* a copy of this software and associated documentation files (the        */
+/* "Software"), to deal in the Software without restriction, including    */
+/* without limitation the rights to use, copy, modify, merge, publish,    */
+/* distribute, sublicense, and/or sell copies of the Software, and to     */
+/* permit persons to whom the Software is furnished to do so, subject to  */
+/* the following conditions:                                              */
+/*                                                                        */
+/* The above copyright notice and this permission notice shall be         */
+/* included in all copies or substantial portions of the Software.        */
+/*                                                                        */
+/* THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,        */
+/* EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF     */
+/* MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. */
+/* IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY   */
+/* CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,   */
+/* TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE      */
+/* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
+/**************************************************************************/
+
+#pragma once
+
+// Iron CLI: helpers shared by the command groups.
+
+#include "core/object/object.h"
+#include "core/string/ustring.h"
+#include "core/templates/list.h"
+#include "core/variant/array.h"
+#include "core/variant/dictionary.h"
+#include "core/variant/variant.h"
+
+namespace IronCLIUtil {
+
+// Panorama is reached only through ClassDB/Engine reflection. Tests point these at mock classes.
+extern String panorama_server_name; // "PanoramaServer"
+extern String panorama_view_class; // "PanoramaView"
+bool panorama_available();
+Object *panorama_server();
+
+// GodotSharp next to the engine binary, its NuGet feed and the package version this engine builds against.
+String godot_sharp_dir();
+String nuget_feed_dir();
+String godot_sharp_package_version();
+// The target framework of new C# projects and the SDK major version it needs. Keep in sync with
+// MINIMUM_TARGET_FRAMEWORK in modules/mono/build_scripts/build_assemblies.py (the C# side reads it from there).
+String dotnet_target_framework();
+int dotnet_minimum_sdk_major();
+
+// The last line of a child's stdout that parses as a JSON object (a CLI envelope), or null.
+Variant last_envelope(const String &p_output);
+
+Array list_to_array(const List<String> &p_list);
+
+Dictionary project_info();
+Dictionary csharp_info();
+String sanitize_identifier(const String &p_name);
+Error write_text_file(const String &p_path, const String &p_text);
+
+} // namespace IronCLIUtil

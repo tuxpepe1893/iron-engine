@@ -1,0 +1,373 @@
+#!/usr/bin/env python3
+"""Multi-process Iron networking test: one headless host and three headless clients on localhost.
+
+--suite=session (default) covers spawn replication, [Sync] convergence with interpolation, Rpc.Broadcast/Owner/Host,
+(called directly, from Godot's Call()/Callable and as generic methods), ownership transfer, client input through user
+commands, typed messages and requests (relayed between clients), client disconnect, host migration (graceful, or with
+--host-loss after killing the host), LAN lobby discovery, and network files and server packages that only the host has
+(installed by clients before they load in), over ENet, WebSocket or WebRTC (--transport). WebRTC needs a WebRTC
+implementation: pass --webrtc-extension with the addons/webrtc_native folder of the webrtc-native GDExtension
+(https://github.com/godotengine/webrtc-native).
+--suite=webrtc-loopback runs the WebRTC transport in one process (WebSocket signaling plus in-process
+WebRTCPeerConnectionLoopback connections), which needs no extension.
+--suite=dedicated-server starts the project with --dedicated-server and --server-* options, joins it with clients
+and drives its console over stdin (status, kick, ban, unban, quit), then runs `iron server --wait` through the CLI.
+--suite=voice runs voice chat between a host and a client (--transport applies): tones are captured through
+AudioEffectCapture, encoded, relayed and decoded, and each side checks the pitch and level it hears, voice through a
+networked object, worldspace playback and a host-side mute.
+See misc/iron/networking_tests/ for the scripts.
+"""
+
+import argparse
+import os
+import queue
+import random
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+HERE = Path(__file__).resolve().parent
+PROJECT_FILES = ("project.iron", "NetTest.csproj", "Main.tscn", "NetTest.cs", "NetBall.cs", "WebRtcLoopbackTest.cs", "DedicatedClient.cs", "VoiceTest.cs", "VoiceTalker.cs")
+ROLES = ("host", "c1", "c2", "c3")
+CLIENT_CHECKS = ("content", "spawn", "sync", "interpolate", "transform", "proxy", "rpc-broadcast", "rpc-godot-call", "rpc-generic", "request")
+EXPECTED = {
+    "host": ("content-served", "input", "message", "rpc-host", "owner-sync", "client-disconnect", "host-left"),
+    "c1": CLIENT_CHECKS + ("lan-discovery", "ownership", "rpc-owner", "became-host", "migrated-session", "rpc-host-after-migration"),
+    "c2": CLIENT_CHECKS + ("relayed-message", "ownership-seen", "host-changed", "post-migration"),
+    "c3": CLIENT_CHECKS + ("ownership-seen", "client-left"),
+}
+SINGLE_SUITES = {
+    # suite: (role, checks)
+    "webrtc-loopback": ("webrtc", ("unavailable-reported", "connect", "packets", "address", "kick", "client-close", "connect-failed", "rejoin")),
+}
+
+
+def free_port():
+    """A base port whose offsets 0-3 and 100 are free (ENet/WebSocket listeners and LAN discovery)."""
+    for _ in range(200):
+        base = random.randint(20000, 60000)
+        sockets = []
+        try:
+            for offset in (0, 1, 2, 3, 100):
+                for kind in (socket.SOCK_DGRAM, socket.SOCK_STREAM):
+                    s = socket.socket(socket.AF_INET, kind)
+                    sockets.append(s)
+                    s.bind(("0.0.0.0", base + offset))
+            return base
+        except OSError:
+            continue
+        finally:
+            for s in sockets:
+                s.close()
+    raise RuntimeError("no free UDP port range")
+
+
+class EarlyFailure(Exception):
+    pass
+
+
+class SingleDone(Exception):
+    pass
+
+
+class Process:
+    def __init__(self, role, command, env, stdin=False):
+        self.role = role
+        self.lines = []
+        self.events = queue.Queue()
+        self.proc = subprocess.Popen(command, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=1,
+                                     stdin=subprocess.PIPE if stdin else subprocess.DEVNULL)
+        threading.Thread(target=self._pump, daemon=True).start()
+
+    def _pump(self):
+        for line in self.proc.stdout:
+            line = line.rstrip("\n")
+            self.lines.append(line)
+            self.events.put(line)
+
+    def wait_for(self, needle, deadline):
+        while time.monotonic() < deadline:
+            if any(needle in line for line in self.lines):
+                return True
+            if self.proc.poll() is not None and self.events.empty():
+                return any(needle in line for line in self.lines)
+            time.sleep(0.05)
+        return False
+
+    def send(self, line):
+        self.proc.stdin.write(line + "\n")
+        self.proc.stdin.flush()
+
+    def kill(self):
+        if self.proc.poll() is None:
+            self.proc.kill()
+        self.proc.wait()
+
+
+VOICE_CHECKS = {
+    "vhost": ("spawned-talker", "capture", "hears-client", "mute"),
+    "vclient": ("global-voice", "worldspace-playback", "object-voice"),
+}
+DEDICATED_CHECKS = ("listening", "game-sees-flag", "join-with-password", "status", "wrong-password", "invite-code",
+                    "invite-code-used", "kick", "ban", "banned-name", "banned-address", "unban", "quit", "exit-code", "cli-server")
+
+
+def run_dedicated(engine, project, env, port, deadline, processes):
+    """Drive a --dedicated-server process through its console. Results are NET_OK server lines on the server process."""
+    silent = [str(engine), "--headless", "--audio-driver", "Dummy"]
+    server = Process("server", silent + ["--path", str(project), "--dedicated-server", f"--server-port={port}",
+                                         "--server-name=integration-dedicated", "--server-max-players=3",
+                                         "--server-password=sesame", "--server-data=mode=ctf", "--", "--role=server"], env, stdin=True)
+    processes.append(server)
+
+    def ok(check):
+        server.lines.append(f"NET_OK server {check}")
+
+    def expect(process, needle, check, start=0):
+        while time.monotonic() < deadline:
+            if any(needle in line for line in process.lines[start:]):
+                ok(check)
+                return True
+            if process.proc.poll() is not None:
+                time.sleep(0.2)
+                if any(needle in line for line in process.lines[start:]):
+                    ok(check)
+                    return True
+                return False
+            time.sleep(0.05)
+        return False
+
+    def client(name, password="sesame", invite=None):
+        extra = [f"--invite={invite}"] if invite else []
+        c = Process(name, silent + ["--path", str(project), "--", "--role=dclient", f"--port={port}", f"--name={name}", f"--password={password}"] + extra, env)
+        processes.append(c)
+        return c
+
+    def command(line, needle, check):
+        start = len(server.lines)
+        server.send(line)
+        return expect(server, needle, check, start)
+
+    if not expect(server, f"listening on ENet port {port}", "listening"):
+        return
+    expect(server, "NET_LOG server dedicated=True", "game-sees-flag")
+    alice = client("alice")
+    if not expect(alice, "NET_OK alice joined", "join-with-password"):
+        return
+    command("status", "alice", "status")
+    mallory = client("mallory", "wrong")
+    expect(mallory, "ended: Wrong password", "wrong-password")
+    # A one-use invite code from the console gets a player in without the password, once.
+    start = len(server.lines)
+    server.send("invite")
+    code = None
+    while code is None and time.monotonic() < deadline:
+        for line in server.lines[start:]:
+            if "Invite" in line and "#" in line:
+                code = line.rsplit("#", 1)[1].split()[0].rstrip(")")
+                break
+        time.sleep(0.05)
+    if code:
+        guest = client("guest", "", code)
+        if expect(guest, "NET_OK guest joined", "invite-code"):
+            reuse = client("reuse", "", code)
+            expect(reuse, "ended: Wrong password", "invite-code-used")
+    command("kick alice behave", "Kicked alice", "kick-command")
+    expect(alice, "ended: behave", "kick")
+    carol = client("carol")
+    if not expect(carol, "NET_OK carol joined", "carol-joined"):
+        return
+    command("ban carol cheating", "Banned carol", "ban-command")
+    expect(carol, "ended: cheating", "ban")
+    carol2 = client("carol")
+    expect(carol2, "ended: Banned: cheating", "banned-name")
+    dave = client("dave")
+    expect(dave, "ended: Banned: cheating", "banned-address")
+    command("unban 127.0.0.1", "Unbanned 127.0.0.1", "unban-address")
+    command("unban carol", "Unbanned carol", "unban-name")
+    erin = client("erin")
+    if not expect(erin, "NET_OK erin joined", "unban"):
+        return
+    server.send("quit")
+    expect(erin, "ended: The host", "quit")
+    try:
+        server.proc.wait(timeout=max(1, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        return
+    if server.proc.returncode == 0:
+        ok("exit-code")
+    server.lines.append("NET_DONE server")
+
+    # The CLI path: `iron server --wait` hosts the same lobby headless and reports when it stops.
+    cli = subprocess.run(silent + ["--cli", "server", "--project", str(project), "--wait", "--quit-after", "90", "--port", str(port + 2),
+                                   "--name", "cli-dedicated", "--timeout", "60", "--", "--role=server"], env=env, text=True,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=max(30, deadline - time.monotonic()))
+    envelope = None
+    for line in reversed(cli.stdout.splitlines()):
+        if line.startswith("{"):
+            try:
+                import json
+                envelope = json.loads(line)
+                break
+            except ValueError:
+                continue
+    if envelope and envelope.get("ok") and "cli-dedicated: listening on ENet port" in envelope["result"].get("stdout", ""):
+        ok("cli-server")
+    else:
+        server.lines.append("NET_LOG server cli output: " + cli.stdout[-2000:].replace("\n", " | "))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", type=Path, default=Path(os.environ.get("IRON_ENGINE", "/Applications/Iron Engine.app/Contents/MacOS/iron-engine")), help="Iron editor binary (default: $IRON_ENGINE, else the installed app)")
+    parser.add_argument("--packages", type=Path, help="NuGet package cache to use (default: a fresh one in the temp dir)")
+    parser.add_argument("--timeout", type=float, default=150.0, help="hard timeout in seconds for the whole run")
+    parser.add_argument("--suite", choices=("session", "dedicated-server", "voice") + tuple(SINGLE_SUITES), default="session", help="what to run (default: the 4-process session suite)")
+    parser.add_argument("--transport", choices=("enet", "ws", "webrtc"), default="enet", help="session suite transport: ENet (default), WebSocket or WebRTC")
+    parser.add_argument("--webrtc-extension", type=Path, help="addons/webrtc_native folder of the webrtc-native extension (needed by --transport webrtc)")
+    parser.add_argument("--host-loss", action="store_true", help="session suite: kill the host process instead of letting it leave: clients must elect c1 on their own")
+    parser.add_argument("--keep", action="store_true", help="keep the staged project")
+    parser.add_argument("--full-log", action="store_true", help="print every output line of every process")
+    args = parser.parse_args()
+    if args.suite == "session" and args.transport == "webrtc" and not args.webrtc_extension:
+        parser.error("--transport webrtc needs --webrtc-extension (or use --suite webrtc-loopback)")
+    engine = Path(args.engine).resolve()
+    start = time.monotonic()
+    deadline = start + args.timeout
+
+    temp = Path(tempfile.mkdtemp(prefix="iron-networking-"))
+    expected = EXPECTED
+    processes = []
+    failures = []
+    timed_out = False
+    try:
+        project = temp / "project"
+        project.mkdir()
+        for name in PROJECT_FILES:
+            shutil.copy2(HERE / "networking_tests" / name, project / name)
+        if args.webrtc_extension:
+            shutil.copytree(args.webrtc_extension, project / "addons" / "webrtc_native")
+        feed = escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
+        (project / "NuGet.Config").write_text(f'<configuration><packageSources><clear/><add key="Iron" value="{feed}"/><add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n')
+        env = dict(os.environ, NUGET_PACKAGES=str(args.packages.resolve() if args.packages else temp / "packages"))
+        build = subprocess.run(["dotnet", "build", str(project / "NetTest.csproj"), "--nologo", "-v:q"], env=env, text=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=max(30, deadline - time.monotonic()))
+        if build.returncode:
+            print(build.stdout)
+            raise SystemExit("NET_TEST_FAIL: building the test project failed")
+        imported = subprocess.run([str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--import", "--path", str(project)],
+                                  env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=max(30, deadline - time.monotonic()))
+        if imported.returncode:
+            print(imported.stdout)
+            raise SystemExit("NET_TEST_FAIL: importing the test project failed")
+
+        port = free_port()
+
+        def launch(role, name=None):
+            command = [str(engine), "--headless", "--audio-driver", "Dummy", "--max-fps", "60", "--path", str(project), "--",
+                       f"--role={role}", f"--port={port}", f"--transport={args.transport}"] + (["--host-loss"] if args.host_loss and role in ROLES else [])
+            process = Process(name or role, command, env)
+            processes.append(process)
+            return process
+
+        if args.suite == "dedicated-server":
+            expected = {"server": DEDICATED_CHECKS}
+            run_dedicated(engine, project, env, port, deadline, processes)
+            raise SingleDone()
+
+        if args.suite == "voice":
+            expected = VOICE_CHECKS
+            vhost = launch("vhost")
+            if not vhost.wait_for("NET_LISTENING", deadline):
+                raise EarlyFailure("NET_TEST_FAIL: vhost did not start listening")
+            launch("vclient")
+            while time.monotonic() < deadline and any(p.proc.poll() is None for p in processes):
+                if any(any(line.startswith("NET_FAIL") for line in p.lines) for p in processes):
+                    break
+                time.sleep(0.1)
+            timed_out = time.monotonic() >= deadline
+            raise SingleDone()
+
+        if args.suite != "session":
+            name, checks = SINGLE_SUITES[args.suite]
+            expected = {name: checks}
+            launch(args.suite, name)
+            while time.monotonic() < deadline and any(p.proc.poll() is None for p in processes):
+                if any(any(line.startswith("NET_FAIL") for line in p.lines) for p in processes):
+                    break
+                time.sleep(0.1)
+            timed_out = time.monotonic() >= deadline
+            raise SingleDone()
+
+        host = launch("host")
+        if not host.wait_for("NET_LISTENING", deadline):
+            raise EarlyFailure("NET_TEST_FAIL: host did not start listening")
+        # Join one at a time so the join order (and so the migration successor) is c1, c2, c3.
+        launch("c1")
+        if not host.wait_for("NET_LOG host active c1", deadline):
+            raise EarlyFailure("NET_TEST_FAIL: c1 did not join")
+        launch("c2")
+        if not host.wait_for("NET_LOG host active c2", deadline):
+            raise EarlyFailure("NET_TEST_FAIL: c2 did not join")
+        launch("c3")
+
+        while time.monotonic() < deadline and any(p.proc.poll() is None for p in processes):
+            if any(any(line.startswith("NET_FAIL") for line in p.lines) for p in processes):
+                break
+            if args.host_loss and host.proc.poll() is None and "NET_KILL_HOST" in host.lines:
+                host.kill()
+            time.sleep(0.1)
+        timed_out = time.monotonic() >= deadline
+    except EarlyFailure as failure:
+        failures.append(str(failure))
+    except SingleDone:
+        pass
+    finally:
+        for p in processes:
+            p.kill()
+
+    if timed_out:
+        failures.append(f"hard timeout after {args.timeout:.0f}s")
+    expected = dict(expected)
+    host_loss = args.host_loss and args.suite == "session"
+    if host_loss:
+        expected["host"] = tuple(check for check in expected["host"] if check != "host-left")
+    killed = {"host"} if host_loss else set()
+    for p in processes:
+        ok = {line.split()[2] for line in p.lines if line.startswith(f"NET_OK {p.role} ")}
+        for check in expected.get(p.role, ()):
+            if check not in ok:
+                failures.append(f"{p.role}: missing {check}")
+        if f"NET_DONE {p.role}" not in p.lines and p.role in expected and p.role not in killed:
+            failures.append(f"{p.role}: did not finish")
+        failures += [line for line in p.lines if line.startswith("NET_FAIL")]
+        failures += [f"{p.role}: {line}" for line in p.lines if line.startswith("ERROR:") or line.startswith("SCRIPT ERROR:")]
+        if p.proc.returncode not in (0, None) and not timed_out and p.role not in killed:
+            failures.append(f"{p.role}: exit code {p.proc.returncode}")
+    for p in processes:
+        print(f"===== {p.role} =====")
+        for line in p.lines:
+            if args.full_log or line.startswith("NET_") or "ERROR" in line or "Iron.Networking" in line:
+                print(line)
+    total = sum(len(checks) for checks in expected.values())
+    passed = total - sum(1 for f in failures if ": missing " in f)
+    print(f"checks passed: {passed}/{total} in {time.monotonic() - start:.1f}s")
+    if args.keep:
+        print(f"staged project kept at {temp}")
+    else:
+        shutil.rmtree(temp, ignore_errors=True)
+    if failures:
+        for message in failures:
+            print("FAIL", message)
+        raise SystemExit("NET_TEST_FAIL")
+    print("NET_TEST_PASS")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

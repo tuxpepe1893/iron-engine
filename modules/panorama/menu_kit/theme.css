@@ -1,0 +1,594 @@
+/* Panorama menu kit: shared look.
+ *
+ * Every colour, size and font is a CSS custom property on :root, so a game restyles the menus by overriding
+ * the variables it cares about (in its own stylesheet, or by editing the installed copy of this file):
+ *
+ *   :root { --accent: #ff8a3d; --font: "My Font", sans-serif; }
+ *
+ * The menus are designed for a 1920x1080 view (PanoramaGameMenu scales them to the screen height).
+ */
+
+:root {
+	--font: "Inter", "Segoe UI", "SF Pro Text", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+
+	--bg: #090d15;
+	--bg-glow: #12233d;
+	--surface: #141d2e;
+	--surface-hover: #1c2942;
+	--surface-raised: #1a2539;
+	--border: #2a3852;
+	--border-soft: #1f2a40;
+	--text: #eef2fa;
+	--text-dim: #9aa8c2;
+	--text-faint: #5f6d88;
+
+	--accent: #3db4ff;
+	--accent-hover: #72cbff;
+	--accent-dim: rgba(61, 180, 255, 0.18);
+	--on-accent: #05121e;
+	--danger: #ff5f6d;
+	--danger-dim: rgba(255, 95, 109, 0.2);
+	--shade: rgba(4, 7, 12, 0.74);
+	--shadow: rgba(0, 0, 0, 0.55);
+
+	--radius: 14px;
+	--radius-small: 9px;
+	--control-height: 56px;
+	--row-height: 80px;
+}
+
+body {
+	font-family: var(--font);
+	font-size: 22px;
+	color: var(--text);
+}
+
+/* ---- Screens ---------------------------------------------------------------------------------------------- */
+
+.screen {
+	width: 100%;
+	height: 100%;
+}
+
+.backdrop {
+	background-color: var(--bg);
+	background-image: none;
+}
+
+.screen-center {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	background-color: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 22px;
+	padding: 44px 52px;
+	box-shadow: 0 30px 90px var(--shadow);
+}
+
+/* ---- Typography --------------------------------------------------------------------------------------------- */
+
+h1 {
+	font-size: 104px;
+	font-weight: 800;
+	letter-spacing: 1px;
+	color: var(--text);
+	margin-bottom: 4px;
+}
+
+h2 {
+	font-size: 44px;
+	font-weight: 700;
+	color: var(--text);
+	margin-bottom: 10px;
+}
+
+h3 {
+	font-size: 26px;
+	font-weight: 600;
+	color: var(--text);
+	margin-bottom: 8px;
+}
+
+p {
+	font-size: 22px;
+	color: var(--text-dim);
+	line-height: 1.45;
+	margin-bottom: 0px;
+}
+
+.eyebrow {
+	font-size: 20px;
+	font-weight: 700;
+	letter-spacing: 6px;
+	text-transform: uppercase;
+	color: var(--accent);
+}
+
+.dim {
+	color: var(--text-dim);
+}
+
+.small {
+	font-size: 18px;
+}
+
+/* ---- Buttons ----------------------------------------------------------------------------------------------- */
+
+button {
+	font-family: var(--font);
+	font-size: 24px;
+	font-weight: 600;
+	color: var(--text);
+	height: var(--control-height);
+	padding: 0px 30px;
+	border-radius: var(--radius-small);
+	border: 2px solid var(--border);
+	background-color: var(--surface-raised);
+	transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+button:hover {
+	background-color: var(--surface-hover);
+	border-color: var(--text-faint);
+}
+
+button:focus {
+	background-color: var(--surface-hover);
+	border-color: var(--accent);
+	box-shadow: 0 0 0 4px var(--accent-dim);
+}
+
+button:active {
+	transform: scale(0.985);
+}
+
+button:disabled {
+	opacity: 0.4;
+}
+
+button.primary {
+	background-color: var(--accent);
+	border-color: var(--accent);
+	color: var(--on-accent);
+}
+
+button.primary:hover,
+button.primary:focus {
+	background-color: var(--accent-hover);
+	border-color: var(--accent-hover);
+}
+
+button.primary:focus {
+	box-shadow: 0 0 0 4px var(--accent-dim);
+}
+
+button.danger {
+	background-color: var(--danger);
+	border-color: var(--danger);
+	color: #1c0508;
+}
+
+button.danger:hover,
+button.danger:focus {
+	background-color: #ff8590;
+	border-color: #ff8590;
+	box-shadow: 0 0 0 4px var(--danger-dim);
+}
+
+button.quiet {
+	background-color: transparent;
+	border-color: transparent;
+	color: var(--text-dim);
+}
+
+button.quiet:hover,
+button.quiet:focus {
+	color: var(--text);
+	background-color: var(--surface-hover);
+	border-color: var(--border);
+	box-shadow: none;
+}
+
+/* The big vertical menu buttons of the main and pause menus. */
+.menu {
+	display: flex;
+	flex-direction: column;
+	row-gap: 14px;
+}
+
+.menu-button {
+	width: 560px;
+	height: 76px;
+	justify-content: flex-start;
+	padding-left: 34px;
+	font-size: 30px;
+	font-weight: 600;
+	background-color: transparent;
+	border: 2px solid transparent;
+	border-radius: var(--radius);
+}
+
+.menu-button:hover,
+.menu-button:focus {
+	background-color: var(--accent-dim);
+	border-color: var(--accent);
+	box-shadow: none;
+	transform: translateX(10px);
+}
+
+.menu-button.primary {
+	background-color: var(--accent);
+	border-color: var(--accent);
+	color: var(--on-accent);
+}
+
+.menu-button.primary:hover,
+.menu-button.primary:focus {
+	background-color: var(--accent-hover);
+	border-color: var(--accent-hover);
+	box-shadow: 0 0 0 4px var(--accent-dim);
+}
+
+.menu-button.danger:hover,
+.menu-button.danger:focus {
+	background-color: var(--danger-dim);
+	border-color: var(--danger);
+	color: var(--text);
+	box-shadow: none;
+}
+
+/* Dialog and panel menus use buttons of the full panel width. */
+.panel .menu-button {
+	width: 100%;
+	justify-content: center;
+	padding: 0px;
+	height: 72px;
+	font-size: 28px;
+}
+
+.panel .menu-button:hover,
+.panel .menu-button:focus {
+	transform: none;
+}
+
+.panel .menu-button.primary {
+	background-color: var(--accent);
+}
+
+/* ---- Switches, sliders, drop-downs ---------------------------------------------------------------------------- */
+
+.switch {
+	width: 76px;
+	height: 40px;
+	border-radius: 20px;
+	background-color: #2a3650;
+	border: 2px solid var(--border);
+	transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.switch .knob {
+	width: 28px;
+	height: 28px;
+	margin: 4px;
+	border-radius: 14px;
+	background-color: #dfe6f4;
+	transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.switch.on {
+	background-color: var(--accent);
+	border-color: var(--accent);
+}
+
+.switch.on .knob {
+	transform: translateX(34px);
+	background-color: #ffffff;
+}
+
+.switch:hover {
+	border-color: var(--text-faint);
+}
+
+.switch:focus {
+	border-color: var(--accent-hover);
+	box-shadow: 0 0 0 4px var(--accent-dim);
+}
+
+input[type="range"] {
+	width: 380px;
+	height: 36px;
+}
+
+input[type="range"] > .SliderTrack {
+	height: 8px;
+	border-radius: 4px;
+	background-color: #27334c;
+}
+
+input[type="range"] > .SliderTrackProgress {
+	height: 8px;
+	border-radius: 4px;
+	background-color: var(--accent);
+}
+
+input[type="range"] > .SliderKnob {
+	width: 26px;
+	height: 26px;
+	border-radius: 13px;
+	background-color: #ffffff;
+	border: 4px solid var(--accent);
+}
+
+input[type="range"]:hover > .SliderKnob {
+	background-color: var(--accent-hover);
+}
+
+input[type="range"]:focus > .SliderKnob {
+	box-shadow: 0 0 0 6px var(--accent-dim);
+}
+
+input[type="range"]:disabled {
+	opacity: 0.35;
+}
+
+select {
+	width: 380px;
+	height: var(--control-height);
+	padding: 0px 18px;
+	font-size: 22px;
+	color: var(--text);
+	border-radius: var(--radius-small);
+	border: 2px solid var(--border);
+	background-color: var(--surface-raised);
+	transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+select:hover {
+	background-color: var(--surface-hover);
+}
+
+select:focus {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 4px var(--accent-dim);
+}
+
+select > .DropDownSelected {
+	vertical-align: center;
+}
+
+select > .DropDownMenu {
+	background-color: #101828;
+	border: 2px solid var(--border);
+	border-radius: var(--radius-small);
+	padding: 6px 0px;
+	margin-top: 6px;
+	box-shadow: 0 16px 40px var(--shadow);
+}
+
+select > .DropDownMenu > Label {
+	width: 100%;
+	padding: 12px 18px;
+	font-size: 22px;
+	color: var(--text);
+}
+
+select > .DropDownMenu > Label:hover {
+	background-color: var(--accent-dim);
+}
+
+progress {
+	width: 100%;
+	height: 14px;
+	border-radius: 7px;
+	background-color: #1b2740;
+}
+
+progress > .ProgressBarLeft {
+	border-radius: 7px;
+	background-color: var(--accent);
+}
+
+/* ---- Settings rows --------------------------------------------------------------------------------------------- */
+
+.tabs {
+	display: flex;
+	flex-direction: row;
+	column-gap: 10px;
+	margin-bottom: 26px;
+}
+
+.tab {
+	height: 58px;
+	padding: 0px 30px;
+	font-size: 22px;
+	font-weight: 600;
+	color: var(--text-dim);
+	background-color: transparent;
+	border: 2px solid transparent;
+	border-radius: var(--radius-small);
+}
+
+.tab:hover {
+	color: var(--text);
+	background-color: var(--surface-raised);
+	border-color: transparent;
+}
+
+.tab:focus {
+	border-color: var(--accent);
+	background-color: var(--surface-raised);
+}
+
+.tab.active {
+	color: var(--on-accent);
+	background-color: var(--accent);
+	border-color: var(--accent);
+}
+
+.tab-content {
+	display: none;
+	flex-direction: column;
+}
+
+.tab-content.active {
+	display: flex;
+}
+
+.row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	height: var(--row-height);
+	border-bottom: 1px solid var(--border-soft);
+}
+
+.row-text {
+	display: flex;
+	flex-direction: column;
+	row-gap: 2px;
+}
+
+.row-label {
+	font-size: 24px;
+	color: var(--text);
+}
+
+.row-hint {
+	font-size: 17px;
+	color: var(--text-faint);
+}
+
+.row-control {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	column-gap: 22px;
+}
+
+.value {
+	width: 90px;
+	font-size: 22px;
+	text-align: right;
+	color: var(--text-dim);
+}
+
+.key-button {
+	width: 260px;
+	height: 52px;
+	font-size: 21px;
+	font-weight: 700;
+	letter-spacing: 1px;
+	background-color: #101828;
+}
+
+.key-button.capturing {
+	color: var(--on-accent);
+	background-color: var(--accent);
+	border-color: var(--accent);
+}
+
+.footer {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 28px;
+}
+
+.footer-group {
+	display: flex;
+	flex-direction: row;
+	column-gap: 16px;
+}
+
+.footer button {
+	min-width: 180px;
+}
+
+.scroll {
+	overflow-y: scroll;
+}
+
+/* ---- Dialogs ------------------------------------------------------------------------------------------------- */
+
+.dialog-overlay {
+	position: absolute;
+	top: 0px;
+	left: 0px;
+	right: 0px;
+	bottom: 0px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--shade);
+}
+
+.dialog {
+	display: flex;
+	flex-direction: column;
+	width: 760px;
+	padding: 44px 48px 40px 48px;
+	background-color: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 20px;
+	box-shadow: 0 30px 90px var(--shadow);
+}
+
+.dialog-title {
+	font-size: 38px;
+	font-weight: 700;
+	margin-bottom: 14px;
+}
+
+.dialog-message {
+	font-size: 23px;
+	color: var(--text-dim);
+	margin-bottom: 34px;
+}
+
+.dialog-buttons {
+	display: flex;
+	flex-direction: row;
+	justify-content: flex-end;
+	column-gap: 16px;
+}
+
+.dialog-buttons button {
+	min-width: 200px;
+	height: 60px;
+}
+
+.toast {
+	position: absolute;
+	left: 0px;
+	right: 0px;
+	bottom: 10px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	opacity: 0;
+	transition: opacity 0.25s ease;
+}
+
+.toast.visible {
+	opacity: 1;
+}
+
+.toast-text {
+	padding: 16px 30px;
+	font-size: 22px;
+	color: var(--text);
+	background-color: var(--surface-raised);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-small);
+	box-shadow: 0 10px 30px var(--shadow);
+}

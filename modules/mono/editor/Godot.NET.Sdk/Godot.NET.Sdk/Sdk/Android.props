@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <!--
+      Android runs on CoreCLR. A plain net11.0 project published for an android-<arch> runtime
+      identifier (arm, arm64, x64) uses the Microsoft.NETCore.App.Runtime.android-<arch> runtime
+      pack from NuGet, which provides libcoreclr.so, libclrjit.so and the libSystem.*.so native
+      libraries. The .NET SDK defaults Android to MonoVM, so opt out of it here.
+      NativeAOT (PublishAot) is not covered by this and is left untouched.
+    -->
+    <UseMonoRuntime Condition=" '$(UseMonoRuntime)' == '' and '$(PublishAot)' != 'true' ">false</UseMonoRuntime>
+  </PropertyGroup>
+</Project>

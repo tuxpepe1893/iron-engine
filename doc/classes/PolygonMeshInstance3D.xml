@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="PolygonMeshInstance3D" inherits="MeshInstance3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Displays an editable [PolygonMesh] and gives it static collision.
+	</brief_description>
+	<description>
+		A [MeshInstance3D] that renders a [PolygonMesh] as level geometry and gives it static collision, like a brush in Hammer or a mesh component in s&amp;box. The node bakes [member polygon_mesh] into an [ArrayMesh] with one surface per material (see [method PolygonMesh.bake_mesh]) and, unless [member collision_type] is [constant COLLISION_NONE], into a collision shape on a static physics body. This happens in the editor, at runtime and in exported projects.
+		The node rebakes synchronously when it enters the scene tree, so physics and scripts see the geometry from the first frame, and again at the end of the frame whenever [member polygon_mesh] emits [signal Resource.changed]. Call [method rebuild] to rebake immediately after editing the mesh.
+		The baked render mesh is assigned to [member MeshInstance3D.mesh] but is not saved with the scene; only [member polygon_mesh] is. The collision body is created directly in the [PhysicsServer3D] rather than as a child node, and physics queries report this node as the collider. Use [method create_baked_node] to get plain [MeshInstance3D] and [StaticBody3D] nodes that do not depend on [PolygonMesh].
+		If the node enters the tree without a [member polygon_mesh] but its [member MeshInstance3D.mesh] holds data from Iron Engine's earlier mapping tools (an [ArrayMesh] with [code]_iron_mapping[/code] or [code]_zen_mapping[/code] metadata, for example after changing a node's type), that data is converted with [method PolygonMesh.create_from_legacy_mapping_mesh] and used as [member polygon_mesh].
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="create_baked_node" qualifiers="const">
+			<return type="Node3D" />
+			<description>
+				Returns a new [MeshInstance3D] with this node's name, local transform and a freshly baked [ArrayMesh]. Unless [member collision_type] is [constant COLLISION_NONE], it has a [StaticBody3D] child with a [CollisionShape3D] that uses the same kind of shape, [member collision_layer], [member collision_mask] and [member collision_priority]. The new nodes do not depend on [PolygonMesh], and the children are owned by the returned node, so it can be packed into a [PackedScene]. All faces are included, even those hidden with [method set_editor_hidden_faces].
+				The caller owns the returned node and must add it to the scene tree or free it.
+			</description>
+		</method>
+		<method name="get_baked_mesh" qualifiers="const">
+			<return type="ArrayMesh" />
+			<description>
+				Returns the [ArrayMesh] that the node renders. The same resource is rebaked in place on every rebuild. Returns [code]null[/code] before the first rebuild.
+			</description>
+		</method>
+		<method name="get_collision_layer_value" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="layer_number" type="int" />
+			<description>
+				Returns whether or not the specified layer of [member collision_layer] is enabled, given a [param layer_number] between 1 and 32.
+			</description>
+		</method>
+		<method name="get_collision_mask_value" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="layer_number" type="int" />
+			<description>
+				Returns whether or not the specified layer of [member collision_mask] is enabled, given a [param layer_number] between 1 and 32.
+			</description>
+		</method>
+		<method name="get_collision_rid" qualifiers="const">
+			<return type="RID" />
+			<description>
+				Returns the [RID] of the static body in the [PhysicsServer3D]. The RID is invalid while the node is outside the scene tree, when [member collision_type] is [constant COLLISION_NONE], or when [member polygon_mesh] is [code]null[/code] or has no faces.
+			</description>
+		</method>
+		<method name="get_collision_shape" qualifiers="const">
+			<return type="Shape3D" />
+			<description>
+				Returns the shape currently used by the static body: a [ConcavePolygonShape3D] for [constant COLLISION_MESH] or a [ConvexPolygonShape3D] for [constant COLLISION_HULL]. Returns [code]null[/code] when there is no body (see [method get_collision_rid]).
+			</description>
+		</method>
+		<method name="get_compiler" qualifiers="const">
+			<return type="PolygonMeshCompiler3D" />
+			<description>
+				Returns the [PolygonMeshCompiler3D] that has compiled this node into its chunks, or [code]null[/code].
+			</description>
+		</method>
+		<method name="get_editor_hidden_faces" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<description>
+				Returns the indices of the faces left out of the render mesh, sorted. See [method set_editor_hidden_faces].
+			</description>
+		</method>
+		<method name="is_compiled" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if a [PolygonMeshCompiler3D] has compiled this node. A compiled node neither renders nor collides on its own; the compiler's chunks do.
+			</description>
+		</method>
+		<method name="rebuild">
+			<return type="void" />
+			<description>
+				Rebakes the render mesh and the collision shape now, instead of waiting for the end of the frame. The collision body is only updated while the node is inside the scene tree.
+			</description>
+		</method>
+		<method name="set_collision_layer_value">
+			<return type="void" />
+			<param index="0" name="layer_number" type="int" />
+			<param index="1" name="value" type="bool" />
+			<description>
+				Based on [param value], enables or disables the specified layer in [member collision_layer], given a [param layer_number] between 1 and 32.
+			</description>
+		</method>
+		<method name="set_collision_mask_value">
+			<return type="void" />
+			<param index="0" name="layer_number" type="int" />
+			<param index="1" name="value" type="bool" />
+			<description>
+				Based on [param value], enables or disables the specified layer in [member collision_mask], given a [param layer_number] between 1 and 32.
+			</description>
+		</method>
+		<method name="set_editor_hidden_faces">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Sets the faces of [member polygon_mesh] to leave out of the render mesh. The editor uses this to hide faces while editing. Hidden faces still collide, are not saved, and are not remapped when an edit changes face indices. Changing the set rebakes the render mesh at the end of the frame.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="collision_layer" type="int" setter="set_collision_layer" getter="get_collision_layer" default="1">
+			The physics layers the static body is in. Collision objects can exist in one or more of 32 different layers. See also [member collision_mask].
+			[b]Note:[/b] Object A can detect a contact with object B only if object B is in any of the layers that object A scans. See [url=$DOCS_URL/tutorials/physics/physics_introduction.html#collision-layers-and-masks]Collision layers and masks[/url] in the documentation for more information.
+		</member>
+		<member name="collision_mask" type="int" setter="set_collision_mask" getter="get_collision_mask" default="1">
+			The physics layers the static body scans. See [member collision_layer] and [url=$DOCS_URL/tutorials/physics/physics_introduction.html#collision-layers-and-masks]Collision layers and masks[/url] in the documentation for more information.
+		</member>
+		<member name="collision_priority" type="float" setter="set_collision_priority" getter="get_collision_priority" default="1.0">
+			The priority used to solve collisions with the static body when penetration occurs. The higher the priority, the lower the penetration into it. This can be used, for example, to keep players from breaking through boundaries.
+		</member>
+		<member name="collision_type" type="int" setter="set_collision_type" getter="get_collision_type" enum="PolygonMeshInstance3D.CollisionType" default="1">
+			How the geometry collides. Changing it updates the static body immediately. When set to [constant COLLISION_NONE], no body is created and the other collision properties are hidden in the inspector.
+		</member>
+		<member name="default_material" type="Material" setter="set_default_material" getter="get_default_material">
+			The material used by faces whose material index is [code]-1[/code] or refers to a [code]null[/code] entry of [member PolygonMesh.materials]. If [code]null[/code], a neutral gray grid material tinted by vertex color is used; at the default texture scale its cells are 25 cm and it repeats every 2 meters.
+		</member>
+		<member name="hide_in_game" type="bool" setter="set_hide_in_game" getter="is_hide_in_game" default="false">
+			If [code]true[/code], the mesh is tool geometry: it renders in the editor but not in the running game, and it keeps its collision. Hidden meshes are baked without lightmap UV2, so external lightmappers leave them out of bakes. [method create_baked_node] skips the render mesh of a hidden node.
+		</member>
+		<member name="polygon_mesh" type="PolygonMesh" setter="set_polygon_mesh" getter="get_polygon_mesh">
+			The [PolygonMesh] to display and collide. Setting it rebakes immediately when the node is inside the scene tree; later edits to the resource rebake at the end of the frame. The resource can be shared by several nodes.
+		</member>
+		<member name="tint" type="Color" setter="set_tint" getter="get_tint" default="Color(1, 1, 1, 1)">
+			Color multiplied with the vertex colors of every face when the mesh is baked, like the Color of an s&amp;box mesh component. The default material shows it through its vertex color.
+		</member>
+	</members>
+	<constants>
+		<constant name="COLLISION_NONE" value="0" enum="CollisionType">
+			No collision: no physics body is created.
+		</constant>
+		<constant name="COLLISION_MESH" value="1" enum="CollisionType">
+			Collides with the exact triangulated faces, using a [ConcavePolygonShape3D]. Suited to static level geometry of any shape.
+		</constant>
+		<constant name="COLLISION_HULL" value="2" enum="CollisionType">
+			Collides with the convex hull of the mesh's vertices, using a [ConvexPolygonShape3D]. Cheaper than [constant COLLISION_MESH], but concave parts are filled in.
+		</constant>
+	</constants>
+</class>

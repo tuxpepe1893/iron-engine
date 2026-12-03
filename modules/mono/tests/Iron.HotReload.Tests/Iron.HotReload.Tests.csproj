@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Fixture/**/*.cs" />
+    <Compile Remove="Generator/**/*.cs" />
+    <ProjectReference Include="../../glue/GodotSharp/Iron.HotReload/Iron.HotReload.csproj" />
+  </ItemGroup>
+</Project>

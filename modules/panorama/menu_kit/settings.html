@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Settings</title>
+	<link rel="stylesheet" href="theme.css">
+	<script src="menu.js"></script>
+	<style>
+		body.settings {
+			background-color: var(--bg);
+			background-image: linear-gradient(to bottom right, var(--bg-glow), var(--bg) 62%);
+		}
+		.settings-panel { width: 1360px; height: 920px; }
+		.settings-body { flex-grow: 1; overflow-y: scroll; padding-right: 8px; }
+		.empty { padding: 40px 0px; font-size: 22px; color: var(--text-dim); }
+		.header { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+	</style>
+</head>
+<body class="settings">
+	<div class="screen screen-center">
+		<div class="panel settings-panel">
+			<div class="header">
+				<div>
+					<div class="eyebrow" data-i18n="menu.options">Options</div>
+					<h2 id="title" data-i18n="menu.settings">Settings</h2>
+				</div>
+			</div>
+
+			<div class="tabs" id="tabs">
+				<button class="tab active" id="tab-video" data-tab="video" data-i18n="settings.video">Video</button>
+				<button class="tab" id="tab-audio" data-tab="audio" data-i18n="settings.audio">Audio</button>
+				<button class="tab" id="tab-controls" data-tab="controls" data-i18n="settings.controls">Controls</button>
+				<button class="tab" id="tab-gameplay" data-tab="gameplay" data-i18n="settings.gameplay">Gameplay</button>
+			</div>
+
+			<div class="settings-body">
+				<!-- Video -->
+				<div class="tab-content active" id="page-video">
+					<div class="row">
+						<span class="row-label" data-i18n="settings.window_mode">Window mode</span>
+						<select id="window_mode">
+							<option value="windowed" selected>Windowed</option>
+							<option value="fullscreen">Fullscreen</option>
+							<option value="exclusive">Exclusive fullscreen</option>
+						</select>
+					</div>
+					<div class="row">
+						<span class="row-label" data-i18n="settings.vsync">VSync</span>
+						<select id="vsync">
+							<option value="disabled">Off</option>
+							<option value="enabled" selected>On</option>
+						</select>
+					</div>
+					<div class="row">
+						<div class="row-text">
+							<span class="row-label" data-i18n="settings.resolution_scale">Resolution scale</span>
+							<span class="row-hint" data-i18n="settings.resolution_scale_hint">Renders the 3D view at a lower resolution</span>
+						</div>
+						<div class="row-control">
+							<input type="range" id="resolution_scale" min="50" max="100" step="5" value="100">
+							<span class="value" id="resolution_scale_value">100%</span>
+						</div>
+					</div>
+					<div class="row">
+						<span class="row-label" data-i18n="settings.max_fps">Maximum FPS</span>
+						<select id="max_fps">
+							<option value="0" selected>Unlimited</option>
+							<option value="30">30</option>
+							<option value="60">60</option>
+							<option value="75">75</option>
+							<option value="120">120</option>
+							<option value="144">144</option>
+							<option value="165">165</option>
+							<option value="240">240</option>
+						</select>
+					</div>
+					<div class="row">
+						<span class="row-label" data-i18n="settings.msaa">Anti-aliasing (MSAA)</span>
+						<select id="msaa">
+							<option value="disabled" selected>Off</option>
+							<option value="2x">2x</option>
+							<option value="4x">4x</option>
+							<option value="8x">8x</option>
+						</select>
+					</div>
+					<div class="row">
+						<span class="row-label" data-i18n="settings.brightness">Brightness</span>
+						<div class="row-control">
+							<input type="range" id="brightness" min="50" max="150" step="5" value="100">
+							<span class="value" id="brightness_value">100%</span>
+						</div>
+					</div>
+				</div>
+
+				<!-- Audio -->
+				<div class="tab-content" id="page-audio">
+					<div class="row" id="row-master">
+						<span class="row-label" data-i18n="settings.master">Master volume</span>
+						<div class="row-control">
+							<input type="range" id="master" min="0" max="100" step="1" value="100">
+							<span class="value" id="master_value">100%</span>
+						</div>
+					</div>
+					<div class="row" id="row-music">
+						<div class="row-text">
+							<span class="row-label" data-i18n="settings.music">Music</span>
+							<span class="row-hint" id="music_hint"></span>
+						</div>
+						<div class="row-control">
+							<input type="range" id="music" min="0" max="100" step="1" value="100">
+							<span class="value" id="music_value">100%</span>
+						</div>
+					</div>
+					<div class="row" id="row-sfx">
+						<div class="row-text">
+							<span class="row-label" data-i18n="settings.sfx">Sound effects</span>
+							<span class="row-hint" id="sfx_hint"></span>
+						</div>
+						<div class="row-control">
+							<input type="range" id="sfx" min="0" max="100" step="1" value="100">
+							<span class="value" id="sfx_value">100%</span>
+						</div>
+					</div>
+					<div class="row" id="row-voice">
+						<div class="row-text">
+							<span class="row-label" data-i18n="settings.voice">Voice</span>
+							<span class="row-hint" id="voice_hint"></span>
+						</div>
+						<div class="row-control">
+							<input type="range" id="voice" min="0" max="100" step="1" value="100">
+							<span class="value" id="voice_value">100%</span>
+						</div>
+					</div>
+				</div>
+
+				<!-- Controls -->
+				<div class="tab-content" id="page-controls">
+					<div id="controls-list"></div>
+				</div>
+
+				<!-- Gameplay -->
+				<div class="tab-content" id="page-gameplay">
+					<div class="row">
+						<span class="row-label" data-i18n="settings.language">Language</span>
+						<select id="language"></select>
+					</div>
+					<div class="row">
+						<div class="row-text">
+							<span class="row-label" data-i18n="settings.subtitles">Subtitles</span>
+							<span class="row-hint" data-i18n="settings.subtitles_hint">Show text for spoken dialogue</span>
+						</div>
+						<div class="switch on" id="subtitles" tabindex="0"><div class="knob"></div></div>
+					</div>
+				</div>
+			</div>
+
+			<div class="footer">
+				<button id="back" data-action="back" data-i18n="menu.back">Back</button>
+				<div class="footer-group">
+					<button id="reset_controls" class="quiet" data-i18n="settings.reset_controls">Reset controls</button>
+					<button id="apply" class="primary" data-i18n="settings.apply">Apply</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		var settings = null;
+		var pendingControls = {};
+		var capturing = null;
+		var audioKeys = ['master', 'music', 'sfx', 'voice'];
+
+		function $id(id) { return document.getElementById(id); }
+
+		// ---- tabs ----
+		var tabs = document.querySelectorAll('.tab');
+		function showTab(name) {
+			for (var i = 0; i < tabs.length; i++) {
+				var tab = tabs[i];
+				var active = tab.getAttribute('data-tab') === name;
+				tab.classList.toggle('active', active);
+				$id('page-' + tab.getAttribute('data-tab')).classList.toggle('active', active);
+			}
+			cancelCapture();
+			$id('reset_controls').hidden = name !== 'controls';
+		}
+		for (var i = 0; i < tabs.length; i++) {
+			(function (tab) { tab.addEventListener('click', function () { showTab(tab.getAttribute('data-tab')); }); })(tabs[i]);
+		}
+
+		// ---- sliders with a readout ----
+		function bindSlider(id) {
+			var slider = $id(id);
+			var readout = $id(id + '_value');
+			slider.addEventListener('input', function () { readout.textContent = Math.round(slider.value) + '%'; });
+		}
+		['resolution_scale', 'brightness'].concat(audioKeys).forEach(bindSlider);
+
+		// ---- the switch ----
+		var subtitles = $id('subtitles');
+		function setSwitch(el, on) { el.classList.toggle('on', !!on); }
+		subtitles.addEventListener('click', function () { subtitles.classList.toggle('on'); });
+
+		// ---- values from the game ----
+		function setSlider(id, percent) {
+			var slider = $id(id);
+			slider.value = percent;
+			$id(id + '_value').textContent = Math.round(percent) + '%';
+		}
+		function setSelect(id, value) {
+			var select = $id(id);
+			select.value = String(value);
+		}
+		function nearestSelect(id, number) {
+			var select = $id(id);
+			var best = null, bestDiff = 1e9;
+			for (var i = 0; i < select.children.length; i++) {
+				var option = select.children[i];
+				var diff = Math.abs(parseFloat(option.getAttribute('value')) - number);
+				if (diff < bestDiff) { bestDiff = diff; best = option; }
+			}
+			if (best) select.value = best.getAttribute('value');
+		}
+
+		function populate(s) {
+			settings = s;
+			var video = s.video, audio = s.audio, gameplay = s.gameplay, buses = (s.meta && s.meta.buses) || {};
+			setSelect('window_mode', video.window_mode);
+			setSelect('vsync', video.vsync);
+			setSelect('msaa', video.msaa);
+			nearestSelect('max_fps', video.max_fps);
+			setSlider('resolution_scale', Math.round(video.resolution_scale * 100));
+			setSlider('brightness', Math.round(video.brightness * 100));
+
+			audioKeys.forEach(function (key) {
+				var available = buses[key] !== false;
+				setSlider(key, Math.round(audio[key] * 100));
+				$id(key).disabled = !available;
+				var hint = $id(key + '_hint');
+				if (hint) hint.textContent = available ? '' : Menu.t('settings.no_bus', 'This project has no audio bus for it');
+			});
+
+			buildLanguages((s.meta && s.meta.locales) || [], gameplay.language);
+			setSwitch(subtitles, gameplay.subtitles);
+			buildControls(s.controls || []);
+		}
+
+		function buildLanguages(locales, current) {
+			var select = $id('language');
+			select.innerHTML = '';
+			var selected = null;
+			locales.forEach(function (locale) {
+				var option = document.createElement('option');
+				option.id = 'language-' + locale.code;
+				option.setAttribute('value', locale.code);
+				option.textContent = locale.name;
+				select.appendChild(option);
+				if (locale.code === current || (!selected && current.indexOf(locale.code) === 0)) selected = locale.code;
+			});
+			if (selected) select.value = selected;
+		}
+
+		// ---- controls: the game's input actions, rebound by pressing a key ----
+		var keyNames = { ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', ' ': 'Space', Escape: 'Esc' };
+		function keyLabel(e) {
+			var key = e.key;
+			if (keyNames[key]) return keyNames[key];
+			return key.length === 1 ? key.toUpperCase() : key;
+		}
+
+		function stopCapture(restoreLabel) {
+			if (!capturing) return;
+			capturing.button.classList.remove('capturing');
+			if (restoreLabel) capturing.button.textContent = capturing.label;
+			capturing = null;
+		}
+		function cancelCapture() { stopCapture(true); }
+
+		function buildControls(list) {
+			var box = $id('controls-list');
+			box.innerHTML = '';
+			capturing = null;
+			if (!list.length) {
+				var empty = document.createElement('p');
+				empty.className = 'empty';
+				empty.textContent = Menu.t('settings.no_actions', 'This game has no key bindings to change.');
+				box.appendChild(empty);
+				return;
+			}
+			list.forEach(function (item) {
+				var row = document.createElement('div');
+				row.className = 'row';
+				var label = document.createElement('span');
+				label.className = 'row-label';
+				label.textContent = item.label;
+				var button = document.createElement('button');
+				button.className = 'key-button';
+				button.id = 'bind-' + item.action;
+				var shown = item.keys && item.keys.length ? item.keys.join(' / ') : Menu.t('settings.unbound', 'Unbound');
+				button.textContent = shown;
+				button.addEventListener('click', function () {
+					cancelCapture();
+					capturing = { action: item.action, button: button, label: shown };
+					button.textContent = Menu.t('settings.press_key', 'Press a key...');
+					button.classList.add('capturing');
+				});
+				Menu.hoverFocus(button);
+				row.appendChild(label);
+				row.appendChild(button);
+				box.appendChild(row);
+			});
+		}
+
+		document.addEventListener('keydown', function (e) {
+			if (!capturing) return;
+			e.preventDefault();
+			if (e.key === 'Escape') { cancelCapture(); return; }
+			if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+			var action = capturing.action;
+			pendingControls[action] = e.godotPhysicalKeycode || e.godotKeycode;
+			capturing.label = keyLabel(e);
+			stopCapture(true);
+			var button = $id('bind-' + action);
+			if (button) button.textContent = keyLabel(e) + ' *';
+		});
+
+		// ---- apply ----
+		function collect() {
+			var buses = (settings && settings.meta && settings.meta.buses) || {};
+			var audio = {};
+			audioKeys.forEach(function (key) { if (buses[key] !== false) audio[key] = $id(key).value / 100; });
+			var language = $id('language').value;
+			var gameplay = { subtitles: subtitles.classList.contains('on') };
+			if (language) gameplay.language = language;
+			return {
+				video: {
+					window_mode: $id('window_mode').value,
+					vsync: $id('vsync').value,
+					resolution_scale: $id('resolution_scale').value / 100,
+					max_fps: parseInt($id('max_fps').value, 10) || 0,
+					msaa: $id('msaa').value,
+					brightness: $id('brightness').value / 100
+				},
+				audio: audio,
+				gameplay: gameplay,
+				controls: pendingControls
+			};
+		}
+
+		$id('apply').addEventListener('click', function () {
+			Menu.send('settings_apply', { settings: collect() });
+			pendingControls = {};
+		});
+		$id('reset_controls').addEventListener('click', function () {
+			pendingControls = {};
+			Menu.send('settings_reset');
+		});
+
+		Menu.on('menu_settings', populate);
+		Menu.on('menu_settings_applied', function (result) {
+			Menu.toast(result && result.ok === false ? Menu.t('settings.failed', 'Settings could not be saved') : Menu.t('settings.applied', 'Settings applied'));
+		});
+
+		showTab('video');
+		Menu.start();
+		Menu.send('settings_get');
+	</script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="PanoramaPanel" inherits="RefCounted" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		Handle to a panel of a [PanoramaView].
+	</brief_description>
+	<description>
+		A reference to one panel of a [PanoramaView], returned by [method PanoramaView.find_panel], [method PanoramaView.query] and friends. Handles stay safe after the panel is deleted: [method is_valid] then returns [code]false[/code] and the other methods report an error and do nothing.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="activate">
+			<return type="bool" />
+			<description>
+				Activates the panel as a click or the accept action would (toggles, selects, opens drop-downs and runs [code]onactivate[/code]).
+			</description>
+		</method>
+		<method name="add_class">
+			<return type="void" />
+			<param index="0" name="class_name" type="String" />
+			<description>
+				Adds the CSS class [param class_name].
+			</description>
+		</method>
+		<method name="create_child">
+			<return type="PanoramaPanel" />
+			<param index="0" name="type" type="String" />
+			<param index="1" name="id" type="String" />
+			<description>
+				Creates a child panel of [param type] with id [param id] and returns its handle.
+			</description>
+		</method>
+		<method name="delete">
+			<return type="void" />
+			<description>
+				Deletes the panel and its children. Every handle to them becomes invalid.
+			</description>
+		</method>
+		<method name="dump" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="include_computed_styles" type="bool" default="false" />
+			<description>
+				Returns this panel and its children in the format of [method PanoramaView.dump_tree].
+			</description>
+		</method>
+		<method name="get_attribute" qualifiers="const">
+			<return type="String" />
+			<param index="0" name="name" type="String" />
+			<description>
+				Returns the value of the XML or script attribute [param name], or an empty string.
+			</description>
+		</method>
+		<method name="get_children" qualifiers="const">
+			<return type="Array" />
+			<description>
+				Returns handles to the child panels, in document order.
+			</description>
+		</method>
+		<method name="get_classes" qualifiers="const">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the panel's CSS classes.
+			</description>
+		</method>
+		<method name="get_computed_style" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns the computed value of every CSS property for this panel, after the cascade, inheritance, transitions and animations.
+			</description>
+		</method>
+		<method name="get_id" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the panel id.
+			</description>
+		</method>
+		<method name="get_panel_type" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the panel type, such as [code]Label[/code] or [code]TextButton[/code].
+			</description>
+		</method>
+		<method name="get_parent" qualifiers="const">
+			<return type="PanoramaPanel" />
+			<description>
+				Returns the parent panel, or [code]null[/code] for the root.
+			</description>
+		</method>
+		<method name="get_rect" qualifiers="const">
+			<return type="Rect2" />
+			<description>
+				Returns the panel's rectangle after layout, in viewport pixels (before CSS transforms).
+			</description>
+		</method>
+		<method name="get_text" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the displayed text (after translation and dialog variables); for a [code]TextEntry[/code], the entered text.
+			</description>
+		</method>
+		<method name="get_value" qualifiers="const">
+			<return type="float" />
+			<description>
+				Returns the value of a [code]Slider[/code] or [code]ProgressBar[/code].
+			</description>
+		</method>
+		<method name="has_class" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="class_name" type="String" />
+			<description>
+				Returns [code]true[/code] if the panel has the CSS class [param class_name].
+			</description>
+		</method>
+		<method name="is_enabled" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]false[/code] when the panel is disabled (it then matches [code]:disabled[/code] and ignores input).
+			</description>
+		</method>
+		<method name="is_selected" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns the selected state ([code]:selected[/code]); for toggle and radio buttons, whether they are checked.
+			</description>
+		</method>
+		<method name="is_valid" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]false[/code] once the panel (or its view) has been deleted.
+			</description>
+		</method>
+		<method name="is_visible" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]false[/code] when the panel was hidden with [method set_visible]. This only reflects the panel's own flag, not the visibility of ancestors or of the owning [PanoramaView]; [method PanoramaView.dump_tree] reports the effective value.
+			</description>
+		</method>
+		<method name="load_layout">
+			<return type="bool" />
+			<param index="0" name="path" type="String" />
+			<description>
+				Loads the layout at [param path] into this panel, replacing its children. Returns [code]false[/code] on errors.
+			</description>
+		</method>
+		<method name="load_layout_snippet">
+			<return type="bool" />
+			<param index="0" name="name" type="String" />
+			<description>
+				Adds a copy of the [code]&lt;snippet name="..."&gt;[/code] [param name] from the layout file to this panel. Returns [code]false[/code] when there is no such snippet.
+			</description>
+		</method>
+		<method name="remove_class">
+			<return type="void" />
+			<param index="0" name="class_name" type="String" />
+			<description>
+				Removes the CSS class [param class_name].
+			</description>
+		</method>
+		<method name="set_attribute">
+			<return type="void" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="value" type="String" />
+			<description>
+				Sets the attribute [param name], as if written in the XML (for example [code]src[/code], [code]text[/code] or [code]onactivate[/code]).
+			</description>
+		</method>
+		<method name="set_dialog_variable">
+			<return type="void" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="value" type="Variant" />
+			<description>
+				Sets the value used for [code]{s:name}[/code] and [code]{d:name}[/code] in this panel's text and its descendants' text.
+			</description>
+		</method>
+		<method name="set_enabled">
+			<return type="void" />
+			<param index="0" name="enabled" type="bool" />
+			<description>
+				Enables or disables the panel and its descendants.
+			</description>
+		</method>
+		<method name="set_selected">
+			<return type="void" />
+			<param index="0" name="selected" type="bool" />
+			<description>
+				Sets the selected state (checks toggle and radio buttons).
+			</description>
+		</method>
+		<method name="set_style">
+			<return type="void" />
+			<param index="0" name="property" type="String" />
+			<param index="1" name="value" type="String" />
+			<description>
+				Sets the inline CSS [param property] to [param value], like a [code]style[/code] attribute ([code]backgroundColor[/code] and [code]background-color[/code] are both accepted). An empty [param value] removes it.
+			</description>
+		</method>
+		<method name="set_text">
+			<return type="void" />
+			<param index="0" name="text" type="String" />
+			<description>
+				Sets the text. Text starting with [code]#[/code] is a translation key; [code]{s:name}[/code] and [code]{d:name}[/code] are replaced by dialog variables.
+			</description>
+		</method>
+		<method name="set_value">
+			<return type="void" />
+			<param index="0" name="value" type="float" />
+			<description>
+				Sets the value of a [code]Slider[/code] or [code]ProgressBar[/code] (clamped to its range).
+			</description>
+		</method>
+		<method name="set_visible">
+			<return type="void" />
+			<param index="0" name="visible" type="bool" />
+			<description>
+				Shows or hides the panel.
+			</description>
+		</method>
+		<method name="toggle_class">
+			<return type="void" />
+			<param index="0" name="class_name" type="String" />
+			<description>
+				Adds the CSS class [param class_name] when absent, removes it when present.
+			</description>
+		</method>
+	</methods>
+</class>

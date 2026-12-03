@@ -1,0 +1,10 @@
+config_version=5
+[application]
+config/name="Iron Native Ragdoll Smoke"
+run/main_scene="res://Runtime.tscn"
+config/features=PackedStringArray("4.8", "C#")
+[dotnet]
+project/assembly_name="RagdollSmoke"
+[physics]
+2d/physics_engine="Box2D"
+3d/physics_engine="Box3D"

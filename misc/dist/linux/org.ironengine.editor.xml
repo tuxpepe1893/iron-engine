@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-iron-project">
+    <comment>Iron Engine project</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="x-iron-project"/>
+    <glob pattern="project.iron"/>
+    <!-- Compatibility: project files of the earlier Zen builds. -->
+    <glob pattern="project.zen"/>
+    <glob pattern="project.godot"/>
+  </mime-type>
+
+  <mime-type type="application/x-iron-resource">
+    <comment>Iron Engine resource</comment>
+    <icon name="x-iron-resource"/>
+    <glob pattern="*.res"/>
+    <glob pattern="*.tres"/>
+  </mime-type>
+
+  <mime-type type="application/x-iron-scene">
+    <comment>Iron Engine scene</comment>
+    <icon name="x-iron-scene"/>
+    <glob pattern="*.scn"/>
+    <glob pattern="*.tscn"/>
+    <glob pattern="*.escn"/>
+  </mime-type>
+
+  <mime-type type="application/x-iron-shader">
+    <comment>Iron Engine shader</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="x-iron-shader"/>
+    <glob pattern="*.gdshader"/>
+  </mime-type>
+
+</mime-info>

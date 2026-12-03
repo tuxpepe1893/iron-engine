@@ -1,0 +1,19 @@
+config_version=5
+
+[application]
+config/name="Iron Export Benchmark"
+run/main_scene="res://Benchmark.tscn"
+config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="IronExportBenchmark"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/vsync/vsync_mode=0
+
+[dotnet]
+project/assembly_name="IronBenchmark"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

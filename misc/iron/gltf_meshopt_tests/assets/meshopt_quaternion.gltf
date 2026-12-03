@@ -1,0 +1,105 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "iron gltf_meshopt_tests/generate_assets.py"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "Spinner"
+  }
+ ],
+ "meshes": [],
+ "buffers": [
+  {
+   "byteLength": 115,
+   "uri": "data:application/octet-stream;base64,AAAAAAAAgD4AAAA/AABAPwAAgD+gAT/AAAD7/M9GAT/AAAC0s5HnAT/AAAD7+mozAT/AAAC0SrUjAT/AAAD7/DQ0AT/AAAC0syQkATtAAAAFBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/fw=="
+  },
+  {
+   "byteLength": 40,
+   "extensions": {
+    "KHR_meshopt_compression": {
+     "fallback": true
+    }
+   }
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 20
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 40,
+   "extensions": {
+    "KHR_meshopt_compression": {
+     "buffer": 0,
+     "byteOffset": 20,
+     "byteLength": 95,
+     "byteStride": 8,
+     "mode": "ATTRIBUTES",
+     "count": 5,
+     "filter": "QUATERNION"
+    }
+   },
+   "byteStride": 8
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 5,
+   "type": "SCALAR",
+   "min": [
+    0.0
+   ],
+   "max": [
+    1.0
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5122,
+   "count": 5,
+   "type": "VEC4",
+   "normalized": true
+  }
+ ],
+ "animations": [
+  {
+   "samplers": [
+    {
+     "input": 0,
+     "output": 1,
+     "interpolation": "LINEAR"
+    }
+   ],
+   "channels": [
+    {
+     "sampler": 0,
+     "target": {
+      "node": 0,
+      "path": "rotation"
+     }
+    }
+   ]
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_meshopt_compression"
+ ],
+ "extensionsRequired": [
+  "KHR_meshopt_compression"
+ ]
+}

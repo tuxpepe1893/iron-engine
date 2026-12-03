@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://RuntimeProbe.cs" id="1"]
+
+[node name="RuntimeProbe" type="Node"]
+script = ExtResource("1")
+Health = 73

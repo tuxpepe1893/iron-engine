@@ -1,0 +1,147 @@
+apply plugin: 'maven-publish'
+apply plugin: 'signing'
+
+group = ossrhGroupId
+version = PUBLISH_VERSION
+
+afterEvaluate {
+    publishing {
+        publications {
+            templateDebug(MavenPublication) {
+                from components.templateDebug
+
+                // The coordinates of the library, being set from variables that
+                // we'll set up later
+                groupId = ossrhGroupId
+                artifactId = DEBUG_PUBLISH_ARTIFACT_ID
+                version = PUBLISH_VERSION
+
+                // Mostly self-explanatory metadata
+                pom {
+                    name = DEBUG_PUBLISH_ARTIFACT_ID
+                    description = 'Iron Engine Android Library - (Debug) Template Build'
+                    url = 'https://github.com/tuxpepe1893/iron-engine'
+                    licenses {
+                        license {
+                            name = 'MIT License'
+                            url = 'https://github.com/tuxpepe1893/iron-engine/blob/main/LICENSE.txt'
+                        }
+                    }
+                    developers {
+                        developer {
+                            id = 'tuxpepe1893'
+                            name = 'David Tatikashvili and Iron Engine contributors'
+                        }
+                        developer {
+                            name = 'Redot Engine contributors'
+                        }
+                        developer {
+                            name = 'Godot Engine contributors'
+                        }
+                    }
+
+                    // Version control info - if you're using GitHub, follow the
+                    // format as seen here
+                    scm {
+                        connection = 'scm:git:github.com/tuxpepe1893/iron-engine.git'
+                        developerConnection = 'scm:git:ssh://github.com/tuxpepe1893/iron-engine.git'
+                        url = 'https://github.com/tuxpepe1893/iron-engine/tree/main'
+                    }
+                }
+            }
+            templateRelease(MavenPublication) {
+                from components.templateRelease
+
+                // The coordinates of the library, being set from variables that
+                // we'll set up later
+                groupId = ossrhGroupId
+                artifactId = PUBLISH_ARTIFACT_ID
+                version = PUBLISH_VERSION
+
+                // Mostly self-explanatory metadata
+                pom {
+                    name = PUBLISH_ARTIFACT_ID
+                    description = 'Iron Engine Android Library - Template Build'
+                    url = 'https://github.com/tuxpepe1893/iron-engine'
+                    licenses {
+                        license {
+                            name = 'MIT License'
+                            url = 'https://github.com/tuxpepe1893/iron-engine/blob/main/LICENSE.txt'
+                        }
+                    }
+                    developers {
+                        developer {
+                            id = 'tuxpepe1893'
+                            name = 'David Tatikashvili and Iron Engine contributors'
+                        }
+                        developer {
+                            name = 'Redot Engine contributors'
+                        }
+                        developer {
+                            name = 'Godot Engine contributors'
+                        }
+                    }
+
+                    // Version control info - if you're using GitHub, follow the
+                    // format as seen here
+                    scm {
+                        connection = 'scm:git:github.com/tuxpepe1893/iron-engine.git'
+                        developerConnection = 'scm:git:ssh://github.com/tuxpepe1893/iron-engine.git'
+                        url = 'https://github.com/tuxpepe1893/iron-engine/tree/main'
+                    }
+                }
+            }
+            toolsRelease(MavenPublication) {
+                from components.editorRelease
+
+                // The coordinates of the library, being set from variables that
+                // we'll set up later
+                groupId = ossrhGroupId
+                artifactId = TOOLS_PUBLISH_ARTIFACT_ID
+                version = PUBLISH_VERSION
+
+                // Mostly self-explanatory metadata
+                pom {
+                    name = TOOLS_PUBLISH_ARTIFACT_ID
+                    description = 'Iron Engine Tools Android Library - Editor Build'
+                    url = 'https://github.com/tuxpepe1893/iron-engine'
+                    licenses {
+                        license {
+                            name = 'MIT License'
+                            url = 'https://github.com/tuxpepe1893/iron-engine/blob/main/LICENSE.txt'
+                        }
+                    }
+                    developers {
+                        developer {
+                            id = 'tuxpepe1893'
+                            name = 'David Tatikashvili and Iron Engine contributors'
+                        }
+                        developer {
+                            name = 'Redot Engine contributors'
+                        }
+                        developer {
+                            name = 'Godot Engine contributors'
+                        }
+                    }
+
+                    // Version control info - if you're using GitHub, follow the
+                    // format as seen here
+                    scm {
+                        connection = 'scm:git:github.com/tuxpepe1893/iron-engine.git'
+                        developerConnection = 'scm:git:ssh://github.com/tuxpepe1893/iron-engine.git'
+                        url = 'https://github.com/tuxpepe1893/iron-engine/tree/main'
+                    }
+                }
+            }
+        }
+    }
+}
+
+signing {
+    useInMemoryPgpKeys(
+        rootProject.ext["signing.keyId"],
+        rootProject.ext["signing.key"],
+        rootProject.ext["signing.password"],
+    )
+    sign publishing.publications
+}

@@ -1,0 +1,238 @@
+/**************************************************************************/
+/* iron_cli_util.cpp                                                      */
+/**************************************************************************/
+/*                         This file is part of:                          */
+/*                             GODOT ENGINE                               */
+/*                        https://godotengine.org                         */
+/**************************************************************************/
+/* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
+/* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
+/*                                                                        */
+/* Permission is hereby granted, free of charge, to any person obtaining  */
+/* a copy of this software and associated documentation files (the        */
+/* "Software"), to deal in the Software without restriction, including    */
+/* without limitation the rights to use, copy, modify, merge, publish,    */
+/* distribute, sublicense, and/or sell copies of the Software, and to     */
+/* permit persons to whom the Software is furnished to do so, subject to  */
+/* the following conditions:                                              */
+/*                                                                        */
+/* The above copyright notice and this permission notice shall be         */
+/* included in all copies or substantial portions of the Software.        */
+/*                                                                        */
+/* THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,        */
+/* EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF     */
+/* MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. */
+/* IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY   */
+/* CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,   */
+/* TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE      */
+/* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
+/**************************************************************************/
+
+// Iron CLI: helpers shared by the command groups.
+
+#include "iron_cli_util.h"
+
+#include "iron_cli.h"
+
+#include "core/config/engine.h"
+#include "core/config/project_settings.h"
+#include "core/io/config_file.h"
+#include "core/io/dir_access.h"
+#include "core/io/file_access.h"
+#include "core/io/json.h"
+#include "core/io/resource_uid.h"
+#include "core/object/class_db.h"
+#include "core/os/os.h"
+#include "core/version.h"
+
+String IronCLIUtil::panorama_server_name = "PanoramaServer";
+String IronCLIUtil::panorama_view_class = "PanoramaView";
+
+bool IronCLIUtil::panorama_available() {
+	return Engine::get_singleton()->has_singleton(panorama_server_name) && ClassDB::class_exists(panorama_view_class);
+}
+
+Object *IronCLIUtil::panorama_server() {
+	if (!Engine::get_singleton()->has_singleton(panorama_server_name)) {
+		return nullptr;
+	}
+	return Engine::get_singleton()->get_singleton_object(panorama_server_name);
+}
+
+String IronCLIUtil::godot_sharp_dir() {
+	String dir = IronCLI::get_engine_path().get_base_dir().path_join("GodotSharp");
+	if (DirAccess::exists(dir)) {
+		return dir;
+	}
+#ifdef MACOS_ENABLED
+	// A bundle may keep it in Resources.
+	String res = IronCLI::get_engine_path().get_base_dir().get_base_dir().path_join("Resources/GodotSharp");
+	if (DirAccess::exists(res)) {
+		return res;
+	}
+#endif
+	return String();
+}
+
+String IronCLIUtil::nuget_feed_dir() {
+	String dir = godot_sharp_dir();
+	if (dir.is_empty()) {
+		return String();
+	}
+	String feed = dir.path_join("Tools/nupkgs");
+	return DirAccess::exists(feed) ? feed : String();
+}
+
+String IronCLIUtil::dotnet_target_framework() {
+	return "net" + itos(dotnet_minimum_sdk_major()) + ".0";
+}
+
+int IronCLIUtil::dotnet_minimum_sdk_major() {
+	return 11;
+}
+
+String IronCLIUtil::godot_sharp_package_version() {
+	String v = vformat("%d.%d.%d", GODOT_VERSION_MAJOR, GODOT_VERSION_MINOR, GODOT_VERSION_PATCH);
+	String status = GODOT_VERSION_STATUS;
+	if (status != "stable") {
+		v += "-" + status;
+	}
+	return v;
+}
+
+Variant IronCLIUtil::last_envelope(const String &p_output) {
+	Vector<String> lines = p_output.split("\n", false);
+	for (int i = lines.size() - 1; i >= 0; i--) {
+		String l = lines[i].strip_edges();
+		if (!l.begins_with("{")) {
+			continue;
+		}
+		JSON json;
+		if (json.parse(l) == OK && json.get_data().get_type() == Variant::DICTIONARY) {
+			return json.get_data();
+		}
+	}
+	return Variant();
+}
+
+Array IronCLIUtil::list_to_array(const List<String> &p_list) {
+	Array a;
+	for (const String &s : p_list) {
+		a.push_back(s);
+	}
+	return a;
+}
+
+String IronCLIUtil::sanitize_identifier(const String &p_name) {
+	String out;
+	for (int i = 0; i < p_name.length(); i++) {
+		char32_t c = p_name[i];
+		if (is_ascii_alphanumeric_char(c) || c == '_') {
+			out += c;
+		}
+	}
+	if (out.is_empty()) {
+		out = "Game";
+	}
+	if (is_digit(out[0])) {
+		out = "_" + out;
+	}
+	return out;
+}
+
+Error IronCLIUtil::write_text_file(const String &p_path, const String &p_text) {
+	Error err = OK;
+	String dir = p_path.get_base_dir();
+	if (!dir.is_empty() && !DirAccess::exists(dir)) {
+		err = DirAccess::make_dir_recursive_absolute(dir);
+		if (err != OK) {
+			return err;
+		}
+	}
+	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::WRITE, &err);
+	if (f.is_null()) {
+		return err == OK ? ERR_CANT_OPEN : err;
+	}
+	f->store_string(p_text);
+	return OK;
+}
+
+Dictionary IronCLIUtil::csharp_info() {
+	Dictionary cs;
+	ProjectSettings *ps = ProjectSettings::get_singleton();
+	String root = IronCLI::get_project_dir();
+	String assembly = ps->get_setting("dotnet/project/assembly_name", "");
+	if (assembly.is_empty()) {
+		assembly = sanitize_identifier(String(ps->get_setting("application/config/name", "")));
+	}
+	String csproj;
+	for (const String &f : DirAccess::get_files_at(root)) {
+		if (f.ends_with(".csproj")) {
+			csproj = root.path_join(f);
+			if (f.get_basename() == assembly) {
+				break;
+			}
+		}
+	}
+	String sln;
+	for (const String &f : DirAccess::get_files_at(root)) {
+		if (f.ends_with(".sln") || f.ends_with(".slnx")) {
+			sln = root.path_join(f);
+		}
+	}
+	cs["enabled"] = !csproj.is_empty();
+	cs["csproj"] = csproj;
+	cs["solution"] = sln;
+	cs["assembly_name"] = csproj.is_empty() ? assembly : csproj.get_file().get_basename();
+	String dll = ps->globalize_path(ps->get_project_data_path().path_join("mono/temp/bin/Debug").path_join(String(cs["assembly_name"]) + ".dll"));
+	cs["assembly_path"] = dll;
+	cs["assembly_exists"] = FileAccess::exists(dll);
+	if (FileAccess::exists(dll)) {
+		cs["assembly_modified"] = (int64_t)FileAccess::get_modified_time(dll);
+	}
+	cs["nuget_config"] = FileAccess::exists(root.path_join("NuGet.Config")) || FileAccess::exists(root.path_join("nuget.config"));
+	return cs;
+}
+
+Dictionary IronCLIUtil::project_info() {
+	ProjectSettings *ps = ProjectSettings::get_singleton();
+	Dictionary info;
+	String root = IronCLI::get_project_dir();
+	info["path"] = root;
+	info["project_file"] = ProjectSettings::find_project_file(root);
+	info["name"] = ps->get_setting("application/config/name", "");
+	info["description"] = ps->get_setting("application/config/description", "");
+	info["version"] = ps->get_setting("application/config/version", "");
+	String main_scene = ps->get_setting("application/run/main_scene", "");
+	info["main_scene"] = ResourceUID::ensure_path(main_scene);
+	info["features"] = ps->get_setting("application/config/features", PackedStringArray());
+	info["renderer"] = ps->get_setting("rendering/renderer/rendering_method", "");
+	info["physics_3d"] = ps->get_setting("physics/3d/physics_engine", "");
+	info["physics_2d"] = ps->get_setting("physics/2d/physics_engine", "");
+	info["data_dir"] = ps->globalize_path(ps->get_project_data_path());
+	Array autoloads;
+	for (const KeyValue<StringName, ProjectSettings::AutoloadInfo> &E : ps->get_autoload_list()) {
+		Dictionary a;
+		a["name"] = String(E.key);
+		a["path"] = E.value.path;
+		a["singleton"] = E.value.is_singleton;
+		autoloads.push_back(a);
+	}
+	info["autoloads"] = autoloads;
+	info["csharp"] = csharp_info();
+	Array presets;
+	String presets_path = root.path_join("export_presets.cfg");
+	if (FileAccess::exists(presets_path)) {
+		Ref<ConfigFile> cfg;
+		cfg.instantiate();
+		if (cfg->load(presets_path) == OK) {
+			for (const String &section : cfg->get_sections()) {
+				if (section.begins_with("preset.") && section.get_slice_count(".") == 2) {
+					presets.push_back(cfg->get_value(section, "name", ""));
+				}
+			}
+		}
+	}
+	info["export_presets"] = presets;
+	return info;
+}

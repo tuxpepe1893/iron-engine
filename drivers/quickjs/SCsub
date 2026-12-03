@@ -1,0 +1,17 @@
+#!/usr/bin/env python
+from misc.utility.scons_hints import *
+
+Import("env")
+
+# QuickJS-ng (thirdparty/quickjs, see thirdparty/README.md).
+# Shared by the Panorama module and the three.js renderer (drivers/three).
+thirdparty_dir = "#thirdparty/quickjs/"
+thirdparty_sources = [thirdparty_dir + f for f in ["quickjs.c", "libregexp.c", "libunicode.c", "dtoa.c"]]
+
+env_thirdparty = env.Clone()
+env_thirdparty.Prepend(CPPPATH=[thirdparty_dir])
+env_thirdparty.disable_warnings()
+env_thirdparty.Append(CPPDEFINES=["_GNU_SOURCE"])
+if env.msvc:
+    env_thirdparty.Append(CPPDEFINES=["WIN32_LEAN_AND_MEAN"])
+env_thirdparty.add_source_files(env.drivers_sources, thirdparty_sources)

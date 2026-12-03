@@ -1,0 +1,118 @@
+{
+	"asset": {
+		"version": "2.0",
+		"generator": "Iron clearcoat scalar-factor test"
+	},
+	"extensionsUsed": [
+		"KHR_materials_clearcoat"
+	],
+	"scene": 0,
+	"scenes": [
+		{
+			"nodes": [
+				0
+			]
+		}
+	],
+	"nodes": [
+		{
+			"mesh": 0
+		}
+	],
+	"meshes": [
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0
+					},
+					"material": 2
+				}
+			]
+		}
+	],
+	"materials": [
+		{
+			"name": "WithoutExtension",
+			"pbrMetallicRoughness": {}
+		},
+		{
+			"name": "DefaultFactors",
+			"pbrMetallicRoughness": {},
+			"extensions": {
+				"KHR_materials_clearcoat": {}
+			}
+		},
+		{
+			"name": "ExplicitFactors",
+			"pbrMetallicRoughness": {},
+			"extensions": {
+				"KHR_materials_clearcoat": {
+					"clearcoatFactor": 0.75,
+					"clearcoatRoughnessFactor": 0.2
+				}
+			}
+		},
+		{
+			"name": "DefaultRoughness",
+			"pbrMetallicRoughness": {},
+			"extensions": {
+				"KHR_materials_clearcoat": {
+					"clearcoatFactor": 1.0
+				}
+			}
+		},
+		{
+			"name": "TexturedCoat",
+			"pbrMetallicRoughness": {},
+			"extensions": {
+				"KHR_materials_clearcoat": {
+					"clearcoatFactor": 1.0,
+					"clearcoatTexture": {
+						"index": 0
+					}
+				}
+			}
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 3,
+			"type": "VEC3",
+			"max": [
+				1,
+				1,
+				0
+			],
+			"min": [
+				-1,
+				-1,
+				0
+			]
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteLength": 36
+		}
+	],
+	"buffers": [
+		{
+			"uri": "data:application/octet-stream;base64,AAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AACAvwAAgD8AAAAA",
+			"byteLength": 36
+		}
+	],
+	"images": [
+		{
+			"uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAAXNSR0IArs4c6QAAABZJREFUCJljZGBg+P+fgYGBBUIxMAAAKCAEAplLvcoAAAAASUVORK5CYII="
+		}
+	],
+	"textures": [
+		{
+			"source": 0
+		}
+	]
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Loading</title>
+	<link rel="stylesheet" href="theme.css">
+	<script src="menu.js"></script>
+	<style>
+		body.loading {
+			background-color: var(--bg);
+			background-image: linear-gradient(to bottom right, var(--bg-glow), var(--bg) 62%);
+		}
+		.loading-column { width: 1100px; }
+		.loading-bar { margin-top: 36px; margin-bottom: 18px; }
+		.loading-meta { display: flex; flex-direction: row; justify-content: space-between; }
+		.percent { font-size: 22px; font-weight: 700; color: var(--accent); }
+		.tip { margin-top: 12px; width: 1100px; text-align: center; font-size: 24px; color: var(--text-dim); }
+		.tip-label { margin-top: 90px; text-align: center; }
+	</style>
+</head>
+<body class="loading">
+	<div class="screen screen-center">
+		<div class="loading-column">
+			<div class="eyebrow" data-i18n="menu.loading_eyebrow">Please wait</div>
+			<h2 id="title" data-i18n="menu.loading">Loading</h2>
+			<progress id="bar" class="loading-bar" min="0" max="1" value="0"></progress>
+			<div class="loading-meta">
+				<span class="dim small" id="status">Preparing the game</span>
+				<span class="percent" id="percent">0%</span>
+			</div>
+			<div class="tip-label eyebrow" data-i18n="menu.tip">Tip</div>
+			<p class="tip" id="tip"></p>
+		</div>
+	</div>
+	<script>
+		// Tips are shown at random; a game replaces them by editing this list or by sending "menu_tips" with an array.
+		var tips = [
+			'Open the pause menu at any time with the Escape key.',
+			'Every key binding can be changed in Settings, Controls.',
+			'Lower the resolution scale in Settings, Video if the game runs slowly.',
+			'Menus work with a keyboard, a mouse and a gamepad.'
+		];
+		var tipEl = document.getElementById('tip');
+		var tipIndex = Math.floor(Math.random() * tips.length);
+		function showTip() { tipEl.textContent = Menu.t('menu.tip_' + tipIndex, tips[tipIndex]); }
+		showTip();
+		Menu.on('menu_tips', function (list) {
+			if (list && list.length) { tips = list; tipIndex = 0; showTip(); }
+		});
+		setInterval(function () { tipIndex = (tipIndex + 1) % tips.length; showTip(); }, 6000);
+
+		var bar = document.getElementById('bar');
+		var percent = document.getElementById('percent');
+		var status = document.getElementById('status');
+		Menu.on('menu_loading', function (data) {
+			var progress = Math.max(0, Math.min(1, data.progress || 0));
+			bar.value = progress;
+			percent.textContent = Math.round(progress * 100) + '%';
+			status.textContent = progress >= 1 ? Menu.t('menu.starting', 'Starting') : Menu.t('menu.loading_status', 'Loading the game');
+		});
+		Menu.start();
+	</script>
+</body>
+</html>

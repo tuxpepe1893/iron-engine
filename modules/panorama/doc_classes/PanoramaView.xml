@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="PanoramaView" inherits="CanvasLayer" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		Shows a Panorama UI layout (XML + CSS + JavaScript) on its own canvas layer.
+	</brief_description>
+	<description>
+		A [CanvasLayer] that loads a Panorama layout file and lays out, draws and animates its panels, routes mouse, keyboard, touch and gamepad input to them, and runs their JavaScript.
+		A layout is an XML file with a [code]&lt;root&gt;[/code] element that holds [code]&lt;styles&gt;[/code] and [code]&lt;scripts&gt;[/code] includes, optional [code]&lt;snippets&gt;[/code], and exactly one root panel:
+		[codeblock lang=text]
+		&lt;root&gt;
+		    &lt;styles&gt;&lt;include src="hud.css" /&gt;&lt;/styles&gt;
+		    &lt;scripts&gt;&lt;include src="hud.js" /&gt;&lt;/scripts&gt;
+		    &lt;Panel id="Root"&gt;
+		        &lt;Label id="Title" text="#hud_title" /&gt;
+		        &lt;TextButton id="Play" text="Play" onactivate="StartGame()" /&gt;
+		    &lt;/Panel&gt;
+		&lt;/root&gt;
+		[/codeblock]
+		Paths may be [code]res://[/code], relative to the including file, or [code]file://{resources}/[/code] (mapped to [code]res://[/code]). Text starting with [code]#[/code] is translated with [TranslationServer]; [code]{s:name}[/code] and [code]{d:name}[/code] are replaced by dialog variables.
+		[b]HTML layouts.[/b] A layout can also be an [code].html[/code] file, written with ordinary HTML, CSS and JavaScript. [code]&lt;body&gt;[/code] is the root panel, [code]&lt;link rel="stylesheet"&gt;[/code] and [code]&lt;style&gt;[/code] are the layout's styles, and every [code]&lt;script src&gt;[/code] or inline [code]&lt;script&gt;[/code] runs in document order once the tree is built, followed by [code]DOMContentLoaded[/code] and [code]load[/code] listeners:
+		[codeblock lang=text]
+		&lt;!doctype html&gt;
+		&lt;html&gt;&lt;head&gt;
+		    &lt;link rel="stylesheet" href="menu.css"&gt;&lt;style&gt;/* inline css */&lt;/style&gt;
+		    &lt;script src="menu.js"&gt;&lt;/script&gt;&lt;script&gt;/* inline js */&lt;/script&gt;
+		&lt;/head&gt;&lt;body class="MainMenu"&gt;
+		    &lt;h1&gt;My Game&lt;/h1&gt;
+		    &lt;button id="play" onclick="StartGame()"&gt;Play&lt;/button&gt;
+		    &lt;input id="volume" type="range" min="0" max="100" value="80"&gt;
+		&lt;/body&gt;&lt;/html&gt;
+		[/codeblock]
+		The parser is forgiving: void elements ([code]img[/code], [code]input[/code], [code]br[/code], [code]link[/code], [code]meta[/code]), unquoted and boolean attributes, comments, entities such as [code]&amp;amp;[/code] and text nodes are accepted, and unclosed elements are closed implicitly. HTML elements map onto the existing panel types, and every panel created from HTML keeps its tag name for CSS type selectors ([code]h1 {}[/code], [code]button:hover {}[/code], [code]ul &gt; li {}[/code]):
+		[codeblock lang=text]
+		div section header footer nav main article aside ul ol li form table tr td ...   -> Panel
+		h1..h6 p span label small strong em a b i code pre ...                          -> Label (text content;
+		                                                                                    a is also activatable)
+		any of the above that holds only text (for example a div)                       -> Label
+		button                                                                          -> TextButton (Button when it
+		                                                                                    holds elements)
+		input type=range (min, max, step, value)                                        -> Slider
+		input type=checkbox / radio (name groups radios)                                -> ToggleButton / RadioButton
+		input type=text|password|number|search|email|url|tel, textarea                  -> TextEntry
+		input type=button|submit                                                        -> TextButton
+		select + option (value, selected)                                               -> DropDown
+		img (src, width, height)                                                        -> Image
+		progress, meter (value, max)                                                    -> ProgressBar
+		iframe (src)                                                                    -> Frame
+		template id="name"                                                              -> snippet "name"
+		br                                                                              -> line break inside text
+		script style link meta title                                                    -> not panels
+		[/codeblock]
+		Elements keep [code]id[/code], [code]class[/code] and [code]style="..."[/code]; [code]hidden[/code] and [code]disabled[/code] set the panel's visibility and enabled state; [code]data-*[/code] attributes are readable from JavaScript; the event attributes [code]onclick[/code] (activate), [code]oninput[/code] and [code]onchange[/code] (value changed, text changed or selection changed, depending on the element), [code]onmouseover[/code], [code]onmouseout[/code], [code]onfocus[/code] and [code]onblur[/code] run their code. Text that has inline markup (for example [code]&lt;p&gt;Press &lt;b&gt;E&lt;/b&gt;&lt;/p&gt;[/code]) is flattened to its text, except that inline elements with an [code]id[/code], [code]class[/code], [code]style[/code], [code]data-*[/code] or event attribute get their own label, laid out in a row.
+		[b]CSS for HTML layouts.[/b] All of Panorama's CSS keeps working. HTML layouts add [code]display[/code] ([code]block[/code], [code]inline[/code], [code]inline-block[/code], [code]flex[/code], [code]inline-flex[/code], [code]none[/code]), [code]flex-direction[/code], [code]flex-wrap[/code], [code]flex-flow[/code], [code]justify-content[/code], [code]align-items[/code], [code]align-self[/code], [code]flex-grow[/code], [code]flex[/code], [code]gap[/code], [code]row-gap[/code], [code]column-gap[/code], [code]position: absolute | fixed[/code] with [code]top[/code], [code]right[/code], [code]bottom[/code], [code]left[/code] and [code]inset[/code] (placed inside the parent panel), [code]margin: auto[/code], percentage, [code]rem[/code], [code]em[/code], [code]pt[/code] and [code]vw[/code]/[code]vh[/code] (as percentages of the parent) sizes, [code]min-/max-[/code] sizes, [code]pointer-events[/code], a unitless [code]line-height[/code], [code]hsl()[/code] colors, comma separated [code]box-shadow[/code] lists (the first is drawn), [code]linear-gradient()[/code] backgrounds, custom properties ([code]--name: value[/code] with [code]var(--name, fallback)[/code], inherited like in a browser), the selectors [code]:root[/code], [code]html[/code], [code][attr][/code], [code][attr=value][/code] (and [code]^=[/code], [code]$=[/code], [code]*=[/code], [code]~=[/code]), [code]:first-child[/code], [code]:last-child[/code], [code]:only-child[/code], [code]:empty[/code], [code]:checked[/code], [code]:disabled[/code], [code]:focus-within[/code] and the sibling combinators [code]+[/code] and [code]~[/code]. [code]@media[/code], [code]@supports[/code] and [code]@layer[/code] blocks are ignored. Widely used properties without a Panorama meaning ([code]cursor[/code], [code]user-select[/code], [code]box-sizing[/code], [code]outline[/code], [code]text-shadow[/code], [code]filter[/code], ...) are accepted and ignored; any other unknown property is reported once as a warning and ignored, never as an error. Panels size like [code]box-sizing: border-box[/code]; vertical margins do not collapse. Containers and text of HTML layouts are block-level or inline by the built-in user agent styles (a block child of a block or column-flex parent fills its width, [code]button[/code] is [code]inline-flex[/code]); form widgets and images keep Panorama's own sizing. Use [code]display: flex[/code] for rows and for centering. Text laid out as one label cannot be formatted per word: [code]text-align[/code] and [code]text-overflow[/code] apply to the whole label.
+		[b]DOM layer.[/b] The JavaScript of an HTML layout also has a DOM-style API on top of the Panorama API, which stays available: [code]document.getElementById[/code], [code]querySelector[/code], [code]querySelectorAll[/code], [code]getElementsByClassName[/code], [code]getElementsByTagName[/code], [code]createElement[/code] (for [code]input[/code] pass [code]{ type: "checkbox" }[/code]), [code]createTextNode[/code], [code]createDocumentFragment[/code], [code]document.body[/code], [code]document.documentElement[/code] (the root panel), [code]document.activeElement[/code]; on every element [code]querySelector(All)[/code], [code]matches[/code], [code]closest[/code], [code]contains[/code], [code]addEventListener[/code], [code]removeEventListener[/code] and [code]dispatchEvent[/code] ([code]click[/code], [code]input[/code], [code]change[/code], [code]mouseover[/code], [code]mouseout[/code], [code]focus[/code], [code]blur[/code], [code]keydown[/code], [code]keyup[/code] with [code]event.key[/code], [code]event.code[/code], [code]event.target[/code], [code]preventDefault()[/code]; custom events bubble to the document), [code]textContent[/code], [code]innerText[/code], [code]innerHTML[/code], [code]classList[/code] ([code]add[/code], [code]remove[/code], [code]toggle[/code], [code]contains[/code], [code]replace[/code]), [code]className[/code], [code]style.camelCase = ...[/code], [code]style.setProperty("--name", ...)[/code], [code]getComputedStyle[/code], [code]value[/code], [code]checked[/code], [code]disabled[/code], [code]hidden[/code], [code]dataset[/code], [code]getAttribute[/code], [code]setAttribute[/code], [code]removeAttribute[/code], [code]parentElement[/code], [code]children[/code], the sibling and child accessors, [code]appendChild[/code], [code]append[/code], [code]prepend[/code], [code]insertBefore[/code], [code]removeChild[/code], [code]replaceChildren[/code], [code]remove()[/code], [code]cloneNode[/code], [code]focus()[/code], [code]blur()[/code], [code]click()[/code], [code]getBoundingClientRect()[/code]. Elements are the panel objects themselves, so [code]$("#id") === document.getElementById("id")[/code]. [code]setTimeout[/code], [code]setInterval[/code], [code]requestAnimationFrame[/code] and their clear functions run on the view's process (they only advance while the view is in the tree and processing). [code]console.log[/code] prints to the engine output and [code]console.warn[/code] reports a warning. Removed elements are destroyed: to move an element use [code]appendChild[/code] or [code]insertBefore[/code], not [code]removeChild[/code]. There is no network, storage or window API; scripts reach the game only through [code]GameEvents[/code] and the allow-listed [code]Iron[/code] bridge.
+		Input the UI uses (clicks on interactive panels, keys while a panel has focus) is marked as handled; everything else reaches the game. Scripts run on the main thread; script errors are reported through [signal script_error] and [method get_errors] and never stop the game. In the editor, scripts only run in the Panorama dock preview.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="clear_errors">
+			<return type="void" />
+			<description>
+				Clears the list returned by [method get_errors].
+			</description>
+		</method>
+		<method name="dispatch_event">
+			<return type="void" />
+			<param index="0" name="event_name" type="String" />
+			<param index="1" name="panel_id" type="String" />
+			<param index="2" name="args" type="Array" default="[]" />
+			<description>
+				Dispatches a Panorama event to the panel with id [param panel_id] (or to the root when empty). Built-in events: [code]AddStyle[/code], [code]RemoveStyle[/code], [code]ToggleStyle[/code], [code]SetPanelSelected[/code], [code]SetPanelEnabled[/code], [code]Activated[/code], [code]SetInputFocus[/code], [code]DropInputFocus[/code], [code]ScrollToTop[/code], [code]ScrollToBottom[/code], [code]PlaySoundEffect[/code]; names starting with [code]on[/code] run that event attribute. Other events go to [code]$.RegisterEventHandler[/code] listeners (bubbling to the root), then to [code]$.RegisterForUnhandledEvent[/code] listeners.
+			</description>
+		</method>
+		<method name="dump_tree">
+			<return type="Dictionary" />
+			<param index="0" name="include_computed_styles" type="bool" default="false" />
+			<description>
+				Returns the panel tree as nested dictionaries: [code]id[/code], [code]type[/code], [code]tag[/code] (the HTML tag, for panels created from HTML), [code]classes[/code], [code]text[/code], [code]rect[/code] ([code]{x, y, w, h}[/code] in viewport pixels), [code]visible[/code] (false when the panel, one of its ancestors or this view itself is hidden), [code]enabled[/code] and [code]children[/code], plus widget state ([code]value[/code], [code]selected[/code], [code]focus[/code]). With [param include_computed_styles], each panel also has a [code]style[/code] dictionary of computed CSS values. The root dictionary also has [code]layout_file[/code] and [code]viewport[/code].
+			</description>
+		</method>
+		<method name="find_panel">
+			<return type="PanoramaPanel" />
+			<param index="0" name="id" type="String" />
+			<description>
+				Returns the first panel whose id is [param id], or [code]null[/code].
+			</description>
+		</method>
+		<method name="get_errors" qualifiers="const">
+			<return type="Array" />
+			<description>
+				Returns the errors and warnings reported since the layout was loaded (XML, HTML, CSS and JavaScript), each a [code]{ "file", "line", "message", "severity" }[/code] dictionary.
+			</description>
+		</method>
+		<method name="get_root_panel">
+			<return type="PanoramaPanel" />
+			<description>
+				Returns the layout's root panel, or [code]null[/code] when no layout is loaded.
+			</description>
+		</method>
+		<method name="handle_input_event">
+			<return type="bool" />
+			<param index="0" name="event" type="InputEvent" />
+			<description>
+				Feeds [param event] to the UI as if it came from the viewport, and returns [code]true[/code] when the UI consumed it. Useful to forward input to a view that is not in the input path, such as a view inside a [SubViewport].
+			</description>
+		</method>
+		<method name="load_layout">
+			<return type="int" enum="Error" />
+			<param index="0" name="path" type="String" />
+			<description>
+				Loads the layout (XML or HTML) at [param path], replacing the current one, and sets [member layout]. Returns [constant OK], [constant ERR_FILE_NOT_FOUND] or [constant ERR_PARSE_ERROR]; details are in [method get_errors].
+			</description>
+		</method>
+		<method name="query">
+			<return type="Array" />
+			<param index="0" name="selector" type="String" />
+			<description>
+				Returns the panels that match the CSS [param selector] (type, [code].class[/code], [code]#id[/code], descendant and [code]&gt;[/code] child combinators, pseudo-classes; comma-separated lists) as [PanoramaPanel] handles, in document order.
+			</description>
+		</method>
+		<method name="reload">
+			<return type="void" />
+			<description>
+				Reloads the current layout and all its files.
+			</description>
+		</method>
+		<method name="render_to_image">
+			<return type="Image" />
+			<param index="0" name="size" type="Vector2i" />
+			<description>
+				Draws the UI into an [Image] of [param size] pixels (the view's current size when zero) and returns it. Needs a rendering driver: returns [code]null[/code] with an error under [code]--headless[/code]; use [code]--background[/code] for windowless rendering.
+			</description>
+		</method>
+		<method name="run_script">
+			<return type="Variant" />
+			<param index="0" name="source" type="String" />
+			<description>
+				Runs JavaScript [param source] in the root layout's script context and returns the value of the last expression converted to a [Variant] ([code]null[/code] on errors, which are reported through [signal script_error]).
+			</description>
+		</method>
+		<method name="send_event">
+			<return type="void" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="data" type="Variant" />
+			<description>
+				Sends a game event to this view's scripts. They receive it through [code]GameEvents.Subscribe(name, function (data) { ... })[/code].
+			</description>
+		</method>
+		<method name="simulate_click">
+			<return type="bool" />
+			<param index="0" name="panel_id" type="String" />
+			<description>
+				Clicks the panel with id [param panel_id] (focus, press, release and activation, as with the mouse). Returns [code]false[/code] when the panel does not exist or is hidden or disabled, or when this view itself is hidden (for example a closed pause menu).
+			</description>
+		</method>
+		<method name="simulate_key">
+			<return type="void" />
+			<param index="0" name="keycode" type="int" />
+			<param index="1" name="pressed" type="bool" />
+			<description>
+				Sends a key event ([enum Key] [param keycode]) to the UI, as if typed on the keyboard.
+			</description>
+		</method>
+		<method name="simulate_text">
+			<return type="void" />
+			<param index="0" name="text" type="String" />
+			<description>
+				Types [param text] into the focused [code]TextEntry[/code], as an input method would.
+			</description>
+		</method>
+		<method name="unload">
+			<return type="void" />
+			<description>
+				Removes all panels and stops all scripts.
+			</description>
+		</method>
+		<method name="update_layout">
+			<return type="void" />
+			<param index="0" name="viewport_size" type="Vector2i" default="Vector2i(0, 0)" />
+			<description>
+				Applies pending style changes and lays out and draws the UI now, for a viewport of [param viewport_size] pixels (the real viewport size when zero). Works without a renderer, for example in [code]--headless[/code] tests.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="design_size" type="Vector2i" setter="set_design_size" getter="get_design_size" default="Vector2i(0, 0)">
+			The resolution the layout is designed for. When set, the UI is scaled uniformly to fit the viewport height, so pixel sizes in CSS stay proportional at every resolution. [code]Vector2i(0, 0)[/code] uses the viewport size 1:1.
+		</member>
+		<member name="hot_reload" type="bool" setter="set_hot_reload" getter="is_hot_reload_enabled" default="true">
+			When [code]true[/code], the view reloads its layout when the XML, HTML, CSS or JavaScript files change on disk (in the editor and in debug builds).
+		</member>
+		<member name="layout" type="String" setter="set_layout" getter="get_layout" default="&quot;&quot;">
+			Path of the layout file to load: an XML layout or an HTML layout (for example [code]res://ui/hud.xml[/code] or [code]res://ui/menu.html[/code]). Embedded menu kit files ([code]panorama://menu_kit/main_menu.html[/code], see [PanoramaGameMenu]) can be loaded too.
+		</member>
+		<member name="process_mode" type="int" setter="set_process_mode" getter="get_process_mode" overrides="Node" enum="Node.ProcessMode" default="3" />
+	</members>
+	<signals>
+		<signal name="js_event">
+			<param index="0" name="name" type="String" />
+			<param index="1" name="data" type="Variant" />
+			<description>
+				Emitted when a script calls [code]GameEvents.SendCustomGameEventToServer(name, data)[/code].
+			</description>
+		</signal>
+		<signal name="layout_loaded">
+			<param index="0" name="path" type="String" />
+			<description>
+				Emitted after the layout at [param path] has been loaded and its scripts have run.
+			</description>
+		</signal>
+		<signal name="script_error">
+			<param index="0" name="message" type="String" />
+			<param index="1" name="file" type="String" />
+			<param index="2" name="line" type="int" />
+			<description>
+				Emitted for every JavaScript error (syntax errors, exceptions, time limit exceeded) with its source [param file] and [param line].
+			</description>
+		</signal>
+	</signals>
+</class>

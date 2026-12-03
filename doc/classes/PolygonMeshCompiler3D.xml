@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="PolygonMeshCompiler3D" inherits="Node3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Compiles the [PolygonMeshInstance3D] nodes below it into chunked static geometry.
+	</brief_description>
+	<description>
+		Merges the [PolygonMeshInstance3D] descendants of this node into map geometry, the way a map compile merges brushes. The sources stay editable nodes. While the compiler is active (in the running game, or in the editor with [member compile_in_editor]) each source stops rendering and colliding on its own. The compiler renders one instance per chunk, with one surface per material, and creates one static body per chunk and collision layer, mask and priority.
+		Each source belongs to the chunk that contains the center of its bounding box. Sources with [member PolygonMeshInstance3D.hide_in_game] keep their collision but are left out of the render chunks. Nested compilers compile their own subtree.
+		A chunk carries lightmap UV2 when every source in it stores UV2 (see [method PolygonMesh.generate_lightmap_uv2]): each source gets its own tile of the chunk's lightmap. [method get_bake_meshes] returns the chunks for an external lightmapper and compiles them first when needed. This build has no lightmapper and its renderer does not draw lightmaps ([LightmapGI] baking is unavailable), so the UV2 channel is only kept as data for external tooling.
+		Moving, hiding, adding or removing a source recompiles at the end of the frame.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="clear">
+			<return type="void" />
+			<description>
+				Removes the chunks and bodies and gives the sources back: they render and collide on their own again.
+			</description>
+		</method>
+		<method name="compile">
+			<return type="void" />
+			<description>
+				Rebuilds the chunks and bodies from the current sources now. Works whether or not the compiler is active, so scripts and external tools can compile in the editor.
+			</description>
+		</method>
+		<method name="get_bake_mesh_instance">
+			<return type="RID" />
+			<param index="0" name="index" type="int" />
+			<description>
+				Returns the rendering server instance of chunk [param index]. Used by external tools.
+			</description>
+		</method>
+		<method name="get_bake_meshes">
+			<return type="Array" />
+			<description>
+				Returns the chunk meshes for an external lightmapper, as [Mesh] and [Transform3D] pairs. Compiles first if needed. A chunk without lightmap UV2 is given as a [code]null[/code] mesh, so it is left out of the bake.
+			</description>
+		</method>
+		<method name="get_body" qualifiers="const">
+			<return type="RID" />
+			<param index="0" name="index" type="int" />
+			<description>
+				Returns the [RID] of static body [param index].
+			</description>
+		</method>
+		<method name="get_body_count" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the number of static bodies: one per chunk and collision layer, mask and priority.
+			</description>
+		</method>
+		<method name="get_chunk_cell" qualifiers="const">
+			<return type="Vector3i" />
+			<param index="0" name="index" type="int" />
+			<description>
+				Returns the grid cell of chunk [param index], in units of [member chunk_size].
+			</description>
+		</method>
+		<method name="get_chunk_count" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the number of chunks with render geometry.
+			</description>
+		</method>
+		<method name="get_chunk_instance" qualifiers="const">
+			<return type="RID" />
+			<param index="0" name="index" type="int" />
+			<description>
+				Returns the rendering server instance of chunk [param index].
+			</description>
+		</method>
+		<method name="get_chunk_mesh" qualifiers="const">
+			<return type="ArrayMesh" />
+			<param index="0" name="index" type="int" />
+			<description>
+				Returns the merged mesh of chunk [param index], in the compiler's local space.
+			</description>
+		</method>
+		<method name="get_sources" qualifiers="const">
+			<return type="Node[]" />
+			<description>
+				Returns the [PolygonMeshInstance3D] nodes compiled into the chunks.
+			</description>
+		</method>
+		<method name="is_active" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the compiler replaces its sources in this context: always in the running game, and in the editor only with [member compile_in_editor].
+			</description>
+		</method>
+		<method name="is_compiled" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the chunks are built.
+			</description>
+		</method>
+		<method name="queue_compile">
+			<return type="void" />
+			<description>
+				Recompiles at the end of the frame, if the compiler is compiled. Sources call this when they change.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="chunk_size" type="float" setter="set_chunk_size" getter="get_chunk_size" default="32.0">
+			Size of the chunk grid cells, in meters. Larger chunks mean fewer draw calls and bodies, smaller chunks cull and update better.
+		</member>
+		<member name="compile_in_editor" type="bool" setter="set_compile_in_editor" getter="is_compile_in_editor" default="false">
+			If [code]true[/code], the compiler also replaces its sources in the editor, to preview the compiled map. In the running game it always does.
+		</member>
+		<member name="lightmap_uv2" type="bool" setter="set_lightmap_uv2" getter="get_lightmap_uv2" default="true">
+			If [code]true[/code], chunks whose sources all store lightmap UV2 get a packed UV2 channel and a lightmap size hint. Nothing in this build uses them ([LightmapGI] baking is unavailable and lightmaps are not rendered): the channel is only kept as data for external tooling. Disable it to leave the UV2 channel out of the chunks.
+		</member>
+	</members>
+</class>

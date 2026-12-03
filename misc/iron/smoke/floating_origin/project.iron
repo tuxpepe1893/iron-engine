@@ -1,0 +1,9 @@
+config_version=5
+[application]
+config/name="Iron Floating Origin Smoke"
+run/main_scene="res://Runtime.tscn"
+config/features=PackedStringArray("4.8", "C#")
+[dotnet]
+project/assembly_name="FloatingOriginSmoke"
+[physics]
+3d/physics_engine="Box3D"

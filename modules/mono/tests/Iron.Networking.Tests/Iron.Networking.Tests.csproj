@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Calls to [Rpc.*] methods are redirected by interceptors from the networking source generator. -->
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Iron.Networking.Generated</InterceptorsNamespaces>
+    <!--
+      Only the networking generator is wanted here. Listing several generators also checks that every entry of the
+      ';'-separated list reaches the generators (ScriptPathAttribute fails with CS8785 without a GodotProjectDir).
+    -->
+    <GodotDisabledSourceGenerators>ScriptMethods;ScriptPathAttribute;ScriptProperties;ScriptSignals</GodotDisabledSourceGenerators>
+  </PropertyGroup>
+  <!-- What the Godot.SourceGenerators package adds to projects that reference it. -->
+  <Import Project="../../editor/Godot.NET.Sdk/Godot.SourceGenerators/Godot.SourceGenerators.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../glue/GodotSharp/Iron.Networking/Iron.Networking.csproj" />
+    <ProjectReference Include="../../glue/GodotSharp/Iron.Networking.Godot/Iron.Networking.Godot.csproj" />
+    <ProjectReference Include="../../glue/GodotSharp/Iron.HotReload/Iron.HotReload.csproj" />
+    <ProjectReference Include="../../editor/Godot.NET.Sdk/Godot.SourceGenerators/Godot.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

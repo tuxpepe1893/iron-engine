@@ -1,0 +1,479 @@
+using System.Diagnostics;
+using System.Reflection;
+using System.Reflection.Metadata;
+using System.Runtime.CompilerServices;
+using Iron.HotReload;
+
+namespace Iron.HotReload.Delta.Tests;
+
+internal sealed class FakeBackend : IMetadataUpdateBackend
+{
+    public bool IsSupported { get; set; } = true;
+    public string Capabilities { get; set; } = "Baseline AddMethodToExistingType AddStaticFieldToExistingType AddInstanceFieldToExistingType NewTypeDefinition";
+    public bool DebuggerAttached { get; set; }
+    public Exception? Throw { get; set; }
+    public int Calls;
+    public void Apply(Assembly assembly, byte[] metadata, byte[] il, byte[] pdb)
+    {
+        Calls++;
+        if (Throw != null) throw Throw;
+        MetadataUpdater.ApplyUpdate(assembly, metadata, il, pdb);
+    }
+}
+
+internal static class Suites
+{
+    private static readonly List<(string Name, double Apply, double Produce, double Inspect, double Handlers)> Timings = new();
+
+    private static int Run(string title, IEnumerable<(string Name, Action Body)> tests)
+    {
+        var failed = 0;
+        foreach (var (name, body) in tests)
+        {
+            try { body(); Console.WriteLine("  ok    " + name); }
+            catch (Exception exception) { failed++; Console.WriteLine("  FAIL  " + name + "\n        " + exception.Message.Replace("\n", "\n        ") + "\n" + exception.StackTrace); }
+        }
+        Console.WriteLine($"{title}: {(failed == 0 ? "passed" : failed + " failed")}");
+        return failed == 0 ? 0 : 1;
+    }
+
+    public static int Unsupported()
+    {
+        Console.WriteLine($"suite 'unsupported': MetadataUpdater.IsSupported={MetadataUpdater.IsSupported}");
+        return Run("unsupported", new (string, Action)[]
+        {
+            ("the runtime without DOTNET_MODIFIABLE_ASSEMBLIES answers NeedsSwap and applies nothing", () =>
+            {
+                T.Check(!MetadataUpdater.IsSupported && !DeltaApplier.IsSupported, "this suite must run without DOTNET_MODIFIABLE_ASSEMBLIES");
+                using var s = new Scenario(Sources.Counter);
+                var delta = s.Edit("public static int Static() => 1;", "public static int Static() => 2;");
+                var result = s.Applier.Apply(delta);
+                T.Refused(result, DeltaRefusal.RuntimeUnsupported, "unsupported runtime");
+                T.Check(result.AssemblyUnchanged, "nothing may have been applied");
+                T.Equal(1, T.CallStatic(s.Type("T.Counter"), "Static"), "Static() is still the old body");
+                T.Equal(0, s.Applier.AppliedCount(s.Factory.Mvid), "nothing counted as applied");
+                T.Check(!s.Applier.IsTainted(s.Factory.Mvid), "an unsupported runtime is a refusal, not a failure");
+            }),
+        });
+    }
+
+    public static int Supported()
+    {
+        Console.WriteLine($"suite 'supported': MetadataUpdater.IsSupported={MetadataUpdater.IsSupported}");
+        T.Check(MetadataUpdater.IsSupported, "DOTNET_MODIFIABLE_ASSEMBLIES=debug is not in effect");
+        var result = Run("supported", new (string, Action)[]
+        {
+            ("static method body", StaticBody),
+            ("instance method body keeps instances, fields and identity", InstanceBody),
+            ("property accessors", Accessors),
+            ("constructor body", ConstructorBody),
+            ("lambda body", LambdaBody),
+            ("async method body, with a state machine in flight", AsyncBody),
+            ("async method with optional parameters (the compiler re-emits their default values)", AsyncOptionalParameters),
+            ("two methods in one delta", TwoMethods),
+            ("MetadataUpdateHandlers run after the delta", Handlers),
+            ("a chain of 50 deltas", Chain),
+            ("a chain mixing lambda, async, accessor and constructor edits", MixedChain),
+            ("the generation stays collectible after deltas", Collectible),
+            ("wrong MVID is refused", WrongMvid),
+            ("out of order and replayed deltas are refused", OutOfOrder),
+            ("rude edits need a swap and apply nothing", RudeEdits),
+            ("the log is checked even when the compiler's classification says body-only", MislabelledDelta),
+            ("garbage and empty deltas are refused before the runtime sees them", Garbage),
+            ("optimized assemblies are not editable", NotEditable),
+            ("setting, capability, debugger policy", Policies),
+            ("a failed apply taints the module until a swap", Taint),
+            ("busy and thread rules", Busy),
+        });
+        Console.WriteLine("timings (ms):");
+        foreach (var group in Timings.GroupBy(t => t.Name))
+            Console.WriteLine($"  {group.Key,-30} n={group.Count(),-3} ApplyUpdate {Median(group.Select(g => g.Apply)):F2} | inspect {Median(group.Select(g => g.Inspect)):F2} | handlers {Median(group.Select(g => g.Handlers)):F2} (max {group.Max(g => g.Handlers):F2}) | apply total {Median(group.Select(g => g.Apply + g.Inspect + g.Handlers)):F2} (max {group.Max(g => g.Apply + g.Inspect + g.Handlers):F2}) | produce (test compiler) {Median(group.Select(g => g.Produce)):F2}");
+        return result;
+    }
+
+    private static double Median(IEnumerable<double> values)
+    {
+        var sorted = values.OrderBy(v => v).ToArray();
+        return sorted[sorted.Length / 2];
+    }
+
+    private static void Record(string name, Scenario s, DeltaResult result)
+        => Timings.Add((name, result.ApplyTime.TotalMilliseconds, s.Factory.LastProduceTime.TotalMilliseconds, result.InspectTime.TotalMilliseconds, result.HandlerTime.TotalMilliseconds));
+
+    private static void StaticBody()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var before = type.GetMethod("Static")!; // a MethodInfo and a delegate taken before the edit
+        var bound = (Func<int>)Delegate.CreateDelegate(typeof(Func<int>), before);
+        T.Equal(1, bound(), "before");
+        var delta = s.Edit("public static int Static() => 1;", "public static int Static() => 2;");
+        var firstCall = Stopwatch.StartNew();
+        var result = s.Applier.Apply(delta);
+        T.Applied(result, "static body");
+        Record("static method body", s, result);
+        _ = bound();
+        Console.WriteLine($"        (apply {result.ApplyTime.TotalMilliseconds:F2} ms, inspect {result.InspectTime.TotalMilliseconds:F2} ms, handlers {result.HandlerTime.TotalMilliseconds:F2} ms; apply + first call of the new body {firstCall.Elapsed.TotalMilliseconds:F2} ms)");
+        T.Equal(2, before.Invoke(null, null), "MethodInfo taken before the edit");
+        T.Equal(2, bound(), "delegate taken before the edit");
+        T.Equal(2, T.CallStatic(type, "Static"), "fresh lookup");
+        T.Check(result.Methods.Contains("T.Counter.Static"), "the result names the updated method: " + string.Join(",", result.Methods));
+        T.Check(!result.AssemblyUnchanged, "the module did change");
+        T.Equal(1, s.Applier.AppliedCount(s.Factory.Mvid), "applied count");
+    }
+
+    private static void InstanceBody()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var a = T.New(type);
+        var b = T.New(type);
+        T.Set(a, "Field", 42);
+        T.Equal(84, T.Call(a, "Instance"), "before");
+        var result = s.Apply("public int Instance() => Field * 2;", "public int Instance() => Field * 3;");
+        T.Applied(result, "instance body");
+        Record("instance method body", s, result);
+        T.Equal(126, T.Call(a, "Instance"), "an existing instance runs the new body");
+        T.Equal(30, T.Call(b, "Instance"), "another existing instance");
+        T.Equal(42, T.Get(a, "Field"), "fields are intact");
+        T.Equal("ctor-1", T.Get(a, "Marker"), "fields set by the constructor are intact");
+        var all = (System.Collections.IList)type.GetField("All")!.GetValue(null)!;
+        T.Check(ReferenceEquals(all[0], a) && ReferenceEquals(all[1], b), "instances in statics are the same objects");
+        T.Equal(2, type.GetField("Created")!.GetValue(null), "statics are intact");
+        T.Equal(10, T.Get(T.New(type), "Field"), "new instances behave");
+    }
+
+    private static void Accessors()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var a = T.New(type);
+        var prop = type.GetProperty("Prop")!;
+        T.Equal(11, prop.GetValue(a), "getter before");
+        var result = s.Apply("get { return Field + 1; }", "get { return Field + 5; }");
+        T.Applied(result, "property getter");
+        Record("property accessor", s, result);
+        T.Equal(15, prop.GetValue(a), "getter after");
+        result = s.Apply("set { Field = value; }", "set { Field = value * 2; }");
+        T.Applied(result, "property setter");
+        prop.SetValue(a, 4);
+        T.Equal(8, T.Get(a, "Field"), "setter after");
+        T.Equal(15, type.GetProperty("Expression")!.GetValue(a) is int e ? e + 0 : -1, "expression property before (8 + 7)");
+        result = s.Apply("public int Expression => Field + 7;", "public int Expression => Field + 70;");
+        T.Applied(result, "expression-bodied property");
+        T.Equal(78, type.GetProperty("Expression")!.GetValue(a), "expression property after");
+    }
+
+    private static void ConstructorBody()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var old = T.New(type);
+        var result = s.Apply("Marker = \"ctor-1\";", "Marker = \"ctor-2\";");
+        T.Applied(result, "constructor");
+        Record("constructor body", s, result);
+        T.Equal("ctor-1", T.Get(old, "Marker"), "an existing instance keeps what its constructor did");
+        T.Equal("ctor-2", T.Get(T.New(type), "Marker"), "a new instance runs the new constructor");
+    }
+
+    private static void LambdaBody()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var a = T.New(type);
+        var existing = (Func<int>)T.Call(a, "MakeLambda")!;
+        T.Equal(10 + 10 + 100, existing(), "before");
+        var result = s.Apply("local + Field + 100", "local + Field + 200");
+        T.Applied(result, "lambda body");
+        Record("lambda body", s, result);
+        var created = (Func<int>)T.Call(a, "MakeLambda")!;
+        T.Equal(10 + 10 + 200, created(), "a lambda created after the edit runs the new body");
+        Console.WriteLine($"        (a lambda delegate created before the edit now returns {existing()}: {(existing() == 220 ? "new" : "old")} body)");
+    }
+
+    private static void AsyncBody()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var a = T.New(type);
+        var gate = new TaskCompletionSource();
+        var inFlight = (Task<int>)T.Call(a, "AsyncWork", gate.Task)!;
+        T.Check(!inFlight.IsCompleted, "the call is suspended at its await");
+        var result = s.Apply("await gate; return 1;", "await gate; return 2;");
+        T.Applied(result, "async body");
+        Record("async method body", s, result);
+        gate.SetResult();
+        T.Check(inFlight.Wait(TimeSpan.FromSeconds(10)), "the state machine that was in flight finishes");
+        var finished = inFlight.Result;
+        T.Check(finished is 1 or 2, "the in-flight call returns a result of one of the two bodies, got " + finished);
+        T.Equal(2, ((Task<int>)T.Call(a, "AsyncWork", Task.CompletedTask)!).Result, "the next call uses the new body");
+        Console.WriteLine($"        (the call in flight during the edit finished with {finished}: {(finished == 2 ? "it resumed in the new body" : "it finished in the old body")})");
+    }
+
+    private static void AsyncOptionalParameters()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var a = T.New(type);
+        var result = s.Apply("await gate; return extra;", "await gate; return extra + 1;");
+        T.Applied(result, "async body with default parameter values");
+        Record("async method with optional parameters", s, result);
+        T.Equal(6, ((Task<int>)T.Call(a, "AsyncOptional", Task.CompletedTask, 5, "t")!).Result, "the next call uses the new body and the default value");
+    }
+
+    private static void TwoMethods()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var edited = Sources.Counter.Replace("Static() => 1", "Static() => 5").Replace("Two() => 1", "Two() => 6");
+        var delta = s.Factory.Edit(edited);
+        s.Source = edited;
+        var result = s.Applier.Apply(delta);
+        T.Applied(result, "two methods");
+        T.Equal(2, result.Methods.Count, "both methods are listed");
+        T.Equal(5, T.CallStatic(type, "Static"), "first");
+        T.Equal(6, T.Call(T.New(type), "Two"), "second");
+    }
+
+    private static void Handlers()
+    {
+        using var s = new Scenario(Sources.Counter);
+        TestHandler.Calls.Clear();
+        TestHandler.LastTypes = Array.Empty<string>();
+        var result = s.Apply("public static int Static() => 1;", "public static int Static() => 3;");
+        T.Applied(result, "handlers");
+        T.Equal("ClearCache,UpdateApplication", string.Join(",", TestHandler.Calls), "handler order");
+        T.Check(TestHandler.LastTypes.Contains("T.Counter"), "the handlers are told which types changed: " + string.Join(",", TestHandler.LastTypes));
+        T.Equal(0, result.Warnings.Count, "no handler warnings");
+    }
+
+    private static void Chain()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var current = 1;
+        for (var i = 2; i <= 51; i++)
+        {
+            var result = s.Apply($"public static int Static() => {current};", $"public static int Static() => {i};");
+            T.Applied(result, "delta " + (i - 1));
+            Record("chain of 50 (static body)", s, result);
+            current = i;
+            T.Equal(i, T.CallStatic(type, "Static"), "value after delta " + (i - 1));
+        }
+        T.Equal(50, s.Applier.AppliedCount(s.Factory.Mvid), "50 deltas applied");
+        // A different method in the same chain, so the baseline advanced for more than one member.
+        T.Applied(s.Apply("public int Instance() => Field * 2;", "public int Instance() => Field * 4;"), "a different method after the chain");
+        T.Equal(40, T.Call(T.New(type), "Instance"), "instance after the chain");
+    }
+
+    private static void MixedChain()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var a = T.New(type);
+        int lambda = 100, asyncValue = 1, getter = 1, marker = 1;
+        for (var round = 1; round <= 6; round++)
+        {
+            T.Applied(s.Apply($"local + Field + {lambda}", $"local + Field + {lambda + 1}"), $"lambda round {round}"); lambda++;
+            T.Applied(s.Apply($"await gate; return {asyncValue};", $"await gate; return {asyncValue + 1};"), $"async round {round}"); asyncValue++;
+            T.Applied(s.Apply($"get {{ return Field + {getter}; }}", $"get {{ return Field + {getter + 1}; }}"), $"getter round {round}"); getter++;
+            T.Applied(s.Apply($"Marker = \"ctor-{marker}\";", $"Marker = \"ctor-{marker + 1}\";"), $"constructor round {round}"); marker++;
+            T.Equal(10 + 10 + lambda, ((Func<int>)T.Call(a, "MakeLambda")!)(), $"lambda value round {round}");
+            T.Equal(asyncValue, ((Task<int>)T.Call(a, "AsyncWork", Task.CompletedTask)!).Result, $"async value round {round}");
+            T.Equal(10 + getter, type.GetProperty("Prop")!.GetValue(a), $"getter value round {round}");
+            T.Equal("ctor-" + marker, T.Get(T.New(type), "Marker"), $"constructor value round {round}");
+        }
+        T.Equal(24, s.Applier.AppliedCount(s.Factory.Mvid), "24 deltas applied");
+    }
+
+    private static void Collectible()
+    {
+        var lifetime = CollectibleCore();
+        for (var attempt = 0; attempt < 20 && lifetime.IsAlive; attempt++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+        T.Check(!lifetime.IsAlive, "the load context is still alive after the generation was disposed: deltas pin it");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CollectibleCore()
+    {
+        var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var instance = T.New(type);
+        for (var i = 1; i <= 5; i++)
+            T.Applied(s.Apply($"public static int Static() => {i};", $"public static int Static() => {i + 1};"), "delta " + i);
+        T.Equal(6, T.CallStatic(type, "Static"), "applied");
+        _ = T.Call(instance, "Instance");
+        var lifetime = s.Unload();
+        s.Dispose();
+        return lifetime;
+    }
+
+    private static void WrongMvid()
+    {
+        using var s = new Scenario(Sources.Counter);
+        using var other = new Scenario(Sources.Counter); // the same source, another build, another MVID
+        T.Check(s.Factory.Mvid != other.Factory.Mvid, "two builds have different MVIDs");
+        var foreign = other.Edit("public static int Static() => 1;", "public static int Static() => 9;");
+        T.Refused(s.Applier.Apply(foreign), DeltaRefusal.ModuleMismatch, "delta of another build");
+        var forged = s.Edit("public static int Static() => 1;", "public static int Static() => 4;", advance: false) with { ModuleVersionId = Guid.NewGuid() };
+        T.Refused(s.Applier.Apply(forged), DeltaRefusal.ModuleMismatch, "delta with a forged MVID");
+        T.Equal(1, T.CallStatic(s.Type("T.Counter"), "Static"), "nothing was applied");
+        T.Equal(0, s.Applier.AppliedCount(s.Factory.Mvid), "nothing counted");
+    }
+
+    private static void OutOfOrder()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var first = s.Edit("public static int Static() => 1;", "public static int Static() => 2;");
+        var second = s.Edit("public static int Static() => 2;", "public static int Static() => 3;");
+        T.Refused(s.Applier.Apply(second), DeltaRefusal.OutOfSequence, "second before first");
+        T.Equal(1, T.CallStatic(s.Type("T.Counter"), "Static"), "nothing applied by the refused delta");
+        T.Applied(s.Applier.Apply(first), "first");
+        T.Applied(s.Applier.Apply(second), "second after first");
+        T.Refused(s.Applier.Apply(first), DeltaRefusal.OutOfSequence, "replayed first");
+        T.Equal(3, T.CallStatic(s.Type("T.Counter"), "Static"), "final value");
+    }
+
+    private static void RudeEdits()
+    {
+        void Rude(string name, string from, string to, DeltaRefusal refusal)
+        {
+            using var s = new Scenario(Sources.Counter);
+            var type = s.Type("T.Counter");
+            var instance = T.New(type);
+            var delta = s.Edit(from, to);
+            // Check never applies anything and must agree with Apply.
+            var check = s.Applier.Check(delta);
+            T.Refused(check, refusal, name + " (check)");
+            var result = s.Applier.Apply(delta);
+            T.Refused(result, refusal, name);
+            T.Check(result.AssemblyUnchanged, name + ": nothing may have been applied");
+            T.Equal(1, T.CallStatic(type, "Static"), name + ": behaviour unchanged");
+            T.Equal(0, s.Applier.AppliedCount(s.Factory.Mvid), name + ": not counted as applied");
+            T.Check(!s.Applier.IsTainted(s.Factory.Mvid), name + ": a refusal is not a failure");
+            T.Equal(10, T.Get(instance, "Field"), name + ": instance untouched");
+            Console.WriteLine($"        {name}: {result.Reason}");
+        }
+        Rude("new field", "public string Marker;", "public string Marker; public int Extra = 3;", DeltaRefusal.RudeEdit);
+        Rude("new type", "public int Two() => 1;\n    }", "public int Two() => 1;\n    }\n    public class Added { public int X() => 1; }", DeltaRefusal.RudeEdit);
+        Rude("new method (what a signature change adds)", "public int Two() => 1;", "public int Two() => 1; public int Three(int x) => x;", DeltaRefusal.RudeEdit);
+        Rude("attribute on a field (exports and signals are attributes)", "public int Field = 10;", "[Obsolete] public int Field = 10;", DeltaRefusal.ScriptVisible);
+        Rude("generic method body", "public static T Identity<T>(T value) { return value; }", "public static T Identity<T>(T value) { var v = value; return v; }", DeltaRefusal.Generic);
+    }
+
+    private static void MislabelledDelta()
+    {
+        void Lie(string name, string from, string to, DeltaRefusal refusal)
+        {
+            using var s = new Scenario(Sources.Counter);
+            var delta = s.Edit(from, to) with { Edits = new[] { new DeltaEdit(DeltaEditKind.MethodBody, "T.Counter.Static") } };
+            var result = s.Applier.Apply(delta);
+            T.Refused(result, refusal, name);
+            T.Equal(1, T.CallStatic(s.Type("T.Counter"), "Static"), name + ": nothing applied");
+            Console.WriteLine($"        {name}: {result.Reason}");
+        }
+        Lie("field hidden as a body edit", "public string Marker;", "public string Marker; public int Extra = 3;", DeltaRefusal.RudeEdit);
+        Lie("method hidden as a body edit", "public int Two() => 1;", "public int Two() => 1; public int Three(int x) => x;", DeltaRefusal.RudeEdit);
+        Lie("attribute hidden as a body edit", "public int Field = 10;", "[Obsolete] public int Field = 10;", DeltaRefusal.ScriptVisible);
+        Lie("generic method hidden as a body edit", "public static T Identity<T>(T value) { return value; }", "public static T Identity<T>(T value) { var v = value; return v; }", DeltaRefusal.Generic);
+    }
+
+    private static void Garbage()
+    {
+        var backend = new FakeBackend();
+        using var guarded = new Scenario(Sources.Counter, backend: backend);
+        var real = guarded.Edit("public static int Static() => 1;", "public static int Static() => 2;", advance: false);
+        foreach (var (name, delta) in new[]
+        {
+            ("random metadata", real with { Metadata = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 } }),
+            ("empty metadata", real with { Metadata = Array.Empty<byte>() }),
+            ("truncated metadata", real with { Metadata = real.Metadata[..(real.Metadata.Length / 2)] }),
+        })
+        {
+            var result = guarded.Applier.Apply(delta);
+            T.Check(result.Status == DeltaStatus.NeedsSwap && result.Refusal == DeltaRefusal.MalformedDelta, $"{name}: expected MalformedDelta, got {result.Status}/{result.Refusal} {result.Reason}");
+            T.Check(result.AssemblyUnchanged, name + ": nothing applied");
+        }
+        T.Equal(0, backend.Calls, "the runtime was never asked to apply a delta that does not parse");
+        T.Equal(1, T.CallStatic(guarded.Type("T.Counter"), "Static"), "unchanged");
+        T.Applied(guarded.Applier.Apply(real), "the real delta still applies afterwards (a refusal does not taint)");
+    }
+
+    private static void NotEditable()
+    {
+        using var s = new Scenario(Sources.Counter, optimize: true);
+        var delta = s.Edit("public static int Static() => 1;", "public static int Static() => 2;");
+        var result = s.Applier.Apply(delta);
+        T.Refused(result, DeltaRefusal.NotEditable, "optimized module");
+        T.Equal(1, T.CallStatic(s.Type("T.Counter"), "Static"), "unchanged");
+    }
+
+    private static void Policies()
+    {
+        var edit = ("public static int Static() => 1;", "public static int Static() => 2;");
+        using (var s = new Scenario(Sources.Counter, options: new DeltaPolicyOptions { Enabled = false }))
+            T.Refused(s.Applier.Apply(s.Edit(edit.Item1, edit.Item2)), DeltaRefusal.Disabled, "disabled");
+        using (var s = new Scenario(Sources.Counter, backend: new FakeBackend { IsSupported = false }))
+            T.Refused(s.Applier.Apply(s.Edit(edit.Item1, edit.Item2)), DeltaRefusal.RuntimeUnsupported, "unsupported");
+        using (var s = new Scenario(Sources.Counter, backend: new FakeBackend { Capabilities = "" }))
+            T.Refused(s.Applier.Apply(s.Edit(edit.Item1, edit.Item2)), DeltaRefusal.MissingCapability, "no capabilities");
+        var attached = new FakeBackend { DebuggerAttached = true };
+        using (var s = new Scenario(Sources.Counter, backend: attached))
+        {
+            var delta = s.Edit(edit.Item1, edit.Item2);
+            T.Refused(s.Applier.Apply(delta), DeltaRefusal.DebuggerAttached, "debugger attached");
+            T.Equal(0, attached.Calls, "the runtime was not asked");
+            T.Equal(1, T.CallStatic(s.Type("T.Counter"), "Static"), "unchanged");
+        }
+        using (var s = new Scenario(Sources.Counter, backend: attached, options: new DeltaPolicyOptions { Debugger = DebuggerPolicy.Allow }))
+        {
+            T.Applied(s.Applier.Apply(s.Edit(edit.Item1, edit.Item2)), "debugger attached but allowed");
+            T.Equal(2, T.CallStatic(s.Type("T.Counter"), "Static"), "applied");
+        }
+        var env = Environment.GetEnvironmentVariable("IRON_CSHARP_HOT_RELOAD_DELTA");
+        Environment.SetEnvironmentVariable("IRON_CSHARP_HOT_RELOAD_DELTA", "0");
+        try { T.Check(!DeltaPolicyOptions.FromEnvironment().Enabled, "IRON_CSHARP_HOT_RELOAD_DELTA=0 disables"); }
+        finally { Environment.SetEnvironmentVariable("IRON_CSHARP_HOT_RELOAD_DELTA", env); }
+    }
+
+    private static void Taint()
+    {
+        var backend = new FakeBackend { Throw = new InvalidOperationException("injected runtime failure") };
+        using var s = new Scenario(Sources.Counter, backend: backend);
+        var failing = s.Edit("public static int Static() => 1;", "public static int Static() => 2;");
+        var result = s.Applier.Apply(failing);
+        T.Refused(result, DeltaRefusal.ApplyFailed, "failed apply");
+        T.Check(!result.AssemblyUnchanged, "after a failed apply the module is not known to be unchanged");
+        T.Check(s.Applier.IsTainted(s.Factory.Mvid), "the module is tainted");
+        backend.Throw = null;
+        var next = s.Edit("public static int Static() => 2;", "public static int Static() => 3;");
+        T.Refused(s.Applier.Apply(next), DeltaRefusal.Tainted, "a later, valid delta");
+        T.Equal(1, backend.Calls, "the runtime is not asked again for a tainted module");
+        // A swap replaces the module: a fresh generation with another MVID is clean.
+        using var fresh = new Scenario(Sources.Counter);
+        T.Applied(fresh.Apply("public static int Static() => 1;", "public static int Static() => 2;"), "a new generation");
+    }
+
+    private static void Busy()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var delta = s.Edit("public static int Static() => 1;", "public static int Static() => 2;");
+        HotReload.SetStatus(ReloadStatus.Reloading);
+        try { T.Check(s.Applier.Apply(delta).Status == DeltaStatus.Busy, "busy during a swap"); }
+        finally { HotReload.SetStatus(ReloadStatus.Idle); }
+        T.Check(ReloadSerialization.TryBegin("swap", out var lease), "begin");
+        try { T.Check(s.Applier.Apply(delta).Status == DeltaStatus.Busy, "busy while another reload holds the gate"); }
+        finally { lease.Dispose(); }
+        T.Equal(1, T.CallStatic(s.Type("T.Counter"), "Static"), "nothing applied while busy");
+        Exception? thrown = null;
+        var thread = new Thread(() => { try { s.Applier.Apply(delta); } catch (Exception e) { thrown = e; } });
+        thread.Start();
+        thread.Join();
+        T.Check(thrown is InvalidOperationException, "another thread may not apply");
+        T.Applied(s.Applier.Apply(delta), "applies once the gate is free");
+    }
+}

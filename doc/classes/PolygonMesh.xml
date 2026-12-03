@@ -1,0 +1,1478 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="PolygonMesh" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Editable polygon mesh for Hammer-style level geometry.
+	</brief_description>
+	<description>
+		An editable polygon mesh for building level geometry, in the style of Hammer brushes and the s&amp;box mesh editor. Unlike [ArrayMesh], which stores triangles for rendering, [PolygonMesh] stores faces as polygons with any number of corners, together with the data needed to keep editing them: vertex positions, per-corner texture coordinates, vertex colors and material blend weights, per-edge smoothing flags and one material per face. It provides selection helpers, vertex, edge and face editing operations, plane clipping, mirroring and boolean operations, Hammer-style texture alignment and a set of primitive shapes.
+		Use [PolygonMeshInstance3D] to display a [PolygonMesh] and give it collision. The node bakes the polygons into an [ArrayMesh] and a static collision shape whenever the resource emits [signal Resource.changed]. You can also bake manually with [method bake_mesh], [method bake_collision_shape] and [method bake_convex_shape].
+		[b]Conventions:[/b] Units are meters and Y is up. Face corners run clockwise when seen from the front, which is the engine's front-face winding, so [method get_face_normal] points out of the front side. Vertices and faces are referred to by index. An edge is a [Vector2i] holding the indices of its two vertices; methods return edges with [code]x &lt; y[/code] and accept either order. A face whose material index is [code]-1[/code] uses the default material. Texture scale is measured in meters per texel (1/256 by default, so a 512 pixel texture covers 2 meters) and texture offsets in texels.
+		[b]Note:[/b] Methods that modify the mesh emit [signal Resource.changed] themselves. Operations that remove faces or vertices compact the face and vertex arrays, so indices obtained before such an operation may refer to different elements afterward. Use the indices the operation returns, or query the mesh again.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="add_face">
+			<return type="int" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<param index="1" name="material" type="int" default="-1" />
+			<description>
+				Adds a face whose corners use the vertex indices in [param vertices], listed clockwise as seen from the front, and returns the new face's index. [param material] is an index into [member materials], or [code]-1[/code] for the default material; it is not validated (see [method is_valid]). The face gets grid-aligned texture coordinates (see [method texture_align_to_grid]).
+				Returns [code]-1[/code] and adds nothing if [param vertices] has fewer than 3 entries or refers to a vertex that does not exist.
+			</description>
+		</method>
+		<method name="add_face_with_uvs">
+			<return type="int" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<param index="1" name="uvs" type="PackedVector2Array" />
+			<param index="2" name="material" type="int" default="-1" />
+			<description>
+				Adds a face like [method add_face], but uses [param uvs] as the normalized texture coordinates of its corners, in the same order as [param vertices]. Returns the new face's index.
+				Returns [code]-1[/code] and adds nothing if [param vertices] has fewer than 3 entries, [param uvs] has a different size, or a vertex does not exist.
+			</description>
+		</method>
+		<method name="add_vertex">
+			<return type="int" />
+			<param index="0" name="position" type="Vector3" />
+			<description>
+				Adds a vertex at [param position] (in mesh space) and returns its index. The vertex is not part of any face until it is used by [method add_face] or [method add_face_with_uvs].
+			</description>
+		</method>
+		<method name="apply_transform">
+			<return type="void" />
+			<param index="0" name="transform" type="Transform3D" />
+			<param index="1" name="texture_lock" type="bool" default="true" />
+			<description>
+				Transforms every vertex by [param transform]. A transform with a negative determinant (a mirroring transform) also reverses the face winding so normals still point outward.
+				If [param texture_lock] is [code]true[/code], the corner texture coordinates are kept, so the textures move with the geometry. If it is [code]false[/code], each face's texture axes turn with the face while keeping their texel density and offset, so a translation slides the geometry under a texture that stays fixed in space.
+			</description>
+		</method>
+		<method name="arch_edges">
+			<return type="bool" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<param index="1" name="height" type="float" />
+			<param index="2" name="segments" type="int" />
+			<description>
+				Bends each open edge in [param edges] into an arch, like the edge arch tool in s&amp;box. The edge is split into [param segments] pieces (at least 1) whose new vertices lie on a cubic Bezier curve that bows away from the edge's face, within the face's plane. [param height] is the height of the arch at its middle, in meters; a negative value bows into the face. The moved vertices continue the face's texture mapping. Edges shared by two faces have nothing to bow away from and are skipped.
+				Returns [code]true[/code] if any vertex was added.
+			</description>
+		</method>
+		<method name="bake_collision_shape" qualifiers="const">
+			<return type="ConcavePolygonShape3D" />
+			<description>
+				Returns a new [ConcavePolygonShape3D] made of the triangulated faces (see [method get_collision_faces]). Suited to static level geometry.
+			</description>
+		</method>
+		<method name="bake_convex_shape" qualifiers="const">
+			<return type="ConvexPolygonShape3D" />
+			<description>
+				Returns a new [ConvexPolygonShape3D] whose points are all vertices of the mesh, giving the convex hull of the mesh. Vertices that no face uses are included too.
+			</description>
+		</method>
+		<method name="bake_mesh" qualifiers="const">
+			<return type="ArrayMesh" />
+			<param index="0" name="default_material" type="Material" default="null" />
+			<description>
+				Returns a new [ArrayMesh] built from the faces, with one surface per material in material index order (faces using the default material first). Faces are triangulated with [method triangulate_face]. Normals are smoothed across edges for which [method is_edge_smooth] is [code]true[/code] and kept flat across hard and open edges, and tangents are generated. Corner colors become vertex colors, and blend weights are stored in [constant Mesh.ARRAY_CUSTOM0] as RGBA floats. Faces that use the default material, or a [code]null[/code] entry of [member materials], get [param default_material].
+				Returns a mesh without surfaces if the mesh has no faces or [method is_valid] returns [code]false[/code].
+			</description>
+		</method>
+		<method name="bevel_edges">
+			<return type="PackedInt32Array" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<param index="1" name="distance" type="float" />
+			<param index="2" name="segments" type="int" default="1" />
+			<param index="3" name="shape" type="int" enum="PolygonMesh.BevelShape" default="0" />
+			<description>
+				Chamfers or rounds the edges in [param edges], like the bevel tool in Hammer and s&amp;box. The faces beside each edge are pulled back by [param distance] meters and the gap is filled with a strip of [param segments] rows (clamped to 1-64) with the profile given by [param shape]. Where three or more beveled edges meet, the remaining hole is capped with a polygon. Returns the indices of the new faces, which get grid-aligned texture coordinates. Unused vertices are removed afterward, so vertex indices can change.
+				Only edges shared by exactly two faces are beveled, and every endpoint must be surrounded by a closed, manifold fan of faces (no border vertices); a vertex with a single beveled edge needs at least three faces. Returns an empty array without changing the mesh if [param distance] is not positive or these conditions are not met.
+				[b]Note:[/b] [param distance] is not clamped to the size of the faces, so large values can fold geometry.
+			</description>
+		</method>
+		<method name="bevel_vertices">
+			<return type="PackedInt32Array" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<param index="1" name="distance" type="float" />
+			<description>
+				Replaces each vertex in [param vertices] with a new face whose corners lie [param distance] meters along each of the vertex's edges, cutting the corner off every face around it. A border vertex with a single face just gets its corner cut. The new faces get grid-aligned texture coordinates.
+				Returns the indices of the new vertices, or an empty array if [param distance] is not positive or no vertex could be beveled. Unused vertices are removed afterward, so other vertex indices can change.
+			</description>
+		</method>
+		<method name="boolean">
+			<return type="bool" />
+			<param index="0" name="other" type="PolygonMesh" />
+			<param index="1" name="other_transform" type="Transform3D" />
+			<param index="2" name="operation" type="int" enum="PolygonMesh.BooleanOperation" />
+			<description>
+				Combines this mesh with [param other], placed in this mesh's space by [param other_transform], using [param operation] (see [enum BooleanOperation]), like the boolean tool in s&amp;box. The faces of each mesh are cut where they cross the other mesh's surface, the fragments are kept or discarded depending on whether they lie inside the other mesh, and coplanar faces appear only once. The result is welded, T-junctions are closed, fragments of the same source face are merged back and leftover collinear vertices are removed, so all face and vertex indices change. Materials of [param other] are added to [member materials] as needed. [param other] is not modified.
+				If the two bounding boxes do not overlap, [constant BOOLEAN_UNION] appends [param other], [constant BOOLEAN_SUBTRACT] leaves this mesh unchanged, and [constant BOOLEAN_INTERSECT] removes all faces and vertices.
+				Returns [code]false[/code] only if [param other] is [code]null[/code]; otherwise returns [code]true[/code].
+				[b]Note:[/b] Both meshes should be closed and consistently wound. The result is exact for convex brushes; concave inputs work but produce more fragments, and a merged face never gets a hole (it stays split instead). Faces closer than 1 mm to the other mesh's faces are treated as coplanar.
+			</description>
+		</method>
+		<method name="bridge_edges">
+			<return type="PackedInt32Array" />
+			<param index="0" name="edges_a" type="Vector2i[]" />
+			<param index="1" name="edges_b" type="Vector2i[]" />
+			<param index="2" name="steps" type="int" default="1" />
+			<description>
+				Connects two selections of open edges with rows of quads, like the bridge tool in s&amp;box. [param edges_a] and [param edges_b] must each contain only open edges that form a single chain or a single closed loop, with the same number of edges, and both must be chains or both loops. Loops are matched at the rotation with the shortest connections. [param steps] rows of quads are built (at least 1), with intermediate vertices interpolated linearly.
+				Returns the indices of the new faces, which get grid-aligned texture coordinates, or an empty array if the selections do not meet these conditions.
+			</description>
+		</method>
+		<method name="bridge_edges_interpolated">
+			<return type="PackedInt32Array" />
+			<param index="0" name="edges_a" type="Vector2i[]" />
+			<param index="1" name="edges_b" type="Vector2i[]" />
+			<param index="2" name="steps" type="int" default="1" />
+			<param index="3" name="twist" type="int" default="0" />
+			<param index="4" name="from_bend" type="float" default="0.0" />
+			<param index="5" name="to_bend" type="float" default="0.0" />
+			<description>
+				Like [method bridge_edges], with the shape controls of the s&amp;box bridge tool. Each pair of matched vertices is joined by a cubic curve with [param steps] rows of quads along it (1 to 128). [param from_bend] and [param to_bend] bend the curve out of each side along that side's extend direction, as a fraction of the gap: away from the faces of an open chain, or along the normal of a loop, turned toward the other side. With both bends at [code]0.0[/code] the bridge is straight and the rows are evenly spaced. For loops, [param twist] shifts which vertex of [param edges_b] each vertex of [param edges_a] meets; it is ignored for chains. The two sides must not share a vertex.
+				Returns the indices of the new faces, which get grid-aligned texture coordinates, or an empty array if the selections do not meet the conditions of [method bridge_edges].
+			</description>
+		</method>
+		<method name="bridge_faces">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="steps" type="int" default="1" />
+			<param index="2" name="twist" type="int" default="0" />
+			<param index="3" name="from_bend" type="float" default="0.0" />
+			<param index="4" name="to_bend" type="float" default="0.0" />
+			<description>
+				Deletes [param faces] and bridges the two holes they leave, like the s&amp;box bridge tool used on faces (for example to tunnel between two boxes of the same mesh). The faces must form exactly two separate regions with the same number of boundary edges, and every boundary edge must have a face on its other side. The bridge is built as in [method bridge_edges_interpolated].
+				Returns the indices of the new faces, or an empty array (leaving the mesh unchanged) if the faces do not meet these conditions. Face indices change.
+			</description>
+		</method>
+		<method name="cleanup_unused_materials">
+			<return type="void" />
+			<description>
+				Removes the entries of [member materials] that no face uses and renumbers the face material indices to match. The remaining materials are ordered by the first face that uses them. Faces with an out-of-range material index are reset to [code]-1[/code].
+			</description>
+		</method>
+		<method name="clear">
+			<return type="void" />
+			<description>
+				Removes all vertices, faces and materials. [member smoothing_angle] is kept.
+			</description>
+		</method>
+		<method name="clear_lightmap_uv2">
+			<return type="void" />
+			<description>
+				Removes the lightmap UV2 stored by [method generate_lightmap_uv2]. Baked meshes no longer carry a UV2 channel.
+			</description>
+		</method>
+		<method name="clip">
+			<return type="bool" />
+			<param index="0" name="plane" type="Plane" />
+			<param index="1" name="keep" type="int" enum="PolygonMesh.ClipKeep" default="0" />
+			<param index="2" name="cap" type="bool" default="true" />
+			<param index="3" name="faces" type="PackedInt32Array" default="PackedInt32Array()" />
+			<param index="4" name="transform" type="Transform3D" default="Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)" />
+			<description>
+				Cuts the mesh with [param plane], given in mesh space (it does not need to be normalized), like the clipping tool in Hammer and s&amp;box. Edges crossing the plane are split in every face that uses them, so no T-junctions are left, and the crossing faces are cut along the plane. [param keep] chooses which side is kept (see [enum ClipKeep]). If [param cap] is [code]true[/code], the holes left on the plane are filled with new faces whose texture coordinates are aligned to the grid in the space [param transform] maps the mesh to (pass the node's global transform to match faces aligned with [method texture_align_to_grid] in world space); with [constant CLIP_KEEP_BOTH], capping also separates the two halves. If [param faces] is not empty, only those faces are clipped. Unused vertices are removed afterward, so face and vertex indices change.
+				Returns [code]true[/code] if the mesh changed. Returns [code]false[/code] if nothing was cut or removed, if [param faces] contains no valid face, or if the plane's normal is zero (with an error).
+			</description>
+		</method>
+		<method name="collapse_edges">
+			<return type="void" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<description>
+				Collapses the edges in [param edges]. Connected edges form islands, and the vertices of each island merge into one vertex at their average position. Edges that do not exist are ignored. Faces left with fewer than 3 corners and unused vertices are removed, so face and vertex indices can change.
+			</description>
+		</method>
+		<method name="collapse_faces">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Collapses each face in [param faces] to a single vertex at the average of its corners; selected faces that share vertices collapse together. The selected faces are removed, the faces around them lose the collapsed corners, and faces left with fewer than 3 corners and unused vertices are removed, so face and vertex indices change.
+			</description>
+		</method>
+		<method name="combine_faces">
+			<return type="int" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Merges adjacent faces in [param faces] that face the same direction (normals within about 8 degrees) into single polygons, then removes vertices left between two collinear edges (within 5 degrees), like the combine command in s&amp;box. Faces only merge if the result is a simple polygon without holes; the merged face takes the slot and material of the lowest-indexed face it contains.
+				Returns the index of the first merged face after the operation, or [code]-1[/code] if fewer than two valid faces are given or nothing could be merged. The merged-away faces and unused vertices are removed, so face and vertex indices change.
+			</description>
+		</method>
+		<method name="connect_edges">
+			<return type="Vector2i[]" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<description>
+				Cuts across faces between the edges in [param edges], like the connect tool in Hammer and s&amp;box. Each edge that shares a face with another selected edge is split at its midpoint, then every pair of midpoints that share a face is joined with [method connect_vertices]. Returns the new edges, or an empty array if fewer than two edges are given or nothing could be connected.
+				If nothing could be connected, the mesh is left unchanged.
+			</description>
+		</method>
+		<method name="connect_vertex_list">
+			<return type="int" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<description>
+				Calls [method connect_vertices] for every pair of vertices in [param vertices], in list order, and returns the number of edges created.
+			</description>
+		</method>
+		<method name="connect_vertices">
+			<return type="bool" />
+			<param index="0" name="a" type="int" />
+			<param index="1" name="b" type="int" />
+			<description>
+				Splits a face that uses both [param a] and [param b] by adding an edge between them, like the connect tool in Hammer and s&amp;box. The first face (by index) where the two vertices are not already neighbors and the straight line between them lies inside the face is split: it keeps one half, and the other half is appended as a new face.
+				Returns [code]true[/code] on success, or [code]false[/code] if [param a] and [param b] are equal or out of range, or no face can be split between them.
+			</description>
+		</method>
+		<method name="copy_mesh_from">
+			<return type="void" />
+			<param index="0" name="other" type="PolygonMesh" />
+			<description>
+				Replaces the vertices, faces, materials and [member smoothing_angle] of this mesh with those of [param other]. The [Material] resources are shared, not duplicated. Prints an error and does nothing if [param other] is [code]null[/code].
+			</description>
+		</method>
+		<method name="create_arch" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="segments" type="int" />
+			<param index="2" name="thickness" type="float" />
+			<param index="3" name="arc_degrees" type="float" default="180" />
+			<param index="4" name="material" type="Material" default="null" />
+			<description>
+				Creates an arch in the XY plane that spans X, rises in Y and is extruded across Z. The outer edge is an elliptical arc of [param arc_degrees] (clamped between 1 and 360) centered on +Y and fitted to the bounds, built from [param segments] pieces (at least 2, or 3 for a full ring). The inner edge lies [param thickness] meters inside it, limited to less than the smaller radius. At 360 degrees the result is a closed ring without end caps. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_box" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="material" type="Material" default="null" />
+			<description>
+				Creates a closed box with six quad faces. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_cable" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="points" type="PackedVector3Array" />
+			<param index="1" name="radius" type="float" />
+			<param index="2" name="sides" type="int" default="8" />
+			<param index="3" name="detail" type="int" default="6" />
+			<param index="4" name="slack" type="float" default="0.0" />
+			<param index="5" name="cap_ends" type="bool" default="true" />
+			<param index="6" name="material" type="Material" default="null" />
+			<description>
+				Creates a tube of [param radius] around the path through [param points], like the cable tool in s&amp;box. The path is smoothed and sagged as described in [method get_cable_path]. Each ring has [param sides] vertices (3 to 64) and is carried along the path without twisting. The sides wrap the texture once around the tube and repeat it along the path, and [member smoothing_angle] is set to 180 degrees so the tube is smooth shaded. If [param cap_ends] is [code]true[/code], both ends are closed with a face. [param material], if not [code]null[/code], is used by every face.
+				Returns an empty mesh and prints an error if there are fewer than 2 distinct points.
+			</description>
+		</method>
+		<method name="create_cone" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="sides" type="int" />
+			<param index="2" name="material" type="Material" default="null" />
+			<description>
+				Creates a closed cone along the Y axis with a base of [param sides] sides (at least 3) at the bottom and its apex at the top. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_cylinder" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="sides" type="int" />
+			<param index="2" name="caps" type="bool" default="true" />
+			<param index="3" name="material" type="Material" default="null" />
+			<description>
+				Creates a cylinder along the Y axis with [param sides] sides (at least 3). If [param caps] is [code]false[/code], the top and bottom are left open, giving a tube. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_doorway" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="door_size" type="Vector2" />
+			<param index="2" name="arched" type="bool" default="false" />
+			<param index="3" name="arch_segments" type="int" default="8" />
+			<param index="4" name="material" type="Material" default="null" />
+			<description>
+				Creates a wall along X with its faces toward +Z and -Z and a doorway opening centered on X, starting at the floor. [param door_size] is the opening's width and height, limited so at least 1 cm of wall remains at the sides and top. If [param arched] is [code]true[/code], the top of the opening is rounded with a half ellipse as tall as half the door width (limited to the opening's height), built from [param arch_segments] segments (clamped between 2 and 64). If the bounds are too small for an opening, a plain box is created instead. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_from_legacy_mapping_mesh" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="mesh" type="Mesh" />
+			<description>
+				Creates a polygon mesh from an [ArrayMesh] saved by Iron Engine's earlier mapping tools, which keep their polygons in the [code]_iron_mapping[/code] metadata of the mesh (meshes saved by the earlier Zen builds use the name [code]_zen_mapping[/code], which is read as well). Faces, texture coordinates, per-vertex colors and materials are restored, and faces without texture coordinates get grid-aligned ones. If the metadata is missing, has an unknown version or is invalid, the mesh's triangles are imported with [method create_from_mesh] instead.
+				Returns an empty mesh and prints an error if [param mesh] is [code]null[/code]. [PolygonMeshInstance3D] calls this automatically for such meshes.
+			</description>
+		</method>
+		<method name="create_from_mesh" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="mesh" type="Mesh" />
+			<param index="1" name="merge_coplanar" type="bool" default="true" />
+			<description>
+				Creates a polygon mesh from the triangles of [param mesh]. Positions are welded (within 0.01 mm), and each corner's texture coordinates and color and each surface's material are kept; surfaces that do not use [constant Mesh.PRIMITIVE_TRIANGLES] are skipped. If [param merge_coplanar] is [code]true[/code], adjacent coplanar triangles with the same material whose texture coordinates continue across the shared edge are merged into polygons, which always stay simple, and boundary vertices left collinear and used by no other face are dropped. Unused vertices are removed.
+				Returns an empty mesh and prints an error if [param mesh] is [code]null[/code].
+			</description>
+		</method>
+		<method name="create_from_outline" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="outline" type="PackedVector2Array" />
+			<param index="1" name="height" type="float" />
+			<param index="2" name="material" type="Material" default="null" />
+			<description>
+				Creates a prism by extruding the closed polygon [param outline] along Y, like the polygon tool in s&amp;box. Each point of [param outline] is an [code](x, z)[/code] position in the XZ plane; the outline may wind either way, and duplicate points are removed. The prism spans from [code]y = 0[/code] to [code]y = height[/code], so a negative [param height] extrudes downward, and a zero height creates a single upward-facing polygon. The shape gets grid-aligned texture coordinates, and [param material], if not [code]null[/code], is used by every face.
+				Returns an empty mesh and prints an error if the outline has fewer than 3 distinct points or no area.
+			</description>
+		</method>
+		<method name="create_hollow_box" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="wall" type="float" />
+			<param index="2" name="material" type="Material" default="null" />
+			<description>
+				Creates a hollow box, like Hammer's "Make Hollow". If [param wall] is positive, the result is two closed shells: the outer box facing out and an inner box [param wall] meters smaller on every side facing in, so the normals point away from the solid walls. [param wall] is limited to 49% of the smallest size. If [param wall] is zero or negative, a single inward-facing box is created, which is useful as a room. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_plane" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="cuts_x" type="int" default="0" />
+			<param index="2" name="cuts_z" type="int" default="0" />
+			<param index="3" name="material" type="Material" default="null" />
+			<description>
+				Creates a single-sided horizontal plane facing +Y at the vertical center of the bounds, spanning their X and Z size, divided into a grid of ([param cuts_x] + 1) x ([param cuts_z] + 1) quads. Negative cut counts count as [code]0[/code]. The shape is placed in [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_sphere" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="segments" type="int" />
+			<param index="2" name="rings" type="int" />
+			<param index="3" name="material" type="Material" default="null" />
+			<description>
+				Creates a sphere (an ellipsoid if [param bounds] is not a cube) with [param segments] slices around the Y axis (at least 3) and [param rings] rows from pole to pole (at least 2). The rows at the poles are triangle fans. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_stairs" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="steps" type="int" />
+			<param index="2" name="solid" type="bool" default="true" />
+			<param index="3" name="material" type="Material" default="null" />
+			<description>
+				Creates a staircase of [param steps] steps (at least 1) across the full X width, ascending toward -Z. If [param solid] is [code]true[/code], the staircase is one closed mesh with a single stepped polygon on each side; otherwise each step is a separate closed block (floating steps). The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_sweep" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="profile" type="PackedVector3Array" />
+			<param index="1" name="path" type="PackedVector3Array" />
+			<param index="2" name="profile_closed" type="bool" default="false" />
+			<param index="3" name="material" type="Material" default="null" />
+			<description>
+				Sweeps the polyline [param profile] along the polyline [param path], like the extrude along path tool in s&amp;box. The profile is turned from its own plane onto the first direction of the path, around the first path point, then carried along the path without twisting; at each corner it is sheared onto the corner's bisector plane, so the strip keeps its width. If [param profile_closed] is [code]true[/code], the last profile point connects back to the first, making a tube; the ends are not capped. A path whose last point equals its first closes into a ring. Faces follow the profile direction: reverse [param profile] to flip them. The faces get grid-aligned texture coordinates, and [param material], if not [code]null[/code], is used by every face.
+				Returns an empty mesh and prints an error if the profile or the path has fewer than 2 distinct points.
+			</description>
+		</method>
+		<method name="create_torus" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="segments" type="int" />
+			<param index="2" name="sides" type="int" />
+			<param index="3" name="tube_ratio" type="float" default="0.25" />
+			<param index="4" name="material" type="Material" default="null" />
+			<description>
+				Creates a torus around the Y axis with [param segments] segments around the ring and [param sides] sides around the tube (both at least 3). [param tube_ratio] is the tube's radius relative to the outer radius, clamped between [code]0.01[/code] and [code]0.49[/code]. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_walls" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="points" type="PackedVector2Array" />
+			<param index="1" name="height" type="float" />
+			<param index="2" name="thickness" type="float" />
+			<param index="3" name="closed" type="bool" />
+			<param index="4" name="material" type="Material" default="null" />
+			<param index="5" name="offset" type="float" default="0.0" />
+			<description>
+				Creates thick walls along the polyline [param points], like the wall tool in s&amp;box. Each point is an [code](x, z)[/code] position in the XZ plane. The walls rise from [code]y = 0[/code] to [param height] and are [param thickness] meters thick (at least 1 mm), centered on the line, or moved sideways by [param offset] meters to the right of the drawing direction seen from above (half the thickness puts the line on the wall's left face, like s&amp;box's Inside and Outside alignments). If [param closed] is [code]true[/code] and there are at least 3 points, the last point connects back to the first. Corners are mitered (the miter is limited to three times the thickness) and open ends are capped; crossing segments are not joined. The shape gets grid-aligned texture coordinates, and [param material], if not [code]null[/code], is used by every face.
+				Returns an empty mesh and prints an error if there are fewer than 2 distinct points or [param height] is zero.
+			</description>
+		</method>
+		<method name="create_wedge" qualifiers="static">
+			<return type="PolygonMesh" />
+			<param index="0" name="bounds" type="AABB" />
+			<param index="1" name="material" type="Material" default="null" />
+			<description>
+				Creates a ramp with a full-height back face at -Z sloping down toward +Z, and triangular sides. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="cut_face">
+			<return type="Vector2i[]" />
+			<param index="0" name="face" type="int" />
+			<param index="1" name="points" type="PackedVector3Array" />
+			<description>
+				Cuts face [param face] along the polyline [param points], like the edge cut tool in s&amp;box. The points are in mesh space and are projected onto the face's plane. Points on the face's corners or edges anchor the cut (points on an edge split it, also in the neighboring face), and points inside the face become new vertices. Each run of inside points between two anchors splits the face, or the piece of it that a previous run produced, along that path. Inside points before the first anchor or after the last one are dropped. A single point on an edge just splits that edge.
+				Returns the new edges. Returns an empty array without changing the mesh if any point lies outside the face, or if [param face] is out of range (with an error).
+			</description>
+		</method>
+		<method name="cut_path">
+			<return type="Vector2i[]" />
+			<param index="0" name="points" type="PackedVector3Array" />
+			<description>
+				Cuts across faces along the polyline [param points], like the edge cut tool in s&amp;box. Consecutive points must lie on a common face. Points on edges or corners anchor the cut (edges are split there, in every face that uses them); points inside a face become new vertices, and each run of them between two anchors splits that face along the run. Interior points before the first anchor or after the last one are ignored. A single point on an edge just splits the edge.
+				Returns the new edges along the cut, or an empty array if nothing was cut.
+			</description>
+		</method>
+		<method name="detach_faces">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Gives the faces in [param faces] their own copies of every vertex they share with faces outside the selection, so the selection is no longer connected to the rest of the mesh. The geometry does not move. Returns the detached faces, which are the valid entries of [param faces], sorted; face indices do not change.
+			</description>
+		</method>
+		<method name="dissolve_edges">
+			<return type="void" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<description>
+				Removes each edge in [param edges] by merging the two faces on either side of it into one polygon, then removes endpoints left between two collinear edges (within 5 degrees). If the two faces are coplanar, the merged face continues the texture mapping of one of them. Open edges and edges not shared by exactly two different faces are skipped. Faces and unused vertices can be removed, so face and vertex indices can change.
+			</description>
+		</method>
+		<method name="dissolve_vertices">
+			<return type="void" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<description>
+				Removes the vertices in [param vertices] without leaving holes. A vertex on exactly two edges is taken out of its edge, so the faces keep their shape; otherwise the faces around the vertex are merged into one polygon without it. Faces and unused vertices can be removed, so face and vertex indices can change. Invalid indices are ignored.
+			</description>
+		</method>
+		<method name="duplicate_faces">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="offset" type="Vector3" />
+			<description>
+				Adds copies of the faces in [param faces] that use new vertices moved by [param offset], and returns the indices of the copies. Copies of faces that shared vertices share the copied vertices. Invalid indices are ignored.
+			</description>
+		</method>
+		<method name="duplicate_mesh" qualifiers="const">
+			<return type="PolygonMesh" />
+			<description>
+				Returns a new [PolygonMesh] with a copy of this mesh's vertices, faces, materials list and [member smoothing_angle]. The [Material] resources are shared, not duplicated.
+			</description>
+		</method>
+		<method name="edges_to_faces" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<param index="1" name="all_edges_selected" type="bool" default="true" />
+			<description>
+				Returns the faces that use the edges in [param edges]. If [param all_edges_selected] is [code]true[/code], only faces whose edges are all in [param edges] are returned; otherwise every face that uses any of them. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="edges_to_vertices" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<description>
+				Returns the endpoints of the edges in [param edges]. The edges are not checked against the mesh. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="extend_edges">
+			<return type="Vector2i[]" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<param index="1" name="amount" type="float" />
+			<description>
+				Extends the open edges in [param edges] outward by [param amount] meters within the plane of their face, adding a quad to each, like the edge extend tool in s&amp;box. Connected edges are extended together, with mitered shared vertices so every edge moves by the same distance. The new faces continue the texture mapping of the faces they extend. Edges that are not open are ignored.
+				Returns the new outer edges, or an empty array if none of the edges is open or the open edges branch.
+			</description>
+		</method>
+		<method name="extrude_edges">
+			<return type="Vector2i[]" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<param index="1" name="offset" type="Vector3" />
+			<description>
+				Extrudes the open edges in [param edges] by adding a quad to each that joins the edge to a copy moved by [param offset], like shift-dragging edges in the s&amp;box editor. Connected edges share their new vertices. The new faces get grid-aligned texture coordinates. Edges that are not open are ignored.
+				Returns the new outer edges, or an empty array if none of the edges is open or the open edges branch.
+			</description>
+		</method>
+		<method name="extrude_faces">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="distance" type="float" />
+			<description>
+				Extrudes the faces in [param faces] by [param distance] meters, like the extrude tool in Hammer and s&amp;box. Faces that share edges are extruded as one region: their shared edges get no side walls, and each vertex moves along the average normal of the selected faces around it, scaled so every face's plane moves [param distance] along its own normal. A negative [param distance] pushes the faces inward. The selected faces keep their indices and become the moved caps; side quads with grid-aligned texture coordinates are appended along the border of each region.
+				Returns the indices of the new side faces, or an empty array if no valid face is given.
+			</description>
+		</method>
+		<method name="extrude_faces_by_offset">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="offset" type="Vector3" />
+			<description>
+				Extrudes the faces in [param faces] like [method extrude_faces], but moves every vertex of the selection by the same [param offset] instead of along the normals. Returns the indices of the new side faces, or an empty array if no valid face is given.
+			</description>
+		</method>
+		<method name="extrude_vertices">
+			<return type="PackedInt32Array" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<param index="1" name="offset" type="float" />
+			<param index="2" name="base_width" type="float" />
+			<description>
+				Pulls the vertices in [param vertices] out of the mesh, like the vertex extrude tool in s&amp;box. Border vertices with exactly two open edges are extended: two such vertices joined by an open edge extend that edge outward by [param offset], and a single one gets a new quad across its corner whose new vertex lies [param offset] outward. Other vertices are extruded into a spike: a ring of new vertices is cut [param base_width] meters along each of the vertex's edges, and the vertex moves [param offset] along its average face normal.
+				Returns the indices of the moved tips and of the new border vertices. Unused vertices are removed afterward, so other vertex indices can change.
+			</description>
+		</method>
+		<method name="faces_to_edges" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Returns the edges of the faces in [param faces]. Invalid indices are ignored. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="faces_to_vertices" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Returns the vertices used by the faces in [param faces]. Invalid indices are ignored. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="fill_hole">
+			<return type="int" />
+			<param index="0" name="open_edge" type="Vector2i" />
+			<description>
+				Fills the hole bordered by [param open_edge] with a single new face, like the s&amp;box "fill hole" command. The border is followed along open edges starting from [param open_edge] until it closes, and the new face is wound against it so it faces the same way as the faces around it. It uses the material of the face beside [param open_edge] and gets grid-aligned texture coordinates. Returns the new face's index.
+				Returns [code]-1[/code] if [param open_edge] is not an open edge or the border does not close into a loop of at least 3 vertices.
+			</description>
+		</method>
+		<method name="find_boundary_edges" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Returns the edges on the border of the face selection [param faces]: edges used by exactly one selected face, and open edges of selected faces. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="find_connected_faces" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Returns [param faces] together with every face reachable from them through shared edges (a flood fill). Invalid indices are ignored. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="find_connected_vertices" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<description>
+				Returns [param vertices] together with every vertex of the faces connected, through shared edges, to the faces that use them. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="find_edge_loop" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="edge" type="Vector2i" />
+			<description>
+				Returns the edge loop through [param edge], including [param edge] itself. From each end, the loop continues through vertices that have exactly four edges and four faces, taking the edge opposite the incoming one (the one that shares no face with it). It stops at other vertices (poles), at borders, or when the loop closes. Returns an empty array if the edge does not exist. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="find_edge_ribs" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<description>
+				Returns the edges that run away from both sides of the chains or loops formed by [param edges], one quad at a time, until the strip of quads ends (s&amp;box "Select Ribs"). The input edges are not included.
+			</description>
+		</method>
+		<method name="find_edge_ring" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="edge" type="Vector2i" />
+			<description>
+				Returns the edge ring through [param edge], including [param edge] itself: starting from each face beside the edge, it repeatedly steps across a quad to its opposite edge. It stops at faces that are not quads, at open edges, or when the ring closes. Returns an empty array if the edge does not exist. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="find_face_loop" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="edge" type="Vector2i" />
+			<description>
+				Returns the quads crossed by the edge ring of [param edge] (see [method find_edge_ring]), that is, the quads with at least two edges in the ring. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="find_faces_by_material" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="material" type="int" />
+			<description>
+				Returns the indices of the faces whose material index is [param material], in ascending order. Pass [code]-1[/code] to find the faces that use the default material.
+			</description>
+		</method>
+		<method name="find_faces_by_normal" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="face" type="int" />
+			<param index="1" name="max_angle" type="float" default="12.0" />
+			<param index="2" name="same_material" type="bool" default="false" />
+			<description>
+				Returns [param face] and every face reached from it across shared edges whose normal is within [param max_angle] degrees of [param face]'s normal. With [param same_material], only faces with [param face]'s material are reached. Used by the mapping editor's "Same Normal" selection.
+			</description>
+		</method>
+		<method name="find_open_edges" qualifiers="const">
+			<return type="Vector2i[]" />
+			<description>
+				Returns every open edge of the mesh, that is, every edge used by exactly one face. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="find_or_add_material">
+			<return type="int" />
+			<param index="0" name="material" type="Material" />
+			<description>
+				Returns the index of [param material] in [member materials], appending it if it is not in the list yet. A different [Material] instance with the same non-empty [member Resource.resource_path] as an existing entry reuses that entry. Returns [code]-1[/code] (the default material) if [param material] is [code]null[/code].
+				[b]Note:[/b] This method does not emit [signal Resource.changed] when it appends a material.
+			</description>
+		</method>
+		<method name="find_shortest_edge_path" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="from" type="Vector2i" />
+			<param index="1" name="to" type="Vector2i" />
+			<description>
+				Returns the shortest chain of edges (fewest edges) that connects edge [param from] to edge [param to], both included. Returns an empty array if they are not connected.
+			</description>
+		</method>
+		<method name="find_shortest_face_path" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="from" type="int" />
+			<param index="1" name="to" type="int" />
+			<description>
+				Returns the shortest path of faces across shared edges (fewest faces) from [param from] to [param to], both included. Returns an empty array if they are not connected.
+			</description>
+		</method>
+		<method name="find_shortest_vertex_path" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="from" type="int" />
+			<param index="1" name="to" type="int" />
+			<description>
+				Returns the shortest path of vertices along edges (fewest edges) from [param from] to [param to], both included. Returns an empty array if they are not connected.
+			</description>
+		</method>
+		<method name="flip_all_faces">
+			<return type="void" />
+			<description>
+				Reverses the winding of every face, turning the whole mesh inside out. Corner texture coordinates stay with their vertices and edge smoothing stays with its edge.
+			</description>
+		</method>
+		<method name="flip_faces">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Reverses the winding of the faces in [param faces], turning them inside out. Corner texture coordinates stay with their vertices and edge smoothing stays with its edge. Invalid indices are ignored.
+			</description>
+		</method>
+		<method name="generate_lightmap_uv2">
+			<return type="int" enum="Error" />
+			<param index="0" name="texel_size" type="float" default="0.2" />
+			<description>
+				Unwraps the mesh for lightmapping and stores the result as a second UV per corner, so it is saved with the resource and does not change when the mesh is baked again. This build has no lightmapper and does not render lightmaps ([LightmapGI] baking is unavailable), so the UV2 is only kept as data for external tooling. [param texel_size] is the lightmap texel size in meters; it sets the density of the unwrap and the size hint returned by [method get_lightmap_size_hint]. Returns [constant ERR_UNAVAILABLE] when no unwrapper is available (see [method is_lightmap_unwrap_available]). Editing the geometry afterwards makes the UV2 stale (see [method is_lightmap_uv2_current]); painting does not.
+			</description>
+		</method>
+		<method name="get_aabb" qualifiers="const">
+			<return type="AABB" />
+			<description>
+				Returns the bounding box of all vertices, including vertices that no face uses. Returns an empty [AABB] if the mesh has no vertices.
+			</description>
+		</method>
+		<method name="get_cable_path" qualifiers="static">
+			<return type="PackedVector3Array" />
+			<param index="0" name="points" type="PackedVector3Array" />
+			<param index="1" name="detail" type="int" />
+			<param index="2" name="slack" type="float" />
+			<description>
+				Returns the path [method create_cable] follows through [param points]: each span is a Catmull-Rom curve with [param detail] extra points (0 to 16), sagging by [param slack] meters at its middle (toward [code]-Y[/code]; negative values arch it up). The path passes through every point of [param points]. With no detail and no slack, [param points] is returned unchanged.
+			</description>
+		</method>
+		<method name="get_collision_faces" qualifiers="const">
+			<return type="PackedVector3Array" />
+			<description>
+				Returns the triangulated faces as a triangle list, three positions per triangle, in the format used by [member ConcavePolygonShape3D.data].
+			</description>
+		</method>
+		<method name="get_edge_faces" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="edge" type="Vector2i" />
+			<description>
+				Returns the indices of the faces that use [param edge], in ascending order. Returns an empty array if the edge does not exist.
+			</description>
+		</method>
+		<method name="get_edge_smoothing" qualifiers="const">
+			<return type="int" enum="PolygonMesh.EdgeSmoothing" />
+			<param index="0" name="edge" type="Vector2i" />
+			<description>
+				Returns the smoothing mode of [param edge]. Each face side of an edge stores its own flag: [constant EDGE_SMOOTHING_HARD] is returned if any side is hard, otherwise [constant EDGE_SMOOTHING_SOFT] if any side is soft, otherwise [constant EDGE_SMOOTHING_DEFAULT]. Also returns [constant EDGE_SMOOTHING_DEFAULT] if the edge does not exist.
+			</description>
+		</method>
+		<method name="get_edges" qualifiers="const">
+			<return type="Vector2i[]" />
+			<description>
+				Returns every edge of the mesh, each as a pair of vertex indices with [code]x &lt; y[/code], sorted.
+			</description>
+		</method>
+		<method name="get_face_area" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns the area of face [param face] in square meters. Returns [code]0.0[/code] and prints an error if [param face] is out of range.
+			</description>
+		</method>
+		<method name="get_face_center" qualifiers="const">
+			<return type="Vector3" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns the average of the corner positions of face [param face]. Returns [constant Vector3.ZERO] and prints an error if [param face] is out of range.
+			</description>
+		</method>
+		<method name="get_face_count" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the number of faces.
+			</description>
+		</method>
+		<method name="get_face_edges" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns the edges of face [param face] in corner order: edge [code]i[/code] runs from corner [code]i[/code] to the next corner. Each edge is returned with [code]x &lt; y[/code]. Returns an empty array and prints an error if [param face] is out of range.
+			</description>
+		</method>
+		<method name="get_face_material" qualifiers="const">
+			<return type="Material" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns the material of face [param face], or [code]null[/code] if the face uses the default material. Prints an error and returns [code]null[/code] if [param face] is out of range.
+			</description>
+		</method>
+		<method name="get_face_neighbors" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns the indices of the faces that share at least one edge with face [param face], sorted.
+			</description>
+		</method>
+		<method name="get_face_normal" qualifiers="const">
+			<return type="Vector3" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns the unit normal of face [param face], pointing out of its front side, computed with Newell's method so it is also meaningful for slightly non-planar faces. Returns [constant Vector3.ZERO] for a degenerate face, or if [param face] is out of range (with an error).
+			</description>
+		</method>
+		<method name="get_face_plane" qualifiers="const">
+			<return type="Plane" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns the plane of face [param face], built from [method get_face_normal] and [method get_face_center].
+			</description>
+		</method>
+		<method name="get_face_texture_parameters" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns the texture mapping of face [param face] as a [Dictionary] with these keys:
+				- [code]u_axis[/code] ([Vector3]): the direction in mesh space along which the texture's U coordinate grows.
+				- [code]v_axis[/code] ([Vector3]): the direction along which the V coordinate grows.
+				- [code]scale[/code] ([Vector2]): meters per texel along each axis.
+				- [code]offset[/code] ([Vector2]): offset in texels.
+				Only the corner texture coordinates are stored; the parameters are reconstructed from them. If the coordinates carry no mapping (all equal or collinear), grid-aligned parameters with the default scale and no offset are returned (see [method texture_align_to_grid]). Prints an error and returns default parameters if [param face] is out of range.
+			</description>
+		</method>
+		<method name="get_face_uvs" qualifiers="const">
+			<return type="PackedVector2Array" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns the normalized texture coordinates of the corners of face [param face], in corner order. Returns an empty array and prints an error if [param face] is out of range.
+			</description>
+		</method>
+		<method name="get_face_vertices" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns the vertex indices of the corners of face [param face], in clockwise order seen from the front. Returns an empty array and prints an error if [param face] is out of range.
+			</description>
+		</method>
+		<method name="get_geometry_hash" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns a hash of the vertex positions and of which vertex each face corner uses. It changes when the geometry or topology changes, and not when colors, materials or texture coordinates change.
+			</description>
+		</method>
+		<method name="get_lightmap_size_hint" qualifiers="const">
+			<return type="Vector2i" />
+			<description>
+				Returns the lightmap size, in texels, that suits the stored UV2. Baked meshes pass it on through [method ArrayMesh.set_lightmap_size_hint]. Returns [code]Vector2i(0, 0)[/code] when there is no UV2.
+			</description>
+		</method>
+		<method name="get_loop_cut_points" qualifiers="const">
+			<return type="PackedVector3Array" />
+			<param index="0" name="edge" type="Vector2i" />
+			<param index="1" name="t" type="float" />
+			<description>
+				Returns the points a loop cut through [param edge] would place, as used by [method loop_cut] and the loop mode of the edge cut tool. The first point lies on [param edge] at [param t] (from [code]edge.x[/code] to [code]edge.y[/code], clamped to 0.01 to 0.99); from there the loop steps across quads to the opposite edge, in both directions, until it comes back to [param edge] or reaches a face that is not a quad or an open edge. Returns an empty array if the loop has fewer than 2 points.
+			</description>
+		</method>
+		<method name="get_material" qualifiers="const">
+			<return type="Material" />
+			<param index="0" name="index" type="int" />
+			<description>
+				Returns the material at [param index] in [member materials], or [code]null[/code] if [param index] is out of range (including [code]-1[/code]).
+			</description>
+		</method>
+		<method name="get_material_count" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the number of entries in [member materials].
+			</description>
+		</method>
+		<method name="get_material_hotspot_rects" qualifiers="static">
+			<return type="Rect2[]" />
+			<param index="0" name="material" type="Material" />
+			<description>
+				Returns the hotspot rectangles authored on [param material], in UV space (0 to 1). They are stored in the material's [code]hotspot_rects[/code] metadata. Returns an empty array if the material has none. See [method texture_apply_hotspot].
+			</description>
+		</method>
+		<method name="get_material_texture_size" qualifiers="const">
+			<return type="Vector2" />
+			<param index="0" name="material" type="int" />
+			<description>
+				Returns the size in pixels of the albedo texture of the [BaseMaterial3D] at index [param material] in [member materials]. Returns [code]Vector2(512, 512)[/code] for the default material, a [ShaderMaterial], or a material without an albedo texture. This size converts texture parameters in texels to normalized texture coordinates.
+			</description>
+		</method>
+		<method name="get_vertex_blend" qualifiers="const">
+			<return type="Color" />
+			<param index="0" name="vertex" type="int" />
+			<description>
+				Returns the average material blend weights of the corners that use vertex [param vertex], or [code]Color(1, 0, 0, 0)[/code] if no face uses it or [param vertex] is out of range (with an error).
+			</description>
+		</method>
+		<method name="get_vertex_color" qualifiers="const">
+			<return type="Color" />
+			<param index="0" name="vertex" type="int" />
+			<description>
+				Returns the average vertex color of the corners that use vertex [param vertex], or white if no face uses it. Prints an error and returns white if [param vertex] is out of range.
+			</description>
+		</method>
+		<method name="get_vertex_count" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the number of vertices, including vertices that no face uses.
+			</description>
+		</method>
+		<method name="get_vertex_edges" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="vertex" type="int" />
+			<description>
+				Returns the edges connected to vertex [param vertex], sorted. Returns an empty array if no face uses the vertex.
+			</description>
+		</method>
+		<method name="get_vertex_faces" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="vertex" type="int" />
+			<description>
+				Returns the indices of the faces that use vertex [param vertex], in ascending order. Returns an empty array if no face uses it or [param vertex] is out of range.
+			</description>
+		</method>
+		<method name="get_vertex_position" qualifiers="const">
+			<return type="Vector3" />
+			<param index="0" name="vertex" type="int" />
+			<description>
+				Returns the position of vertex [param vertex] in mesh space. Returns [constant Vector3.ZERO] and prints an error if [param vertex] is out of range.
+			</description>
+		</method>
+		<method name="grow_edges" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<description>
+				Returns [param edges] together with every edge that shares a vertex with one of them. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="grow_faces" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Returns [param faces] together with every face that shares a vertex with one of them. Invalid indices are ignored. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="grow_vertices" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<description>
+				Returns [param vertices] together with every vertex connected to one of them by an edge. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="has_edge" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="edge" type="Vector2i" />
+			<description>
+				Returns [code]true[/code] if any face has an edge between the two vertices of [param edge], in either order.
+			</description>
+		</method>
+		<method name="has_lightmap_uv2" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the mesh stores lightmap UV2 (see [method generate_lightmap_uv2]), current or not.
+			</description>
+		</method>
+		<method name="inset_faces">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="distance" type="float" />
+			<param index="2" name="individual" type="bool" default="false" />
+			<description>
+				Insets the faces in [param faces] by [param distance] meters, like the inset tool in s&amp;box. The border of each region of connected faces moves inward along a mitered ring, and quads join the old border to the new one; the distance is limited so that no border edge collapses past zero length. If [param individual] is [code]true[/code], each face is inset on its own instead. The selected faces keep their indices and become the inner faces. When the limit makes ring vertices meet (an inset of half the width of a thin face or more), they are welded as in [method weld_vertices]: an inner face that collapses to a line or a point is removed, the connecting quads there become triangles, and face and vertex indices can change.
+				Returns the indices of the inner faces after the operation, sorted, or an empty array if nothing could be inset, for example when no face is valid or the selection has no border.
+			</description>
+		</method>
+		<method name="is_edge_open" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="edge" type="Vector2i" />
+			<description>
+				Returns [code]true[/code] if [param edge] is used by exactly one face, which means it lies on a border of the mesh. Returns [code]false[/code] if the edge does not exist.
+			</description>
+		</method>
+		<method name="is_edge_smooth" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="edge" type="Vector2i" />
+			<description>
+				Returns [code]true[/code] if normals are smoothed across [param edge] when baking. Open edges and edges that do not have exactly two face sides are never smooth. Otherwise [constant EDGE_SMOOTHING_SOFT] is smooth and [constant EDGE_SMOOTHING_HARD] is hard, and with [constant EDGE_SMOOTHING_DEFAULT] the edge is smooth if the angle between the two face normals is at most [member smoothing_angle].
+			</description>
+		</method>
+		<method name="is_face_planar" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="face" type="int" />
+			<param index="1" name="tolerance" type="float" default="0.001" />
+			<description>
+				Returns [code]true[/code] if every corner of face [param face] lies within [param tolerance] meters of the face's plane (see [method get_face_plane]).
+				Returns [code]false[/code] and prints an error if [param face] is out of range.
+			</description>
+		</method>
+		<method name="is_lightmap_unwrap_available" qualifiers="static">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if [method generate_lightmap_uv2] can unwrap in this build. The unwrapper is part of the editor; export templates cannot unwrap but still use stored UV2.
+			</description>
+		</method>
+		<method name="is_lightmap_uv2_current" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the mesh stores lightmap UV2 and the geometry has not changed since it was generated (compared through [method get_geometry_hash]).
+			</description>
+		</method>
+		<method name="is_valid" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the mesh is consistent: every vertex position and corner texture coordinate is finite, every face has at least 3 corners that refer to existing vertices, and every face material index is [code]-1[/code] or a valid index into [member materials]. An invalid mesh bakes to an empty [ArrayMesh].
+			</description>
+		</method>
+		<method name="loop_cut">
+			<return type="Vector2i[]" />
+			<param index="0" name="edge" type="Vector2i" />
+			<param index="1" name="t" type="float" />
+			<description>
+				Cuts the quads around the loop through [param edge] at [param t], see [method get_loop_cut_points]. A loop that comes back to [param edge] is cut all the way around.
+				Returns the new edges, or an empty array if nothing was cut.
+			</description>
+		</method>
+		<method name="make_hotspot_grid" qualifiers="static">
+			<return type="Rect2[]" />
+			<param index="0" name="columns" type="int" />
+			<param index="1" name="rows" type="int" />
+			<description>
+				Returns a uniform grid of [param columns] by [param rows] hotspot rectangles covering the UV square, row by row from the top left.
+			</description>
+		</method>
+		<method name="merge_edges">
+			<return type="bool" />
+			<param index="0" name="a" type="Vector2i" />
+			<param index="1" name="b" type="Vector2i" />
+			<description>
+				Merges the open edges [param a] and [param b] into one by welding their vertices, like the edge merge tool in s&amp;box. If the edges share a vertex, their other vertices merge; otherwise each end merges with the end it meets when the faces are joined. Merged vertices are placed at the midpoint between them. Faces and unused vertices can be removed, so face and vertex indices can change.
+				Returns [code]false[/code] without changing the mesh if either edge is not open, both are the same edge, they share a vertex but run in the same direction there (the faces would overlap), or the merge would make the mesh non-manifold.
+			</description>
+		</method>
+		<method name="merge_mesh">
+			<return type="void" />
+			<param index="0" name="other" type="PolygonMesh" />
+			<param index="1" name="transform" type="Transform3D" default="Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)" />
+			<description>
+				Appends the vertices and faces of [param other], transformed by [param transform]. The materials of [param other] are matched to [member materials] with [method find_or_add_material]. A transform with a negative determinant (a mirroring transform) reverses the winding of the appended faces so they still face outward. [param other] may be this mesh. Prints an error and does nothing if [param other] is [code]null[/code].
+			</description>
+		</method>
+		<method name="merge_vertices">
+			<return type="int" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<param index="1" name="target" type="int" enum="PolygonMesh.MergeTarget" default="0" />
+			<description>
+				Merges the vertices in [param vertices] into one vertex placed according to [param target] (see [enum MergeTarget]) and returns its index. Faces are rewritten to use the merged vertex: collapsed corners are dropped, faces that touch themselves are split, faces left with fewer than 3 corners are removed, and pairs of faces that end up back to back are removed (pairs that were already back to back before the merge, such as a double-sided card, are kept). Unused vertices are then removed, so face and vertex indices can change; the returned index is valid after the operation.
+				If only one valid vertex is given, its index is returned and nothing changes. Returns [code]-1[/code] if no valid vertex is given, or if the merge would make a manifold neighborhood non-manifold (the mesh is then left unchanged).
+			</description>
+		</method>
+		<method name="mirror">
+			<return type="void" />
+			<param index="0" name="plane" type="Plane" />
+			<param index="1" name="keep_original" type="bool" default="true" />
+			<param index="2" name="weld_distance" type="float" default="0.001" />
+			<description>
+				Mirrors the mesh across [param plane] (in mesh space), like the mirror tool in s&amp;box. If [param keep_original] is [code]false[/code], the mesh is reflected in place, with the face winding reversed so normals still point outward. If it is [code]true[/code], a reflected copy is added: vertices within [param weld_distance] meters of the plane are snapped onto it and shared by both halves, and faces lying entirely on the plane are removed because they would end up inside. Geometry crossing the plane is not clipped first; use [method clip] beforehand if needed.
+				Prints an error and does nothing if the plane's normal is zero.
+			</description>
+		</method>
+		<method name="quad_slice_faces">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="cuts_x" type="int" />
+			<param index="2" name="cuts_y" type="int" />
+			<description>
+				Slices each face in [param faces] into a grid of ([param cuts_x] + 1) x ([param cuts_y] + 1) faces, like the quad slice command in s&amp;box. Faces that are not quads are sliced between their four most prominent corners, and interior points follow a Coons patch of the four sides. Vertices placed on the face's edges are also inserted into the neighboring faces, so no T-junctions are left. Negative cut counts count as [code]0[/code].
+				Returns all resulting faces, including the source faces (which keep their indices for the first cell), sorted.
+			</description>
+		</method>
+		<method name="remove_bad_geometry">
+			<return type="void" />
+			<description>
+				Cleans up the mesh: calls [method remove_degenerate_faces], removes duplicate faces (faces that use exactly the same set of vertices, keeping the first), then calls [method remove_unused_vertices] and [method cleanup_unused_materials]. Face, vertex and material indices can change.
+			</description>
+		</method>
+		<method name="remove_degenerate_faces">
+			<return type="int" />
+			<description>
+				Removes repeated consecutive corners from every face, then removes faces left with fewer than 3 corners or with zero area. Returns the number of faces removed. The remaining faces are renumbered; vertices are kept.
+			</description>
+		</method>
+		<method name="remove_faces">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Removes the faces in [param faces]. The remaining faces keep their order and are renumbered to close the gaps. Vertices are kept, even if no face uses them anymore; call [method remove_unused_vertices] to remove them. Invalid indices are ignored.
+			</description>
+		</method>
+		<method name="remove_unused_vertices">
+			<return type="int" />
+			<description>
+				Removes the vertices that no face uses and returns how many were removed. The remaining vertices keep their order and are renumbered to close the gaps, and the faces are updated to match.
+			</description>
+		</method>
+		<method name="separate_islands" qualifiers="const">
+			<return type="PolygonMesh[]" />
+			<description>
+				Returns a new [PolygonMesh] for each group of faces connected through shared vertices. Each new mesh has the full [member materials] list and the same [member smoothing_angle], and its vertex indices are compacted. This mesh is not modified.
+			</description>
+		</method>
+		<method name="set_edge_smoothing">
+			<return type="void" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<param index="1" name="mode" type="int" enum="PolygonMesh.EdgeSmoothing" />
+			<description>
+				Sets the smoothing mode of every edge in [param edges] to [param mode], on all of its face sides. Edges that do not exist are ignored.
+			</description>
+		</method>
+		<method name="set_face_color">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="color" type="Color" />
+			<description>
+				Sets the vertex color of every corner of the faces in [param faces] to [param color]. Because colors are stored per corner, this colors the faces without affecting other faces that share their vertices. Invalid indices are ignored.
+			</description>
+		</method>
+		<method name="set_face_material">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="material" type="Material" />
+			<description>
+				Assigns [param material] to the faces in [param faces], adding it to [member materials] if needed (see [method find_or_add_material]). A [code]null[/code] material makes the faces use the default material. The faces' texture parameters are kept, so their texture coordinates are recomputed for the new texture size and the texel density stays the same. Invalid indices are ignored.
+			</description>
+		</method>
+		<method name="set_face_texture_parameters">
+			<return type="void" />
+			<param index="0" name="face" type="int" />
+			<param index="1" name="parameters" type="Dictionary" />
+			<description>
+				Rewrites the corner texture coordinates of face [param face] from [param parameters], a [Dictionary] with the keys described in [method get_face_texture_parameters]. Missing keys keep the face's current values. For a corner at position [code]p[/code], with [code]size[/code] being [method get_material_texture_size] of the face's material, the coordinates are:
+				[codeblock lang=text]
+				u = (u_axis.dot(p) / scale.x + offset.x) / size.x
+				v = (v_axis.dot(p) / scale.y + offset.y) / size.y
+				[/codeblock]
+				A zero or non-finite scale component is replaced with the default scale. Prints an error if [param face] is out of range.
+			</description>
+		</method>
+		<method name="set_face_uvs">
+			<return type="void" />
+			<param index="0" name="face" type="int" />
+			<param index="1" name="uvs" type="PackedVector2Array" />
+			<description>
+				Sets the normalized texture coordinates of the corners of face [param face], in corner order. Extra entries in [param uvs] are ignored, and corners without an entry keep their coordinates. Prints an error if [param face] is out of range.
+			</description>
+		</method>
+		<method name="set_material_hotspot_rects" qualifiers="static">
+			<return type="void" />
+			<param index="0" name="material" type="Material" />
+			<param index="1" name="rects" type="Rect2[]" />
+			<description>
+				Stores [param rects] (UV space) as the hotspot rectangles of [param material], in its [code]hotspot_rects[/code] metadata. An empty array removes the metadata. Save the material to keep them.
+			</description>
+		</method>
+		<method name="set_vertex_blend">
+			<return type="void" />
+			<param index="0" name="vertex" type="int" />
+			<param index="1" name="blend" type="Color" />
+			<description>
+				Sets the material blend weights of every corner that uses vertex [param vertex] to [param blend]. Each channel weights one blended material layer; the default is [code]Color(1, 0, 0, 0)[/code]. Baked meshes store the weights in [constant Mesh.ARRAY_CUSTOM0] as RGBA floats, for use by blending shaders. Prints an error if [param vertex] is out of range.
+			</description>
+		</method>
+		<method name="set_vertex_color">
+			<return type="void" />
+			<param index="0" name="vertex" type="int" />
+			<param index="1" name="color" type="Color" />
+			<description>
+				Sets the vertex color of every corner that uses vertex [param vertex] to [param color]. Baked meshes store it as vertex color. Prints an error if [param vertex] is out of range.
+			</description>
+		</method>
+		<method name="set_vertex_position">
+			<return type="void" />
+			<param index="0" name="vertex" type="int" />
+			<param index="1" name="position" type="Vector3" />
+			<description>
+				Moves vertex [param vertex] to [param position] (in mesh space). Corner texture coordinates are not updated; call [method texture_align_to_grid] or a similar method afterward if the texture should follow the new shape. Prints an error if [param vertex] is out of range.
+			</description>
+		</method>
+		<method name="shrink_edges" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<description>
+				Returns the edges of [param edges] whose endpoints touch only edges in [param edges], removing the edges at the ends and sides of the selection. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="shrink_faces" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Returns the faces of [param faces] whose vertices are used only by faces in [param faces], removing the faces on the border of the selection. Invalid indices are ignored. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="shrink_vertices" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<description>
+				Returns the vertices of [param vertices] whose connected vertices are all in [param vertices], removing the vertices on the border of the selection. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="snap_edge_to_edge">
+			<return type="bool" />
+			<param index="0" name="edge" type="Vector2i" />
+			<param index="1" name="target" type="Vector2i" />
+			<description>
+				Moves the two vertices of [param edge] onto the vertices of [param target], keeping the direction of [param edge] (the vertex nearer the start of [param target] goes to its start), like s&amp;box's Snap Edge to Edge. Returns [code]false[/code] if either edge does not exist or they are the same edge.
+			</description>
+		</method>
+		<method name="snap_vertices">
+			<return type="void" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<param index="1" name="grid" type="float" />
+			<description>
+				Rounds the positions of the vertices in [param vertices] to the nearest multiple of [param grid] on each axis, or of all vertices if [param vertices] is empty. Does nothing if [param grid] is not positive.
+			</description>
+		</method>
+		<method name="split">
+			<return type="PolygonMesh" />
+			<param index="0" name="plane" type="Plane" />
+			<param index="1" name="cap" type="bool" default="true" />
+			<param index="2" name="transform" type="Transform3D" default="Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)" />
+			<description>
+				Splits the mesh along [param plane] (in mesh space). This mesh keeps the part in front of the plane (the side its normal points to), and the part behind it is returned as a new [PolygonMesh]. If [param cap] is [code]true[/code], both parts are closed where they were cut, with caps grid-aligned through [param transform]. See [method clip].
+			</description>
+		</method>
+		<method name="split_edge">
+			<return type="int" />
+			<param index="0" name="edge" type="Vector2i" />
+			<param index="1" name="t" type="float" default="0.5" />
+			<description>
+				Inserts a new vertex on [param edge] at parameter [param t], measured from [code]edge.x[/code] ([code]0.0[/code]) to [code]edge.y[/code] ([code]1.0[/code]). Unlike most methods, the order of [param edge] matters here. Every face that uses the edge gets the new corner, with its texture coordinates, color and blend weights interpolated along the edge. Returns the new vertex's index.
+				Returns [code]-1[/code] if a vertex index is out of range (with an error), the two indices are equal, or no face uses the edge.
+			</description>
+		</method>
+		<method name="split_edges">
+			<return type="PackedInt32Array" />
+			<param index="0" name="edges" type="Vector2i[]" />
+			<param index="1" name="cuts" type="int" default="1" />
+			<description>
+				Splits each edge in [param edges] into [param cuts] + 1 equal pieces ([param cuts] is at least 1). Returns the new vertices, edge by edge, each edge's vertices ordered from its lower vertex index to its higher one. An edge that does not exist adds no vertex.
+			</description>
+		</method>
+		<method name="subdivide_faces">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="smooth" type="bool" default="false" />
+			<description>
+				Splits each face in [param faces] into quads that join its corners, its edge midpoints and its center. Midpoints are also inserted into neighboring faces outside the selection, so no T-junctions are left. If [param smooth] is [code]true[/code], new and existing vertices move to Catmull-Clark positions; vertices on the border of the selection stay in place and open borders use crease rules. Each face keeps its index for its first quad, and the others are appended.
+			</description>
+		</method>
+		<method name="texture_align_to_face">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="transform" type="Transform3D" default="Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)" />
+			<description>
+				Aligns the textures of the faces in [param faces] to their own plane, like Hammer's "Face" alignment. The texture axes lie in the face's plane: V starts from the grid's down direction and U is perpendicular to it, so sloped faces are not stretched. As with [method texture_align_to_grid], the offset is reset and the current scale is kept. [param transform] maps mesh-space positions to the space used for alignment.
+			</description>
+		</method>
+		<method name="texture_align_to_grid">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="transform" type="Transform3D" default="Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)" />
+			<description>
+				Aligns the textures of the faces in [param faces] to the world grid, like Hammer's "World" alignment. Each face is projected along the dominant axis of its normal: floors and ceilings use +X for U and +Z for V, and walls keep V along -Y so the texture's top edge is up. The offset is reset so the texture locks to the grid, and the face's current scale is kept (the default scale for faces without a mapping).
+				[param transform] maps mesh-space positions to the space whose grid is used; pass the node's [member Node3D.global_transform] to lock textures to the world grid rather than the mesh's local grid.
+			</description>
+		</method>
+		<method name="texture_apply_hotspot">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="rects" type="Rect2[]" />
+			<param index="2" name="allow_rotation" type="bool" default="true" />
+			<param index="3" name="texel_scale" type="float" default="0.00390625" />
+			<description>
+				Applies hotspot texturing to the faces in [param faces]. [param rects] are regions of the texture in normalized 0-1 coordinates. Each face is laid out with face-aligned axes, and the rectangle whose aspect ratio in texels best matches the face wins; if [param allow_rotation] is [code]true[/code], the face may also be rotated by 90 degrees to fit. If [param texel_scale] (meters per texel) is positive, how close the face's size in texels is to the rectangle's size is used as a weaker tie breaker. The face's texture coordinates are then stretched to fill the chosen rectangle.
+				Does nothing if [param rects] is empty. Faces without area are skipped.
+			</description>
+		</method>
+		<method name="texture_average_vertex_uvs">
+			<return type="void" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<description>
+				Makes the texture coordinates of the corners on each vertex in [param vertices] agree, so the texture is continuous across that vertex. Faces around the vertex are first shifted by whole texture repeats to bring their corners as close together as possible, then the corners on the vertex are set to their average.
+			</description>
+		</method>
+		<method name="texture_fit">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="repeat" type="Vector2" default="Vector2(1, 1)" />
+			<param index="2" name="as_group" type="bool" default="false" />
+			<description>
+				Scales the textures of the faces in [param faces] so they repeat [param repeat] times across each face (or across all of them, if [param as_group] is [code]true[/code]), then aligns the texture's top-left corner with the top-left of the extents. The texture axes are kept. A component of [param repeat] that is zero or negative leaves the scale and offset of that axis unchanged.
+			</description>
+		</method>
+		<method name="texture_generate_uvs">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Automatically unwraps the faces in [param faces] into the 0-1 texture square. Faces facing the same cardinal direction and connected through smooth edges form groups, and compatible groups (average normals within 60 degrees, joined by smooth edges) are merged. Each group is projected onto the plane of its average normal and the resulting islands are packed into rows at a uniform scale, keeping their relative sizes.
+			</description>
+		</method>
+		<method name="texture_justify">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="justify" type="int" enum="PolygonMesh.TextureJustify" />
+			<param index="2" name="as_group" type="bool" default="false" />
+			<description>
+				Aligns the textures of the faces in [param faces] to the faces' extents along their current texture axes, like Hammer's justify buttons (see [enum TextureJustify]). Only the offset changes, except with [constant TEXTURE_JUSTIFY_FIT], which also changes the scale. If [param as_group] is [code]true[/code], the faces are treated as one rectangle spanning all of them; otherwise each face is justified on its own.
+			</description>
+		</method>
+		<method name="texture_map_to_rect">
+			<return type="bool" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="rect" type="Rect2" />
+			<param index="2" name="mode" type="int" enum="PolygonMesh.FastTextureMapping" default="0" />
+			<param index="3" name="flags" type="int" enum="PolygonMesh.FastTextureFlags" is_bitfield="true" default="0" />
+			<param index="4" name="repeat" type="Vector2" default="Vector2(1, 1)" />
+			<param index="5" name="planar_u" type="Vector3" default="Vector3(1, 0, 0)" />
+			<param index="6" name="planar_v" type="Vector3" default="Vector3(0, -1, 0)" />
+			<description>
+				Lays out [param faces] as one island and fits it into [param rect] (UV space), like the s&amp;box Fast Texture Tool. [param mode] chooses how the faces are laid out, see [enum FastTextureMapping]. [param flags] can turn the layout so it runs along V and flip it. [param repeat] tiles the island inside the rectangle; a component of [code]0[/code] is chosen so texels stay square. [param planar_u] and [param planar_v] are the mesh-local projection axes of [constant FAST_TEXTURE_PLANAR]. Returns [code]false[/code] if no face could be mapped.
+			</description>
+		</method>
+		<method name="texture_rotate">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="degrees" type="float" />
+			<description>
+				Rotates the texture axes of the faces in [param faces] by [param degrees] around the texture's normal (U cross V), keeping the scale and offset.
+			</description>
+		</method>
+		<method name="texture_scale">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="scale" type="Vector2" />
+			<description>
+				Sets the texture scale of the faces in [param faces] to [param scale], in meters per texel; larger values make the texture larger. A zero or non-finite component keeps that axis's current scale. Axes and offsets are kept.
+			</description>
+		</method>
+		<method name="texture_scale_by">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="factor" type="Vector2" />
+			<description>
+				Multiplies the texture scale of [param faces] by [param factor], keeping their alignment. For example [code]Vector2(2, 1)[/code] doubles the texture's size along U. Components that are not positive are ignored.
+			</description>
+		</method>
+		<method name="texture_set_offset">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="texels" type="Vector2" />
+			<description>
+				Sets the texture offset of the faces in [param faces] to [param texels].
+			</description>
+		</method>
+		<method name="texture_shift">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="texels" type="Vector2" />
+			<description>
+				Adds [param texels] to the texture offset of the faces in [param faces], moving their textures across them.
+			</description>
+		</method>
+		<method name="texture_wrap_from_face">
+			<return type="bool" />
+			<param index="0" name="source" type="int" />
+			<param index="1" name="target" type="int" />
+			<description>
+				Continues the texture of face [param source] onto face [param target] across their shared edge, like the "wrap" texture command in Hammer and s&amp;box. The source's texture axes are rotated about the shared edge onto the target's plane and the offset is solved so the texture is continuous along the edge. The texel mapping is kept, so the target uses its own material's texture size.
+				Returns [code]true[/code] on success, or [code]false[/code] if either index is out of range, both are the same face, the faces share no edge, the shared edge has no length, or the source's texture coordinates carry no mapping.
+			</description>
+		</method>
+		<method name="texture_wrap_from_neighbor">
+			<return type="bool" />
+			<param index="0" name="face" type="int" />
+			<param index="1" name="exclude" type="PackedInt32Array" default="PackedInt32Array()" />
+			<description>
+				Tries [method texture_wrap_from_face] from each face that shares an edge with [param face], skipping faces listed in [param exclude], and stops at the first that succeeds. Returns [code]true[/code] if the texture was wrapped, or [code]false[/code] if no neighbor could be used or [param face] is out of range (with an error).
+			</description>
+		</method>
+		<method name="thicken_faces">
+			<return type="PackedInt32Array" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<param index="1" name="amount" type="float" />
+			<description>
+				Gives the faces in [param faces] thickness, like the thicken tool in s&amp;box. Each island of selected faces connected through shared edges gets a reversed copy [param amount] meters behind it (along the averaged vertex normals) and walls along its border, closing it into a shell. A negative [param amount] flips the original faces and grows the shell in front of them instead. Islands whose border edges are not all open in the whole mesh are skipped. The walls get grid-aligned texture coordinates.
+				Returns the source faces of the islands that were thickened, or an empty array if [param amount] is zero or nothing was thickened.
+			</description>
+		</method>
+		<method name="triangulate_face" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="face" type="int" />
+			<description>
+				Returns a triangulation of face [param face] as a flat list of corner index triples. The values are corner positions within the face (indices into [method get_face_vertices]), not vertex indices. The triangles keep the face's winding. Ear clipping on the face plane is used, with a fan from the first corner as a fallback for degenerate faces. Returns an empty array and prints an error if [param face] is out of range. The mesh is not modified; see [method triangulate_faces].
+			</description>
+		</method>
+		<method name="triangulate_faces">
+			<return type="void" />
+			<param index="0" name="faces" type="PackedInt32Array" />
+			<description>
+				Replaces each face in [param faces] that has more than 3 corners with the triangles from [method triangulate_face]. The first triangle keeps the face's index and the others are appended. The original edges keep their smoothing; the new diagonals use [constant EDGE_SMOOTHING_DEFAULT].
+			</description>
+		</method>
+		<method name="vertices_to_edges" qualifiers="const">
+			<return type="Vector2i[]" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<param index="1" name="both_vertices_selected" type="bool" default="true" />
+			<description>
+				Returns the edges connected to the vertices in [param vertices]. If [param both_vertices_selected] is [code]true[/code], only edges whose two endpoints are both in [param vertices] are returned; otherwise every edge that touches any of them. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="vertices_to_faces" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<param index="1" name="all_vertices_selected" type="bool" default="true" />
+			<description>
+				Returns the faces that use the vertices in [param vertices]. If [param all_vertices_selected] is [code]true[/code], only faces whose corners are all in [param vertices] are returned; otherwise every face that uses any of them. The result is sorted and has no duplicates.
+			</description>
+		</method>
+		<method name="weld_vertices">
+			<return type="int" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<param index="1" name="distance" type="float" />
+			<description>
+				Merges vertices of [param vertices] that are within [param distance] meters of each other, or of all vertices if [param vertices] is empty. Groups are formed greedily in list order: each vertex that is not in a group yet collects the remaining vertices within [param distance] of it. A negative [param distance] merges all given vertices into one. Each group moves to the average position of its vertices, and faces are cleaned up as in [method merge_vertices].
+				Returns the number of vertices in the groups that merged, or [code]0[/code] if nothing merged. Unused vertices are removed afterward, so face and vertex indices can change.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="data" type="Dictionary" setter="set_data" getter="get_data" default="{ &quot;face_materials&quot;: PackedInt32Array(), &quot;face_sizes&quot;: PackedInt32Array(), &quot;face_vertices&quot;: PackedInt32Array(), &quot;uvs&quot;: PackedVector2Array(), &quot;version&quot;: 1, &quot;vertices&quot;: PackedVector3Array() }">
+			The whole mesh as a single [Dictionary], used for saving and for undo. It holds these keys:
+			- [code]version[/code] ([int]): the data format version, currently [code]1[/code].
+			- [code]vertices[/code] ([PackedVector3Array]): vertex positions.
+			- [code]face_sizes[/code] ([PackedInt32Array]): the number of corners of each face.
+			- [code]face_vertices[/code] ([PackedInt32Array]): the vertex index of every corner, face after face.
+			- [code]face_materials[/code] ([PackedInt32Array]): the material index of each face, [code]-1[/code] for the default material.
+			- [code]uvs[/code] ([PackedVector2Array]): the normalized texture coordinates of every corner.
+			- [code]colors[/code], [code]blends[/code] ([PackedColorArray]) and [code]edge_smoothing[/code] ([PackedByteArray]): optional per-corner vertex colors, blend weights and smoothing of the edge from each corner to the next. They are omitted when all values are the defaults.
+			When set, the data is validated. A newer version, a face with fewer than 3 corners, mismatched array sizes or a missing vertex prints an error and leaves the mesh unchanged. Missing [code]uvs[/code] are replaced with grid-aligned texture coordinates, and an empty [code]face_materials[/code] makes all faces use the default material. The materials themselves are stored in [member materials].
+		</member>
+		<member name="materials" type="Material[]" setter="set_materials" getter="get_materials" default="[]">
+			The materials that faces refer to by index. A [code]null[/code] entry renders with the default material. Setting a shorter list resets faces whose index is now out of range to [code]-1[/code] (the default material).
+		</member>
+		<member name="smoothing_angle" type="float" setter="set_smoothing_angle" getter="get_smoothing_angle" default="40.0">
+			The largest angle, in degrees, between two faces for which an edge with [constant EDGE_SMOOTHING_DEFAULT] is smooth when baking normals. Clamped between [code]0.0[/code] and [code]180.0[/code].
+		</member>
+	</members>
+	<constants>
+		<constant name="EDGE_SMOOTHING_DEFAULT" value="0" enum="EdgeSmoothing">
+			The edge is smooth if the angle between its two faces is at most [member smoothing_angle].
+		</constant>
+		<constant name="EDGE_SMOOTHING_HARD" value="1" enum="EdgeSmoothing">
+			The edge is always hard: normals are not smoothed across it. If the two sides of an edge disagree, hard wins.
+		</constant>
+		<constant name="EDGE_SMOOTHING_SOFT" value="2" enum="EdgeSmoothing">
+			The edge is always smooth, whatever the angle between its faces. Open edges are still hard.
+		</constant>
+		<constant name="TEXTURE_JUSTIFY_FIT" value="0" enum="TextureJustify">
+			Scales the texture to fit exactly once across the extents and aligns its top-left corner with them.
+		</constant>
+		<constant name="TEXTURE_JUSTIFY_LEFT" value="1" enum="TextureJustify">
+			Aligns the left edge of the texture with the left of the extents.
+		</constant>
+		<constant name="TEXTURE_JUSTIFY_RIGHT" value="2" enum="TextureJustify">
+			Aligns the right edge of the texture with the right of the extents.
+		</constant>
+		<constant name="TEXTURE_JUSTIFY_TOP" value="3" enum="TextureJustify">
+			Aligns the top edge of the texture with the top of the extents.
+		</constant>
+		<constant name="TEXTURE_JUSTIFY_BOTTOM" value="4" enum="TextureJustify">
+			Aligns the bottom edge of the texture with the bottom of the extents.
+		</constant>
+		<constant name="TEXTURE_JUSTIFY_CENTER" value="5" enum="TextureJustify">
+			Centers the texture on the extents along both axes.
+		</constant>
+		<constant name="CLIP_KEEP_FRONT" value="0" enum="ClipKeep">
+			Keeps the geometry on the side the plane's normal points to.
+		</constant>
+		<constant name="CLIP_KEEP_BACK" value="1" enum="ClipKeep">
+			Keeps the geometry behind the plane.
+		</constant>
+		<constant name="CLIP_KEEP_BOTH" value="2" enum="ClipKeep">
+			Cuts along the plane and keeps both sides in this mesh.
+		</constant>
+		<constant name="BOOLEAN_UNION" value="0" enum="BooleanOperation">
+			Keeps the volume covered by either mesh.
+		</constant>
+		<constant name="BOOLEAN_SUBTRACT" value="1" enum="BooleanOperation">
+			Removes the other mesh's volume from this mesh, carving a cavity whose walls are the other mesh's faces turned inside out.
+		</constant>
+		<constant name="BOOLEAN_INTERSECT" value="2" enum="BooleanOperation">
+			Keeps only the volume covered by both meshes.
+		</constant>
+		<constant name="MERGE_TARGET_CENTER" value="0" enum="MergeTarget">
+			Places the merged vertex at the average position of the merged vertices.
+		</constant>
+		<constant name="MERGE_TARGET_FIRST" value="1" enum="MergeTarget">
+			Places the merged vertex at the position of the first vertex in the list, which survives the merge.
+		</constant>
+		<constant name="MERGE_TARGET_LAST" value="2" enum="MergeTarget">
+			Places the merged vertex at the position of the last vertex in the list, which survives the merge.
+		</constant>
+		<constant name="BEVEL_SHAPE_LINEAR" value="0" enum="BevelShape">
+			The bevel's cross-section is straight, giving a flat chamfer (or evenly spaced flat rows with more than one segment).
+		</constant>
+		<constant name="BEVEL_SHAPE_ROUND" value="1" enum="BevelShape">
+			The bevel's cross-section is a quarter ellipse tangent to both faces (a circle where the faces meet at a right angle). Use more than one segment for a visible rounding.
+		</constant>
+		<constant name="FAST_TEXTURE_UNWRAP_SQUARE" value="0" enum="FastTextureMapping">
+			Unfold the faces across their shared edges, keeping quads rectangular.
+		</constant>
+		<constant name="FAST_TEXTURE_UNWRAP_CONFORMING" value="1" enum="FastTextureMapping">
+			Unfold the faces across their shared edges, keeping their shapes and angles.
+		</constant>
+		<constant name="FAST_TEXTURE_PLANAR" value="2" enum="FastTextureMapping">
+			Project the faces onto the given planar axes, for example those of the view.
+		</constant>
+		<constant name="FAST_TEXTURE_USE_EXISTING" value="3" enum="FastTextureMapping">
+			Keep the faces' current texture layout and only fit it into the rectangle.
+		</constant>
+		<constant name="FAST_TEXTURE_ALIGN_V" value="1" enum="FastTextureFlags" is_bitfield="true">
+			Turn the layout a quarter turn so its alignment edge runs along V.
+		</constant>
+		<constant name="FAST_TEXTURE_FLIP_HORIZONTAL" value="2" enum="FastTextureFlags" is_bitfield="true">
+			Mirror the layout along U.
+		</constant>
+		<constant name="FAST_TEXTURE_FLIP_VERTICAL" value="4" enum="FastTextureFlags" is_bitfield="true">
+			Mirror the layout along V.
+		</constant>
+	</constants>
+</class>

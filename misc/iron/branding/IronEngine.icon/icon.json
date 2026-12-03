@@ -1,0 +1,21 @@
+{
+  "fill": "system-light",
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name-specializations": [
+            { "value": "IronLight.png" },
+            { "appearance": "dark", "value": "IronDark.png" }
+          ],
+          "name": "Iron",
+          "glass": true
+        }
+      ],
+      "shadow": { "kind": "neutral", "opacity": 0.15 },
+      "specular": true,
+      "translucency": { "enabled": true, "value": 0.08 }
+    }
+  ],
+  "supported-platforms": { "squares": "shared" }
+}

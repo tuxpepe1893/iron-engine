@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Main Menu</title>
+	<link rel="stylesheet" href="theme.css">
+	<script src="menu.js"></script>
+	<style>
+		body.main-menu {
+			background-color: var(--bg);
+			background-image: linear-gradient(to bottom right, var(--bg-glow), var(--bg) 62%);
+		}
+		.main-column {
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			padding: 0px 150px;
+		}
+		.title-block { margin-bottom: 70px; }
+		.rule { width: 120px; height: 6px; margin: 26px 0px 22px 0px; border-radius: 3px; background-color: var(--accent); }
+		.version { position: absolute; right: 70px; bottom: 44px; font-size: 20px; color: var(--text-faint); }
+		.hint { position: absolute; left: 150px; bottom: 44px; font-size: 19px; color: var(--text-faint); }
+	</style>
+</head>
+<body class="main-menu">
+	<div class="screen main-column">
+		<div class="title-block">
+			<div class="eyebrow" data-i18n="menu.welcome">Welcome</div>
+			<h1 id="title" data-title>Iron Engine</h1>
+			<div class="rule"></div>
+		</div>
+		<nav class="menu" id="menu">
+			<button id="continue" class="menu-button" data-action="continue" data-requires="save" data-i18n="menu.continue" hidden>Continue</button>
+			<button id="play" class="menu-button primary" data-action="play" data-i18n="menu.play">Play</button>
+			<button id="settings" class="menu-button" data-navigate="settings" data-i18n="menu.settings">Settings</button>
+			<button id="credits" class="menu-button" data-navigate="credits" data-i18n="menu.credits">Credits</button>
+			<button id="quit" class="menu-button" data-action="quit" data-i18n="menu.quit">Quit</button>
+		</nav>
+		<div class="hint" data-i18n="menu.hint_navigate">Arrow keys or D-pad to move, Enter or A to select</div>
+		<span class="version" id="version" data-version></span>
+	</div>
+	<script>
+		Menu.onState(function (state) {
+			// With a save game, Play starts over: it is then "New Game".
+			var play = document.getElementById('play');
+			play.textContent = state.has_save ? Menu.t('menu.new_game', 'New Game') : Menu.t('menu.play', 'Play');
+			// The main action is Continue when there is something to continue, Play otherwise.
+			play.classList.toggle('primary', !state.has_save);
+			document.getElementById('continue').classList.toggle('primary', !!state.has_save);
+		});
+		Menu.start();
+	</script>
+</body>
+</html>

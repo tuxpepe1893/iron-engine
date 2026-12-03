@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="PanoramaGameMenu" inherits="PanoramaView" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		A ready-made game menu (main menu, pause menu, settings, loading screen, credits) written in HTML, CSS and JavaScript.
+	</brief_description>
+	<description>
+		A [PanoramaView] that shows one screen of the embedded menu kit and handles its standard actions natively. Game menus are normal Panorama HTML layouts (see [PanoramaView]) instead of [Control] scenes: you can restyle them with CSS variables, edit their HTML, or replace any screen with your own layout.
+		[b]Quick start.[/b] Add a [PanoramaGameMenu] to a scene, pick the [member menu], and set the scenes it should open:
+		[codeblock lang=text]
+		MainMenu.tscn:  PanoramaGameMenu { menu = MAIN,  play_scene = "res://game/level_1.tscn" }
+		Level.tscn:     PanoramaGameMenu { menu = PAUSE, main_menu_scene = "res://MainMenu.tscn" }
+		[/codeblock]
+		The main menu shows the project name, Play (New Game once [method set_has_save_game] is [code]true[/code]), Continue (hidden until the game says a save exists), Settings, Credits and Quit. The pause menu starts closed; [code]ui_cancel[/code] (Escape, the gamepad's B) toggles it, and so do [method open], [method close] and [method toggle]. Opening it pauses the [SceneTree] when [member pause_on_open] is set. Menus work with the mouse, the keyboard and a gamepad ([code]ui_up[/code], [code]ui_down[/code], [code]ui_left[/code], [code]ui_right[/code], [code]ui_accept[/code], [code]ui_cancel[/code]); [code]ui_cancel[/code] goes back from Settings or Credits.
+		[b]The screens.[/b]
+		[codeblock lang=text]
+		main_menu.html    Title, Continue, Play, Settings, Credits, Quit.
+		pause_menu.html   Resume, Settings, Main Menu (asks first), Quit (asks first).
+		settings.html     Tabs and Apply/Back.
+		                    Video:    window mode, VSync, resolution scale, maximum FPS, MSAA (3D view only), brightness.
+		                    Audio:    master, music, sound effects and voice volumes. Only audio buses that exist
+		                              in the project (Master, Music, SFX, Voice) can be changed; the others are disabled.
+		                    Controls: every InputMap action that does not start with ui_, rebound by pressing a key.
+		                    Gameplay: language (the locales loaded in the TranslationServer) and subtitles.
+		loading.html      Progress bar and tips while play_scene loads in a thread.
+		credits.html      Scrolling credits from res://credits.txt (or res://ui/menus/credits.txt), or a default.
+		theme.css         The shared look. Every colour, size and font is a CSS custom property on :root.
+		menu.js           Shared helpers: navigation, focus handling, the confirm dialog (Menu.confirm), toasts,
+		                  localisation (data-i18n) and the Menu.send() door to the game.
+		[/codeblock]
+		[b]Actions.[/b] Menu scripts talk to the game through one event, [code]Menu.send(action, data)[/code], which raises the [code]menu_action[/code] event. [PanoramaGameMenu] emits [signal action_requested] for [i]every[/i] action, so a C# game can handle its own: connect to the signal and add buttons with [code]data-action="my_action"[/code]. These actions are handled natively, from a fixed list (scripts cannot reach anything else of the engine through this door):
+		[codeblock lang=text]
+		play             Loads play_scene in a thread (progress goes to loading.html), then changes scene.
+		                 With an empty play_scene nothing is done: handle the signal yourself.
+		quit             Quits the game.
+		resume           Closes the menu and unpauses.
+		main_menu        Changes to main_menu_scene (unpausing first).
+		navigate         { menu: "settings" | "credits" | "main" | "pause" | "custom" }: shows another screen and
+		                 remembers where it came from.
+		back             Returns to the previous screen.
+		settings_get     Sends the settings to the page (the menu_settings event).
+		settings_apply   { settings: { video, audio, gameplay, controls } }: applies the values to the engine and
+		                 saves them in settings_path.
+		settings_reset   Restores the project's default key bindings.
+		credits_get      Sends the credits text (the menu_credits event).
+		ready            Pages send it when they are loaded; answered with the menu_state event.
+		[/codeblock]
+		Native code answers pages with game events that pages receive with [code]Menu.on(name, fn)[/code]: [code]menu_state[/code] ([code]{ menu, title, version, has_save, can_play, can_return_to_main, can_go_back, locale }[/code]), [code]menu_settings[/code], [code]menu_settings_applied[/code], [code]menu_credits[/code], [code]menu_loading[/code] ([code]{ progress }[/code]), [code]menu_opened[/code], [code]menu_error[/code] ([code]{ message }[/code]) and [code]menu_tips[/code] (which a game may send with [method PanoramaView.send_event] to replace the loading tips).
+		[b]Settings.[/b] Applied settings are written to [member settings_path] ([code]user://settings.cfg[/code], a [ConfigFile] with [code][video][/code], [code][audio][/code], [code][controls][/code] and [code][gameplay][/code] sections) and applied again every time the game starts, by [PanoramaServer], unless the [code]panorama/menus/apply_saved_settings[/code] project setting is off (the file is read from the [code]panorama/menus/settings_path[/code] project setting, keep it equal to [member settings_path]). Subtitles are only saved: read [code][gameplay] subtitles[/code] in your game. Brightness is applied with a full-screen overlay (multiply below 100%, add above).
+		[b]Customising.[/b] Three levels:
+		[codeblock lang=text]
+		1. Restyle:   override CSS variables, for example in your own stylesheet or in the installed theme.css:
+		                  :root { --accent: #ff8a3d; --font: "My Font", sans-serif; --radius: 4px; }
+		2. Edit:      PanoramaServer.install_menu_kit() (Project > Tools > Install Panorama Menu Kit..., or
+		              "iron ui install-menus") copies the kit into res://ui/menus. A file in res://ui/menus replaces the
+		              embedded file of the same name, so you can keep only the ones you changed. Text with
+		              data-i18n="menu.play" is translated with the project's translations (keys menu.*, settings.*).
+		3. Replace:   set menu = CUSTOM and custom_layout = "res://ui/my_menu.html". The page can include menu.js and
+		              theme.css from the kit ("panorama://menu_kit/menu.js") or use GameEvents.SendCustomGameEventToServer
+		              ("menu_action", { action: "play", data: {} }) directly.
+		[/codeblock]
+		The menus are laid out for a 1920x1080 view and scaled to the screen height ([member PanoramaView.design_size]). They are drawn on canvas layer 128.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="close">
+			<return type="void" />
+			<description>
+				Hides the menu and, if [method open] paused the game, unpauses it. Emits [signal action_requested] with the action [code]close[/code].
+			</description>
+		</method>
+		<method name="get_has_save_game" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns the value of [method set_has_save_game].
+			</description>
+		</method>
+		<method name="is_open" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] when the menu is shown. A pause menu starts closed; other menus start open.
+			</description>
+		</method>
+		<method name="open">
+			<return type="void" />
+			<description>
+				Shows the menu (from its first screen) and pauses the [SceneTree] when [member pause_on_open] is [code]true[/code]. Emits [signal action_requested] with the action [code]open[/code].
+			</description>
+		</method>
+		<method name="request_action">
+			<return type="void" />
+			<param index="0" name="action" type="String" />
+			<param index="1" name="data" type="Dictionary" default="{}" />
+			<description>
+				Runs an action as if a menu script had requested it with [code]Menu.send(action, data)[/code]: emits [signal action_requested], then handles the native actions listed above. Useful to drive the menu from game code, for example [code]menu.RequestAction("play")[/code].
+			</description>
+		</method>
+		<method name="set_has_save_game">
+			<return type="void" />
+			<param index="0" name="has_save" type="bool" />
+			<description>
+				Tells the menu whether a save game exists. The main menu shows its Continue button only when it does (the page then sends the [code]continue[/code] action, which only your game handles) and calls Play "New Game".
+			</description>
+		</method>
+		<method name="toggle">
+			<return type="void" />
+			<description>
+				Calls [method close] when the menu is open and [method open] otherwise.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="custom_layout" type="String" setter="set_custom_layout" getter="get_custom_layout" default="&quot;&quot;">
+			Layout file shown when [member menu] is [constant MENU_CUSTOM], for example [code]res://ui/my_menu.html[/code].
+		</member>
+		<member name="design_size" type="Vector2i" setter="set_design_size" getter="get_design_size" overrides="PanoramaView" default="Vector2i(1920, 1080)" />
+		<member name="layer" type="int" setter="set_layer" getter="get_layer" overrides="CanvasLayer" default="128" />
+		<member name="main_menu_scene" type="String" setter="set_main_menu_scene" getter="get_main_menu_scene" default="&quot;&quot;">
+			Scene the [code]main_menu[/code] action changes to (the pause menu's "Main Menu" button, which is hidden while this is empty).
+		</member>
+		<member name="menu" type="int" setter="set_menu" getter="get_menu" enum="PanoramaGameMenu.Menu" default="0">
+			The screen the menu shows. Settings and Credits are reached from the main and pause menus; set this to [constant MENU_SETTINGS] or [constant MENU_CREDITS] to open one directly.
+		</member>
+		<member name="pause_on_open" type="bool" setter="set_pause_on_open" getter="is_pause_on_open" default="true">
+			When [code]true[/code], [method open] pauses the [SceneTree] and [method close] unpauses it. The menu keeps working while the game is paused.
+		</member>
+		<member name="play_scene" type="String" setter="set_play_scene" getter="get_play_scene" default="&quot;&quot;">
+			The scene (a [PackedScene] path) the [code]play[/code] action loads in a thread, with progress shown on the loading screen, and then changes to. While empty, [code]play[/code] does nothing but emit [signal action_requested].
+		</member>
+		<member name="settings_path" type="String" setter="set_settings_path" getter="get_settings_path" default="&quot;user://settings.cfg&quot;">
+			The [ConfigFile] the settings screen reads and writes.
+		</member>
+	</members>
+	<signals>
+		<signal name="action_requested">
+			<param index="0" name="action" type="String" />
+			<param index="1" name="data" type="Dictionary" />
+			<description>
+				Emitted for every action a menu script requests with [code]Menu.send(action, data)[/code] (including the ones handled natively, such as [code]play[/code] and [code]quit[/code]) and by [method request_action], [method open] and [method close]. Connect to it to extend the menu with your own actions.
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="MENU_MAIN" value="0" enum="Menu">
+			The main menu ([code]main_menu.html[/code]).
+		</constant>
+		<constant name="MENU_PAUSE" value="1" enum="Menu">
+			The pause menu ([code]pause_menu.html[/code]). It starts closed and toggles with [code]ui_cancel[/code].
+		</constant>
+		<constant name="MENU_SETTINGS" value="2" enum="Menu">
+			The settings screen ([code]settings.html[/code]).
+		</constant>
+		<constant name="MENU_LOADING" value="3" enum="Menu">
+			The loading screen ([code]loading.html[/code]), normally shown by the [code]play[/code] action.
+		</constant>
+		<constant name="MENU_CREDITS" value="4" enum="Menu">
+			The credits ([code]credits.html[/code]).
+		</constant>
+		<constant name="MENU_CUSTOM" value="5" enum="Menu">
+			Your own layout, [member custom_layout].
+		</constant>
+	</constants>
+</class>

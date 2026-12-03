@@ -1,0 +1,351 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="PolygonMeshBrush" inherits="RefCounted" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Vertex paint and displacement brush for [PolygonMesh].
+	</brief_description>
+	<description>
+		Applies brush strokes and fills to a [PolygonMesh]: vertex color or blend paint on the face corners, and displacement of the vertices. The mapping editor's Paint and Displace tools use it, and scripts can drive it too. Positions and normals are in world space; a [Transform3D] places the mesh.
+		A stroke starts with [method begin_stroke], calls [method paint] or [method displace] once per cursor position and ends with [method end_stroke]. The brush weight is 1 inside [member radius] times [member hardness] and falls to 0 at the [member radius]. Limits ([member limit_mode], [member limit_to_material]) restrict what the brush and the fills may change.
+		Ported from the s&amp;box vertex paint and displacement tools (MIT license).
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="apply_paint" qualifiers="static">
+			<return type="Color" />
+			<param index="0" name="current" type="Color" />
+			<param index="1" name="target" type="Color" />
+			<param index="2" name="mask" type="Color" />
+			<param index="3" name="amount" type="float" />
+			<description>
+				Moves [param current] toward [param target] by [param amount], only in the channels where [param mask] is non-zero.
+			</description>
+		</method>
+		<method name="begin_stroke">
+			<return type="void" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="transform" type="Transform3D" />
+			<param index="2" name="position" type="Vector3" />
+			<param index="3" name="normal" type="Vector3" />
+			<description>
+				Starts a stroke at [param position] on the surface with [param normal]. Records the stroke normal ([constant NORMAL_STROKE]) and the flatten plane ([constant DISPLACE_FLATTEN]).
+			</description>
+		</method>
+		<method name="displace">
+			<return type="int" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="transform" type="Transform3D" />
+			<param index="2" name="position" type="Vector3" />
+			<param index="3" name="normal" type="Vector3" />
+			<param index="4" name="ray_origin" type="Vector3" />
+			<param index="5" name="ray_direction" type="Vector3" />
+			<param index="6" name="invert" type="bool" default="false" />
+			<param index="7" name="smooth" type="bool" default="false" />
+			<description>
+				Applies one displacement dab with [member displace_mode] at [param position] and returns the number of vertices moved. [param ray_origin] and [param ray_direction] are the camera ray, used by [constant DISPLACE_MOVE] and [constant NORMAL_VIEW]. [param invert] swaps raise and lower, reverses pinch and noise; [param smooth] smooths instead of the current mode. Returns [code]0[/code] while the cursor has moved less than [member spacing] since the last dab, except in [constant DISPLACE_MOVE].
+			</description>
+		</method>
+		<method name="end_stroke">
+			<return type="void" />
+			<description>
+				Ends the current stroke.
+			</description>
+		</method>
+		<method name="fill">
+			<return type="int" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="transform" type="Transform3D" default="Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)" />
+			<param index="2" name="occluders" type="Array" default="[]" />
+			<description>
+				Fills every allowed corner with [member fill_mode], at [member strength], and returns the number of corners changed. [param transform] places the mesh in the world for the noise and occlusion fills. [param occluders] lists [PolygonMesh] and [Transform3D] pairs that block occlusion rays; the filled mesh always occludes itself.
+			</description>
+		</method>
+		<method name="get_brush_vertices" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="transform" type="Transform3D" />
+			<param index="2" name="position" type="Vector3" />
+			<param index="3" name="normal" type="Vector3" />
+			<param index="4" name="radius_scale" type="float" default="1.0" />
+			<description>
+				Returns the vertices the brush reaches at [param position], after the limits and backface culling. [param radius_scale] scales [member radius].
+			</description>
+		</method>
+		<method name="get_curvature_falloff" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="vertex" type="int" />
+			<description>
+				Returns the [constant FILL_CURVATURE] weight of [param vertex], from 0 to 1: the sharpest convex angle of its edges divided by [member curvature_angle].
+			</description>
+		</method>
+		<method name="get_displace_normal" qualifiers="const">
+			<return type="Vector3" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="transform" type="Transform3D" />
+			<param index="2" name="position" type="Vector3" />
+			<param index="3" name="normal" type="Vector3" />
+			<param index="4" name="ray_direction" type="Vector3" />
+			<description>
+				Returns the mesh-local direction that displacement moves vertices along, for [member normal_mode].
+			</description>
+		</method>
+		<method name="get_falloff" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="distance" type="float" />
+			<description>
+				Returns the brush weight at [param distance] from the brush center: 1 inside [member radius] times [member hardness], falling linearly to 0 at [member radius].
+			</description>
+		</method>
+		<method name="get_noise_falloff" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="world_position" type="Vector3" />
+			<description>
+				Returns the [constant FILL_NOISE] weight at [param world_position], from 0 to 1.
+			</description>
+		</method>
+		<method name="get_occlusion_falloff" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="transform" type="Transform3D" />
+			<param index="2" name="world_position" type="Vector3" />
+			<param index="3" name="world_normal" type="Vector3" />
+			<param index="4" name="occluders" type="Array" default="[]" />
+			<description>
+				Returns the [constant FILL_OCCLUSION] weight of a point, from 0 (open) to 1 (fully occluded), by casting rays over the hemisphere around [param world_normal] up to [member occlusion_radius]. [param occluders] is as in [method fill].
+			</description>
+		</method>
+		<method name="invert_fill">
+			<return type="int" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<description>
+				Inverts the painted value of every allowed corner (one minus the color or blend) and returns the number of corners changed.
+			</description>
+		</method>
+		<method name="is_corner_allowed" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="face" type="int" />
+			<param index="2" name="corner" type="int" />
+			<description>
+				Returns [code]true[/code] if the limits allow the brush to change corner [param corner] of face [param face].
+			</description>
+		</method>
+		<method name="is_face_allowed" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="face" type="int" />
+			<description>
+				Returns [code]true[/code] if the limits allow the brush to change face [param face].
+			</description>
+		</method>
+		<method name="is_stroke_active" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] between [method begin_stroke] and [method end_stroke].
+			</description>
+		</method>
+		<method name="is_vertex_allowed" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="vertex" type="int" />
+			<description>
+				Returns [code]true[/code] if the limits allow the brush to move [param vertex].
+			</description>
+		</method>
+		<method name="paint">
+			<return type="int" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<param index="1" name="transform" type="Transform3D" />
+			<param index="2" name="position" type="Vector3" />
+			<param index="3" name="normal" type="Vector3" />
+			<param index="4" name="invert" type="bool" default="false" />
+			<description>
+				Applies one paint dab with [member paint_mode] at [param position] and returns the number of corners changed. [param invert] erases toward white (color) or the base layer (blend). Returns [code]0[/code] while the cursor has moved less than [member spacing] since the last dab.
+			</description>
+		</method>
+		<method name="perlin_noise" qualifiers="static">
+			<return type="float" />
+			<param index="0" name="position" type="Vector3" />
+			<description>
+				Returns smooth gradient noise at [param position], from 0 to 1.
+			</description>
+		</method>
+		<method name="reset_fill">
+			<return type="int" />
+			<param index="0" name="mesh" type="PolygonMesh" />
+			<description>
+				Resets every allowed corner to white (color) or the base layer (blend) and returns the number of corners changed.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="blend" type="Color" setter="set_blend" getter="get_blend" default="Color(0, 1, 0, 0)">
+			The blend weights painted in [constant PAINT_BLEND] mode.
+		</member>
+		<member name="blend_channels" type="int" setter="set_blend_channels" getter="get_blend_channels" default="15">
+			The blend channels painted and filled in [constant PAINT_BLEND] mode, as [enum BlendChannel] flags. The other channels are left alone.
+		</member>
+		<member name="color" type="Color" setter="set_color" getter="get_color" default="Color(1, 0, 0, 1)">
+			The vertex color painted in [constant PAINT_COLOR] mode.
+		</member>
+		<member name="curvature_angle" type="float" setter="set_curvature_angle" getter="get_curvature_angle" default="45.0">
+			The edge angle, in degrees, that gives full weight in [constant FILL_CURVATURE].
+		</member>
+		<member name="displace_amplitude" type="float" setter="set_displace_amplitude" getter="get_displace_amplitude" default="0.4">
+			How far one dab at full [member strength] moves a vertex in [constant DISPLACE_RAISE], [constant DISPLACE_LOWER] and [constant DISPLACE_NOISE], in meters.
+		</member>
+		<member name="displace_mode" type="int" setter="set_displace_mode" getter="get_displace_mode" enum="PolygonMeshBrush.DisplaceMode" default="0">
+			What [method displace] does.
+		</member>
+		<member name="fill_mode" type="int" setter="set_fill_mode" getter="get_fill_mode" enum="PolygonMeshBrush.FillMode" default="0">
+			How [method fill] weights each corner.
+		</member>
+		<member name="flatten_mode" type="int" setter="set_flatten_mode" getter="get_flatten_mode" enum="PolygonMeshBrush.FlattenMode" default="0">
+			Which side of the plane [constant DISPLACE_FLATTEN] moves vertices from.
+		</member>
+		<member name="hardness" type="float" setter="set_hardness" getter="get_hardness" default="0.5">
+			The part of [member radius] painted at full strength. The brush weight falls to 0 between [code]radius * hardness[/code] and [member radius].
+		</member>
+		<member name="limit_edges" type="Vector2i[]" setter="set_limit_edges" getter="get_limit_edges" default="[]">
+			The edges the brush may change with [constant LIMIT_EDGES], as vertex index pairs.
+		</member>
+		<member name="limit_faces" type="PackedInt32Array" setter="set_limit_faces" getter="get_limit_faces" default="PackedInt32Array()">
+			The faces the brush may change with [constant LIMIT_FACES].
+		</member>
+		<member name="limit_mode" type="int" setter="set_limit_mode" getter="get_limit_mode" enum="PolygonMeshBrush.LimitMode" default="0">
+			Which mesh elements the brush and the fills may change.
+		</member>
+		<member name="limit_to_material" type="bool" setter="set_limit_to_material" getter="get_limit_to_material" default="false">
+			If [code]true[/code], the brush and the fills only change faces that use [member material].
+		</member>
+		<member name="limit_vertices" type="PackedInt32Array" setter="set_limit_vertices" getter="get_limit_vertices" default="PackedInt32Array()">
+			The vertices the brush may change with [constant LIMIT_VERTICES].
+		</member>
+		<member name="material" type="Material" setter="set_material" getter="get_material">
+			The material faces must use when [member limit_to_material] is enabled.
+		</member>
+		<member name="noise_contrast" type="float" setter="set_noise_contrast" getter="get_noise_contrast" default="0.25">
+			Contrast of [constant FILL_NOISE]: 0 gives soft gradients, 1 nearly hard edges.
+		</member>
+		<member name="noise_scale" type="float" setter="set_noise_scale" getter="get_noise_scale" default="1.0">
+			Size of the noise features in [constant FILL_NOISE] and [constant DISPLACE_NOISE], in meters.
+		</member>
+		<member name="noise_seed" type="int" setter="set_noise_seed" getter="get_noise_seed" default="0">
+			Seed of the noise in [constant FILL_NOISE] and [constant DISPLACE_NOISE].
+		</member>
+		<member name="normal_mode" type="int" setter="set_normal_mode" getter="get_normal_mode" enum="PolygonMeshBrush.NormalMode" default="0">
+			The direction displacement moves vertices along.
+		</member>
+		<member name="occlusion_radius" type="float" setter="set_occlusion_radius" getter="get_occlusion_radius" default="1.6">
+			How far occlusion rays reach in [constant FILL_OCCLUSION], in meters.
+		</member>
+		<member name="paint_backfacing" type="bool" setter="set_paint_backfacing" getter="get_paint_backfacing" default="false">
+			If [code]true[/code], the brush also reaches vertices facing away from the brush normal.
+		</member>
+		<member name="paint_mode" type="int" setter="set_paint_mode" getter="get_paint_mode" enum="PolygonMeshBrush.PaintMode" default="0">
+			Whether [method paint] and the fills change the vertex color or the blend weights.
+		</member>
+		<member name="radius" type="float" setter="set_radius" getter="get_radius" default="1.0">
+			Brush radius, in meters.
+		</member>
+		<member name="spacing" type="float" setter="set_spacing" getter="get_spacing" default="0.2">
+			Distance the cursor must move between two dabs of a stroke, in meters.
+		</member>
+		<member name="strength" type="float" setter="set_strength" getter="get_strength" default="1.0">
+			How far one dab moves values toward their target, from 0 to 1.
+		</member>
+	</members>
+	<constants>
+		<constant name="PAINT_COLOR" value="0" enum="PaintMode">
+			Paint the vertex color of the corners.
+		</constant>
+		<constant name="PAINT_BLEND" value="1" enum="PaintMode">
+			Paint the blend weights of the corners, used by materials that blend several layers.
+		</constant>
+		<constant name="LIMIT_NONE" value="0" enum="LimitMode">
+			The brush may change the whole mesh.
+		</constant>
+		<constant name="LIMIT_FACES" value="1" enum="LimitMode">
+			The brush may only change [member limit_faces].
+		</constant>
+		<constant name="LIMIT_EDGES" value="2" enum="LimitMode">
+			The brush may only change the corners and vertices of [member limit_edges].
+		</constant>
+		<constant name="LIMIT_VERTICES" value="3" enum="LimitMode">
+			The brush may only change [member limit_vertices].
+		</constant>
+		<constant name="FILL_FLOOD" value="0" enum="FillMode">
+			Fill every allowed corner evenly.
+		</constant>
+		<constant name="FILL_NOISE" value="1" enum="FillMode">
+			Fill with gradient noise, see [member noise_scale], [member noise_seed] and [member noise_contrast].
+		</constant>
+		<constant name="FILL_OCCLUSION" value="2" enum="FillMode">
+			Fill by ambient occlusion: more in corners and crevices, see [member occlusion_radius].
+		</constant>
+		<constant name="FILL_CURVATURE" value="3" enum="FillMode">
+			Fill by edge sharpness: more on convex edges, see [member curvature_angle].
+		</constant>
+		<constant name="DISPLACE_RAISE" value="0" enum="DisplaceMode">
+			Move vertices along the displacement normal.
+		</constant>
+		<constant name="DISPLACE_LOWER" value="1" enum="DisplaceMode">
+			Move vertices against the displacement normal.
+		</constant>
+		<constant name="DISPLACE_SMOOTH" value="2" enum="DisplaceMode">
+			Move vertices toward the average of their neighbors. Vertices on an open boundary only slide along the boundary.
+		</constant>
+		<constant name="DISPLACE_FLATTEN" value="3" enum="DisplaceMode">
+			Move vertices toward the plane under the brush at the start of the stroke.
+		</constant>
+		<constant name="DISPLACE_PINCH" value="4" enum="DisplaceMode">
+			Pull vertices toward the brush center.
+		</constant>
+		<constant name="DISPLACE_MOVE" value="5" enum="DisplaceMode">
+			Drag vertices with the cursor.
+		</constant>
+		<constant name="DISPLACE_NOISE" value="6" enum="DisplaceMode">
+			Move vertices along the displacement normal by gradient noise.
+		</constant>
+		<constant name="NORMAL_AVERAGE" value="0" enum="NormalMode">
+			The average of the vertex normals inside the brush.
+		</constant>
+		<constant name="NORMAL_STROKE" value="1" enum="NormalMode">
+			The surface normal under the brush when the stroke started.
+		</constant>
+		<constant name="NORMAL_X" value="2" enum="NormalMode">
+			The mesh's X axis.
+		</constant>
+		<constant name="NORMAL_Y" value="3" enum="NormalMode">
+			The mesh's Y axis.
+		</constant>
+		<constant name="NORMAL_Z" value="4" enum="NormalMode">
+			The mesh's Z axis.
+		</constant>
+		<constant name="NORMAL_VIEW" value="5" enum="NormalMode">
+			Toward the camera.
+		</constant>
+		<constant name="FLATTEN_CENTER" value="0" enum="FlattenMode">
+			Move vertices on both sides of the plane.
+		</constant>
+		<constant name="FLATTEN_RAISE_ONLY" value="1" enum="FlattenMode">
+			Only raise vertices below the plane.
+		</constant>
+		<constant name="FLATTEN_LOWER_ONLY" value="2" enum="FlattenMode">
+			Only lower vertices above the plane.
+		</constant>
+		<constant name="BLEND_CHANNEL_R" value="1" enum="BlendChannel">
+			The first blend channel.
+		</constant>
+		<constant name="BLEND_CHANNEL_G" value="2" enum="BlendChannel">
+			The second blend channel.
+		</constant>
+		<constant name="BLEND_CHANNEL_B" value="4" enum="BlendChannel">
+			The third blend channel.
+		</constant>
+		<constant name="BLEND_CHANNEL_A" value="8" enum="BlendChannel">
+			The fourth blend channel.
+		</constant>
+	</constants>
+</class>

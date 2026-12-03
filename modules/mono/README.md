@@ -1,0 +1,74 @@
+# .NET module (C#)
+
+`modules/mono` adds C# scripting to Iron Engine. C# is the only scripting
+language. The managed side runs on CoreCLR from the .NET 11 runtime (target
+framework `net11.0`, C# 15). The Mono runtime is not used, even though the module and
+its scons options keep the historical name `mono`.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `mono_gd/gd_mono.cpp` | Starts the runtime. Editor and desktop builds find `hostfxr` (see below), initialize it with the `GodotPlugins.runtimeconfig.json` and get the `GodotPlugins` entry points. On Android it initializes CoreCLR directly from `libcoreclr.so` with `coreclr_initialize`. `gd_mono_cache.*` caches managed method pointers. |
+| `editor/hostfxr_resolver.cpp` | Locates `hostfxr`: `DOTNET_ROOT` (and `DOTNET_ROOT_<ARCH>`), `/etc/dotnet/install_location`, the default install directories, then the `dotnet` executable on `PATH` (`gd_mono.cpp`). |
+| `csharp_script.cpp`, `managed_callable.cpp`, `signal_awaiter_utils.cpp`, `glue/runtime_interop.cpp` | The `CSharpScript` language, managed callables and the native side of the interop. |
+| `glue/GodotSharp/` | The managed API: `GodotSharp` (generated bindings are written to `GodotSharp/Generated` by the engine), `GodotSharpEditor`, `GodotPlugins` (assembly load contexts and entry points), `Iron.HotReload*` and `Iron.Networking*`. |
+| `editor/Godot.NET.Sdk/` | The `Godot.NET.Sdk` MSBuild SDK (`Sdk/Sdk.props`, `Sdk.targets`, `Android.props`, `iOS.props`, `iOS.targets`), the `Godot.SourceGenerators` and the `Godot.SourceGenerators.Tests` project. |
+| `editor/GodotTools/` | The editor plugin: build panel, solution and project handling, IDE integration and the export plugin (`GodotTools/Export/ExportPlugin.cs`, which runs `dotnet publish`). |
+| `build_scripts/build_assemblies.py` | Builds and packs all managed assemblies and copies them to `bin/GodotSharp`. |
+| `tests/` | C# test harnesses, see below. |
+| `thirdparty/` | The `hostfxr` header and the Android cryptography jar. |
+
+## Building
+
+Build the engine with scons (the module is on by default), then generate the glue and
+build the assemblies. The editor binary is needed for the glue, and `bin/` must be
+the same directory that you pass to the build script:
+
+```sh
+scons platform=linuxbsd target=editor
+bin/<editor binary>.mono --headless --generate-mono-glue modules/mono/glue
+python3 modules/mono/build_scripts/build_assemblies.py --godot-output-dir bin \
+    --godot-platform linuxbsd --push-nupkgs-local <dir for the nupkgs>
+```
+
+`--generate-mono-glue` takes the glue root (`modules/mono/glue`), not the
+`Generated` folder inside it. The script needs the .NET 11 SDK. It builds
+`GodotSharp`, `Godot.NET.Sdk`, `Godot.SourceGenerators` and `GodotTools`; add
+`--werror` to treat warnings as errors and `--no-documentation` to skip the XML docs.
+Packages carry the version in `SdkPackageVersions.props` (`4.8.0-rc`). A project
+that fails restore with NU1202 reads a stale cached copy of that version: use a
+clean `NUGET_PACKAGES` folder or run `dotnet nuget locals global-packages --clear`.
+
+## Platforms
+
+| Platform | Runtime | Notes |
+| --- | --- | --- |
+| Windows, macOS, Linux | CoreCLR through `hostfxr` | Verified on Linux. Exported games find the runtime next to the game (self-contained publish) or through `hostfxr`. |
+| Android | CoreCLR through `libcoreclr.so` and `coreclr_initialize` | Experimental. arm64, arm32 and x86_64 only, there is no CoreCLR runtime pack for x86. Not run on a device here. |
+| iOS | NativeAOT (`iOS.props` sets `PublishAot`), packaged as an xcframework | Experimental, needs macOS and Xcode. The minimum iOS version for the native link is `GodotIosMinVersion` (default 15.0, the same as `platform/ios/detect.py`). Not verified here: compile, link and device runs. |
+| Web | none | Not supported. `platform/web/detect.py` does not list `mono` as supported and the export plugin throws "Target platform not yet implemented". A .NET 11 browser-wasm path would need its own runtime host. |
+
+## Tests
+
+Install the .NET 11 SDK first. Run the harnesses from the repository root.
+The console harnesses print a PASS marker. Be careful with arguments: the
+`Iron.HotReload.Migration.Tests` and `Iron.HotReload.Compiler.Tests` harnesses take a test
+**name filter** as their first argument, not a path, so a path makes them run
+0 tests and still pass. Run them without arguments.
+
+| Suite | How to run |
+| --- | --- |
+| Source generators (xunit) | `dotnet test modules/mono/editor/Godot.NET.Sdk/Godot.SourceGenerators.Tests` |
+| Hot reload | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Tests` (the optional argument is the project root, default `modules/mono/tests/Iron.HotReload.Tests`) |
+| Hot reload migration | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Migration.Tests [name filter] [--verbose]` |
+| Hot reload compiler | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Compiler.Tests [name filter]`. The `RealProject` suite is skipped unless `IRON_COMPILER_TEST_PROJECT` points at a restored `.csproj`. |
+| Hot reload deltas | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Delta.Tests` (internal switches: `--suite`, `--bench`, `--emit-fixture`) |
+| Networking | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
+| Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
+| Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]` |
+| iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |
+| Missing-assembly handling | `python3 misc/iron/test_missing_mono_assemblies.py --engine bin/<editor binary>.mono` |
+
+The engine's own doctest suite (`bin/<editor binary>.mono --headless --test`)
+does not cover the managed code. There is no test project for `GodotTools`.

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Gradient" path="res://shared.tres" id="1"]
+[ext_resource type="Resource" path="res://shared_script.tres" id="2"]
+
+[node name="Holder" type="Node"]
+metadata/shared = ExtResource("1")
+metadata/shared_script = ExtResource("2")

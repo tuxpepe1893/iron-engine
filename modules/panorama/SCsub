@@ -1,0 +1,22 @@
+#!/usr/bin/env python
+from misc.utility.scons_hints import *
+
+Import("env")
+Import("env_modules")
+
+env_panorama = env_modules.Clone()
+
+# QuickJS-ng is compiled once by drivers/quickjs/SCsub (shared with the three.js renderer).
+env_panorama.Prepend(CPPPATH=["#thirdparty/quickjs/"])
+
+# Embedded menu kit (menu_kit/*.html, .css, .js) and the DOM prelude (dom/dom.js).
+import panorama_builders
+
+kit_sources = ["dom/dom.js"] + Glob("menu_kit/*.html") + Glob("menu_kit/*.css") + Glob("menu_kit/*.js")
+env_panorama.CommandNoCache("menu_kit/menu_kit.gen.h", kit_sources, env.Run(panorama_builders.make_menu_kit))
+
+module_obj = []
+env_panorama.add_source_files(module_obj, "*.cpp")
+if env.editor_build:
+    env_panorama.add_source_files(module_obj, "editor/*.cpp")
+env.modules_sources += module_obj

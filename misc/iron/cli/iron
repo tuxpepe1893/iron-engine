@@ -1,0 +1,43 @@
+#!/bin/sh
+# Iron Engine command line: `iron <command> [args]`. Every command prints one JSON envelope on stdout;
+# run `iron help` (or `iron help --json` for the machine-readable schema).
+#
+# Finds the engine in this order: $IRON_ENGINE, an iron-engine binary next to this script (the macOS app
+# bundle ships both in Contents/MacOS), the newest editor build in a source tree (misc/iron/cli -> ../../../bin/),
+# then the installed app. The engine always runs silently: no window, no audio.
+set -eu
+
+script="$0"
+# Follow symlinks (e.g. /usr/local/bin/iron -> .../Contents/MacOS/iron) to find the real location.
+while [ -L "$script" ]; do
+	link="$(readlink "$script")"
+	case "$link" in
+	/*) script="$link" ;;
+	*) script="$(dirname -- "$script")/$link" ;;
+	esac
+done
+here="$(CDPATH= cd -- "$(dirname -- "$script")" && pwd)"
+
+# ZEN_ENGINE is the variable of the earlier Zen builds; it is still honoured (compatibility).
+engine="${IRON_ENGINE:-${ZEN_ENGINE:-}}"
+if [ -z "$engine" ]; then
+	for candidate in "$here/iron-engine" "$here/iron-engine.x86_64" "$here/iron-engine.arm64"; do
+		if [ -x "$candidate" ] && [ ! -d "$candidate" ]; then
+			engine="$candidate"
+			break
+		fi
+	done
+fi
+if [ -z "$engine" ] && [ -d "$here/../../../bin" ]; then
+	# Source tree: prefer the newest C# (mono) editor build, then any editor build.
+	engine="$(ls -t "$here"/../../../bin/iron.*.editor.*.mono "$here"/../../../bin/iron.*.editor.* 2>/dev/null | grep -v '\.\(app\|dSYM\|pdb\|exp\|lib\|a\)$' | head -n 1 || true)"
+fi
+if [ -z "$engine" ] && [ -x "/Applications/Iron Engine.app/Contents/MacOS/iron-engine" ]; then
+	engine="/Applications/Iron Engine.app/Contents/MacOS/iron-engine"
+fi
+if [ -z "$engine" ] || [ ! -x "$engine" ]; then
+	printf '%s\n' '{"ok":false,"command":"","result":null,"error":{"code":"unavailable","message":"Iron Engine not found: set IRON_ENGINE to the iron-engine binary","exit_code":5}}'
+	exit 5
+fi
+
+exec "$engine" --headless --audio-driver Dummy --cli "$@"

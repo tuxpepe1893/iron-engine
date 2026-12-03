@@ -1,0 +1,165 @@
+# Iron Engine
+
+Iron Engine is an experimental project that aims to produce an agentic-friendly
+game engine: one that AI agents can use as easily as people can.
+
+Built for agents:
+
+- **`iron` command line:** agents can create and edit projects and scenes. Commands
+  return JSON, and `iron help --json` describes every command.
+- **MCP server:** `--mcp-server` lets AI tools work with scenes, resources, project
+  settings, code and running games.
+- **AI in the editor:** edit nodes and generate assets with AI, and follow the tasks
+  in the AI dock.
+
+Other features:
+
+- 3D rendered by [three.js](https://threejs.org) 0.187 running on QuickJS-ng,
+  on top of the engine's OpenGL ("Compatibility") renderer, which is the only
+  rendering method
+- Panorama, a Source 2-style UI system (XML/HTML, CSS and JavaScript), with a
+  ready-made game menu kit
+- Box2D and Box3D physics backends
+- C# networking with synced properties, ported in part from s&box
+- WorldScape3D terrain and interactive music
+
+Iron Engine is a fork of [Godot Engine](https://godotengine.org) and
+[Redot Engine](https://www.redotengine.org), and builds on their editor and scene
+system.
+
+> [!WARNING]
+> Iron Engine is an experiment, not a production engine. Expect breaking
+> changes, unfinished features and rough edges. Projects made with it may not
+> open in Godot or Redot, or in later versions of Iron.
+
+## Rendering
+
+Iron has one rendering method, GLES3 "Compatibility" (`gl_compatibility`). It
+needs a GPU and driver with OpenGL 3.3 (or OpenGL ES 3.0), not Vulkan. The
+drivers are `opengl3`, `opengl3_es` (Linux/BSD), `opengl3_angle` (Windows and
+macOS) and `dummy` for headless runs. The Vulkan, Metal, Direct3D 12, Forward+
+and Mobile renderers and the RenderingDevice API are gone.
+
+The OpenGL renderer draws 2D and owns textures, meshes, materials and lights.
+3D scenes are drawn by three.js: `RasterizerSceneThree` (`drivers/three/scene`)
+hands the scene to JavaScript modules in `drivers/three/js`, which drive three.js
+through a native WebGL2 binding on the engine's GL context. Lights and shadows,
+sky, reflections, fog, tone mapping, `StandardMaterial3D`/`ORMMaterial3D`,
+skinned and blend shape meshes, `MultiMesh` and CPU particles are supported.
+
+These 3D features are silent no-ops: SDFGI, VoxelGI, lightmaps, decals,
+reflection probes, fog volumes and volumetric fog, GPU particles, glow,
+SSAO/SSIL/SSR, area lights, light projectors, TAA/FSR and multiview/XR. The full
+list and the design are in [drivers/three/README.md](drivers/three/README.md).
+
+## Panorama game menus
+
+`modules/panorama` is a UI system modelled on Valve's Panorama: layouts in XML
+or an HTML dialect, CSS styling and JavaScript on QuickJS-ng. It ships a menu
+kit (main menu, pause menu, settings, loading screen and credits) that the
+`PanoramaGameMenu` node shows and wires up natively; see
+[modules/panorama/doc_classes/PanoramaGameMenu.xml](modules/panorama/doc_classes/PanoramaGameMenu.xml)
+and [modules/panorama/README.md](modules/panorama/README.md). To edit the kit,
+copy it into your project with the editor's "Install Panorama Menu Kit..." tool
+menu item, `PanoramaServer.install_menu_kit()` or `iron ui install-menus`. Files
+in `res://ui/menus` replace the embedded kit files of the same name.
+
+## Building
+
+Iron builds like Godot. You need Python 3, SCons, a C++ toolchain and the .NET 11 SDK. C# is the only scripting
+language, and the .NET module (`modules/mono`) is enabled by default:
+
+```sh
+scons platform=<macos|linuxbsd|windows> target=editor
+bin/<editor binary>.mono --headless --generate-mono-glue modules/mono/glue
+python3 modules/mono/build_scripts/build_assemblies.py --godot-output-dir bin
+```
+
+The editor binary and the GodotSharp assemblies go to `bin/`. The editor
+cannot run C# until the last two steps have run. See Godot's
+[compiling with .NET docs](https://docs.godotengine.org/en/stable/engine_details/development/compiling/compiling_with_dotnet.html),
+and the general [compiling docs](https://docs.godotengine.org/en/stable/engine_details/development/compiling/)
+for each platform's prerequisites. On Apple Silicon,
+`python3 misc/iron/build_macos.py` builds and packages the C# editor.
+Iron's own tooling is tested mainly on macOS (Apple Silicon).
+
+### C# and .NET 11
+
+C# runs on CoreCLR from the .NET 11 runtime and SDK. The Mono runtime is not used. The
+editor and desktop games load CoreCLR through `hostfxr`, which the engine finds
+through `DOTNET_ROOT` (or `DOTNET_ROOT_<ARCH>`), `/etc/dotnet/install_location`,
+the default install directories (`/usr/share/dotnet`, `/usr/local/share/dotnet`,
+`C:\Program Files\dotnet`) or the `dotnet` executable on `PATH`. The layout of the
+module and how to test it are in [modules/mono/README.md](modules/mono/README.md).
+
+| Platform | C# runtime | Status |
+| --- | --- | --- |
+| Windows, macOS, Linux | CoreCLR through `hostfxr` | Supported. Verified on Linux (glue, assemblies, project creation, build, run, hot reload and the C# test suites). Windows and macOS are read-only checked. |
+| Android | CoreCLR through `libcoreclr.so` and `coreclr_initialize` | Experimental. arm64, arm32 and x86_64 only: there is no CoreCLR runtime pack for x86. Not run on a device here. |
+| iOS | NativeAOT (`PublishAot`) linked into an xcframework | Experimental. Needs macOS and Xcode to export. Package restore is checked on Linux with `misc/iron/check_ios_dotnet_restore.py`, the native compile and link and device runs are not verified. |
+| Web | none | Not supported. The Web platform builds without the .NET module and its export plugin refuses C# projects. |
+
+The `dotnet publish` runtime mode of an export is the preset option
+`dotnet/runtime_mode` (Project Settings/Managed .NET/NativeAOT):
+
+- **Project Settings** (default) publishes with whatever the `.csproj` sets.
+  iOS always uses NativeAOT.
+- **Managed .NET** publishes `PublishAot=false`, `PublishTrimmed=false` and
+  `EnableDynamicLoading=true`, so the game runs on CoreCLR.
+- **NativeAOT** publishes `PublishAot=true`, `NativeLib=Shared` and
+  `PublishTrimmed=true`, so the game runs as native code.
+
+Choosing Managed .NET or NativeAOT explicitly works for Windows, macOS and Linux
+exports. On other platforms use Project Settings.
+
+To run the engine's unit tests, build with `tests=yes` and run
+`bin/<editor binary>.mono --headless --test` (add a doctest filter such as
+`--test-case="*Panorama*"`). Other checks: `python3 misc/iron/run_panorama_tests.py`
+and `python3 misc/iron/run_panorama_menu_tests.py` (pass the editor binary with
+`--engine` or `IRON_ENGINE`) start it on a throwaway project and exercise
+Panorama and the menu kit. `python3 misc/iron/run_three_render_test.py` renders a known 3D scene under Xvfb
+(`--rendering-driver opengl3`) and checks the pixels; to iterate on the three.js renderer without building the
+engine, run `drivers/three/tests/standalone/build.sh`.
+
+C# projects target `net11.0`. The `GodotSharp` and
+`Godot.NET.Sdk` packages carry the upstream version (`4.8.0-rc`) but only
+contain `net11.0` assemblies, and NuGet keeps an already extracted copy of a
+version. A `net11.0` project that fails restore with NU1202 is reading such a
+stale copy: set `NUGET_PACKAGES` to an empty folder for the build, or run
+`dotnet nuget locals global-packages --clear`. A project still on an older
+target framework gets error GODOT0001 from the SDK, and the editor upgrades it
+when the project is opened.
+
+## Upgrading from Zen Engine
+
+Iron Engine used to be called Zen Engine. Existing data keeps working:
+
+- Projects keep opening. Iron looks for `project.iron`, then for the `project.zen` of
+  Zen projects and the `project.godot` of Godot and Redot projects, and saves the
+  project as `project.iron`. The project cache moves from `.zen/` to `.iron/` and is
+  rebuilt; the per-project editor layout and metadata are carried over.
+- The editor data, config and cache folders (`zen`, or `Zen` on macOS and Windows)
+  are renamed to `iron` (`Iron`) on the first start. A game keeps using its old
+  `user://` folder until a new one exists.
+- The Zen AI provider settings and the `ZEN_ENGINE_*` environment variables are still read.
+- The C# namespaces and assemblies `Zen.*` are now `Iron.*`, and the
+  `zen_version` entry of `Engine.get_version_info()` is `iron_version`.
+
+## Contributing
+
+Contributions are welcome through pull requests. Fork the repository, make
+your change on a branch, and open a PR against `main`. Please read the
+[Code of Conduct](CODE_OF_CONDUCT.md) first. Only the maintainer can push to this
+repository; every change from anyone else goes through a reviewed pull request.
+
+## License and credits
+
+Iron Engine is released under the [MIT License](LICENSE.txt).
+
+It is built on the work of the Godot Engine contributors ([AUTHORS.md](AUTHORS.md))
+and the Redot Engine contributors ([REDOT_AUTHORS.md](REDOT_AUTHORS.md)), both
+under MIT. Bundled third-party libraries keep their own licenses, listed in
+[COPYRIGHT.txt](COPYRIGHT.txt) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Iron Engine is not affiliated with or endorsed by the Godot Foundation, the
+Redot project or Facepunch Studios.

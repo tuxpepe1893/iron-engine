@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="WebRTCPeerConnectionLoopback" inherits="WebRTCPeerConnectionExtension" keywords="webrtc, test, loopback" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		An in-process [WebRTCPeerConnection] that connects to another loopback connection in the same process.
+	</brief_description>
+	<description>
+		A [WebRTCPeerConnection] that needs no WebRTC library. Two loopback connections in the same process go through the usual exchange: one calls [method WebRTCPeerConnection.create_offer], both pass the descriptions from [signal WebRTCPeerConnection.session_description_created] to [method WebRTCPeerConnection.set_local_description] and to the other side's [method WebRTCPeerConnection.set_remote_description], and the candidates from [signal WebRTCPeerConnection.ice_candidate_created] to [method WebRTCPeerConnection.add_ice_candidate]. Once both sides have both descriptions, [method WebRTCPeerConnection.poll] reports [constant WebRTCPeerConnection.STATE_CONNECTED] and data channels carry packets through memory. Negotiated channels pair by id; other channels appear on the remote side through [signal WebRTCPeerConnection.data_channel_received].
+		The descriptions only hold a process-local token, so a loopback connection never connects to another process or to a real WebRTC peer. Every packet is delivered in order, whatever the channel options say.
+		Use it to run and test WebRTC multiplayer code (your signaling, [WebRTCMultiplayerPeer], or Iron networking's WebRTC transport) on platforms where no WebRTC extension is installed. Pass it to [method WebRTCMultiplayerPeer.add_peer] like any other connection, or make it the default with [code]WebRTCPeerConnection.set_default_extension("WebRTCPeerConnectionLoopback")[/code] so [code]WebRTCPeerConnection.new()[/code] creates one.
+		[codeblock lang=csharp]
+		var a = new WebRtcPeerConnectionLoopback();
+		var b = new WebRtcPeerConnectionLoopback();
+		a.SessionDescriptionCreated += (type, sdp) =&gt; { a.SetLocalDescription(type, sdp); b.SetRemoteDescription(type, sdp); };
+		b.SessionDescriptionCreated += (type, sdp) =&gt; { b.SetLocalDescription(type, sdp); a.SetRemoteDescription(type, sdp); };
+		var channelA = a.CreateDataChannel("chat", new() { ["negotiated"] = true, ["id"] = 1 });
+		var channelB = b.CreateDataChannel("chat", new() { ["negotiated"] = true, ["id"] = 1 });
+		a.CreateOffer();
+		// Call a.Poll() and b.Poll() every frame; once both report Connected the channels are open.
+		[/codeblock]
+	</description>
+	<tutorials>
+	</tutorials>
+</class>
