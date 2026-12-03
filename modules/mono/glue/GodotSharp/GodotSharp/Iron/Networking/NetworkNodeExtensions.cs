@@ -15,7 +15,7 @@ public static class NetworkNodeExtensions
 {
     /// <summary>
     /// Network this node and its subtree, owned by the local connection. The node must be in the scene tree and must be
-    /// recreatable elsewhere: an instanced scene, a C# type with a parameterless constructor, or a built-in class.
+    /// recreatable elsewhere: an instanced scene, a C# Node type of the game assembly with a public or internal parameterless constructor, or a built-in class.
     /// Without an active session the node is networked when a lobby is created.
     /// </summary>
     public static bool NetworkSpawn(this Node node) => NetworkSpawn(node, new NetworkSpawnOptions());

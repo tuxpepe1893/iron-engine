@@ -66,6 +66,7 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
         public readonly List<MemberDeclarationSyntax> Members = new();
         public readonly List<InvocationExpressionSyntax> Invocations = new();
         public readonly List<IdentifierNameSyntax> MethodGroups = new();
+        public readonly List<ClassDeclarationSyntax> Classes = new();
 
         public void OnVisitSyntaxNode(SyntaxNode node)
         {
@@ -82,6 +83,11 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
                     break;
                 case InvocationExpressionSyntax invocation:
                     Invocations.Add(invocation);
+                    break;
+                // Candidates for plain spawnable nodes; the semantic checks run in Execute.
+                case ClassDeclarationSyntax { TypeParameterList: null } declaration when !declaration.Modifiers.Any(SyntaxKind.AbstractKeyword) &&
+                                                                                     !declaration.Modifiers.Any(SyntaxKind.StaticKeyword):
+                    Classes.Add(declaration);
                     break;
                 case IdentifierNameSyntax identifier when !IsInvokedName(identifier):
                     MethodGroups.Add(identifier);
@@ -123,6 +129,8 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
         public INamedTypeSymbol Type = null!;
         public readonly List<SyncInfo> Syncs = new();
         public readonly List<RpcInfo> Rpcs = new();
+        /// <summary>A node type without [Sync] members or RPCs: only its factory is registered, so it can be spawned from code.</summary>
+        public bool FactoryOnly;
     }
 
     /// <inheritdoc />
@@ -174,6 +182,19 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
             }
         }
 
+        // Plain node types: a type needs no [Sync] member or RPC to be spawned from code, only a way to create it.
+        if (compilation.GetTypeByMetadataName("Godot.Node") is { } nodeType)
+        {
+            foreach (var declaration in receiver.Classes)
+            {
+                var model = compilation.GetSemanticModel(declaration.SyntaxTree);
+                if (model.GetDeclaredSymbol(declaration, context.CancellationToken) is not INamedTypeSymbol type ||
+                    types.ContainsKey(type) || !CanCreateWithFactory(type, nodeType))
+                    continue;
+                types[type] = new TypeInfo { Type = type, FactoryOnly = true };
+            }
+        }
+
         // Call sites.
         var interceptors = new Dictionary<IMethodSymbol, List<string>>(SymbolEqualityComparer.Default);
         foreach (var invocation in receiver.Invocations)
@@ -207,6 +228,20 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
             return;
         context.AddSource("IronNetworking.generated.cs", SourceText.From(Emit(compilation, types.Values, interceptors, rpcAttribute), Encoding.UTF8));
     }
+
+    /// <summary>Whether generated code in this assembly can write <c>new T()</c> for a node type.</summary>
+    private static bool CanCreateWithFactory(INamedTypeSymbol type, INamedTypeSymbol nodeType)
+    {
+        if (type.TypeKind != TypeKind.Class || type.IsAbstract || type.IsStatic || type.IsGenericType || !InheritsFrom(type.BaseType, nodeType))
+            return false;
+        for (var current = type; current != null; current = current.ContainingType)
+            if (current.IsGenericType || current.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal))
+                return false;
+        return HasFactoryConstructor(type);
+    }
+
+    private static bool HasFactoryConstructor(INamedTypeSymbol type) => type.InstanceConstructors.Any(c => c.Parameters.Length == 0 &&
+        c.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal);
 
     private static bool IsNameOf(SyntaxNode node) =>
         node.Ancestors().OfType<InvocationExpressionSyntax>().Any(i => i.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" });
@@ -683,6 +718,11 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
         foreach (var type in typeList)
         {
             var owner = T(type.Type);
+            if (type.FactoryOnly)
+            {
+                registration.Append("            ").Append(Ns).Append("NetworkTypeRegistry.RegisterFactory(typeof(").Append(owner).Append("), static () => new ").Append(owner).AppendLine("());");
+                continue;
+            }
             var ownerParameters = TypeParameters(type.Type);
             var accessorClass = AccessorsFor(type.Type);
             var members = new StringBuilder();
@@ -732,9 +772,7 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
                 registration.AppendLine("            {");
                 registration.Append(members);
                 registration.Append("            }");
-                var ctor = type.Type.InstanceConstructors.FirstOrDefault(c => c.Parameters.Length == 0 &&
-                    c.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal);
-                if (!type.Type.IsAbstract && ctor != null && SymbolEqualityComparer.Default.Equals(type.Type.ContainingAssembly, compilation.Assembly))
+                if (!type.Type.IsAbstract && HasFactoryConstructor(type.Type) && SymbolEqualityComparer.Default.Equals(type.Type.ContainingAssembly, compilation.Assembly))
                     registration.Append(", static () => new ").Append(owner).Append("()");
                 registration.AppendLine(");");
             }

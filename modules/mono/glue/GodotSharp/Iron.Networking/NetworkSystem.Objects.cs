@@ -150,7 +150,7 @@ internal sealed partial class NetworkSystem
         string? source = World.GetSpawnSource(root);
         if (source == null)
         {
-            World.Log($"{World.GetName(root)} cannot be network spawned: it is neither a scene instance nor a type with a parameterless constructor.", true);
+            World.Log($"{World.GetName(root)} cannot be network spawned: it is neither a scene instance nor a type the networking source generator registered (a non-abstract Node type of the game assembly with a public or internal parameterless constructor) nor a built-in class.", true);
             return false;
         }
         var networkObject = new NetworkObject(this, root, Guid.NewGuid())
