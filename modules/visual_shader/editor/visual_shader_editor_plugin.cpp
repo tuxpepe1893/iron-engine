@@ -1282,7 +1282,7 @@ void VisualShaderGraphPlugin::add_node(VisualShader::Type p_type, int p_id, bool
 			}
 			if (custom_node->dp_selected_cache.has(i)) {
 				op->select(custom_node->dp_selected_cache[i]);
-			} else {
+			} else if (op->get_item_count() > 0) {
 				op->select(0);
 			}
 		}
