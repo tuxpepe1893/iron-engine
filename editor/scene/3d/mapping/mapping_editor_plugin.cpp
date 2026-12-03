@@ -8,8 +8,6 @@
 
 #include "mapping_editor_plugin.h"
 
-#include "editor/scene/3d/mapping/mapping_texture_tools.h"
-
 #include "core/input/input.h"
 #include "core/io/resource_loader.h"
 #include "core/math/geometry_2d.h"
@@ -22,6 +20,7 @@
 #include "editor/editor_undo_redo_manager.h"
 #include "editor/file_system/editor_file_system.h"
 #include "editor/inspector/editor_resource_picker.h"
+#include "editor/scene/3d/mapping/mapping_texture_tools.h"
 #include "editor/scene/3d/node_3d_editor_plugin.h"
 #include "editor/scene/3d/node_3d_editor_viewport.h"
 #include "editor/settings/editor_settings.h"

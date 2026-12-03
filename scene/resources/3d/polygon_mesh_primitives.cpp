@@ -15,12 +15,11 @@
 // out of the solid. All primitives get grid-aligned UVs (texture_align_to_grid) and fill
 // p_bounds exactly; curved primitives are built in unit space and mapped onto p_bounds.
 
-#include "scene/resources/3d/polygon_mesh.h"
-
 #include "core/math/math_funcs.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/hash_set.h"
 #include "core/templates/local_vector.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 namespace {
 

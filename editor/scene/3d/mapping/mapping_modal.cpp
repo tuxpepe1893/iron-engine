@@ -11,13 +11,12 @@
 // the original back. Drawing tools draw their shape over the viewport and add a new node when
 // applied.
 
-#include "editor/scene/3d/mapping/mapping_editor_plugin.h"
-
 #include "core/math/geometry_3d.h"
 #include "editor/editor_interface.h"
 #include "editor/editor_node.h"
 #include "editor/editor_undo_redo_manager.h"
 #include "editor/inspector/editor_resource_picker.h"
+#include "editor/scene/3d/mapping/mapping_editor_plugin.h"
 #include "editor/scene/3d/node_3d_editor_plugin.h"
 #include "editor/themes/editor_scale.h"
 #include "scene/3d/camera_3d.h"

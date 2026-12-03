@@ -38,9 +38,8 @@
 
 #include "mode7_scanline_override.h"
 
-#include "scene/2d/mode7_sprite_2d.h"
-
 #include "core/object/class_db.h"
+#include "scene/2d/mode7_sprite_2d.h"
 
 void Mode7ScanlineOverride::set_owner_mode7_sprite(Mode7Sprite2D *p_owner) {
 	owner_id = p_owner ? p_owner->get_instance_id() : ObjectID();

@@ -16,14 +16,13 @@
 // Operations that orphan vertices compact the vertex array at the end; returned indices are
 // remapped accordingly.
 
-#include "scene/resources/3d/polygon_mesh.h"
-
 #include "core/math/basis.h"
 #include "core/math/geometry_3d.h"
 #include "core/math/vector3i.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/hash_set.h"
 #include "core/templates/local_vector.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 using PMCorner = PolygonMesh::Corner;
 using PMFace = PolygonMesh::Face;

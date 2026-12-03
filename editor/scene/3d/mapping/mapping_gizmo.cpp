@@ -5,10 +5,9 @@
 // extrudes the selected faces; texture lock keeps textures on moved geometry).
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 
-#include "editor/scene/3d/mapping/mapping_editor_plugin.h"
-
 #include "core/input/input.h"
 #include "editor/editor_string_names.h"
+#include "editor/scene/3d/mapping/mapping_editor_plugin.h"
 #include "scene/3d/camera_3d.h"
 #include "scene/gui/check_box.h"
 

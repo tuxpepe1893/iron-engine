@@ -34,9 +34,8 @@
 // unwrap itself. Storing the UV2 in the polygon data lets every rebuild (editor, game,
 // exported project) write the same lightmap coordinates that LightmapGI baked against.
 
-#include "scene/resources/3d/polygon_mesh.h"
-
 #include "core/templates/hashfuncs.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 extern bool (*array_mesh_lightmap_unwrap_callback)(float p_texel_size, const float *p_vertices, const float *p_normals, int p_vertex_count, const int *p_indices, int p_index_count, const uint8_t *p_cache_data, bool *r_use_cache, uint8_t **r_mesh_cache, int *r_mesh_cache_size, float **r_uv, int **r_vertex, int *r_vertex_count, int **r_index, int *r_index_count, int *r_size_hint_x, int *r_size_hint_y);
 

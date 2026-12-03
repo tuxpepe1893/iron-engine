@@ -14,10 +14,9 @@
 
 #pragma once
 
-#include "editor/scene/3d/mapping/mapping_selection.h"
-
 #include "editor/plugins/editor_plugin.h"
 #include "editor/scene/3d/mapping/mapping_modal_tool.h"
+#include "editor/scene/3d/mapping/mapping_selection.h"
 #include "editor/scene/3d/node_3d_editor_gizmos.h"
 #include "scene/3d/polygon_mesh_instance_3d.h"
 #include "scene/resources/3d/polygon_mesh_brush.h"

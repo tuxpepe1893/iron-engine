@@ -6,8 +6,6 @@
 // and game/addons/tools/Code/Scene/Mesh/Tools/ClipTool.cs, MirrorTool.cs, BooleanTool.cs.
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 
-#include "scene/resources/3d/polygon_mesh.h"
-
 #include "core/math/geometry_2d.h"
 #include "core/math/math_funcs.h"
 #include "core/math/vector3i.h"
@@ -16,6 +14,7 @@
 #include "core/templates/local_vector.h"
 #include "core/templates/pair.h"
 #include "core/variant/typed_array.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 typedef PolygonMesh::Corner ClipCorner;
 typedef PolygonMesh::Face ClipFace;

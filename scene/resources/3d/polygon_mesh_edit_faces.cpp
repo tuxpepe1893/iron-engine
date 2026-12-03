@@ -7,12 +7,11 @@
 // FaceTool.UI.cs, InsetTool.cs.
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 
-#include "scene/resources/3d/polygon_mesh.h"
-
 #include "core/math/math_funcs.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/hash_set.h"
 #include "core/templates/local_vector.h"
+#include "scene/resources/3d/polygon_mesh.h"
 
 typedef PolygonMesh::Corner PMCorner;
 typedef PolygonMesh::Face PMFace;
