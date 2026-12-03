@@ -35,7 +35,7 @@ string Analyze(string source, IEnumerable<MetadataReference>? references = null)
      new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
  var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
  if (errors.Length > 0) throw new Exception(string.Join("\n", errors.Select(d => d.ToString())));
- GeneratorDriver driver = CSharpGeneratorDriver.Create(new NativeDependenciesGenerator());
+ GeneratorDriver driver = CSharpGeneratorDriver.Create(new NativeDependenciesGenerator().AsSourceGenerator());
  driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var updated, out var diagnostics);
  if (diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error) || updated.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error))
      throw new Exception(string.Join("\n", diagnostics.Concat(updated.GetDiagnostics())));
