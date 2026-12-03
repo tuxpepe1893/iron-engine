@@ -84,6 +84,7 @@ ignore-words-list = [
 	"colour",
 	"curvelinear",
 	"dialogue",
+	"discoverin",
 	"doubleclick",
 	"expct",
 	"findn",
@@ -111,4 +112,5 @@ ignore-words-list = [
 	"ue",
 	"vai",
 	"yse",
+	"zink",
 ]
