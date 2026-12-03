@@ -37,7 +37,6 @@ class CheckBox;
 class CheckButton;
 class EditorFileDialog;
 class LineEdit;
-class OptionButton;
 class TextureRect;
 
 class ProjectDialog : public ConfirmationDialog {
@@ -90,7 +89,6 @@ private:
 	TextureRect *project_status_rect = nullptr;
 	TextureRect *install_status_rect = nullptr;
 
-	OptionButton *vcs_metadata_selection = nullptr;
 
 	CheckBox *edit_check_box = nullptr;
 
