@@ -84,7 +84,7 @@ Error MovieWriterEXR::write_begin(const Size2i &p_movie_size, uint32_t p_fps, co
 	{
 		// Remove existing frames before writing anew.
 		Ref<DirAccess> d = DirAccess::open(base_path.get_base_dir());
-		ERR_FAIL_COND_V(d.is_null(), FAILED);
+		ERR_FAIL_COND_V_MSG(d.is_null(), FAILED, vformat("Can't open the movie output directory '%s'.", base_path.get_base_dir()));
 
 		String file = base_path.get_file();
 		uint32_t idx = 0;

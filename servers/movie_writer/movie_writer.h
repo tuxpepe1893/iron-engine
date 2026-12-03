@@ -98,7 +98,7 @@ public:
 	// Single source of truth shared by the recorder and the editor camera preview.
 	static Size2i get_output_size();
 
-	void begin(const Size2i &p_movie_size, uint32_t p_fps, const String &p_base_path);
+	Error begin(const Size2i &p_movie_size, uint32_t p_fps, const String &p_base_path);
 	void add_frame();
 
 	static void set_extensions_hint();
