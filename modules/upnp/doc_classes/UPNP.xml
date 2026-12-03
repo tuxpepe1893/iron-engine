@@ -5,48 +5,11 @@
 	</brief_description>
 	<description>
 		This class can be used to discover compatible [UPNPDevice]s on the local network and execute commands on them, like managing port mappings (for port forwarding/NAT traversal) and querying the local and remote network IP address. Note that methods on this class are synchronous and block the calling thread.
-		To forward a specific port (here [code]7777[/code], note both [method discover] and [method add_port_mapping] can return errors that should be checked):
-		[codeblock]
-		var upnp = UPNP.new()
-		upnp.discover()
-		upnp.add_port_mapping(7777)
-		[/codeblock]
 		To close a specific port (e.g. after you have finished using it):
-		[codeblock]
+		[codeblock lang=text]
 		upnp.delete_port_mapping(port)
 		[/codeblock]
-		[b]Note:[/b] UPnP discovery blocks the current thread. To perform discovery without blocking the main thread, use [Thread]s like this:
-		[codeblock]
-		# Emitted when UPnP port mapping setup is completed (regardless of success or failure).
-		signal upnp_completed(error)
-
-		# Replace this with your own server port number between 1024 and 65535.
-		const SERVER_PORT = 3928
-		var thread = null
-
-		func _upnp_setup(server_port):
-			# UPNP queries take some time.
-			var upnp = UPNP.new()
-			var err = upnp.discover()
-
-			if err != UPNP.UPNP_RESULT_SUCCESS:
-				push_error(str(err))
-				upnp_completed.emit(err)
-				return
-
-			if upnp.get_gateway() and upnp.get_gateway().is_valid_gateway():
-				upnp.add_port_mapping(server_port, server_port, ProjectSettings.get_setting("application/config/name"), "UDP")
-				upnp.add_port_mapping(server_port, server_port, ProjectSettings.get_setting("application/config/name"), "TCP")
-				upnp_completed.emit(UPNP.UPNP_RESULT_SUCCESS)
-
-		func _ready():
-			thread = Thread.new()
-			thread.start(_upnp_setup.bind(SERVER_PORT))
-
-		func _exit_tree():
-			# Wait for thread finish here to handle game exit while the thread is running.
-			thread.wait_to_finish()
-		[/codeblock]
+		[b]Note:[/b] UPnP discovery blocks the current thread. To perform discovery without blocking the main thread, use a [Thread].
 		[b]Terminology:[/b] In the context of UPnP networking, "gateway" (or "internet gateway device", short IGD) refers to network devices that allow computers in the local network to access the internet ("wide area network", WAN). These gateways are often also called "routers".
 		[b]Pitfalls:[/b]
 		- As explained above, these calls are blocking and shouldn't be run on the main thread, especially as they can block for multiple seconds at a time. Use threading!

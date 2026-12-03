@@ -10,7 +10,7 @@
 		Although [Color] may be used to store values of any encoding, the red ([member r]), green ([member g]), and blue ([member b]) properties of [Color] are expected by Godot to be encoded using the [url=https://en.wikipedia.org/wiki/SRGB#Transfer_function_(%22gamma%22)]nonlinear sRGB transfer function[/url] unless otherwise stated. This color encoding is used by many traditional art and web tools, making it easy to match colors between Godot and these tools. Godot uses [url=https://en.wikipedia.org/wiki/Rec._709]Rec. ITU-R BT.709[/url] color primaries, which are used by the sRGB standard.
 		All physical simulation, such as lighting calculations, and colorimetry transformations, such as [method get_luminance], must be performed on linearly encoded values to produce correct results. When performing these calculations, convert [Color] to and from linear encoding using [method srgb_to_linear] and [method linear_to_srgb].
 		[b]Note:[/b] In a boolean context, a Color will evaluate to [code]false[/code] if it is equal to [code]Color(0, 0, 0, 1)[/code] (opaque black). Otherwise, a Color will always evaluate to [code]true[/code].
-		[b]Note:[/b] In C#, color constants are defined in the [code]Colors[/code] static class instead of [code skip-lint]Color[/code]. Additionally, named colors use [code]PascalCase[/code] syntax instead of [code]UPPER_SNAKE_CASE[/code]. For example, [code skip-lint]Color.ALICE_BLUE[/code] in GDScript is [code skip-lint]Colors.AliceBlue[/code] in C#.
+		[b]Note:[/b] In C#, color constants are defined in the [code]Colors[/code] static class instead of [code skip-lint]Color[/code]. Additionally, named colors use [code]PascalCase[/code] syntax instead of [code]UPPER_SNAKE_CASE[/code]. For example, [code skip-lint]Color.ALICE_BLUE[/code] in the upstream Godot API is [code skip-lint]Colors.AliceBlue[/code] in C#.
 		[note]Color has a constructor that accepts an integer parameter not listed below. The integer must be a 32-bit unsigned value and is best specified in hexadecimal, e.g. [code]Color(0xRRGGBBAA)[/code]. The alpha value must always be specified, as [code]0xRRGGBB[/code] would be interpreted as [code]0x00RRGGBB[/code] instead.[/note]
 	</description>
 	<tutorials>
@@ -32,14 +32,9 @@
 			<param index="1" name="alpha" type="float" />
 			<description>
 				Constructs a [Color] from the existing color, with [member a] set to the given [param alpha] value.
-				[codeblocks]
-				[gdscript]
-				var red = Color(Color.RED, 0.2) # 20% opaque red.
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var red = new Color(Colors.Red, 0.2f); // 20% opaque red.
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</constructor>
 		<constructor name="Color">
@@ -71,14 +66,9 @@
 			<param index="2" name="b" type="float" />
 			<description>
 				Constructs a [Color] from RGB values, typically between 0.0 and 1.0. [member a] is set to 1.0.
-				[codeblocks]
-				[gdscript]
-				var color = Color(0.2, 1.0, 0.7) # Similar to `Color.from_rgba8(51, 255, 178, 255)`
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var color = new Color(0.2f, 1.0f, 0.7f); // Similar to `Color.Color8(51, 255, 178, 255)`
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</constructor>
 		<constructor name="Color">
@@ -89,14 +79,9 @@
 			<param index="3" name="a" type="float" />
 			<description>
 				Constructs a [Color] from RGBA values, typically between 0.0 and 1.0.
-				[codeblocks]
-				[gdscript]
-				var color = Color(0.2, 1.0, 0.7, 0.8) # Similar to `Color.from_rgba8(51, 255, 178, 204)`
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var color = new Color(0.2f, 1.0f, 0.7f, 0.8f); // Similar to `Color.Color8(51, 255, 178, 255, 204)`
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</constructor>
 	</constructors>
@@ -112,18 +97,11 @@
 			<param index="0" name="over" type="Color" />
 			<description>
 				Returns a new color resulting from overlaying this color over the given color. In a painting program, you can imagine it as the [param over] color painted over this color (including alpha).
-				[codeblocks]
-				[gdscript]
-				var bg = Color(0.0, 1.0, 0.0, 0.5) # Green with alpha of 50%
-				var fg = Color(1.0, 0.0, 0.0, 0.5) # Red with alpha of 50%
-				var blended_color = bg.blend(fg) # Brown with alpha of 75%
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var bg = new Color(0.0f, 1.0f, 0.0f, 0.5f); // Green with alpha of 50%
 				var fg = new Color(1.0f, 0.0f, 0.0f, 0.5f); // Red with alpha of 50%
 				Color blendedColor = bg.Blend(fg); // Brown with alpha of 75%
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="clamp" qualifiers="const">
@@ -139,16 +117,10 @@
 			<param index="0" name="amount" type="float" />
 			<description>
 				Returns a new color resulting from making this color darker by the specified [param amount] (ratio from 0.0 to 1.0). See also [method lightened].
-				[codeblocks]
-				[gdscript]
-				var green = Color(0.0, 1.0, 0.0)
-				var darkgreen = green.darkened(0.2) # 20% darker than regular green
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var green = new Color(0.0f, 1.0f, 0.0f);
 				Color darkgreen = green.Darkened(0.2f); // 20% darker than regular green
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="from_hsv" qualifiers="static">
@@ -159,14 +131,9 @@
 			<param index="3" name="alpha" type="float" default="1.0" />
 			<description>
 				Constructs a color from an [url=https://en.wikipedia.org/wiki/HSL_and_HSV]HSV profile[/url]. The hue ([param h]), saturation ([param s]), and value ([param v]) are typically between 0.0 and 1.0.
-				[codeblocks]
-				[gdscript]
-				var color = Color.from_hsv(0.58, 0.5, 0.79, 0.8)
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var color = Color.FromHsv(0.58f, 0.5f, 0.79f, 0.8f);
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="from_ok_hsl" qualifiers="static">
@@ -177,14 +144,9 @@
 			<param index="3" name="alpha" type="float" default="1.0" />
 			<description>
 				Constructs a color from an [url=https://bottosson.github.io/posts/colorpicker/]OK HSL profile[/url]. The hue ([param h]), saturation ([param s]), and lightness ([param l]) are typically between 0.0 and 1.0.
-				[codeblocks]
-				[gdscript]
-				var color = Color.from_ok_hsl(0.58, 0.5, 0.79, 0.8)
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var color = Color.FromOkHsl(0.58f, 0.5f, 0.79f, 0.8f);
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="from_rgba8" qualifiers="static">
@@ -195,11 +157,6 @@
 			<param index="3" name="a8" type="int" default="255" />
 			<description>
 				Returns a [Color] constructed from red ([param r8]), green ([param g8]), blue ([param b8]), and optionally alpha ([param a8]) integer channels, each divided by [code]255.0[/code] for their final value.
-				[codeblock]
-				var red = Color.from_rgba8(255, 0, 0)             # Same as Color(1, 0, 0).
-				var dark_blue = Color.from_rgba8(0, 0, 51)        # Same as Color(0, 0, 0.2).
-				var my_color = Color.from_rgba8(306, 255, 0, 102) # Same as Color(1.2, 1, 0, 0.4).
-				[/codeblock]
 				[b]Note:[/b] Due to the lower precision of [method from_rgba8] compared to the standard [Color] constructor, a color created with [method from_rgba8] will generally not be equal to the same color created with the standard [Color] constructor. Use [method is_equal_approx] for comparisons to avoid issues with floating-point precision error.
 			</description>
 		</method>
@@ -231,19 +188,12 @@
 			<param index="0" name="hex" type="int" />
 			<description>
 				Returns the [Color] associated with the provided [param hex] integer in 32-bit RGBA format (8 bits per channel). This method is the inverse of [method to_rgba32].
-				In GDScript and C#, the [int] is best visualized with hexadecimal notation ([code]"0x"[/code] prefix, making it [code]"0xRRGGBBAA"[/code]).
-				[codeblocks]
-				[gdscript]
-				var red = Color.hex(0xff0000ff)
-				var dark_cyan = Color.hex(0x008b8bff)
-				var my_color = Color.hex(0xbbefd2a4)
-				[/gdscript]
-				[csharp]
+				In C#, the [int] is best visualized with hexadecimal notation ([code]"0x"[/code] prefix, making it [code]"0xRRGGBBAA"[/code]).
+				[codeblock lang=csharp]
 				var red = new Color(0xff0000ff);
 				var dark_cyan = new Color(0x008b8bff);
 				var my_color = new Color(0xbbefd2a4);
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				If you want to use hex notation in a constant expression, use the equivalent constructor instead (i.e. [code]Color(0xRRGGBBAA)[/code]).
 			</description>
 		</method>
@@ -252,7 +202,7 @@
 			<param index="0" name="hex" type="int" />
 			<description>
 				Returns the [Color] associated with the provided [param hex] integer in 64-bit RGBA format (16 bits per channel). This method is the inverse of [method to_rgba64].
-				In GDScript and C#, the [int] is best visualized with hexadecimal notation ([code]"0x"[/code] prefix, making it [code]"0xRRRRGGGGBBBBAAAA"[/code]).
+				In C#, the [int] is best visualized with hexadecimal notation ([code]"0x"[/code] prefix, making it [code]"0xRRRRGGGGBBBBAAAA"[/code]).
 			</description>
 		</method>
 		<method name="html" qualifiers="static">
@@ -261,18 +211,11 @@
 			<description>
 				Returns a new color from [param rgba], an HTML hexadecimal color string. [param rgba] is not case-sensitive, and may be prefixed by a hash sign ([code]#[/code]).
 				[param rgba] must be a valid three-digit or six-digit hexadecimal color string, and may contain an alpha channel value. If [param rgba] does not contain an alpha channel value, an alpha channel value of 1.0 is applied. If [param rgba] is invalid, returns an empty color.
-				[codeblocks]
-				[gdscript]
-				var blue = Color.html("#0000ff") # blue is Color(0.0, 0.0, 1.0, 1.0)
-				var green = Color.html("#0F0")   # green is Color(0.0, 1.0, 0.0, 1.0)
-				var col = Color.html("663399cc") # col is Color(0.4, 0.2, 0.6, 0.8)
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var blue = Color.FromHtml("#0000ff"); // blue is Color(0.0, 0.0, 1.0, 1.0)
 				var green = Color.FromHtml("#0F0");   // green is Color(0.0, 1.0, 0.0, 1.0)
 				var col = Color.FromHtml("663399cc"); // col is Color(0.4, 0.2, 0.6, 0.8)
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="html_is_valid" qualifiers="static">
@@ -280,17 +223,7 @@
 			<param index="0" name="color" type="String" />
 			<description>
 				Returns [code]true[/code] if [param color] is a valid HTML hexadecimal color string. The string must be a hexadecimal value (case-insensitive) of either 3, 4, 6 or 8 digits, and may be prefixed by a hash sign ([code]#[/code]). This method is identical to [method String.is_valid_html_color].
-				[codeblocks]
-				[gdscript]
-				Color.html_is_valid("#55aaFF")   # Returns true
-				Color.html_is_valid("#55AAFF20") # Returns true
-				Color.html_is_valid("55AAFF")    # Returns true
-				Color.html_is_valid("#F2C")      # Returns true
-
-				Color.html_is_valid("#AABBC")    # Returns false
-				Color.html_is_valid("#55aaFF5")  # Returns false
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				Color.HtmlIsValid("#55AAFF");   // Returns true
 				Color.HtmlIsValid("#55AAFF20"); // Returns true
 				Color.HtmlIsValid("55AAFF");    // Returns true
@@ -298,26 +231,18 @@
 
 				Color.HtmlIsValid("#AABBC");    // Returns false
 				Color.HtmlIsValid("#55aaFF5");  // Returns false
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="inverted" qualifiers="const">
 			<return type="Color" />
 			<description>
 				Returns the color with its [member r], [member g], and [member b] components inverted ([code](1 - r, 1 - g, 1 - b, a)[/code]).
-				[codeblocks]
-				[gdscript]
-				var black = Color.WHITE.inverted()
-				var color = Color(0.3, 0.4, 0.9)
-				var inverted_color = color.inverted() # Equivalent to `Color(0.7, 0.6, 0.1)`
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var black = Colors.White.Inverted();
 				var color = new Color(0.3f, 0.4f, 0.9f);
 				Color invertedColor = color.Inverted(); // Equivalent to `new Color(0.7f, 0.6f, 0.1f)`
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="is_equal_approx" qualifiers="const">
@@ -333,24 +258,14 @@
 			<param index="1" name="weight" type="float" />
 			<description>
 				Returns the linear interpolation between this color's components and [param to]'s components. The interpolation factor [param weight] should be between 0.0 and 1.0 (inclusive). See also [method @GlobalScope.lerp].
-				[codeblocks]
-				[gdscript]
-				var red = Color(1.0, 0.0, 0.0)
-				var aqua = Color(0.0, 1.0, 0.8)
-
-				red.lerp(aqua, 0.2) # Returns Color(0.8, 0.2, 0.16)
-				red.lerp(aqua, 0.5) # Returns Color(0.5, 0.5, 0.4)
-				red.lerp(aqua, 1.0) # Returns Color(0.0, 1.0, 0.8)
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var red = new Color(1.0f, 0.0f, 0.0f);
 				var aqua = new Color(0.0f, 1.0f, 0.8f);
 
 				red.Lerp(aqua, 0.2f); // Returns Color(0.8f, 0.2f, 0.16f)
 				red.Lerp(aqua, 0.5f); // Returns Color(0.5f, 0.5f, 0.4f)
 				red.Lerp(aqua, 1.0f); // Returns Color(0.0f, 1.0f, 0.8f)
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="lightened" qualifiers="const">
@@ -358,16 +273,10 @@
 			<param index="0" name="amount" type="float" />
 			<description>
 				Returns a new color resulting from making this color lighter by the specified [param amount], which should be a ratio from 0.0 to 1.0. See also [method darkened].
-				[codeblocks]
-				[gdscript]
-				var green = Color(0.0, 1.0, 0.0)
-				var light_green = green.lightened(0.2) # 20% lighter than regular green
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var green = new Color(0.0f, 1.0f, 0.0f);
 				Color lightGreen = green.Lightened(0.2f); // 20% lighter than regular green
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="linear_to_srgb" qualifiers="const">
@@ -388,64 +297,40 @@
 			<return type="int" />
 			<description>
 				Returns the color converted to a 32-bit integer in ABGR format (each component is 8 bits). ABGR is the reversed version of the default RGBA format.
-				[codeblocks]
-				[gdscript]
-				var color = Color(1, 0.5, 0.2)
-				print(color.to_abgr32()) # Prints 4281565439
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var color = new Color(1.0f, 0.5f, 0.2f);
 				GD.Print(color.ToAbgr32()); // Prints 4281565439
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="to_abgr64" qualifiers="const">
 			<return type="int" />
 			<description>
 				Returns the color converted to a 64-bit integer in ABGR format (each component is 16 bits). ABGR is the reversed version of the default RGBA format.
-				[codeblocks]
-				[gdscript]
-				var color = Color(1, 0.5, 0.2)
-				print(color.to_abgr64()) # Prints -225178692812801
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var color = new Color(1.0f, 0.5f, 0.2f);
 				GD.Print(color.ToAbgr64()); // Prints -225178692812801
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="to_argb32" qualifiers="const">
 			<return type="int" />
 			<description>
 				Returns the color converted to a 32-bit integer in ARGB format (each component is 8 bits). ARGB is more compatible with DirectX.
-				[codeblocks]
-				[gdscript]
-				var color = Color(1, 0.5, 0.2)
-				print(color.to_argb32()) # Prints 4294934323
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var color = new Color(1.0f, 0.5f, 0.2f);
 				GD.Print(color.ToArgb32()); // Prints 4294934323
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="to_argb64" qualifiers="const">
 			<return type="int" />
 			<description>
 				Returns the color converted to a 64-bit integer in ARGB format (each component is 16 bits). ARGB is more compatible with DirectX.
-				[codeblocks]
-				[gdscript]
-				var color = Color(1, 0.5, 0.2)
-				print(color.to_argb64()) # Prints -2147470541
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var color = new Color(1.0f, 0.5f, 0.2f);
 				GD.Print(color.ToArgb64()); // Prints -2147470541
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="to_html" qualifiers="const">
@@ -454,50 +339,31 @@
 			<description>
 				Returns the color converted to an HTML hexadecimal color [String] in RGBA format, without the hash ([code]#[/code]) prefix.
 				Setting [param with_alpha] to [code]false[/code], excludes alpha from the hexadecimal string, using RGB format instead of RGBA format.
-				[codeblocks]
-				[gdscript]
-				var white = Color(1, 1, 1, 0.5)
-				var with_alpha = white.to_html() # Returns "ffffff7f"
-				var without_alpha = white.to_html(false) # Returns "ffffff"
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var white = new Color(1, 1, 1, 0.5f);
 				string withAlpha = white.ToHtml(); // Returns "ffffff7f"
 				string withoutAlpha = white.ToHtml(false); // Returns "ffffff"
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="to_rgba32" qualifiers="const" keywords="to_hex">
 			<return type="int" />
 			<description>
 				Returns the color converted to a 32-bit integer in RGBA format (each component is 8 bits). RGBA is Godot's default format. This method is the inverse of [method hex].
-				[codeblocks]
-				[gdscript]
-				var color = Color(1, 0.5, 0.2)
-				print(color.to_rgba32()) # Prints 4286526463
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var color = new Color(1, 0.5f, 0.2f);
 				GD.Print(color.ToRgba32()); // Prints 4286526463
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="to_rgba64" qualifiers="const" keywords="to_hex64">
 			<return type="int" />
 			<description>
 				Returns the color converted to a 64-bit integer in RGBA format (each component is 16 bits). RGBA is Godot's default format. This method is the inverse of [method hex64].
-				[codeblocks]
-				[gdscript]
-				var color = Color(1, 0.5, 0.2)
-				print(color.to_rgba64()) # Prints -140736629309441
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var color = new Color(1, 0.5f, 0.2f);
 				GD.Print(color.ToRgba64()); // Prints -140736629309441
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 	</methods>
@@ -569,7 +435,7 @@
 			Bisque color.
 		</constant>
 		<constant name="BLACK" value="Color(0, 0, 0, 1)">
-			Black color. In GDScript, this is the default value of any color.
+			Black color.
 		</constant>
 		<constant name="BLANCHED_ALMOND" value="Color(1, 0.92156863, 0.8039216, 1)">
 			Blanched almond color.

@@ -16,10 +16,10 @@
 			<description>
 				Ensures the given [param control] is visible (must be a direct or indirect child of the ScrollContainer). Used by [member follow_focus].
 				[b]Note:[/b] This will not work on a node that was just added during the same frame. If you want to scroll to a newly added child, you must wait until the next frame using [signal SceneTree.process_frame]:
-				[codeblock]
-				add_child(child_node)
-				await get_tree().process_frame
-				ensure_control_visible(child_node)
+				[codeblock lang=csharp]
+				AddChild(childNode);
+				await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+				EnsureControlVisible(childNode);
 				[/codeblock]
 			</description>
 		</method>
@@ -60,9 +60,11 @@
 		<member name="scroll_horizontal" type="int" setter="set_h_scroll" getter="get_h_scroll" default="0">
 			The current horizontal scroll value.
 			[b]Note:[/b] If you are setting this value in the [method Node._ready] function or earlier, it needs to be wrapped with [method Object.set_deferred], since scroll bar's [member Range.max_value] is not initialized yet.
-			[codeblock]
-			func _ready():
-				set_deferred("scroll_horizontal", 600)
+			[codeblock lang=csharp]
+			public override void _Ready()
+			{
+				SetDeferred(ScrollContainer.PropertyName.ScrollHorizontal, 600);
+			}
 			[/codeblock]
 		</member>
 		<member name="scroll_horizontal_by_default" type="bool" setter="set_scroll_horizontal_by_default" getter="is_scroll_horizontal_by_default" default="false">
@@ -75,9 +77,11 @@
 		<member name="scroll_vertical" type="int" setter="set_v_scroll" getter="get_v_scroll" default="0">
 			The current vertical scroll value.
 			[b]Note:[/b] Setting it early needs to be deferred, just like in [member scroll_horizontal].
-			[codeblock]
-			func _ready():
-				set_deferred("scroll_vertical", 600)
+			[codeblock lang=csharp]
+			public override void _Ready()
+			{
+				SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 600);
+			}
 			[/codeblock]
 		</member>
 		<member name="scroll_vertical_custom_step" type="float" setter="set_vertical_custom_step" getter="get_vertical_custom_step" default="-1.0">

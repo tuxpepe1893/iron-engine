@@ -14,7 +14,6 @@
 		<link title="Math documentation index">$DOCS_URL/tutorials/math/index.html</link>
 		<link title="Matrices and transforms">$DOCS_URL/tutorials/math/matrices_and_transforms.html</link>
 		<link title="Matrix Transform Demo">https://store.godotengine.org/asset/godot-foundation/matrix-transform-demo/</link>
-		<link title="2.5D Game Demo">https://store.godotengine.org/asset/godot-foundation/project-with-gdscript-2-5d-demo/</link>
 	</tutorials>
 	<constructors>
 		<constructor name="Transform2D">
@@ -107,19 +106,7 @@
 			<return type="Vector2" />
 			<description>
 				Returns the length of both [member x] and [member y], as a [Vector2]. If this transform's basis is not skewed, this value is the scaling factor. It is not affected by rotation.
-				[codeblocks]
-				[gdscript]
-				var my_transform = Transform2D(
-					Vector2(2, 0),
-					Vector2(0, 4),
-					Vector2(0, 0)
-				)
-				# Rotating the Transform2D in any way preserves its scale.
-				my_transform = my_transform.rotated(TAU / 2)
-
-				print(my_transform.get_scale()) # Prints (2.0, 4.0)
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var myTransform = new Transform2D(
 					Vector3(2.0f, 0.0f),
 					Vector3(0.0f, 4.0f),
@@ -129,8 +116,7 @@
 				myTransform = myTransform.Rotated(Mathf.Tau / 2.0f);
 
 				GD.Print(myTransform.GetScale()); // Prints (2, 4)
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Note:[/b] If the value returned by [method determinant] is negative, the scale is also negative.
 			</description>
 		</method>
@@ -262,18 +248,7 @@
 			The identity [Transform2D]. This is a transform with no translation, no rotation, and a scale of [constant Vector2.ONE]. This also means that:
 			- The [member x] points right ([constant Vector2.RIGHT]);
 			- The [member y] points down ([constant Vector2.DOWN]).
-			[codeblock]
-			var transform = Transform2D.IDENTITY
-			print("| X | Y | Origin")
-			print("| %.f | %.f | %.f" % [transform.x.x, transform.y.x, transform.origin.x])
-			print("| %.f | %.f | %.f" % [transform.x.y, transform.y.y, transform.origin.y])
-			# Prints:
-			# | X | Y | Origin
-			# | 1 | 0 | 0
-			# | 0 | 1 | 0
-			[/codeblock]
 			If a [Vector2], a [Rect2], a [PackedVector2Array], or another [Transform2D] is transformed (multiplied) by this constant, no transformation occurs.
-			[b]Note:[/b] In GDScript, this constant is equivalent to creating a [constructor Transform2D] without any arguments. It can be used to make your code clearer, and for consistency with C#.
 		</constant>
 		<constant name="FLIP_X" value="Transform2D(-1, 0, 0, 1, 0, 0)">
 			When any transform is multiplied by [constant FLIP_X], it negates all components of the [member x] axis (the X column).

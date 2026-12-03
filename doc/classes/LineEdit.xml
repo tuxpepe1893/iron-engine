@@ -94,23 +94,7 @@
 			<description>
 				Returns the [PopupMenu] of this [LineEdit]. By default, this menu is displayed when right-clicking on the [LineEdit].
 				You can add custom menu items or remove standard ones. Make sure your IDs don't conflict with the standard ones (see [enum MenuItems]). For example:
-				[codeblocks]
-				[gdscript]
-				func _ready():
-					var menu = get_menu()
-					# Remove all items after "Redo".
-					menu.item_count = menu.get_item_index(MENU_REDO) + 1
-					# Add custom items.
-					menu.add_separator()
-					menu.add_item("Insert Date", MENU_MAX + 1)
-					# Connect callback.
-					menu.id_pressed.connect(_on_item_pressed)
-
-				func _on_item_pressed(id):
-					if id == MENU_MAX + 1:
-						insert_text_at_caret(Time.get_date_string_from_system())
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Ready()
 				{
 					var menu = GetMenu();
@@ -130,8 +114,7 @@
 						InsertTextAtCaret(Time.GetDateStringFromSystem());
 					}
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Warning:[/b] This is a required internal node, removing and freeing it may cause a crash. If you wish to hide it or any of its children, use their [member Window.visible] property.
 			</description>
 		</method>
@@ -231,20 +214,12 @@
 			<param index="1" name="to" type="int" default="-1" />
 			<description>
 				Selects characters inside [LineEdit] between [param from] and [param to]. By default, [param from] is at the beginning and [param to] at the end.
-				[codeblocks]
-				[gdscript]
-				text = "Welcome"
-				select() # Will select "Welcome".
-				select(4) # Will select "ome".
-				select(2, 5) # Will select "lco".
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				Text = "Welcome";
 				Select(); // Will select "Welcome".
 				Select(4); // Will select "ome".
 				Select(2, 5); // Will select "lco".
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="select_all">
@@ -324,17 +299,7 @@
 			Maximum number of characters that can be entered inside the [LineEdit]. If [code]0[/code], there is no limit.
 			When a limit is defined, characters that would exceed [member max_length] are truncated. This happens both for existing [member text] contents when setting the max length, or for new text inserted in the [LineEdit], including pasting.
 			If any input text is truncated, the [signal text_change_rejected] signal is emitted with the truncated substring as a parameter:
-			[codeblocks]
-			[gdscript]
-			text = "Hello world"
-			max_length = 5
-			# `text` becomes "Hello".
-			max_length = 10
-			text += " goodbye"
-			# `text` becomes "Hello good".
-			# `text_change_rejected` is emitted with "bye" as a parameter.
-			[/gdscript]
-			[csharp]
+			[codeblock lang=csharp]
 			Text = "Hello world";
 			MaxLength = 5;
 			// `Text` becomes "Hello".
@@ -342,8 +307,7 @@
 			Text += " goodbye";
 			// `Text` becomes "Hello good".
 			// `text_change_rejected` is emitted with "bye" as a parameter.
-			[/csharp]
-			[/codeblocks]
+			[/codeblock]
 		</member>
 		<member name="middle_mouse_paste_enabled" type="bool" setter="set_middle_mouse_paste_enabled" getter="is_middle_mouse_paste_enabled" default="true">
 			If [code]false[/code], using middle mouse button to paste clipboard will be disabled.

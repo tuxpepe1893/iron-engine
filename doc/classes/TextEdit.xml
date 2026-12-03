@@ -129,16 +129,6 @@
 			<return type="void" />
 			<description>
 				Starts an edit for multiple carets. The edit must be ended with [method end_multicaret_edit]. Multicaret edits can be used to edit text at multiple carets and delay merging the carets until the end, so the caret indexes aren't affected immediately. [method begin_multicaret_edit] and [method end_multicaret_edit] can be nested, and the merge will happen at the last [method end_multicaret_edit].
-				[codeblock]
-				begin_complex_operation()
-				begin_multicaret_edit()
-				for i in range(get_caret_count()):
-					if multicaret_edit_ignore_caret(i):
-						continue
-					# Logic here.
-				end_multicaret_edit()
-				end_complex_operation()
-				[/codeblock]
 			</description>
 		</method>
 		<method name="cancel_ime">
@@ -464,23 +454,7 @@
 			<description>
 				Returns the [PopupMenu] of this [TextEdit]. By default, this menu is displayed when right-clicking on the [TextEdit].
 				You can add custom menu items or remove standard ones. Make sure your IDs don't conflict with the standard ones (see [enum MenuItems]). For example:
-				[codeblocks]
-				[gdscript]
-				func _ready():
-					var menu = get_menu()
-					# Remove all items after "Redo".
-					menu.item_count = menu.get_item_index(MENU_REDO) + 1
-					# Add custom items.
-					menu.add_separator()
-					menu.add_item("Insert Date", MENU_MAX + 1)
-					# Connect callback.
-					menu.id_pressed.connect(_on_item_pressed)
-
-				func _on_item_pressed(id):
-					if id == MENU_MAX + 1:
-						insert_text_at_caret(Time.get_date_string_from_system())
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Ready()
 				{
 					var menu = GetMenu();
@@ -500,8 +474,7 @@
 						InsertTextAtCaret(Time.GetDateStringFromSystem());
 					}
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Warning:[/b] This is a required internal node, removing and freeing it may cause a crash. If you wish to hide it or any of its children, use their [member Window.visible] property.
 			</description>
 		</method>
@@ -976,15 +949,7 @@
 			<description>
 				Perform a search inside the text. Search flags can be specified in the [enum SearchFlags] enum.
 				In the returned vector, [code]x[/code] is the column, [code]y[/code] is the line. If no results are found, both are equal to [code]-1[/code].
-				[codeblocks]
-				[gdscript]
-				var result = search("print", SEARCH_WHOLE_WORDS, 0, 0)
-				if result.x != -1:
-					# Result found.
-					var line_number = result.y
-					var column_number = result.x
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				Vector2I result = Search("print", (uint)TextEdit.SearchFlags.WholeWords, 0, 0);
 				if (result.X != -1)
 				{
@@ -992,8 +957,7 @@
 					int lineNumber = result.Y;
 					int columnNumber = result.X;
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="select">

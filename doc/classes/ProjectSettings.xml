@@ -24,20 +24,7 @@
 				- [code]"name"[/code]: [String] (the property's name)
 				- [code]"type"[/code]: [int] (see [enum Variant.Type])
 				- optionally [code]"hint"[/code]: [int] (see [enum PropertyHint]) and [code]"hint_string"[/code]: [String]
-				[codeblocks]
-				[gdscript]
-				ProjectSettings.set("category/property_name", 0)
-
-				var property_info = {
-					"name": "category/property_name",
-					"type": TYPE_INT,
-					"hint": PROPERTY_HINT_ENUM,
-					"hint_string": "one,two,three"
-				}
-
-				ProjectSettings.add_property_info(property_info)
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				ProjectSettings.Singleton.Set("category/property_name", 0);
 
 				var propertyInfo = new Godot.Collections.Dictionary
@@ -49,8 +36,7 @@
 				};
 
 				ProjectSettings.AddPropertyInfo(propertyInfo);
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Note:[/b] Setting [code]"usage"[/code] for the property is not supported. Use [method set_as_basic], [method set_restart_if_changed], and [method set_as_internal] to modify usage flags.
 			</description>
 		</method>
@@ -99,16 +85,10 @@
 			<param index="1" name="default_value" type="Variant" default="null" />
 			<description>
 				Returns the value of the setting identified by [param name]. If the setting doesn't exist and [param default_value] is specified, the value of [param default_value] is returned. Otherwise, [code]null[/code] is returned.
-				[codeblocks]
-				[gdscript]
-				print(ProjectSettings.get_setting("application/config/name"))
-				print(ProjectSettings.get_setting("application/config/custom_description", "No description specified."))
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				GD.Print(ProjectSettings.GetSetting("application/config/name"));
 				GD.Print(ProjectSettings.GetSetting("application/config/custom_description", "No description specified."));
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Note:[/b] This method doesn't take potential feature overrides into account automatically. Use [method get_setting_with_override] to handle seamlessly.
 				See also [method has_setting] to check whether a setting exists.
 			</description>
@@ -119,14 +99,9 @@
 			<description>
 				Similar to [method get_setting], but applies feature tag overrides if any exists and is valid.
 				[b]Example:[/b] If the setting override [code]"application/config/name.windows"[/code] exists, and the following code is executed on a [i]Windows[/i] operating system, the overridden setting is printed instead:
-				[codeblocks]
-				[gdscript]
-				print(ProjectSettings.get_setting_with_override("application/config/name"))
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				GD.Print(ProjectSettings.GetSettingWithOverride("application/config/name"));
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="get_setting_with_override_and_custom_features" qualifiers="const">
@@ -142,20 +117,7 @@
 			<param index="0" name="path" type="String" />
 			<description>
 				Returns the absolute, native OS path corresponding to the localized [param path] (starting with [code]res://[/code] or [code]user://[/code]). The returned path will vary depending on the operating system and user preferences. See [url=$DOCS_URL/tutorials/io/data_paths.html]File paths in Godot projects[/url] to see what those paths convert to. See also [method localize_path].
-				[b]Note:[/b] [method globalize_path] with [code]res://[/code] will not work in an exported project. Instead, prepend the executable's base directory to the path when running from an exported project:
-				[codeblock]
-				var path = ""
-				if OS.has_feature("editor"):
-					# Running from an editor binary.
-					# `path` will contain the absolute path to `hello.txt` located in the project root.
-					path = ProjectSettings.globalize_path("res://hello.txt")
-				else:
-					# Running from an exported project.
-					# `path` will contain the absolute path to `hello.txt` next to the executable.
-					# This is *not* identical to using `ProjectSettings.globalize_path()` with a `res://` path,
-					# but is close enough in spirit.
-					path = OS.get_executable_path().get_base_dir().path_join("hello.txt")
-				[/codeblock]
+				[b]Note:[/b] [method globalize_path] with [code]res://[/code] will not work in an exported project. Instead, prepend the executable's base directory to the path when running from an exported project.
 			</description>
 		</method>
 		<method name="has_setting" qualifiers="const">
@@ -221,18 +183,6 @@
 			<param index="1" name="value" type="Variant" />
 			<description>
 				Sets the specified setting's initial value. This is the value the setting reverts to. The setting should already exist before calling this method. Note that project settings equal to their default value are not saved, so your code needs to account for that.
-				[codeblock]
-				extends EditorPlugin
-
-				const SETTING_NAME = "addons/my_setting"
-				const SETTING_DEFAULT = 10.0
-
-				func _enter_tree():
-					if not ProjectSettings.has_setting(SETTING_NAME):
-						ProjectSettings.set_setting(SETTING_NAME, SETTING_DEFAULT)
-
-					ProjectSettings.set_initial_value(SETTING_NAME, SETTING_DEFAULT)
-				[/codeblock]
 				If you have a project setting defined by an [EditorPlugin], but want to use it in a running project, you will need a similar code at runtime.
 			</description>
 		</method>
@@ -259,14 +209,9 @@
 			<param index="1" name="value" type="Variant" />
 			<description>
 				Sets the value of a setting.
-				[codeblocks]
-				[gdscript]
-				ProjectSettings.set_setting("application/config/name", "Example")
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				ProjectSettings.SetSetting("application/config/name", "Example");
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				This can also be used to erase custom project settings. To do this change the setting value to [code]null[/code].
 			</description>
 		</method>
@@ -944,7 +889,7 @@
 		</member>
 		<member name="editor/export/convert_text_resources_to_binary" type="bool" setter="" getter="" default="true">
 			If [code]true[/code], text resource ([code]tres[/code]) and text scene ([code]tscn[/code]) files are converted to their corresponding binary format on export. This decreases file sizes and speeds up loading slightly.
-			[b]Note:[/b] Because a resource's file extension may change in an exported project, it is heavily recommended to use [method @GDScript.load] or [ResourceLoader] instead of [FileAccess] to load resources dynamically.
+			[b]Note:[/b] Because a resource's file extension may change in an exported project, it is heavily recommended to use [method ResourceLoader.load] or [ResourceLoader] instead of [FileAccess] to load resources dynamically.
 			[b]Note:[/b] The project settings file ([code]project.godot[/code]) will always be converted to binary on export, regardless of this setting.
 		</member>
 		<member name="editor/import/atlas_max_width" type="int" setter="" getter="" default="2048">
@@ -2369,30 +2314,18 @@
 		<member name="physics/2d/default_gravity" type="float" setter="" getter="" default="980.0">
 			The default gravity strength in 2D (in pixels per second squared).
 			[b]Note:[/b] This property is only read when the project starts. To change the default gravity at runtime, use the following code sample:
-			[codeblocks]
-			[gdscript]
-			# Set the default gravity strength to 980.
-			PhysicsServer2D.area_set_param(get_viewport().find_world_2d().space, PhysicsServer2D.AREA_PARAM_GRAVITY, 980)
-			[/gdscript]
-			[csharp]
+			[codeblock lang=csharp]
 			// Set the default gravity strength to 980.
 			PhysicsServer2D.AreaSetParam(GetViewport().FindWorld2D().Space, PhysicsServer2D.AreaParameter.Gravity, 980);
-			[/csharp]
-			[/codeblocks]
+			[/codeblock]
 		</member>
 		<member name="physics/2d/default_gravity_vector" type="Vector2" setter="" getter="" default="Vector2(0, 1)">
 			The default gravity direction in 2D.
 			[b]Note:[/b] This property is only read when the project starts. To change the default gravity vector at runtime, use the following code sample:
-			[codeblocks]
-			[gdscript]
-			# Set the default gravity direction to `Vector2(0, 1)`.
-			PhysicsServer2D.area_set_param(get_viewport().find_world_2d().space, PhysicsServer2D.AREA_PARAM_GRAVITY_VECTOR, Vector2.DOWN)
-			[/gdscript]
-			[csharp]
+			[codeblock lang=csharp]
 			// Set the default gravity direction to `Vector2(0, 1)`.
 			PhysicsServer2D.AreaSetParam(GetViewport().FindWorld2D().Space, PhysicsServer2D.AreaParameter.GravityVector, Vector2.Down)
-			[/csharp]
-			[/codeblocks]
+			[/codeblock]
 		</member>
 		<member name="physics/2d/default_linear_damp" type="float" setter="" getter="" default="0.1">
 			The default linear motion damping in 2D. Damping is used to gradually slow down physical objects over time. RigidBodies will fall back to this value when combining their own damping values and no area damping value is present.
@@ -2449,30 +2382,18 @@
 		<member name="physics/3d/default_gravity" type="float" setter="" getter="" default="9.8">
 			The default gravity strength in 3D (in meters per second squared).
 			[b]Note:[/b] This property is only read when the project starts. To change the default gravity at runtime, use the following code sample:
-			[codeblocks]
-			[gdscript]
-			# Set the default gravity strength to 9.8.
-			PhysicsServer3D.area_set_param(get_viewport().find_world_3d().space, PhysicsServer3D.AREA_PARAM_GRAVITY, 9.8)
-			[/gdscript]
-			[csharp]
+			[codeblock lang=csharp]
 			// Set the default gravity strength to 9.8.
 			PhysicsServer3D.AreaSetParam(GetViewport().FindWorld3D().Space, PhysicsServer3D.AreaParameter.Gravity, 9.8);
-			[/csharp]
-			[/codeblocks]
+			[/codeblock]
 		</member>
 		<member name="physics/3d/default_gravity_vector" type="Vector3" setter="" getter="" default="Vector3(0, -1, 0)">
 			The default gravity direction in 3D.
 			[b]Note:[/b] This property is only read when the project starts. To change the default gravity vector at runtime, use the following code sample:
-			[codeblocks]
-			[gdscript]
-			# Set the default gravity direction to `Vector3(0, -1, 0)`.
-			PhysicsServer3D.area_set_param(get_viewport().find_world_3d().space, PhysicsServer3D.AREA_PARAM_GRAVITY_VECTOR, Vector3.DOWN)
-			[/gdscript]
-			[csharp]
+			[codeblock lang=csharp]
 			// Set the default gravity direction to `Vector3(0, -1, 0)`.
 			PhysicsServer3D.AreaSetParam(GetViewport().FindWorld3D().Space, PhysicsServer3D.AreaParameter.GravityVector, Vector3.Down)
-			[/csharp]
-			[/codeblocks]
+			[/codeblock]
 		</member>
 		<member name="physics/3d/default_linear_damp" type="float" setter="" getter="" default="0.1">
 			The default linear motion damping in 3D. Damping is used to gradually slow down physical objects over time. RigidBodies will fall back to this value when combining their own damping values and no area damping value is present.
@@ -2593,7 +2514,7 @@
 		<member name="rendering/anti_aliasing/quality/use_debanding" type="bool" setter="" getter="" default="false">
 			If [code]true[/code], uses a fast dithering filter just before transforming floating point color values to integer color values to make banding significantly less visible. Debanding is applied at different steps of the rendering process depending on the rendering method and [member rendering/viewport/hdr_2d] setting.
 			In some cases, debanding may introduce a slightly noticeable dithering pattern. It's recommended to enable debanding only when actually needed since the dithering pattern will make lossless-compressed screenshots larger.
-			[b]Note:[/b] This property is only read when the project starts and configures [method RenderingServer.material_set_use_debanding] and [member Viewport.use_debanding] of the root [Viewport]. When [member rendering/viewport/hdr_2d] is disabled, you should additionally set the [member Viewport.use_debanding] of other viewports in your project. To set debanding at run-time, the property that should be set depends on the renderer: Forward+ only uses [member Viewport.use_debanding] and Mobile uses both [method RenderingServer.material_set_use_debanding] and [member Viewport.use_debanding].
+			[b]Note:[/b] This property is only read when the project starts and configures [method RenderingServer.material_set_use_debanding] and [member Viewport.use_debanding] of the root [Viewport]. When [member rendering/viewport/hdr_2d] is disabled, you should additionally set the [member Viewport.use_debanding] of other viewports in your project. To set debanding at run-time, set [member Viewport.use_debanding].
 		</member>
 		<member name="rendering/driver/threads/thread_model" type="int" setter="" getter="" default="1" experimental="This setting has several known bugs which can lead to crashing, especially when using particles or resizing the window. Not recommended for use in production at this stage.">
 			The thread model to use for rendering. Rendering on a thread may improve performance, but synchronizing to the main thread can cause a bit more jitter.
@@ -2743,16 +2664,13 @@
 		<member name="rendering/pbr_next/gltf/import_extensions" type="bool" setter="" getter="" default="true">
 		</member>
 		<member name="rendering/renderer/rendering_method" type="String" setter="" getter="" default="&quot;gl_compatibility&quot;">
-			Sets the renderer that will be used by the project. Options are:
-			[b]forward_plus[/b] (Forward+): High-end renderer designed for desktop devices. Has a higher base overhead, but scales well with complex scenes. Not suitable for older devices or mobile.
-			[b]mobile[/b] (Mobile): Modern renderer designed for mobile devices. Has a lower base overhead than Forward+, but does not scale as well to large scenes with many elements.
-			[b]gl_compatibility[/b] (Compatibility): Low-end renderer designed for older devices. Based on the limitations of the OpenGL 3.3 / OpenGL ES 3.0 / WebGL 2 APIs. Lighting calculations are performed on nonlinear sRGB-encoded color data, which produces inaccurate results that may look acceptable for some games.
+			Sets the renderer that will be used by the project. Iron Engine only has [b]gl_compatibility[/b] (Compatibility): 2D is drawn by the OpenGL / OpenGL ES 3 renderer and 3D by three.js running on QuickJS (see [code]drivers/three/README.md[/code] in the Iron Engine repository). Lighting calculations are performed on nonlinear sRGB-encoded color data. The Forward+ and Mobile rendering methods of upstream Godot do not exist.
 			This can be overridden using the [code]--rendering-method &lt;method&gt;[/code] command line argument.
 			[b]Note:[/b] The actual rendering method may be automatically changed by the engine as a result of a fallback, or a user-specified command line argument. To get the actual rendering method that is used at runtime, use [method RenderingServer.get_current_rendering_method] instead of reading this project setting's value.
 		</member>
 		<member name="rendering/scaling_3d/mode" type="int" setter="" getter="" default="0">
 			Sets the scaling 3D mode. Bilinear scaling renders at different resolution to either undersample or supersample the viewport. FidelityFX Super Resolution 1.0, abbreviated to FSR, is an upscaling technology that produces high quality images at fast framerates by using a spatially-aware upscaling algorithm. FSR is slightly more expensive than bilinear, but it produces significantly higher image quality. On particularly low-end GPUs, the added cost of FSR may not be worth it (compared to using bilinear scaling with a slightly higher resolution scale to match performance).
-			[b]Note:[/b] FSR is only effective when using the Forward+ rendering method, not Mobile or Compatibility. If using an incompatible rendering method, FSR will fall back to bilinear scaling.
+			[b]Note:[/b] FSR is not supported by Iron Engine's renderer and falls back to bilinear scaling.
 		</member>
 		<member name="rendering/scaling_3d/scale" type="float" setter="" getter="" default="1.0">
 			Scales the 3D render buffer based on the viewport size uses an image filter specified in [member rendering/scaling_3d/mode] to scale the output image to the full viewport size. Values lower than [code]1.0[/code] can be used to speed up 3D rendering at the cost of quality (undersampling). Values greater than [code]1.0[/code] are only valid for bilinear mode and can be used to improve 3D rendering quality at a high performance cost (supersampling). See also [member rendering/anti_aliasing/quality/msaa_3d] for multi-sample antialiasing, which is significantly cheaper but only smooths the edges of polygons.

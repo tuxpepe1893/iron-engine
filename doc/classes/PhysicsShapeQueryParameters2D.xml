@@ -34,21 +34,7 @@
 		</member>
 		<member name="shape_rid" type="RID" setter="set_shape_rid" getter="get_shape_rid" default="RID()">
 			The queried shape's [RID] that will be used for collision/intersection queries. Use this over [member shape] if you want to optimize for performance using the Servers API:
-			[codeblocks]
-			[gdscript]
-			var shape_rid = PhysicsServer2D.circle_shape_create()
-			var radius = 64
-			PhysicsServer2D.shape_set_data(shape_rid, radius)
-
-			var params = PhysicsShapeQueryParameters2D.new()
-			params.shape_rid = shape_rid
-
-			# Execute physics queries here...
-
-			# Release the shape when done with physics queries.
-			PhysicsServer2D.free_rid(shape_rid)
-			[/gdscript]
-			[csharp]
+			[codeblock lang=csharp]
 			RID shapeRid = PhysicsServer2D.CircleShapeCreate();
 			int radius = 64;
 			PhysicsServer2D.ShapeSetData(shapeRid, radius);
@@ -60,8 +46,7 @@
 
 			// Release the shape when done with physics queries.
 			PhysicsServer2D.FreeRid(shapeRid);
-			[/csharp]
-			[/codeblocks]
+			[/codeblock]
 		</member>
 		<member name="transform" type="Transform2D" setter="set_transform" getter="get_transform" default="Transform2D(1, 0, 0, 1, 0, 0)">
 			The queried shape's transform matrix.

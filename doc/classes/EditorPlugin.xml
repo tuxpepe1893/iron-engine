@@ -56,20 +56,7 @@
 			<param index="0" name="viewport_control" type="Control" />
 			<description>
 				Called by the engine when the 3D editor's viewport is updated. [param viewport_control] is an overlay on top of the viewport and it can be used for drawing. You can update the viewport manually by calling [method update_overlays].
-				[codeblocks]
-				[gdscript]
-				func _forward_3d_draw_over_viewport(overlay):
-					# Draw a circle at the cursor's position.
-					overlay.draw_circle(overlay.get_local_mouse_position(), 64, Color.WHITE)
-
-				func _forward_3d_gui_input(camera, event):
-					if event is InputEventMouseMotion:
-						# Redraw the viewport when the cursor is moved.
-						update_overlays()
-						return EditorPlugin.AFTER_GUI_INPUT_STOP
-					return EditorPlugin.AFTER_GUI_INPUT_PASS
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Forward3DDrawOverViewport(Control viewportControl)
 				{
 					// Draw a circle at the cursor's position.
@@ -86,8 +73,7 @@
 					}
 					return EditorPlugin.AfterGuiInput.Pass;
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="_forward_3d_force_draw_over_viewport" qualifiers="virtual">
@@ -104,35 +90,21 @@
 			<param index="1" name="event" type="InputEvent" />
 			<description>
 				Called when there is a root node in the current edited scene, [method _handles] is implemented, and an [InputEvent] happens in the 3D viewport. The return value decides whether the [InputEvent] is consumed or forwarded to other [EditorPlugin]s. See [enum AfterGUIInput] for options.
-				[codeblocks]
-				[gdscript]
-				# Prevents the InputEvent from reaching other Editor classes.
-				func _forward_3d_gui_input(camera, event):
-					return EditorPlugin.AFTER_GUI_INPUT_STOP
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				// Prevents the InputEvent from reaching other Editor classes.
 				public override EditorPlugin.AfterGuiInput _Forward3DGuiInput(Camera3D camera, InputEvent @event)
 				{
 					return EditorPlugin.AfterGuiInput.Stop;
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				This method must return [constant AFTER_GUI_INPUT_PASS] in order to forward the [InputEvent] to other Editor classes.
-				[codeblocks]
-				[gdscript]
-				# Consumes InputEventMouseMotion and forwards other InputEvent types.
-				func _forward_3d_gui_input(camera, event):
-					return EditorPlugin.AFTER_GUI_INPUT_STOP if event is InputEventMouseMotion else EditorPlugin.AFTER_GUI_INPUT_PASS
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				// Consumes InputEventMouseMotion and forwards other InputEvent types.
 				public override EditorPlugin.AfterGuiInput _Forward3DGuiInput(Camera3D camera, InputEvent @event)
 				{
 					return @event is InputEventMouseMotion ? EditorPlugin.AfterGuiInput.Stop : EditorPlugin.AfterGuiInput.Pass;
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="_forward_canvas_draw_over_viewport" qualifiers="virtual">
@@ -140,20 +112,7 @@
 			<param index="0" name="viewport_control" type="Control" />
 			<description>
 				Called by the engine when the 2D editor's viewport is updated. [param viewport_control] is an overlay on top of the viewport and it can be used for drawing. You can update the viewport manually by calling [method update_overlays].
-				[codeblocks]
-				[gdscript]
-				func _forward_canvas_draw_over_viewport(overlay):
-					# Draw a circle at the cursor's position.
-					overlay.draw_circle(overlay.get_local_mouse_position(), 64, Color.WHITE)
-
-				func _forward_canvas_gui_input(event):
-					if event is InputEventMouseMotion:
-						# Redraw the viewport when the cursor is moved.
-						update_overlays()
-						return true
-					return false
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _ForwardCanvasDrawOverViewport(Control viewportControl)
 				{
 					// Draw a circle at the cursor's position.
@@ -170,8 +129,7 @@
 					}
 					return false;
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="_forward_canvas_force_draw_over_viewport" qualifiers="virtual">
@@ -187,30 +145,15 @@
 			<param index="0" name="event" type="InputEvent" />
 			<description>
 				Called when there is a root node in the current edited scene, [method _handles] is implemented, and an [InputEvent] happens in the 2D viewport. If this method returns [code]true[/code], [param event] is intercepted by this [EditorPlugin], otherwise [param event] is forwarded to other Editor classes.
-				[codeblocks]
-				[gdscript]
-				# Prevents the InputEvent from reaching other Editor classes.
-				func _forward_canvas_gui_input(event):
-					return true
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				// Prevents the InputEvent from reaching other Editor classes.
 				public override bool ForwardCanvasGuiInput(InputEvent @event)
 				{
 					return true;
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				This method must return [code]false[/code] in order to forward the [InputEvent] to other Editor classes.
-				[codeblocks]
-				[gdscript]
-				# Consumes InputEventMouseMotion and forwards other InputEvent types.
-				func _forward_canvas_gui_input(event):
-					if (event is InputEventMouseMotion):
-						return true
-					return false
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				// Consumes InputEventMouseMotion and forwards other InputEvent types.
 				public override bool _ForwardCanvasGuiInput(InputEvent @event)
 				{
@@ -220,8 +163,7 @@
 					}
 					return false;
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="_get_breakpoints" qualifiers="virtual const">
@@ -236,15 +178,7 @@
 				Override this method in your plugin to return a [Texture2D] in order to give it an icon.
 				For main screen plugins, this appears at the top of the screen, to the right of the "2D", "3D", "Script", "Game", and "Asset Store" buttons.
 				Ideally, the plugin icon should be white with a transparent background and 16×16 pixels in size.
-				[codeblocks]
-				[gdscript]
-				func _get_plugin_icon():
-					# You can use a custom icon:
-					return preload("res://addons/my_plugin/my_plugin_icon.svg")
-					# Or use a built-in icon:
-					return EditorInterface.get_editor_theme().get_icon("Node", "EditorIcons")
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override Texture2D _GetPluginIcon()
 				{
 					// You can use a custom icon:
@@ -252,8 +186,7 @@
 					// Or use a built-in icon:
 					return EditorInterface.Singleton.GetEditorTheme().GetIcon("Node", "EditorIcons");
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="_get_plugin_name" qualifiers="virtual const">
@@ -271,11 +204,6 @@
 				Use [method _set_state] to restore your saved state.
 				[b]Note:[/b] This method should not be used to save important settings that should persist with the project.
 				[b]Note:[/b] You must implement [method _get_plugin_name] for the state to be stored and restored correctly.
-				[codeblock]
-				func _get_state():
-					var state = { "zoom": zoom, "preferred_color": my_color }
-					return state
-				[/codeblock]
 			</description>
 		</method>
 		<method name="_get_unsaved_status" qualifiers="virtual const">
@@ -285,25 +213,7 @@
 				Override this method to provide a custom message that lists unsaved changes. The editor will call this method when exiting or when closing a scene, and display the returned string in a confirmation dialog. Return empty string if the plugin has no unsaved changes.
 				When closing a scene, [param for_scene] is the path to the scene being closed. You can use it to handle built-in resources in that scene.
 				If the user confirms saving, [method _save_external_data] will be called, before closing the editor.
-				[codeblock]
-				func _get_unsaved_status(for_scene):
-					if not unsaved:
-						return ""
-
-					if for_scene.is_empty():
-						return "Save changes in MyCustomPlugin before closing?"
-					else:
-						return "Scene %s has changes from MyCustomPlugin. Save before closing?" % for_scene.get_file()
-
-				func _save_external_data():
-					unsaved = false
-				[/codeblock]
-				If the plugin has no scene-specific changes, you can ignore the calls when closing scenes:
-				[codeblock]
-				func _get_unsaved_status(for_scene):
-					if not for_scene.is_empty():
-						return ""
-				[/codeblock]
+				If the plugin has no scene-specific changes, you can ignore the calls when closing scenes.
 			</description>
 		</method>
 		<method name="_get_window_layout" qualifiers="virtual">
@@ -312,11 +222,6 @@
 			<description>
 				Override this method to provide the GUI layout of the plugin or any other data you want to be stored. This is used to save the project's editor layout when [method queue_save_layout] is called or the editor layout was changed (for example changing the position of a dock). The data is stored in the [code]editor_layout.cfg[/code] file in the editor metadata directory.
 				Use [method _set_window_layout] to restore your saved layout.
-				[codeblock]
-				func _get_window_layout(configuration):
-					configuration.set_value("MyPlugin", "window_position", $Window.position)
-					configuration.set_value("MyPlugin", "icon_color", $Icon.modulate)
-				[/codeblock]
 			</description>
 		</method>
 		<method name="_handles" qualifiers="virtual const">
@@ -348,11 +253,6 @@
 			<param index="1" name="args" type="PackedStringArray" />
 			<description>
 				This function is called when an individual scene is about to be played in the editor. [param args] is a list of command line arguments that will be passed to the new Godot instance, which will be replaced by the list returned by this function.
-				[codeblock]
-				func _run_scene(scene, args):
-					args.append("--an-extra-argument")
-					return args
-				[/codeblock]
 				[b]Note:[/b] Text that is printed in this method will not be visible in the editor's Output panel unless [member EditorSettings.run/output/always_clear_output_on_play] is [code]false[/code].
 			</description>
 		</method>
@@ -368,11 +268,6 @@
 			<description>
 				Restore the state saved by [method _get_state]. This method is called when the current scene tab is changed in the editor.
 				[b]Note:[/b] Your plugin must implement [method _get_plugin_name], otherwise it will not be recognized and this method will not be called.
-				[codeblock]
-				func _set_state(data):
-					zoom = data.get("zoom", 1.0)
-					preferred_color = data.get("my_color", Color.WHITE)
-				[/codeblock]
 			</description>
 		</method>
 		<method name="_set_window_layout" qualifiers="virtual">
@@ -380,11 +275,6 @@
 			<param index="0" name="configuration" type="ConfigFile" />
 			<description>
 				Restore the plugin GUI layout and data saved by [method _get_window_layout]. This method is called for every plugin on editor startup. Use the provided [param configuration] file to read your saved data.
-				[codeblock]
-				func _set_window_layout(configuration):
-					$Window.position = configuration.get_value("MyPlugin", "window_position", Vector2())
-					$Icon.modulate = configuration.get_value("MyPlugin", "icon_color", Color.WHITE)
-				[/codeblock]
 			</description>
 		</method>
 		<method name="add_autoload_singleton">
@@ -499,18 +389,6 @@
 			<description>
 				Registers a new [EditorInspectorPlugin]. Inspector plugins are used to extend [EditorInspector] and provide custom configuration tools for your object's properties.
 				[b]Note:[/b] Always use [method remove_inspector_plugin] to remove the registered [EditorInspectorPlugin] when your [EditorPlugin] is disabled to prevent leaks and an unexpected behavior.
-				[codeblocks]
-				[gdscript]
-				const MyInspectorPlugin = preload("res://addons/your_addon/path/to/your/script.gd")
-				var inspector_plugin = MyInspectorPlugin.new()
-
-				func _enter_tree():
-					add_inspector_plugin(inspector_plugin)
-
-				func _exit_tree():
-					remove_inspector_plugin(inspector_plugin)
-				[/gdscript]
-				[/codeblocks]
 			</description>
 		</method>
 		<method name="add_node_3d_gizmo_plugin">

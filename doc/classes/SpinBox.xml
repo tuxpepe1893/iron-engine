@@ -7,22 +7,13 @@
 		[SpinBox] is a numerical input text field. It allows entering integers and floating-point numbers. The [SpinBox] also has up and down buttons that can be clicked to increase or decrease the value. The value can also be changed by dragging the mouse up or down over the [SpinBox]'s arrows.
 		Additionally, mathematical expressions can be entered. These are evaluated when the user presses [kbd]Enter[/kbd] while editing the [SpinBox]'s text field. This uses the [Expression] class to parse and evaluate the expression. The result of the expression is then set as the value of the [SpinBox]. Some examples of valid expressions are [code]5 + 2 * 3[/code], [code]pow(2, 4)[/code], and [code]PI + sin(0.5)[/code]. Expressions are case-sensitive.
 		[b]Example:[/b] Create a [SpinBox], disable its context menu and set its text alignment to right.
-		[codeblocks]
-		[gdscript]
-		var spin_box = SpinBox.new()
-		add_child(spin_box)
-		var line_edit = spin_box.get_line_edit()
-		line_edit.context_menu_enabled = false
-		spin_box.horizontal_alignment = LineEdit.HORIZONTAL_ALIGNMENT_RIGHT
-		[/gdscript]
-		[csharp]
+		[codeblock lang=csharp]
 		var spinBox = new SpinBox();
 		AddChild(spinBox);
 		var lineEdit = spinBox.GetLineEdit();
 		lineEdit.ContextMenuEnabled = false;
 		spinBox.AlignHorizontal = LineEdit.HorizontalAlignEnum.Right;
-		[/csharp]
-		[/codeblocks]
+		[/codeblock]
 		See [Range] class for more options over the [SpinBox].
 		[b]Note:[/b] With the [SpinBox]'s context menu disabled, you can right-click the bottom half of the spinbox to set the value to its minimum, while right-clicking the top half sets the value to its maximum.
 		[b]Note:[/b] [SpinBox] relies on an underlying [LineEdit] node. To theme a [SpinBox]'s background and audio feedback on its text field, add theme items for [LineEdit] and customize them. The [LineEdit] has the [code]SpinBoxInnerLineEdit[/code] theme variation, so that you can give it a distinct appearance from regular [LineEdit]s.
@@ -60,7 +51,7 @@
 			If [code]true[/code], the [SpinBox] will be editable. Otherwise, it will be read only.
 		</member>
 		<member name="format" type="String" setter="set_format" getter="get_format" default="&quot;&quot;">
-			The formatting of the displayed numeric value, using the same rules as [String]'s [code]%[/code] operator (see [url=$DOCS_URL/tutorials/scripting/gdscript/gdscript_format_string.html]GDScript format strings[/url]). If empty, the value is displayed with no special formatting. If the format string is invalid, the [SpinBox] will display [code]"&lt;Invalid&gt;"[/code], with the error message available as a configuration warning.
+			The formatting of the displayed numeric value, using the same rules as [String]'s [code]%[/code] operator. If empty, the value is displayed with no special formatting. If the format string is invalid, the [SpinBox] will display [code]"&lt;Invalid&gt;"[/code], with the error message available as a configuration warning.
 			The following format strings can be used as examples:
 			- [code]"(%s)"[/code] displays as a number in parentheses (e.g. [code](6.9)[/code]).
 			- [code]"%d ms"[/code] displays as an integer with milliseconds unit (e.g. [code]420 ms[/code]).

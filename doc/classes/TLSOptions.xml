@@ -6,18 +6,6 @@
 	<description>
 		TLSOptions abstracts the configuration options for the [StreamPeerTLS] and [PacketPeerDTLS] classes.
 		Objects of this class cannot be instantiated directly, and one of the static methods [method client], [method client_unsafe], or [method server] should be used instead.
-		[codeblocks]
-		[gdscript]
-		# Create a TLS client configuration which uses our custom trusted CA chain.
-		var client_trusted_cas = load("res://my_trusted_cas.crt")
-		var client_tls_options = TLSOptions.client(client_trusted_cas)
-
-		# Create a TLS server configuration.
-		var server_certs = load("res://my_server_cas.crt")
-		var server_key = load("res://my_server_key.key")
-		var server_tls_options = TLSOptions.server(server_key, server_certs)
-		[/gdscript]
-		[/codeblocks]
 	</description>
 	<tutorials>
 	</tutorials>

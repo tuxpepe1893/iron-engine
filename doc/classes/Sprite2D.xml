@@ -15,14 +15,7 @@
 			<description>
 				Returns a [Rect2] representing the Sprite2D's boundary in local coordinates.
 				[b]Example:[/b] Detect if the Sprite2D was clicked:
-				[codeblocks]
-				[gdscript]
-				func _input(event):
-					if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-						if get_rect().has_point(to_local(event.position)):
-							print("A click!")
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Input(InputEvent @event)
 				{
 					if (@event is InputEventMouseButton inputEventMouse)
@@ -36,8 +29,7 @@
 						}
 					}
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="is_pixel_opaque" qualifiers="const">

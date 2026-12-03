@@ -20,18 +20,11 @@
 			<description>
 				Returns the mesh arrays used to make up the surface of this primitive mesh.
 				[b]Example:[/b] Pass the result to [method ArrayMesh.add_surface_from_arrays] to create a new surface:
-				[codeblocks]
-				[gdscript]
-				var c = CylinderMesh.new()
-				var arr_mesh = ArrayMesh.new()
-				arr_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, c.get_mesh_arrays())
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var c = new CylinderMesh();
 				var arrMesh = new ArrayMesh();
 				arrMesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, c.GetMeshArrays());
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="request_update">

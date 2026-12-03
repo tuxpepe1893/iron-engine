@@ -20,7 +20,7 @@
 			<param index="1" name="at_front" type="bool" default="false" />
 			<description>
 				Registers a new [ResourceFormatLoader]. The ResourceLoader will use the ResourceFormatLoader as described in [method load].
-				This method is performed implicitly for ResourceFormatLoaders written in GDScript (see [ResourceFormatLoader] for more information).
+				This method is performed implicitly for ResourceFormatLoaders written in C# (see [ResourceFormatLoader] for more information).
 			</description>
 		</method>
 		<method name="exists">
@@ -47,13 +47,20 @@
 			<description>
 				Returns the dependencies for the resource at the given [param path].
 				Each dependency is a string that can be divided into sections by [code]::[/code]. There can be either one section or three sections, with the second section always being empty. When there is one section, it contains the file path. When there are three sections, the first section contains the UID and the third section contains the fallback path.
-				[codeblock]
-				for dependency in ResourceLoader.get_dependencies(path):
-					if dependency.contains("::"):
-						print(dependency.get_slice("::", 0)) # Prints the UID.
-						print(dependency.get_slice("::", 2)) # Prints the fallback path.
-					else:
-						print(dependency) # Prints the path.
+				[codeblock lang=csharp]
+				foreach (string dependency in ResourceLoader.GetDependencies(path))
+				{
+					if (dependency.Contains("::"))
+					{
+						string[] sections = dependency.Split("::");
+						GD.Print(sections[0]); // Prints the UID.
+						GD.Print(sections[2]); // Prints the fallback path.
+					}
+					else
+					{
+						GD.Print(dependency); // Prints the path.
+					}
+				}
 				[/codeblock]
 			</description>
 		</method>
@@ -91,9 +98,9 @@
 			<param index="0" name="directory_path" type="String" />
 			<description>
 				Lists a directory, returning all resources and subdirectories contained within. The resource files have the original file names as visible in the editor before exporting. The directories have [code]"/"[/code] appended.
-				[codeblock]
-				# Prints ["extra_data/", "model.gltf", "model.tscn", "model_slime.png"]
-				print(ResourceLoader.list_directory("res://assets/enemies/slime"))
+				[codeblock lang=csharp]
+				// Prints ["extra_data/", "model.gltf", "model.tscn", "model_slime.png"]
+				GD.Print(ResourceLoader.ListDirectory("res://assets/enemies/slime"));
 				[/codeblock]
 				[b]Note:[/b] The order of files and directories returned by this method is not deterministic, and can vary between operating systems.
 				[b]Note:[/b] To normally traverse the filesystem, see [DirAccess].
@@ -110,8 +117,7 @@
 				An optional [param type_hint] can be used to further specify the [Resource] type that should be handled by the [ResourceFormatLoader]. Anything that inherits from [Resource] can be used as a type hint, for example [Image].
 				The [param cache_mode] property defines whether and how the cache should be used or updated when loading the resource.
 				Returns an empty resource if no [ResourceFormatLoader] could handle the file, and prints an error if no file is found at the specified path.
-				GDScript has a simplified [method @GDScript.load] built-in method which can be used in most situations, leaving the use of [ResourceLoader] for more advanced scenarios.
-				[b]Note:[/b] If [member ProjectSettings.editor/export/convert_text_resources_to_binary] is [code]true[/code], [method @GDScript.load] will not be able to read converted files in an exported project. If you rely on run-time loading of files present within the PCK, set [member ProjectSettings.editor/export/convert_text_resources_to_binary] to [code]false[/code].
+				[b]Note:[/b] If [member ProjectSettings.editor/export/convert_text_resources_to_binary] is [code]true[/code], [method ResourceLoader.load] will not be able to read converted files in an exported project. If you rely on run-time loading of files present within the PCK, set [member ProjectSettings.editor/export/convert_text_resources_to_binary] to [code]false[/code].
 				[b]Note:[/b] Relative paths will be prefixed with [code]"res://"[/code] before loading, to avoid unexpected results make sure your paths are absolute.
 			</description>
 		</method>

@@ -43,16 +43,7 @@
 			<param index="0" name="point" type="Vector2" />
 			<description>
 				Returns [code]true[/code] if [param point] falls inside the polygon area.
-				[codeblocks]
-				[gdscript]
-				var polygon_path_finder = PolygonPathFinder.new()
-				var points = [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0)]
-				var connections = [0, 1, 1, 2, 2, 0]
-				polygon_path_finder.setup(points, connections)
-				print(polygon_path_finder.is_point_inside(Vector2(0.2, 0.2))) # Prints true
-				print(polygon_path_finder.is_point_inside(Vector2(1.0, 1.0))) # Prints false
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var polygonPathFinder = new PolygonPathFinder();
 				Vector2[] points =
 				[
@@ -64,8 +55,7 @@
 				polygonPathFinder.Setup(points, connections);
 				GD.Print(polygonPathFinder.IsPointInside(new Vector2(0.2f, 0.2f))); // Prints True
 				GD.Print(polygonPathFinder.IsPointInside(new Vector2(1.0f, 1.0f))); // Prints False
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="set_point_penalty">
@@ -82,14 +72,7 @@
 			<description>
 				Sets up [PolygonPathFinder] with an array of points that define the vertices of the polygon, and an array of indices that determine the edges of the polygon.
 				The length of [param connections] must be even, returns an error if odd.
-				[codeblocks]
-				[gdscript]
-				var polygon_path_finder = PolygonPathFinder.new()
-				var points = [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0)]
-				var connections = [0, 1, 1, 2, 2, 0]
-				polygon_path_finder.setup(points, connections)
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var polygonPathFinder = new PolygonPathFinder();
 				Vector2[] points =
 				[
@@ -99,8 +82,7 @@
 				];
 				int[] connections = [0, 1, 1, 2, 2, 0];
 				polygonPathFinder.Setup(points, connections);
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 	</methods>

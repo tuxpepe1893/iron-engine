@@ -5,6 +5,7 @@
 	</brief_description>
 	<description>
 		[LightmapGIData] contains baked lightmap and dynamic object probe data for [LightmapGI]. It is replaced every time lightmaps are baked in [LightmapGI].
+		[b]Note:[/b] Iron Engine's three.js 3D renderer does not support this feature: the node is accepted but has no visible effect. See [code]drivers/three/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 	</tutorials>

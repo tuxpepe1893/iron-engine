@@ -35,13 +35,6 @@
 				Floating-point numbers from the generic Array are converted to integers by truncating the decimal part. If the resulting integer is outside the byte range, it will overflow and roll over.
 				Strings from the generic Array are converted to integers using [method String.to_int], with [code]0[/code] as a fallback value if no integer can be parsed from the string. If the resulting integer is outside the byte range, it will overflow and roll over.
 				Other values from the generic Array that cannot be converted into an integer are initialized to [code]0[/code].
-				[codeblock]
-				print(PackedByteArray([true, false])) # Prints [1, 0]
-				print(PackedByteArray([-1, 0, 255, 256, 300])) # Prints [255, 0, 255, 0, 44]
-				print(PackedByteArray([-1.0, 0.0, 1.0, 1.9, 2.0, 500.0])) # Prints [255, 0, 1, 1, 2, 244]
-				print(PackedByteArray(["", "10", "123.456", "-1 but valid", "invalid"])) # Prints [0, 10, 123, 255, 0]
-				print(PackedByteArray([Object.new(), Callable(), Signal()])) # Prints [0, 0, 0]
-				[/codeblock]
 			</description>
 		</constructor>
 	</constructors>
@@ -418,16 +411,10 @@
 			<return type="String" />
 			<description>
 				Returns a hexadecimal representation of this array as a [String].
-				[codeblocks]
-				[gdscript]
-				var array = PackedByteArray([11, 46, 255])
-				print(array.hex_encode()) # Prints "0b2eff"
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				byte[] array = [11, 46, 255];
 				GD.Print(array.HexEncode()); // Prints "0b2eff"
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="insert">

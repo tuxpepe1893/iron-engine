@@ -221,9 +221,6 @@
 			<param index="0" name="right" type="Vector3i" />
 			<description>
 				Gets the remainder of each component of the [Vector3i] with the components of the given [Vector3i]. This operation uses truncated division, which is often not desired as it does not work well with negative numbers. Consider using [method @GlobalScope.posmod] instead if you want to handle negative numbers.
-				[codeblock]
-				print(Vector3i(10, -20, 30) % Vector3i(7, 8, 9)) # Prints (3, -4, 3)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator %">
@@ -231,9 +228,6 @@
 			<param index="0" name="right" type="int" />
 			<description>
 				Gets the remainder of each component of the [Vector3i] with the given [int]. This operation uses truncated division, which is often not desired as it does not work well with negative numbers. Consider using [method @GlobalScope.posmod] instead if you want to handle negative numbers.
-				[codeblock]
-				print(Vector3i(10, -20, 30) % 7) # Prints (3, -6, 2)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator *">
@@ -241,9 +235,6 @@
 			<param index="0" name="right" type="Vector3i" />
 			<description>
 				Multiplies each component of the [Vector3i] by the components of the given [Vector3i].
-				[codeblock]
-				print(Vector3i(10, 20, 30) * Vector3i(3, 4, 5)) # Prints (30, 80, 150)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator *">
@@ -251,9 +242,6 @@
 			<param index="0" name="right" type="float" />
 			<description>
 				Multiplies each component of the [Vector3i] by the given [float]. Returns a [Vector3].
-				[codeblock]
-				print(Vector3i(10, 15, 20) * 0.9) # Prints (9.0, 13.5, 18.0)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator *">
@@ -268,9 +256,6 @@
 			<param index="0" name="right" type="Vector3i" />
 			<description>
 				Adds each component of the [Vector3i] by the components of the given [Vector3i].
-				[codeblock]
-				print(Vector3i(10, 20, 30) + Vector3i(3, 4, 5)) # Prints (13, 24, 35)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator -">
@@ -278,9 +263,6 @@
 			<param index="0" name="right" type="Vector3i" />
 			<description>
 				Subtracts each component of the [Vector3i] by the components of the given [Vector3i].
-				[codeblock]
-				print(Vector3i(10, 20, 30) - Vector3i(3, 4, 5)) # Prints (7, 16, 25)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator /">
@@ -288,9 +270,6 @@
 			<param index="0" name="right" type="Vector3i" />
 			<description>
 				Divides each component of the [Vector3i] by the components of the given [Vector3i].
-				[codeblock]
-				print(Vector3i(10, 20, 30) / Vector3i(2, 5, 3)) # Prints (5, 4, 10)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator /">
@@ -298,9 +277,6 @@
 			<param index="0" name="right" type="float" />
 			<description>
 				Divides each component of the [Vector3i] by the given [float]. Returns a [Vector3].
-				[codeblock]
-				print(Vector3i(1, 2, 3) / 2.5) # Prints (0.4, 0.8, 1.2)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator /">

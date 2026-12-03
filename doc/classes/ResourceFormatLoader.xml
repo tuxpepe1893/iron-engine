@@ -32,15 +32,6 @@
 				- The first section should contain the UID if the resource has one. Otherwise, it should contain the file path.
 				- The second section should contain the class name of the dependency if [param add_types] is [code]true[/code]. Otherwise, it should be empty.
 				- The third section should contain the fallback path if the resource has a UID. Otherwise, it should be empty.
-				[codeblock]
-				func _get_dependencies(path, add_types):
-					return [
-						"uid://fqgvuwrkuixh::Script::res://script.gd",
-						"uid://fqgvuwrkuixh::::res://script.gd",
-						"res://script.gd::Script",
-						"res://script.gd",
-					]
-				[/codeblock]
 				[b]Note:[/b] Custom resource types defined by scripts aren't known by the [ClassDB], so [code]"Resource"[/code] can be used for the class name.
 			</description>
 		</method>

@@ -21,29 +21,7 @@
 			<param index="3" name="type" type="int" enum="Performance.MonitorType" default="0" />
 			<description>
 				Adds a custom monitor with the name [param id]. You can specify the category of the monitor using slash delimiters in [param id] (for example: [code]"Game/NumberOfNPCs"[/code]). If there is more than one slash delimiter, then the default category is used. The default category is [code]"Custom"[/code]. Prints an error if given [param id] is already present.
-				[codeblocks]
-				[gdscript]
-				func _ready():
-					var monitor_value = Callable(self, "get_monitor_value")
-
-					# Adds monitor with name "MyName" to category "MyCategory".
-					Performance.add_custom_monitor("MyCategory/MyMonitor", monitor_value)
-
-					# Adds monitor with name "MyName" to category "Custom".
-					# Note: "MyCategory/MyMonitor" and "MyMonitor" have same name but different IDs, so the code is valid.
-					Performance.add_custom_monitor("MyMonitor", monitor_value)
-
-					# Adds monitor with name "MyName" to category "Custom".
-					# Note: "MyMonitor" and "Custom/MyMonitor" have same name and same category but different IDs, so the code is valid.
-					Performance.add_custom_monitor("Custom/MyMonitor", monitor_value)
-
-					# Adds monitor with name "MyCategoryOne/MyCategoryTwo/MyMonitor" to category "Custom".
-					Performance.add_custom_monitor("MyCategoryOne/MyCategoryTwo/MyMonitor", monitor_value)
-
-				func get_monitor_value():
-					return randi() % 25
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Ready()
 				{
 					var monitorValue = new Callable(this, MethodName.GetMonitorValue);
@@ -66,8 +44,7 @@
 				{
 					return GD.Randi() % 25;
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				The debugger calls the callable to get the value of custom monitor. The callable must return a zero or positive integer or floating-point number.
 				Callables are called with arguments supplied in argument array.
 			</description>
@@ -96,14 +73,9 @@
 			<param index="0" name="monitor" type="int" enum="Performance.Monitor" />
 			<description>
 				Returns the value of one of the available built-in monitors. You should provide one of the [enum Monitor] constants as the argument, like this:
-				[codeblocks]
-				[gdscript]
-				print(Performance.get_monitor(Performance.TIME_FPS)) # Prints the FPS to the console.
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				GD.Print(Performance.GetMonitor(Performance.Monitor.TimeFps)); // Prints the FPS to the console.
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				See [method get_custom_monitor] to query custom performance monitors' values.
 			</description>
 		</method>

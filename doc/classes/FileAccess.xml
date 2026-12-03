@@ -6,18 +6,7 @@
 	<description>
 		This class can be used to permanently store data in the user device's file system and to read from it. This is useful for storing game save data or player configuration files.
 		[b]Example:[/b] How to write and read from a file. The file named [code]"save_game.dat"[/code] will be stored in the user data folder, as specified in the [url=$DOCS_URL/tutorials/io/data_paths.html]Data paths[/url] documentation:
-		[codeblocks]
-		[gdscript]
-		func save_to_file(content):
-			var file = FileAccess.open("user://save_game.dat", FileAccess.WRITE)
-			file.store_string(content)
-
-		func load_from_file():
-			var file = FileAccess.open("user://save_game.dat", FileAccess.READ)
-			var content = file.get_as_text()
-			return content
-		[/gdscript]
-		[csharp]
+		[codeblock lang=csharp]
 		public void SaveToFile(string content)
 		{
 			using var file = FileAccess.Open("user://save_game.dat", FileAccess.ModeFlags.Write);
@@ -30,8 +19,7 @@
 			string content = file.GetAsText();
 			return content;
 		}
-		[/csharp]
-		[/codeblocks]
+		[/codeblock]
 		A [FileAccess] instance has its own file cursor, which is the position in bytes in the file where the next read/write operation will occur. Functions such as [method get_8], [method get_16], [method store_8], and [method store_16] will move the file cursor forward by the number of bytes read/written. The file cursor can be moved to a specific position using [method seek] or [method seek_end], and its position can be retrieved using [method get_position].
 		A [FileAccess] instance will close its file when the instance is freed. Since it inherits [RefCounted], this happens automatically when it is no longer in use. [method close] can be called to close it earlier. In C#, the reference must be disposed manually, which can be done with the [code]using[/code] statement or by calling the [code]Dispose[/code] method directly.
 		[b]Note:[/b] To access project resources once exported, it is recommended to use [ResourceLoader] instead of [FileAccess], as some files are converted to engine-specific formats and their original source files might not be present in the exported PCK package. If using [FileAccess], make sure the file is included in the export by changing its import mode to [b]Keep File (exported as is)[/b] in the Import dock, or, for files where this option is not available, change the non-resource export filter in the Export dialog to include the file's extension (e.g. [code]*.txt[/code]).
@@ -70,18 +58,12 @@
 			<description>
 				Returns [code]true[/code] if the file cursor has already read past the end of the file.
 				[b]Note:[/b] [code]eof_reached() == false[/code] cannot be used to check whether there is more data available. To loop while there is more data available, use:
-				[codeblocks]
-				[gdscript]
-				while file.get_position() &lt; file.get_length():
-					# Read data
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				while (file.GetPosition() &lt; file.GetLength())
 				{
 					// Read data
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="file_exists" qualifiers="static">
@@ -499,25 +481,7 @@
 				[b]Note:[/b] The [param value] should lie in the interval [code][0, 2^16 - 1][/code]. Any other value will overflow and wrap around.
 				[b]Note:[/b] If an error occurs, the resulting value of the file position indicator is indeterminate.
 				To store a signed integer, use [method store_64] or store a signed integer from the interval [code][-2^15, 2^15 - 1][/code] (i.e. keeping one bit for the signedness) and compute its sign manually when reading. For example:
-				[codeblocks]
-				[gdscript]
-				const MAX_15B = 1 &lt;&lt; 15
-				const MAX_16B = 1 &lt;&lt; 16
-
-				func unsigned16_to_signed(unsigned):
-					return (unsigned + MAX_15B) % MAX_16B - MAX_15B
-
-				func _ready():
-					var f = FileAccess.open("user://file.dat", FileAccess.WRITE_READ)
-					f.store_16(-42) # This wraps around and stores 65494 (2^16 - 42).
-					f.store_16(121) # In bounds, will store 121.
-					f.seek(0) # Go back to start to read the stored value.
-					var read1 = f.get_16() # 65494
-					var read2 = f.get_16() # 121
-					var converted1 = unsigned16_to_signed(read1) # -42
-					var converted2 = unsigned16_to_signed(read2) # 121
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Ready()
 				{
 					using var f = FileAccess.Open("user://file.dat", FileAccess.ModeFlags.WriteRead);
@@ -529,8 +493,7 @@
 					short converted1 = (short)read1; // -42
 					short converted2 = (short)read2; // 121
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="store_32">

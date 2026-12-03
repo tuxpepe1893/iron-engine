@@ -98,10 +98,6 @@
 			<description>
 				Returns [code]true[/code] if the an animation is currently active. An animation is active if it was played by calling [method play] and was not finished yet, or was stopped by calling [method stop].
 				This can be used to check whether an animation is currently paused or stopped.
-				[codeblock]
-				var is_paused = not is_playing() and is_animation_active()
-				var is_stopped = not is_playing() and not is_animation_active()
-				[/codeblock]
 			</description>
 		</method>
 		<method name="is_playing" qualifiers="const">
@@ -200,7 +196,7 @@
 			<description>
 				See also [method AnimationMixer.capture].
 				You can use this method to use more detailed options for capture than those performed by [member playback_auto_capture]. When [member playback_auto_capture] is [code]false[/code], this method is almost the same as the following:
-				[codeblock]
+				[codeblock lang=text]
 				capture(name, duration, trans_type, ease_type)
 				play(name, custom_blend, custom_speed, from_end)
 				[/codeblock]

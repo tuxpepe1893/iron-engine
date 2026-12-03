@@ -13,6 +13,7 @@
 		[b]3D:[/b] In 3D, all visible objects are comprised of a resource and an instance. A resource can be a mesh, a particle system, a light, or any other 3D object. In order to be visible resources must be attached to an instance using [method instance_set_base]. The instance must also be attached to the scenario using [method instance_set_scenario] in order to be visible. RenderingServer methods that don't have a prefix are usually 3D-specific (but not always).
 		[b]2D:[/b] In 2D, all visible objects are some form of canvas item. In order to be visible, a canvas item needs to be the child of a canvas attached to a viewport, or it needs to be the child of another canvas item that is eventually attached to the canvas. 2D-specific RenderingServer methods generally start with [code]canvas_*[/code].
 		[b]Headless mode:[/b] Starting the engine with the [code]--headless[/code] [url=$DOCS_URL/tutorials/editor/command_line_tutorial.html]command line argument[/url] disables all rendering and window management functions. Most functions from [RenderingServer] will return dummy values in this case.
+		[b]Note:[/b] Iron Engine has a single rendering method, Compatibility: 2D is drawn by the OpenGL / OpenGL ES 3 renderer and 3D by three.js running on QuickJS. Statements in this reference that name the Forward+ or Mobile rendering methods, RenderingDevice or the Vulkan, Direct3D 12 and Metal drivers describe upstream Godot; they mean the feature is not available here. Calls that configure unsupported 3D features are accepted and ignored. See [code]drivers/three/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 		<link title="Optimization using Servers">$DOCS_URL/tutorials/performance/using_servers.html</link>
@@ -40,7 +41,7 @@
 			<return type="void" />
 			<param index="0" name="callable" type="Callable" />
 			<description>
-				As the RenderingServer actual logic may run on a separate thread, accessing its internals from the main (or any other) thread will result in errors. To make it easier to run code that can safely access the rendering internals (such as [RenderingDevice] and similar RD classes), push a callable via this function so it will be executed on the render thread.
+				As the RenderingServer actual logic may run on a separate thread, accessing its internals from the main (or any other) thread will result in errors. To make it easier to run code that can safely access the rendering internals, push a callable via this function so it will be executed on the render thread.
 			</description>
 		</method>
 		<method name="camera_attributes_create">
@@ -99,16 +100,6 @@
 			<param index="2" name="normalization" type="float" />
 			<description>
 				Sets the exposure values that will be used by the renderers. The normalization amount is used to bake a given Exposure Value (EV) into rendering calculations to reduce the dynamic range of the scene.
-				The normalization factor can be calculated from exposure value (EV100) as follows:
-				[codeblock]
-				func get_exposure_normalization(ev100: float):
-					return 1.0 / (pow(2.0, ev100) * 1.2)
-				[/codeblock]
-				The exposure value can be calculated from aperture (in f-stops), shutter speed (in seconds), and sensitivity (in ISO) as follows:
-				[codeblock]
-				func get_exposure(aperture: float, shutter_speed: float, sensitivity: float):
-					return log((aperture * aperture) / shutter_speed * (100.0 / sensitivity)) / log(2)
-				[/codeblock]
 			</description>
 		</method>
 		<method name="camera_create">
@@ -1627,14 +1618,7 @@
 			<description>
 				Returns a statistic about the rendering engine which can be used for performance profiling. See also [method viewport_get_render_info], which returns information specific to a viewport.
 				[b]Note:[/b] Only 3D rendering is currently taken into account by some of these values, such as the number of draw calls.
-				[b]Note:[/b] Rendering information is not available until at least 2 frames have been rendered by the engine. If rendering information is not available, [method get_rendering_info] returns [code]0[/code]. To print rendering information in [code]_ready()[/code] successfully, use the following:
-				[codeblock]
-				func _ready():
-					for _i in 2:
-						await get_tree().process_frame
-
-					print(RenderingServer.get_rendering_info(RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-				[/codeblock]
+				[b]Note:[/b] Rendering information is not available until at least 2 frames have been rendered by the engine. If rendering information is not available, [method get_rendering_info] returns [code]0[/code].
 			</description>
 		</method>
 		<method name="get_shader_parameter_list" qualifiers="const">
@@ -1654,12 +1638,6 @@
 			<return type="RID" />
 			<description>
 				Returns the RID of a 256×256 texture with a testing pattern on it (in [constant Image.FORMAT_RGB8] format). This texture will be created and returned on the first call to [method get_test_texture], then it will be cached for subsequent calls. See also [method get_white_texture].
-				[b]Example:[/b] Get the test texture and apply it to a [Sprite2D] node:
-				[codeblock]
-				var texture_rid = RenderingServer.get_test_texture()
-				var texture = ImageTexture.create_from_image(RenderingServer.texture_2d_get(texture_rid))
-				$Sprite2D.texture = texture
-				[/codeblock]
 			</description>
 		</method>
 		<method name="get_video_adapter_api_version" qualifiers="const">
@@ -1688,12 +1666,6 @@
 			<return type="RID" />
 			<description>
 				Returns the ID of a 4×4 white texture (in [constant Image.FORMAT_RGB8] format). This texture will be created and returned on the first call to [method get_white_texture], then it will be cached for subsequent calls. See also [method get_test_texture].
-				[b]Example:[/b] Get the white texture and apply it to a [Sprite2D] node:
-				[codeblock]
-				var texture_rid = RenderingServer.get_white_texture()
-				var texture = ImageTexture.create_from_image(RenderingServer.texture_2d_get(texture_rid))
-				$Sprite2D.texture = texture
-				[/codeblock]
 			</description>
 		</method>
 		<method name="gi_set_use_half_resolution">
@@ -2371,8 +2343,7 @@
 			<return type="void" />
 			<param index="0" name="enable" type="bool" />
 			<description>
-				When using the Mobile renderer, [method material_set_use_debanding] can be used to enable or disable the debanding feature of 3D materials ([BaseMaterial3D] and [ShaderMaterial]).
-				[method material_set_use_debanding] has no effect when using the Compatibility or Forward+ renderer. In Forward+, [Viewport] debanding can be used instead.
+				[method material_set_use_debanding] has no effect when using the Compatibility renderer.
 				See also [member ProjectSettings.rendering/anti_aliasing/quality/use_debanding] and [method RenderingServer.viewport_set_use_debanding].
 			</description>
 		</method>
@@ -2382,7 +2353,7 @@
 			<param index="1" name="surface" type="Dictionary" />
 			<description>
 				Creates a new surface on the given [param mesh]. Equivalent to [method mesh_add_surface_from_arrays], but takes a single [Dictionary] argument instead of separate arguments. The dictionary must follow this structure:
-				[codeblock]
+				[codeblock lang=text]
 				{
 					# Required:
 					"primitive": RenderingServer.PrimitiveType,
@@ -3735,7 +3706,6 @@
 				Creates a 2-dimensional texture and adds it to the RenderingServer. It can be accessed with the RID that is returned. This RID will be used in all [code]texture_2d_*[/code] RenderingServer functions.
 				Once finished with your RID, you will want to free the RID using the RenderingServer's [method free_rid] method.
 				[b]Note:[/b] The equivalent resource is [Texture2D].
-				[b]Note:[/b] Not to be confused with [method RenderingDevice.texture_create], which creates the graphics API's own texture type as opposed to the Godot-specific [Texture2D] resource.
 			</description>
 		</method>
 		<method name="texture_2d_get" qualifiers="const">
@@ -3743,12 +3713,6 @@
 			<param index="0" name="texture" type="RID" />
 			<description>
 				Returns an [Image] instance from the given [param texture] [RID].
-				[b]Example:[/b] Get the test texture from [method get_test_texture] and apply it to a [Sprite2D] node:
-				[codeblock]
-				var texture_rid = RenderingServer.get_test_texture()
-				var texture = ImageTexture.create_from_image(RenderingServer.texture_2d_get(texture_rid))
-				$Sprite2D.texture = texture
-				[/codeblock]
 			</description>
 		</method>
 		<method name="texture_2d_layer_get" qualifiers="const">
@@ -3843,7 +3807,6 @@
 			<param index="7" name="layered_type" type="int" enum="RenderingServer.TextureLayeredType" default="0" />
 			<description>
 				Creates a texture based on a native handle that was created outside of Godot's renderer.
-				[b]Note:[/b] If using only the rendering device renderer, it's recommend to use [method RenderingDevice.texture_create_from_extension] together with [method RenderingServer.texture_rd_create], rather than this method. This way, the texture's format and usage can be controlled more effectively.
 			</description>
 		</method>
 		<method name="texture_drawable_blit_rect">
@@ -3991,14 +3954,6 @@
 			<param index="2" name="screen" type="int" default="0" />
 			<description>
 				Copies the viewport to a region of the screen specified by [param rect]. If [method viewport_set_render_direct_to_screen] is [code]true[/code], then the viewport does not use a framebuffer and the contents of the viewport are rendered directly to screen. However, note that the root viewport is drawn last, therefore it will draw over the screen. Accordingly, you must set the root viewport to an area that does not cover the area that you have attached this viewport to.
-				For example, you can set the root viewport to not render at all with the following code:
-				[codeblocks]
-				[gdscript]
-				func _ready():
-					RenderingServer.viewport_attach_to_screen(get_viewport().get_viewport_rid(), Rect2())
-					RenderingServer.viewport_attach_to_screen($Viewport.get_viewport_rid(), Rect2(0, 0, 600, 600))
-				[/gdscript]
-				[/codeblocks]
 				Using this can result in significant optimization, especially on lower-end devices. However, it comes at the cost of having to manage your viewports manually. For further optimization, see [method viewport_set_render_direct_to_screen].
 			</description>
 		</method>
@@ -4035,18 +3990,7 @@
 			<description>
 				Returns a statistic about the rendering engine which can be used for performance profiling. This is separated into render pass [param type]s, each of them having the same [param info]s you can query (different passes will return different values).
 				See also [method get_rendering_info], which returns global information across all viewports.
-				[b]Note:[/b] Viewport rendering information is not available until at least 2 frames have been rendered by the engine. If rendering information is not available, [method viewport_get_render_info] returns [code]0[/code]. To print rendering information in [code]_ready()[/code] successfully, use the following:
-				[codeblock]
-				func _ready():
-					for _i in 2:
-						await get_tree().process_frame
-
-					print(
-							RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(),
-							RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,
-							RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
-					)
-				[/codeblock]
+				[b]Note:[/b] Viewport rendering information is not available until at least 2 frames have been rendered by the engine. If rendering information is not available, [method viewport_get_render_info] returns [code]0[/code].
 			</description>
 		</method>
 		<method name="viewport_get_render_target" qualifiers="const">
@@ -5277,11 +5221,11 @@
 		</constant>
 		<constant name="VIEWPORT_SCALING_3D_MODE_METALFX_SPATIAL" value="3" enum="ViewportScaling3DMode">
 			Use MetalFX spatial upscaling for the viewport's 3D buffer. The amount of scaling can be set using [member Viewport.scaling_3d_scale]. Values less than [code]1.0[/code] will result in the viewport being upscaled using MetalFX. Values greater than [code]1.0[/code] are not supported and bilinear downsampling will be used instead. A value of [code]1.0[/code] disables scaling.
-			[b]Note:[/b] Only supported when the Metal rendering driver is in use, which limits this scaling mode to macOS and iOS.
+			[b]Note:[/b] Not supported by Iron Engine's renderer; the viewport is scaled bilinearly instead.
 		</constant>
 		<constant name="VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL" value="4" enum="ViewportScaling3DMode">
 			Use MetalFX temporal upscaling for the viewport's 3D buffer. The amount of scaling can be set using [member Viewport.scaling_3d_scale]. Values less than [code]1.0[/code] will result in the viewport being upscaled using MetalFX. Values greater than [code]1.0[/code] are not supported and bilinear downsampling will be used instead. A value of [code]1.0[/code] will use MetalFX at native resolution as a TAA solution.
-			[b]Note:[/b] Only supported when the Metal rendering driver is in use, which limits this scaling mode to macOS and iOS.
+			[b]Note:[/b] Not supported by Iron Engine's renderer; the viewport is scaled bilinearly instead.
 		</constant>
 		<constant name="VIEWPORT_SCALING_3D_MODE_NEAREST" value="5" enum="ViewportScaling3DMode">
 			Use nearest-neighbor filtering for the viewport's 3D buffer. This looks crisper than [constant VIEWPORT_SCALING_3D_MODE_BILINEAR] and has no additional rendering cost. The amount of scaling can be set using [member Viewport.scaling_3d_scale]. Values greater than [code]1.0[/code] are not supported and bilinear downsampling will be used instead. A value of [code]1.0[/code] disables scaling.

@@ -30,11 +30,11 @@
 			<param index="2" name="method" type="StringName" />
 			<description>
 				Calls the given [param method] on each node inside this tree added to the given [param group]. Use [param flags] to customize this method's behavior (see [enum GroupCallFlags]). Additional arguments for [param method] can be passed at the end of this method. Nodes that cannot call [param method] (either because the method doesn't exist or the arguments do not match) are ignored.
-				[codeblock]
-				# Calls "hide" to all nodes of the "enemies" group, at the end of the frame and in reverse tree order.
-				get_tree().call_group_flags(
-						SceneTree.GROUP_CALL_DEFERRED | SceneTree.GROUP_CALL_REVERSE,
-						"enemies", "hide")
+				[codeblock lang=csharp]
+				// Calls "hide" to all nodes of the "enemies" group, at the end of the frame and in reverse tree order.
+				GetTree().CallGroupFlags(
+					(long)(SceneTree.GroupCallFlags.Deferred | SceneTree.GroupCallFlags.Reverse),
+					"enemies", "hide");
 				[/codeblock]
 				[b]Note:[/b] In C#, [param method] must be in snake_case when referring to built-in Godot methods. Prefer using the names exposed in the [code]MethodName[/code] class to avoid allocating a new [StringName] on each call.
 			</description>
@@ -83,22 +83,14 @@
 				If [param process_in_physics] is [code]true[/code], the timer will update at the end of the physics frame, instead of the process frame.
 				If [param ignore_time_scale] is [code]true[/code], the timer will ignore [member Engine.time_scale] and update with the real, elapsed time.
 				This method is commonly used to create a one-shot delay timer, as in the following example:
-				[codeblocks]
-				[gdscript]
-				func some_function():
-					print("start")
-					await get_tree().create_timer(1.0).timeout
-					print("end")
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public async Task SomeFunction()
 				{
 					GD.Print("start");
 					await ToSignal(GetTree().CreateTimer(1.0f), SceneTreeTimer.SignalName.Timeout);
 					GD.Print("end");
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Note:[/b] The timer is always updated [i]after[/i] all of the nodes in the tree. A node's [method Node._process] method would be called before the timer updates (or [method Node._physics_process] if [param process_in_physics] is set to [code]true[/code]).
 			</description>
 		</method>
@@ -339,11 +331,11 @@
 		<signal name="scene_changed">
 			<description>
 				Emitted after the new scene is added to scene tree and initialized. Can be used to reliably access [member current_scene] when changing scenes.
-				[codeblock]
-				# This code should be inside an autoload.
-				get_tree().change_scene_to_file(other_scene_path)
-				await get_tree().scene_changed
-				print(get_tree().current_scene) # Prints the new scene.
+				[codeblock lang=csharp]
+				// This code should be inside an autoload.
+				GetTree().ChangeSceneToFile(otherScenePath);
+				await ToSignal(GetTree(), SceneTree.SignalName.SceneChanged);
+				GD.Print(GetTree().CurrentScene); // Prints the new scene.
 				[/codeblock]
 			</description>
 		</signal>

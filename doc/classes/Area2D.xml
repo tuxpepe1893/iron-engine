@@ -11,7 +11,6 @@
 	<tutorials>
 		<link title="Using Area2D">$DOCS_URL/tutorials/physics/using_area_2d.html</link>
 		<link title="2D Dodge The Creeps Demo">https://store.godotengine.org/asset/godot-foundation/dodge-the-creeps-demo/</link>
-		<link title="2D Pong Demo">https://store.godotengine.org/asset/godot-foundation/pong-with-gdscript-demo/</link>
 		<link title="2D Platformer Demo">https://store.godotengine.org/asset/godot-foundation/platformer-2d-demo/</link>
 	</tutorials>
 	<methods>
@@ -133,15 +132,13 @@
 				Emitted when a [Shape2D] of the received [param area] enters a shape of this area. Requires [member monitoring] to be set to [code]true[/code].
 				[param local_shape_index] and [param area_shape_index] contain indices of the interacting shapes from this area and the other area, respectively. [param area_rid] contains the [RID] of the other area. These values can be used with the [PhysicsServer2D].
 				[b]Example:[/b] Get the [CollisionShape2D] node from the shape index:
-				[codeblocks]
-				[gdscript]
-				var other_shape_owner = area.shape_find_owner(area_shape_index)
-				var other_shape_node = area.shape_owner_get_owner(other_shape_owner)
+				[codeblock lang=csharp]
+				var otherShapeOwner = area.ShapeFindOwner(areaShapeIndex);
+				var otherShapeNode = area.ShapeOwnerGetOwner(otherShapeOwner);
 
-				var local_shape_owner = shape_find_owner(local_shape_index)
-				var local_shape_node = shape_owner_get_owner(local_shape_owner)
-				[/gdscript]
-				[/codeblocks]
+				var localShapeOwner = ShapeFindOwner(localShapeIndex);
+				var localShapeNode = ShapeOwnerGetOwner(localShapeOwner);
+				[/codeblock]
 			</description>
 		</signal>
 		<signal name="area_shape_exited">
@@ -175,15 +172,13 @@
 				Emitted when a [Shape2D] of the received [param body] enters a shape of this area. [param body] can be a [PhysicsBody2D] or a [TileMap]. [TileMap]s are detected if their [TileSet] has collision shapes configured. Requires [member monitoring] to be set to [code]true[/code].
 				[param local_shape_index] and [param body_shape_index] contain indices of the interacting shapes from this area and the interacting body, respectively. [param body_rid] contains the [RID] of the body. These values can be used with the [PhysicsServer2D].
 				[b]Example:[/b] Get the [CollisionShape2D] node from the shape index:
-				[codeblocks]
-				[gdscript]
-				var body_shape_owner = body.shape_find_owner(body_shape_index)
-				var body_shape_node = body.shape_owner_get_owner(body_shape_owner)
+				[codeblock lang=csharp]
+				var bodyShapeOwner = body.ShapeFindOwner(bodyShapeIndex);
+				var bodyShapeNode = body.ShapeOwnerGetOwner(bodyShapeOwner);
 
-				var local_shape_owner = shape_find_owner(local_shape_index)
-				var local_shape_node = shape_owner_get_owner(local_shape_owner)
-				[/gdscript]
-				[/codeblocks]
+				var localShapeOwner = ShapeFindOwner(localShapeIndex);
+				var localShapeNode = ShapeOwnerGetOwner(localShapeOwner);
+				[/codeblock]
 			</description>
 		</signal>
 		<signal name="body_shape_exited">

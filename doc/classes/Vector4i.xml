@@ -207,9 +207,6 @@
 			<param index="0" name="right" type="Vector4i" />
 			<description>
 				Gets the remainder of each component of the [Vector4i] with the components of the given [Vector4i]. This operation uses truncated division, which is often not desired as it does not work well with negative numbers. Consider using [method @GlobalScope.posmod] instead if you want to handle negative numbers.
-				[codeblock]
-				print(Vector4i(10, -20, 30, -40) % Vector4i(7, 8, 9, 10)) # Prints (3, -4, 3, 0)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator %">
@@ -217,9 +214,6 @@
 			<param index="0" name="right" type="int" />
 			<description>
 				Gets the remainder of each component of the [Vector4i] with the given [int]. This operation uses truncated division, which is often not desired as it does not work well with negative numbers. Consider using [method @GlobalScope.posmod] instead if you want to handle negative numbers.
-				[codeblock]
-				print(Vector4i(10, -20, 30, -40) % 7) # Prints (3, -6, 2, -5)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator *">
@@ -227,9 +221,6 @@
 			<param index="0" name="right" type="Vector4i" />
 			<description>
 				Multiplies each component of the [Vector4i] by the components of the given [Vector4i].
-				[codeblock]
-				print(Vector4i(10, 20, 30, 40) * Vector4i(3, 4, 5, 6)) # Prints (30, 80, 150, 240)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator *">
@@ -238,9 +229,6 @@
 			<description>
 				Multiplies each component of the [Vector4i] by the given [float].
 				Returns a Vector4 value due to floating-point operations.
-				[codeblock]
-				print(Vector4i(10, 20, 30, 40) * 2) # Prints (20.0, 40.0, 60.0, 80.0)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator *">
@@ -255,9 +243,6 @@
 			<param index="0" name="right" type="Vector4i" />
 			<description>
 				Adds each component of the [Vector4i] by the components of the given [Vector4i].
-				[codeblock]
-				print(Vector4i(10, 20, 30, 40) + Vector4i(3, 4, 5, 6)) # Prints (13, 24, 35, 46)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator -">
@@ -265,9 +250,6 @@
 			<param index="0" name="right" type="Vector4i" />
 			<description>
 				Subtracts each component of the [Vector4i] by the components of the given [Vector4i].
-				[codeblock]
-				print(Vector4i(10, 20, 30, 40) - Vector4i(3, 4, 5, 6)) # Prints (7, 16, 25, 34)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator /">
@@ -275,9 +257,6 @@
 			<param index="0" name="right" type="Vector4i" />
 			<description>
 				Divides each component of the [Vector4i] by the components of the given [Vector4i].
-				[codeblock]
-				print(Vector4i(10, 20, 30, 40) / Vector4i(2, 5, 3, 4)) # Prints (5, 4, 10, 10)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator /">
@@ -286,9 +265,6 @@
 			<description>
 				Divides each component of the [Vector4i] by the given [float].
 				Returns a Vector4 value due to floating-point operations.
-				[codeblock]
-				print(Vector4i(1, 2, 3, 4) / 2.5) # Prints (0.4, 0.8, 1.2, 1.6)
-				[/codeblock]
 			</description>
 		</operator>
 		<operator name="operator /">

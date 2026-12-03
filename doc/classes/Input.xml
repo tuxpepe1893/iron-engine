@@ -111,11 +111,6 @@
 				The returned quaternion represents the rotation from the device coordinate frame to the world coordinate frame. In portrait mode, the device's coordinate system is: X right, Y up, Z towards viewer.
 				[b]Note:[/b] This method only works on Android and iOS. On other platforms, it always returns [constant Quaternion.IDENTITY].
 				[b]Note:[/b] For Android, [member ProjectSettings.input_devices/sensors/enable_device_orientation] must be enabled.
-				[codeblock]
-				var orientation := Input.get_device_orientation()
-				var euler := orientation.get_euler()
-				var roll := euler.z  # Device roll angle in radians.
-				[/codeblock]
 			</description>
 		</method>
 		<method name="get_gravity" qualifiers="const">
@@ -431,13 +426,7 @@
 			<description>
 				Returns [code]true[/code] if you are pressing the joypad button at index [param button].
 				[b]Note:[/b] If you want to check if a joypad button was just pressed, use Godot's input action system with [method is_action_just_pressed] or use the [method Node._input] method like this instead:
-				[codeblocks]
-				[gdscript]
-				func _input(event):
-					if event is InputEventJoypadButton and event.is_pressed() and event.button_index == JOY_BUTTON_A:
-						pass # Your code here.
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Input(InputEvent @event)
 				{
 					if (@event is InputEventJoypadButton eventButton &amp;&amp; eventButton.Pressed &amp;&amp; eventButton.ButtonIndex == JoyButton.A)
@@ -445,8 +434,7 @@
 						// Your code here.
 					}
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="is_joy_known" keywords="is_gamepad_known, is_controller_known">
@@ -505,13 +493,7 @@
 			<description>
 				Returns [code]true[/code] if you are pressing the key with the [param keycode] printed on it. You can pass a [enum Key] constant or any Unicode character code.
 				[b]Note:[/b] If you want to check if a key was just pressed by using its label, use Godot's input action system with [method is_action_just_pressed] or use the [method Node._input] method like this instead:
-				[codeblocks]
-				[gdscript]
-				func _input(event):
-					if event is InputEventKey and not event.is_echo() and event.is_pressed() and event.key_label == KEY_SPACE:
-						pass # Your code here.
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Input(InputEvent @event)
 				{
 					if (@event is InputEventKey eventKey &amp;&amp; !eventKey.IsEcho() &amp;&amp; eventKey.Pressed &amp;&amp; eventKey.KeyLabel == Key.Space)
@@ -519,8 +501,7 @@
 						// Your code here.
 					}
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="is_key_pressed" qualifiers="const">
@@ -531,13 +512,7 @@
 				[method is_key_pressed] is only recommended over [method is_physical_key_pressed] in non-game applications. This ensures that shortcut keys behave as expected depending on the user's keyboard layout, as keyboard shortcuts are generally dependent on the keyboard layout in non-game applications. If in doubt, use [method is_physical_key_pressed].
 				[b]Note:[/b] Due to keyboard ghosting, [method is_key_pressed] may return [code]false[/code] even if one of the action's keys is pressed. See [url=$DOCS_URL/tutorials/inputs/input_examples.html#keyboard-events]Input examples[/url] in the documentation for more information.
 				[b]Note:[/b] If you want to check if a key was just pressed by using its keycode, use Godot's input action system with [method is_action_just_pressed] or use the [method Node._input] method like this instead:
-				[codeblocks]
-				[gdscript]
-				func _input(event):
-					if event is InputEventKey and not event.is_echo() and event.is_pressed() and event.keycode == KEY_SPACE:
-						pass # Your code here.
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Input(InputEvent @event)
 				{
 					if (@event is InputEventKey eventKey &amp;&amp; !eventKey.IsEcho() &amp;&amp; eventKey.Pressed &amp;&amp; eventKey.Keycode == Key.Space)
@@ -545,8 +520,7 @@
 						// Your code here.
 					}
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="is_mouse_button_pressed" qualifiers="const">
@@ -555,13 +529,7 @@
 			<description>
 				Returns [code]true[/code] if you are pressing the mouse button specified with [enum MouseButton].
 				[b]Note:[/b] If you want to check if a mouse button was just pressed, use Godot's input action system with [method is_action_just_pressed] or use the [method Node._input] method like this instead:
-				[codeblocks]
-				[gdscript]
-				func _input(event):
-					if event is InputEventMouseButton and event.is_pressed() and event.button_index == MOUSE_BUTTON_LEFT:
-						pass # Your code here.
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Input(InputEvent @event)
 				{
 					if (@event is InputEventMouseButton eventMouseButton &amp;&amp; eventMouseButton.Pressed &amp;&amp; eventMouseButton.ButtonIndex == MouseButton.Left)
@@ -569,8 +537,7 @@
 						// Your code here.
 					}
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="is_physical_key_pressed" qualifiers="const">
@@ -581,13 +548,7 @@
 				[method is_physical_key_pressed] is recommended over [method is_key_pressed] for in-game actions, as it will make [kbd]W[/kbd]/[kbd]A[/kbd]/[kbd]S[/kbd]/[kbd]D[/kbd] layouts work regardless of the user's keyboard layout. [method is_physical_key_pressed] will also ensure that the top row number keys work on any keyboard layout. If in doubt, use [method is_physical_key_pressed].
 				[b]Note:[/b] Due to keyboard ghosting, [method is_physical_key_pressed] may return [code]false[/code] even if one of the action's keys is pressed. See [url=$DOCS_URL/tutorials/inputs/input_examples.html#keyboard-events]Input examples[/url] in the documentation for more information.
 				[b]Note:[/b] If you want to check if a key was just pressed by using its physical keycode, use Godot's input action system with [method is_action_just_pressed] or use the [method Node._input] method like this instead:
-				[codeblocks]
-				[gdscript]
-				func _input(event):
-					if event is InputEventKey and not event.is_echo() and event.is_pressed() and event.physical_keycode == KEY_SPACE:
-						pass # Your code here.
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override void _Input(InputEvent @event)
 				{
 					if (@event is InputEventKey eventKey &amp;&amp; !eventKey.IsEcho() &amp;&amp; eventKey.Pressed &amp;&amp; eventKey.PhysicalKeycode == Key.Space)
@@ -595,8 +556,7 @@
 						// Your code here.
 					}
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="parse_input_event">
@@ -604,20 +564,12 @@
 			<param index="0" name="event" type="InputEvent" />
 			<description>
 				Feeds an [InputEvent] to the game. Can be used to artificially trigger input events from code. Also generates [method Node._input] calls.
-				[codeblocks]
-				[gdscript]
-				var cancel_event = InputEventAction.new()
-				cancel_event.action = "ui_cancel"
-				cancel_event.pressed = true
-				Input.parse_input_event(cancel_event)
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var cancelEvent = new InputEventAction();
 				cancelEvent.Action = "ui_cancel";
 				cancelEvent.Pressed = true;
 				Input.ParseInputEvent(cancelEvent);
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Note:[/b] Calling this function has no influence on the operating system. So for example sending an [InputEventMouseMotion] will not move the OS mouse cursor to the specified position (use [method warp_mouse] instead) and sending [kbd]Alt/Cmd + Tab[/kbd] as [InputEventKey] won't toggle between active windows.
 			</description>
 		</method>
@@ -752,48 +704,7 @@
 				Once a joypad's gyroscope has been calibrated correctly (e.g. laying still on a table without being rotated), [method get_joy_gyroscope] will return values close or equal to [constant Vector3.ZERO] when the joypad is not being rotated.
 				Since the gyroscope is calibrated automatically by default (see [method set_joy_motion_sensors_auto_calibration_enabled]), most games don't need to calibrate manually. If automatic calibration is enabled, it's paused while the manual calibration is in progress, and resumes when [method stop_joy_motion_sensors_calibration] is called.
 				Here's an example of how to use joypad gyroscope and gyroscope calibration in your games:
-				[codeblocks]
-				[gdscript]
-				const GYRO_SENSITIVITY = 10.0
-
-				func _ready():
-					# In this example we only use the first connected joypad (id 0).
-					if 0 not in Input.get_connected_joypads():
-						return
-
-					if not Input.has_joy_motion_sensors(0):
-						return
-
-					# We must enable the motion sensors before using them.
-					Input.set_joy_motion_sensors_enabled(0, true)
-
-					# (Tell the users here that they need to put their joypads on a flat surface and wait for confirmation.)
-
-					# Start the calibration process.
-					calibrate_motion()
-
-				func _process(delta):
-					# Only move the object if the joypad motion sensors are calibrated.
-					if Input.is_joy_motion_sensors_calibrated(0):
-						move_object(delta)
-
-				func calibrate_motion():
-					Input.start_joy_motion_sensors_calibration(0)
-
-					# Wait for some time.
-					await get_tree().create_timer(1.0).timeout
-
-					Input.stop_joy_motion_sensors_calibration(0)
-					# The joypad is now calibrated.
-
-				func move_object(delta):
-					var node: Node3D = ... # Put your node here.
-
-					var gyro := Input.get_joy_gyroscope(0)
-					node.rotation.x -= -gyro.y * GYRO_SENSITIVITY * delta # Use rotation around the Y axis (yaw) here.
-					node.rotation.y += -gyro.x * GYRO_SENSITIVITY * delta # Use rotation around the X axis (pitch) here.
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				private const float GyroSensitivity = 10.0;
 
 				public override void _Ready()
@@ -847,8 +758,7 @@
 					rotation.Y += -gyro.X * GyroSensitivity * (float)delta; // Use rotation around the X axis (pitch) here.
 					node.Rotation = rotation;
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Note:[/b] Accelerometer sensor doesn't usually require calibration.
 				[b]Note:[/b] This feature is only supported on Windows, Linux, macOS, and iOS.
 			</description>

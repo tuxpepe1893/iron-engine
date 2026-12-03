@@ -7,46 +7,7 @@
 		[EditorImportPlugin]s provide a way to extend the editor's resource import functionality. Use them to import resources from custom files or to provide alternatives to the editor's existing importers.
 		EditorImportPlugins work by associating with specific file extensions and a resource type. See [method _get_recognized_extensions] and [method _get_resource_type]. They may optionally specify some import presets that affect the import process. EditorImportPlugins are responsible for creating the resources and saving them in the [code].godot/imported[/code] directory (see [member ProjectSettings.application/config/use_hidden_project_data_directory]).
 		Below is an example EditorImportPlugin that imports a [Mesh] from a file with the extension ".special" or ".spec":
-		[codeblocks]
-		[gdscript]
-		@tool
-		extends EditorImportPlugin
-
-		func _get_importer_name():
-			return "my.special.plugin"
-
-		func _get_visible_name():
-			return "Special Mesh"
-
-		func _get_recognized_extensions():
-			return ["special", "spec"]
-
-		func _get_save_extension():
-			return "mesh"
-
-		func _get_resource_type():
-			return "Mesh"
-
-		func _get_preset_count():
-			return 1
-
-		func _get_preset_name(preset_index):
-			return "Default"
-
-		func _get_import_options(path, preset_index):
-			return [{"name": "my_option", "default_value": false}]
-
-		func _import(source_file, save_path, options, platform_variants, gen_files):
-			var file = FileAccess.open(source_file, FileAccess.READ)
-			if file == null:
-				return FAILED
-			var mesh = ArrayMesh.new()
-			# Fill the Mesh with data read in "file", left as an exercise to the reader.
-
-			var filename = save_path + "." + _get_save_extension()
-			return ResourceSaver.save(mesh, filename)
-		[/gdscript]
-		[csharp]
+		[codeblock lang=csharp]
 		using Godot;
 
 		public partial class MySpecialPlugin : EditorImportPlugin
@@ -112,8 +73,7 @@
 				return ResourceSaver.Save(mesh, filename);
 			}
 		}
-		[/csharp]
-		[/codeblocks]
+		[/codeblock]
 		To use [EditorImportPlugin], register it using the [method EditorPlugin.add_import_plugin] method first.
 	</description>
 	<tutorials>
@@ -162,16 +122,7 @@
 			<param index="2" name="options" type="Dictionary" />
 			<description>
 				Gets whether the import option specified by [param option_name] should be visible in the Import dock. The default implementation always returns [code]true[/code], making all options visible. This is mainly useful for hiding options that depend on others if one of them is disabled.
-				[codeblocks]
-				[gdscript]
-				func _get_option_visibility(path, option_name, options):
-					# Only show the lossy quality setting if the compression mode is set to "Lossy".
-					if option_name == "compress/lossy_quality" and options.has("compress/mode"):
-						return int(options["compress/mode"]) == COMPRESS_LOSSY # This is a constant that you set
-
-					return true
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				public override bool _GetOptionVisibility(string path, StringName optionName, Godot.Collections.Dictionary options)
 				{
 					// Only show the lossy quality setting if the compression mode is set to "Lossy".
@@ -182,8 +133,7 @@
 
 					return true;
 				}
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="_get_preset_count" qualifiers="virtual const">

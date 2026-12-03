@@ -15,7 +15,6 @@
 		<link title="Using 3D transforms">$DOCS_URL/tutorials/3d/using_transforms.html</link>
 		<link title="Matrix Transform Demo">https://store.godotengine.org/asset/godot-foundation/matrix-transform-demo/</link>
 		<link title="3D Platformer Demo">https://store.godotengine.org/asset/godot-foundation/platformer-3d-demo/</link>
-		<link title="2.5D Game Demo">https://store.godotengine.org/asset/godot-foundation/project-with-gdscript-2-5d-demo/</link>
 	</tutorials>
 	<constructors>
 		<constructor name="Transform3D">
@@ -186,21 +185,7 @@
 			- Its [member Basis.x] points right ([constant Vector3.RIGHT]);
 			- Its [member Basis.y] points up ([constant Vector3.UP]);
 			- Its [member Basis.z] points back ([constant Vector3.BACK]).
-			[codeblock]
-			var transform = Transform3D.IDENTITY
-			var basis = transform.basis
-			print("| X | Y | Z | Origin")
-			print("| %.f | %.f | %.f | %.f" % [basis.x.x, basis.y.x, basis.z.x, transform.origin.x])
-			print("| %.f | %.f | %.f | %.f" % [basis.x.y, basis.y.y, basis.z.y, transform.origin.y])
-			print("| %.f | %.f | %.f | %.f" % [basis.x.z, basis.y.z, basis.z.z, transform.origin.z])
-			# Prints:
-			# | X | Y | Z | Origin
-			# | 1 | 0 | 0 | 0
-			# | 0 | 1 | 0 | 0
-			# | 0 | 0 | 1 | 0
-			[/codeblock]
 			If a [Vector3], an [AABB], a [Plane], a [PackedVector3Array], or another [Transform3D] is transformed (multiplied) by this constant, no transformation occurs.
-			[b]Note:[/b] In GDScript, this constant is equivalent to creating a [constructor Transform3D] without any arguments. It can be used to make your code clearer, and for consistency with C#.
 		</constant>
 		<constant name="FLIP_X" value="Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)">
 			[Transform3D] with mirroring applied perpendicular to the YZ plane. Its [member basis] is equal to [constant Basis.FLIP_X].

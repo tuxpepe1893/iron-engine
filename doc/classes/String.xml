@@ -4,13 +4,12 @@
 		A built-in type for strings.
 	</brief_description>
 	<description>
-		This is the built-in string Variant type (and the one used by GDScript). Strings may contain any number of Unicode characters, and expose methods useful for manipulating and generating strings. Strings are reference-counted and use a copy-on-write approach (every modification to a string returns a new [String]), so passing them around is cheap in resources.
+		This is the built-in string Variant type (exposed as [code]string[/code] in C#). Strings may contain any number of Unicode characters, and expose methods useful for manipulating and generating strings. Strings are reference-counted and use a copy-on-write approach (every modification to a string returns a new [String]), so passing them around is cheap in resources.
 		Some string methods have corresponding variations. Variations suffixed with [code]n[/code] ([method countn], [method findn], [method replacen], etc.) are [b]case-insensitive[/b] (they make no distinction between uppercase and lowercase letters). Method variations prefixed with [code]r[/code] ([method rfind], [method rsplit], etc.) are reversed, and start from the end of the string, instead of the beginning.
 		To convert any [Variant] to or from a string, see [method @GlobalScope.str], [method @GlobalScope.str_to_var], and [method @GlobalScope.var_to_str].
 		[b]Note:[/b] In a boolean context, a string will evaluate to [code]false[/code] if it is empty ([code]""[/code]). Otherwise, a string will always evaluate to [code]true[/code].
 	</description>
 	<tutorials>
-		<link title="GDScript format strings">$DOCS_URL/tutorials/scripting/gdscript/gdscript_format_string.html</link>
 	</tutorials>
 	<constructors>
 		<constructor name="String">
@@ -53,27 +52,17 @@
 			<return type="PackedStringArray" />
 			<description>
 				Returns an array containing the bigrams (pairs of consecutive characters) of this string.
-				[codeblock]
-				print("Get up!".bigrams()) # Prints ["Ge", "et", "t ", " u", "up", "p!"]
-				[/codeblock]
 			</description>
 		</method>
 		<method name="bin_to_int" qualifiers="const">
 			<return type="int" />
 			<description>
 				Converts the string representing a binary number into an [int]. The string may optionally be prefixed with [code]"0b"[/code], and an additional [code]-[/code] prefix for negative numbers.
-				[codeblocks]
-				[gdscript]
-				print("101".bin_to_int())   # Prints 5
-				print("0b101".bin_to_int()) # Prints 5
-				print("-0b10".bin_to_int()) # Prints -2
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				GD.Print("101".BinToInt());   // Prints 5
 				GD.Print("0b101".BinToInt()); // Prints 5
 				GD.Print("-0b10".BinToInt()); // Prints -2
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="c_escape" qualifiers="const">
@@ -86,27 +75,19 @@
 			<return type="String" />
 			<description>
 				Returns a copy of the string with escaped characters replaced by their meanings. Supported escape sequences are [code]\'[/code], [code]\"[/code], [code]\\[/code], [code]\a[/code], [code]\b[/code], [code]\f[/code], [code]\n[/code], [code]\r[/code], [code]\t[/code], [code]\v[/code].
-				[b]Note:[/b] Unlike the GDScript parser, this method doesn't support the [code]\uXXXX[/code] escape sequence.
+				[b]Note:[/b] This method doesn't support the [code]\uXXXX[/code] escape sequence.
 			</description>
 		</method>
 		<method name="capitalize" qualifiers="const">
 			<return type="String" />
 			<description>
 				Returns a copy of the string with changed appearance. Replaces underscores ([code]_[/code]) and hyphens ([code]-[/code]) with spaces, adds spaces before uppercase letters in the middle of a word, converts all letters to lowercase, then converts the first one and each one following a space to uppercase.
-				[codeblocks]
-				[gdscript]
-				"move_local_x".capitalize()   # Returns "Move Local X"
-				"sceneFile_path".capitalize() # Returns "Scene File Path"
-				"2D, FPS, PNG".capitalize()   # Returns "2d, Fps, Png"
-				"example-name".capitalize()   # Returns "Example Name"
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				"move_local_x".Capitalize();   // Returns "Move Local X"
 				"sceneFile_path".Capitalize(); // Returns "Scene File Path"
 				"2D, FPS, PNG".Capitalize();   // Returns "2d, Fps, Png"
 				"example-name".Capitalize();   // Returns "Example Name"
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="casecmp_to" qualifiers="const">
@@ -123,29 +104,18 @@
 			<param index="0" name="code" type="int" />
 			<description>
 				Returns a single Unicode character from the integer [param code]. You may use [url=https://unicodelookup.com/]unicodelookup.com[/url] or [url=https://www.unicode.org/charts/]unicode.org[/url] as points of reference.
-				[codeblock]
-				print(String.chr(65))     # Prints "A"
-				print(String.chr(129302)) # Prints "🤖" (robot face emoji)
-				[/codeblock]
-				See also [method unicode_at], [method @GDScript.char], and [method @GDScript.ord].
+				See also [method unicode_at].
 			</description>
 		</method>
 		<method name="contains" qualifiers="const">
 			<return type="bool" />
 			<param index="0" name="what" type="String" />
 			<description>
-				Returns [code]true[/code] if the string contains [param what]. In GDScript, this corresponds to the [code]in[/code] operator.
-				[codeblocks]
-				[gdscript]
-				print("Node".contains("de")) # Prints true
-				print("team".contains("I"))  # Prints false
-				print("I" in "team")         # Prints false
-				[/gdscript]
-				[csharp]
+				Returns [code]true[/code] if the string contains [param what].
+				[codeblock lang=csharp]
 				GD.Print("Node".Contains("de")); // Prints True
 				GD.Print("team".Contains("I"));  // Prints False
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				If you need to know where [param what] is within the string, use [method find]. See also [method containsn].
 			</description>
 		</method>
@@ -218,23 +188,14 @@
 			<param index="1" name="from" type="int" default="0" />
 			<description>
 				Returns the index of the [b]first[/b] occurrence of [param what] in this string, or [code]-1[/code] if there are none. The search's start can be specified with [param from], continuing to the end of the string.
-				[codeblocks]
-				[gdscript]
-				print("Team".find("I")) # Prints -1
-
-				print("Potato".find("t"))    # Prints 2
-				print("Potato".find("t", 3)) # Prints 4
-				print("Potato".find("t", 5)) # Prints -1
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				GD.Print("Team".Find("I")); // Prints -1
 
 				GD.Print("Potato".Find("t"));    // Prints 2
 				GD.Print("Potato".Find("t", 3)); // Prints 4
 				GD.Print("Potato".Find("t", 5)); // Prints -1
-				[/csharp]
-				[/codeblocks]
-				[b]Note:[/b] If you just want to know whether the string contains [param what], use [method contains]. In GDScript, you may also use the [code]in[/code] operator.
+				[/codeblock]
+				[b]Note:[/b] If you just want to know whether the string contains [param what], use [method contains].
 				[b]Note:[/b] A negative value of [param from] is converted to a starting index by counting back from the last possible index with enough space to find [param what].
 			</description>
 		</method>
@@ -253,34 +214,10 @@
 			<description>
 				Formats the string by replacing all occurrences of [param placeholder] with the elements of [param values].
 				[param values] can be a [Dictionary], an [Array], or an [Object]. Any underscores in [param placeholder] will be replaced with the corresponding keys in advance. Array elements use their index as keys.
-				[codeblock]
-				# Prints "Waiting for Godot is a play by Samuel Beckett, and Godot Engine is named after it."
-				var use_array_values = "Waiting for {0} is a play by {1}, and {0} Engine is named after it."
-				print(use_array_values.format(["Godot", "Samuel Beckett"]))
-
-				# Prints "User 42 is Godot."
-				print("User {id} is {name}.".format({"id": 42, "name": "Godot"}))
-				[/codeblock]
 				Some additional handling is performed when [param values] is an [Array]. If [param placeholder] does not contain an underscore, the elements of the [param values] array will be used to replace one occurrence of the placeholder in order; If an element of [param values] is another 2-element array, it'll be interpreted as a key-value pair.
-				[codeblock]
-				# Prints "User 42 is Godot."
-				print("User {} is {}.".format([42, "Godot"], "{}"))
-				print("User {id} is {name}.".format([["id", 42], ["name", "Godot"]]))
-				[/codeblock]
 				When passing an [Object], the property names from [method Object.get_property_list] are used as keys.
-				[codeblock]
-				# Prints "Visible true, position (0, 0)"
-				var node = Node2D.new()
-				print("Visible {visible}, position {position}".format(node))
-				[/codeblock]
-				See also the [url=$DOCS_URL/tutorials/scripting/gdscript/gdscript_format_string.html]GDScript format string[/url] tutorial.
+
 				[b]Note:[/b] Each replacement is done sequentially for each element of [param values], [b]not[/b] all at once. This means that if any element is inserted and it contains another placeholder, it may be changed by the next replacement. While this can be very useful, it often causes unexpected results. If not necessary, make sure [param values]'s elements do not contain placeholders.
-				[codeblock]
-				print("{0} {1}".format(["{1}", "x"]))           # Prints "x x"
-				print("{0} {1}".format(["x", "{0}"]))           # Prints "x {0}"
-				print("{a} {b}".format({"a": "{b}", "b": "c"})) # Prints "c c"
-				print("{a} {b}".format({"b": "c", "a": "{b}"})) # Prints "{b} c"
-				[/codeblock]
 				[b]Note:[/b] In C#, it's recommended to [url=https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/tokens/interpolated]interpolate strings with "$"[/url], instead.
 			</description>
 		</method>
@@ -288,44 +225,24 @@
 			<return type="String" />
 			<description>
 				If the string is a valid file path, returns the base directory name.
-				[codeblock]
-				var dir_path = "/path/to/file.txt".get_base_dir() # dir_path is "/path/to"
-				[/codeblock]
 			</description>
 		</method>
 		<method name="get_basename" qualifiers="const">
 			<return type="String" />
 			<description>
 				If the string is a valid file path, returns the full file path, without the extension.
-				[codeblock]
-				var base = "/path/to/file.txt".get_basename() # base is "/path/to/file"
-				[/codeblock]
 			</description>
 		</method>
 		<method name="get_extension" qualifiers="const">
 			<return type="String" />
 			<description>
 				If the string is a valid file name or path, returns the file extension without the leading period ([code].[/code]). Otherwise, returns an empty string.
-				[codeblock]
-				var a = "/path/to/file.txt".get_extension() # a is "txt"
-				var b = "cool.txt".get_extension()          # b is "txt"
-				var c = "cool.font.tres".get_extension()    # c is "tres"
-				var d = ".pack1".get_extension()            # d is "pack1"
-
-				var e = "file.txt.".get_extension()  # e is ""
-				var f = "file.txt..".get_extension() # f is ""
-				var g = "txt".get_extension()        # g is ""
-				var h = "".get_extension()           # h is ""
-				[/codeblock]
 			</description>
 		</method>
 		<method name="get_file" qualifiers="const">
 			<return type="String" />
 			<description>
 				If the string is a valid file path, returns the file name, including the extension.
-				[codeblock]
-				var file = "/path/to/icon.png".get_file() # file is "icon.png"
-				[/codeblock]
 			</description>
 		</method>
 		<method name="get_slice" qualifiers="const">
@@ -335,9 +252,6 @@
 			<description>
 				Splits the string using a [param delimiter] and returns the substring at index [param slice]. Returns the original string if [param delimiter] does not occur in the string. Returns an empty string if the [param slice] does not exist.
 				This is faster than [method split], if you only need one or two substrings.
-				[codeblock]
-				print("i/am/example/hi".get_slice("/", 2)) # Prints "example"
-				[/codeblock]
 			</description>
 		</method>
 		<method name="get_slice_count" qualifiers="const">
@@ -346,10 +260,6 @@
 			<description>
 				Returns the total number of slices when the string is split with the given [param delimiter] (see [method split]).
 				Use [method get_slice] to extract a specific slice.
-				[codeblock]
-				print("i/am/example/string".get_slice_count("/")) # Prints '4'.
-				print("i am example string".get_slice_count("/")) # Prints '1'.
-				[/codeblock]
 			</description>
 		</method>
 		<method name="get_slicec" qualifiers="const">
@@ -373,34 +283,21 @@
 			<return type="PackedByteArray" />
 			<description>
 				Decodes a hexadecimal string as a [PackedByteArray].
-				[codeblocks]
-				[gdscript]
-				var text = "hello world"
-				var encoded = text.to_utf8_buffer().hex_encode() # outputs "68656c6c6f20776f726c64"
-				print(encoded.hex_decode().get_string_from_utf8())
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var text = "hello world";
 				var encoded = text.ToUtf8Buffer().HexEncode(); // outputs "68656c6c6f20776f726c64"
 				GD.Print(encoded.HexDecode().GetStringFromUtf8());
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="hex_to_int" qualifiers="const">
 			<return type="int" />
 			<description>
 				Converts the string representing a hexadecimal number into an [int]. The string may be optionally prefixed with [code]"0x"[/code], and an additional [code]-[/code] prefix for negative numbers.
-				[codeblocks]
-				[gdscript]
-				print("0xff".hex_to_int()) # Prints 255
-				print("ab".hex_to_int())   # Prints 171
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				GD.Print("0xff".HexToInt()); // Prints 255
 				GD.Print("ab".HexToInt());   // Prints 171
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="humanize_size" qualifiers="static">
@@ -451,14 +348,6 @@
 			<param index="0" name="text" type="String" />
 			<description>
 				Returns [code]true[/code] if all characters of this string can be found in [param text] in their original order. This is not the same as [method contains].
-				[codeblock]
-				var text = "Wow, incredible!"
-
-				print("inedible".is_subsequence_of(text)) # Prints true
-				print("Word!".is_subsequence_of(text))    # Prints true
-				print("Window".is_subsequence_of(text))   # Prints false
-				print("".is_subsequence_of(text))         # Prints true
-				[/codeblock]
 			</description>
 		</method>
 		<method name="is_subsequence_ofn" qualifiers="const">
@@ -472,12 +361,6 @@
 			<return type="bool" />
 			<description>
 				Returns [code]true[/code] if this string is a valid ASCII identifier. A valid ASCII identifier may contain only letters, digits, and underscores ([code]_[/code]), and the first character may not be a digit.
-				[codeblock]
-				print("node_2d".is_valid_ascii_identifier())    # Prints true
-				print("TYPE_FLOAT".is_valid_ascii_identifier()) # Prints true
-				print("1st_method".is_valid_ascii_identifier()) # Prints false
-				print("MyMethod#2".is_valid_ascii_identifier()) # Prints false
-				[/codeblock]
 				See also [method is_valid_unicode_identifier].
 			</description>
 		</method>
@@ -491,12 +374,6 @@
 			<return type="bool" />
 			<description>
 				Returns [code]true[/code] if this string represents a valid floating-point number. A valid float may contain only digits, one decimal point ([code].[/code]), and the exponent letter ([code]e[/code]). It may also be prefixed with a positive ([code]+[/code]) or negative ([code]-[/code]) sign. Any valid integer is also a valid float (see [method is_valid_int]). See also [method to_float].
-				[codeblock]
-				print("1.7".is_valid_float())   # Prints true
-				print("24".is_valid_float())    # Prints true
-				print("7e3".is_valid_float())   # Prints true
-				print("Hello".is_valid_float()) # Prints false
-				[/codeblock]
 			</description>
 		</method>
 		<method name="is_valid_hex_number" qualifiers="const">
@@ -505,13 +382,6 @@
 			<description>
 				Returns [code]true[/code] if this string is a valid hexadecimal number. A valid hexadecimal number only contains digits or letters [code]A[/code] to [code]F[/code] (either uppercase or lowercase), and may be prefixed with a positive ([code]+[/code]) or negative ([code]-[/code]) sign.
 				If [param with_prefix] is [code]true[/code], the hexadecimal number needs to prefixed by [code]"0x"[/code] to be considered valid.
-				[codeblock]
-				print("A08E".is_valid_hex_number())    # Prints true
-				print("-AbCdEf".is_valid_hex_number()) # Prints true
-				print("2.5".is_valid_hex_number())     # Prints false
-
-				print("0xDEADC0DE".is_valid_hex_number(true)) # Prints true
-				[/codeblock]
 			</description>
 		</method>
 		<method name="is_valid_html_color" qualifiers="const">
@@ -524,25 +394,12 @@
 			<return type="bool" />
 			<description>
 				Returns [code]true[/code] if this string is a valid identifier. A valid identifier may contain only letters, digits and underscores ([code]_[/code]), and the first character may not be a digit.
-				[codeblock]
-				print("node_2d".is_valid_identifier())    # Prints true
-				print("TYPE_FLOAT".is_valid_identifier()) # Prints true
-				print("1st_method".is_valid_identifier()) # Prints false
-				print("MyMethod#2".is_valid_identifier()) # Prints false
-				[/codeblock]
 			</description>
 		</method>
 		<method name="is_valid_int" qualifiers="const">
 			<return type="bool" />
 			<description>
 				Returns [code]true[/code] if this string represents a valid integer. A valid integer only contains digits, and may be prefixed with a positive ([code]+[/code]) or negative ([code]-[/code]) sign. See also [method to_int].
-				[codeblock]
-				print("7".is_valid_int())    # Prints true
-				print("1.65".is_valid_int()) # Prints false
-				print("Hi".is_valid_int())   # Prints false
-				print("+3".is_valid_int())   # Prints true
-				print("-12".is_valid_int())  # Prints true
-				[/codeblock]
 			</description>
 		</method>
 		<method name="is_valid_ip_address" qualifiers="const">
@@ -556,16 +413,8 @@
 			<description>
 				Returns [code]true[/code] if this string is a valid Unicode identifier.
 				A valid Unicode identifier must begin with a Unicode character of class [code]XID_Start[/code] or [code]"_"[/code], and may contain Unicode characters of class [code]XID_Continue[/code] in the other positions.
-				[codeblock]
-				print("node_2d".is_valid_unicode_identifier())      # Prints true
-				print("1st_method".is_valid_unicode_identifier())   # Prints false
-				print("MyMethod#2".is_valid_unicode_identifier())   # Prints false
-				print("állóképesség".is_valid_unicode_identifier()) # Prints true
-				print("выносливость".is_valid_unicode_identifier()) # Prints true
-				print("体力".is_valid_unicode_identifier())         # Prints true
-				[/codeblock]
 				See also [method is_valid_ascii_identifier].
-				[b]Note:[/b] This method checks identifiers the same way as GDScript. See [method TextServer.is_valid_identifier] for more advanced checks.
+				See [method TextServer.is_valid_identifier] for more advanced checks.
 			</description>
 		</method>
 		<method name="join" qualifiers="const">
@@ -573,21 +422,13 @@
 			<param index="0" name="parts" type="PackedStringArray" />
 			<description>
 				Returns the concatenation of [param parts]' elements, with each element separated by the string calling this method. This method is the opposite of [method split].
-				[codeblocks]
-				[gdscript]
-				var fruits = ["Apple", "Orange", "Pear", "Kiwi"]
-
-				print(", ".join(fruits))  # Prints "Apple, Orange, Pear, Kiwi"
-				print("---".join(fruits)) # Prints "Apple---Orange---Pear---Kiwi"
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				string[] fruits = ["Apple", "Orange", "Pear", "Kiwi"];
 
 				// In C#, this method is static.
 				GD.Print(string.Join(", ", fruits));  // Prints "Apple, Orange, Pear, Kiwi"
 				GD.Print(string.Join("---", fruits)); // Prints "Apple---Orange---Pear---Kiwi"
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="json_escape" qualifiers="const">
@@ -601,10 +442,6 @@
 			<param index="0" name="length" type="int" />
 			<description>
 				Returns the first [param length] characters from the beginning of the string. If [param length] is negative, strips the last [param length] characters from the string's end.
-				[codeblock]
-				print("Hello World!".left(3))  # Prints "Hel"
-				print("Hello World!".left(-4)) # Prints "Hello Wo"
-				[/codeblock]
 			</description>
 		</method>
 		<method name="length" qualifiers="const" keywords="size">
@@ -692,19 +529,6 @@
 				Converts a [float] to a string representation of a decimal number, with the number of decimal places specified in [param decimals].
 				If [param decimals] is [code]-1[/code] as by default, the string representation may only have up to 14 significant digits, with digits before the decimal point having priority over digits after.
 				Trailing zeros are not included in the string. The last digit is rounded, not truncated.
-				[codeblock]
-				String.num(3.141593)     # Returns "3.141593"
-				String.num(3.141593, 3)  # Returns "3.142"
-				String.num(3.14159300)   # Returns "3.141593"
-
-				# Here, the last digit will be rounded up,
-				# which reduces the total digit count, since trailing zeros are removed:
-				String.num(42.129999, 5) # Returns "42.13"
-
-				# If `decimals` is not specified, the maximum number of significant digits is 14:
-				String.num(-0.0000012345432123454321)     # Returns "-0.00000123454321"
-				String.num(-10000.0000012345432123454321) # Returns "-10000.0000012345"
-				[/codeblock]
 			</description>
 		</method>
 		<method name="num_int64" qualifiers="static">
@@ -723,20 +547,13 @@
 			<param index="0" name="number" type="float" />
 			<description>
 				Converts the given [param number] to a string representation, in scientific notation.
-				[codeblocks]
-				[gdscript]
-				var n = -5.2e8
-				print(n)                        # Prints -520000000
-				print(String.num_scientific(n)) # Prints -5.2e+08
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				// This method is not implemented in C#.
 				// Use `string.ToString()` with "e" to achieve similar results.
 				var n = -5.2e8f;
 				GD.Print(n);                // Prints -520000000
 				GD.Print(n.ToString("e1")); // Prints -5.2e+008
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Note:[/b] In C#, this method is not implemented. To achieve similar results, see C#'s [url=https://learn.microsoft.com/en-us/dotnet/standard/base-types/standard-numeric-format-strings]Standard numeric format strings[/url].
 			</description>
 		</method>
@@ -855,10 +672,6 @@
 			<param index="0" name="length" type="int" />
 			<description>
 				Returns the last [param length] characters from the end of the string. If [param length] is negative, strips the first [param length] characters from the string's beginning.
-				[codeblock]
-				print("Hello World!".right(3))  # Prints "ld!"
-				print("Hello World!".right(-4)) # Prints "o World!"
-				[/codeblock]
 			</description>
 		</method>
 		<method name="rpad" qualifiers="const">
@@ -878,19 +691,9 @@
 				Splits the string using a [param delimiter] and returns an array of the substrings, starting from the end of the string. The splits in the returned array appear in the same order as the original string. If [param delimiter] is an empty string, each substring will be a single character.
 				If [param allow_empty] is [code]false[/code], empty strings between adjacent delimiters are excluded from the array.
 				If [param maxsplit] is greater than [code]0[/code], the number of splits may not exceed [param maxsplit]. By default, the entire string is split, which is mostly identical to [method split].
-				[codeblocks]
-				[gdscript]
-				var some_string = "One,Two,Three,Four"
-				var some_array = some_string.rsplit(",", true, 1)
-
-				print(some_array.size()) # Prints 2
-				print(some_array[0])     # Prints "One,Two,Three"
-				print(some_array[1])     # Prints "Four"
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				// In C#, there is no String.RSplit() method.
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="rstrip" qualifiers="const">
@@ -930,22 +733,12 @@
 			<param index="0" name="text" type="String" />
 			<description>
 				Returns the similarity index ([url=https://en.wikipedia.org/wiki/S%C3%B8rensen%E2%80%93Dice_coefficient]Sørensen-Dice coefficient[/url]) of this string compared to another. A result of [code]1.0[/code] means totally similar, while [code]0.0[/code] means totally dissimilar.
-				[codeblock]
-				print("ABC123".similarity("ABC123")) # Prints 1.0
-				print("ABC123".similarity("XYZ456")) # Prints 0.0
-				print("ABC123".similarity("123ABC")) # Prints 0.8
-				print("ABC123".similarity("abc123")) # Prints 0.4
-				[/codeblock]
 			</description>
 		</method>
 		<method name="simplify_path" qualifiers="const">
 			<return type="String" />
 			<description>
 				If the string is a valid file path, converts the string into a canonical path. This is the shortest possible path, without [code]"./"[/code], and all the unnecessary [code]".."[/code] and [code]"/"[/code].
-				[codeblock]
-				var simple_path = "./path/to///../file".simplify_path()
-				print(simple_path) # Prints "path/file"
-				[/codeblock]
 			</description>
 		</method>
 		<method name="split" qualifiers="const">
@@ -957,24 +750,14 @@
 				Splits the string using a [param delimiter] and returns an array of the substrings. If [param delimiter] is an empty string, each substring will be a single character. This method is the opposite of [method join].
 				If [param allow_empty] is [code]false[/code], empty strings between adjacent delimiters are excluded from the array.
 				If [param maxsplit] is greater than [code]0[/code], the number of splits may not exceed [param maxsplit]. By default, the entire string is split.
-				[codeblocks]
-				[gdscript]
-				var some_array = "One,Two,Three,Four".split(",", true, 2)
-
-				print(some_array.size()) # Prints 3
-				print(some_array[0])     # Prints "One"
-				print(some_array[1])     # Prints "Two"
-				print(some_array[2])     # Prints "Three,Four"
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				// C#'s `Split()` does not support the `maxsplit` parameter.
 				var someArray = "One,Two,Three".Split(",");
 
 				GD.Print(someArray[0]); // Prints "One"
 				GD.Print(someArray[1]); // Prints "Two"
 				GD.Print(someArray[2]); // Prints "Three"
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Note:[/b] If you only need one substring from the array, consider using [method get_slice] which is faster. If you need to split strings with more complex rules, use the [RegEx] class instead.
 			</description>
 		</method>
@@ -985,11 +768,6 @@
 			<description>
 				Splits the string into floats by using a [param delimiter] and returns a [PackedFloat64Array].
 				If [param allow_empty] is [code]false[/code], empty or invalid [float] conversions between adjacent delimiters are excluded.
-				[codeblock]
-				var a = "1,2,4.5".split_floats(",")         # a is [1.0, 2.0, 4.5]
-				var c = "1| ||4.5".split_floats("|")        # c is [1.0, 0.0, 0.0, 4.5]
-				var b = "1| ||4.5".split_floats("|", false) # b is [1.0, 4.5]
-				[/codeblock]
 			</description>
 		</method>
 		<method name="strip_edges" qualifiers="const">
@@ -1031,25 +809,12 @@
 			<return type="float" />
 			<description>
 				Converts the string representing a decimal number into a [float]. This method stops on the first non-number character, except the first decimal point ([code].[/code]) and the exponent letter ([code]e[/code]). See also [method is_valid_float].
-				[codeblock]
-				var a = "12.35".to_float()  # a is 12.35
-				var b = "1.2.3".to_float()  # b is 1.2
-				var c = "12xy3".to_float()  # c is 12.0
-				var d = "1e3".to_float()    # d is 1000.0
-				var e = "Hello!".to_float() # e is 0.0
-				[/codeblock]
 			</description>
 		</method>
 		<method name="to_int" qualifiers="const">
 			<return type="int" />
 			<description>
 				Converts the string representing an integer number into an [int]. This method removes any non-number character and stops at the first decimal point ([code].[/code]). See also [method is_valid_int].
-				[codeblock]
-				var a = "123".to_int()    # a is 123
-				var b = "x1y2z3".to_int() # b is 123
-				var c = "-1.2.3".to_int() # c is -1
-				var d = "Hello!".to_int() # d is 0
-				[/codeblock]
 			</description>
 		</method>
 		<method name="to_kebab_case" qualifiers="const">
@@ -1057,18 +822,11 @@
 			<description>
 				Returns the string converted to [code]kebab-case[/code].
 				[b]Note:[/b] Numbers followed by a [i]single[/i] letter are not separated in the conversion to keep some words (such as "2D") together.
-				[codeblocks]
-				[gdscript]
-				"Node2D".to_kebab_case()               # Returns "node-2d"
-				"2nd place".to_kebab_case()            # Returns "2-nd-place"
-				"Texture3DAssetFolder".to_kebab_case() # Returns "texture-3d-asset-folder"
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				"Node2D".ToKebabCase();               // Returns "node-2d"
 				"2nd place".ToKebabCase();            // Returns "2-nd-place"
 				"Texture3DAssetFolder".ToKebabCase(); // Returns "texture-3d-asset-folder"
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="to_lower" qualifiers="const">
@@ -1098,18 +856,11 @@
 			<description>
 				Returns the string converted to [code]snake_case[/code].
 				[b]Note:[/b] Numbers followed by a [i]single[/i] letter are not separated in the conversion to keep some words (such as "2D") together.
-				[codeblocks]
-				[gdscript]
-				"Node2D".to_snake_case()               # Returns "node_2d"
-				"2nd place".to_snake_case()            # Returns "2_nd_place"
-				"Texture3DAssetFolder".to_snake_case() # Returns "texture_3d_asset_folder"
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				"Node2D".ToSnakeCase();               // Returns "node_2d"
 				"2nd place".ToSnakeCase();            // Returns "2_nd_place"
 				"Texture3DAssetFolder".ToSnakeCase(); // Returns "texture_3d_asset_folder"
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="to_upper" qualifiers="const">
@@ -1161,23 +912,17 @@
 			<param index="0" name="at" type="int" />
 			<description>
 				Returns the character code at position [param at].
-				See also [method chr], [method @GDScript.char], and [method @GDScript.ord].
+				See also [method chr].
 			</description>
 		</method>
 		<method name="uri_decode" qualifiers="const">
 			<return type="String" />
 			<description>
 				Decodes the string from its URL-encoded format. This method is meant to properly decode the parameters in a URL when receiving an HTTP request. See also [method uri_encode].
-				[codeblocks]
-				[gdscript]
-				var url = "$DOCS_URL/?highlight=Godot%20Engine%3%docs"
-				print(url.uri_decode()) # Prints "$DOCS_URL/?highlight=Godot Engine:docs"
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var url = "$DOCS_URL/?highlight=Godot%20Engine%3%docs"
 				GD.Print(url.URIDecode()) // Prints "$DOCS_URL/?highlight=Godot Engine:docs"
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				[b]Note:[/b] This method decodes [code]+[/code] as space.
 			</description>
 		</method>
@@ -1185,20 +930,12 @@
 			<return type="String" />
 			<description>
 				Encodes the string to URL-friendly format. This method is meant to properly encode the parameters in a URL when sending an HTTP request. See also [method uri_decode].
-				[codeblocks]
-				[gdscript]
-				var prefix = "$DOCS_URL/?highlight="
-				var url = prefix + "Godot Engine:docs".uri_encode()
-
-				print(url) # Prints "$DOCS_URL/?highlight=Godot%20Engine%3%docs"
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				var prefix = "$DOCS_URL/?highlight=";
 				var url = prefix + "Godot Engine:docs".URIEncode();
 
 				GD.Print(url); // Prints "$DOCS_URL/?highlight=Godot%20Engine%3%docs"
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 			</description>
 		</method>
 		<method name="uri_file_decode" qualifiers="const">
@@ -1253,15 +990,7 @@
 			<param index="0" name="right" type="Variant" />
 			<description>
 				Formats the [String], replacing the placeholders with one or more parameters. To pass multiple parameters, [param right] needs to be an [Array].
-				[codeblock]
-				print("I caught %d fishes!" % 2) # Prints "I caught 2 fishes!"
 
-				var my_message = "Travelling to %s, at %2.2f km/h."
-				var location = "Deep Valley"
-				var speed = 40.3485
-				print(my_message % [location, speed]) # Prints "Travelling to Deep Valley, at 40.35 km/h."
-				[/codeblock]
-				For more information, see the [url=$DOCS_URL/tutorials/scripting/gdscript/gdscript_format_string.html]GDScript format strings[/url] tutorial.
 				[b]Note:[/b] In C#, this operator is not available. Instead, see [url=https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/tokens/interpolated]how to interpolate strings with "$"[/url].
 			</description>
 		</operator>

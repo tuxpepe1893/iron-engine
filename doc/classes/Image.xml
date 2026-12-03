@@ -590,22 +590,13 @@
 			<param index="2" name="color" type="Color" />
 			<description>
 				Sets the [Color] of the pixel at [code](x, y)[/code] to [param color].
-				[codeblocks]
-				[gdscript]
-				var img_width = 10
-				var img_height = 5
-				var img = Image.create(img_width, img_height, false, Image.FORMAT_RGBA8)
-
-				img.set_pixel(1, 2, Color.RED) # Sets the color at (1, 2) to red.
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				int imgWidth = 10;
 				int imgHeight = 5;
 				var img = Image.Create(imgWidth, imgHeight, false, Image.Format.Rgba8);
 
 				img.SetPixel(1, 2, Colors.Red); // Sets the color at (1, 2) to red.
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				This is the same as [method set_pixelv], but with a two integer arguments instead of a [Vector2i] argument.
 				[b]Note:[/b] Depending on the image's format, the color set here may be clamped or lose precision. Do not assume the color returned by [method get_pixel] to be identical to the one set here; any comparisons will likely need to use an approximation like [method Color.is_equal_approx].
 				[b]Note:[/b] On grayscale image formats, only the red channel of [param color] is used (and alpha if relevant). The green and blue channels are ignored.
@@ -617,22 +608,13 @@
 			<param index="1" name="color" type="Color" />
 			<description>
 				Sets the [Color] of the pixel at [param point] to [param color].
-				[codeblocks]
-				[gdscript]
-				var img_width = 10
-				var img_height = 5
-				var img = Image.create(img_width, img_height, false, Image.FORMAT_RGBA8)
-
-				img.set_pixelv(Vector2i(1, 2), Color.RED) # Sets the color at (1, 2) to red.
-				[/gdscript]
-				[csharp]
+				[codeblock lang=csharp]
 				int imgWidth = 10;
 				int imgHeight = 5;
 				var img = Image.Create(imgWidth, imgHeight, false, Image.Format.Rgba8);
 
 				img.SetPixelv(new Vector2I(1, 2), Colors.Red); // Sets the color at (1, 2) to red.
-				[/csharp]
-				[/codeblocks]
+				[/codeblock]
 				This is the same as [method set_pixel], but with a [Vector2i] argument instead of two integer arguments.
 				[b]Note:[/b] Depending on the image's format, the color set here may be clamped or lose precision. Do not assume the color returned by [method get_pixelv] to be identical to the one set here; any comparisons will likely need to use an approximation like [method Color.is_equal_approx].
 				[b]Note:[/b] On grayscale image formats, only the red channel of [param color] is used (and alpha if relevant). The green and blue channels are ignored.
