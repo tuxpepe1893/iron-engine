@@ -35,7 +35,8 @@ python3 modules/mono/build_scripts/build_assemblies.py --godot-output-dir bin \
 `--generate-mono-glue` takes the glue root (`modules/mono/glue`), not the
 `Generated` folder inside it. The script needs the .NET 11 SDK. It builds
 `GodotSharp`, `Godot.NET.Sdk`, `Godot.SourceGenerators` and `GodotTools`; add
-`--werror` to treat warnings as errors and `--no-documentation` to skip the XML docs.
+`--werror` to treat warnings as errors in the `GodotSharp` solution (the Iron libraries and the
+glue; the SDK and `GodotTools` builds ignore it) and `--no-documentation` to skip the XML docs.
 Packages carry the version in `SdkPackageVersions.props` (`4.8.0-rc`). A project
 that fails restore with NU1202 reads a stale cached copy of that version: use a
 clean `NUGET_PACKAGES` folder or run `dotnet nuget locals global-packages --clear`.
@@ -71,7 +72,7 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 
 | Suite | How to run |
 | --- | --- |
-| Source generators (xunit) | `dotnet test modules/mono/editor/Godot.NET.Sdk/Godot.SourceGenerators.Tests` |
+| Source generators (xunit; includes user code with C# 14/15 syntax: `field`, extension blocks, partial properties, null-conditional assignment) | `dotnet test modules/mono/editor/Godot.NET.Sdk/Godot.SourceGenerators.Tests` |
 | Hot reload | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Tests` (the optional argument is the project root, default `modules/mono/tests/Iron.HotReload.Tests`) |
 | Hot reload migration | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Migration.Tests [name filter] [--verbose]` |
 | Hot reload compiler | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Compiler.Tests [name filter]`. The `RealProject` suite is skipped unless `IRON_COMPILER_TEST_PROJECT` points at a restored `.csproj`. |
