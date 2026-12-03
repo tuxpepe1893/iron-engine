@@ -298,7 +298,10 @@ PluginConfigDialog::PluginConfigDialog() {
 			default_lang = i;
 		}
 	}
-	script_option_edit->select(default_lang);
+	// No scripting language is registered when the engine is built without one (for example without the .NET module).
+	if (script_option_edit->get_item_count() > 0) {
+		script_option_edit->select(default_lang);
+	}
 	grid->add_child(script_option_edit);
 
 	// Plugin Script Name
