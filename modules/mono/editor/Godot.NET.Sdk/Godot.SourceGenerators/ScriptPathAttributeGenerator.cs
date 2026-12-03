@@ -18,6 +18,9 @@ namespace Godot.SourceGenerators
             if (context.IsGodotSourceGeneratorDisabled("ScriptPathAttribute"))
                 return;
 
+            if (!context.Compilation.ReferencesGodotSharp())
+                return;
+
             if (context.IsGodotToolsProject())
                 return;
 

@@ -19,6 +19,10 @@ namespace Godot.SourceGenerators
             if (context.IsGodotToolsProject() || context.IsGodotSourceGeneratorDisabled("GodotPluginsInitializer"))
                 return;
 
+            // The generated entry point calls into GodotSharp.
+            if (!context.Compilation.ReferencesGodotSharp())
+                return;
+
             var preservation = new StringBuilder();
             // Script constructors, RPC attributes and generated metadata entry
             // points are invoked by the engine rather than normal managed calls.
