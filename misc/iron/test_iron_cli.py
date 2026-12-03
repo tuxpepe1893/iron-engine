@@ -778,6 +778,35 @@ def main():
 
     r.step("scene groups: add-node/scene set/node set groups, replace, scene tree, metadata/groups refused", groups)
 
+    def reparent():
+        # #235: a node cannot be moved under itself or its own child; the refusal leaves the file as it was.
+        if not project.exists():
+            raise SkipStep("no project")
+        scene = "res://levels/reparent.tscn"
+        path = project / "levels/reparent.tscn"
+        r.iron("scene", "new", scene, "--root-type", "Node3D", cwd=project)
+        r.iron("scene", "add-node", scene, "Node3D", "--name", "A", cwd=project)
+        r.iron("scene", "add-node", scene, "Node3D", "--name", "B", "--parent", "A", cwd=project)
+        r.iron("scene", "add-node", scene, "Node3D", "--name", "C", "--parent", "A/B", cwd=project)
+        r.iron("scene", "add-node", scene, "Node3D", "--name", "Other", cwd=project)
+        before = path.read_text()
+        assert 'parent="A/B"' in before, before
+        for node, new_parent in (("A", "A/B"), ("A", "A/B/C"), ("A", "A"), ("A/B", "A/B/C")):
+            refused = r.iron("scene", "reparent", scene, node, new_parent, cwd=project, expect="invalid_value")
+            assert "subtree" in refused["error"]["message"], refused
+            assert path.read_text() == before, (node, new_parent, path.read_text())
+        # A move outside the subtree keeps the moved node's children.
+        r.iron("scene", "reparent", scene, "A", "Other", cwd=project)
+        text = path.read_text()
+        for line in (
+            'name="A" type="Node3D" parent="Other"',
+            'name="B" type="Node3D" parent="Other/A"',
+            'name="C" type="Node3D" parent="Other/A/B"',
+        ):
+            assert line in text, (line, text)
+
+    r.step("scene reparent: refuses a new parent inside the moved node's subtree, keeps the file", reparent)
+
     # ------------------------------------------------------------------ class reference and engine API
 
     def reflection():

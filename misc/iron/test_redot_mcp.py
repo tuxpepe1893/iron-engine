@@ -250,7 +250,13 @@ def main():
         print(
             "IRON_MCP_PASS: initialization, tool inventory, scene/resource edits, C# preservation, root boundary, clean EOF shutdown"
         )
-    for check in (check_integer_arguments_and_results, check_open_scene_edits, check_error_codes, check_scene_groups):
+    for check in (
+        check_integer_arguments_and_results,
+        check_open_scene_edits,
+        check_error_codes,
+        check_scene_groups,
+        check_scene_reparent,
+    ):
         check(args.engine.resolve())
         print(f"IRON_MCP_PASS: {check.__name__}")
 
@@ -607,6 +613,46 @@ def check_scene_groups(engine):
         text = (project / "main.tscn").read_text()
         assert 'groups=["heroes"]' in text and "metadata" not in text, text
         assert not any(marker in stderr for marker in ("ERROR:", "leaked", "not have been freed")), stderr
+
+
+def check_scene_reparent(engine):
+    """#235: reparenting a node under itself or its own child is an error and the file stays as it was."""
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-reparent-") as temp:
+        project = make_project(Path(temp) / "game", "Reparent")
+        scene = "res://main.tscn"
+        before = (project / "main.tscn").read_text()
+
+        def reparent(node, target):
+            return (
+                "scene_action",
+                {"action": "reparent", "scene_path": scene, "node_path": node, "target_node": target},
+            )
+
+        refused = [("A", "A/B"), ("A", "A/C"), ("A", "A")]
+        calls = [reparent(node, target) for node, target in refused]
+        # Moves outside the subtree work and keep the moved node's children: A (with B and C) under Hero.
+        calls.append(reparent("A", "Hero"))
+        calls.append(("iron_cli", {"command": "scene tree", "args": {"scene": scene}}))
+        results, stderr, _ = run_session(engine, project, calls)
+        for (node, target), result in zip(refused, results):
+            assert result.get("isError") is True, (node, target, result)
+            error = result["structured"]["error"]
+            assert error["code"] == "invalid_value" and "subtree" in error["message"], result
+        text = (project / "main.tscn").read_text()
+        assert not results[3].get("isError"), results[3]
+        for line in (
+            'name="A" type="Node2D" parent="Hero"',
+            'name="B" type="Node2D" parent="Hero/A"',
+            'name="C" type="Node2D" parent="Hero/A"',
+        ):
+            assert line in text, (line, text)
+        assert before != text
+        # The same refusals, with the file compared byte for byte, in a session that saves nothing else.
+        (project / "main.tscn").write_text(before)
+        results, stderr2, _ = run_session(engine, project, [reparent(node, target) for node, target in refused])
+        assert all(result.get("isError") for result in results), results
+        assert (project / "main.tscn").read_text() == before
+        assert not any(marker in stderr + stderr2 for marker in ("ERROR:", "leaked", "not have been freed")), stderr
 
 
 if __name__ == "__main__":

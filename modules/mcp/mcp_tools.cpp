@@ -605,13 +605,14 @@ MCPTools::ToolResult MCPTools::execute_tool(const String &p_name, const Dictiona
 // the file (the next tool call, the editor's save and the running game all see the edit).
 static void _scene_file_changed(const String &p_path) {
 #ifdef TOOLS_ENABLED
-	if (EditorInterface::get_singleton()) {
+	// `iron --cli` has an EditorInterface but no EditorNode (EditorNode::get_editor_data() would dereference null).
+	if (EditorInterface::get_singleton() && EditorNode::get_singleton()) {
 		for (const String &open : EditorInterface::get_singleton()->get_open_scenes()) {
 			if (open == p_path) {
 				// Reloads the tab from the file (unsaved edits to that scene in the editor are replaced); the editor
 				// refreshes the cached PackedScene on the way. It does nothing while the editor is changing scenes, so
 				// then fall through and refresh the cache alone.
-				if (!EditorNode::get_singleton() || !EditorNode::get_singleton()->is_changing_scene()) {
+				if (!EditorNode::get_singleton()->is_changing_scene()) {
 					EditorInterface::get_singleton()->reload_scene_from_path(p_path);
 					return;
 				}
@@ -857,6 +858,9 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 			result.set_error("Node not found: " + (!node ? node_path : target_path), "not_found");
 		} else if (node == root) {
 			result.set_error("Cannot reparent the scene root", "invalid_value");
+		} else if (node == new_parent || node->is_ancestor_of(new_parent)) {
+			// Moving a node under itself or its own child would detach the whole subtree from the scene, and the save would lose it.
+			result.set_error("Cannot reparent '" + node_path + "' under '" + target_path + "': the new parent is inside the moved node's subtree", "invalid_value");
 		} else {
 			node->get_parent()->remove_child(node);
 			new_parent->add_child(node);
