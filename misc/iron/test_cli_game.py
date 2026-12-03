@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine_defaults import default_engine  # noqa: E402
-from test_iron_cli import Runner, read_png  # noqa: E402
+from test_iron_cli import Runner, assert_pipes_not_inherited, read_png  # noqa: E402
 from test_mcp_game import MAIN_SCENE, PROJECT  # noqa: E402
 
 
@@ -80,9 +80,16 @@ def main():
             assert iron("game", "stop")["result"]["stopped"] is False
 
             # -- start: detached, listening on loopback, token in a 0600 file
-            started = iron("game", "start", "--render", "background", "--timeout", "120")["result"]
+            try:
+                started = iron("game", "start", "--render", "background", "--timeout", "120", timeout=90)["result"]
+            except subprocess.TimeoutExpired:
+                # A reader of the CLI's stdout only sees EOF once the game exits when the game inherited the pipe (#220).
+                raise AssertionError("`iron game start` did not return: the game holds the CLI's stdout pipe open")
             pids.append(started["pid"])
             assert started["pid"] > 0 and started["port"] > 0 and started["render"] == "background", started
+            # The detached game must not hold the CLI's stdout/stderr pipes (#220): `$(iron game start)` would never return.
+            if sys.platform.startswith("linux"):
+                assert_pipes_not_inherited(started["pid"], runner.last_pipe_inodes, "the game")
             assert started["log"].endswith(".iron/game.log"), started
             assert "--mcp-bridge-listen" in started["command_line"] and "--background" in started["command_line"], (
                 started

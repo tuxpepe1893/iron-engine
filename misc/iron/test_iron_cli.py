@@ -53,6 +53,7 @@ class Runner:
         self.passed = []
         self.failed = []
         self.skipped = []
+        self.last_pipe_inodes = set()
 
     # ------------------------------------------------------------------ invocation
 
@@ -62,15 +63,23 @@ class Runner:
         `display=True` is for commands that render: on Linux without a display they run under xvfb-run when it exists.
         """
         started = time.monotonic()
-        proc = subprocess.run(
+        # Like subprocess.run, but remembers which pipes the child's stdout and stderr are (see assert_pipes_not_inherited).
+        with subprocess.Popen(
             [*(self.xvfb if display else []), str(LAUNCHER), *[str(a) for a in args]],
             cwd=cwd,
             env=self.env,
-            input=stdin,
-            capture_output=True,
+            stdin=subprocess.PIPE if stdin is not None else None,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            timeout=timeout,
-        )
+        ) as process:
+            self.last_pipe_inodes = {os.fstat(process.stdout.fileno()).st_ino, os.fstat(process.stderr.fileno()).st_ino}
+            try:
+                out, err = process.communicate(stdin, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                raise
+        proc = subprocess.CompletedProcess(process.args, process.returncode, out, err)
         lines = [line for line in proc.stdout.splitlines() if line.strip()]
         if self.verbose:
             print(f"  $ iron {' '.join(map(str, args))}  ({time.monotonic() - started:.1f}s, exit {proc.returncode})")
@@ -115,6 +124,35 @@ class Runner:
 
 class SkipStep(Exception):
     pass
+
+
+def assert_pipes_not_inherited(pid, inodes, what, exec_marker="--mcp-bridge"):
+    """Linux: no descriptor of process `pid` may be one of the pipes with these inodes.
+
+    A child that keeps the stdout pipe of the iron CLI or the MCP server open makes a client that reads that pipe to
+    EOF wait until the child exits (#220). Between fork and exec the child still holds every descriptor of its parent,
+    so this first waits until the command line of `pid` contains `exec_marker`, i.e. until the engine has been exec'ed.
+    """
+    fd_dir = Path(f"/proc/{pid}/fd")
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        try:
+            if exec_marker in Path(f"/proc/{pid}/cmdline").read_text(errors="replace"):
+                break
+        except OSError:
+            pass
+        time.sleep(0.05)
+    else:
+        raise AssertionError(f"{what} (pid {pid}) never exec'ed a command line containing {exec_marker}")
+    checked = 0
+    for entry in fd_dir.iterdir():
+        try:
+            inode = os.stat(entry).st_ino
+        except OSError:
+            continue  # closed while listing, or a socket/anon inode that cannot be stat'ed
+        checked += 1
+        assert inode not in inodes, f"{what} (pid {pid}) inherited the caller's stdout pipe as fd {entry.name}"
+    assert checked > 0, f"{what} (pid {pid}) has no readable descriptors"
 
 
 def linux_virtual_display(env):
