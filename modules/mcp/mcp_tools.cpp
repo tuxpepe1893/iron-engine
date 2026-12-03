@@ -377,7 +377,7 @@ Array MCPTools::get_builtin_tool_definitions() {
 		Dictionary props;
 		props["action"] = MCPSchemaBuilder::make_enum_property("capture: PNG of the game window (needs render=background or window). click/type/trigger_action/input: send input. inspect_live: live node tree. wait: sleep on the server. wait_frames: reply after N frames. pause, time_scale: control time.", _action_list(GAME_ACTIONS));
 		props["scale"] = MCPSchemaBuilder::make_number_property("Scale for screenshot (0.1 to 1.0)");
-		props["path"] = MCPSchemaBuilder::make_string_property("capture: also write the PNG to this file (absolute, or relative to the project)");
+		props["path"] = MCPSchemaBuilder::make_string_property("capture: also write the PNG to this file (absolute, or relative to the project). Not restricted to the project: like engine_api, the tool has the access of the engine process");
 		props["viewport"] = MCPSchemaBuilder::make_string_property("capture: node path of a SubViewport to capture instead of the window");
 		props["node_path"] = MCPSchemaBuilder::make_string_property("Node path for click/inspect");
 		props["text"] = MCPSchemaBuilder::make_string_property("Text for 'type'");
@@ -1352,8 +1352,15 @@ MCPTools::ToolResult MCPTools::tool_project_config(const Dictionary &p_args) {
 				result.set_error("Cannot convert the string \"" + String(value) + "\" to " + Variant::get_type_name(setting_type), "invalid_value");
 				return result;
 			}
+			// JSON numbers arrive as floats: write 5 to a String setting as "5" like the CLI does, not as "5.0".
+			if (setting_type == Variant::STRING && value.get_type() == Variant::FLOAT) {
+				const double number = value;
+				if (Math::floor(number) == number && Math::abs(number) < 9.0e15) {
+					value = (int64_t)number;
+				}
+			}
 			String conversion_error;
-			value = IronCLI::from_json(value, ps->get_setting(key).get_type(), conversion_error);
+			value = IronCLI::from_json(value, setting_type, conversion_error);
 			if (!conversion_error.is_empty()) {
 				result.set_error(conversion_error, "invalid_value");
 				return result;

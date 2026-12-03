@@ -58,6 +58,9 @@ def main():
             ("iron_cli", {"command": "shell"}, True),
             ("iron_cli", {"command": "project create", "args": {"dir": "CREATED_DIR", "no_main_scene": True}}, False),
             ("iron_cli", {"command": "project info", "project": "CREATED_DIR"}, False),
+            # An integral JSON number written to a String setting is "5", not "5.0" (as `iron project settings set` does).
+            ("project_config", {"action": "set_setting", "setting": "application/config/name", "value": 5}, False),
+            ("project_config", {"action": "set_setting", "setting": "application/config/name", "value": "MCP Test"}, False),
         ]
         created_dir = Path(temp) / "created"
         first_call_id = 4
@@ -120,6 +123,8 @@ def main():
         assert json.loads(call_text(24))["error"]["code"] == "usage"
         assert (created_dir / "project.iron").is_file(), "project create through iron_cli wrote nothing"
         assert call_json(26)["result"]["name"] == created_dir.name, call_json(26)
+        assert call_json(27)["value"] == "5", call_json(27)
+        assert call_json(28)["value"] == "MCP Test", call_json(28)
         resources = {r["uri"] for r in responses[extra]["result"]["resources"]}
         assert {"iron://cli/schema", "iron://project/info", "iron://project/settings", "iron://api/singletons", "iron://game/log"} <= resources, resources
         templates = {t["uriTemplate"] for t in responses[extra + 1]["result"]["resourceTemplates"]}

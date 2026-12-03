@@ -903,7 +903,15 @@ void IronCLI::execute(const Invocation &p_inv, Result &r_result) {
 		return;
 	}
 	if (p_inv.spec->mcp_hidden && embedded) {
-		r_result.fail("usage", vformat("'%s' is not available through iron_cli; use the engine_api tool instead", p_inv.spec->name));
+		// The dedicated MCP tool that covers the command (misc/iron/cli_mcp_parity.json has the exact action).
+		const String &hidden = p_inv.spec->name;
+		String tool = "engine_api";
+		if (hidden == "game start" || hidden == "game status" || hidden == "game stop" || hidden == "game log") {
+			tool = "project_config (run, stop, output)";
+		} else if (hidden.begins_with("game ")) {
+			tool = "game_control";
+		}
+		r_result.fail("usage", vformat("'%s' is not available through iron_cli; use the %s tool instead", hidden, tool));
 		return;
 	}
 	if (p_inv.spec->session && session_depth > 0) {

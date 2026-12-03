@@ -59,6 +59,14 @@
 #ifdef UNIX_ENABLED
 #include <errno.h>
 #include <signal.h>
+#include <stdio.h>
+#endif
+
+#ifdef WINDOWS_ENABLED
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
 #endif
 
 using namespace IronCLIArgs;
@@ -151,12 +159,13 @@ Error _save_state(const GameState &p_state) {
 }
 
 // Whether a process (not necessarily a child of this one) is alive. A killed process that its parent has not reaped yet
-// still answers kill(pid, 0), so Linux also reads the state from /proc.
+// still answers kill(pid, 0), so Linux also reads the state from /proc. On Windows OS::is_process_running only knows
+// the processes that this very process started, so the process is opened by its id instead.
 bool _pid_alive(int64_t p_pid) {
 	if (p_pid <= 0) {
 		return false;
 	}
-#ifdef UNIX_ENABLED
+#if defined(UNIX_ENABLED)
 	if (::kill((pid_t)p_pid, 0) != 0 && errno != EPERM) {
 		return false;
 	}
@@ -170,9 +179,52 @@ bool _pid_alive(int64_t p_pid) {
 	}
 #endif
 	return true;
+#elif defined(WINDOWS_ENABLED)
+	HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)p_pid);
+	if (!process) {
+		return false;
+	}
+	DWORD exit_code = 0;
+	const bool alive = GetExitCodeProcess(process, &exit_code) && exit_code == STILL_ACTIVE;
+	CloseHandle(process);
+	return alive;
 #else
 	return OS::get_singleton()->is_process_running((ProcessID)p_pid);
 #endif
+}
+
+// Whether the live process p_pid is a game started by `iron game start`: 1 yes, 0 no, -1 cannot tell (only Linux can
+// read another process's command line). A stale game.json can name a pid that the system has since given to an
+// unrelated program, so nothing is killed unless the process is proven to be the game.
+int _is_game_process(int64_t p_pid) {
+#ifdef __linux__
+	FILE *f = fopen(vformat("/proc/%d/cmdline", (int)p_pid).utf8().get_data(), "rb");
+	if (!f) {
+		return 0;
+	}
+	// Arguments are separated by NUL characters; the game's own flag is one argument of its own.
+	Vector<String> arguments;
+	String current;
+	int c;
+	size_t count = 0;
+	while ((c = fgetc(f)) != EOF && count++ < 1048576) {
+		if (c == 0) {
+			arguments.push_back(current);
+			current = String();
+		} else {
+			current += String::chr((char32_t)(uint8_t)c);
+		}
+	}
+	fclose(f);
+	return arguments.has("--mcp-bridge-listen") ? 1 : 0;
+#else
+	return -1;
+#endif
+}
+
+// A live process that is not known to be something else than the game (see _is_game_process).
+bool _game_alive(int64_t p_pid) {
+	return _pid_alive(p_pid) && _is_game_process(p_pid) != 0;
 }
 
 // Starts the engine without inheriting this process's stdin/stdout/stderr: otherwise whoever reads our output until EOF
@@ -193,8 +245,14 @@ Error _spawn_detached(const String &p_exe, const List<String> &p_args, ProcessID
 }
 
 void _kill_pid(int64_t p_pid) {
-#ifdef UNIX_ENABLED
+#if defined(UNIX_ENABLED)
 	::kill((pid_t)p_pid, SIGKILL);
+#elif defined(WINDOWS_ENABLED)
+	HANDLE process = OpenProcess(PROCESS_TERMINATE, FALSE, (DWORD)p_pid);
+	if (process) {
+		TerminateProcess(process, 1);
+		CloseHandle(process);
+	}
 #else
 	OS::get_singleton()->kill((ProcessID)p_pid);
 #endif
@@ -283,7 +341,7 @@ bool _require_state(GameState &r_state, IronCLI::Result &r) {
 		r.fail("not_found", "No game is running for this project: start one with `iron game start`");
 		return false;
 	}
-	if (!_pid_alive(r_state.pid)) {
+	if (!_game_alive(r_state.pid)) {
 		_remove_state();
 		r.fail("not_found", vformat("The game (pid %d) has exited; see `iron game log`", (int)r_state.pid));
 		return false;
@@ -335,7 +393,7 @@ void cmd_game_start(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 #ifdef MODULE_MCP_ENABLED
 	GameState existing;
 	if (_load_state(existing)) {
-		if (_pid_alive(existing.pid)) {
+		if (_game_alive(existing.pid)) {
 			r.fail("already_exists", vformat("A game is already running for this project (pid %d, port %d): `iron game stop` it first", (int)existing.pid, existing.port));
 			return;
 		}
@@ -496,7 +554,7 @@ void cmd_game_status(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	out["log"] = state.log;
 	out["render"] = state.render;
 	out["scene"] = state.scene;
-	if (!_pid_alive(state.pid)) {
+	if (!_game_alive(state.pid)) {
 		_remove_state();
 		out["running"] = false;
 		out["stale"] = true;
@@ -526,14 +584,32 @@ void cmd_game_stop(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	out["pid"] = state.pid;
 	bool forced = false;
 	if (_pid_alive(state.pid)) {
-		IronCLI::Result ignored;
+		// Only a process that is proven to be the game is stopped: either it accepts the token from game.json, or (Linux)
+		// its command line carries --mcp-bridge-listen. Otherwise game.json is stale and the pid may belong to another program.
+		bool proven = false;
 #ifdef MODULE_MCP_ENABLED
+		IronCLI::Result ignored;
 		if (_connect(state, 3.0, ignored)) {
+			proven = true;
 			MCPBridge::get_singleton()->send_command("quit", Dictionary(), false);
 			OS::get_singleton()->delay_usec(50000); // Let the request leave before the socket closes.
 			_disconnect();
 		}
 #endif
+		const int identity = proven ? 1 : _is_game_process(state.pid);
+		if (identity == 0) {
+			// The pid now belongs to another program: forget the stale state and leave that program alone.
+			_remove_state();
+			out["stopped"] = false;
+			out["running"] = false;
+			out["stale"] = true;
+			r.result = out;
+			return;
+		}
+		if (identity < 0) {
+			r.fail("unavailable", vformat("Pid %d is alive but did not answer on the bridge, and this platform cannot show that it is the game, so it was not killed. Stop it yourself if it is the game, then remove %s", (int)state.pid, _state_path()));
+			return;
+		}
 		if (!_wait_for_exit(state.pid, number(p_inv, "timeout", 10))) {
 			forced = true;
 			_kill_pid(state.pid);
@@ -601,18 +677,18 @@ void cmd_game_log(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	out["next_offset"] = size;
 	out["size"] = size;
 	out["truncated"] = truncated;
-	out["running"] = have_state && _pid_alive(state.pid);
+	out["running"] = have_state && _game_alive(state.pid);
 	out["path"] = path;
 	r.result = out;
 }
 
 // ---------------------------------------------------------------------------- capture / input / tree / wait
 
-bool _wait_frames(int p_frames, bool p_physics, IronCLI::Result &r, Dictionary &r_response) {
+bool _wait_frames(int p_frames, bool p_physics, IronCLI::Result &r, Dictionary &r_response, double p_timeout = 0.0) {
 	Dictionary args;
 	args["frames"] = p_frames;
 	args["physics"] = p_physics;
-	return _send("wait_frames", args, CLAMP(5.0 + p_frames * 0.05, 5.0, 120.0), r_response, r);
+	return _send("wait_frames", args, p_timeout > 0.0 ? CLAMP(p_timeout, 1.0, 600.0) : CLAMP(5.0 + p_frames * 0.05, 5.0, 120.0), r_response, r);
 }
 
 void cmd_game_capture(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
@@ -803,7 +879,7 @@ void cmd_game_wait(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	}
 	const int frames = CLAMP((int)integer(p_inv, "frames", 1), 1, 100000);
 	Dictionary response;
-	if (!_wait_frames(frames, boolean(p_inv, "physics"), r, response)) {
+	if (!_wait_frames(frames, boolean(p_inv, "physics"), r, response, number(p_inv, "timeout", 0))) {
 		return;
 	}
 	out["frames"] = frames;
@@ -972,6 +1048,7 @@ void iron_cli_register_game_commands() {
 		c.flags.push_back(flag("frames", IronCLI::ARG_INT, "Wait for this many rendered frames.", 1));
 		c.flags.push_back(flag("physics", IronCLI::ARG_BOOL, "Count physics ticks instead of rendered frames."));
 		c.flags.push_back(flag("seconds", IronCLI::ARG_FLOAT, "Wait this many seconds instead of frames."));
+		c.flags.push_back(flag("timeout", IronCLI::ARG_FLOAT, "Seconds to wait for the game's reply (default: 5 plus 0.05 per frame, at most 120)."));
 		c.examples.push_back("iron game wait --frames 30");
 		c.output = "{frames, process_frames, physics_frames} or {waited_seconds, running}";
 		c.handler = cmd_game_wait;

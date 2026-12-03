@@ -9,7 +9,7 @@ Every tool with an `action` argument declares it as a JSON-schema enum; an unkno
 | Tool | Purpose |
 | --- | --- |
 | `scene_action`, `resource_action`, `code_intel`, `project_config` | Scenes, resources, scripts, project settings and running the game |
-| `game_control` | Running game: `capture`, `input`, `wait_frames`, `pause`, `time_scale`, `set_property`, `call_method` |
+| `game_control` | Running game: `capture`, `click`, `type`, `trigger_action`, `inspect_live`, `wait`, `input`, `wait_frames`, `pause`, `time_scale` (property get/set and method calls on the live game go through `engine_api` with `context=game`) |
 | `engine_api` | Reflection and calls on any class, node, resource or autoload (see below) |
 | `ui_action` | Panorama UI |
 | `iron_cli` | The whole `iron` CLI (every command that is not `mcp_hidden`); `command: "help"` returns the CLI schema |

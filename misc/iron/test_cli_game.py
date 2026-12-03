@@ -11,6 +11,7 @@ import json
 import os
 import socket
 import stat
+import subprocess
 import sys
 import tempfile
 import time
@@ -54,6 +55,9 @@ def main():
         runner = Runner(engine, env, args.verbose)
 
         def iron(*cli, expect="ok", **kwargs):
+            # A loaded CI machine can need more than the default bridge timeouts.
+            if "--timeout" not in cli and (cli[:1] == ("api",) or cli[:2] in (("game", "capture"), ("game", "input"), ("game", "tree"), ("game", "wait"))):
+                cli = (*cli, "--timeout", "30")
             return runner.iron(*cli, cwd=project, expect=expect, **kwargs)
 
         state_file = project / ".iron/game.json"
@@ -166,6 +170,23 @@ def main():
             assert iron("game", "wait", "--frames", "2")["result"]["frames"] == 2
             iron("game", "stop")
 
+            # -- a stale game.json that names a live, unrelated process must never get that process killed
+            bystander = subprocess.Popen(["sleep", "300"])
+            try:
+                state_file.parent.mkdir(exist_ok=True)
+                state_file.write_text(json.dumps({"pid": bystander.pid, "port": 1, "token": "0" * 64, "log": str(project / ".iron/game.log"), "scene": "", "render": "headless", "started": time.time(), "command_line": []}))
+                status = iron("game", "status", "--timeout", "2")["result"]
+                assert status["running"] is False and status.get("stale") is True, status
+                assert bystander.poll() is None, "game status touched an unrelated process"
+                state_file.write_text(json.dumps({"pid": bystander.pid, "port": 1, "token": "0" * 64, "log": "", "scene": "", "render": "headless", "started": time.time(), "command_line": []}))
+                stopped = iron("game", "stop", "--timeout", "2")["result"]
+                assert stopped["stopped"] is False and stopped.get("stale") is True, stopped
+                assert bystander.poll() is None, "game stop killed an unrelated process"
+                assert not state_file.exists(), "the stale game.json must be removed"
+            finally:
+                bystander.kill()
+                bystander.wait()
+
             # -- a game that dies on its own is reported, and a stale game.json is cleaned up
             started = iron("game", "start", "--render", "headless", "--quit-after", "20")["result"]
             pids.append(started["pid"])
@@ -176,7 +197,7 @@ def main():
             assert status["running"] is False and not state_file.exists(), status
             iron("game", "start", "--render", "sideways", expect="usage")
             iron("game", "start", "--scene", "res://missing.tscn", expect="not_found")
-            print("IRON_CLI_GAME_PASS: start, 0600 state, loopback + token, status, capture (PNG), input, api --context game, tree, log, stop, headless capture error, stale state")
+            print("IRON_CLI_GAME_PASS: start, 0600 state, loopback + token, status, capture (PNG), input, api --context game, tree, log, stop, headless capture error, stale state, no kill of unrelated pids")
             return 0
         except AssertionError:
             raise

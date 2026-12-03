@@ -21,12 +21,12 @@
 			"create": "resource create",
 			"modify": "resource set",
 			"inspect": "resource info",
-			"inspect_asset": "resource info",
+			"inspect_asset": {"mcp_only": "Returns the text of <asset>.import: a CLI agent reads that file with its shell."},
 			"duplicate": {"mcp_only": "A CLI agent copies the file with its shell (cp) or uses `resource create` and `resource set`."}
 		},
 		"code_intel": {
 			"get_docs": "doc",
-			"search": "class list"
+			"search": {"mcp_only": "A text search in the project's C# files: a CLI agent uses grep. `class list` and `doc` cover ClassDB classes."}
 		},
 		"project_config": {
 			"get_info": "project info",
@@ -50,7 +50,7 @@
 			"inspect_live": "game tree",
 			"wait": "game wait",
 			"wait_frames": "game wait",
-			"pause": "api set",
+			"pause": {"mcp_only": "Sets SceneTree.paused: a CLI agent calls `api call --context game` on node:/root (get_tree) or sets it from a script; `time_scale` has the Engine.time_scale property."},
 			"time_scale": "api set"
 		},
 		"engine_api": {

@@ -84,12 +84,16 @@ class Session:
         return json.loads(self.text("engine_api", {"action": action, **arguments}))
 
     def game(self, action, fail=False, **arguments):
+        # A loaded CI machine can need more than the default 5 s bridge timeout.
+        arguments.setdefault("timeout", 30)
         return self.tool("game_control", {"action": action, **arguments}, fail=fail)
 
     def game_api(self, action, **arguments):
+        arguments.setdefault("timeout", 30)
         return self.api(action, context="game", **arguments)
 
     def call(self, target, method, *arguments, **extra):
+        extra.setdefault("timeout", 30)
         return self.api("call", target=target, method=method, arguments=list(arguments), context="game", **extra)
 
     def wait_connected(self, timeout=60):
