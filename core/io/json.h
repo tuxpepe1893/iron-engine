@@ -88,7 +88,7 @@ protected:
 public:
 	Error parse(const String &p_json_string, bool p_keep_text = false);
 	/// Like parse(), but a number written without fraction or exponent ("3", not "3.0" or "3e0") becomes an int, so
-	/// integers survive a stringify/parse round trip. Not bound: scripts keep the float-only behaviour of parse().
+	/// integers survive a stringify/parse round trip. Not bound: scripts keep the float-only behavior of parse().
 	Error parse_keeping_integers(const String &p_json_string);
 	String get_parsed_text() const;
 
