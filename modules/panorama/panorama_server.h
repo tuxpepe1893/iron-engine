@@ -76,6 +76,11 @@ public:
 	PackedStringArray get_menu_kit_files() const;
 	// Applies the settings saved by the menus (project setting panorama/menus/settings_path).
 	Error apply_saved_settings(const String &p_path = String());
+	// The game settings as the menus show them, applied from and saved to p_path (project setting
+	// panorama/menus/settings_path when empty).
+	Dictionary get_menu_settings(const String &p_path = String());
+	Error apply_menu_settings(const Dictionary &p_settings, const String &p_path = String());
+	Error reset_menu_controls(const String &p_path = String());
 	// Applies the saved settings once the game runs (when panorama/menus/apply_saved_settings is on).
 	void apply_saved_settings_at_startup();
 
