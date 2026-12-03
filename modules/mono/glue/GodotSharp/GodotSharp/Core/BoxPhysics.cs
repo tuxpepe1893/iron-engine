@@ -123,19 +123,20 @@ public readonly struct Box2DWorldProfile
     public float Pairs { get; }
     public float Collide { get; }
     public float Solve { get; }
-    public float MergeIslands { get; }
-    public float PrepareStages { get; }
-    public float SolveConstraints { get; }
+    public float SolverSetup { get; }
+    public float Constraints { get; }
     public float PrepareConstraints { get; }
     public float IntegrateVelocities { get; }
     public float WarmStart { get; }
     public float SolveImpulses { get; }
     public float IntegratePositions { get; }
     public float RelaxImpulses { get; }
-    public float ApplyRestitution { get; }
+    public float Restitution { get; }
     public float StoreImpulses { get; }
     public float SplitIslands { get; }
     public float Transforms { get; }
+    public float SensorHits { get; }
+    public float JointEvents { get; }
     public float HitEvents { get; }
     public float Refit { get; }
     public float Bullets { get; }
@@ -147,19 +148,20 @@ public readonly struct Box2DWorldProfile
         Pairs = data["pairs"].AsSingle();
         Collide = data["collide"].AsSingle();
         Solve = data["solve"].AsSingle();
-        MergeIslands = data["mergeIslands"].AsSingle();
-        PrepareStages = data["prepareStages"].AsSingle();
-        SolveConstraints = data["solveConstraints"].AsSingle();
+        SolverSetup = data["solverSetup"].AsSingle();
+        Constraints = data["constraints"].AsSingle();
         PrepareConstraints = data["prepareConstraints"].AsSingle();
         IntegrateVelocities = data["integrateVelocities"].AsSingle();
         WarmStart = data["warmStart"].AsSingle();
         SolveImpulses = data["solveImpulses"].AsSingle();
         IntegratePositions = data["integratePositions"].AsSingle();
         RelaxImpulses = data["relaxImpulses"].AsSingle();
-        ApplyRestitution = data["applyRestitution"].AsSingle();
+        Restitution = data["restitution"].AsSingle();
         StoreImpulses = data["storeImpulses"].AsSingle();
         SplitIslands = data["splitIslands"].AsSingle();
         Transforms = data["transforms"].AsSingle();
+        SensorHits = data["sensorHits"].AsSingle();
+        JointEvents = data["jointEvents"].AsSingle();
         HitEvents = data["hitEvents"].AsSingle();
         Refit = data["refit"].AsSingle();
         Bullets = data["bullets"].AsSingle();
