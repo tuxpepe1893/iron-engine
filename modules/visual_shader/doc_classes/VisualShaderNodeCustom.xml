@@ -178,7 +178,7 @@
 		<method name="_is_highend" qualifiers="virtual const">
 			<return type="bool" />
 			<description>
-				Override this method to enable the high-end mark in the Visual Shader Editor's members dialog. This should return [code]true[/code] for nodes that only work when using the Forward+ and Mobile renderers.
+				Override this method to enable the high-end mark in the Visual Shader Editor's members dialog. Iron Engine has only the Compatibility renderer, so this has no effect on which nodes work.
 				Defining this method is [b]optional[/b]. If not overridden, it's [code]false[/code], which indicates this node works with all renderers (including Compatibility).
 			</description>
 		</method>

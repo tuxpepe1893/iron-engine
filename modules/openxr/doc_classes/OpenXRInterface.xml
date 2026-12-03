@@ -194,18 +194,18 @@
 			The foveation level, from [code]0[/code] (off) to [code]3[/code] (high). The interface must be initialized before this is accessible.
 		</member>
 		<member name="foveation_with_subsampled_images" type="bool" setter="set_foveation_with_subsampled_images" getter="get_foveation_with_subsampled_images" default="false">
-			If [code]true[/code], enables subsampled images with foveation, which can provide a performance boost on Vulkan.
+			If [code]true[/code], enables subsampled images with foveation, which can provide a performance boost on Vulkan. Iron Engine has no Vulkan renderer, so this has no effect.
 		</member>
 		<member name="render_target_size_multiplier" type="float" setter="set_render_target_size_multiplier" getter="get_render_target_size_multiplier" default="1.0">
 			The render size multiplier for the current HMD. Must be set before the interface has been initialized.
 		</member>
 		<member name="vrs_min_radius" type="float" setter="set_vrs_min_radius" getter="get_vrs_min_radius" default="20.0">
 			The minimum radius around the focal point where full quality is guaranteed if VRS is used as a percentage of screen size.
-			[b]Note:[/b] Mobile and Forward+ renderers only. Requires [member Viewport.vrs_mode] to be set to [constant Viewport.VRS_XR].
+			[b]Note:[/b] Variable rate shading is Not supported by Iron Engine's renderer, so this has no effect.
 		</member>
 		<member name="vrs_strength" type="float" setter="set_vrs_strength" getter="get_vrs_strength" default="1.0">
 			The strength used to calculate the VRS density map. The greater this value, the more noticeable VRS is. This improves performance at the cost of quality.
-			[b]Note:[/b] Mobile and Forward+ renderers only. Requires [member Viewport.vrs_mode] to be set to [constant Viewport.VRS_XR].
+			[b]Note:[/b] Variable rate shading is Not supported by Iron Engine's renderer, so this has no effect.
 		</member>
 	</members>
 	<signals>

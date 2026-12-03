@@ -283,13 +283,13 @@
 			The texture format is the same as returned by [method XRVRS.make_vrs_texture].
 		</constant>
 		<constant name="XR_VRS_TEXTURE_FORMAT_FRAGMENT_SHADING_RATE" value="1" enum="VRSTextureFormat">
-			The texture format is the same as expected by the Vulkan [code]VK_KHR_fragment_shading_rate[/code] extension.
+			Fragment shading rate texture format. Not supported by Iron Engine's renderer (no variable rate shading).
 		</constant>
 		<constant name="XR_VRS_TEXTURE_FORMAT_FRAGMENT_DENSITY_MAP" value="2" enum="VRSTextureFormat">
-			The texture format is the same as expected by the Vulkan [code]VK_EXT_fragment_density_map[/code] extension.
+			Fragment density map texture format. Not supported by Iron Engine's renderer (no variable rate shading).
 		</constant>
 		<constant name="XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP" value="3" enum="VRSTextureFormat">
-			The texture contains a Metal [code]rasterizationRateMap[/code], used for foveated rendering on Apple platforms. It's not a real texture, but instead an opaque wrapper for an [code]MTLRasterizationRateMap[/code] object.
+			Rasterization rate map used for foveated rendering on Apple platforms. Not supported by Iron Engine's renderer (no variable rate shading).
 		</constant>
 	</constants>
 </class>

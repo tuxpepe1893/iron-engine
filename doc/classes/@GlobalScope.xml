@@ -2668,7 +2668,7 @@
 			When duplicating a resource with [method Resource.duplicate], and this flag is set on a property of that resource, the property should never be duplicated, regardless of the [code]subresources[/code] bool parameter.
 		</constant>
 		<constant name="PROPERTY_USAGE_HIGH_END_GFX" value="2097152" enum="PropertyUsageFlags" is_bitfield="true">
-			The property is only shown in the editor if modern renderers are supported (the Compatibility rendering method is excluded).
+			The property is only shown in the editor if modern renderers are supported (the Compatibility rendering method is excluded). Iron Engine only has the Compatibility rendering method, so such properties are never shown.
 		</constant>
 		<constant name="PROPERTY_USAGE_NODE_PATH_FROM_SCENE_ROOT" value="4194304" enum="PropertyUsageFlags" is_bitfield="true">
 			The [NodePath] property will always be relative to the scene's root. Mostly useful for local resources.

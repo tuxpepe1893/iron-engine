@@ -39,7 +39,7 @@
 				Emits a single particle. Whether [param xform], [param velocity], [param color] and [param custom] are applied depends on the value of [param flags]. See [enum EmitFlags].
 				The default ParticleProcessMaterial needs to have [member ParticleProcessMaterial.particle_flag_preserve_color] set to [code]true[/code] to correctly use the color given from this function.
 				Additionally, it will use the contents of [param custom] as [code](rotation, lifetime, animation, lifetime randomness)[/code].
-				[b]Note:[/b] [method emit_particle] is only supported on the Forward+ and Mobile rendering methods, not Compatibility.
+				[b]Note:[/b] [method emit_particle] is Not supported by Iron Engine's renderer (Compatibility).
 			</description>
 		</method>
 		<method name="request_particles_process">
