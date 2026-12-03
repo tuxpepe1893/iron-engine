@@ -12,7 +12,7 @@ LIBGL_ALWAYS_SOFTWARE=1 is set by the script, the engine never sets it) and veri
   d. `--rendering-driver metal` is rejected on Linux.
   e. `--headless --rendering-driver vulkan` runs and reports the dummy driver.
   f. A project with rendering/gl_compatibility/driver.linuxbsd="vulkan" uses Zink.
-  g. RenderingServer.get_video_adapter_backend() (through `render probe`) reports the backend.
+  g. RenderingServer.get_video_adapter_backend() (through `iron doctor --render`, which runs the internal `__render-probe` command) reports the backend.
   h. Without rendering/gl_compatibility/fallback_to_native a failed vulkan start prints the real EGL error (it is only
      hidden when the engine falls back to OpenGL) and fails.
   i. After a successful vulkan start child processes do not inherit MESA_LOADER_DRIVER_OVERRIDE, and VK_DRIVER_FILES is

@@ -2539,9 +2539,11 @@
 			This can be overridden using the [code]--rendering-driver &lt;driver&gt;[/code] command line argument.
 			Supported values are:
 			- [code]opengl3[/code], OpenGL 3.3 on desktop platforms, OpenGL ES 3.0 on mobile platforms, WebGL 2.0 on web.
-			- [code]opengl3_angle[/code], OpenGL ES 3.0 using the ANGLE compatibility layer, supported on macOS (over native OpenGL) and Windows (over Direct3D 11).
+			- [code]opengl3_angle[/code], OpenGL ES 3.0 using the ANGLE compatibility layer with its platform default backend: Direct3D 11 on Windows, Metal on macOS (where it is the same as [code]metal[/code]).
 			- [code]opengl3_es[/code], OpenGL ES 3.0 on Linux/BSD.
-			[b]Note:[/b] The availability of these options depends on whether the engine was compiled with support for them (determined by SCons options [code]opengl3[/code] and [code]angle_libs[/code]).
+			- [code]vulkan[/code], an OpenGL ES 3.0 context on top of Vulkan: Mesa Zink on Linux/BSD, ANGLE on Windows and macOS. This is not a Vulkan renderer, only the way the Compatibility renderer reaches the GPU. See [member rendering/gl_compatibility/vulkan_icd].
+			- [code]metal[/code], OpenGL ES 3.0 using ANGLE over Metal, macOS only.
+			[b]Note:[/b] The availability of these options depends on whether the engine was compiled with support for them (determined by SCons options [code]opengl3[/code] and [code]angle_libs[/code]). [code]vulkan[/code] on Windows and macOS needs an ANGLE build with the Vulkan backend. [code]vulkan[/code] on Linux/BSD needs Mesa with Zink and a Vulkan driver.
 			[b]Note:[/b] The actual rendering driver may be automatically changed by the engine as a result of a fallback, or a user-specified command line argument. To get the actual rendering driver that is used at runtime, use [method RenderingServer.get_current_rendering_driver_name] instead of reading this project setting's value.
 		</member>
 		<member name="rendering/gl_compatibility/driver.android" type="String" setter="" getter="" default="&quot;opengl3&quot;">
@@ -2556,15 +2558,17 @@
 		</member>
 		<member name="rendering/gl_compatibility/driver.linuxbsd" type="String" setter="" getter="" default="&quot;opengl3&quot;">
 			LinuxBSD override for [member rendering/gl_compatibility/driver].
-			Two options are supported:
+			Three options are supported:
 			- [code]opengl3[/code] (default), OpenGL 3.3 from native drivers.
 			- [code]opengl3_es[/code], OpenGL ES 3.0 from native drivers. If [member rendering/gl_compatibility/fallback_to_gles] is enabled, this is used as a fallback if OpenGL 3.3 is not supported.
+			- [code]vulkan[/code], OpenGL ES 3.0 on top of Vulkan using Mesa Zink. Set [member rendering/gl_compatibility/vulkan_icd] to select a Vulkan driver. If Zink cannot be used (Mesa falls back to a software rasterizer when it finds no Vulkan device), the engine prints a warning and switches to [code]opengl3[/code] when [member rendering/gl_compatibility/fallback_to_native] is enabled, otherwise it fails to start. Check [method RenderingServer.get_current_rendering_driver_name] and [method RenderingServer.get_video_adapter_backend] to see what was really used.
 		</member>
 		<member name="rendering/gl_compatibility/driver.macos" type="String" setter="" getter="" default="&quot;opengl3&quot;">
 			macOS override for [member rendering/gl_compatibility/driver].
-			Two options are supported:
+			Three options are supported:
 			- [code]opengl3[/code] (default), OpenGL 3.3 from native drivers. If [member rendering/gl_compatibility/fallback_to_native] is enabled, this is used as a fallback if ANGLE is configured as the preferred driver but not supported.
-			- [code]opengl3_angle[/code], OpenGL ES 3.0 using the ANGLE compatibility layer over native OpenGL drivers. If [member rendering/gl_compatibility/fallback_to_angle] is enabled, this is used as a fallback if OpenGL 3.3 is not supported.
+			- [code]metal[/code], OpenGL ES 3.0 using the ANGLE compatibility layer over Metal. The older name [code]opengl3_angle[/code] is still accepted and means the same. In the editor's drop-down only [code]metal[/code] is listed.
+			- [code]vulkan[/code], OpenGL ES 3.0 using ANGLE over Vulkan (for example KosmicKrisp or MoltenVK). Needs an ANGLE build with the Vulkan backend. Set [member rendering/gl_compatibility/vulkan_icd] to select a Vulkan driver.
 		</member>
 		<member name="rendering/gl_compatibility/driver.web" type="String" setter="" getter="" default="&quot;opengl3&quot;">
 			Web override for [member rendering/gl_compatibility/driver].
@@ -2573,9 +2577,10 @@
 		</member>
 		<member name="rendering/gl_compatibility/driver.windows" type="String" setter="" getter="" default="&quot;opengl3&quot;">
 			Windows override for [member rendering/gl_compatibility/driver].
-			Two options are supported:
+			Three options are supported:
 			- [code]opengl3[/code] (default), OpenGL 3.3 from native drivers. If [member rendering/gl_compatibility/fallback_to_native] is enabled, this is used as a fallback if ANGLE is configured as the preferred driver but not supported.
 			- [code]opengl3_angle[/code], OpenGL ES 3.0 using the ANGLE compatibility layer over native Direct3D 11 drivers. If [member rendering/gl_compatibility/fallback_to_angle] is enabled, this is used as a fallback if OpenGL 3.3 is not supported. By default, ANGLE is used as the default driver for some devices listed in [member rendering/gl_compatibility/force_angle_on_devices].
+			- [code]vulkan[/code], OpenGL ES 3.0 using ANGLE over Vulkan. Needs an ANGLE build with the Vulkan backend and a Vulkan driver (see [member rendering/gl_compatibility/vulkan_icd]). If it cannot be initialized, the engine falls back to [code]opengl3_angle[/code] (if [member rendering/gl_compatibility/fallback_to_angle] is enabled) or to [code]opengl3[/code] (if [member rendering/gl_compatibility/fallback_to_native] is enabled).
 		</member>
 		<member name="rendering/gl_compatibility/fallback_to_angle" type="bool" setter="" getter="" default="true">
 			If [code]true[/code], the Compatibility renderer will fall back to ANGLE if native OpenGL is not supported or the device is listed in [member rendering/gl_compatibility/force_angle_on_devices].
@@ -2586,8 +2591,8 @@
 			[b]Note:[/b] This setting is implemented only on Linux/X11.
 		</member>
 		<member name="rendering/gl_compatibility/fallback_to_native" type="bool" setter="" getter="" default="true">
-			If [code]true[/code], the Compatibility renderer will fall back to native OpenGL if ANGLE is not supported, or ANGLE dynamic libraries aren't found.
-			[b]Note:[/b] This setting is implemented on macOS and Windows.
+			If [code]true[/code], the Compatibility renderer will fall back to native OpenGL if ANGLE is not supported, or ANGLE dynamic libraries aren't found. It is also the fallback when the [code]vulkan[/code] driver cannot be initialized on Linux/BSD (Mesa Zink).
+			[b]Note:[/b] This setting is implemented on macOS, Windows and Linux/BSD (for [code]vulkan[/code]).
 		</member>
 		<member name="rendering/gl_compatibility/force_angle_on_devices" type="Array" setter="" getter="">
 			An [Array] of devices which should always use the ANGLE renderer.
@@ -2602,7 +2607,7 @@
 			[b]Note:[/b] This setting only works on Windows, as threaded optimization is disabled by default on other platforms.
 		</member>
 		<member name="rendering/gl_compatibility/vulkan_icd" type="String" setter="" getter="" default="&quot;&quot;">
-			The path of a Vulkan ICD manifest ([code].json[/code] file) for the [code]vulkan[/code] rendering driver. It is exported as the environment variable [code]VK_DRIVER_FILES[/code] while the graphics context is created, unless [code]VK_DRIVER_FILES[/code] or [code]VK_ICD_FILENAMES[/code] is already set. Leave it empty to let the Vulkan loader choose.
+			The path of a Vulkan ICD manifest ([code].json[/code] file) for the [code]vulkan[/code] rendering driver (Mesa Zink on Linux/BSD, ANGLE on Windows and macOS). It is exported as the environment variable [code]VK_DRIVER_FILES[/code] while the graphics context is created, unless [code]VK_DRIVER_FILES[/code] or [code]VK_ICD_FILENAMES[/code] is already set. Leave it empty to let the Vulkan loader choose.
 		</member>
 		<member name="rendering/lightmapping/primitive_meshes/texel_size" type="float" setter="" getter="" default="0.2">
 			The texel_size that is used to calculate the [member Mesh.lightmap_size_hint] on [PrimitiveMesh] resources if [member PrimitiveMesh.add_uv2] is enabled.

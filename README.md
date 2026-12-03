@@ -61,7 +61,7 @@ fails to start), Iron warns and falls back, as `fallback_to_native` and
 `fallback_to_angle` allow: `vulkan` on Windows tries ANGLE Direct3D 11, then
 OpenGL; the other drivers fall back to `opengl3`. `RenderingServer` reports the
 driver in use and `get_video_adapter_backend()` the real backend, for example
-`Vulkan (Zink)`; the startup banner and `iron render probe` show it too.
+`Vulkan (Zink)`; the startup banner and `iron doctor --render` show it too.
 
 - Honeykrisp (Asahi Linux) and KosmicKrisp or MoltenVK (macOS) are Vulkan
   drivers. Use them through `vulkan`. Honeykrisp is not a Metal path.

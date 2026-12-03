@@ -30,7 +30,7 @@
 			Copyright notice for the bundle visible to the user (localized).
 		</member>
 		<member name="application/export_angle" type="int" setter="" getter="">
-			If set to [code]1[/code], ANGLE libraries are exported with the exported application. If set to [code]0[/code], ANGLE libraries are exported only if [member ProjectSettings.rendering/gl_compatibility/driver] is set to [code]"opengl3_angle"[/code].
+			If set to [code]1[/code], ANGLE libraries are exported with the exported application. If set to [code]0[/code], ANGLE libraries are exported only if [member ProjectSettings.rendering/gl_compatibility/driver.macos] is set to [code]"opengl3_angle"[/code], [code]"metal"[/code] or [code]"vulkan"[/code] (ANGLE is used by all three). If set to [code]2[/code], they are never exported.
 		</member>
 		<member name="application/icon" type="String" setter="" getter="">
 			Application icon file. If left empty, it will fall back to [member ProjectSettings.application/config/macos_native_icon], and then to [member ProjectSettings.application/config/icon].
