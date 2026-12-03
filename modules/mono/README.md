@@ -40,6 +40,13 @@ glue; the SDK and `GodotTools` builds ignore it) and `--no-documentation` to ski
 Packages carry the version in `SdkPackageVersions.props` (`4.8.0-rc`). A project
 that fails restore with NU1202 reads a stale cached copy of that version: use a
 clean `NUGET_PACKAGES` folder or run `dotnet nuget locals global-packages --clear`.
+The editor and `iron build` remove such a stale copy themselves: before they restore they compare
+each `.nupkg` in the feed restore will use with the cached one and remove the cached id and version
+when they differ (the editor only once per session). `iron build` takes the feeds from the project's
+`NuGet.Config` and says in `notes` when it does not list the engine feed. It also writes the missing
+`NuGet.Config` of a fresh clone or git worktree of a project that ignores it in `.gitignore` (every
+project made by Iron): MSBuild resolves `Godot.NET.Sdk` only from the sources of a `NuGet.Config`.
+Other projects get the engine feed through `-p:RestoreAdditionalProjectSources` and no new file.
 
 ## Platforms
 

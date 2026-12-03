@@ -147,6 +147,12 @@ TEST_CASE("[ProjectScaffold] Writes the agent files and the git metadata files i
 	CHECK(agents.contains("git merge --no-ff <topic>"));
 	CHECK(agents.contains("git worktree remove"));
 	CHECK(agents.contains("git rev-parse HEAD"));
+	CHECK(agents.contains("iron test project"));
+	CHECK_FALSE(agents.contains("`iron test`"));
+	CHECK(agents.contains("--trailer 'Co-authored-by: <Model Name> <noreply@vendor>'"));
+	CHECK(agents.contains("git rebase <base> --exec"));
+	CHECK(agents.contains("copy it from the main checkout: `cd <main checkout> && cp NuGet.Config ../" + dir.get_file() + "-worktrees/<topic>/`"));
+	CHECK(agents.contains("opengl3, opengl3_es, opengl3_angle, vulkan, metal"));
 	CHECK(agents.contains("project.iron"));
 	CHECK(agents.contains(".NET 11"));
 	CHECK_FALSE(agents.contains("{{"));

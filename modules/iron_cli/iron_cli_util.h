@@ -51,6 +51,20 @@ Object *panorama_server();
 String godot_sharp_dir();
 String nuget_feed_dir();
 String godot_sharp_package_version();
+// NuGet.Config text for a C# project: only the engine feed and nuget.org. `iron project create` and `iron build` write it.
+String nuget_config_text(const String &p_feed);
+// The NuGet global packages folder ($NUGET_PACKAGES, else ~/.nuget/packages).
+String nuget_packages_dir();
+// The existing local directories listed as package sources in a NuGet.Config (relative ones resolved against the file).
+Vector<String> nuget_config_local_sources(const String &p_config_path);
+// Engine builds share one package version, and NuGet keeps the first copy of a version it saw. For every package in
+// the given feeds (an earlier feed wins) removes from the global packages folder the cached copy when its .nupkg
+// differs from the feed's (only that id and version, nothing else) so the next restore extracts the current one. Pass
+// the feeds restore will really use: the project's NuGet.Config sources, else the engine feed. Returns the removed
+// "<id> <version>" entries.
+Array evict_stale_nuget_packages(const Vector<String> &p_feeds);
+// True when the project's .gitignore ignores NuGet.Config (a project made by Iron: the file holds a machine specific path).
+bool gitignore_ignores_nuget_config(const String &p_project_dir);
 // The target framework of new C# projects and the SDK major version it needs. Keep in sync with
 // MINIMUM_TARGET_FRAMEWORK in modules/mono/build_scripts/build_assemblies.py (the C# side reads it from there).
 String dotnet_target_framework();

@@ -1991,6 +1991,9 @@ void IronCLI::set_command_line(const List<String> &p_args) {
 	// Close-on-exec: a detached child (`iron game start`) must not keep the caller's stdout pipe open.
 	int saved = fcntl(STDOUT_FILENO, F_DUPFD_CLOEXEC, 3);
 	if (saved >= 0) {
+		// Child processes must not inherit the caller's stdout: `dotnet build` leaves MSBuild nodes running for minutes, and a
+		// caller that reads our stdout to EOF (a pipe, `$(iron build)`) would wait for them.
+		fcntl(saved, F_SETFD, FD_CLOEXEC);
 		json_out_is_tty = isatty(saved);
 		dup2(STDERR_FILENO, STDOUT_FILENO);
 		json_out = fdopen(saved, "w");

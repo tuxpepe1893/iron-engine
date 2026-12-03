@@ -92,20 +92,6 @@ String _csproj_text(const String &p_assembly, const String &p_project_name) {
 	return t;
 }
 
-String _nuget_config_text(const String &p_feed) {
-	String t;
-	t += "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n";
-	t += "<configuration>\n";
-	t += "  <packageSources>\n";
-	// Start from an empty list: a broken source in the user-level NuGet.Config (NU1301) must not break the project.
-	t += "    <clear />\n";
-	t += "    <add key=\"IronEngine\" value=\"" + p_feed.xml_escape(true) + "\" />\n";
-	t += "    <add key=\"nuget.org\" value=\"https://api.nuget.org/v3/index.json\" />\n";
-	t += "  </packageSources>\n";
-	t += "</configuration>\n";
-	return t;
-}
-
 // Options shared by `project create` and `project scaffold`: --no-git, the initial commit and its co-author.
 // `project create` commits by default (--no-git-commit opts out); `project scaffold` retrofits an existing tree, so it
 // commits only with --git-commit.
@@ -231,7 +217,7 @@ void cmd_project_create(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		extras.push_back({ assembly + ".sln", _sln_text(assembly) });
 		String feed = IronCLIUtil::nuget_feed_dir();
 		if (!feed.is_empty() && !boolean(p_inv, "no-nuget-config")) {
-			extras.push_back({ "NuGet.Config", _nuget_config_text(feed) });
+			extras.push_back({ "NuGet.Config", IronCLIUtil::nuget_config_text(feed) });
 		}
 	}
 	for (const Extra &e : extras) {

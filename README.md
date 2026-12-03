@@ -114,15 +114,14 @@ in `res://ui/menus` replace the embedded kit files of the same name.
 
 ## New projects
 
-Every new project (project manager, `iron project create`, `IronProjectScaffold.apply()`) gets `AGENTS.md`,
-`LLMS.md`, a one-line `CLAUDE.md` (`@AGENTS.md`), `.gitignore` and `.gitattributes`, and is initialized as a git
-repository on `main` with an initial commit when a git identity is configured. Existing files are never overwritten.
-`AGENTS.md` tells AI agents to rely on the upstream documentation listed in `LLMS.md`, to add the AI model as a
-`Co-authored-by` co-author on every commit, and to do each task in its own git worktree that is merged back into the
-project. `iron project create` accepts `--no-git`, `--no-git-commit` and `--co-author "Name <email>"` (or
-`$IRON_CO_AUTHOR`); `iron project scaffold [dir]` adds the same files and `git init` to an existing project (and commits it only with
-`--git-commit`). A missing
-git or git identity only produces a warning.
+Every new project (project manager, `iron project create`, `IronProjectScaffold.apply()`) gets `AGENTS.md`, `LLMS.md`, a
+one-line `CLAUDE.md` (`@AGENTS.md`), `.gitignore` and `.gitattributes`, and is initialized as a git repository on `main`
+with an initial commit when a git identity is configured. Existing files are never overwritten. `AGENTS.md` tells AI
+agents to rely on the upstream documentation listed in `LLMS.md`, to add the AI model as a `Co-authored-by` co-author on
+every commit, and to do each task in its own git worktree that is merged back into the project. `iron project create`
+accepts `--no-git`, `--no-git-commit` and `--co-author "Name <email>"` (or `$IRON_CO_AUTHOR`).
+`iron project scaffold [dir]` adds the same files and `git init` to an existing project and commits them only with
+`--git-commit`. A missing git or git identity only produces a warning.
 
 ## Building
 
@@ -185,9 +184,12 @@ engine, run `drivers/three/tests/standalone/build.sh`.
 C# projects target `net11.0`. The `GodotSharp` and
 `Godot.NET.Sdk` packages carry the upstream version (`4.8.0-rc`) but only
 contain `net11.0` assemblies, and NuGet keeps an already extracted copy of a
-version. A `net11.0` project that fails restore with NU1202 is reading such a
-stale copy: set `NUGET_PACKAGES` to an empty folder for the build, or run
-`dotnet nuget locals global-packages --clear`. A project still on an older
+version. The editor build and `iron build` therefore remove a cached engine
+package (only that id and version) whose `.nupkg` differs from the one next to
+the engine before they restore. Plain `dotnet build` does not: if it fails with
+NU1202, or compiles against old bindings, remove that package from
+`~/.nuget/packages`, set `NUGET_PACKAGES` to an empty folder for the build, or
+run `dotnet nuget locals global-packages --clear`. A project still on an older
 target framework gets error GODOT0001 from the SDK, and the editor upgrades it
 when the project is opened.
 
