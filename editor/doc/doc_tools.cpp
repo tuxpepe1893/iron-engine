@@ -34,12 +34,14 @@
 #include "core/config/project_settings.h"
 #include "core/core_constants.h"
 #include "core/doc_data.h"
+#include "core/io/compression.h"
 #include "core/io/dir_access.h"
 #include "core/io/resource_importer.h"
 #include "core/io/xml_parser.h"
 #include "core/object/class_db.h"
 #include "core/object/script_language.h"
 #include "core/string/translation_server.h"
+#include "editor/doc/doc_data_compressed.gen.h"
 #include "editor/export/editor_export_platform.h"
 #include "editor/settings/editor_settings.h"
 #include "scene/property_list_helper.h"
@@ -1896,4 +1898,26 @@ Error DocTools::load_xml(const uint8_t *p_data, int64_t p_size) {
 	_load(parser);
 
 	return OK;
+}
+
+Error DocTools::load_compressed(const uint8_t *p_data, int64_t p_compressed_size, int64_t p_uncompressed_size) {
+	Vector<uint8_t> data;
+	data.resize(p_uncompressed_size);
+	const int64_t ret = Compression::decompress(data.ptrw(), p_uncompressed_size, p_data, p_compressed_size, Compression::MODE_ZSTD);
+	ERR_FAIL_COND_V_MSG(ret == -1, ERR_FILE_CORRUPT, "Compressed class reference is corrupt.");
+
+	class_list.clear();
+
+	Ref<XMLParser> parser = memnew(XMLParser);
+	RETURN_IF_ERROR(parser->_open_buffer(data.ptr(), data.size()));
+
+	return _load(parser);
+}
+
+Error DocTools::load_embedded() {
+	return load_compressed(_doc_data_compressed, _doc_data_compressed_size, _doc_data_uncompressed_size);
+}
+
+String DocTools::get_embedded_hash() {
+	return _doc_data_hash;
 }

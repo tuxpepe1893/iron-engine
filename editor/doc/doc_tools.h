@@ -58,4 +58,8 @@ public:
 
 	Error _load(Ref<XMLParser> parser);
 	Error load_xml(const uint8_t *p_data, int64_t p_size);
+	// Loads the class reference embedded in the binary (zstd-compressed XML, see editor/SCsub).
+	Error load_embedded();
+	static String get_embedded_hash();
+	Error load_compressed(const uint8_t *p_data, int64_t p_compressed_size, int64_t p_uncompressed_size);
 };

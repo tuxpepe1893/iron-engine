@@ -275,7 +275,13 @@ DocTools *_get_docs() {
 	doc_tools->generate();
 	IronCLI::set_log_muted(false);
 	doc_source = "generated from ClassDB (signatures and defaults)";
-	// This build ships without the XML class reference; merge one when available (a Godot-compatible doc/classes).
+	// Descriptions come from the class reference embedded in the binary (doc/classes and the module and platform doc_classes).
+	DocTools embedded;
+	if (embedded.load_embedded() == OK) {
+		doc_tools->merge_from(embedded);
+		doc_source += " + descriptions from the embedded class reference";
+	}
+	// A folder of class reference XML overrides the embedded one, e.g. while editing it.
 	String dir = OS::get_singleton()->get_environment("IRON_DOC_DIR");
 	if (!dir.is_empty() && DirAccess::exists(dir)) {
 		DocTools xml;
@@ -763,7 +769,7 @@ void iron_cli_register_api_commands() {
 		c.name = "doc";
 		c.group = "reflection";
 		c.summary = "Class reference entry for a class or Class.member.";
-		c.description = "Built from the engine's own ClassDB (signatures, defaults, enums). This build ships without the XML class reference, so descriptions are empty unless IRON_DOC_DIR points at a compatible doc/classes folder. The first call in a process takes a few seconds (the result is cached in `iron shell`).";
+		c.description = "Built from the engine's own ClassDB (signatures, defaults, enums). Descriptions come from the class reference embedded in the binary; IRON_DOC_DIR can point at a folder of class reference XML to override it. The first call in a process takes a few seconds (the result is cached in `iron shell`).";
 		c.positionals.push_back(pos("topic", IronCLI::ARG_STRING, "Class or Class.member (method, property, signal, constant, enum or theme item)."));
 		c.flags.push_back(flag("brief", IronCLI::ARG_BOOL, "Class header only (no member lists)."));
 		c.examples.push_back("iron doc Node3D.position");

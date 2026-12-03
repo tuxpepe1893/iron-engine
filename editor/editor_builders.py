@@ -1,5 +1,6 @@
 """Functions used to generate source files during build time"""
 
+import hashlib
 import os.path
 
 import methods
@@ -23,6 +24,24 @@ inline constexpr _DocDataClassPath _doc_data_class_paths[{len(paths) + 1}] = {{
 }};
 """
         )
+
+
+def make_doc_header(target, source, env):
+    buffer = b"".join([methods.get_buffer(str(src)) for src in source])
+    decomp_size = len(buffer)
+    # A stable hash of the uncompressed class reference, used to invalidate the editor help cache.
+    doc_hash = hashlib.sha256(buffer).hexdigest()[:16]
+    buffer = methods.compress_buffer_zstd(buffer, env)
+
+    with methods.generated_wrapper(str(target[0])) as file:
+        file.write(f"""\
+inline constexpr const char *_doc_data_hash = "{doc_hash}";
+inline constexpr int _doc_data_compressed_size = {len(buffer)};
+inline constexpr int _doc_data_uncompressed_size = {decomp_size};
+inline constexpr unsigned char _doc_data_compressed[] = {{
+	{methods.format_buffer(buffer, 1)}
+}};
+""")
 
 
 def register_exporters_builder(target, source, env):
