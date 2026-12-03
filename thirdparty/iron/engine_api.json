@@ -154104,6 +154104,37 @@
 			"api_type": "core"
 		},
 		{
+			"name": "IronProjectScaffold",
+			"is_refcounted": true,
+			"is_instantiable": true,
+			"inherits": "RefCounted",
+			"api_type": "editor",
+			"methods": [
+				{
+					"name": "apply",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": true,
+					"is_virtual": false,
+					"hash": 3459457415,
+					"return_value": {
+						"type": "Dictionary"
+					},
+					"arguments": [
+						{
+							"name": "dir",
+							"type": "String"
+						},
+						{
+							"name": "options",
+							"type": "Dictionary",
+							"default_value": "{}"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "ItemList",
 			"is_refcounted": false,
 			"is_instantiable": true,
@@ -166985,6 +167016,48 @@
 			"api_type": "core",
 			"methods": [
 				{
+					"name": "start_server",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3045643387,
+					"return_value": {
+						"type": "enum::Error"
+					},
+					"arguments": [
+						{
+							"name": "port",
+							"type": "int",
+							"meta": "int32",
+							"default_value": "0"
+						}
+					]
+				},
+				{
+					"name": "get_port",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3905245786,
+					"return_value": {
+						"type": "int",
+						"meta": "int32"
+					}
+				},
+				{
+					"name": "is_client_connected",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 36873697,
+					"return_value": {
+						"type": "bool"
+					}
+				},
+				{
 					"name": "update",
 					"is_const": false,
 					"is_vararg": false,
@@ -167047,6 +167120,135 @@
 					"return_value": {
 						"type": "bool"
 					}
+				},
+				{
+					"name": "start_game_process",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1035729133,
+					"return_value": {
+						"type": "enum::Error"
+					},
+					"arguments": [
+						{
+							"name": "args",
+							"type": "PackedStringArray"
+						},
+						{
+							"name": "log_path",
+							"type": "String"
+						}
+					]
+				},
+				{
+					"name": "stop_game_process",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 166280745,
+					"return_value": {
+						"type": "enum::Error"
+					}
+				},
+				{
+					"name": "is_game_running",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 36873697,
+					"return_value": {
+						"type": "bool"
+					}
+				},
+				{
+					"name": "get_game_log_path",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 201670096,
+					"return_value": {
+						"type": "String"
+					}
+				},
+				{
+					"name": "get_game_pid",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3905245786,
+					"return_value": {
+						"type": "int",
+						"meta": "int64"
+					}
+				},
+				{
+					"name": "register_tool",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2760520956,
+					"return_value": {
+						"type": "enum::Error"
+					},
+					"arguments": [
+						{
+							"name": "name",
+							"type": "String"
+						},
+						{
+							"name": "description",
+							"type": "String"
+						},
+						{
+							"name": "input_schema",
+							"type": "Dictionary"
+						},
+						{
+							"name": "handler",
+							"type": "Callable"
+						}
+					]
+				},
+				{
+					"name": "unregister_tool",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 166001499,
+					"return_value": {
+						"type": "enum::Error"
+					},
+					"arguments": [
+						{
+							"name": "name",
+							"type": "String"
+						}
+					]
+				},
+				{
+					"name": "has_custom_tool",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3927539163,
+					"return_value": {
+						"type": "bool"
+					},
+					"arguments": [
+						{
+							"name": "name",
+							"type": "String"
+						}
+					]
 				}
 			]
 		},
@@ -211172,6 +211374,64 @@
 				},
 				{
 					"name": "apply_saved_settings",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 4133698014,
+					"return_value": {
+						"type": "enum::Error"
+					},
+					"arguments": [
+						{
+							"name": "path",
+							"type": "String",
+							"default_value": "\"\""
+						}
+					]
+				},
+				{
+					"name": "get_menu_settings",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2629641835,
+					"return_value": {
+						"type": "Dictionary"
+					},
+					"arguments": [
+						{
+							"name": "path",
+							"type": "String",
+							"default_value": "\"\""
+						}
+					]
+				},
+				{
+					"name": "apply_menu_settings",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 17090259,
+					"return_value": {
+						"type": "enum::Error"
+					},
+					"arguments": [
+						{
+							"name": "settings",
+							"type": "Dictionary"
+						},
+						{
+							"name": "path",
+							"type": "String",
+							"default_value": "\"\""
+						}
+					]
+				},
+				{
+					"name": "reset_menu_controls",
 					"is_const": false,
 					"is_vararg": false,
 					"is_static": false,
@@ -266756,6 +267016,17 @@
 					}
 				},
 				{
+					"name": "get_video_adapter_backend",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 201670096,
+					"return_value": {
+						"type": "String"
+					}
+				},
+				{
 					"name": "get_current_rendering_driver_name",
 					"is_const": true,
 					"is_vararg": false,
@@ -266775,6 +267046,17 @@
 					"hash": 201670096,
 					"return_value": {
 						"type": "String"
+					}
+				},
+				{
+					"name": "get_renderer_features",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3102165223,
+					"return_value": {
+						"type": "Dictionary"
 					}
 				},
 				{
