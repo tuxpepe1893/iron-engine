@@ -5,6 +5,7 @@ import argparse
 import shutil
 import subprocess
 import tempfile
+import xml.sax.saxutils
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,9 +31,14 @@ def main():
             "IronSmoke.csproj",
             "IronSmoke.sln",
             "project.iron",
-            "NuGet.Config",
         ):
             shutil.copy2(ROOT / "misc/iron/smoke" / name, project / name)
+        # misc/iron/smoke/NuGet.Config is gitignored and only exists after build_macos.py: write the project's own.
+        feed = xml.sax.saxutils.escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
+        (project / "NuGet.Config").write_text(
+            f'<configuration><packageSources><clear/><add key="Iron" value="{feed}"/>'
+            '<add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n'
+        )
         for frames in (1, 120):
             result = subprocess.run(
                 [str(binary), "--editor", "--path", str(project), "--quit-after", str(frames), "--max-fps", "60"],
