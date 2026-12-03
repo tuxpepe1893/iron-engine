@@ -608,7 +608,10 @@ void CSharpLanguage::reload_tool_script(const Ref<Script> &p_script) {
 	CRASH_COND(!Engine::get_singleton()->is_editor_hint());
 
 #ifdef TOOLS_ENABLED
-	get_godotsharp_editor()->get_node(NodePath("HotReloadAssemblyWatcher"))->call("RestartTimer");
+	// The managed editor plugin is missing when the .NET runtime could not be initialized.
+	if (get_godotsharp_editor()) {
+		get_godotsharp_editor()->get_node(NodePath("HotReloadAssemblyWatcher"))->call("RestartTimer");
+	}
 #endif
 
 #ifdef GD_MONO_HOT_RELOAD
@@ -1061,10 +1064,15 @@ void CSharpLanguage::reload_assemblies() {
 
 #ifdef TOOLS_ENABLED
 Error CSharpLanguage::open_in_external_editor(const Ref<Script> &p_script, int p_line, int p_col) {
+	// The managed editor plugin is missing when the .NET runtime could not be initialized.
+	ERR_FAIL_NULL_V_MSG(get_godotsharp_editor(), ERR_UNAVAILABLE, "The .NET editor plugin is not loaded.");
 	return (Error)(int)get_godotsharp_editor()->call("OpenInExternalEditor", p_script, p_line, p_col);
 }
 
 bool CSharpLanguage::overrides_external_editor() {
+	if (!get_godotsharp_editor()) {
+		return false;
+	}
 	return get_godotsharp_editor()->call("OverridesExternalEditor");
 }
 #endif

@@ -431,7 +431,7 @@ godot_plugins_initialize_fn initialize_hostfxr_and_godot_plugins(bool &r_runtime
 
 	if (load_assembly_and_get_function_pointer == nullptr) {
 		// Show a message box to the user to make the problem explicit (and explain a potential crash).
-		report_dotnet_problem(TTR("Failed to load .NET runtime"), TTR("Unable to load .NET runtime, no compatible version was found.\nAttempting to create/edit a project will lead to a crash.\n\nPlease install the .NET SDK 11.0 or later from https://get.dot.net and restart Iron Engine."));
+		report_dotnet_problem(TTR("Failed to load .NET runtime"), TTR("Unable to load .NET runtime, no compatible version was found.\nC# features are disabled until .NET is installed.\n\nPlease install the .NET SDK 11.0 or later from https://get.dot.net and restart Iron Engine."));
 		ERR_FAIL_V_MSG(nullptr, ".NET: Failed to load compatible .NET runtime");
 	}
 
@@ -789,7 +789,7 @@ void GDMono::initialize() {
 #else
 
 		// Show a message box to the user to make the problem explicit (and explain a potential crash).
-		report_dotnet_problem(TTR("Failed to load .NET runtime"), TTR("Unable to load .NET runtime, specifically hostfxr.\nAttempting to create/edit a project will lead to a crash.\n\nPlease install the .NET SDK 11.0 or later from https://get.dot.net and restart Iron Engine."));
+		report_dotnet_problem(TTR("Failed to load .NET runtime"), TTR("Unable to load .NET runtime, specifically hostfxr.\nC# features are disabled until .NET is installed.\n\nPlease install the .NET SDK 11.0 or later from https://get.dot.net and restart Iron Engine."));
 		ERR_FAIL_MSG(".NET: Failed to load hostfxr");
 #endif
 	}

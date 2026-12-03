@@ -875,12 +875,17 @@ Ref<AudioStreamWAV> AudioStreamWAV::load_from_buffer(const Vector<uint8_t> &p_st
 
 			char list_id[4];
 			file->get_buffer((uint8_t *)&list_id, 4);
-			uint32_t end_of_chunk = file_pos + chunksize - 8;
+			// The declared size may point past the end of the buffer on a truncated file.
+			uint64_t end_of_chunk = MIN((uint64_t)file_pos + chunksize - 8, file_size);
 
 			if (list_id[0] == 'I' && list_id[1] == 'N' && list_id[2] == 'F' && list_id[3] == 'O') {
 				// 'INFO' list type.
 				// The size of an entry can be arbitrary.
 				while (file->get_position() < end_of_chunk) {
+					if (file->get_position() + 8 > file_size) {
+						// Not enough data left for an entry header (truncated file).
+						break;
+					}
 					ERR_BREAK_MSG(file->eof_reached(), "EOF reached while reading INFO chunk.");
 					char info_id[4];
 					file->get_buffer((uint8_t *)&info_id, 4);
@@ -888,6 +893,10 @@ Ref<AudioStreamWAV> AudioStreamWAV::load_from_buffer(const Vector<uint8_t> &p_st
 					uint32_t text_size = file->get_32();
 					if (text_size == 0) {
 						continue;
+					}
+					if (text_size > file_size - file->get_position()) {
+						// The entry runs past the end of the buffer (truncated file).
+						break;
 					}
 
 					Vector<char> text;
@@ -913,7 +922,13 @@ Ref<AudioStreamWAV> AudioStreamWAV::load_from_buffer(const Vector<uint8_t> &p_st
 
 		// Move to the start of the next chunk. Note that RIFF requires a padding byte for odd
 		// chunk sizes.
-		file->seek(file_pos + chunksize + (chunksize & 1));
+		// Chunk sizes come from the file and may point past the end of the buffer (truncated file, missing
+		// padding byte on the last chunk), so stop at the end instead of seeking out of bounds.
+		const uint64_t next_chunk_pos = (uint64_t)file_pos + chunksize + (chunksize & 1);
+		if (next_chunk_pos >= file_size) {
+			break;
+		}
+		file->seek(next_chunk_pos);
 	}
 
 	// STEP 2, APPLY CONVERSIONS

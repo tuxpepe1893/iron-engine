@@ -21,6 +21,7 @@ import json
 import os
 import secrets
 import shutil
+import signal
 import socket
 import subprocess
 import tempfile
@@ -238,20 +239,32 @@ def launch(engine, project, args, environment, log):
     command = [str(engine), '--audio-driver', 'Dummy', '--path', str(project), '--mcp-bridge-port', str(server.getsockname()[1]), '--resolution', '1280x720']
     if args.render:
         command += ['--rendering-driver', 'opengl3']
-        if not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):
+        if not os.environ.get('DISPLAY'):
+            if not shutil.which('xvfb-run'):
+                raise SystemExit('--render needs a display: set DISPLAY or install xvfb-run')
             command = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] + command
     else:
         command += ['--headless']
-    game = subprocess.Popen(command, env=dict(environment, IRON_ENGINE_MCP_BRIDGE_TOKEN=token), stdout=log, stderr=subprocess.STDOUT)
+    # Own process group, so teardown also reaches the engine and Xvfb that an xvfb-run wrapper starts.
+    game = subprocess.Popen(command, env=dict(environment, IRON_ENGINE_MCP_BRIDGE_TOKEN=token), stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     try:
         yield Bridge(server, token)
     finally:
         server.close()
-        game.terminate()
-        try:
-            game.wait(timeout=30)
-        except subprocess.TimeoutExpired:
-            game.kill()
+        stop_process_group(game)
+
+
+def stop_process_group(process, timeout=30):
+    """Terminates the process and every child it started (xvfb-run leaves the engine and Xvfb behind otherwise)."""
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(process.pid, signal.SIGTERM)
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        pass
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(process.pid, signal.SIGKILL)
+    process.wait()
 
 
 def run_startup_checks(bridge):

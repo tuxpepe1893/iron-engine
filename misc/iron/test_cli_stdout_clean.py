@@ -81,22 +81,38 @@ def run(label, command, env, stdin_text="", timeout=120, json_only=True):
     return process
 
 
-def run_case(name, engine, project, env, expected_notice):
+def system_dotnet_hider():
+    """Command prefix that hides the system wide .NET install from a process (Linux, root, unshare), or None."""
+    unshare = shutil.which("unshare")
+    if sys.platform != "linux" or os.geteuid() != 0 or not unshare:
+        return None
+    hidden = [d for d in ("/usr/share/dotnet", "/usr/local/share/dotnet", "/usr/lib/dotnet") if (Path(d) / "host/fxr").is_dir()]
+    if Path("/etc/dotnet").is_dir():
+        hidden.append("/etc/dotnet")
+    mounts = " && ".join(f"mount -t tmpfs none {d}" for d in hidden)
+    probe = subprocess.run([unshare, "-m", "sh", "-c", f"{mounts} && true"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return [unshare, "-m", "sh", "-c", f'{mounts} && exec "$@"', "sh"] if probe.returncode == 0 else None
+
+
+def run_case(name, engine, project, env, expected_notice, prefix=()):
     print(f"[{name}]")
+    prefix = list(prefix)
     # stdin is closed right after the request, which ends the MCP server.
-    mcp = run("--mcp-server", [str(engine), "--mcp-server", "--audio-driver", "Dummy", "--path", str(project)], env, json.dumps(INITIALIZE) + "\n")
+    mcp = run("--mcp-server", prefix + [str(engine), "--mcp-server", "--audio-driver", "Dummy", "--path", str(project)], env, json.dumps(INITIALIZE) + "\n")
     responses = [json.loads(line) for line in mcp.stdout.splitlines() if line.strip()]
     assert any(r.get("id") == 1 and "result" in r for r in responses), f"{name}: no initialize response on stdout: {mcp.stdout[:500]!r}"
     assert expected_notice in mcp.stderr, f"{name}: --mcp-server stderr lacks {expected_notice!r}:\n{mcp.stderr[-1500:]}"
     assert expected_notice not in mcp.stdout, f"{name}: the notice leaked to --mcp-server stdout"
 
-    editor = run("--headless --editor", [str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--path", str(project), "--quit"], env, json_only=False)
+    editor = run("--headless --editor", prefix + [str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--path", str(project), "--quit-after", "60"], env, json_only=False)
+    # An editor that could not start .NET still opens the project: it must not crash on the missing managed plugin.
+    assert editor.returncode == 0 and "handle_crash" not in editor.stderr, f"{name}: --headless --editor exited with {editor.returncode}:\n{editor.stderr[-1500:]}"
     assert expected_notice in editor.stderr, f"{name}: --headless --editor stderr lacks {expected_notice!r}:\n{editor.stderr[-1500:]}"
     assert expected_notice not in editor.stdout, f"{name}: the notice leaked to --headless --editor stdout"
 
     cli_env = dict(env, IRON_ENGINE=str(engine))
     for args in (["version"], ["help", "--json"]):
-        cli = run("iron " + " ".join(args), [str(LAUNCHER), *args], cli_env)
+        cli = run("iron " + " ".join(args), prefix + [str(LAUNCHER), *args], cli_env)
         lines = [line for line in cli.stdout.splitlines() if line.strip()]
         assert lines, f"{name}: iron {args} printed nothing on stdout (stderr: {cli.stderr[-500:]!r})"
         assert json.loads(lines[-1]).get("ok") is True, f"{name}: iron {args} failed: {lines[-1][:300]}"
@@ -116,9 +132,13 @@ def main():
         project = root / "project"
         project.mkdir()
         (project / "project.iron").write_text(
-            'config_version=5\n[application]\nconfig/name="Stdout clean"\n[dotnet]\nproject/assembly_name="StdoutClean"\n'
+            'config_version=5\n[application]\nconfig/name="Stdout clean"\nrun/main_scene="res://Test.tscn"\n[dotnet]\nproject/assembly_name="StdoutClean"\n'
         )
         (project / "Test.cs").write_text("using Godot;\npublic partial class Test : Node {}\n")
+        # The editor opens the main scene, and with it a C# script, which is what crashed it without a .NET runtime.
+        (project / "Test.tscn").write_text(
+            '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://Test.cs" id="1"]\n[node name="Test" type="Node"]\nscript = ExtResource("1")\n'
+        )
 
         base_env = dict(os.environ)
         base_env["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1"
@@ -149,13 +169,15 @@ def main():
             no_dotnet_env["DOTNET_ROOT"] = "/nonexistent"
             no_dotnet_env["HOME"] = str(home)
             no_dotnet_env.pop("DOTNET_ROOT_X64", None)
-            if (Path("/usr/share/dotnet/host/fxr").is_dir() or Path("/usr/local/share/dotnet/host/fxr").is_dir() or Path("/etc/dotnet").is_dir()):
-                print("note: a system wide .NET install exists, so the runtime notice may not appear")
-                notice = None
-            else:
-                notice = NO_RUNTIME_NOTICE
+            prefix = ()
+            notice = NO_RUNTIME_NOTICE
+            if Path("/usr/share/dotnet/host/fxr").is_dir() or Path("/usr/local/share/dotnet/host/fxr").is_dir() or Path("/etc/dotnet").is_dir():
+                prefix = system_dotnet_hider()
+                if prefix is None:
+                    print("note: a system wide .NET install exists, so the runtime notice may not appear")
+                    notice = None
             if notice:
-                run_case("GodotSharp present, dotnet absent", engine_with, project, no_dotnet_env, notice)
+                run_case("GodotSharp present, dotnet absent", engine_with, project, no_dotnet_env, notice, prefix)
             else:
                 print("[GodotSharp present, dotnet absent] skipped: cannot hide the system .NET install")
         else:
