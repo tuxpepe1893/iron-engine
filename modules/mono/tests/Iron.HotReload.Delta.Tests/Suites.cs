@@ -74,6 +74,7 @@ internal static class Suites
             ("MetadataUpdateHandlers run after the delta", Handlers),
             ("patched methods are remembered so generated fingerprints are not trusted", PatchedMethods),
             ("a strict reload refuses a live lambda whose owner a delta patched", StrictReloadAfterDelta),
+            ("generation caches follow deltas: a generic static reached by a patched body is found", CachesAfterDelta),
             ("a chain of 50 deltas", Chain),
             ("a chain mixing lambda, async, accessor and constructor edits", MixedChain),
             ("the generation stays collectible after deltas", Collectible),
@@ -256,6 +257,23 @@ internal static class Suites
             root.Value = null;
             coordinator.Dispose();
         }
+    }
+
+    // The cached generic-static scan and static roots of a generation must not outlive a delta: the delta can make a method reach the
+    // static state of a closed generic type, and it can add a static field.
+    private static void CachesAfterDelta()
+    {
+        using var s = new Scenario(Sources.GenericStatic);
+        var generation = s.Generation!;
+        T.Equal(0, generation.ReferencedGenericStatics().Count(), "before a delta no method reaches generic statics");
+        var roots = generation.StaticRootTypes();
+        T.Check(ReferenceEquals(roots, generation.StaticRootTypes()), "before a delta the static roots are cached");
+        T.Applied(s.Apply("public static int M() => 0;", "public static int M() => G<int>.N;"), "body reading a generic static");
+        var found = generation.ReferencedGenericStatics().Select(t => t.ToString()).ToArray();
+        T.Check(found.Length == 1 && found[0] == "T.G`1[System.Int32]", "the delta-patched body is scanned: [" + string.Join(", ", found) + "]");
+        T.Check(!ReferenceEquals(roots, generation.StaticRootTypes()), "the static roots are worked out again after a delta");
+        T.Check(ReferenceEquals(generation.StaticRootTypes(), generation.StaticRootTypes()), "and cached again");
+        T.Check(ReferenceEquals(generation.ReferencedGenericStatics(), generation.ReferencedGenericStatics()), "the scan is cached again until the next delta");
     }
 
     private sealed class LambdaRoot(Func<int> value) : IReloadRoot

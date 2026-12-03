@@ -129,6 +129,9 @@ public sealed class Generation : IDisposable
     // candidate of one swap and the outgoing generation of the next, so each answer is worked out once.
     private IReadOnlyList<string>? _lenientWarnings, _strictWarnings;
     private Type[]? _genericStatics, _staticRootTypes;
+    // An Edit and Continue delta changes method bodies and adds members of the running assembly, so the answers above are
+    // only valid for the number of deltas that had been applied when they were worked out.
+    private int _cacheEpoch;
     public string Id { get; }
     public WeakReference Lifetime { get; }
     public Assembly Entry => _entry ?? throw new ObjectDisposedException(nameof(Generation));
@@ -172,7 +175,66 @@ public sealed class Generation : IDisposable
     }
 
     /// <summary>The closed generic types of this generation whose static state is reached from IL. Scans the IL of every method once.</summary>
-    public IEnumerable<Type> ReferencedGenericStatics() => _genericStatics ??= ScanGenericStatics();
+    public IEnumerable<Type> ReferencedGenericStatics()
+    {
+        DropStaleCaches();
+        return _genericStatics ??= _cacheEpoch == 0 ? ScanGenericStatics() : ScanGenericStaticsLive();
+    }
+
+    // Forgets the cached answers when a delta was applied to one of the assemblies since they were worked out.
+    private void DropStaleCaches()
+    {
+        var epoch = 0;
+        foreach (var assembly in Assemblies) epoch += DeltaPatches.Epoch(assembly);
+        if (epoch == _cacheEpoch) return;
+        _cacheEpoch = epoch;
+        _lenientWarnings = _strictWarnings = null;
+        _genericStatics = _staticRootTypes = null;
+    }
+
+    // The same scan through reflection, which sees the bodies that deltas replaced; the assembly image only has the original ones.
+    private Type[] ScanGenericStaticsLive()
+    {
+        var assemblies = Assemblies.ToHashSet();
+        const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
+        var result = new HashSet<Type>();
+        foreach (var assembly in assemblies)
+        foreach (var owner in assembly.GetTypes())
+        foreach (var method in owner.GetMethods(All | BindingFlags.DeclaredOnly).Cast<MethodBase>().Concat(owner.GetConstructors(All)))
+        {
+            var il = method.GetMethodBody()?.GetILAsByteArray();
+            if (il == null) continue;
+            for (var offset = 0; offset < il.Length;)
+            {
+                ushort code = il[offset++];
+                if (code == 0xfe) code = (ushort)(0xfe00 | il[offset++]);
+                var operand = OpCodesByValue[code].OperandType;
+                if (operand is OperandType.InlineField or OperandType.InlineTok or OperandType.InlineType)
+                {
+                    var member = method.Module.ResolveMember(BitConverter.ToInt32(il, offset), owner.GetGenericArguments(),
+                        method.IsGenericMethod ? method.GetGenericArguments() : null);
+                    Type? type = member is FieldInfo { IsStatic: true } field ? field.DeclaringType : member as Type;
+                    if (type != null && type.IsGenericType && assemblies.Contains(type.Assembly) &&
+                        type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).Any(f => !f.IsLiteral))
+                    {
+                        if (type.ContainsGenericParameters)
+                            throw new ReloadRejectedException($"{owner}.{method.Name}", "open generic static access requires development instrumentation");
+                        result.Add(type);
+                    }
+                }
+                offset += operand switch
+                {
+                    OperandType.InlineNone => 0,
+                    OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+                    OperandType.InlineVar => 2,
+                    OperandType.InlineI8 or OperandType.InlineR => 8,
+                    OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(il, offset),
+                    _ => 4,
+                };
+            }
+        }
+        return result.ToArray();
+    }
 
     private static readonly Dictionary<ushort, OpCode> OpCodesByValue = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
         .Where(f => f.FieldType == typeof(OpCode)).Select(f => (OpCode)f.GetValue(null)!)
@@ -286,9 +348,13 @@ public sealed class Generation : IDisposable
     /// [SkipHotload] types and no types that only have constants. Worked out once per generation; the host's
     /// ownership of a type is not part of it because that can change between swaps.
     /// </summary>
-    public IReadOnlyList<Type> StaticRootTypes() => _staticRootTypes ??= Assemblies.SelectMany(a => a.GetTypes()).Where(t => !t.ContainsGenericParameters &&
-        !t.IsDefined(typeof(CompilerGeneratedAttribute), false) && !t.IsDefined(typeof(SkipHotloadAttribute), false) &&
-        t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(f => !f.IsLiteral)).ToArray();
+    public IReadOnlyList<Type> StaticRootTypes()
+    {
+        DropStaleCaches();
+        return _staticRootTypes ??= Assemblies.SelectMany(a => a.GetTypes()).Where(t => !t.ContainsGenericParameters &&
+            !t.IsDefined(typeof(CompilerGeneratedAttribute), false) && !t.IsDefined(typeof(SkipHotloadAttribute), false) &&
+            t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(f => !f.IsLiteral)).ToArray();
+    }
 
     /// <summary>
     /// Checks what cannot be migrated at all (native entry points) and, for a strict reload, everything that can
@@ -298,6 +364,7 @@ public sealed class Generation : IDisposable
     public IReadOnlyList<string> ValidateCooperativeExecution(MigrationOptions? options = null)
     {
         var strict = options?.Strict ?? false;
+        DropStaleCaches();
         // Only a generation that passed is remembered: a rejection is raised again on every attempt.
         return (strict ? _strictWarnings : _lenientWarnings) ?? (strict ? _strictWarnings = ValidateCore(true) : _lenientWarnings = ValidateCore(false));
     }

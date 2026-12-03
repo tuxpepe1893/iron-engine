@@ -15,6 +15,7 @@ public static class DeltaPatches
     {
         public readonly HashSet<(string Type, string Method)> Methods = new();
         public bool Unknown;
+        public int Epoch;
     }
 
     private static readonly ConditionalWeakTable<Assembly, State> Table = new();
@@ -24,6 +25,8 @@ public static class DeltaPatches
     {
         var state = Table.GetOrCreateValue(assembly);
         lock (state)
+        {
+            state.Epoch++;
             foreach (var token in methodTokens)
             {
                 MethodBase? method;
@@ -32,6 +35,17 @@ public static class DeltaPatches
                 if (method?.DeclaringType == null) { state.Unknown = true; continue; }
                 state.Methods.Add(Owner(method));
             }
+        }
+    }
+
+    /// <summary>
+    /// How many deltas were applied to <paramref name="assembly"/>. What was worked out from the original image of a generation
+    /// (validation, generic static references, static roots) is out of date once this changes.
+    /// </summary>
+    public static int Epoch(Assembly assembly)
+    {
+        if (!Table.TryGetValue(assembly, out var state)) return 0;
+        lock (state) return state.Epoch;
     }
 
     /// <summary>
