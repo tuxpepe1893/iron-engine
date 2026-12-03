@@ -320,6 +320,15 @@ TEST_CASE("[SceneTree][Panorama] Layout: flow-children and sizing units") {
 		Dictionary rect = first["rect"];
 		CHECK(float(rect["w"]) == doctest::Approx(200));
 	}
+	SUBCASE("dump_tree reports a hidden view as not visible") {
+		// The view is a CanvasLayer: hiding it hides every panel, so dump_tree has to say so.
+		CHECK(bool(view->dump_tree()["visible"]));
+		view->hide();
+		CHECK(!bool(view->dump_tree()["visible"]));
+		CHECK(!bool(Dictionary(Array(view->dump_tree()["children"])[0])["visible"]));
+		view->show();
+		CHECK(bool(view->dump_tree()["visible"]));
+	}
 	_free_view(view);
 }
 
