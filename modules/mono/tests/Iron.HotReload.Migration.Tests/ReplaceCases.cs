@@ -222,7 +222,7 @@ internal static partial class Cases
             var newHead = Fx.Get(moved, "Head")!;
             Check(ReferenceEquals(Fx.Get(newHead, "Next"), newHead) && newHead.GetType().GetGenericArguments()[0] == fx.NewType("Item"), "self-referencing generic");
             Check(ReferenceEquals(((System.Collections.IList)((System.Collections.IDictionary)Fx.Get(moved, "Groups")!)["a"]!)[0], newItem), "nested generic collection identity");
-            // Statistics of a generic type closed over a swapped type.
+            // Statics of a generic type closed over a swapped type.
             Fx.SetStatic(fx.OldType("Box`1").MakeGenericType(fx.OldType("Item")), "Last", item);
             foreach (var (field, value) in fx.Ctx.PrepareStatics(new[] { fx.OldType("Box`1").MakeGenericType(fx.OldType("Item")) }))
             {

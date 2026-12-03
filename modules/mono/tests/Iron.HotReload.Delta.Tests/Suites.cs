@@ -138,8 +138,8 @@ internal static class Suites
         T.Equal(42, T.Get(a, "Field"), "fields are intact");
         T.Equal("ctor-1", T.Get(a, "Marker"), "fields set by the constructor are intact");
         var all = (System.Collections.IList)type.GetField("All")!.GetValue(null)!;
-        T.Check(ReferenceEquals(all[0], a) && ReferenceEquals(all[1], b), "instances in statistics are the same objects");
-        T.Equal(2, type.GetField("Created")!.GetValue(null), "statistics are intact");
+        T.Check(ReferenceEquals(all[0], a) && ReferenceEquals(all[1], b), "instances in statics are the same objects");
+        T.Equal(2, type.GetField("Created")!.GetValue(null), "statics are intact");
         T.Equal(10, T.Get(T.New(type), "Field"), "new instances behave");
     }
 

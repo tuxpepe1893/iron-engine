@@ -74,7 +74,10 @@ skip = [
 	"platform/web/package-lock.json",
 ]
 ignore-words-list = [
+	"admiraal",
 	"breaked",
+	"bu",
+	"buring",
 	"cancelled",
 	"checkin",
 	"colour",
@@ -98,9 +101,13 @@ ignore-words-list = [
 	"parm",
 	"pEvent",
 	"requestor",
+	"statics",
 	"streamin",
 	"te",
 	"textin",
 	"thirdparty",
+	"tread",
+	"ue",
 	"vai",
+	"yse",
 ]

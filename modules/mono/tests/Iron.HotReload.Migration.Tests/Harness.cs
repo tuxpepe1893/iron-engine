@@ -45,7 +45,7 @@ internal sealed class Fx : IDisposable
     public static object? GetStatic(Type type, string field) => type.GetField(field, All)!.GetValue(null);
     public static void SetStatic(Type type, string field, object? value) => type.GetField(field, All)!.SetValue(null, value);
 
-    /// <summary>Migrates the statistics of the named old types and writes them into the new assembly, as the coordinator does.</summary>
+    /// <summary>Migrates the statics of the named old types and writes them into the new assembly, as the coordinator does.</summary>
     public void MigrateStatics(params string[] types)
     {
         foreach (var (field, value) in Ctx.PrepareStatics(types.Select(OldType).ToArray()))

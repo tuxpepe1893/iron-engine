@@ -64,7 +64,7 @@ const BusSetting bus_settings[] = {
 	{ "master", { "Master", nullptr, nullptr, nullptr } },
 	{ "music", { "Music", "BGM", nullptr, nullptr } },
 	{ "sfx", { "SFX", "Sfx", "SoundFX", "Effects" } },
-	{ "voice", { "Voice", "Voices", "Dialog", "Dialog" } },
+	{ "voice", { "Voice", "Voices", "Dialogue", "Dialog" } },
 };
 
 // Applies and remembers the screen brightness with a multiplying (below 1) or adding (above 1) overlay.

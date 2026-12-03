@@ -165,7 +165,7 @@ internal static class Tests
             staticType.GetField("Current")!.SetValue(null, source);
             foreach (var (field, value) in context.PrepareStatics(new[] { staticType }))
             {
-                if (field.Name == "Current") Check(ReferenceEquals(value, candidate), "statistics share graph");
+                if (field.Name == "Current") Check(ReferenceEquals(value, candidate), "statics share graph");
                 else Check(Equals(value, 19), "constant static initializer state");
                 field.SetValue(null, value);
             }
@@ -243,7 +243,7 @@ internal static class Tests
         var newStatic = root.Value.GetType().Assembly.GetType("Fixture.StaticState")!.GetField("Current")!.GetValue(null);
         Check(ReferenceEquals(newStatic, root.Value), "coordinator lost static identity");
         var genericStatic = root.Value.GetType().Assembly.GetType("Fixture.GenericState`1")!.MakeGenericType(typeof(int)).GetField("Current")!.GetValue(null);
-        Check(ReferenceEquals(genericStatic, root.Value), "automatically discovered generic statistics lost identity");
+        Check(ReferenceEquals(genericStatic, root.Value), "automatically discovered generic statics lost identity");
         // This method deliberately retains source; another reload must be blocked.
         Check(coordinator.Reload(after).Status == ReloadStatus.Rejected, "retained generation did not block reload");
         GC.KeepAlive(source);
