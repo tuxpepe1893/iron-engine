@@ -250,6 +250,363 @@ def main():
         print(
             "IRON_MCP_PASS: initialization, tool inventory, scene/resource edits, C# preservation, root boundary, clean EOF shutdown"
         )
+    for check in (check_integer_arguments_and_results, check_open_scene_edits, check_error_codes, check_scene_groups):
+        check(args.engine.resolve())
+        print(f"IRON_MCP_PASS: {check.__name__}")
+
+
+MAIN_SCENE = """[gd_scene format=3]
+
+[node name="Main" type="Node2D"]
+
+[node name="Hero" type="Node2D" parent="."]
+
+[node name="A" type="Node2D" parent="."]
+
+[node name="B" type="Node2D" parent="A"]
+
+[node name="C" type="Node2D" parent="A"]
+"""
+
+
+def make_project(directory, name):
+    """A project whose main scene is `res://main.tscn`, which the headless editor opens when it starts."""
+    directory.mkdir(parents=True)
+    (directory / "project.iron").write_text(
+        f'config_version=5\n[application]\nconfig/name="{name}"\nrun/main_scene="res://main.tscn"\n'
+    )
+    (directory / "main.tscn").write_text(MAIN_SCENE)
+    return directory
+
+
+def run_session(engine, project, calls, timeout=300):
+    """One `--mcp-server` session: the handshake, then the tool calls in order. Returns (results, stderr, tool names).
+
+    `results[i]` is the `result` of the i-th call, with `structured` (structuredContent) and `json` (the first text
+    content parsed as JSON, or None) added.
+    """
+    requests = [
+        {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "t", "version": "1"},
+            },
+        },
+        {"method": "notifications/initialized"},
+        {"id": 2, "method": "tools/list"},
+    ]
+    for index, (name, arguments) in enumerate(calls):
+        requests.append({"id": 10 + index, "method": "tools/call", "params": {"name": name, "arguments": arguments}})
+    process = subprocess.run(
+        [str(engine), "--headless", "--mcp-server", "--path", str(project)],
+        input="".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests),
+        text=True,
+        capture_output=True,
+        timeout=timeout,
+    )
+    assert process.returncode == 0, process.stderr
+    responses = {r["id"]: r for r in map(json.loads, process.stdout.splitlines())}
+    tools = {tool["name"] for tool in responses[2]["result"]["tools"]}
+    results = []
+    for index in range(len(calls)):
+        result = responses[10 + index]["result"]
+        result["structured"] = result.get("structuredContent")
+        try:
+            result["json"] = json.loads(result["content"][0]["text"])
+        except (ValueError, KeyError, IndexError):
+            result["json"] = None
+        results.append(result)
+    return results, process.stderr, tools
+
+
+def is_int(value):
+    return type(value) is int
+
+
+def check_integer_arguments_and_results(engine):
+    """#222: JSON numbers are integers for integer flags. #224: integers come back as integers, not 3.0."""
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-int-") as temp:
+        server = make_project(Path(temp) / "server", "Server")
+        other = str(make_project(Path(temp) / "other", "Other"))
+        calls = [
+            # 0: an integer argument for a project in a child engine (#222).
+            ("iron_cli", {"command": "scene tree", "args": {"scene": "res://main.tscn", "depth": 1}, "project": other}),
+            # 1: the same number written as a double by a client.
+            (
+                "iron_cli",
+                {"command": "scene tree", "args": {"scene": "res://main.tscn", "depth": 1.0}, "project": other},
+            ),
+            # 2: a flag of `run`.
+            ("iron_cli", {"command": "run", "args": {"quit_after": 3, "headless": True}, "project": other}),
+            # 3: integral text such as "1.0" is accepted for an integer flag.
+            (
+                "iron_cli",
+                {"argv": ["scene", "tree", "res://main.tscn", "--depth", "1.0"], "project": other},
+            ),
+            # 4: a failing child command: the envelope's exit_code is an integer (#224).
+            ("iron_cli", {"command": "scene tree", "args": {"scene": "res://nope.tscn"}, "project": other}),
+            # 5-6: engine_api results are built from integers.
+            ("engine_api", {"action": "step", "frames": 3}),
+            ("engine_api", {"action": "tree", "depth": 1}),
+            # 7: in process, a list item and a positional that are numbers.
+            ("iron_cli", {"command": "scene tree", "args": {"scene": "res://main.tscn", "depth": 1}}),
+            # 8: `run` in this project: the in-process envelope carries integers too.
+            ("iron_cli", {"command": "run", "args": {"quit_after": 3.0, "headless": True}}),
+        ]
+        results, stderr, _ = run_session(engine, server, calls)
+        for index in (0, 1, 3, 7):
+            envelope = results[index]["json"]
+            assert not results[index].get("isError") and envelope["ok"], (index, results[index])
+            main = envelope["result"]["root"]
+            assert main["name"] == "Main", envelope
+            a = next(child for child in main["children"] if child["name"] == "A")
+            # depth 1 shows Main and its children; A's own children are only counted.
+            assert a["child_count"] == 2 and is_int(a["child_count"]), (index, a)
+        run = results[2]["json"]
+        assert results[2].get("isError") is None and run["ok"], results[2]
+        assert run["result"]["exit_code"] == 0 and is_int(run["result"]["exit_code"]), run
+        missing = results[4]["json"]
+        assert results[4]["isError"] and missing["error"]["code"] == "not_found", missing
+        assert missing["error"]["exit_code"] == 3 and is_int(missing["error"]["exit_code"]), missing
+        assert results[4]["structured"]["error"]["code"] == "not_found", results[4]
+        step = results[5]["json"]
+        assert step["iterations"] == 3 and all(is_int(step[key]) for key in ("iterations", "process_frames")), step
+        tree = results[6]["json"]
+        assert is_int(tree["child_count"]), tree
+        assert results[8]["json"]["ok"] and is_int(results[8]["json"]["result"]["exit_code"]), results[8]
+        assert not any(marker in stderr for marker in ("ERROR:", "leaked", "not have been freed")), stderr
+
+
+def check_open_scene_edits(engine):
+    """#223: edits to a scene the editor has open must not be lost by the next call."""
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-open-") as temp:
+        project = make_project(Path(temp) / "game", "Open")
+        scene = "res://main.tscn"
+        calls = [
+            # 0: the premise: the main scene is open in the editor.
+            (
+                "engine_api",
+                {"action": "call", "target": "EditorInterface", "method": "get_open_scenes", "inline": True},
+            ),
+            # 1-2: two successive edits of one node.
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": scene,
+                    "node_path": "Hero",
+                    "property": "position",
+                    "value": {"x": 10, "y": 20},
+                },
+            ),
+            (
+                "scene_action",
+                {"action": "set_prop", "scene_path": scene, "node_path": "Hero", "property": "visible", "value": False},
+            ),
+            # 3-4: a rename, then the node under its new name.
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": scene,
+                    "node_path": "Hero",
+                    "property": "name",
+                    "value": "Champion",
+                },
+            ),
+            ("scene_action", {"action": "get_node", "scene_path": scene, "node_path": "Champion"}),
+            # 5: an added node, and the old name is gone.
+            (
+                "scene_action",
+                {
+                    "action": "add",
+                    "scene_path": scene,
+                    "node_path": "Champion",
+                    "node_type": "Node2D",
+                    "node_name": "Sword",
+                },
+            ),
+            ("scene_action", {"action": "get_node", "scene_path": scene, "node_path": "Hero"}),
+            ("scene_action", {"action": "get_node", "scene_path": scene, "node_path": "Champion/Sword"}),
+            # 8: the editor's open scene follows the file.
+            ("engine_api", {"action": "find_nodes", "name": "Champion", "class": "Node2D"}),
+            ("engine_api", {"action": "find_nodes", "name": "Hero", "class": "Node2D"}),
+            ("engine_api", {"action": "find_nodes", "name": "Sword", "class": "Node2D"}),
+            (
+                "engine_api",
+                {"action": "call", "target": "EditorInterface", "method": "get_open_scenes", "inline": True},
+            ),
+        ]
+        results, stderr, _ = run_session(engine, project, calls)
+        for index, result in enumerate(results):
+            expected_error = index == 6
+            assert bool(result.get("isError")) == expected_error, (index, result)
+        assert scene in results[0]["json"]["arguments"], results[0]
+        node = results[4]["json"]
+        assert node["name"] == "Champion", node
+        assert node["properties"]["position"] == "(10.0, 20.0)", node["properties"]["position"]
+        assert node["properties"]["visible"] is False, node["properties"]["visible"]
+        assert results[6]["structured"]["error"]["code"] == "not_found", results[6]
+        assert results[7]["json"]["name"] == "Sword"
+        assert results[8]["json"]["count"] == 1, "the editor still shows the old scene"
+        assert results[9]["json"]["count"] == 0, results[9]
+        assert results[10]["json"]["count"] == 1, results[10]
+        assert scene in results[11]["json"]["arguments"], results[11]
+        text = (project / "main.tscn").read_text()
+        assert 'name="Champion"' in text and 'name="Hero"' not in text, text
+        assert "position = Vector2(10, 20)" in text and "visible = false" in text, text
+        assert 'name="Sword" type="Node2D" parent="Champion"' in text, text
+        assert not any(marker in stderr for marker in ("ERROR:", "leaked", "not have been freed")), stderr
+
+
+def check_error_codes(engine):
+    """#225: every failing tool call carries structuredContent.error {code, message}."""
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-errors-") as temp:
+        project = make_project(Path(temp) / "game", "Errors")
+        (project / "Existing.cs").write_text("// Existing.\n")
+        # (tool, arguments, expected error code)
+        failures = [
+            ("scene_action", {"action": "get_node", "scene_path": "res://nope.tscn"}, "not_found"),
+            ("scene_action", {"action": "get_node", "scene_path": "res://main.tscn", "node_path": "Nope"}, "not_found"),
+            ("scene_action", {"action": "create", "scene_path": "res://x.tscn", "node_type": "NotAClass"}, "not_found"),
+            ("scene_action", {"action": "add", "scene_path": "res://main.tscn", "node_type": "NotAClass"}, "not_found"),
+            (
+                "scene_action",
+                {"action": "add", "scene_path": "res://main.tscn", "node_type": "CanvasItem"},
+                "invalid_value",
+            ),
+            ("scene_action", {"action": "remove", "scene_path": "res://main.tscn", "node_path": "."}, "invalid_value"),
+            (
+                "scene_action",
+                {"action": "set_prop", "scene_path": "res://main.tscn", "property": "nope", "value": 1},
+                "invalid_value",
+            ),
+            (
+                "scene_action",
+                {"action": "connect", "scene_path": "res://main.tscn", "signal": "nope", "method": "x"},
+                "not_found",
+            ),
+            ("scene_action", {"action": "reparent", "scene_path": "res://main.tscn", "node_path": "Nope"}, "not_found"),
+            ("scene_action", {"action": "get_node", "scene_path": "res://../x.tscn"}, "invalid_value"),
+            ("scene_action", {"action": "nope", "scene_path": "res://main.tscn"}, "unknown_action"),
+            ("resource_action", {"action": "inspect", "path": "res://nope.tres"}, "not_found"),
+            ("resource_action", {"action": "inspect_asset", "path": "res://nope.png"}, "not_found"),
+            ("resource_action", {"action": "create", "path": "res://x.tres", "type": "NotAClass"}, "not_found"),
+            ("resource_action", {"action": "duplicate", "path": "res://main.tscn"}, "invalid_value"),
+            ("code_intel", {"action": "get_docs", "query": "NotAClass"}, "not_found"),
+            ("code_intel", {"action": "search"}, "invalid_value"),
+            ("project_config", {"action": "read_file_res", "path": "res://nope.txt"}, "not_found"),
+            ("project_config", {"action": "list_files", "path": "res://nope"}, "not_found"),
+            ("project_config", {"action": "create_file_res", "path": "res://Existing.cs", "content": "x"}, "denied"),
+            ("project_config", {"action": "add_input"}, "invalid_value"),
+            ("project_config", {"action": "add_autoload", "setting": "A", "path": "res://nope.cs"}, "not_found"),
+            ("project_config", {"action": "set_setting", "setting": "nosection", "value": 1}, "invalid_value"),
+            ("project_config", {"action": "stop"}, "not_found"),
+            ("project_config", {"action": "run", "scene": "res://nope.tscn"}, "not_found"),
+            ("game_control", {"action": "capture"}, "unavailable"),
+            ("engine_api", {"action": "describe", "class": "NotAClass"}, "not_found"),
+            ("engine_api", {"action": "call", "target": "EditorInterface", "method": "free"}, "denied"),
+            ("ui_action", {"action": "validate"}, "invalid_value"),
+            ("iron_cli", {"command": "scene tree", "args": {"scene": "res://nope.tscn"}}, "not_found"),
+            ("iron_cli", {"command": "frobnicate"}, "unknown_command"),
+        ]
+        results, stderr, tools = run_session(engine, project, [(name, arguments) for name, arguments, _ in failures])
+        assert {name for name, _, _ in failures} == tools, (sorted(tools), "a tool has no failing call in this test")
+        for (name, arguments, code), result in zip(failures, results):
+            assert result.get("isError") is True, (name, arguments, result)
+            error = (result["structured"] or {}).get("error")
+            assert error and error["code"] == code and error["message"], (name, arguments, code, result)
+        assert not any(marker in stderr for marker in ("leaked", "not have been freed")), stderr
+
+
+def check_scene_groups(engine):
+    """#230: node groups are written with `groups`; `metadata/groups` is refused."""
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-groups-") as temp:
+        project = make_project(Path(temp) / "game", "Groups")
+        scene = "res://main.tscn"
+        calls = [
+            (
+                "scene_action",
+                {
+                    "action": "add",
+                    "scene_path": scene,
+                    "node_type": "Node2D",
+                    "node_name": "Enemy",
+                    "groups": ["enemies", "damageable"],
+                },
+            ),
+            ("scene_action", {"action": "get_node", "scene_path": scene, "node_path": "Enemy"}),
+            # set_prop leaves the node in exactly these groups.
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": scene,
+                    "node_path": "Enemy",
+                    "property": "groups",
+                    "value": ["bosses"],
+                },
+            ),
+            ("scene_action", {"action": "get_node", "scene_path": scene, "node_path": "Enemy"}),
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": scene,
+                    "node_path": "Hero",
+                    "property": "metadata/groups",
+                    "value": ["x"],
+                },
+            ),
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": scene,
+                    "node_path": "Enemy",
+                    "property": "groups",
+                    "value": "bosses",
+                },
+            ),
+            (
+                "scene_action",
+                {"action": "set_prop", "scene_path": scene, "node_path": "Enemy", "property": "groups", "value": []},
+            ),
+            ("scene_action", {"action": "get_node", "scene_path": scene, "node_path": "Enemy"}),
+            ("iron_cli", {"command": "scene tree", "args": {"scene": scene}}),
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": scene,
+                    "node_path": "Hero",
+                    "property": "groups",
+                    "value": ["heroes"],
+                },
+            ),
+            ("iron_cli", {"command": "scene tree", "args": {"scene": scene}}),
+        ]
+        results, stderr, _ = run_session(engine, project, calls)
+        assert not results[0].get("isError"), results[0]
+        assert sorted(results[1]["json"]["groups"]) == ["damageable", "enemies"], results[1]["json"]
+        assert not results[2].get("isError") and results[3]["json"]["groups"] == ["bosses"], results[3]["json"]
+        for index in (4, 5):
+            assert results[index]["isError"] and results[index]["structured"]["error"]["code"] == "invalid_value", (
+                results[index]
+            )
+        assert "'groups'" in results[4]["structured"]["error"]["message"], results[4]
+        assert not results[6].get("isError") and results[7]["json"]["groups"] == [], results[7]["json"]
+        # scene tree reports the groups of the saved file.
+        tree = results[10]["json"]["result"]["root"]
+        hero = next(child for child in tree["children"] if child["name"] == "Hero")
+        assert hero["groups"] == ["heroes"], tree
+        assert "groups" not in next(child for child in tree["children"] if child["name"] == "Enemy"), tree
+        text = (project / "main.tscn").read_text()
+        assert 'groups=["heroes"]' in text and "metadata" not in text, text
+        assert not any(marker in stderr for marker in ("ERROR:", "leaked", "not have been freed")), stderr
 
 
 if __name__ == "__main__":

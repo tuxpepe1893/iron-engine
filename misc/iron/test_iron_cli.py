@@ -126,6 +126,12 @@ class SkipStep(Exception):
     pass
 
 
+def assert_ints(data, *keys):
+    """Every key holds a JSON integer: `3`, which Python reads as int, not `3.0`, which it reads as float."""
+    for key in keys:
+        assert type(data[key]) is int, f"{key} should be an integer, got {data[key]!r} in {data}"
+
+
 def assert_pipes_not_inherited(pid, inodes, what, exec_marker="--mcp-bridge"):
     """Linux: no descriptor of process `pid` may be one of the pipes with these inodes.
 
@@ -705,6 +711,73 @@ def main():
         scenes,
     )
 
+    def groups():
+        if not project.exists():
+            raise SkipStep("no project")
+        scene = "res://levels/groups.tscn"
+        r.iron("scene", "new", scene, "--root-type", "Node3D", cwd=project)
+        # `groups` is an array of persistent group names (#230), written with add-node ...
+        added = r.iron(
+            "scene",
+            "add-node",
+            scene,
+            "Node3D",
+            "--name",
+            "Enemy",
+            "--props",
+            '{"groups": ["enemies", "damageable"]}',
+            cwd=project,
+        )["result"]
+        assert sorted(added["node"]["groups"]) == ["damageable", "enemies"], added
+        text = (project / "levels/groups.tscn").read_text()
+        assert 'groups=["' in text and '"enemies"' in text and '"damageable"' in text, text
+
+        # ... and `scene tree`, `scene get` and `node get` report them.
+        def enemy_node():
+            return r.iron("scene", "tree", scene, cwd=project)["result"]["root"]["children"][0]
+
+        assert sorted(enemy_node()["groups"]) == ["damageable", "enemies"], enemy_node()
+        assert sorted(r.iron("scene", "get", scene, "Enemy", cwd=project)["result"]["groups"]) == [
+            "damageable",
+            "enemies",
+        ]
+        assert sorted(r.iron("node", "get", scene, "Enemy", "groups", cwd=project)["result"]["value"]) == [
+            "damageable",
+            "enemies",
+        ]
+        # Setting replaces: the node ends up in exactly the listed groups.
+        changed = r.iron("scene", "set", scene, "Enemy", '{"groups": ["bosses"]}', cwd=project)["result"]
+        assert changed["properties"]["groups"] == ["bosses"], changed
+        assert enemy_node()["groups"] == ["bosses"], enemy_node()
+        done = r.iron("node", "set", scene, "Enemy", "groups", '["a", "b"]', cwd=project)["result"]
+        assert done["previous"] == ["bosses"] and sorted(done["value"]) == ["a", "b"], done
+        assert sorted(enemy_node()["groups"]) == ["a", "b"], enemy_node()
+        r.iron("node", "set", scene, "Enemy", "groups", "[]", cwd=project)
+        assert "groups" not in enemy_node(), enemy_node()
+        assert "groups=" not in (project / "levels/groups.tscn").read_text()
+        # `metadata/groups` is not a group: refused with a pointer to `groups`, and nothing is written.
+        for refused in (
+            r.iron("node", "set", scene, "Enemy", "metadata/groups", '["x"]', cwd=project, expect="invalid_value"),
+            r.iron("scene", "set", scene, "Enemy", '{"metadata/groups": ["x"]}', cwd=project, expect="invalid_value"),
+            r.iron(
+                "scene",
+                "add-node",
+                scene,
+                "Node3D",
+                "--props",
+                '{"metadata/groups": ["x"]}',
+                cwd=project,
+                expect="invalid_value",
+            ),
+        ):
+            assert "'groups'" in refused["error"]["message"], refused
+        r.iron("node", "set", scene, "Enemy", "groups", '"enemies"', cwd=project, expect="invalid_value")
+        r.iron("node", "set", scene, "Enemy", "groups", "[1, 2]", cwd=project, expect="invalid_value")
+        assert "metadata" not in (project / "levels/groups.tscn").read_text()
+        assert len(r.iron("scene", "tree", scene, cwd=project)["result"]["root"]["children"]) == 1
+
+    r.step("scene groups: add-node/scene set/node set groups, replace, scene tree, metadata/groups refused", groups)
+
     # ------------------------------------------------------------------ class reference and engine API
 
     def reflection():
@@ -732,12 +805,20 @@ def main():
         # Errors carry the engine_api error code, not a guess from the message.
         r.iron("api", "call", "NoSuchTarget", "x", cwd=workdir, expect="not_found")
         r.iron("api", "get", "node:/root/Nope", "name", cwd=workdir, expect="not_found")
+        # The engine's refusals keep their code (`denied`, not `failed`): engine-owned objects cannot be freed.
+        denied = r.iron("api", "call", "OS", "free", cwd=workdir, expect="denied")
+        assert "engine-owned" in denied["error"]["message"], denied
+        assert {"denied", "limit"} <= set(r.iron("help", "--json", cwd=workdir)["result"]["error_codes"])
         # One-shot stepping, scene tree introspection and the (absent) game context.
         # Every `iron api` call is a new engine process, so the frame counters start from zero each time.
         stepped = r.iron("api", "step", "--frames", "3", cwd=workdir)["result"]
         assert stepped["iterations"] == 3 and stepped["process_frames"] >= 3 and not stepped["quit_requested"], stepped
         tree = r.iron("api", "tree", "--depth", "1", cwd=workdir)["result"]
         assert tree["name"] == "root" and tree["class"] == "Window", tree
+        # Whole numbers stay integers (#224): 3, not 3.0.
+        assert_ints(stepped, "iterations", "process_frames", "physics_frames")
+        assert_ints(tree, "child_count")
+        assert type(r.iron("api", "get", "Engine", "physics_ticks_per_second", cwd=workdir)["result"]) is int
         found = r.iron("api", "find", "--class", "Window", cwd=workdir)["result"]
         assert found["count"] >= 1 and found["nodes"][0]["path"] == "/root", found
         r.iron(
@@ -814,6 +895,8 @@ def main():
             "render", "res://render_2d.tscn", png, "--size", "320x180", cwd=project, timeout=300, display=True
         )["result"]
         assert done["size"]["arguments"] == [320, 180] and not done["uniform"], done
+        assert_ints(done, "frames")  # #224: not 2.0
+        assert all(type(v) is int for v in done["size"]["arguments"]), done["size"]
         width, height, pixel = read_png(png)
         assert (width, height) == (320, 180), (width, height)
         colors = {pixel(x, y)[:3] for x in range(0, width, 20) for y in range(0, height, 20)}

@@ -264,6 +264,45 @@ TEST_CASE("[JSON] Parsing objects (dictionaries)") {
 			"The parsed JSON should contain the expected values.");
 }
 
+TEST_CASE("[JSON] Parsing can keep integers") {
+	const String text = R"({"a": 3, "b": 3.0, "c": -7, "d": 1e2, "e": [0, 2.5, 12345678901], "f": 1234567890123456789012})";
+
+	SUBCASE("parse() reads every number as a float, as before") {
+		JSON json;
+		REQUIRE(json.parse(text) == OK);
+		Dictionary d = json.get_data();
+		CHECK(d["a"].get_type() == Variant::FLOAT);
+		CHECK(Array(d["e"])[0].get_type() == Variant::FLOAT);
+	}
+	SUBCASE("parse_keeping_integers() reads numbers written as integers as ints") {
+		JSON json;
+		REQUIRE(json.parse_keeping_integers(text) == OK);
+		Dictionary d = json.get_data();
+		CHECK(d["a"].get_type() == Variant::INT);
+		CHECK(int(d["a"]) == 3);
+		CHECK(d["b"].get_type() == Variant::FLOAT);
+		CHECK(d["c"].get_type() == Variant::INT);
+		CHECK(int(d["c"]) == -7);
+		CHECK(d["d"].get_type() == Variant::FLOAT);
+		Array e = d["e"];
+		CHECK(e[0].get_type() == Variant::INT);
+		CHECK(e[1].get_type() == Variant::FLOAT);
+		CHECK(int64_t(e[2]) == 12345678901);
+		// Too long for an exact integer: stays a float.
+		CHECK(d["f"].get_type() == Variant::FLOAT);
+	}
+	SUBCASE("integers and floats survive a stringify round trip") {
+		Dictionary original;
+		original["count"] = 3;
+		original["time"] = 3.0;
+		JSON json;
+		REQUIRE(json.parse_keeping_integers(JSON::stringify(original)) == OK);
+		Dictionary back = json.get_data();
+		CHECK(back["count"].get_type() == Variant::INT);
+		CHECK(back["time"].get_type() == Variant::FLOAT);
+	}
+}
+
 TEST_CASE("[JSON] Parsing escape sequences") {
 	// Only certain escape sequences are valid according to the JSON specification.
 	// Others must result in a parsing error instead.

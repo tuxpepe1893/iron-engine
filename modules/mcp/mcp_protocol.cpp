@@ -188,15 +188,14 @@ Dictionary MCPProtocol::_make_tool_result(const Array &p_content, bool p_is_erro
 	result["content"] = p_content;
 	if (p_is_error) {
 		result["isError"] = true;
-		if (!p_error_code.is_empty()) {
-			// Machine-readable form of the "[code] message" text.
-			Dictionary error;
-			error["code"] = p_error_code;
-			error["message"] = p_error_message;
-			Dictionary structured;
-			structured["error"] = error;
-			result["structuredContent"] = structured;
-		}
+		// Machine-readable form of the "[code] message" text. Every failure has one; "call_failed" stands in for a tool
+		// that did not name its failure.
+		Dictionary error;
+		error["code"] = p_error_code.is_empty() ? String("call_failed") : p_error_code;
+		error["message"] = p_error_message;
+		Dictionary structured;
+		structured["error"] = error;
+		result["structuredContent"] = structured;
 	}
 	return result;
 }
@@ -284,7 +283,7 @@ String MCPProtocol::process_string(const String &p_input) {
 	// Notifications (no id) are silently dropped so the tool never executes.
 	if (!initialized && !p_input.is_empty()) {
 		JSON json;
-		if (json.parse(p_input) == OK) {
+		if (json.parse_keeping_integers(p_input) == OK) {
 			Variant data = json.get_data();
 			if (data.get_type() == Variant::DICTIONARY) {
 				Dictionary req = data;
@@ -305,12 +304,24 @@ String MCPProtocol::process_string(const String &p_input) {
 		}
 	}
 	pending_error_code = 0;
-	String response = JSONRPC::process_string(p_input);
+	// Like JSONRPC::process_string, but a number written as an integer reaches the tools as an integer, not as a
+	// double that prints as "3.0".
+	String response;
+	if (!p_input.is_empty()) {
+		JSON request;
+		Variant reply;
+		if (request.parse_keeping_integers(p_input) == OK) {
+			reply = process_action(request.get_data(), true);
+		} else {
+			reply = make_response_error(JSONRPC::PARSE_ERROR, "Parse error");
+		}
+		response = reply.get_type() == Variant::NIL ? String() : reply.to_json_string();
+	}
 	if (pending_error_code != 0) {
 		// A handler failed: answer with a JSON-RPC error carrying the request's id.
 		Variant id;
 		JSON json;
-		if (json.parse(p_input) == OK && json.get_data().get_type() == Variant::DICTIONARY) {
+		if (json.parse_keeping_integers(p_input) == OK && json.get_data().get_type() == Variant::DICTIONARY) {
 			id = Dictionary(json.get_data()).get("id", Variant());
 			if (id.get_type() == Variant::FLOAT && id.operator float() == (float)(id.operator int())) {
 				id = id.operator int();

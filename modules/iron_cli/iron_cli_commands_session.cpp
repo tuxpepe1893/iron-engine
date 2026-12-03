@@ -111,7 +111,7 @@ bool _parse_line(const String &p_line, Variant &r_request, Dictionary &r_error_e
 	String line = p_line.strip_edges();
 	if (line.begins_with("{") || line.begins_with("[")) {
 		JSON json;
-		if (json.parse(line) != OK) {
+		if (json.parse_keeping_integers(line) != OK) {
 			IronCLI::Result r;
 			Dictionary details;
 			details["line"] = line.left(200);

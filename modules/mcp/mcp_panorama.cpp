@@ -212,7 +212,7 @@ MCPTools::ToolResult MCPTools::tool_ui_action(const Dictionary &p_args) {
 	if (String(p_args.get("context", "editor")) == "game") {
 		MCPBridge *bridge = MCPBridge::get_singleton();
 		if (!bridge) {
-			result.set_error("MCP bridge is not available");
+			result.set_error("MCP bridge is not available", "unavailable");
 			return result;
 		}
 		return _bridge_result(bridge->send_command("ui_action", p_args, true, _bridge_timeout(p_args)));
@@ -221,7 +221,7 @@ MCPTools::ToolResult MCPTools::tool_ui_action(const Dictionary &p_args) {
 	String action = p_args.get("action", "");
 	PanoramaServer *server = PanoramaServer::get_singleton();
 	if (!server) {
-		result.set_error("PanoramaServer is not available");
+		result.set_error("PanoramaServer is not available", "unavailable");
 		return result;
 	}
 
@@ -229,7 +229,7 @@ MCPTools::ToolResult MCPTools::tool_ui_action(const Dictionary &p_args) {
 	if (action == "validate") {
 		String path = p_args.get("path", "");
 		if (path.is_empty()) {
-			result.set_error("validate needs path");
+			result.set_error("validate needs path", "invalid_value");
 			return result;
 		}
 		Dictionary r = server->validate_layout(path);
@@ -269,7 +269,7 @@ MCPTools::ToolResult MCPTools::tool_ui_action(const Dictionary &p_args) {
 	String error;
 	PanoramaView *view = _find_view(p_args, action == "load_layout", error);
 	if (!view) {
-		result.set_error(error);
+		result.set_error(error, "not_found");
 		return result;
 	}
 	ObjectID view_id = view->get_instance_id();
@@ -304,6 +304,8 @@ MCPTools::ToolResult MCPTools::tool_ui_action(const Dictionary &p_args) {
 	result.add_text(_to_json(out));
 	if (action == "load_layout" && !bool(out.get("ok", false))) {
 		result.success = false;
+		result.error_code = "invalid_value";
+		result.error_message = "The layout failed to load; the reply lists the errors";
 	}
 	return result;
 }
@@ -316,7 +318,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 	if (action == "load_layout") {
 		String path = p_args.get("path", "");
 		if (path.is_empty()) {
-			result.set_error("load_layout needs path");
+			result.set_error("load_layout needs path", "invalid_value");
 			return result;
 		}
 		Error err = view->load_layout(path);
@@ -333,7 +335,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 		if (!id.is_empty()) {
 			Ref<PanoramaPanel> p = view->find_panel(id);
 			if (p.is_null()) {
-				result.set_error("No panel with id '" + id + "'");
+				result.set_error("No panel with id '" + id + "'", "not_found");
 				return result;
 			}
 			out = p->dump(styles);
@@ -343,7 +345,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 	} else if (action == "query") {
 		String selector = p_args.get("selector", "");
 		if (selector.is_empty()) {
-			result.set_error("query needs selector");
+			result.set_error("query needs selector", "invalid_value");
 			return result;
 		}
 		view->update_layout();
@@ -357,7 +359,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 	} else if (action == "set_class" || action == "set_style" || action == "set_text") {
 		Array panels = _target_panels(view, p_args, error);
 		if (panels.is_empty()) {
-			result.set_error(error);
+			result.set_error(error, "not_found");
 			return result;
 		}
 		for (int i = 0; i < panels.size(); i++) {
@@ -366,7 +368,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 				String cls = p_args.get("class", "");
 				String mode = p_args.get("mode", "add");
 				if (cls.is_empty()) {
-					result.set_error("set_class needs class");
+					result.set_error("set_class needs class", "invalid_value");
 					return result;
 				}
 				if (mode == "remove") {
@@ -379,7 +381,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 			} else if (action == "set_style") {
 				String property = p_args.get("property", "");
 				if (property.is_empty()) {
-					result.set_error("set_style needs property");
+					result.set_error("set_style needs property", "invalid_value");
 					return result;
 				}
 				p->set_style(property, p_args.get("value", ""));
@@ -403,7 +405,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 	} else if (action == "dispatch_event") {
 		String event = p_args.get("event", "");
 		if (event.is_empty()) {
-			result.set_error("dispatch_event needs event");
+			result.set_error("dispatch_event needs event", "invalid_value");
 			return result;
 		}
 		view->dispatch_event(event, p_args.get("panel_id", ""), p_args.get("args", Array()));
@@ -411,7 +413,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 	} else if (action == "send_event") {
 		String name = p_args.get("name", "");
 		if (name.is_empty()) {
-			result.set_error("send_event needs name");
+			result.set_error("send_event needs name", "invalid_value");
 			return result;
 		}
 		view->send_event(name, p_args.get("data", Variant()));
@@ -419,7 +421,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 	} else if (action == "simulate_click") {
 		String id = p_args.get("panel_id", "");
 		if (id.is_empty()) {
-			result.set_error("simulate_click needs panel_id");
+			result.set_error("simulate_click needs panel_id", "invalid_value");
 			return result;
 		}
 		out["clicked"] = view->simulate_click(id);
@@ -427,7 +429,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 		Vector2i size(int(p_args.get("width", 0)), int(p_args.get("height", 0)));
 		Ref<Image> img = view->render_to_image(size);
 		if (img.is_null()) {
-			result.set_error("Capture failed: rendering is unavailable (headless or dummy renderer)");
+			result.set_error("Capture failed: rendering is unavailable (headless or dummy renderer)", "unavailable");
 			return result;
 		}
 		Vector<uint8_t> png = img->save_png_to_buffer();
@@ -439,7 +441,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 		result.add_text(vformat("Captured %dx%d", img->get_width(), img->get_height()));
 		return result;
 	} else {
-		result.set_error("Unknown ui_action: " + action);
+		result.set_error("Unknown ui_action: " + action, "unknown_action");
 		return result;
 	}
 

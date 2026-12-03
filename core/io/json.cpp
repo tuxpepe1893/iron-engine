@@ -391,6 +391,25 @@ Error JSON::_get_token(const char32_t *p_str, int &r_index, int p_len, Token &r_
 					//a number
 					const char32_t *rptr;
 					double number = String::to_float(&p_str[r_index], &rptr);
+					// Remember whether the literal is an integer, so a caller that wants ints can have them.
+					r_token.is_integer = false;
+					const char32_t *digits = &p_str[r_index];
+					const char32_t *digits_end = rptr;
+					if (digits < digits_end && *digits == '-') {
+						digits++;
+					}
+					if (digits < digits_end && digits_end - digits <= 18) {
+						r_token.is_integer = true;
+						int64_t integer = 0;
+						for (const char32_t *d = digits; d < digits_end; d++) {
+							if (!is_digit(*d)) {
+								r_token.is_integer = false;
+								break;
+							}
+							integer = integer * 10 + (*d - '0');
+						}
+						r_token.integer_value = p_str[r_index] == '-' ? -integer : integer;
+					}
 					r_index += (rptr - &p_str[r_index]);
 					r_token.type = TK_NUMBER;
 					r_token.value = number;
@@ -419,7 +438,7 @@ Error JSON::_get_token(const char32_t *p_str, int &r_index, int p_len, Token &r_
 	return ERR_PARSE_ERROR;
 }
 
-Error JSON::_parse_value(Variant &r_value, Token &r_token, const char32_t *p_str, int &r_index, int p_len, int &r_line, int p_depth, String &r_err_str) {
+Error JSON::_parse_value(Variant &r_value, Token &r_token, const char32_t *p_str, int &r_index, int p_len, int &r_line, int p_depth, String &r_err_str, bool p_integers) {
 	if (p_depth > Variant::MAX_RECURSION_DEPTH) {
 		r_err_str = "JSON structure is too deep";
 		return ERR_OUT_OF_MEMORY;
@@ -427,11 +446,11 @@ Error JSON::_parse_value(Variant &r_value, Token &r_token, const char32_t *p_str
 
 	if (r_token.type == TK_CURLY_BRACKET_OPEN) {
 		Dictionary d;
-		RETURN_IF_ERROR(_parse_object(d, p_str, r_index, p_len, r_line, p_depth + 1, r_err_str));
+		RETURN_IF_ERROR(_parse_object(d, p_str, r_index, p_len, r_line, p_depth + 1, r_err_str, p_integers));
 		r_value = d;
 	} else if (r_token.type == TK_BRACKET_OPEN) {
 		Array a;
-		RETURN_IF_ERROR(_parse_array(a, p_str, r_index, p_len, r_line, p_depth + 1, r_err_str));
+		RETURN_IF_ERROR(_parse_array(a, p_str, r_index, p_len, r_line, p_depth + 1, r_err_str, p_integers));
 		r_value = a;
 	} else if (r_token.type == TK_IDENTIFIER) {
 		String id = r_token.value;
@@ -446,7 +465,11 @@ Error JSON::_parse_value(Variant &r_value, Token &r_token, const char32_t *p_str
 			return ERR_PARSE_ERROR;
 		}
 	} else if (r_token.type == TK_NUMBER) {
-		r_value = r_token.value;
+		if (p_integers && r_token.is_integer) {
+			r_value = r_token.integer_value;
+		} else {
+			r_value = r_token.value;
+		}
 	} else if (r_token.type == TK_STRING) {
 		r_value = r_token.value;
 	} else {
@@ -457,7 +480,7 @@ Error JSON::_parse_value(Variant &r_value, Token &r_token, const char32_t *p_str
 	return OK;
 }
 
-Error JSON::_parse_array(Array &r_array, const char32_t *p_str, int &r_index, int p_len, int &r_line, int p_depth, String &r_err_str) {
+Error JSON::_parse_array(Array &r_array, const char32_t *p_str, int &r_index, int p_len, int &r_line, int p_depth, String &r_err_str, bool p_integers) {
 	Token token;
 	bool need_comma = false;
 
@@ -479,7 +502,7 @@ Error JSON::_parse_array(Array &r_array, const char32_t *p_str, int &r_index, in
 		}
 
 		Variant v;
-		RETURN_IF_ERROR(_parse_value(v, token, p_str, r_index, p_len, r_line, p_depth, r_err_str));
+		RETURN_IF_ERROR(_parse_value(v, token, p_str, r_index, p_len, r_line, p_depth, r_err_str, p_integers));
 
 		r_array.push_back(v);
 		need_comma = true;
@@ -489,7 +512,7 @@ Error JSON::_parse_array(Array &r_array, const char32_t *p_str, int &r_index, in
 	return ERR_PARSE_ERROR;
 }
 
-Error JSON::_parse_object(Dictionary &r_object, const char32_t *p_str, int &r_index, int p_len, int &r_line, int p_depth, String &r_err_str) {
+Error JSON::_parse_object(Dictionary &r_object, const char32_t *p_str, int &r_index, int p_len, int &r_line, int p_depth, String &r_err_str, bool p_integers) {
 	bool at_key = true;
 	String key;
 	Token token;
@@ -529,7 +552,7 @@ Error JSON::_parse_object(Dictionary &r_object, const char32_t *p_str, int &r_in
 			RETURN_IF_ERROR(_get_token(p_str, r_index, p_len, token, r_line, r_err_str));
 
 			Variant v;
-			RETURN_IF_ERROR(_parse_value(v, token, p_str, r_index, p_len, r_line, p_depth, r_err_str));
+			RETURN_IF_ERROR(_parse_value(v, token, p_str, r_index, p_len, r_line, p_depth, r_err_str, p_integers));
 			r_object[key] = v;
 			need_comma = true;
 			at_key = true;
@@ -545,7 +568,7 @@ void JSON::set_data(const Variant &p_data) {
 	text.clear();
 }
 
-Error JSON::_parse_string(const String &p_json, Variant &r_ret, String &r_err_str, int &r_err_line) {
+Error JSON::_parse_string(const String &p_json, Variant &r_ret, String &r_err_str, int &r_err_line, bool p_integers) {
 	const char32_t *str = p_json.ptr();
 	int idx = 0;
 	int len = p_json.length();
@@ -554,7 +577,7 @@ Error JSON::_parse_string(const String &p_json, Variant &r_ret, String &r_err_st
 
 	RETURN_IF_ERROR(_get_token(str, idx, len, token, r_err_line, r_err_str));
 
-	Error err = _parse_value(r_ret, token, str, idx, len, r_err_line, 0, r_err_str);
+	Error err = _parse_value(r_ret, token, str, idx, len, r_err_line, 0, r_err_str, p_integers);
 
 	// Check if EOF is reached
 	// or it's a type of the next token.
@@ -572,8 +595,16 @@ Error JSON::_parse_string(const String &p_json, Variant &r_ret, String &r_err_st
 	return err;
 }
 
+Error JSON::parse_keeping_integers(const String &p_json_string) {
+	Error err = _parse_string(p_json_string, data, err_str, err_line, true);
+	if (err == Error::OK) {
+		err_line = 0;
+	}
+	return err;
+}
+
 Error JSON::parse(const String &p_json_string, bool p_keep_text) {
-	Error err = _parse_string(p_json_string, data, err_str, err_line);
+	Error err = _parse_string(p_json_string, data, err_str, err_line, false);
 	if (err == Error::OK) {
 		err_line = 0;
 	}

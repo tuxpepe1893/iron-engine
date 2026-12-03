@@ -355,6 +355,8 @@ const ErrorCodeInfo error_code_table[] = {
 	{ "io_error", IronCLI::EXIT_ERROR, "Reading or writing a file failed." },
 	{ "already_exists", IronCLI::EXIT_ERROR, "The target already exists (use --force where offered)." },
 	{ "call_failed", IronCLI::EXIT_ERROR, "A reflected call or script method failed." },
+	{ "denied", IronCLI::EXIT_ERROR, "The engine refused the call on purpose, e.g. freeing an engine-owned object through `api call`." },
+	{ "limit", IronCLI::EXIT_ERROR, "A size or count limit was exceeded." },
 	{ "failed", IronCLI::EXIT_ERROR, "The command failed; see the message." },
 	{ "process_failed", IronCLI::EXIT_CHILD_FAILED, "A child engine/tool process exited with a non-zero code." },
 	{ "build_failed", IronCLI::EXIT_CHILD_FAILED, "The C# build reported errors (see result.diagnostics)." },
@@ -534,6 +536,13 @@ Variant IronCLI::coerce_arg(const ArgSpec &p_spec, const Variant &p_value, Strin
 			}
 			if (is_text && text.strip_edges().is_valid_int()) {
 				return text.strip_edges().to_int();
+			}
+			// Integral text such as "3.0", which is how a client that sends JSON numbers as doubles ends up writing 3.
+			if (is_text && text.strip_edges().is_valid_float()) {
+				const double number = text.strip_edges().to_float();
+				if (Math::abs(number) < 9.0e15 && Math::floor(number) == number) {
+					return int64_t(number);
+				}
 			}
 			r_error = vformat("'%s' expects an integer, got '%s'", p_spec.name, String(p_value));
 			return Variant();

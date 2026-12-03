@@ -93,7 +93,58 @@ Variant _enum_from_name(const PropertyInfo &p_info, const Variant &p_value) {
 	return p_value;
 }
 
+// Groups are not properties: they are written to the scene as persistent groups. The node ends up in exactly the
+// listed groups (the same rule as the MCP scene_action tool).
+bool _set_node_groups(Node *p_node, const Variant &p_value, String &r_error) {
+	if (p_value.get_type() != Variant::ARRAY) {
+		r_error = "'groups' expects an array of group names, e.g. [\"enemies\", \"damageable\"]";
+		return false;
+	}
+	Vector<StringName> wanted;
+	for (const Variant &name : Array(p_value)) {
+		if ((name.get_type() != Variant::STRING && name.get_type() != Variant::STRING_NAME) || String(name).is_empty()) {
+			r_error = "'groups' expects an array of non-empty group names";
+			return false;
+		}
+		wanted.push_back(StringName(String(name)));
+	}
+	List<Node::GroupInfo> current;
+	p_node->get_groups(&current);
+	for (const Node::GroupInfo &info : current) {
+		if (info.persistent != wanted.has(info.name)) {
+			// Not listed any more, or listed but only a runtime group: added again below as a persistent group.
+			p_node->remove_from_group(info.name);
+		}
+	}
+	for (const StringName &name : wanted) {
+		p_node->add_to_group(name, true);
+	}
+	return true;
+}
+
+Array _persistent_groups(Node *p_node) {
+	Array out;
+	List<Node::GroupInfo> groups;
+	p_node->get_groups(&groups);
+	for (const Node::GroupInfo &info : groups) {
+		if (info.persistent) {
+			out.push_back(String(info.name));
+		}
+	}
+	return out;
+}
+
 bool _set_property(Object *p_object, const String &p_name, const Variant &p_raw, String &r_error) {
+	if (Node *node = Object::cast_to<Node>(p_object)) {
+		if (p_name == "groups") {
+			return _set_node_groups(node, p_raw, r_error);
+		}
+		if (p_name == "metadata/groups") {
+			// It is accepted as plain metadata, which puts the node in no group at all.
+			r_error = "'metadata/groups' is only metadata and does not put the node in a group: set 'groups' to an array of group names";
+			return false;
+		}
+	}
 	PropertyInfo info;
 	bool known = _find_property(p_object, p_name, info);
 	Variant value = p_raw;
@@ -622,7 +673,7 @@ void cmd_scene_set(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 			r.fail("invalid_value", err);
 			return;
 		}
-		changed[kv.key] = node->get(String(kv.key));
+		changed[kv.key] = String(kv.key) == "groups" ? Variant(_persistent_groups(node)) : node->get(String(kv.key));
 	}
 	if (!_save_scene(scene, r)) {
 		return;
@@ -671,8 +722,8 @@ void _mcp_scene_action(const Dictionary &p_args, IronCLI::Result &r) {
 		text += String(Dictionary(tr.content[i]).get("text", ""));
 	}
 	if (!tr.success) {
-		String code = tr.error_message.contains("not found") || tr.error_message.contains("does not exist") ? "not_found" : "failed";
-		r.fail(code, tr.error_message);
+		// scene_action names its failures (not_found, invalid_value, io_error, call_failed); the CLI has the same codes.
+		r.fail(IronCLI::get_error_codes().has(tr.error_code) ? tr.error_code : String("failed"), tr.error_message);
 		return;
 	}
 	Dictionary out;
@@ -737,7 +788,18 @@ void cmd_node_get(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		out["scene"] = scene.path;
 		out["node"] = _rel_path(scene.root, node);
 		out["type"] = node->get_class();
+		out["groups"] = _persistent_groups(node);
 		out["properties"] = _properties(node, boolean(p_inv, "all"));
+		r.result = out;
+		return;
+	}
+	if (prop == "groups") {
+		Dictionary out;
+		out["scene"] = scene.path;
+		out["node"] = _rel_path(scene.root, node);
+		out["name"] = "groups";
+		out["type"] = "Array";
+		out["value"] = _persistent_groups(node);
 		r.result = out;
 		return;
 	}
@@ -771,7 +833,8 @@ void cmd_node_set(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		return;
 	}
 	String prop = str(p_inv, "property");
-	Variant previous = node->get(prop);
+	const bool groups = prop == "groups";
+	Variant previous = groups ? Variant(_persistent_groups(node)) : node->get(prop);
 	String err;
 	if (!_set_property(node, prop, p_inv.args.get("value", Variant()), err)) {
 		r.fail(err.contains("has no property") ? "not_found" : "invalid_value", err);
@@ -784,7 +847,7 @@ void cmd_node_set(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	out["scene"] = scene.path;
 	out["node"] = _rel_path(scene.root, node);
 	out["property"] = prop;
-	out["value"] = node->get(prop);
+	out["value"] = groups ? Variant(_persistent_groups(node)) : node->get(prop);
 	out["previous"] = previous;
 	r.result = out;
 }
@@ -1001,7 +1064,7 @@ void iron_cli_register_scene_commands() {
 			"{count, scenes: [{path, root_type?, root_name?, node_count?}]}");
 	add("scene add-node", "scene", "Add a node of a class under a parent and save.", cmd_scene_add_node,
 			{ pos("scene", ARG_PATH, "Scene path."), pos("type", ARG_STRING, "Node class, e.g. MeshInstance3D.") },
-			{ flag("parent", ARG_STRING, "Parent node path.", "."), flag("name", ARG_STRING, "Node name (default: the class name, made unique)."), flag("props", ARG_JSON, "Properties as a JSON object."), flag("script", ARG_PATH, "Script to attach.") },
+			{ flag("parent", ARG_STRING, "Parent node path.", "."), flag("name", ARG_STRING, "Node name (default: the class name, made unique)."), flag("props", ARG_JSON, "Properties as a JSON object. \"groups\": [names] puts the node in those groups."), flag("script", ARG_PATH, "Script to attach.") },
 			{ "iron scene add-node res://main.tscn Camera3D --name Camera --props '{\"position\": [0, 2, 5], \"current\": true}'", "iron scene add-node res://main.tscn MeshInstance3D --parent World --props '{\"mesh\": \"res://box.tres\"}'" },
 			"{scene, node: {name, type, path, properties}}", scene_doc);
 	add("scene remove-node", "scene", "Remove a node (and its children) and save.", cmd_scene_remove_node,
@@ -1020,9 +1083,9 @@ void iron_cli_register_scene_commands() {
 			{ "iron scene get res://main.tscn Player", "iron scene get res://main.tscn . --all --filter transform" },
 			"{scene, name, type, path, script?, children, properties: [{name, type, value, changed}], connections}", scene_doc);
 	add("scene set", "scene", "Set several properties of a node from a JSON object and save.", cmd_scene_set,
-			{ pos("scene", ARG_PATH, "Scene path."), pos("node", ARG_STRING, "Node path."), pos("props", ARG_JSON, "JSON object of property: value.") },
+			{ pos("scene", ARG_PATH, "Scene path."), pos("node", ARG_STRING, "Node path."), pos("props", ARG_JSON, "JSON object of property: value. \"groups\": [names] leaves the node in exactly those groups.") },
 			{},
-			{ "iron scene set res://main.tscn Player '{\"position\": [0, 1, 0], \"visible\": true}'" },
+			{ "iron scene set res://main.tscn Player '{\"position\": [0, 1, 0], \"visible\": true}'", "iron scene set res://main.tscn Player '{\"groups\": [\"players\", \"damageable\"]}'" },
 			"{scene, node, properties}", scene_doc);
 	add("scene save", "scene", "Re-save a scene (normalize/upgrade its file) or save a copy with --as.", cmd_scene_save,
 			{ pos("scene", ARG_PATH, "Scene path.") },
@@ -1047,7 +1110,7 @@ void iron_cli_register_scene_commands() {
 	add("node set", "node", "Set one property of a node in a scene and save.", cmd_node_set,
 			{ pos("scene", ARG_PATH, "Scene path."), pos("node", ARG_STRING, "Node path."), pos("property", ARG_STRING, "Property name."), pos("value", ARG_JSON, "Value: JSON, engine literal, or a res:// path for resources.") },
 			{},
-			{ "iron node set res://main.tscn Player position 'Vector3(0, 1, 0)'", "iron node set res://main.tscn Player position '[0, 1, 0]'", "iron node set res://main.tscn Mesh mesh res://box.tres" },
+			{ "iron node set res://main.tscn Player position 'Vector3(0, 1, 0)'", "iron node set res://main.tscn Player position '[0, 1, 0]'", "iron node set res://main.tscn Mesh mesh res://box.tres", "iron node set res://main.tscn Player groups '[\"players\"]'" },
 			"{scene, node, property, value, previous}", scene_doc);
 	add("resource create", "resource", "Create a resource file (.tres) of a class, optionally with properties.", cmd_resource_create,
 			{ pos("path", ARG_PATH, "Resource path (.tres added when missing)."), pos("type", ARG_STRING, "Resource class, e.g. StandardMaterial3D.") },
