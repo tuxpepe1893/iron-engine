@@ -36,7 +36,8 @@
 
 #ifdef TOOLS_ENABLED
 static bool _create_project_solution_if_needed() {
-	CRASH_COND(CSharpLanguage::get_singleton()->get_godotsharp_editor() == nullptr);
+	// The managed editor plugin is missing when the .NET runtime could not be initialized.
+	ERR_FAIL_NULL_V_MSG(CSharpLanguage::get_singleton()->get_godotsharp_editor(), false, "The .NET editor plugin is not loaded.");
 	return CSharpLanguage::get_singleton()->get_godotsharp_editor()->call("CreateProjectSolutionIfNeeded");
 }
 #endif
