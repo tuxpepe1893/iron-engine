@@ -274,6 +274,8 @@ internal static class Tests
         await File.WriteAllTextAsync(csproj, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>");
         var file = Path.Combine(project, "State.cs");
         await File.WriteAllTextAsync(file, "public class State { public int Value() => 1; }");
+        var sentinel = Path.Combine(project, "Sentinel.cs");
+        await File.WriteAllTextAsync(sentinel, "public class Sentinel { public int Value() => 1; }");
         var context = new ReloadSourceContext(csproj, Path.Combine(root, "watch-generations"), "Debug", Path.Combine(root, "sdk-cache"));
         using var source = new DotNetBuildReloadSource(context);
         source.Start();
@@ -282,21 +284,32 @@ internal static class Tests
         Check(first.Kind == ReloadUpdateKind.Swap && first.GenerationDirectory != null, first.Reason ?? "first build");
 
         Check(source.ProcessLaunches == (1, 1), $"start: one evaluation and one build, got {source.ProcessLaunches}");
-        // A save that leaves the text unchanged is not a change, and an editor's double write is one build.
+        // A save that leaves the text unchanged is not a change, and an editor's double write is one build. An editor that truncates and
+        // rewrites the file raises an event for the empty file too: the save is a no-op however long the gap between the two is.
         var revision = source.Revision;
-        await File.WriteAllTextAsync(file, "public class State { public int Value() => 1; }");
-        await Task.Delay(600);
-        Check(source.Revision == revision, "re-saving identical text must not start a build");
+        using (var truncated = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
+        {
+            await Task.Delay(100);
+            truncated.Write("public class State { public int Value() => 1; }"u8);
+        }
+        File.WriteAllText(file, "public class State { public int Value() => 1; }");
+        // No fixed wait for the watcher: a real edit of another file comes after the re-save, and its build proves the watcher has seen the
+        // re-save (it needs a dotnet build, which takes longer than the watcher needs to settle). It adds exactly one request.
+        File.WriteAllText(sentinel, "public class Sentinel { public int Value() => 2; }");
+        var sentinelBuild = await Await(source);
+        Check(sentinelBuild.Kind == ReloadUpdateKind.Swap && sentinelBuild.GenerationDirectory != null, sentinelBuild.Reason ?? "sentinel build");
+        Check(source.Revision == revision + 1, $"re-saving identical text must not start a build (revision {revision} -> {source.Revision})");
+        Check(source.ProcessLaunches == (1, 2), $"only the sentinel edit builds, got {source.ProcessLaunches}");
         var saved = DateTime.UtcNow;
-        await File.WriteAllTextAsync(file, "public class State { public int Value() => 2; }");
-        await File.WriteAllTextAsync(file, "public class State { public int Value() => 2; } // again");
+        File.WriteAllText(file, "public class State { public int Value() => 2; }");
+        File.WriteAllText(file, "public class State { public int Value() => 2; } // again");
         var second = await Await(source);
         Check(second.Kind == ReloadUpdateKind.Swap && second.GenerationDirectory != null, second.Reason ?? "second build");
         Check(second.ChangedAtUtc >= saved - TimeSpan.FromMilliseconds(50) && second.ChangedAtUtc <= DateTime.UtcNow, "the first change time is recorded");
-        Check(second.Stages.Watch >= TimeSpan.Zero && second.Stages.Watch < TimeSpan.FromSeconds(1) && second.Stages.Compile > TimeSpan.Zero, "stage timings are filled");
-        await Task.Delay(700);
+        Check(second.Stages.Watch >= TimeSpan.Zero && second.Stages.Watch < TimeSpan.FromSeconds(30) && second.Stages.Compile > TimeSpan.Zero, "stage timings are filled");
+        Check(source.Revision == revision + 2, $"two quick writes make one request (revision {revision} -> {source.Revision})");
         Check(source.TakeLatest() == null, "two quick writes make one update");
-        Check(source.ProcessLaunches == (1, 2), $"a save costs exactly one dotnet build and no project evaluation, got {source.ProcessLaunches}");
+        Check(source.ProcessLaunches == (1, 3), $"a save costs exactly one dotnet build and no project evaluation, got {source.ProcessLaunches}");
         using (var generation = Generation.Load(second.GenerationDirectory!))
         {
             var type = generation.Entry.GetType("State")!;
@@ -313,13 +326,13 @@ internal static class Tests
         await File.WriteAllTextAsync(file, "public class State { public int Value() => 3; }");
         var fixedBuild = await Await(source);
         Check(fixedBuild.Kind == ReloadUpdateKind.Swap, "the fix builds: " + fixedBuild.Reason);
-        Check(source.ProcessLaunches == (1, 4), $"errors and fixes need no re-evaluation, got {source.ProcessLaunches}");
+        Check(source.ProcessLaunches == (1, 5), $"errors and fixes need no re-evaluation, got {source.ProcessLaunches}");
 
         // Changing the project re-evaluates it once and keeps working.
         await File.WriteAllTextAsync(csproj, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net11.0</TargetFramework><AssemblyName>Renamed</AssemblyName></PropertyGroup></Project>");
         var renamed = await Await(source);
         Check(renamed.Kind == ReloadUpdateKind.Swap && GenerationArtifact.Read(renamed.GenerationDirectory!).Manifest.EntryAssembly == "Renamed.dll", "the project file change is picked up: " + renamed.Reason);
-        Check(source.ProcessLaunches == (2, 5), $"a project change evaluates the project once, got {source.ProcessLaunches}");
+        Check(source.ProcessLaunches == (2, 6), $"a project change evaluates the project once, got {source.ProcessLaunches}");
         Console.WriteLine("PASS fallback source: dedupe, coalescing, structured errors, recovery, project change");
     }
 

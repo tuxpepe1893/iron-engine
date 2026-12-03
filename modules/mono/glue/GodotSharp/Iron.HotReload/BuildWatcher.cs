@@ -24,6 +24,10 @@ public sealed class BuildWatcher : IDisposable
     private readonly HashSet<string> _inputs = new(StringComparer.Ordinal);
     // Content hashes of the Compile items: editors often save twice or re-save unchanged text.
     private readonly ConcurrentDictionary<string, string> _hashes = new(StringComparer.Ordinal);
+    // Source files with an event that has not settled yet. An editor that saves by truncating and rewriting raises more than one event, and
+    // the first one can see an empty or half written file: a file is hashed only when its events stop, and compared with its last stable hash.
+    private readonly Dictionary<string, PendingFile> _pending = new(StringComparer.Ordinal);
+    private bool _disposed;
     private readonly TimeSpan _debounce;
     private long _revision;
     private long _firstChangeTicks;
@@ -35,6 +39,20 @@ public sealed class BuildWatcher : IDisposable
     private ReloadBuildResult? _latest;
 
     public static readonly TimeSpan DefaultDebounce = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>How long a source file must stay quiet before it is hashed.</summary>
+    private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(25);
+    /// <summary>How often a file that is still empty or locked is looked at again before it counts as really empty or unreadable.</summary>
+    private const int MaxSettleRetries = 20;
+    private static readonly string EmptyHash = Convert.ToHexString(SHA256.HashData(Array.Empty<byte>()));
+
+    private sealed class PendingFile
+    {
+        public Timer? Timer;
+        public int Retries;
+        public long FirstTicks;
+        public long FirstUtcTicks;
+    }
 
     public BuildWatcher(string project, string artifacts, string configuration = "Debug", string? packageCache = null, TimeSpan? debounce = null)
     {
@@ -78,11 +96,13 @@ public sealed class BuildWatcher : IDisposable
         _watchers.Add(watcher);
     }
 
-    public void RequestBuild()
+    public void RequestBuild() => RequestBuild(Stopwatch.GetTimestamp(), DateTime.UtcNow.Ticks);
+
+    private void RequestBuild(long changedTicks, long changedUtcTicks)
     {
         // The first change since the last build started the clock for save-to-applied.
-        if (Interlocked.CompareExchange(ref _firstChangeTicks, Stopwatch.GetTimestamp(), 0) == 0)
-            Interlocked.Exchange(ref _firstChangeUtcTicks, DateTime.UtcNow.Ticks);
+        if (Interlocked.CompareExchange(ref _firstChangeTicks, changedTicks, 0) == 0)
+            Interlocked.Exchange(ref _firstChangeUtcTicks, changedUtcTicks);
         Interlocked.Increment(ref _revision);
         try { _changed.Release(); }
         catch (SemaphoreFullException) { }
@@ -249,14 +269,7 @@ public sealed class BuildWatcher : IDisposable
             Path.GetFullPath(path).StartsWith(_artifacts + Path.DirectorySeparatorChar, StringComparison.Ordinal)) return;
         if (IsSource(path))
         {
-            // Skip saves that leave the text unchanged. An unreadable file (deleted, or still being written) counts as a change.
-            if (TryHash(path, out var hash))
-            {
-                if (_hashes.TryGetValue(path, out var known) && known == hash) return;
-                _hashes[path] = hash;
-            }
-            else _hashes.TryRemove(path, out _);
-            RequestBuild();
+            ScheduleSettle(path);
             return;
         }
         lock (_inputs)
@@ -268,6 +281,62 @@ public sealed class BuildWatcher : IDisposable
             }
             else if (_inputs.Contains(path)) RequestBuild();
         }
+    }
+
+    private void ScheduleSettle(string path)
+    {
+        lock (_pending)
+        {
+            if (_disposed) return;
+            if (!_pending.TryGetValue(path, out var pending))
+                _pending[path] = pending = new PendingFile { FirstTicks = Stopwatch.GetTimestamp(), FirstUtcTicks = DateTime.UtcNow.Ticks };
+            pending.Retries = 0;
+            pending.Timer ??= new Timer(_ => Settle(path), null, Timeout.Infinite, Timeout.Infinite);
+            pending.Timer.Change(SettleDelay, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    /// <summary>
+    /// Runs when the events of a source file have stopped for <see cref="SettleDelay"/>. A save that leaves the text unchanged is not a change.
+    /// An empty file is a rewrite in progress (or a new file that has no text yet) and a locked file is being written: both are looked at again
+    /// for a while before they count. A deleted file is a change.
+    /// </summary>
+    private void Settle(string path)
+    {
+        lock (_pending)
+        {
+            if (_disposed || !_pending.TryGetValue(path, out var pending)) return;
+            bool known = _hashes.TryGetValue(path, out var knownHash);
+            if (TryHash(path, out var hash))
+            {
+                if (hash == EmptyHash && hash != knownHash && pending.Retries++ < MaxSettleRetries)
+                {
+                    pending.Timer!.Change(SettleDelay, Timeout.InfiniteTimeSpan);
+                    return;
+                }
+                if (known && knownHash == hash) { Finish(path, pending); return; }
+                _hashes[path] = hash;
+            }
+            else if (File.Exists(path))
+            {
+                if (pending.Retries++ < MaxSettleRetries)
+                {
+                    pending.Timer!.Change(SettleDelay, Timeout.InfiniteTimeSpan);
+                    return;
+                }
+                _hashes.TryRemove(path, out _);
+            }
+            else _hashes.TryRemove(path, out _);
+            var (ticks, utcTicks) = (pending.FirstTicks, pending.FirstUtcTicks);
+            Finish(path, pending);
+            RequestBuild(ticks, utcTicks);
+        }
+    }
+
+    private void Finish(string path, PendingFile pending)
+    {
+        _pending.Remove(path);
+        pending.Timer?.Dispose();
     }
 
     private async Task<(int ExitCode, string Output)> DotNet(CancellationToken cancellation, params string[] arguments)
@@ -288,6 +357,12 @@ public sealed class BuildWatcher : IDisposable
         _stop.Cancel();
         _worker?.GetAwaiter().GetResult();
         lock (_inputs) foreach (var watcher in _watchers) watcher.Dispose();
+        lock (_pending)
+        {
+            _disposed = true;
+            foreach (var pending in _pending.Values) pending.Timer?.Dispose();
+            _pending.Clear();
+        }
         _stop.Dispose();
         _changed.Dispose();
     }
