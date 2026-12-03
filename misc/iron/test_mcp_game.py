@@ -291,13 +291,56 @@ def main():
             session.tool("project_config", {"action": "run", "render": "sideways"}, fail=True)
             session.tool("project_config", {"action": "run", "scene": "res://missing.tscn"}, fail=True)
 
+            # -- the game of another project (a git worktree) through the same server: iron_cli game commands with `project`
+            other = Path(directory) / "worktree"
+            other.mkdir()
+            (other / "project.iron").write_text(PROJECT.replace("MCP Game Test", "MCP Game Worktree"))
+            (other / "main.tscn").write_text(MAIN_SCENE)
+            own = session.tool("iron_cli", {"command": "game status"}, fail=True)
+            assert "another project" in own["content"][0]["text"], own
+            other_start = session.json(
+                "iron_cli",
+                {"command": "game start", "project": str(other), "args": {"render": "background", "timeout": 90}},
+            )
+            assert other_start["ok"], other_start
+            other_pid = int(other_start["result"]["pid"])
+            assert other_pid > 0 and Path(f"/proc/{other_pid}").exists() or sys.platform != "linux", other_start
+            try:
+                status = session.json("iron_cli", {"command": "game status", "project": str(other)})["result"]
+                assert status["running"] and status["connected"] and status["pid"] == other_pid, status
+                shot = Path(directory) / "other.png"
+                captured = session.json(
+                    "iron_cli", {"command": "game capture", "project": str(other), "args": {"output": str(shot)}}
+                )["result"]
+                assert captured["width"] > 0 and shot.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", captured
+                _, _, other_colors = png_info(shot.read_bytes(), directory, "other_decoded.png")
+                assert len(other_colors) >= 2, other_colors
+                tree = session.json(
+                    "iron_cli", {"command": "game tree", "project": str(other), "args": {"depth": 2}}
+                )["result"]["tree"]
+                main_node = next(child for child in tree["children"] if child["name"] == "Main")
+                assert {"Backdrop", "Marker"} <= {child["name"] for child in main_node["children"]}, tree
+            finally:
+                stopped = session.json("iron_cli", {"command": "game stop", "project": str(other)})
+            assert stopped["ok"] and stopped["result"]["stopped"], stopped
+            assert not (other / ".iron" / "game.json").exists(), "game.json left behind"
+            if sys.platform.startswith("linux"):
+                deadline = time.monotonic() + 10
+                while Path(f"/proc/{other_pid}").exists() and time.monotonic() < deadline:
+                    time.sleep(0.1)
+                assert not Path(f"/proc/{other_pid}").exists(), "the worktree's game is still running"
+                leftovers = subprocess.run(["pgrep", "-f", str(other)], capture_output=True, text=True).stdout.split()
+                assert not leftovers, f"processes left for the worktree: {leftovers}"
+            idle = session.json("iron_cli", {"command": "game status", "project": str(other)})["result"]
+            assert idle["running"] is False, idle
+
             session.process.stdin.close()
             assert session.process.wait(timeout=30) == 0
             errors.seek(0)
             log_text = errors.read()
             assert not any(text in log_text for text in ["ERROR:", "leaked", "not have been freed"]), log_text
             print(
-                "IRON_MCP_GAME_PASS: run, capture (PNG), input events, pause/time scale, live tree, log tail, stop, headless capture error"
+                "IRON_MCP_GAME_PASS: run, capture (PNG), input events, pause/time scale, live tree, log tail, stop, headless capture error, game of another project through iron_cli"
             )
         finally:
             session.selector.close()

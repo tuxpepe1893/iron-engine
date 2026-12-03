@@ -52,6 +52,7 @@ class EditorExport : public Node {
 	bool block_save = false;
 	bool should_update_presets = false;
 	bool should_reload_presets = false;
+	bool keep_unknown_options = false;
 
 	static EditorExport *singleton;
 
@@ -92,6 +93,11 @@ public:
 	void unset_runnable_preset(const Ref<EditorExportPreset> &p_preset);
 	Ref<EditorExportPreset> get_runnable_preset_for_platform(const Ref<EditorExportPlatform> &p_for_platform) const;
 
+	// For tools that save the presets without the editor plugins that add export options (the iron CLI): keep the
+	// stored values of options no registered platform or plugin declares, instead of dropping them on save.
+	void set_keep_unknown_options(bool p_keep) { keep_unknown_options = p_keep; }
+	// Writes export_presets.cfg now instead of when the save timer fires (the timer needs a running SceneTree).
+	void save_presets_now() { _save(); }
 	void load_config();
 	void update_export_presets();
 	bool poll_export_platforms();
@@ -99,4 +105,5 @@ public:
 	void connect_presets_runnable_updated(const Callable &p_target);
 
 	EditorExport();
+	~EditorExport();
 };

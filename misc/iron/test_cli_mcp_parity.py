@@ -124,9 +124,10 @@ def main():
                 problems.append(f"CLI command '{name}' maps to the MCP tool '{tool}', which does not exist")
             elif tool in tools and action not in actions:
                 problems.append(f"CLI command '{name}' maps to {entry}, which is not an action of that tool")
-            if not command.get("mcp_hidden"):
+            if not command.get("mcp_hidden") and not command.get("mcp_other_project_only"):
                 problems.append(
-                    f"CLI command '{name}' has a dedicated MCP action but is not mcp_hidden (it would be reachable twice)"
+                    f"CLI command '{name}' has a dedicated MCP action but is not mcp_hidden or mcp_other_project_only "
+                    "(it would be reachable twice)"
                 )
         elif not entry.get("not_applicable"):
             problems.append(f"CLI command '{name}': not_applicable needs a reason")
@@ -142,6 +143,8 @@ def main():
         expected |= {
             name for name, entry in by_cli.items() if isinstance(entry, dict)
         }  # shell/batch/mcp are listed (and answer usage)
+        # The stateless game commands are listed: iron_cli runs them for another project (`project` argument).
+        expected |= {name for name in by_cli if commands.get(name, {}).get("mcp_other_project_only")}
         if via_iron_cli != expected:
             problems.append(f"iron_cli help lists {sorted(via_iron_cli ^ expected)} differently from the parity map")
 

@@ -923,20 +923,22 @@ void IronCLI::release_mcp_tools() {
 #endif
 }
 
-bool IronCLI::check_mcp_allowed(const CommandSpec *p_spec, Result &r_result) {
+bool IronCLI::check_mcp_allowed(const CommandSpec *p_spec, Result &r_result, bool p_other_project) {
 	if (!p_spec) {
 		return true;
 	}
 	if (p_spec->mcp_hidden) {
-		// The dedicated MCP tool that covers the command (misc/iron/cli_mcp_parity.json has the exact action).
-		const String &hidden = p_spec->name;
-		String tool = "engine_api";
-		if (hidden == "game start" || hidden == "game status" || hidden == "game stop" || hidden == "game log") {
+		r_result.fail("usage", vformat("'%s' is not available through iron_cli; use the engine_api tool instead", p_spec->name));
+		return false;
+	}
+	if (p_spec->mcp_other_project_only && !p_other_project) {
+		// The server's own project: project_config and game_control own its game (one bridge, one game process).
+		const String &name = p_spec->name;
+		String tool = "game_control";
+		if (name == "game start" || name == "game status" || name == "game stop" || name == "game log") {
 			tool = "project_config (run, stop, output)";
-		} else if (hidden.begins_with("game ")) {
-			tool = "game_control";
 		}
-		r_result.fail("usage", vformat("'%s' is not available through iron_cli; use the %s tool instead", hidden, tool));
+		r_result.fail("usage", vformat("'%s' is only available through iron_cli for another project (pass `project`); for this server's own project use the %s tool", name, tool));
 		return false;
 	}
 	if (p_spec->session) {
@@ -1156,6 +1158,9 @@ Dictionary IronCLI::get_command_schema(const CommandSpec &p_spec) {
 	d["shell_request"] = vformat("{\"id\": 1, \"command\": \"%s\", \"args\": {...}}", p_spec.name);
 	if (p_spec.mcp_hidden) {
 		d["mcp_hidden"] = true;
+	}
+	if (p_spec.mcp_other_project_only) {
+		d["mcp_other_project_only"] = true;
 	}
 	return d;
 }

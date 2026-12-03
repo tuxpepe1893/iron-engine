@@ -450,6 +450,9 @@ void cmd_game_start(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		args.push_back("--quit-after");
 		args.push_back(itos(MAX(1, integer(p_inv, "quit-after"))));
 	}
+	for (const String &a : IronCLIUtil::rendering_driver_args(str(p_inv, "rendering-driver"))) {
+		args.push_back(a);
+	}
 	Array extra = p_inv.args.get("engine-arg", Array());
 	for (int i = 0; i < extra.size(); i++) {
 		args.push_back(extra[i]);
@@ -549,6 +552,11 @@ void cmd_game_start(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	out["scene"] = scene;
 	out["state_file"] = _state_path();
 	out["command_line"] = state.command_line;
+	if (has(p_inv, "rendering-driver")) {
+		out["requested_rendering_driver"] = str(p_inv, "rendering-driver");
+	}
+	// The engine logs a warning when the driver fell back (for example vulkan without Zink).
+	out["warnings"] = IronCLIUtil::rendering_driver_warnings(FileAccess::exists(log_path) ? FileAccess::get_file_as_string(log_path) : String());
 	if (!ready) {
 		const bool exited = !_pid_alive(state.pid);
 		if (!exited) {
@@ -943,7 +951,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game start";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Start the project's game detached with a controllable bridge and wait until it answers.";
 		c.description = doc;
 		c.needs_project = true;
@@ -953,11 +961,12 @@ void iron_cli_register_game_commands() {
 		c.flags.push_back(flag("fixed-fps", IronCLI::ARG_INT, "Simulate a fixed frame rate (deterministic timing)."));
 		c.flags.push_back(flag("quit-after", IronCLI::ARG_INT, "Quit after this many main-loop iterations."));
 		c.flags.push_back(flag("port", IronCLI::ARG_INT, "Bridge port on 127.0.0.1 (default 0: the game binds any free port and reports it back).", 0));
+		c.flags.push_back(flag("rendering-driver", IronCLI::ARG_STRING, "Rendering driver of the game (opengl3, opengl3_es, opengl3_angle, vulkan, metal), instead of the project's. No effect with --render headless. A fallback is reported in result.warnings."));
 		c.flags.push_back(flag("engine-arg", IronCLI::ARG_LIST, "Extra engine command-line argument for the game (repeatable)."));
 		c.flags.push_back(timeout_flag(60, "for the game's bridge to come up"));
 		c.examples.push_back("iron game start --render background");
 		c.examples.push_back("iron game start --scene res://levels/test.tscn --fixed-fps 60 -- --seed=4");
-		c.output = "{pid, port, log, render, scene, state_file, command_line}";
+		c.output = "{pid, port, log, render, scene, state_file, command_line, requested_rendering_driver?, warnings}";
 		c.handler = cmd_game_start;
 		IronCLI::add_command(c);
 	}
@@ -965,7 +974,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game status";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Whether the project's game is running and its bridge answers.";
 		c.description = doc;
 		c.needs_project = true;
@@ -979,7 +988,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game stop";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Ask the game to quit, kill it if it does not, and remove game.json.";
 		c.description = doc;
 		c.needs_project = true;
@@ -993,7 +1002,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game log";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Read the game's log (the last lines, or everything since a byte offset).";
 		c.description = doc;
 		c.needs_project = true;
@@ -1009,7 +1018,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game capture";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Save a PNG of the running game's window (needs --render background or window).";
 		c.description = doc;
 		c.needs_project = true;
@@ -1027,7 +1036,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game input";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Send input events to the running game (keys, actions, mouse, scroll, joypad).";
 		c.description = doc + " Event objects: {type: key|action|mouse_button|mouse_motion|scroll|joy_button|joy_motion, ...} as in the MCP game_control input action. The shortcut flags build events; keys, actions and clicks are taps unless --press or --release is given.";
 		c.needs_project = true;
@@ -1053,7 +1062,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game tree";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "The running game's live node tree (name, type, visibility, position).";
 		c.description = doc;
 		c.needs_project = true;
@@ -1069,7 +1078,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game wait";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Wait for N frames (or physics ticks, or seconds) of the running game.";
 		c.description = doc;
 		c.needs_project = true;

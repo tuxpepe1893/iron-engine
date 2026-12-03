@@ -1039,7 +1039,8 @@ MCPTools::ToolResult MCPTools::tool_code_intel(const Dictionary &p_args) {
 			}
 			info["methods"] = methods;
 #ifdef TOOLS_ENABLED
-			// Descriptions come from the class reference embedded in the binary.
+			// Descriptions come from the class reference embedded in the binary. Like the editor help, remove the XML
+			// indentation (code blocks keep their relative indentation) and the edges.
 			static DocTools embedded_docs;
 			static bool embedded_docs_loaded = false;
 			if (!embedded_docs_loaded) {
@@ -1047,22 +1048,22 @@ MCPTools::ToolResult MCPTools::tool_code_intel(const Dictionary &p_args) {
 				embedded_docs.load_embedded();
 			}
 			if (const DocData::ClassDoc *cd = embedded_docs.class_list.getptr(query)) {
-				info["brief_description"] = cd->brief_description.strip_edges();
-				info["description"] = cd->description.strip_edges();
+				info["brief_description"] = cd->brief_description.dedent().remove_chars("\r").strip_edges();
+				info["description"] = cd->description.dedent().remove_chars("\r").strip_edges();
 				Dictionary member_docs;
 				for (const DocData::PropertyDoc &d : cd->properties) {
 					if (!d.description.is_empty()) {
-						member_docs[d.name] = d.description.strip_edges();
+						member_docs[d.name] = d.description.dedent().remove_chars("\r").strip_edges();
 					}
 				}
 				for (const DocData::MethodDoc &d : cd->methods) {
 					if (!d.description.is_empty()) {
-						member_docs[d.name] = d.description.strip_edges();
+						member_docs[d.name] = d.description.dedent().remove_chars("\r").strip_edges();
 					}
 				}
 				for (const DocData::MethodDoc &d : cd->signals) {
 					if (!d.description.is_empty()) {
-						member_docs[d.name] = d.description.strip_edges();
+						member_docs[d.name] = d.description.dedent().remove_chars("\r").strip_edges();
 					}
 				}
 				info["member_descriptions"] = member_docs;

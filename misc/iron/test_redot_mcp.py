@@ -108,15 +108,29 @@ def main():
             ),
             # The project argument runs a child engine; the refusals of the in-process path must still apply.
             ("iron_cli", {"command": "api singletons", "project": "CREATED_DIR"}, True),
-            ("iron_cli", {"command": "game status", "project": "CREATED_DIR"}, True),
+            # The game commands are for another project only: the server's own game belongs to project_config.
+            ("iron_cli", {"command": "game status", "project": "OWN_DIR"}, True),
             ("iron_cli", {"command": "shell", "project": "CREATED_DIR"}, True),
             ("iron_cli", {"command": "mcp", "project": "CREATED_DIR"}, True),
             ("iron_cli", {"argv": ["api", "singletons"], "project": "CREATED_DIR"}, True),
         ]
+        # A game command for another project runs in a child engine (nothing is running there, so no error).
+        # Whole JSON numbers reach integer flags of a child engine as "2", not "2.0".
+        calls += [("iron_cli", {"command": "class list", "args": {"limit": 2}, "project": "CREATED_DIR"}, False)]
+        calls += [("iron_cli", {"command": "game status", "project": "CREATED_DIR"}, False)]
+        # Class reference text has the XML indentation removed (like the editor help); class list pages.
+        calls += [
+            ("code_intel", {"action": "get_docs", "query": "Node"}, False),
+            ("iron_cli", {"command": "doc", "args": {"topic": "Node._ready"}}, False),
+            ("iron_cli", {"command": "doc", "args": {"topic": "MCPServer.register_tool"}}, False),
+            ("iron_cli", {"command": "class list", "args": {"limit": 3, "offset": 1}}, False),
+        ]
         created_dir = Path(temp) / "created"
         first_call_id = 4
         for request_id, (name, arguments, _) in enumerate(calls, first_call_id):
-            arguments = json.loads(json.dumps(arguments).replace("CREATED_DIR", str(created_dir)))
+            arguments = json.loads(
+                json.dumps(arguments).replace("CREATED_DIR", str(created_dir)).replace("OWN_DIR", str(project))
+            )
             requests.append({
                 "id": request_id,
                 "method": "tools/call",
@@ -214,10 +228,21 @@ def main():
             refused = json.loads(call_text(index))
             assert not refused["ok"] and refused["error"]["code"] == "usage", refused
         assert "not available through iron_cli" in call_json(29)["error"]["message"], call_json(29)
-        assert "not available through iron_cli" in call_json(30)["error"]["message"], call_json(30)
+        assert "only available through iron_cli for another project" in call_json(30)["error"]["message"], call_json(30)
         assert "cannot run inside a shell or batch session" in call_json(31)["error"]["message"], call_json(31)
         assert "cannot run inside a shell or batch session" in call_json(32)["error"]["message"], call_json(32)
         assert json.loads(call_text(23))["error"]["message"] == call_json(29)["error"]["message"], "same refusal text"
+        docs_index = len(calls) - 4
+        other_game = call_json(docs_index - 1)
+        assert other_game["ok"] and other_game["result"]["running"] is False, other_game
+        ready_doc = call_json(docs_index)["member_descriptions"]["_ready"]
+        assert "afterwards.\nCorresponds to" in ready_doc and "\n\t" not in ready_doc, repr(ready_doc)
+        for offset_in_calls in (1, 2):
+            matches = call_json(docs_index + offset_in_calls)["result"]["matches"]
+            assert matches and all("\n\t" not in m.get("description", "") for m in matches), matches
+        class_page = call_json(docs_index + 3)["result"]
+        assert len(class_page["classes"]) == 3 and class_page["offset"] == 1 and class_page["next_offset"] == 4, class_page
+        assert class_page["truncated"] and class_page["count"] > 3, class_page
         resources = {r["uri"] for r in responses[extra]["result"]["resources"]}
         assert {
             "iron://cli/schema",

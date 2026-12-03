@@ -181,6 +181,11 @@ bool _set_property(Object *p_object, const String &p_name, const Variant &p_raw,
 	}
 	if (p_name == "script") {
 		Ref<Script> scr = value;
+		if (scr.is_valid() && scr->get_instance_base_type() == StringName()) {
+			// A C# script whose class is not loaded yet (the project assembly was not built or loaded) has no base type.
+			r_error = vformat("The script %s cannot be attached yet: its class is not loaded, so its base type is unknown. Run `iron build` first so that the project assembly is built, then retry", scr->get_path());
+			return false;
+		}
 		if (scr.is_valid() && !ClassDB::is_parent_class(p_object->get_class_name(), scr->get_instance_base_type())) {
 			r_error = vformat("Script extends %s and cannot be attached to a %s", scr->get_instance_base_type(), p_object->get_class());
 			return false;

@@ -152,9 +152,21 @@ void cmd_class_list(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		names.push_back(c);
 	}
 	names.sort();
+	const int total = names.size();
+	const int offset = CLAMP((int)integer(p_inv, "offset", 0), 0, total);
+	const int limit = (int)integer(p_inv, "limit", 0);
+	Vector<String> page;
+	for (int i = offset; i < total && (limit <= 0 || page.size() < limit); i++) {
+		page.push_back(names[i]);
+	}
 	Dictionary out;
-	out["count"] = names.size();
-	out["classes"] = Variant(names);
+	out["count"] = total;
+	out["offset"] = offset;
+	out["truncated"] = offset + page.size() < total;
+	if (offset + page.size() < total) {
+		out["next_offset"] = offset + page.size();
+	}
+	out["classes"] = Variant(page);
 	r.result = out;
 }
 
@@ -293,15 +305,16 @@ DocTools *_get_docs() {
 	return doc_tools;
 }
 
-// The class reference XML indents its descriptions and wraps them in newlines; the MCP get_docs tool strips the edges
-// (mcp_tools.cpp), and so does `iron doc`. Applies to every description in a ClassDoc or member dictionary.
+// The class reference XML indents its descriptions and wraps them in newlines. Like the editor help
+// (editor_help.cpp) and the MCP get_docs tool (mcp_tools.cpp), `iron doc` removes the common indentation (code
+// blocks keep their relative indentation) and the edges. Applies to every description in a ClassDoc or member dictionary.
 Variant _strip_doc_text(const Variant &p_value) {
 	if (p_value.get_type() == Variant::DICTIONARY) {
 		Dictionary in = p_value;
 		Dictionary out;
 		for (const KeyValue<Variant, Variant> &kv : in) {
 			const bool is_text = kv.value.get_type() == Variant::STRING && (kv.key == Variant("description") || kv.key == Variant("brief_description"));
-			out[kv.key] = is_text ? Variant(String(kv.value).strip_edges()) : _strip_doc_text(kv.value);
+			out[kv.key] = is_text ? Variant(String(kv.value).dedent().remove_chars("\r").strip_edges()) : _strip_doc_text(kv.value);
 		}
 		return out;
 	}
@@ -834,9 +847,12 @@ void iron_cli_register_api_commands() {
 		c.flags.push_back(flag("filter", IronCLI::ARG_STRING, "Case-insensitive substring of the class name."));
 		c.flags.push_back(flag("instantiable", IronCLI::ARG_BOOL, "Only classes that can be instantiated."));
 		c.flags.push_back(choice("api", { "all", "core", "editor" }, "Core (runtime) or editor-only classes.", "all"));
+		c.flags.push_back(flag("limit", IronCLI::ARG_INT, "Maximum classes returned (default 0: all of them).", 0));
+		c.flags.push_back(flag("offset", IronCLI::ARG_INT, "Index of the first class returned, for paging with --limit.", 0));
 		c.examples.push_back("iron class list --inherits Node3D --instantiable");
+		c.examples.push_back("iron class list --limit 50 --offset 100");
 		c.examples.push_back("iron class list --filter physics");
-		c.output = "{count, classes: [names]}";
+		c.output = "{count (all matches), offset, truncated, next_offset?, classes: [names]}";
 		c.handler = cmd_class_list;
 		IronCLI::add_command(c);
 	}

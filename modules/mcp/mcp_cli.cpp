@@ -35,6 +35,7 @@
 #include "mcp_tools.h"
 
 #include "core/io/json.h"
+#include "core/math/math_funcs.h"
 
 #include "modules/iron_cli/iron_cli.h"
 #include "modules/iron_cli/iron_cli_util.h"
@@ -174,7 +175,7 @@ void MCPTools::add_iron_cli_tool_definition(Array &r_tools) {
 	props["timeout"] = MCPSchemaBuilder::make_number_property("Seconds for commands that run a child process (build, import, export, test, run), when the command has a --timeout flag.");
 	Dictionary tool;
 	tool["name"] = "iron_cli";
-	tool["description"] = "Run any Iron CLI command inside this engine process: create projects, build C#, import, export, run tests, edit scenes and settings, inspect classes. Returns the CLI envelope {ok, command, result, error, logs} as JSON text; the call fails when ok is false. Commands that edit .tscn files rewrite them on disk, so prefer engine_api for scenes open in the editor. The api commands are not available here (use engine_api).";
+	tool["description"] = "Run any Iron CLI command inside this engine process: create projects, build C#, import, export, run tests, edit scenes and settings, inspect classes. Returns the CLI envelope {ok, command, result, error, logs} as JSON text; the call fails when ok is false. Commands that edit .tscn files rewrite them on disk, so prefer engine_api for scenes open in the editor. The api commands are not available here (use engine_api), nor are exec, shell, batch and mcp. The stateless game commands (game start|status|stop|log|capture|input|tree|wait) run here only when `project` names another project, for example a git worktree: they attach to that project's game through <project>/.iron/game.json, so one server can run and drive the game of several projects. For this server's own project the game is owned by project_config (run, stop, output) and game_control.";
 	tool["inputSchema"] = MCPSchemaBuilder::make_object_schema(props);
 	tool["annotations"] = MCPSchemaBuilder::make_tool_annotations(false, true, false, true);
 	r_tools.push_back(tool);
@@ -235,7 +236,7 @@ MCPTools::ToolResult MCPTools::tool_iron_cli(const Dictionary &p_args) {
 			IronCLI::Result parse_result;
 			IronCLI::parse(child_argv, globals, inv, parse_result);
 			IronCLI::Result refusal;
-			if (inv.spec && !inv.help_requested && !IronCLI::check_mcp_allowed(inv.spec, refusal)) {
+			if (inv.spec && !inv.help_requested && !IronCLI::check_mcp_allowed(inv.spec, refusal, true)) {
 				envelope = IronCLI::make_envelope(inv.spec->name, refusal, Array());
 				result.add_text(JSON::stringify(envelope));
 				result.success = false;

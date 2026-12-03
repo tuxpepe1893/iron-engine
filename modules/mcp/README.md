@@ -12,7 +12,7 @@ Every tool with an `action` argument declares it as a JSON-schema enum; an unkno
 | `game_control` | Running game: `capture`, `click`, `type`, `trigger_action`, `inspect_live`, `wait`, `input`, `wait_frames`, `pause`, `time_scale` (property get/set and method calls on the live game go through `engine_api` with `context=game`) |
 | `engine_api` | Reflection and calls on any class, node, resource or autoload (see below) |
 | `ui_action` | Panorama UI |
-| `iron_cli` | The `iron` CLI: every command that is not `mcp_hidden` (`api`, `exec` and `game` are, with `shell`, `batch` and `mcp` refused too); `command: "help"` returns the CLI schema |
+| `iron_cli` | The `iron` CLI: every command that is not `mcp_hidden` (`api` and `exec` are, and `shell`, `batch` and `mcp` are refused too); the stateless `game` commands run only with `project` naming another project; `command: "help"` returns the CLI schema |
 
 `project_config run` takes `scene`, `render` (`auto`, `headless`, `background`, `window`), `fixed_fps`, `quit_after` and `args`, and returns `pid`, `port`, `log`, `command_line`, `render`. `auto` uses `--background` when a display exists, otherwise `--headless`. Headless games cannot `capture`. `output` supports `tail` and `since`/`next_offset`. Bridge calls accept `timeout` (seconds, default 5, max 120).
 
