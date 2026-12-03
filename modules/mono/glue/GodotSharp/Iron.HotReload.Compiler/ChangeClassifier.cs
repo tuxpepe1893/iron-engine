@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd, MIT License.
-// Behaviour ported from Facepunch/sbox-public engine/Sandbox.Generator/Processors/ILHotload.cs (ILHotloadProcessor.HaveOnlyBlocksChanged:
+// Behavior ported from Facepunch/sbox-public engine/Sandbox.Generator/Processors/ILHotload.cs (ILHotloadProcessor.HaveOnlyBlocksChanged:
 // "did only statement blocks of methods and property accessors change?") @ 28ee8249131622d4dfd60be0ffe606ccbed57f14.
 // The syntax-diff walk was re-implemented as a skeleton/body token comparison and extended to constructors, destructors, operators,
 // expression-bodied properties and indexers, and accessor expression bodies (which the original did not take).

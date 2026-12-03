@@ -77,7 +77,7 @@ public class DefaultUpgrader : Hotload.InstanceUpgrader
 
         if (newType == oldType)
         {
-            // Nothing recognised this persistent type (skip lists, adapters, collections), and it cannot be shown to be
+            // Nothing recognized this persistent type (skip lists, adapters, collections), and it cannot be shown to be
             // free of references to replaced types. Copying it blindly could duplicate native ownership.
             throw Reject($"unregistered persistent type {oldType.ToSimpleString()} requires an adapter or root provider");
         }

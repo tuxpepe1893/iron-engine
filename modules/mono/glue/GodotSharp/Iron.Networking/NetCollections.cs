@@ -10,7 +10,7 @@ namespace Iron.Networking;
 /// <summary>A synchronized collection that is updated in place when a new value arrives.</summary>
 internal interface INetCollection
 {
-    void ReplaceFrom(object other);
+    public void ReplaceFrom(object other);
 }
 
 /// <summary>

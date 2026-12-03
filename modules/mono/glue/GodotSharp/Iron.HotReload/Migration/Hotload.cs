@@ -587,7 +587,7 @@ public sealed partial class Hotload
 
     private const BindingFlags AllDeclared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-    /// <summary>Finds the field a live field maps to on the replacement type, honouring ReloadFormerName.</summary>
+    /// <summary>Finds the field a live field maps to on the replacement type, honoring ReloadFormerName.</summary>
     internal static FieldInfo? FindMappedField(Type newType, FieldInfo oldField, bool isStatic)
     {
         var flags = AllDeclared | (isStatic ? BindingFlags.Static : BindingFlags.Instance);

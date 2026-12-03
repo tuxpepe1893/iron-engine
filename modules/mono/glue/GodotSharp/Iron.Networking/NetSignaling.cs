@@ -9,19 +9,19 @@ namespace Iron.Networking;
 public interface INetSignalingListener
 {
     /// <summary>Host side: a client opened a signaling connection with id <paramref name="peerId"/>.</summary>
-    void OnSignalingPeerJoined(int peerId);
+    public void OnSignalingPeerJoined(int peerId);
 
     /// <summary>Host side: a client's signaling connection closed.</summary>
-    void OnSignalingPeerLeft(int peerId);
+    public void OnSignalingPeerLeft(int peerId);
 
     /// <summary>Client side: the signaling connection to the host is open.</summary>
-    void OnSignalingConnected();
+    public void OnSignalingConnected();
 
     /// <summary>Client side: the signaling connection could not be opened or was lost.</summary>
-    void OnSignalingFailed();
+    public void OnSignalingFailed();
 
     /// <summary>A message arrived. On a client <paramref name="fromPeerId"/> is always 1 (the host).</summary>
-    void OnSignalingMessage(int fromPeerId, string message);
+    public void OnSignalingMessage(int fromPeerId, string message);
 }
 
 /// <summary>
@@ -33,22 +33,22 @@ public interface INetSignalingListener
 public interface INetSignaling
 {
     /// <summary>Events are delivered to this listener during <see cref="Poll"/>.</summary>
-    INetSignalingListener? Listener { get; set; }
+    public INetSignalingListener? Listener { get; set; }
 
     /// <summary>Send <paramref name="message"/> to <paramref name="peerId"/> (1 from a client).</summary>
-    void Send(int peerId, string message);
+    public void Send(int peerId, string message);
 
     /// <summary>Host side: close the signaling connection of a client.</summary>
-    void DisconnectPeer(int peerId);
+    public void DisconnectPeer(int peerId);
 
     /// <summary>Pump the channel and deliver events.</summary>
-    void Poll();
+    public void Poll();
 
     /// <summary>Close the channel. No events are delivered afterwards.</summary>
-    void Close();
+    public void Close();
 
     /// <summary>The network address of a client, if the channel knows it.</summary>
-    string GetAddress(int peerId);
+    public string GetAddress(int peerId);
 }
 
 /// <summary>
@@ -57,13 +57,13 @@ public interface INetSignaling
 public interface INetSignalingFactory
 {
     /// <summary>Host side: accept signaling connections for a lobby on <paramref name="port"/>.</summary>
-    INetSignaling Listen(int port, int maxClients);
+    public INetSignaling Listen(int port, int maxClients);
 
     /// <summary>
     /// Client side: open a signaling connection for <paramref name="target"/>, the string passed to
     /// <see cref="Networking.Connect(string)"/> (<c>webrtc://host:port</c> for the default signaling).
     /// </summary>
-    INetSignaling Connect(string target);
+    public INetSignaling Connect(string target);
 }
 
 /// <summary>

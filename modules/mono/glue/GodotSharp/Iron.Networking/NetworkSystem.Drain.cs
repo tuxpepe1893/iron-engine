@@ -4,7 +4,7 @@ namespace Iron.Networking;
 
 internal sealed partial class NetworkSystem : INetworkDrain
 {
-    /// <summary>Longest wait for outstanding acknowledgements; well inside the reload's one-second safe-point budget.</summary>
+    /// <summary>Longest wait for outstanding acknowledgments; well inside the reload's one-second safe-point budget.</summary>
     internal const double DrainTimeout = 0.5;
 
     /// <summary>A drain not polled for this long is considered abandoned and ends.</summary>

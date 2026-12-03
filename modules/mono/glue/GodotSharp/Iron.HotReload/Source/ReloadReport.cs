@@ -102,8 +102,12 @@ public static class ReloadStatusMessage
             var span = TimeSpan.FromMilliseconds(ms);
             stages = pair[0] switch
             {
-                "watch" => stages with { Watch = span }, "compile" => stages with { Compile = span }, "emit" => stages with { Emit = span },
-                "apply" => stages with { Apply = span }, "pause" => stages with { Pause = span }, _ => stages,
+                "watch" => stages with { Watch = span },
+                "compile" => stages with { Compile = span },
+                "emit" => stages with { Emit = span },
+                "apply" => stages with { Apply = span },
+                "pause" => stages with { Pause = span },
+                _ => stages,
             };
         }
         var diagnostics = new List<ReloadDiagnostic>();

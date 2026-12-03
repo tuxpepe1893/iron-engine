@@ -240,20 +240,20 @@ public static class GenericRpc
     }
 
     private static Action<object?, NetReader> CloseUncached(Key key)
+    {
+        Type closed;
+        try
         {
-            Type closed;
-            try
-            {
-                closed = key.Invoker.MakeGenericType(key.Arguments);
-            }
-            catch (ArgumentException e)
-            {
-                throw new NetReadException($"generic arguments [{string.Join(", ", key.Arguments.Select(a => a.Name))}] do not satisfy the RPC's constraints: {e.Message}");
-            }
-            var invoke = closed.GetMethod("Invoke", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static, new[] { typeof(object), typeof(NetReader) })
-                         ?? throw new InvalidOperationException($"{key.Invoker} has no Invoke(object, NetReader)");
-            return invoke.CreateDelegate<Action<object?, NetReader>>();
+            closed = key.Invoker.MakeGenericType(key.Arguments);
         }
+        catch (ArgumentException e)
+        {
+            throw new NetReadException($"generic arguments [{string.Join(", ", key.Arguments.Select(a => a.Name))}] do not satisfy the RPC's constraints: {e.Message}");
+        }
+        var invoke = closed.GetMethod("Invoke", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static, new[] { typeof(object), typeof(NetReader) })
+                     ?? throw new InvalidOperationException($"{key.Invoker} has no Invoke(object, NetReader)");
+        return invoke.CreateDelegate<Action<object?, NetReader>>();
+    }
 
     internal static void UnregisterAssembly(Assembly assembly)
     {

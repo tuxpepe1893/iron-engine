@@ -10,7 +10,7 @@ namespace Iron.HotReload.Compiler;
 /// <summary>Turns a project file into a <see cref="ProjectModel"/>. The service calls it once, then only when the inputs change.</summary>
 public interface IProjectEvaluator
 {
-    Task<ProjectModel> EvaluateAsync(string projectPath, CancellationToken cancellationToken);
+    public Task<ProjectModel> EvaluateAsync(string projectPath, CancellationToken cancellationToken);
 }
 
 public enum RestoreMode

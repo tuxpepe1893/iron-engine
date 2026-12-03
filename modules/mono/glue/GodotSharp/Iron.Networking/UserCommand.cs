@@ -40,13 +40,13 @@ public readonly record struct UserCommand(uint CommandNumber, ulong Actions)
 public interface INetworkInput
 {
     /// <summary>Whether <paramref name="action"/> is held.</summary>
-    bool IsDown(string action);
+    public bool IsDown(string action);
 
     /// <summary>Whether <paramref name="action"/> was pressed this frame (of the current update or fixed context).</summary>
-    bool IsPressed(string action);
+    public bool IsPressed(string action);
 
     /// <summary>Whether <paramref name="action"/> was released this frame (of the current update or fixed context).</summary>
-    bool IsReleased(string action);
+    public bool IsReleased(string action);
 }
 
 /// <summary>Input of a remote connection, rebuilt on the host from its <see cref="UserCommand"/>s.</summary>

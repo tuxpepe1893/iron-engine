@@ -19,19 +19,19 @@ namespace Iron.Networking;
 public interface IVoiceCodec
 {
     /// <summary>Sample rate of the frames, in Hz.</summary>
-    int SampleRate { get; }
+    public int SampleRate { get; }
 
     /// <summary>Samples in one frame (for example 320 for 20 ms at 16 kHz).</summary>
-    int FrameSamples { get; }
+    public int FrameSamples { get; }
 
     /// <summary>Encode one frame of <see cref="FrameSamples"/> samples in [-1, 1] into <paramref name="output"/>. Returns the bytes written.</summary>
-    int Encode(ReadOnlySpan<float> frame, Span<byte> output);
+    public int Encode(ReadOnlySpan<float> frame, Span<byte> output);
 
     /// <summary>Decode one encoded frame into <paramref name="output"/> (at least <see cref="FrameSamples"/> long). Returns the samples written, or 0 if the frame is invalid.</summary>
-    int Decode(ReadOnlySpan<byte> frame, Span<float> output);
+    public int Decode(ReadOnlySpan<byte> frame, Span<float> output);
 
     /// <summary>Forget the stream state, for example after a gap in the stream.</summary>
-    void Reset();
+    public void Reset();
 }
 
 /// <summary>

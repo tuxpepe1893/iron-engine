@@ -23,21 +23,21 @@ public sealed class SkipHotloadAttribute : Attribute { }
 public interface IHotloadManaged
 {
     /// <summary>The old instance is being replaced; store state to hand to its successor.</summary>
-    void Destroyed(Dictionary<string, object?> state) { }
+    public void Destroyed(Dictionary<string, object?> state) { }
 
     /// <summary>The new instance was created from a replaced instance (and the state it stored).</summary>
-    void Created(Dictionary<string, object?> state) { }
+    public void Created(Dictionary<string, object?> state) { }
 
     /// <summary>The instance was not replaced.</summary>
-    void Persisted() { }
+    public void Persisted() { }
 
     /// <summary>The instance could not be carried over (its type was removed).</summary>
-    void Failed() { }
+    public void Failed() { }
 }
 
 /// <summary>
-/// Names a method that initialises this field on a candidate created by reload, when the field has no
-/// counterpart in the live instance. A null name deliberately leaves the field uninitialised.
+/// Names a method that initializes this field on a candidate created by reload, when the field has no
+/// counterpart in the live instance. A null name deliberately leaves the field uninitialized.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field)]
 public sealed class InitializedByAttribute : Attribute

@@ -199,40 +199,40 @@ public sealed class Generation : IDisposable
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
         var result = new HashSet<Type>();
         foreach (var assembly in assemblies)
-        foreach (var owner in assembly.GetTypes())
-        foreach (var method in owner.GetMethods(All | BindingFlags.DeclaredOnly).Cast<MethodBase>().Concat(owner.GetConstructors(All)))
-        {
-            var il = method.GetMethodBody()?.GetILAsByteArray();
-            if (il == null) continue;
-            for (var offset = 0; offset < il.Length;)
-            {
-                ushort code = il[offset++];
-                if (code == 0xfe) code = (ushort)(0xfe00 | il[offset++]);
-                var operand = OpCodesByValue[code].OperandType;
-                if (operand is OperandType.InlineField or OperandType.InlineTok or OperandType.InlineType)
+            foreach (var owner in assembly.GetTypes())
+                foreach (var method in owner.GetMethods(All | BindingFlags.DeclaredOnly).Cast<MethodBase>().Concat(owner.GetConstructors(All)))
                 {
-                    var member = method.Module.ResolveMember(BitConverter.ToInt32(il, offset), owner.GetGenericArguments(),
-                        method.IsGenericMethod ? method.GetGenericArguments() : null);
-                    Type? type = member is FieldInfo { IsStatic: true } field ? field.DeclaringType : member as Type;
-                    if (type != null && type.IsGenericType && assemblies.Contains(type.Assembly) &&
-                        type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).Any(f => !f.IsLiteral))
+                    var il = method.GetMethodBody()?.GetILAsByteArray();
+                    if (il == null) continue;
+                    for (var offset = 0; offset < il.Length;)
                     {
-                        if (type.ContainsGenericParameters)
-                            throw new ReloadRejectedException($"{owner}.{method.Name}", "open generic static access requires development instrumentation");
-                        result.Add(type);
+                        ushort code = il[offset++];
+                        if (code == 0xfe) code = (ushort)(0xfe00 | il[offset++]);
+                        var operand = OpCodesByValue[code].OperandType;
+                        if (operand is OperandType.InlineField or OperandType.InlineTok or OperandType.InlineType)
+                        {
+                            var member = method.Module.ResolveMember(BitConverter.ToInt32(il, offset), owner.GetGenericArguments(),
+                                method.IsGenericMethod ? method.GetGenericArguments() : null);
+                            Type? type = member is FieldInfo { IsStatic: true } field ? field.DeclaringType : member as Type;
+                            if (type != null && type.IsGenericType && assemblies.Contains(type.Assembly) &&
+                                type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).Any(f => !f.IsLiteral))
+                            {
+                                if (type.ContainsGenericParameters)
+                                    throw new ReloadRejectedException($"{owner}.{method.Name}", "open generic static access requires development instrumentation");
+                                result.Add(type);
+                            }
+                        }
+                        offset += operand switch
+                        {
+                            OperandType.InlineNone => 0,
+                            OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+                            OperandType.InlineVar => 2,
+                            OperandType.InlineI8 or OperandType.InlineR => 8,
+                            OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(il, offset),
+                            _ => 4,
+                        };
                     }
                 }
-                offset += operand switch
-                {
-                    OperandType.InlineNone => 0,
-                    OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
-                    OperandType.InlineVar => 2,
-                    OperandType.InlineI8 or OperandType.InlineR => 8,
-                    OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(il, offset),
-                    _ => 4,
-                };
-            }
-        }
         return result.ToArray();
     }
 
@@ -377,13 +377,13 @@ public sealed class Generation : IDisposable
         foreach (var assembly in strict || HasNativeEntryPoint() ? Assemblies : Array.Empty<Assembly>())
         {
             foreach (var type in assembly.GetTypes())
-            foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
-            {
-                if (strict && method.IsDefined(typeof(AsyncStateMachineAttribute), false) && method.ReturnType != typeof(ReloadTask))
-                    throw new ReloadRejectedException($"{type}.{method.Name}", "async work must use ReloadTask for transactional reload");
-                if ((method.Attributes & MethodAttributes.PinvokeImpl) != 0)
-                    throw new ReloadRejectedException($"{type}.{method.Name}", "native entry points require a persistent ownership adapter");
-            }
+                foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+                {
+                    if (strict && method.IsDefined(typeof(AsyncStateMachineAttribute), false) && method.ReturnType != typeof(ReloadTask))
+                        throw new ReloadRejectedException($"{type}.{method.Name}", "async work must use ReloadTask for transactional reload");
+                    if ((method.Attributes & MethodAttributes.PinvokeImpl) != 0)
+                        throw new ReloadRejectedException($"{type}.{method.Name}", "native entry points require a persistent ownership adapter");
+                }
         }
         _context!.ValidateWorkerReferences(strict, warnings);
         return warnings;

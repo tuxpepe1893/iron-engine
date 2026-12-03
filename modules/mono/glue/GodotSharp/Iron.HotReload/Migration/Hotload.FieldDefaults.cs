@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Behaviour derived from Facepunch/sbox-public engine/Sandbox.Hotload/CecilHelpers.cs (TryGetDefaultValue) @ 28ee824,
+// Behavior derived from Facepunch/sbox-public engine/Sandbox.Hotload/CecilHelpers.cs (TryGetDefaultValue) @ 28ee824,
 // reimplemented without Mono.Cecil: the constructor IL is read with System.Reflection and only the shapes that are
 // side-effect free for the host to replay are accepted (constants and parameterless constructors).
 
@@ -42,7 +42,7 @@ public sealed partial class Hotload
                 value = initializer();
                 return true;
             }
-            Log(HotloadEntryType.Information, $"New field has no recognised initializer and starts with its default value", field);
+            Log(HotloadEntryType.Information, $"New field has no recognized initializer and starts with its default value", field);
             value = null;
             return false;
         }

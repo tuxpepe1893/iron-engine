@@ -34,10 +34,10 @@ public sealed class DeltaPolicyOptions
 /// <summary>The runtime side of Edit and Continue, behind an interface so failures can be injected.</summary>
 public interface IMetadataUpdateBackend
 {
-    bool IsSupported { get; }
-    string Capabilities { get; }
-    bool DebuggerAttached { get; }
-    void Apply(Assembly assembly, byte[] metadata, byte[] il, byte[] pdb);
+    public bool IsSupported { get; }
+    public string Capabilities { get; }
+    public bool DebuggerAttached { get; }
+    public void Apply(Assembly assembly, byte[] metadata, byte[] il, byte[] pdb);
 }
 
 internal sealed class RuntimeMetadataUpdateBackend : IMetadataUpdateBackend

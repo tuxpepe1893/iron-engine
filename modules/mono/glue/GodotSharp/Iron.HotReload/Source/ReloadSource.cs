@@ -42,7 +42,11 @@ public sealed record ReloadStages
 
     public static ReloadStages operator +(ReloadStages a, ReloadStages b) => new()
     {
-        Watch = a.Watch + b.Watch, Compile = a.Compile + b.Compile, Emit = a.Emit + b.Emit, Apply = a.Apply + b.Apply, Pause = a.Pause + b.Pause,
+        Watch = a.Watch + b.Watch,
+        Compile = a.Compile + b.Compile,
+        Emit = a.Emit + b.Emit,
+        Apply = a.Apply + b.Apply,
+        Pause = a.Pause + b.Pause,
     };
 
     public override string ToString() =>
@@ -67,7 +71,7 @@ public readonly record struct ReloadDeltaOutcome(bool Applied, string? SwapReaso
 /// </summary>
 public interface IReloadDeltaApplier
 {
-    ReloadDeltaOutcome Apply(object delta);
+    public ReloadDeltaOutcome Apply(object delta);
 }
 
 public sealed record ReloadUpdate(long Revision, ReloadUpdateKind Kind)
@@ -91,17 +95,17 @@ public sealed record ReloadUpdate(long Revision, ReloadUpdateKind Kind)
 /// </summary>
 public interface IReloadSource : IDisposable
 {
-    string Name { get; }
+    public string Name { get; }
     /// <summary>True when the source can return <see cref="ReloadUpdateKind.Delta"/> updates.</summary>
-    bool SupportsDelta { get; }
+    public bool SupportsDelta { get; }
     /// <summary>Incremented by every observed change and every <see cref="RequestBuild"/>/<see cref="RequireSwap"/>.</summary>
-    long Revision { get; }
-    void Start();
-    void RequestBuild();
+    public long Revision { get; }
+    public void Start();
+    public void RequestBuild();
     /// <summary>A delta could not be applied: the next update must be a Swap that also contains every edit so far.</summary>
-    void RequireSwap(string reason);
+    public void RequireSwap(string reason);
     /// <summary>Takes the newest finished update, if any. Stale updates (older than <see cref="Revision"/>) are discarded by the host.</summary>
-    ReloadUpdate? TakeLatest();
+    public ReloadUpdate? TakeLatest();
 }
 
 public sealed record ReloadSourceContext(string Project, string ArtifactDirectory, string Configuration, string? PackageCache)

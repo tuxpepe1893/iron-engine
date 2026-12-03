@@ -5,15 +5,15 @@ namespace Iron.HotReload;
 /// <summary>What the pump needs from the engine side: applying a generation, publishing, logging.</summary>
 public interface IReloadPumpHost
 {
-    string ActiveGeneration { get; }
+    public string ActiveGeneration { get; }
     /// <summary>Swaps to a published generation. May return WaitingForSafePoint; the pump retries on later frames.</summary>
-    ReloadResult Reload(string generationDirectory);
-    void SetStatus(ReloadStatus status);
-    void Publish(ReloadReport report);
-    void ReportError(Exception exception);
-    void Log(string message);
+    public ReloadResult Reload(string generationDirectory);
+    public void SetStatus(ReloadStatus status);
+    public void Publish(ReloadReport report);
+    public void ReportError(Exception exception);
+    public void Log(string message);
     /// <summary>A reload attempt ended (applied or given up): paused network sessions must resume.</summary>
-    void ReloadEnded();
+    public void ReloadEnded();
 }
 
 /// <summary>

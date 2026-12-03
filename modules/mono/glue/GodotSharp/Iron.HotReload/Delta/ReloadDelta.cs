@@ -26,7 +26,7 @@ public enum DeltaEditKind
 
 public sealed record DeltaEdit(DeltaEditKind Kind, string Member)
 {
-    /// <summary>True for the edits that cannot change anything Godot or user code can observe except behaviour.</summary>
+    /// <summary>True for the edits that cannot change anything Godot or user code can observe except behavior.</summary>
     public bool IsBodyOnly => Kind is DeltaEditKind.MethodBody or DeltaEditKind.ConstructorBody or DeltaEditKind.AccessorBody
         or DeltaEditKind.LambdaBody or DeltaEditKind.AsyncMethodBody or DeltaEditKind.IteratorBody or DeltaEditKind.LocalFunctionBody;
 }

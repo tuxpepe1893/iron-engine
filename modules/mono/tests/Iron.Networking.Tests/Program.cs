@@ -20,7 +20,7 @@ try
 }
 finally { Directory.Delete(temporary, recursive: true); }
 
-static class Tests
+internal static class Tests
 {
     public static void Check(bool condition, string message)
     {

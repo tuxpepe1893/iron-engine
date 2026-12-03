@@ -53,34 +53,34 @@ public sealed class ReloadRejectedException(string path, string reason) : Except
 // Write must be reversible and must not dispatch user code.
 public interface IReloadRoot
 {
-    string Name { get; }
-    object? Read();
-    void Write(object? value);
+    public string Name { get; }
+    public object? Read();
+    public void Write(object? value);
 }
 
 public interface IReloadParticipant
 {
-    bool TryPause(out IDisposable? lease);
+    public bool TryPause(out IDisposable? lease);
 }
 
 public interface IReloadHost
 {
-    void Prepare(Generation outgoing, Generation candidate, MigrationContext context, ReloadTransaction transaction);
-    bool OwnsStaticType(Type type);
-    void Committed(MigrationContext context);
+    public void Prepare(Generation outgoing, Generation candidate, MigrationContext context, ReloadTransaction transaction);
+    public bool OwnsStaticType(Type type);
+    public void Committed(MigrationContext context);
 }
 
 public interface IReloadNotification
 {
-    void OnReloaded();
+    public void OnReloaded();
 }
 
 // Adapters must allocate detached candidates and register them before traversing
 // children. Ownership transfer is performed by the host transaction, never here.
 public interface IReloadAdapter
 {
-    bool CanMigrate(Type type);
-    object Migrate(object source, Type destination, MigrationContext context, string path);
+    public bool CanMigrate(Type type);
+    public object Migrate(object source, Type destination, MigrationContext context, string path);
 }
 
 public static class HotReload
