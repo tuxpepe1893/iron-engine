@@ -260,7 +260,9 @@ void MCPServer::redirect_stdout() {
 		json_out = _fdopen(saved, "w");
 	}
 #else
-	int saved = dup(STDOUT_FILENO);
+	// Close-on-exec: the game (`project_config run`) and dotnet/MSBuild nodes must not inherit the client's stdout pipe,
+	// or a client that reads our stdout to EOF would wait for them. F_DUPFD_CLOEXEC sets the flag atomically.
+	int saved = fcntl(STDOUT_FILENO, F_DUPFD_CLOEXEC, 3);
 	if (saved >= 0) {
 		dup2(STDERR_FILENO, STDOUT_FILENO);
 		json_out = fdopen(saved, "w");

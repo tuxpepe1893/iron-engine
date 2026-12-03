@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine_defaults import default_engine  # noqa: E402
-from test_iron_cli import read_png  # noqa: E402
+from test_iron_cli import assert_pipes_not_inherited, read_png  # noqa: E402
 
 MAIN_SCENE = """[gd_scene format=3]
 
@@ -165,6 +165,11 @@ def main():
             assert started["pid"] > 0 and started["port"] > 0, started
             assert started["log"].endswith("mcp_game.log"), started
             assert "--background" in started["command_line"] and "--headless" not in started["command_line"], started
+            # -- the game must not inherit the server's stdout pipe (#220): a client reading it to EOF would wait for the game
+            if sys.platform.startswith("linux"):
+                assert_pipes_not_inherited(
+                    started["pid"], {os.fstat(session.process.stdout.fileno()).st_ino}, "the game"
+                )
             session.wait_connected()
             frames = session.game("wait_frames", frames=10, timeout=30)
             assert json.loads(frames["content"][0]["text"])["status"] == "waited", frames
