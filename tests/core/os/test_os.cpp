@@ -32,7 +32,10 @@
 
 TEST_FORCE_LINK(test_os)
 
+#include "core/io/dir_access.h"
+#include "core/io/file_access.h"
 #include "core/os/os.h"
+#include "tests/test_utils.h"
 
 namespace TestOS {
 
@@ -199,5 +202,82 @@ TEST_CASE("[OS] Execute") {
 			"Running the command `sh -c \"ls > /dev/null\"` returns a zero (successful) exit code.");
 #endif
 }
+
+#ifndef WINDOWS_ENABLED
+TEST_CASE("[OS] Execute with a pipe passes every argument to the process unchanged") {
+	// printf prints each argument followed by a unit separator, so the output is exactly the arguments.
+	Vector<String> values;
+	values.push_back("$HOME");
+	values.push_back("${PATH}");
+	values.push_back("$(echo subst)");
+	values.push_back("`echo backtick`");
+	values.push_back("say \"hi\"");
+	values.push_back("it's");
+	values.push_back("'quoted'");
+	values.push_back("back\\slash \\n \\\"");
+	values.push_back("two  spaces and\ttab");
+	values.push_back("line one\nline two");
+	values.push_back("* ? [a-z] ~ ! # ; & | < > ( ) { }");
+	values.push_back("> /tmp/iron-os-test-must-not-exist");
+	values.push_back(String::utf8("ünïcödé \xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e \xf0\x9f\x8e\xae"));
+	values.push_back("");
+
+	List<String> args;
+	args.push_back("%s\\037");
+	String expected;
+	for (const String &v : values) {
+		args.push_back(v);
+		expected += v + String::chr(0x1f);
+	}
+	String out;
+	int exit_code = -1;
+	const Error err = OS::get_singleton()->execute("/usr/bin/printf", args, &out, &exit_code, true);
+	CHECK(err == OK);
+	CHECK(exit_code == 0);
+	CHECK(out == expected);
+	CHECK_FALSE(FileAccess::exists("/tmp/iron-os-test-must-not-exist"));
+}
+
+TEST_CASE("[OS] Execute with a pipe runs a program whose path has shell characters") {
+	const String dir = TestUtils::get_temp_path("os-execute-path");
+	REQUIRE(DirAccess::make_dir_recursive_absolute(dir) == OK);
+	const String script = dir.path_join("a b'c$d`e\"f.sh");
+	{
+		Ref<FileAccess> f = FileAccess::open(script, FileAccess::WRITE);
+		REQUIRE(f.is_valid());
+		f->store_string("#!/bin/sh\nprintf '%s' \"$1\"\n");
+	}
+	FileAccess::set_unix_permissions(script, FileAccess::UNIX_READ_OWNER | FileAccess::UNIX_WRITE_OWNER | FileAccess::UNIX_EXECUTE_OWNER);
+
+	List<String> args;
+	args.push_back("$HOME");
+	String out;
+	int exit_code = -1;
+	CHECK(OS::get_singleton()->execute(script, args, &out, &exit_code, true) == OK);
+	CHECK(exit_code == 0);
+	CHECK(out == "$HOME");
+
+	DirAccess::remove_absolute(script);
+	DirAccess::remove_absolute(dir);
+}
+
+TEST_CASE("[OS] Execute with a pipe keeps the exit code and the stderr switch") {
+	List<String> args;
+	args.push_back("-c");
+	args.push_back("echo out; echo err >&2; exit 3");
+	String out;
+	int exit_code = -1;
+	CHECK(OS::get_singleton()->execute("/bin/sh", args, &out, &exit_code, true) == OK);
+	CHECK(exit_code == 3);
+	CHECK(out.contains("out"));
+	CHECK(out.contains("err"));
+
+	out = String();
+	exit_code = -1;
+	CHECK(OS::get_singleton()->execute("/bin/sh", args, &out, &exit_code, false) == OK);
+	CHECK(exit_code == 3);
+	CHECK(out == "out\n");
+}
+#endif // !WINDOWS_ENABLED
 
 } // namespace TestOS

@@ -38,7 +38,7 @@
 // Files every new Iron project gets: AGENTS.md, LLMS.md, CLAUDE.md (a one-line "@AGENTS.md"), .gitignore and
 // .gitattributes, plus a git repository. Shared by the project manager, `iron project create|scaffold`, ZIP installs
 // and scripting (the IronProjectScaffold class). Existing files are never overwritten. Git is run with an argument
-// vector (escaped for the shell that OS::execute() uses on Unix), never pushes, never adds a remote and never changes
+// vector (OS::execute() passes each argument to the process unchanged), never pushes, never adds a remote and never changes
 // the user's git configuration.
 namespace IronProjectScaffold {
 

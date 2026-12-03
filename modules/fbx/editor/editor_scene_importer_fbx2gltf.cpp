@@ -60,13 +60,11 @@ Node *EditorSceneFormatImporterFBX2GLTF::import_scene(const String &p_path, uint
 
 	// Get global paths for source and sink.
 
-	// Don't use `c_escape()` as it can generate broken paths. These paths will be
-	// enclosed in double quotes by OS::execute(), so we only need to escape those.
-	// `c_escape_multiline()` seems to do this (escapes `\` and `"` only).
-	const String source_global = ProjectSettings::get_singleton()->globalize_path(p_path).c_escape_multiline();
+	// OS::execute() passes every argument to the process unchanged, so the paths are not escaped.
+	const String source_global = ProjectSettings::get_singleton()->globalize_path(p_path);
 	const String sink = ProjectSettings::get_singleton()->get_imported_files_path().path_join(
 			vformat("%s-%s.glb", p_path.get_file().get_basename(), p_path.md5_text()));
-	const String sink_global = ProjectSettings::get_singleton()->globalize_path(sink).c_escape_multiline();
+	const String sink_global = ProjectSettings::get_singleton()->globalize_path(sink);
 
 	// Run fbx2gltf.
 

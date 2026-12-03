@@ -838,6 +838,13 @@ bool OS_Unix::_check_pid_is_running(const pid_t p_pid, int *r_status) const {
 	return false;
 }
 
+#ifndef __EMSCRIPTEN__
+// A single-quoted `sh` word: nothing inside single quotes is special, so only the quote itself needs the '\'' form.
+static String _shell_quote(const String &p_text) {
+	return "'" + p_text.replace("'", "'\\''") + "'";
+}
+#endif
+
 Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, String *r_pipe, int *r_exitcode, bool read_stderr, Mutex *p_pipe_mutex, bool p_open_console) {
 #ifdef __EMSCRIPTEN__
 	// Don't compile this code at all to avoid undefined references.
@@ -845,9 +852,10 @@ Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, St
 	ERR_FAIL_V(ERR_BUG);
 #else
 	if (r_pipe) {
-		String command = "\"" + p_path + "\"";
+		// popen() runs the command through `sh -c`: every word is single-quoted so that the shell passes it to the child unchanged.
+		String command = _shell_quote(p_path);
 		for (const String &arg : p_arguments) {
-			command += String(" \"") + arg + "\"";
+			command += " " + _shell_quote(arg);
 		}
 		if (read_stderr) {
 			command += " 2>&1"; // Include stderr

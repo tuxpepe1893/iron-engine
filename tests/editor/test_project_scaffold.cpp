@@ -107,29 +107,12 @@ static String fresh_dir(const String &p_name) {
 	return TestUtils::get_temp_path("scaffold-" + p_name + "-" + itos(OS::get_singleton()->get_ticks_usec()));
 }
 
-// OS::execute() with a pipe wraps each argument in double quotes on Unix without escaping it.
-static String escaped(const String &p_argument) {
-#ifdef WINDOWS_ENABLED
-	return p_argument;
-#else
-	String out;
-	for (int i = 0; i < p_argument.length(); i++) {
-		const char32_t c = p_argument[i];
-		if (c == '$' || c == '`' || c == '\\' || c == '"') {
-			out += String::chr('\\');
-		}
-		out += String::chr(c);
-	}
-	return out;
-#endif
-}
-
 static String git_output(const String &p_dir, const Vector<String> &p_args) {
 	List<String> args;
 	args.push_back("-C");
-	args.push_back(escaped(p_dir));
+	args.push_back(p_dir);
 	for (const String &a : p_args) {
-		args.push_back(escaped(a));
+		args.push_back(a);
 	}
 	String out;
 	int exit_code = -1;
