@@ -556,17 +556,23 @@ void cmd_export_preset_add(const IronCLI::Invocation &p_inv, IronCLI::Result &r)
 	// The platform by name (case-insensitive), or by a unique prefix such as "windows".
 	int platform_index = exp->get_export_platform_index_by_name(platform_name);
 	Array names;
+	int prefix_index = -1;
+	int prefix_matches = 0;
 	for (int i = 0; i < exp->get_export_platform_count(); i++) {
 		const String n = exp->get_export_platform(i)->get_name();
 		names.push_back(n);
-		if (platform_index < 0 && !platform_name.is_empty() && n.to_lower().begins_with(platform_name.to_lower())) {
-			platform_index = platform_index == -1 ? i : -2;
+		if (!platform_name.is_empty() && n.to_lower().begins_with(platform_name.to_lower())) {
+			prefix_index = i;
+			prefix_matches++;
 		}
+	}
+	if (platform_index < 0 && prefix_matches == 1) {
+		platform_index = prefix_index;
 	}
 	if (platform_index < 0) {
 		Dictionary d;
 		d["platforms"] = names;
-		r.fail("invalid_value", "Unknown or ambiguous export platform '" + platform_name + "'", d);
+		r.fail("invalid_value", prefix_matches > 1 ? "Ambiguous export platform '" + platform_name + "': it is a prefix of more than one platform" : "Unknown export platform '" + platform_name + "'", d);
 		return;
 	}
 	if (exp->has_preset_with_name(name)) {

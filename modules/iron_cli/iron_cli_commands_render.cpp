@@ -274,7 +274,15 @@ void cmd_render(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		if (pr.timed_out) {
 			r.fail("timeout", "The render child did not finish in time");
 		} else {
-			r.fail("unavailable", "The render child produced no result: there is no usable display or GL context", d);
+			// A child that stops at argument parsing (for example an unknown --rendering-driver) says why on stderr.
+			String reason = "there is no usable display or GL context";
+			for (const String &line : pr.err.split("\n")) {
+				if (line.contains("Unknown rendering driver")) {
+					reason = line.strip_edges();
+					break;
+				}
+			}
+			r.fail("unavailable", "The render child produced no result: " + reason, d);
 		}
 		return;
 	}
