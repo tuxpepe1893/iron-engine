@@ -279,6 +279,22 @@ Error PanoramaServer::apply_saved_settings(const String &p_path) {
 	return PanoramaMenuSettings::apply_saved(path);
 }
 
+static String _menu_settings_path(const String &p_path) {
+	return p_path.is_empty() ? String(GLOBAL_GET("panorama/menus/settings_path")) : p_path;
+}
+
+Dictionary PanoramaServer::get_menu_settings(const String &p_path) {
+	return PanoramaMenuSettings::get_settings(_menu_settings_path(p_path));
+}
+
+Error PanoramaServer::apply_menu_settings(const Dictionary &p_settings, const String &p_path) {
+	return PanoramaMenuSettings::apply_settings(p_settings, _menu_settings_path(p_path));
+}
+
+Error PanoramaServer::reset_menu_controls(const String &p_path) {
+	return PanoramaMenuSettings::reset_controls(_menu_settings_path(p_path));
+}
+
 // Runs from the message queue, so that it happens once the scene tree and every server exist.
 static void _apply_saved_settings_when_ready(int p_attempt) {
 	if (!PanoramaServer::get_singleton()) {
@@ -350,6 +366,9 @@ void PanoramaServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("install_menu_kit", "target_dir", "overwrite"), &PanoramaServer::install_menu_kit, DEFVAL("res://ui/menus"), DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("get_menu_kit_files"), &PanoramaServer::get_menu_kit_files);
 	ClassDB::bind_method(D_METHOD("apply_saved_settings", "path"), &PanoramaServer::apply_saved_settings, DEFVAL(String()));
+	ClassDB::bind_method(D_METHOD("get_menu_settings", "path"), &PanoramaServer::get_menu_settings, DEFVAL(String()));
+	ClassDB::bind_method(D_METHOD("apply_menu_settings", "settings", "path"), &PanoramaServer::apply_menu_settings, DEFVAL(String()));
+	ClassDB::bind_method(D_METHOD("reset_menu_controls", "path"), &PanoramaServer::reset_menu_controls, DEFVAL(String()));
 
 	ADD_SIGNAL(MethodInfo("js_event", PropertyInfo(Variant::OBJECT, "view", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_DEFAULT, "PanoramaView"), PropertyInfo(Variant::STRING, "name"), PropertyInfo(Variant::NIL, "data", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_NIL_IS_VARIANT)));
 }

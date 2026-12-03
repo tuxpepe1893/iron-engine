@@ -42,7 +42,7 @@ const LIGHT_SPOT = 2;
 const SKY_MODE_SKY_ONLY = 2;
 
 const MAX_POSITIONAL_SHADOWS = 4;
-const MAX_DIRECTIONAL_SHADOWS = 2;
+let maxDirectionalShadows = 2;
 let directionalShadowSize = 2048;
 const POSITIONAL_SHADOW_SIZE = 1024;
 
@@ -126,6 +126,11 @@ export class Lights {
 		}
 	}
 
+	// Number of directional lights that cast shadows (rendering/three/max_shadowed_directional_lights).
+	setMaxDirectionalShadows(count) {
+		maxDirectionalShadows = Math.min(4, Math.max(1, count || 2));
+	}
+
 	// records: the lights of this render. Returns the three.js lights to add to the scene and sets `this.suns`.
 	update(records, camera, shadowOk) {
 		const out = [];
@@ -162,7 +167,7 @@ export class Lights {
 			light.intensity = r.energy * Math.PI;
 			let wantShadow = r.shadow && shadowOk;
 			if (r.type === LIGHT_DIRECTIONAL) {
-				wantShadow = wantShadow && directionalShadows < MAX_DIRECTIONAL_SHADOWS;
+				wantShadow = wantShadow && directionalShadows < maxDirectionalShadows;
 				this._directional(light, r, camera, wantShadow);
 				directionalShadows += wantShadow ? 1 : 0;
 			} else {

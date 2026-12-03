@@ -1130,8 +1130,12 @@ for name, path in modules_detected.items():
     sys.path.remove(path)
     sys.modules.pop("config")
 
-if (not env["disable_physics_2d"] or not env["disable_physics_3d"]) and "iron_physics" not in modules_enabled:
-    print_error("Iron physics requires the built-in Box2D/Box3D module on a supported desktop platform with 3D enabled.")
+if (not env["disable_physics_2d"] or not env["disable_physics_3d"]) and not env.get("iron_physics_adapter", False):
+    print_error(
+        "Iron physics requires the built-in Box2D/Box3D adapters, which exist on desktop platforms (macos, linuxbsd, "
+        "windows) with 3D and both physics servers enabled. Other platforms need disable_physics_2d=yes "
+        "disable_physics_3d=yes (the Box settings classes are still registered, so the C# API stays the same)."
+    )
     Exit(255)
 
 env.module_list = modules_enabled

@@ -123,19 +123,20 @@ public readonly struct Box2DWorldProfile
     public float Pairs { get; }
     public float Collide { get; }
     public float Solve { get; }
-    public float MergeIslands { get; }
-    public float PrepareStages { get; }
-    public float SolveConstraints { get; }
+    public float SolverSetup { get; }
+    public float Constraints { get; }
     public float PrepareConstraints { get; }
     public float IntegrateVelocities { get; }
     public float WarmStart { get; }
     public float SolveImpulses { get; }
     public float IntegratePositions { get; }
     public float RelaxImpulses { get; }
-    public float ApplyRestitution { get; }
+    public float Restitution { get; }
     public float StoreImpulses { get; }
     public float SplitIslands { get; }
     public float Transforms { get; }
+    public float SensorHits { get; }
+    public float JointEvents { get; }
     public float HitEvents { get; }
     public float Refit { get; }
     public float Bullets { get; }
@@ -147,19 +148,20 @@ public readonly struct Box2DWorldProfile
         Pairs = data["pairs"].AsSingle();
         Collide = data["collide"].AsSingle();
         Solve = data["solve"].AsSingle();
-        MergeIslands = data["mergeIslands"].AsSingle();
-        PrepareStages = data["prepareStages"].AsSingle();
-        SolveConstraints = data["solveConstraints"].AsSingle();
+        SolverSetup = data["solverSetup"].AsSingle();
+        Constraints = data["constraints"].AsSingle();
         PrepareConstraints = data["prepareConstraints"].AsSingle();
         IntegrateVelocities = data["integrateVelocities"].AsSingle();
         WarmStart = data["warmStart"].AsSingle();
         SolveImpulses = data["solveImpulses"].AsSingle();
         IntegratePositions = data["integratePositions"].AsSingle();
         RelaxImpulses = data["relaxImpulses"].AsSingle();
-        ApplyRestitution = data["applyRestitution"].AsSingle();
+        Restitution = data["restitution"].AsSingle();
         StoreImpulses = data["storeImpulses"].AsSingle();
         SplitIslands = data["splitIslands"].AsSingle();
         Transforms = data["transforms"].AsSingle();
+        SensorHits = data["sensorHits"].AsSingle();
+        JointEvents = data["jointEvents"].AsSingle();
         HitEvents = data["hitEvents"].AsSingle();
         Refit = data["refit"].AsSingle();
         Bullets = data["bullets"].AsSingle();
@@ -453,6 +455,10 @@ public static class Box2D
     }
     public static int SpaceGetSubsteps(Rid space) => PhysicsServer2D.Singleton.Call(GetSubstepsMethod, space).AsInt32();
 
+    private static readonly StringName IsMutableMethod = "space_is_mutable";
+    // True when the space can be modified now: called from the main thread and not inside a physics step or callback.
+    public static bool SpaceIsMutable(Rid space) => PhysicsServer2D.Singleton.Call(IsMutableMethod, space).AsBool();
+
     public static void SpaceSetContactTuning(Rid space, float hertz, float dampingRatio, float pushSpeed)
     {
         var tuning = new Vector3(hertz, dampingRatio, pushSpeed);
@@ -675,6 +681,10 @@ public static class Box3D
         PhysicsServer3D.Singleton.Call(SetSubstepsMethod, space, substeps);
     }
     public static int SpaceGetSubsteps(Rid space) => PhysicsServer3D.Singleton.Call(GetSubstepsMethod, space).AsInt32();
+
+    private static readonly StringName IsMutableMethod = "space_is_mutable";
+    // True when the space can be modified now: called from the main thread and not inside a physics step or callback.
+    public static bool SpaceIsMutable(Rid space) => PhysicsServer3D.Singleton.Call(IsMutableMethod, space).AsBool();
 
     public static void SpaceSetContactTuning(Rid space, float hertz, float dampingRatio, float pushSpeed)
     {

@@ -1045,6 +1045,13 @@ void RasterizerSceneThree::render_scene(const Ref<RenderSceneBuffers> &p_render_
 		_build_lights(p_lights, p_positional_shadows, p_render_shadows, p_render_shadow_count, lights, shadow_casters);
 	}
 	frame["lights"] = lights;
+	{
+		Dictionary settings;
+		settings["shadowFilter"] = shadow_filter;
+		settings["maxDirectionalShadows"] = max_shadowed_directional_lights;
+		settings["pmremSize"] = pmrem_resolution;
+		frame["settings"] = settings;
+	}
 	frame["directionalShadowSize"] = GLES3::LightStorage::get_singleton()->directional_shadow_get_size();
 	frame["shadowCasters"] = shadow_casters;
 	frame["visible"] = visible;
@@ -1103,8 +1110,21 @@ void RasterizerSceneThree::render_scene(const Ref<RenderSceneBuffers> &p_render_
 		}
 	}
 
-	runtime->call(BRIDGE, "render", Array({ frame }));
+	Variant stats = runtime->call(BRIDGE, "render", Array({ frame }));
 	runtime->run_pending_jobs();
+
+	if (r_render_info) {
+		// The statistics of the last render of the viewport (RenderingServer.viewport_get_render_info).
+		Dictionary d = stats.get_type() == Variant::DICTIONARY ? Dictionary(stats) : Dictionary();
+		int(&visible_info)[RSE::VIEWPORT_RENDER_INFO_MAX] = r_render_info->info[RSE::VIEWPORT_RENDER_INFO_TYPE_VISIBLE];
+		int(&shadow_info)[RSE::VIEWPORT_RENDER_INFO_MAX] = r_render_info->info[RSE::VIEWPORT_RENDER_INFO_TYPE_SHADOW];
+		visible_info[RSE::VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME] += visible_count;
+		visible_info[RSE::VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME] += (int)d.get("primitives", 0);
+		visible_info[RSE::VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME] += (int)d.get("calls", 0);
+		shadow_info[RSE::VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME] += (int)d.get("shadowObjects", 0);
+		shadow_info[RSE::VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME] += (int)d.get("shadowPrimitives", 0);
+		shadow_info[RSE::VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME] += (int)d.get("shadowCalls", 0);
+	}
 
 	// Give the GL state back to the engine.
 	runtime->reset_gl_state();
@@ -1140,6 +1160,9 @@ void RasterizerSceneThree::render_scene(const Ref<RenderSceneBuffers> &p_render_
 RasterizerSceneThree::RasterizerSceneThree() {
 	singleton = this;
 	use_physical_light_units = GLOBAL_GET("rendering/lights_and_shadows/use_physical_light_units");
+	shadow_filter = GLOBAL_GET("rendering/three/shadow_filter");
+	max_shadowed_directional_lights = GLOBAL_GET("rendering/three/max_shadowed_directional_lights");
+	pmrem_resolution = GLOBAL_GET("rendering/three/pmrem_resolution");
 }
 
 RasterizerSceneThree::~RasterizerSceneThree() {

@@ -49,6 +49,10 @@
 //   visible: Int32Array,            Ids of the instances to draw.
 //   lights: [Light],                Light instances affecting this render.
 //   directionalShadowSize: int,     Shadow map size of directional lights (project setting).
+//   settings: { shadowFilter, maxDirectionalShadows, pmremSize },   Restart-required project settings, constant for the
+//                                   whole run: rendering/three/shadow_filter (0 basic, 1 PCF, 2 VSM; read when the renderer is
+//                                   created), rendering/three/max_shadowed_directional_lights and
+//                                   rendering/three/pmrem_resolution.
 //   shadowCasters: { "<lightId>": Int32Array },   Instances casting shadows for a light (only when they changed).
 //   skies: [{ id, version, material: Material }],
 //   time, debug,
@@ -56,6 +60,11 @@
 //   moved: { ids: Int32Array, xforms: Float32Array },   New transforms of instances, 16 floats each.
 //   freed: { instances, meshes, materials, multimeshes, skeletons, skies, lights: Int32Array }
 // }
+//
+// render(frame) returns the statistics of the render, which the C++ side copies to RenderingServer.viewport_get_render_info:
+//   { calls, primitives, shadowObjects, shadowCalls, shadowPrimitives }
+// calls and primitives (triangles, lines and points) count the main pass; the shadow passes are counted apart.
+// shadowObjects is the number of objects that cast a shadow, once per shadow casting light (a cube map counts once).
 //
 // Mesh        = { id, bsRelative: bool, surfaces: [{ prim, pos, nrm?, tan?, col?, uv?, uv2?, bones?, weights?, idx?,
 //                 aabb: [x, y, z, sx, sy, sz], mat: id, morph?: [{ pos, nrm? }] }] }
@@ -97,6 +106,16 @@ let orthographicCamera = null;
 let environment = null;
 let lights = null;
 
+// three.js shadow map types by the value of rendering/three/shadow_filter (PCFSoftShadowMap does not exist any more).
+const SHADOW_FILTERS = [THREE.BasicShadowMap, THREE.PCFShadowMap, THREE.VSMShadowMap];
+
+// Statistics of the shadow passes of the current render (renderer.info counts the whole render).
+const shadowStats = { calls: 0, primitives: 0 };
+
+function primitiveCount(render) {
+	return render.triangles + render.lines + render.points;
+}
+
 const meshes = new Map();
 const materials = new Map();
 const multimeshes = new Map();
@@ -108,12 +127,12 @@ let casterUnion = new Set();
 const defaultMaterial = new IronMaterial(0);
 defaultMaterial.update({ valid: true, code: "", params: {}, flags: {}, isDefault: true });
 
-function init() {
+function init(settings) {
 	renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false, alpha: true, depth: true, stencil: true, preserveDrawingBuffer: true });
 	renderer.setPixelRatio(1);
 	renderer.autoClear = false;
 	renderer.shadowMap.enabled = true;
-	renderer.shadowMap.type = THREE.PCFShadowMap;
+	renderer.shadowMap.type = SHADOW_FILTERS[settings && settings.shadowFilter] ?? THREE.PCFShadowMap;
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.info.autoReset = true;
 
@@ -128,7 +147,12 @@ function init() {
 	renderer.shadowMap.render = (...args) => {
 		const saved = flipWinding;
 		flipWinding = true;
+		const info = renderer.info.render;
+		const calls = info.calls;
+		const primitives = primitiveCount(info);
 		shadowRender(...args);
+		shadowStats.calls += info.calls - calls;
+		shadowStats.primitives += primitiveCount(info) - primitives;
 		flipWinding = saved;
 	};
 	renderer.ironSetFlip = (flip) => {
@@ -569,7 +593,7 @@ let errorCount = 0;
 // Renders one viewport. Exceptions are reported once and then every 600th time: a broken frame must not flood the log.
 export function render(frame) {
 	try {
-		renderFrame(frame);
+		return renderFrame(frame);
 	} catch (e) {
 		if (errorCount++ % 600 === 0) {
 			console.error("iron/bridge render failed (" + errorCount + " time(s)): " + (e && e.stack ? e.stack : e));
@@ -579,12 +603,20 @@ export function render(frame) {
 		}
 		scene.children.length = 0;
 	}
+	return { calls: 0, primitives: 0, shadowObjects: 0, shadowCalls: 0, shadowPrimitives: 0 };
 }
 
 function renderFrame(frame) {
 	if (!renderer) {
-		init();
+		init(frame.settings);
 	}
+	const settings = frame.settings;
+	if (settings) {
+		lights.setMaxDirectionalShadows(settings.maxDirectionalShadows);
+		environment.setPmremSize(settings.pmremSize);
+	}
+	shadowStats.calls = 0;
+	shadowStats.primitives = 0;
 	applyUpdates(frame);
 
 	// Camera.
@@ -695,7 +727,24 @@ function renderFrame(frame) {
 	}
 	renderer.render(scene, camera);
 	renderer.ironSetFlip(true);
+
+	const info = renderer.info.render;
+	let shadowLights = 0;
+	for (const l of sceneLights) {
+		shadowLights += l.castShadow ? 1 : 0;
+	}
+	let casters = 0;
+	for (const c of children) {
+		casters += c.castShadow && c.isMesh ? 1 : 0;
+	}
 	children.length = 0;
+	return {
+		calls: info.calls - shadowStats.calls,
+		primitives: primitiveCount(info) - shadowStats.primitives,
+		shadowObjects: casters * shadowLights,
+		shadowCalls: shadowStats.calls,
+		shadowPrimitives: shadowStats.primitives,
+	};
 }
 
 // Called when the renderer is shut down.

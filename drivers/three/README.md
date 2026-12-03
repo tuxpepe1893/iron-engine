@@ -40,6 +40,10 @@ authoritative description is the comment at the top of `js/bridge.js`; in short:
   the camera (`Transform3D` and `Projection` as column-major 16 float arrays), the render size and region, the clear
   color, the environment, the ids of the visible geometry instances, the light instances, and the resources that
   changed since the last render. `frame.debug` carries the viewport debug draw mode (`RenderingServer.ViewportDebugDraw`).
+* `render(frame)` returns the statistics of the render (draw calls and primitives of the main pass and of the shadow passes,
+  from `renderer.info`); `RasterizerSceneThree` stores them in `RenderInfo`, so `RenderingServer.viewport_get_render_info`
+  and the render monitors of `Performance` work for 3D (objects = visible instances; shadow objects = shadow casters per
+  shadowed light).
 * Resources are **upserts**, sent only when their version changed (`Mesh::version`, `Material::version`,
   `MultiMesh::version`, `Skeleton::version`; the GLES3 storage classes bump them) and kept in JS tables until
   freed: `meshes` (decoded typed arrays per surface: positions, normals, tangents, colors, uvs, bones, weights,
@@ -79,6 +83,28 @@ authoritative description is the comment at the top of `js/bridge.js`; in short:
   `RasterizerSceneThree::_build_lights()` / `_build_environment()` / `_material_to_dictionary()` and document it in
   `js/bridge.js`.
 
+## Project settings
+
+Read once when the renderer is created (restart required) and sent in `frame.settings`:
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `rendering/three/shadow_filter` | `PCF` | Shadow map type: `Basic` (hard), `PCF`, `VSM` (not supported by omni lights, three.js warns and falls back). three.js r187 removed `PCFSoftShadowMap`. |
+| `rendering/three/max_shadowed_directional_lights` | 2 | Directional lights that cast shadows (1 to 4); the others render without shadow. |
+| `rendering/three/pmrem_resolution` | 256 | Size of the reflection cube map generated from the sky (256 to 2048, rounded down to a power of two). |
+
+Together with `rendering/lights_and_shadows/directional_shadow/size`, `rendering/lights_and_shadows/use_physical_light_units`
+and `rendering/anti_aliasing/quality/msaa_3d`, these are the renderer's configuration.
+
+## Detecting unsupported features
+
+`RenderingServer.get_renderer_features()` (C#: `RenderingServer.GetRendererFeatures()`) returns a `Dictionary` of
+feature name to `bool`: `true` for the "Supported" list below, `false` for every entry of "Not supported" (the calls that
+configure them are accepted and ignored), and all `true` entries are `false` under the headless display server and the `dummy`
+rendering method, which use the dummy rasterizer and draw nothing. Names are snake case: `lights_directional`, `shadows_positional`, `sky_physical`, `mesh_skinning`, `multimesh`,
+`cpu_particles_3d`... and `gpu_particles_3d`, `sdfgi`, `voxel_gi`, `lightmaps`, `decals`, `reflection_probes`, `glow`, `ssao`,
+`ssr`, `depth_of_field`, `screen_texture`, `shader_material_translation`... Check it instead of guessing from a blank frame.
+
 ## Testing
 
 `tests/standalone/build.sh` builds the QuickJS host and runs, headless on Mesa (desktop GL 3.3 and GLES 3.0), the WebGL2
@@ -98,7 +124,7 @@ engine log). `misc/iron/test_rendering_drivers.py` tests the driver selection an
 
 What `js/*.js` implements today:
 
-* Lights (`js/lights.js`): directional (shadow map fitted to the view, at most two shadowed directional lights), omni and spot
+* Lights (`js/lights.js`): directional (shadow map fitted to the view, at most `rendering/three/max_shadowed_directional_lights` shadowed directional lights, default 2), omni and spot
   lights with shadow maps, shadow bias, normal bias, blur and opacity, light color and energy.
 * Environment (`js/environment.js`): clear color, canvas and sky backgrounds (`ProceduralSkyMaterial`,
   `PhysicalSkyMaterial`, `PanoramaSkyMaterial`), ambient light (color, sky or background sourced), reflections and

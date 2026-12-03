@@ -17,12 +17,12 @@
 	<tutorials>
 	</tutorials>
 	<methods>
-		<method name="broadcast_event">
-			<return type="void" />
-			<param index="0" name="name" type="String" />
-			<param index="1" name="data" type="Variant" default="null" />
+		<method name="apply_menu_settings">
+			<return type="int" enum="Error" />
+			<param index="0" name="settings" type="Dictionary" />
+			<param index="1" name="path" type="String" default="&quot;&quot;" />
 			<description>
-				Sends a game event to every [PanoramaView]. Scripts receive it through [code]GameEvents.Subscribe(name, function (data) { ... })[/code]. Equivalent to calling [method PanoramaView.send_event] on each view.
+				Applies the keys present in [param settings] to the engine and saves them to the ConfigFile at [param path] (the [code]panorama/menus/settings_path[/code] project setting when empty). [param settings] has the layout returned by [method get_menu_settings]: the [code]video[/code], [code]audio[/code], [code]controls[/code] and [code]gameplay[/code] sections, each optional. Equivalent to what the settings menu of [PanoramaGameMenu] does when the player presses Apply.
 			</description>
 		</method>
 		<method name="apply_saved_settings">
@@ -30,6 +30,14 @@
 			<param index="0" name="path" type="String" default="&quot;&quot;" />
 			<description>
 				Applies the settings saved by the game menus (video, audio, key bindings, language) from the ConfigFile at [param path], or from the [code]panorama/menus/settings_path[/code] project setting when empty. Returns [constant ERR_FILE_NOT_FOUND] when there is no such file. This runs automatically when the game starts, unless the [code]panorama/menus/apply_saved_settings[/code] project setting is off.
+			</description>
+		</method>
+		<method name="broadcast_event">
+			<return type="void" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="data" type="Variant" default="null" />
+			<description>
+				Sends a game event to every [PanoramaView]. Scripts receive it through [code]GameEvents.Subscribe(name, function (data) { ... })[/code]. Equivalent to calling [method PanoramaView.send_event] on each view.
 			</description>
 		</method>
 		<method name="get_js_api" qualifiers="const">
@@ -49,6 +57,19 @@
 			<return type="PackedStringArray" />
 			<description>
 				Returns the names of the files of the embedded menu kit (the HTML, CSS and JavaScript files that [method install_menu_kit] copies). See [PanoramaGameMenu].
+			</description>
+		</method>
+		<method name="get_menu_settings">
+			<return type="Dictionary" />
+			<param index="0" name="path" type="String" default="&quot;&quot;" />
+			<description>
+				Returns the game settings as the menus show them: the current engine state (window mode, vsync, resolution scale, maximum FPS, MSAA, audio bus volumes, key bindings, language) plus the saved values the engine does not report (brightness) and metadata (which audio buses exist, loaded locales, bindable actions). Saved values are read from the ConfigFile at [param path], or from the [code]panorama/menus/settings_path[/code] project setting when empty.
+				[codeblock lang=csharp]
+				var settings = PanoramaServer.Singleton.GetMenuSettings();
+				var video = settings["video"].AsGodotDictionary();
+				video["max_fps"] = 60;
+				PanoramaServer.Singleton.ApplyMenuSettings(new Godot.Collections.Dictionary { ["video"] = video });
+				[/codeblock]
 			</description>
 		</method>
 		<method name="get_panel_types" qualifiers="const">
@@ -77,6 +98,13 @@
 				Copies the files of the embedded menu kit ([code]theme.css[/code], [code]menu.js[/code], [code]main_menu.html[/code], [code]pause_menu.html[/code], [code]settings.html[/code], [code]loading.html[/code], [code]credits.html[/code]) into [param target_dir] so that they can be edited. Files that already exist are kept unless [param overwrite] is [code]true[/code]. [PanoramaGameMenu] prefers a file in [code]res://ui/menus/[/code] over the embedded copy of the same name, so you can install the whole kit or keep just the files you change (for example only [code]theme.css[/code]).
 				Only [code]res://ui/menus[/code] overrides the embedded kit: files copied to another [param target_dir] are not used by [PanoramaGameMenu] unless a layout loads them explicitly.
 				In the editor this is [b]Project &gt; Tools &gt; Install Panorama Menu Kit...[/b]; on the command line it is [code]iron ui install-menus [dir][/code].
+			</description>
+		</method>
+		<method name="reset_menu_controls">
+			<return type="int" enum="Error" />
+			<param index="0" name="path" type="String" default="&quot;&quot;" />
+			<description>
+				Restores the project's default input bindings and removes the saved [code]controls[/code] section from the ConfigFile at [param path] (the [code]panorama/menus/settings_path[/code] project setting when empty).
 			</description>
 		</method>
 		<method name="validate_layout">
