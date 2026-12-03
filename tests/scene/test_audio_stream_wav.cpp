@@ -292,6 +292,22 @@ TEST_CASE("[Audio][AudioStreamWAV] Chunk and RIFF sizes larger than the buffer d
 		CHECK(counter.errors == 0);
 		CHECK(stream->get_data().size() == samples.size());
 	}
+
+	SUBCASE("LIST/INFO chunk larger than the remaining bytes") {
+		Vector<uint8_t> wav = gen_wav_file(0x10000, samples.size(), samples);
+		wav.push_back(0); // Padding byte of the odd data chunk.
+		const char tail[] = { 'L', 'I', 'S', 'T', (char)200, 0, 0, 0, 'I', 'N', 'F', 'O', 'x', 'x' };
+		for (char c : tail) {
+			wav.push_back((uint8_t)c);
+		}
+		WAVErrorCounter counter;
+		ERR_PRINT_OFF; // The size mismatch warnings are expected.
+		Ref<AudioStreamWAV> stream = AudioStreamWAV::load_from_buffer(wav, options);
+		ERR_PRINT_ON;
+		REQUIRE(stream.is_valid());
+		CHECK(counter.errors == 0);
+		CHECK(stream->get_data().size() == samples.size());
+	}
 }
 
 TEST_CASE("[Audio][AudioStreamWAV] Default values") {
