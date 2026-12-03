@@ -100,8 +100,8 @@ and `rendering/anti_aliasing/quality/msaa_3d`, these are the renderer's configur
 
 `RenderingServer.get_renderer_features()` (C#: `RenderingServer.GetRendererFeatures()`) returns a `Dictionary` of
 feature name to `bool`: `true` for the "Supported" list below, `false` for every entry of "Not supported" (the calls that
-configure them are accepted and ignored), and all `true` entries are `false` under the headless `dummy` renderer, which draws
-nothing. Names are snake case: `lights_directional`, `shadows_positional`, `sky_physical`, `mesh_skinning`, `multimesh`,
+configure them are accepted and ignored), and all `true` entries are `false` under the headless display server and the `dummy`
+rendering method, which use the dummy rasterizer and draw nothing. Names are snake case: `lights_directional`, `shadows_positional`, `sky_physical`, `mesh_skinning`, `multimesh`,
 `cpu_particles_3d`... and `gpu_particles_3d`, `sdfgi`, `voxel_gi`, `lightmaps`, `decals`, `reflection_probes`, `glow`, `ssao`,
 `ssr`, `depth_of_field`, `screen_texture`, `shader_material_translation`... Check it instead of guessing from a blank frame.
 

@@ -36,6 +36,7 @@
 #include "core/object/class_db.h"
 #include "core/os/os.h"
 #include "core/variant/typed_array.h"
+#include "servers/display/display_server.h"
 #include "servers/rendering/rendering_server_types.h"
 #include "servers/rendering/shader_language.h"
 #include "servers/rendering/shader_warnings.h"
@@ -2091,8 +2092,9 @@ Dictionary RenderingServer::get_renderer_features() const {
 		"alpha_to_coverage",
 		"debug_draw_other_modes",
 	};
-	// The "dummy" method (headless) draws nothing.
-	const bool draws_3d = get_current_rendering_method() == "gl_compatibility";
+	// The headless display server and the "dummy" rendering method use the dummy rasterizer, which draws nothing.
+	DisplayServer *display = DisplayServer::get_singleton();
+	const bool draws_3d = get_current_rendering_method() == "gl_compatibility" && display && display->get_name() != "headless";
 	Dictionary features;
 	for (const char *name : supported) {
 		features[name] = draws_3d;
