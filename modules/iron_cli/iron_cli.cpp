@@ -534,6 +534,13 @@ Variant IronCLI::coerce_arg(const ArgSpec &p_spec, const Variant &p_value, Strin
 			if (is_text && text.strip_edges().is_valid_int()) {
 				return text.strip_edges().to_int();
 			}
+			// Integral text such as "3.0", which is how a client that sends JSON numbers as doubles ends up writing 3.
+			if (is_text && text.strip_edges().is_valid_float()) {
+				const double number = text.strip_edges().to_float();
+				if (Math::abs(number) < 9.0e15 && Math::floor(number) == number) {
+					return int64_t(number);
+				}
+			}
 			r_error = vformat("'%s' expects an integer, got '%s'", p_spec.name, String(p_value));
 			return Variant();
 		}

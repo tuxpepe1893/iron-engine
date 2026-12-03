@@ -565,6 +565,23 @@ TEST_CASE("[IronCLI] Value conversion") {
 		CHECK(IronCLI::from_json(2.0, Variant::INT, err).get_type() == Variant::INT);
 		CHECK(err.is_empty());
 	}
+	SUBCASE("Integer arguments accept integral numbers and integral text") {
+		IronCLI::ArgSpec spec;
+		spec.name = "depth";
+		spec.type = IronCLI::ARG_INT;
+		String err;
+		for (const Variant &value : { Variant(3), Variant(3.0), Variant("3"), Variant("3.0"), Variant(" 3.0 ") }) {
+			Variant out = IronCLI::coerce_arg(spec, value, err);
+			CHECK_MESSAGE(err.is_empty(), err);
+			CHECK(out.get_type() == Variant::INT);
+			CHECK(int(out) == 3);
+		}
+		for (const Variant &value : { Variant(3.5), Variant("3.5"), Variant("three"), Variant("") }) {
+			String bad;
+			IronCLI::coerce_arg(spec, value, bad);
+			CHECK_MESSAGE(bad.contains("expects an integer"), String(value));
+		}
+	}
 	SUBCASE("Inline resources") {
 		Dictionary props;
 		props["interpolation_mode"] = 1;

@@ -126,6 +126,12 @@ class SkipStep(Exception):
     pass
 
 
+def assert_ints(data, *keys):
+    """Every key holds a JSON integer: `3`, which Python reads as int, not `3.0`, which it reads as float."""
+    for key in keys:
+        assert type(data[key]) is int, f"{key} should be an integer, got {data[key]!r} in {data}"
+
+
 def assert_pipes_not_inherited(pid, inodes, what, exec_marker="--mcp-bridge"):
     """Linux: no descriptor of process `pid` may be one of the pipes with these inodes.
 
@@ -693,6 +699,10 @@ def main():
         assert stepped["iterations"] == 3 and stepped["process_frames"] >= 3 and not stepped["quit_requested"], stepped
         tree = r.iron("api", "tree", "--depth", "1", cwd=workdir)["result"]
         assert tree["name"] == "root" and tree["class"] == "Window", tree
+        # Whole numbers stay integers (#224): 3, not 3.0.
+        assert_ints(stepped, "iterations", "process_frames", "physics_frames")
+        assert_ints(tree, "child_count")
+        assert type(r.iron("api", "get", "Engine", "physics_ticks_per_second", cwd=workdir)["result"]) is int
         found = r.iron("api", "find", "--class", "Window", cwd=workdir)["result"]
         assert found["count"] >= 1 and found["nodes"][0]["path"] == "/root", found
         r.iron(
@@ -769,6 +779,8 @@ def main():
             "render", "res://render_2d.tscn", png, "--size", "320x180", cwd=project, timeout=300, display=True
         )["result"]
         assert done["size"]["arguments"] == [320, 180] and not done["uniform"], done
+        assert_ints(done, "frames")  # #224: not 2.0
+        assert all(type(v) is int for v in done["size"]["arguments"]), done["size"]
         width, height, pixel = read_png(png)
         assert (width, height) == (320, 180), (width, height)
         colors = {pixel(x, y)[:3] for x in range(0, width, 20) for y in range(0, height, 20)}

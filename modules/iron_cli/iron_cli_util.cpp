@@ -223,7 +223,8 @@ Variant IronCLIUtil::last_envelope(const String &p_output) {
 			continue;
 		}
 		JSON json;
-		if (json.parse(l) == OK && json.get_data().get_type() == Variant::DICTIONARY) {
+		// Keep integers as integers (exit_code, frames, sizes), or a child's envelope would print them as 2.0.
+		if (json.parse_keeping_integers(l) == OK && json.get_data().get_type() == Variant::DICTIONARY) {
 			return json.get_data();
 		}
 	}

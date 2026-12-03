@@ -250,6 +250,134 @@ def main():
         print(
             "IRON_MCP_PASS: initialization, tool inventory, scene/resource edits, C# preservation, root boundary, clean EOF shutdown"
         )
+    for check in (check_integer_arguments_and_results,):
+        check(args.engine.resolve())
+        print(f"IRON_MCP_PASS: {check.__name__}")
+
+
+MAIN_SCENE = """[gd_scene format=3]
+
+[node name="Main" type="Node2D"]
+
+[node name="Hero" type="Node2D" parent="."]
+
+[node name="A" type="Node2D" parent="."]
+
+[node name="B" type="Node2D" parent="A"]
+
+[node name="C" type="Node2D" parent="A"]
+"""
+
+
+def make_project(directory, name):
+    """A project whose main scene is `res://main.tscn`, which the headless editor opens when it starts."""
+    directory.mkdir(parents=True)
+    (directory / "project.iron").write_text(
+        f'config_version=5\n[application]\nconfig/name="{name}"\nrun/main_scene="res://main.tscn"\n'
+    )
+    (directory / "main.tscn").write_text(MAIN_SCENE)
+    return directory
+
+
+def run_session(engine, project, calls, timeout=300):
+    """One `--mcp-server` session: the handshake, then the tool calls in order. Returns (results, stderr, tool names).
+
+    `results[i]` is the `result` of the i-th call, with `structured` (structuredContent) and `json` (the first text
+    content parsed as JSON, or None) added.
+    """
+    requests = [
+        {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "t", "version": "1"},
+            },
+        },
+        {"method": "notifications/initialized"},
+        {"id": 2, "method": "tools/list"},
+    ]
+    for index, (name, arguments) in enumerate(calls):
+        requests.append({"id": 10 + index, "method": "tools/call", "params": {"name": name, "arguments": arguments}})
+    process = subprocess.run(
+        [str(engine), "--headless", "--mcp-server", "--path", str(project)],
+        input="".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests),
+        text=True,
+        capture_output=True,
+        timeout=timeout,
+    )
+    assert process.returncode == 0, process.stderr
+    responses = {r["id"]: r for r in map(json.loads, process.stdout.splitlines())}
+    tools = {tool["name"] for tool in responses[2]["result"]["tools"]}
+    results = []
+    for index in range(len(calls)):
+        result = responses[10 + index]["result"]
+        result["structured"] = result.get("structuredContent")
+        try:
+            result["json"] = json.loads(result["content"][0]["text"])
+        except (ValueError, KeyError, IndexError):
+            result["json"] = None
+        results.append(result)
+    return results, process.stderr, tools
+
+
+def is_int(value):
+    return type(value) is int
+
+
+def check_integer_arguments_and_results(engine):
+    """#222: JSON numbers are integers for integer flags. #224: integers come back as integers, not 3.0."""
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-int-") as temp:
+        server = make_project(Path(temp) / "server", "Server")
+        other = str(make_project(Path(temp) / "other", "Other"))
+        calls = [
+            # 0: an integer argument for a project in a child engine (#222).
+            ("iron_cli", {"command": "scene tree", "args": {"scene": "res://main.tscn", "depth": 1}, "project": other}),
+            # 1: the same number written as a double by a client.
+            (
+                "iron_cli",
+                {"command": "scene tree", "args": {"scene": "res://main.tscn", "depth": 1.0}, "project": other},
+            ),
+            # 2: a flag of `run`.
+            ("iron_cli", {"command": "run", "args": {"quit_after": 3, "headless": True}, "project": other}),
+            # 3: integral text such as "1.0" is accepted for an integer flag.
+            (
+                "iron_cli",
+                {"argv": ["scene", "tree", "res://main.tscn", "--depth", "1.0"], "project": other},
+            ),
+            # 4: a failing child command: the envelope's exit_code is an integer (#224).
+            ("iron_cli", {"command": "scene tree", "args": {"scene": "res://nope.tscn"}, "project": other}),
+            # 5-6: engine_api results are built from integers.
+            ("engine_api", {"action": "step", "frames": 3}),
+            ("engine_api", {"action": "tree", "depth": 1}),
+            # 7: in process, a list item and a positional that are numbers.
+            ("iron_cli", {"command": "scene tree", "args": {"scene": "res://main.tscn", "depth": 1}}),
+            # 8: `run` in this project: the in-process envelope carries integers too.
+            ("iron_cli", {"command": "run", "args": {"quit_after": 3.0, "headless": True}}),
+        ]
+        results, stderr, _ = run_session(engine, server, calls)
+        for index in (0, 1, 3, 7):
+            envelope = results[index]["json"]
+            assert not results[index].get("isError") and envelope["ok"], (index, results[index])
+            main = envelope["result"]["root"]
+            assert main["name"] == "Main", envelope
+            a = next(child for child in main["children"] if child["name"] == "A")
+            # depth 1 shows Main and its children; A's own children are only counted.
+            assert a["child_count"] == 2 and is_int(a["child_count"]), (index, a)
+        run = results[2]["json"]
+        assert results[2].get("isError") is None and run["ok"], results[2]
+        assert run["result"]["exit_code"] == 0 and is_int(run["result"]["exit_code"]), run
+        missing = results[4]["json"]
+        assert results[4]["isError"] and missing["error"]["code"] == "not_found", missing
+        assert missing["error"]["exit_code"] == 3 and is_int(missing["error"]["exit_code"]), missing
+        assert results[4]["structured"]["error"]["code"] == "not_found", results[4]
+        step = results[5]["json"]
+        assert step["iterations"] == 3 and all(is_int(step[key]) for key in ("iterations", "process_frames")), step
+        tree = results[6]["json"]
+        assert is_int(tree["child_count"]), tree
+        assert results[8]["json"]["ok"] and is_int(results[8]["json"]["result"]["exit_code"]), results[8]
+        assert not any(marker in stderr for marker in ("ERROR:", "leaked", "not have been freed")), stderr
 
 
 if __name__ == "__main__":

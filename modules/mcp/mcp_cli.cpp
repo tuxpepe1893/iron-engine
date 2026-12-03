@@ -51,8 +51,19 @@ static bool _request_to_argv(const String &p_command, const Dictionary &p_args, 
 		r_error = "Unknown command '" + p_command + "'";
 		return false;
 	}
+	// JSON-RPC numbers arrive as doubles, so 1 is 1.0 here: write an integral number as an integer, which is what
+	// `--depth 1` means, and not as "1.0", which an integer flag would refuse.
 	auto text = [](const Variant &p_value) -> String {
-		return p_value.get_type() == Variant::STRING ? String(p_value) : JSON::stringify(p_value);
+		if (p_value.get_type() == Variant::STRING) {
+			return p_value;
+		}
+		if (p_value.get_type() == Variant::FLOAT) {
+			const double number = p_value;
+			if (Math::abs(number) < 9.0e15 && Math::floor(number) == number) {
+				return itos((int64_t)number);
+			}
+		}
+		return JSON::stringify(p_value);
 	};
 	for (const String &word : spec->name.split(" ")) {
 		r_argv.push_back(word);
@@ -109,7 +120,7 @@ static bool _request_to_argv(const String &p_command, const Dictionary &p_args, 
 	if (!passthrough.is_empty()) {
 		r_argv.push_back("--");
 		for (const Variant &item : passthrough) {
-			r_argv.push_back(String(item));
+			r_argv.push_back(text(item));
 		}
 	}
 	return true;

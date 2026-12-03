@@ -65,6 +65,16 @@
 
 #include <functional>
 
+// Parses one bridge line. Integers stay integers across the bridge, so a frame count that went in as 3 does not come
+// back as 3.0.
+static Variant _parse_message(const String &p_line) {
+	JSON json;
+	if (json.parse_keeping_integers(p_line) != OK) {
+		return Variant();
+	}
+	return json.get_data();
+}
+
 MCPBridge *MCPBridge::singleton = nullptr;
 
 MCPBridge::MCPBridge() {
@@ -308,7 +318,7 @@ Dictionary MCPBridge::send_command(const String &p_action, const Dictionary &p_a
 				if (response_str.is_empty()) {
 					continue;
 				}
-				Variant res_var = JSON::parse_string(response_str);
+				Variant res_var = _parse_message(response_str);
 				if (res_var.get_type() != Variant::DICTIONARY) {
 					Dictionary err;
 					err["error"] = "Bridge invalid response: " + response_str;
@@ -567,7 +577,7 @@ void MCPBridge::_process_game_connection(const Ref<StreamPeerTCP> &p_connection)
 		}
 
 		mutex.unlock();
-		Variant cmd_var = JSON::parse_string(cmd_str);
+		Variant cmd_var = _parse_message(cmd_str);
 		Dictionary resp;
 		const bool is_command = cmd_var.get_type() == Variant::DICTIONARY;
 		if (is_command) {

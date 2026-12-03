@@ -453,13 +453,8 @@ void _engine_api(const Dictionary &p_args, IronCLI::Result &r) {
 		text += String(Dictionary(tr.content[i]).get("text", ""));
 	}
 	JSON json;
-	if (json.parse(text) == OK) {
+	if (json.parse_keeping_integers(text) == OK) {
 		r.result = json.get_data();
-		// JSON numbers parse as floats; a bare integer result (e.g. an int property) stays an integer.
-		const String trimmed = text.strip_edges();
-		if (r.result.get_type() == Variant::FLOAT && trimmed.is_valid_int()) {
-			r.result = trimmed.to_int();
-		}
 		// Values the MCP tool keeps as handles carry their native form; present them like every other CLI value.
 		if (r.result.get_type() == Variant::DICTIONARY) {
 			Dictionary d = r.result;
