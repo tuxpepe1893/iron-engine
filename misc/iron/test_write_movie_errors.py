@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Checks that `--write-movie` with an unusable output path fails cleanly (issue #232).
 
-Runs the engine on a tiny project (one Node2D) with `--write-movie` pointing into a directory that does not exist,
-once with an absolute and once with a relative path, and asserts:
+Runs the engine on a tiny project (one Node2D) with `--write-movie` pointing into a directory that does not exist
+(absolute and relative PNG paths, absolute MJPEG .avi path), and asserts:
 
   * the exit code is non-zero and not a crash (not 134 SIGABRT from the crash handler, not 139 SIGSEGV, not a
     negative signal number),
@@ -64,6 +64,7 @@ def main():
         cases = [
             ('absolute missing directory', missing_abs, str(tmp / 'nonexist')),
             ('relative missing directory', 'nonexist_rel/frame.png', 'nonexist_rel/frame.png'),
+            ('absolute missing directory (MJPEG .avi)', str(tmp / 'nonexist' / 'movie.avi'), str(tmp / 'nonexist')),
         ]
         for name, movie_path, expected in cases:
             code, out = run_engine(engine, project, movie_path, display_wrap)

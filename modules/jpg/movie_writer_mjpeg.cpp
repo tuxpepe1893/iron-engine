@@ -62,7 +62,7 @@ Error MovieWriterMJPEG::write_begin(const Size2i &p_movie_size, uint32_t p_fps, 
 
 	fps = p_fps;
 
-	ERR_FAIL_COND_V(f.is_null(), ERR_CANT_OPEN);
+	ERR_FAIL_COND_V_MSG(f.is_null(), ERR_CANT_OPEN, vformat("Can't open the movie output file '%s'.", base_path));
 
 	f->store_buffer((const uint8_t *)"RIFF", 4);
 	f->store_32(0); // Total length (update later)
