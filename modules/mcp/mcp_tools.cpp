@@ -65,6 +65,7 @@
 
 #ifdef TOOLS_ENABLED
 #include "editor/doc/doc_tools.h"
+#include "editor/editor_interface.h"
 #endif
 
 #include <functional>
@@ -117,7 +118,58 @@ static bool _resource_matches_type(const Ref<Resource> &p_res, const String &p_t
 	return false;
 }
 
+// Puts the node in exactly these groups, as persistent groups (the ones a scene file keeps).
+static bool _set_node_groups(Node *p_node, const Variant &p_value, String &r_error) {
+	if (p_value.get_type() != Variant::ARRAY) {
+		r_error = "'groups' expects an array of group names";
+		return false;
+	}
+	Vector<StringName> wanted;
+	for (const Variant &name : Array(p_value)) {
+		if ((name.get_type() != Variant::STRING && name.get_type() != Variant::STRING_NAME) || String(name).is_empty()) {
+			r_error = "'groups' expects an array of non-empty group names";
+			return false;
+		}
+		wanted.push_back(StringName(String(name)));
+	}
+	List<Node::GroupInfo> current;
+	p_node->get_groups(&current);
+	for (const Node::GroupInfo &info : current) {
+		const bool listed = wanted.has(info.name);
+		if (info.persistent != listed) {
+			// Not listed any more, or listed but only a runtime group: added again below as a persistent group.
+			p_node->remove_from_group(info.name);
+		}
+	}
+	for (const StringName &name : wanted) {
+		p_node->add_to_group(name, true);
+	}
+	return true;
+}
+
+static Array _persistent_groups(Node *p_node) {
+	Array out;
+	List<Node::GroupInfo> groups;
+	p_node->get_groups(&groups);
+	for (const Node::GroupInfo &info : groups) {
+		if (info.persistent) {
+			out.push_back(String(info.name));
+		}
+	}
+	return out;
+}
+
 bool MCPTools::_set_property(Object *p_object, const String &p_property, const Variant &p_json, String &r_error) {
+	if (Node *node = Object::cast_to<Node>(p_object)) {
+		if (p_property == "groups") {
+			return _set_node_groups(node, p_json, r_error);
+		}
+		if (p_property == "metadata/groups") {
+			// It is accepted as plain metadata, which puts the node in no group at all.
+			r_error = "'metadata/groups' is only metadata and does not put the node in a group: set 'groups' to an array of group names";
+			return false;
+		}
+	}
 	Variant value = _json_to_variant(p_json);
 
 	bool is_object_property = false;
@@ -296,6 +348,7 @@ Array MCPTools::get_builtin_tool_definitions() {
 		props["target_node"] = MCPSchemaBuilder::make_string_property("Target node path for connect/reparent");
 		props["method"] = MCPSchemaBuilder::make_string_property("Valid compiled method identifier for connect");
 		props["instance_path"] = MCPSchemaBuilder::make_string_property("Path to scene to instance");
+		props["groups"] = MCPSchemaBuilder::make_array_property("Groups for 'add' and 'instance' (names). To change the groups of an existing node, use set_prop with property \"groups\" and an array value: the node ends up in exactly those groups.", MCPSchemaBuilder::make_string_property(""));
 
 		Array required;
 		required.push_back("action");
@@ -303,7 +356,7 @@ Array MCPTools::get_builtin_tool_definitions() {
 
 		Dictionary tool;
 		tool["name"] = "scene_action";
-		tool["description"] = "Perform actions within a scene file (add nodes, set properties, wire signals). IMPORTANT: Always use this tool for .tscn files instead of direct text editing to maintain project integrity. An unknown action is an error.";
+		tool["description"] = "Perform actions within a scene file (add nodes, set properties and groups, wire signals). IMPORTANT: Always use this tool for .tscn files instead of direct text editing to maintain project integrity. An unknown action is an error. The scene is read from disk and saved back to disk; a scene that is open in the editor is reloaded from the saved file.";
 		tool["inputSchema"] = MCPSchemaBuilder::make_object_schema(props, required);
 		tool["annotations"] = MCPSchemaBuilder::make_tool_annotations(false, true, false, true);
 		tools.push_back(tool);
@@ -325,7 +378,7 @@ Array MCPTools::get_builtin_tool_definitions() {
 
 		Dictionary tool;
 		tool["name"] = "resource_action";
-		tool["description"] = "Manage Iron resource files (.tres) and asset imports";
+		tool["description"] = "Create, inspect, modify and duplicate Iron resource files (.tres), and read the import settings of an asset (inspect_asset). It does not change asset imports; use the iron_cli tool (import) to reimport.";
 		tool["inputSchema"] = MCPSchemaBuilder::make_object_schema(props, required);
 		tool["annotations"] = MCPSchemaBuilder::make_tool_annotations(false, true, false, true);
 		tools.push_back(tool);
@@ -547,6 +600,25 @@ MCPTools::ToolResult MCPTools::execute_tool(const String &p_name, const Dictiona
 // Implementation
 // ============================================================================
 
+// Makes the editor and the resource cache follow a scene file that was just written, so what they hold is not older than
+// the file (the next tool call, the editor's save and the running game all see the edit).
+static void _scene_file_changed(const String &p_path) {
+#ifdef TOOLS_ENABLED
+	if (EditorInterface::get_singleton()) {
+		for (const String &open : EditorInterface::get_singleton()->get_open_scenes()) {
+			if (open == p_path) {
+				// Reloads the tab from the file; the editor refreshes the cached PackedScene on the way.
+				EditorInterface::get_singleton()->reload_scene_from_path(p_path);
+				return;
+			}
+		}
+	}
+#endif
+	if (ResourceCache::has(p_path)) {
+		ResourceLoader::load(p_path, "PackedScene", ResourceFormatLoader::CACHE_MODE_REPLACE);
+	}
+}
+
 MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 	ToolResult result;
 	String action = p_args.get("action", "");
@@ -562,7 +634,7 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 	}
 
 	if (!validate_path(scene_path)) {
-		result.set_error("Invalid scene_path");
+		result.set_error("Invalid scene_path", "invalid_value");
 		return result;
 	}
 
@@ -572,7 +644,7 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 		String root_type = p_args.get("node_type", "Node2D");
 		String root_name = p_args.get("node_name", "");
 		if (!ClassDB::class_exists(root_type)) {
-			result.set_error("Unknown node type: " + root_type);
+			result.set_error("Unknown node type: " + root_type, "not_found");
 			return result;
 		}
 		Object *obj = ClassDB::instantiate(root_type);
@@ -581,7 +653,7 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 			if (obj) {
 				memdelete(obj);
 			}
-			result.set_error("Failed to create root node");
+			result.set_error("Failed to create root node: " + root_type + " is not an instantiable Node class", "invalid_value");
 			return result;
 		}
 		root_node->set_name(root_name.is_empty() ? scene_path.get_file().get_basename() : root_name);
@@ -591,22 +663,29 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 		Error err = ResourceSaver::save(new_scene, normalized_scene);
 		memdelete(root_node);
 		if (err != OK) {
-			result.set_error("Failed to save scene: " + itos(err));
+			result.set_error("Failed to save scene: " + itos(err), "io_error");
 		} else {
+			_scene_file_changed(normalized_scene);
 			result.add_text("Scene created: " + normalized_scene);
 		}
 		return result;
 	}
 
-	Ref<PackedScene> scene = ResourceLoader::load(normalized_scene, "PackedScene");
+	if (!ResourceLoader::exists(normalized_scene)) {
+		result.set_error("Scene not found: " + normalized_scene, "not_found");
+		return result;
+	}
+	// Always read the file: the editor keeps the PackedScene of a scene it has open in the cache, and that copy is
+	// stale once an earlier call saved the file (edits would be lost).
+	Ref<PackedScene> scene = ResourceLoader::load(normalized_scene, "PackedScene", ResourceFormatLoader::CACHE_MODE_IGNORE);
 	if (scene.is_null()) {
-		result.set_error("Failed to load scene: " + normalized_scene);
+		result.set_error("Failed to load scene: " + normalized_scene, "io_error");
 		return result;
 	}
 
 	Node *root = scene->instantiate();
 	if (!root) {
-		result.set_error("Failed to instantiate scene");
+		result.set_error("Failed to instantiate scene: " + normalized_scene, "call_failed");
 		return result;
 	}
 
@@ -616,7 +695,7 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 		String node_path = p_args.get("node_path", ".");
 		Node *target = (node_path == "." || node_path.is_empty()) ? root : root->get_node_or_null(node_path);
 		if (!target) {
-			result.set_error("Node not found");
+			result.set_error("Node not found: " + node_path, "not_found");
 		} else {
 			Dictionary info;
 			info["name"] = target->get_name();
@@ -631,6 +710,7 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 				children.push_back(target->get_child(i)->get_name());
 			}
 			info["children"] = children;
+			info["groups"] = _persistent_groups(target);
 			Dictionary props;
 			List<PropertyInfo> plist;
 			target->get_property_list(&plist);
@@ -648,30 +728,38 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 		String node_name = p_args.get("node_name", "");
 		Node *parent = (parent_path == "." || parent_path.is_empty()) ? root : root->get_node_or_null(parent_path);
 		if (!parent) {
-			result.set_error("Parent not found");
+			result.set_error("Parent not found: " + parent_path, "not_found");
 		} else {
-			Object *obj = ClassDB::instantiate(node_type);
+			Object *obj = ClassDB::class_exists(node_type) && ClassDB::can_instantiate(node_type) ? ClassDB::instantiate(node_type) : nullptr;
 			Node *new_node = Object::cast_to<Node>(obj);
 			if (!new_node) {
 				if (obj) {
 					memdelete(obj);
 				}
-				result.set_error("Invalid type");
+				result.set_error("Invalid node type '" + node_type + "': it must be an instantiable Node class", ClassDB::class_exists(node_type) ? "invalid_value" : "not_found");
 			} else {
-				if (!node_name.is_empty()) {
-					new_node->set_name(node_name);
+				String groups_error;
+				if (p_args.has("groups") && !_set_node_groups(new_node, p_args["groups"], groups_error)) {
+					memdelete(new_node);
+					result.set_error(groups_error, "invalid_value");
+				} else {
+					if (!node_name.is_empty()) {
+						new_node->set_name(node_name);
+					}
+					parent->add_child(new_node);
+					new_node->set_owner(root);
+					should_save = true;
+					result.add_text("Added node '" + new_node->get_name() + "' to '" + parent_path + "'");
 				}
-				parent->add_child(new_node);
-				new_node->set_owner(root);
-				should_save = true;
-				result.add_text("Added node '" + new_node->get_name() + "' to '" + parent_path + "'");
 			}
 		}
 	} else if (action == "remove") {
 		String node_path = p_args.get("node_path", "");
 		Node *target = root->get_node_or_null(node_path);
-		if (!target || target == root) {
-			result.set_error("Cannot remove root");
+		if (!target) {
+			result.set_error("Node not found: " + node_path, "not_found");
+		} else if (target == root) {
+			result.set_error("Cannot remove the scene root", "invalid_value");
 		} else {
 			target->get_parent()->remove_child(target);
 			memdelete(target);
@@ -682,24 +770,30 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 		String parent_path = p_args.get("node_path", ".");
 		String instance_path = p_args.get("instance_path", "");
 		if (!validate_path(instance_path)) {
-			result.set_error("Invalid instance_path: " + instance_path);
+			result.set_error("Invalid instance_path: " + instance_path, "invalid_value");
 		} else {
 			Node *parent = (parent_path == "." || parent_path.is_empty()) ? root : root->get_node_or_null(parent_path);
 			Ref<PackedScene> sub = ResourceLoader::load(normalize_path(instance_path), "PackedScene");
 			if (!parent || sub.is_null()) {
-				result.set_error("Parent or instance scene not found");
+				result.set_error(!parent ? "Parent not found: " + parent_path : "Instance scene not found: " + instance_path, "not_found");
 			} else {
 				Node *instance = sub->instantiate();
 				if (!instance) {
-					result.set_error("Failed to instantiate scene: " + instance_path);
+					result.set_error("Failed to instantiate scene: " + instance_path, "call_failed");
 				} else {
-					if (p_args.has("node_name")) {
-						instance->set_name(p_args["node_name"]);
+					String groups_error;
+					if (p_args.has("groups") && !_set_node_groups(instance, p_args["groups"], groups_error)) {
+						memdelete(instance);
+						result.set_error(groups_error, "invalid_value");
+					} else {
+						if (p_args.has("node_name")) {
+							instance->set_name(p_args["node_name"]);
+						}
+						parent->add_child(instance);
+						instance->set_owner(root);
+						should_save = true;
+						result.add_text("Instanced '" + instance_path + "'");
 					}
-					parent->add_child(instance);
-					instance->set_owner(root);
-					should_save = true;
-					result.add_text("Instanced '" + instance_path + "'");
 				}
 			}
 		}
@@ -709,9 +803,9 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 		Node *target = (node_path == "." || node_path.is_empty()) ? root : root->get_node_or_null(node_path);
 		String set_error;
 		if (!target) {
-			result.set_error("Node not found");
+			result.set_error("Node not found: " + node_path, "not_found");
 		} else if (!_set_property(target, property, p_args.get("value", Variant()), set_error)) {
-			result.set_error(set_error);
+			result.set_error(set_error, "invalid_value");
 		} else {
 			should_save = true;
 			result.add_text("Set property '" + property + "'");
@@ -723,24 +817,24 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 		String method = p_args.get("method", "");
 		bool valid_method = method.is_valid_unicode_identifier();
 		if (sig.is_empty() || method.is_empty()) {
-			result.set_error("Missing signal or method");
+			result.set_error("Missing signal or method", "invalid_value");
 		} else if (!valid_method) {
-			result.set_error("Invalid method identifier: " + method);
+			result.set_error("Invalid method identifier: " + method, "invalid_value");
 		} else {
 			Node *source = (node_path == "." || node_path.is_empty()) ? root : root->get_node_or_null(node_path);
 			Node *target = (target_path == "." || target_path.is_empty()) ? root : root->get_node_or_null(target_path);
 			if (!source || !target) {
-				result.set_error("Node not found");
+				result.set_error("Node not found: " + (!source ? node_path : target_path), "not_found");
 			} else if (!source->has_signal(sig)) {
-				result.set_error("Signal '" + sig + "' does not exist on " + source->get_class());
+				result.set_error("Signal '" + sig + "' does not exist on " + source->get_class(), "not_found");
 			} else {
 				Ref<Resource> script_res = target->get_script();
 				if (script_res.is_valid() && !target->has_method(method)) {
-					result.set_error("C# callback '" + method + "' must exist in a compiled script before it can be connected.");
+					result.set_error("C# callback '" + method + "' must exist in a compiled script before it can be connected.", "invalid_value");
 				} else {
 					Error err = source->connect(sig, Callable(target, method), CONNECT_PERSIST);
 					if (err != OK) {
-						result.set_error("Failed to connect signal '" + sig + "': " + itos(err));
+						result.set_error("Failed to connect signal '" + sig + "': " + itos(err), "call_failed");
 					} else {
 						should_save = true;
 						result.add_text("Connected signal '" + sig + "' to '" + method + "'");
@@ -753,8 +847,10 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 		String target_path = p_args.get("target_node", ".");
 		Node *node = root->get_node_or_null(node_path);
 		Node *new_parent = (target_path == "." || target_path.is_empty()) ? root : root->get_node_or_null(target_path);
-		if (!node || !new_parent || node == root) {
-			result.set_error("Node not found or root");
+		if (!node || !new_parent) {
+			result.set_error("Node not found: " + (!node ? node_path : target_path), "not_found");
+		} else if (node == root) {
+			result.set_error("Cannot reparent the scene root", "invalid_value");
 		} else {
 			node->get_parent()->remove_child(node);
 			new_parent->add_child(node);
@@ -773,10 +869,12 @@ MCPTools::ToolResult MCPTools::tool_scene_action(const Dictionary &p_args) {
 				err = ResourceSaver::save(new_scene, normalized_scene);
 			}
 			if (err != OK) {
-				result.set_error("Failed to save scene: " + itos(err));
+				result.set_error("Failed to save scene: " + itos(err), "io_error");
+			} else {
+				_scene_file_changed(normalized_scene);
 			}
 		} else {
-			result.set_error("Failed to instantiate PackedScene for saving");
+			result.set_error("Failed to instantiate PackedScene for saving", "call_failed");
 		}
 	}
 	memdelete(root);
@@ -796,7 +894,7 @@ MCPTools::ToolResult MCPTools::tool_resource_action(const Dictionary &p_args) {
 		return result;
 	}
 	if (!validate_path(path)) {
-		result.set_error("Invalid path: " + path);
+		result.set_error("Invalid path: " + path, "invalid_value");
 		return result;
 	}
 	String normalized = normalize_path(path);
@@ -804,13 +902,13 @@ MCPTools::ToolResult MCPTools::tool_resource_action(const Dictionary &p_args) {
 	if (action == "inspect_asset") {
 		String import_path = normalized + ".import";
 		if (!FileAccess::exists(import_path)) {
-			result.set_error("Asset is not imported or not found: " + path);
+			result.set_error("Asset is not imported or not found: " + path, "not_found");
 			return result;
 		}
 		Error err;
 		Ref<FileAccess> f = FileAccess::open(import_path, FileAccess::READ, &err);
 		if (err != OK) {
-			result.set_error("Failed to open .import file");
+			result.set_error("Failed to open .import file", "io_error");
 			return result;
 		}
 		result.add_text(f->get_as_text());
@@ -819,17 +917,17 @@ MCPTools::ToolResult MCPTools::tool_resource_action(const Dictionary &p_args) {
 
 	if (action == "create") {
 		String type = p_args.get("type", "Resource");
-		Object *obj = ClassDB::instantiate(type);
+		Object *obj = ClassDB::class_exists(type) && ClassDB::can_instantiate(type) ? ClassDB::instantiate(type) : nullptr;
 		Ref<Resource> res = Object::cast_to<Resource>(obj);
 		if (res.is_null()) {
 			if (obj) {
 				memdelete(obj);
 			}
-			result.set_error("Invalid resource type");
+			result.set_error("Invalid resource type '" + type + "': it must be an instantiable Resource class", ClassDB::class_exists(type) ? "invalid_value" : "not_found");
 		} else {
 			Error err = ResourceSaver::save(res, normalized);
 			if (err != OK) {
-				result.set_error("Failed to save resource: " + itos(err));
+				result.set_error("Failed to save resource: " + itos(err), "io_error");
 			} else {
 				result.add_text("Created resource at " + normalized);
 			}
@@ -837,9 +935,13 @@ MCPTools::ToolResult MCPTools::tool_resource_action(const Dictionary &p_args) {
 		return result;
 	}
 
+	if (!ResourceLoader::exists(normalized)) {
+		result.set_error("Resource not found: " + normalized, "not_found");
+		return result;
+	}
 	Ref<Resource> res = ResourceLoader::load(normalized);
 	if (res.is_null()) {
-		result.set_error("Failed to load resource");
+		result.set_error("Failed to load resource: " + normalized, "io_error");
 		return result;
 	}
 
@@ -857,26 +959,26 @@ MCPTools::ToolResult MCPTools::tool_resource_action(const Dictionary &p_args) {
 		String prop = p_args.get("property", "");
 		String set_error;
 		if (!_set_property(res.ptr(), prop, p_args.get("value", Variant()), set_error)) {
-			result.set_error(set_error);
+			result.set_error(set_error, "invalid_value");
 			return result;
 		}
 		Error err = ResourceSaver::save(res, normalized);
 		if (err != OK) {
-			result.set_error("Failed to save modified resource: " + itos(err));
+			result.set_error("Failed to save modified resource: " + itos(err), "io_error");
 		} else {
 			result.add_text("Modified resource");
 		}
 	} else if (action == "duplicate") {
 		String np = p_args.get("new_path", "");
 		if (np.is_empty()) {
-			result.set_error("Missing new_path");
+			result.set_error("Missing new_path", "invalid_value");
 		} else if (!validate_path(np)) {
-			result.set_error("Invalid new_path: " + np);
+			result.set_error("Invalid new_path: " + np, "invalid_value");
 		} else {
 			Ref<Resource> copy = res->duplicate();
 			Error err = ResourceSaver::save(copy, normalize_path(np));
 			if (err != OK) {
-				result.set_error("Failed to save duplicated resource: " + itos(err));
+				result.set_error("Failed to save duplicated resource: " + itos(err), "io_error");
 			} else {
 				result.add_text("Duplicated resource");
 			}
@@ -962,19 +1064,19 @@ MCPTools::ToolResult MCPTools::tool_code_intel(const Dictionary &p_args) {
 #endif
 			result.add_text(JSON::stringify(info, "  "));
 		} else {
-			result.set_error("Class not found");
+			result.set_error("Class not found: " + query, "not_found");
 		}
 		return result;
 	}
 	if (action == "search") {
 		String query = p_args.get("query", "");
 		if (query.is_empty()) {
-			result.set_error("Missing query");
+			result.set_error("Missing query", "invalid_value");
 			return result;
 		}
 		String search_dir = p_args.get("path", "res://");
 		if (!validate_path(search_dir)) {
-			result.set_error("Invalid path: " + search_dir);
+			result.set_error("Invalid path: " + search_dir, "invalid_value");
 			return result;
 		}
 		search_dir = normalize_path(search_dir);
@@ -1245,24 +1347,24 @@ MCPTools::ToolResult MCPTools::tool_project_config(const Dictionary &p_args) {
 	} else if (action == "read_file_res") {
 		String p = p_args.get("path", "");
 		if (!validate_path(p)) {
-			result.set_error("Invalid path: " + p);
+			result.set_error("Invalid path: " + p, "invalid_value");
 			return result;
 		}
 		Ref<FileAccess> f = FileAccess::open(normalize_path(p), FileAccess::READ);
 		if (f.is_valid()) {
 			result.add_text(f->get_as_text());
 		} else {
-			result.set_error("Failed to read: " + p);
+			result.set_error("Failed to read: " + p, FileAccess::exists(normalize_path(p)) ? "io_error" : "not_found");
 		}
 	} else if (action == "create_file_res") {
 		String p = p_args.get("path", "");
 		if (!validate_path(p)) {
-			result.set_error("Invalid path: " + p);
+			result.set_error("Invalid path: " + p, "invalid_value");
 			return result;
 		}
 		String norm_p = normalize_path(p);
 		if (norm_p.ends_with(".cs") && FileAccess::exists(norm_p)) {
-			result.set_error("Error: File '" + norm_p + "' already exists. To modify scripts, you must use your native 'edit' tool instead of this MCP tool.");
+			result.set_error("File '" + norm_p + "' already exists. To modify scripts, you must use your native 'edit' tool instead of this MCP tool.", "denied");
 			return result;
 		}
 		String dir_path = norm_p.get_base_dir();
@@ -1275,12 +1377,12 @@ MCPTools::ToolResult MCPTools::tool_project_config(const Dictionary &p_args) {
 			f->store_string(p_args.get("content", ""));
 			result.add_text("Wrote to " + norm_p);
 		} else {
-			result.set_error("Failed to write: " + norm_p);
+			result.set_error("Failed to write: " + norm_p, "io_error");
 		}
 	} else if (action == "list_files") {
 		String p = p_args.get("path", "res://");
 		if (!validate_path(p)) {
-			result.set_error("Invalid path: " + p);
+			result.set_error("Invalid path: " + p, "invalid_value");
 			return result;
 		}
 		Ref<DirAccess> d = DirAccess::open(normalize_path(p));
@@ -1299,12 +1401,12 @@ MCPTools::ToolResult MCPTools::tool_project_config(const Dictionary &p_args) {
 			}
 			result.add_text(JSON::stringify(e));
 		} else {
-			result.set_error("Failed to list: " + p);
+			result.set_error("Failed to list: " + p, DirAccess::dir_exists_absolute(get_absolute_path(p)) ? "io_error" : "not_found");
 		}
 	} else if (action == "add_input") {
 		String action_name = p_args.get("setting", "");
 		if (action_name.is_empty()) {
-			result.set_error("Missing setting (input action name)");
+			result.set_error("Missing setting (input action name)", "invalid_value");
 			return result;
 		}
 		Dictionary value = p_args.get("value", Dictionary());
@@ -1353,16 +1455,16 @@ MCPTools::ToolResult MCPTools::tool_project_config(const Dictionary &p_args) {
 		String name = p_args.get("setting", "");
 		String p = p_args.get("path", "");
 		if (name.is_empty() || p.is_empty()) {
-			result.set_error("Missing setting (autoload name) or path");
+			result.set_error("Missing setting (autoload name) or path", "invalid_value");
 			return result;
 		}
 		if (!validate_path(p)) {
-			result.set_error("Invalid path: " + p);
+			result.set_error("Invalid path: " + p, "invalid_value");
 			return result;
 		}
 		String normalized_path = normalize_path(p);
 		if (!FileAccess::exists(normalized_path)) {
-			result.set_error("Autoload file not found: " + normalized_path);
+			result.set_error("Autoload file not found: " + normalized_path, "not_found");
 			return result;
 		}
 		String autoload_path = "*" + normalized_path;

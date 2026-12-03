@@ -107,6 +107,14 @@ public:
 		out["twice"] = int(p_arguments.get("n", 0)) * 2;
 		return out;
 	}
+	// The type name of every argument, to see whether a number arrived as an int or a float.
+	Variant echo_arguments(const Dictionary &p_arguments) {
+		Dictionary out;
+		for (const KeyValue<Variant, Variant> &kv : p_arguments) {
+			out[kv.key] = Variant::get_type_name(kv.value.get_type()).to_lower();
+		}
+		return out;
+	}
 };
 
 TEST_CASE("[MCP] Protocol handshake, capabilities and the tool list") {
@@ -639,6 +647,83 @@ TEST_CASE("[MCP] MCPServer.register_tool adds tools") {
 	CHECK(server->unregister_tool("doctest_echo") == ERR_DOES_NOT_EXIST);
 	CHECK(bool(call_tool(protocol, "doctest_echo", args).get("isError", false)));
 	memdelete(handler);
+}
+
+TEST_CASE("[MCP] JSON-RPC integers reach the tools as integers") {
+	MCPServer *server = MCPServer::get_singleton();
+	REQUIRE(server != nullptr);
+	TestToolHandler *handler = memnew(TestToolHandler);
+	MCPProtocol protocol;
+	handshake(protocol);
+	Dictionary schema;
+	schema["type"] = "object";
+	REQUIRE(server->register_tool("doctest_types", "Returns its arguments", schema, callable_mp(handler, &TestToolHandler::echo_arguments)) == OK);
+
+	// Written as text, so the numbers are exactly what a client sends.
+	String request = R"({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"doctest_types","arguments":{"depth":1,"ratio":1.0,"half":0.5,"big":1e3}}})";
+	Variant response = JSON::parse_string(protocol.process_string(request));
+	REQUIRE(response.get_type() == Variant::DICTIONARY);
+	Dictionary result = Dictionary(response)["result"];
+	REQUIRE_FALSE(bool(result.get("isError", false)));
+	Dictionary types = JSON::parse_string(text_of(result));
+	CHECK(String(types["depth"]) == "int");
+	CHECK(String(types["ratio"]) == "float");
+	CHECK(String(types["half"]) == "float");
+	CHECK(String(types["big"]) == "float");
+
+	CHECK(server->unregister_tool("doctest_types") == OK);
+	memdelete(handler);
+}
+
+TEST_CASE("[MCP] Every failing tool call carries a structured error code") {
+	MCPProtocol protocol;
+	handshake(protocol);
+	struct Case {
+		const char *tool;
+		const char *json;
+		const char *code; // Empty: any code.
+	};
+	const Case cases[] = {
+		{ "scene_action", R"({"action":"get_node","scene_path":"res://doctest_missing.tscn"})", "not_found" },
+		{ "scene_action", R"({"action":"create","scene_path":"res://doctest_x.tscn","node_type":"NotAClass"})", "not_found" },
+		{ "scene_action", R"({"action":"get_node","scene_path":"res://../x.tscn"})", "invalid_value" },
+		{ "resource_action", R"({"action":"inspect","path":"res://doctest_missing.tres"})", "not_found" },
+		{ "resource_action", R"({"action":"inspect_asset","path":"res://doctest_missing.png"})", "not_found" },
+		{ "resource_action", R"({"action":"create","path":"res://doctest_x.tres","type":"NotAClass"})", "not_found" },
+		{ "code_intel", R"({"action":"get_docs","query":"NotAClass"})", "not_found" },
+		{ "code_intel", R"({"action":"search"})", "invalid_value" },
+		{ "project_config", R"({"action":"read_file_res","path":"res://doctest_missing.txt"})", "not_found" },
+		{ "project_config", R"({"action":"list_files","path":"res://doctest_missing_dir"})", "not_found" },
+		{ "project_config", R"({"action":"add_input"})", "invalid_value" },
+		{ "project_config", R"({"action":"add_autoload","setting":"A","path":"res://doctest_missing.cs"})", "not_found" },
+		{ "game_control", R"({"action":"capture"})", "unavailable" },
+		{ "engine_api", R"({"action":"describe","class":"NotAClass"})", "not_found" },
+		{ "engine_api", R"({"action":"get","target":"node:/root/DoctestNothing","property":"name"})", "not_found" },
+		{ "iron_cli", R"({"command":"frobnicate"})", "unknown_command" },
+		{ "ui_action", R"({"action":"validate"})", "" },
+	};
+	Array tools = MCPTools::get_builtin_tool_definitions();
+	HashSet<String> covered;
+	for (const Case &c : cases) {
+		covered.insert(c.tool);
+		Dictionary args = JSON::parse_string(c.json);
+		Dictionary result = call_tool(protocol, c.tool, args);
+		const String label = String(c.tool) + " " + c.json;
+		if (String(c.tool) == "ui_action" && !bool(result.get("isError", false))) {
+			continue; // Panorama is not compiled in or its server is not running here.
+		}
+		CHECK_MESSAGE(bool(result.get("isError", false)), label);
+		Dictionary error = Dictionary(result.get("structuredContent", Dictionary())).get("error", Dictionary());
+		CHECK_MESSAGE(!String(error.get("code", "")).is_empty(), label);
+		CHECK_MESSAGE(!String(error.get("message", "")).is_empty(), label);
+		if (!String(c.code).is_empty()) {
+			CHECK_MESSAGE(String(error.get("code", "")) == c.code, label);
+		}
+	}
+	for (int i = 0; i < tools.size(); i++) {
+		const String name = Dictionary(tools[i])["name"];
+		CHECK_MESSAGE(covered.has(name), "No failing call for the tool ", name);
+	}
 }
 
 } // namespace TestMCP

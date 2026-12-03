@@ -188,15 +188,14 @@ Dictionary MCPProtocol::_make_tool_result(const Array &p_content, bool p_is_erro
 	result["content"] = p_content;
 	if (p_is_error) {
 		result["isError"] = true;
-		if (!p_error_code.is_empty()) {
-			// Machine-readable form of the "[code] message" text.
-			Dictionary error;
-			error["code"] = p_error_code;
-			error["message"] = p_error_message;
-			Dictionary structured;
-			structured["error"] = error;
-			result["structuredContent"] = structured;
-		}
+		// Machine-readable form of the "[code] message" text. Every failure has one; "call_failed" stands in for a tool
+		// that did not name its failure.
+		Dictionary error;
+		error["code"] = p_error_code.is_empty() ? String("call_failed") : p_error_code;
+		error["message"] = p_error_message;
+		Dictionary structured;
+		structured["error"] = error;
+		result["structuredContent"] = structured;
 	}
 	return result;
 }

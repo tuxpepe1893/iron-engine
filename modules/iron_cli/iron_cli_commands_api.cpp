@@ -426,9 +426,6 @@ String _api_error_code(const String &p_code) {
 	if (p_code == "unknown_action") {
 		return "usage";
 	}
-	if (p_code == "denied" || p_code == "limit") {
-		return "failed";
-	}
 	return IronCLI::get_error_codes().has(p_code) ? p_code : String("failed");
 }
 

@@ -354,6 +354,8 @@ const ErrorCodeInfo error_code_table[] = {
 	{ "io_error", IronCLI::EXIT_ERROR, "Reading or writing a file failed." },
 	{ "already_exists", IronCLI::EXIT_ERROR, "The target already exists (use --force where offered)." },
 	{ "call_failed", IronCLI::EXIT_ERROR, "A reflected call or script method failed." },
+	{ "denied", IronCLI::EXIT_ERROR, "The engine refused the call on purpose, e.g. freeing an engine-owned object through `api call`." },
+	{ "limit", IronCLI::EXIT_ERROR, "A size or count limit was exceeded." },
 	{ "failed", IronCLI::EXIT_ERROR, "The command failed; see the message." },
 	{ "process_failed", IronCLI::EXIT_CHILD_FAILED, "A child engine/tool process exited with a non-zero code." },
 	{ "build_failed", IronCLI::EXIT_CHILD_FAILED, "The C# build reported errors (see result.diagnostics)." },
