@@ -9,12 +9,14 @@ import tempfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--engine", required=True, type=Path)
+    parser.add_argument("--engine", type=Path, default=default_engine())
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--model", help="Model for the isolated provider settings")
     parser.add_argument("--provider", choices=("codex", "agy", "cursor"), default="codex")

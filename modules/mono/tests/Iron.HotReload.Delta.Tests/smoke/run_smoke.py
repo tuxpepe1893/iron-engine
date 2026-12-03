@@ -15,13 +15,16 @@ import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "misc/iron"))
+from engine_defaults import default_engine  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[5]
 TESTS = Path(__file__).resolve().parents[1]
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--engine", type=Path, required=True)
+    parser.add_argument("--engine", type=Path, default=default_engine())
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--no-fixture", action="store_true", help="only report IsSupported, do not apply deltas")
     args = parser.parse_args()

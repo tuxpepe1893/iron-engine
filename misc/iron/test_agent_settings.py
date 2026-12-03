@@ -10,12 +10,14 @@ import tempfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", required=True, type=Path)
+    parser.add_argument("--engine", type=Path, default=default_engine())
     parser.add_argument("--installed", action="store_true")
     args = parser.parse_args()
     engine = args.engine.resolve()

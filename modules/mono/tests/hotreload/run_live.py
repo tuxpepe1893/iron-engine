@@ -4,12 +4,16 @@ import os
 import queue
 import re
 import subprocess
+import sys
 import threading
 import time
 import uuid
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "misc/iron"))
+from engine_defaults import default_engine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[4]
 
@@ -24,7 +28,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Live C# hot reload check against a running engine, with per-save latency."
     )
-    parser.add_argument("--engine", type=Path, required=True)
+    parser.add_argument("--engine", type=Path, default=default_engine())
     parser.add_argument("--editor", action="store_true")
     parser.add_argument(
         "--failure-first",

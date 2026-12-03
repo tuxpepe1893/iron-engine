@@ -21,7 +21,12 @@ with tempfile.TemporaryDirectory(prefix="iron-occluder-sidedness-") as temporary
     (root / "OccluderSidedness.csproj").write_text(
         '<Project Sdk="Godot.NET.Sdk/4.8.0-rc"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'
     )
-    packages = escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
+    nupkgs = engine.parent / "GodotSharp/Tools/nupkgs"
+    if not any(nupkgs.glob("Godot.NET.Sdk.*.nupkg")):
+        sys.exit(
+            f"Godot.NET.Sdk package not found in {nupkgs}: build the C# assemblies (the csharp build) or pass --engine of a build that has them"
+        )
+    packages = escape(str(nupkgs), {'"': "&quot;"})
     (root / "NuGet.Config").write_text(
         '<configuration><packageSources><clear/><add key="Iron" value="'
         + packages

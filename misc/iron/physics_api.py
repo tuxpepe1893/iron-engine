@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT = ROOT / "thirdparty/iron/engine_api.json"
 
@@ -65,7 +67,7 @@ def differences(expected, actual):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, required=True)
+    parser.add_argument("--engine", type=Path, default=default_engine())
     parser.add_argument("--refresh", action="store_true", help="Explicitly replace the generated binding snapshot")
     args = parser.parse_args()
     if args.refresh and not args.engine.resolve(strict=True).is_relative_to((ROOT / "bin").resolve()):

@@ -9,12 +9,14 @@ import tempfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from engine_defaults import default_engine
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, required=True)
+    parser.add_argument("--engine", type=Path, default=default_engine())
     parser.add_argument("--timeout", type=int, default=30)
     args = parser.parse_args()
     engine = args.engine.resolve()
