@@ -190,7 +190,10 @@ void ObjectDBProfilerPanel::_show_selected_snapshot() {
 
 void ObjectDBProfilerPanel::_on_snapshot_deselected() {
 	snapshot_list->deselect_all();
-	diff_button->select(0);
+	// The diff list stays empty until the first snapshot is added, and selecting item 0 of an empty OptionButton logs an error.
+	if (diff_button->get_item_count() > 0) {
+		diff_button->select(0);
+	}
 	clear_snapshot();
 	_update_enabled_diff_items();
 }
