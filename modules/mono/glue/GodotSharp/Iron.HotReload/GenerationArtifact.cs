@@ -13,6 +13,10 @@ public static class GenerationArtifact
     public static string Publish(string buildDirectory, string generationDirectory, string entryAssembly, bool move = false)
     {
         ValidateRelativePath(entryAssembly);
+        // Every file under the build directory is published, so a generation directory inside it would carry
+        // the earlier generations (and their reserved manifests) into the next one.
+        if (IsSameOrInside(buildDirectory, generationDirectory))
+            throw new ArgumentException($"The generation directory '{generationDirectory}' must not be inside the build directory '{buildDirectory}'.", nameof(generationDirectory));
         var id = Guid.NewGuid().ToString("N");
         Directory.CreateDirectory(generationDirectory);
         var staging = Path.Combine(generationDirectory, "." + id + ".pending");
@@ -135,6 +139,15 @@ public static class GenerationArtifact
             }
             else yield return entry;
         }
+    }
+
+    private static bool IsSameOrInside(string directory, string candidate)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidate));
+        var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        return path.Equals(root, comparison) ||
+            path.StartsWith(root + Path.DirectorySeparatorChar, comparison);
     }
 
     private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
