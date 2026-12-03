@@ -228,6 +228,11 @@ def get_opts():
             os.path.join(deps_folder, "angle"),
         ),
         BoolVariable(
+            "angle_vulkan",
+            "The ANGLE libraries in angle_libs were built with the Vulkan backend (angle_enable_vulkan=true)",
+            False,
+        ),
+        BoolVariable(
             "prefer_high_performance_gpu", "Prefer high-performance GPU on NVIDIA Optimus/AMD PowerXpress systems", True
         ),
     ]
@@ -470,6 +475,8 @@ def configure_msvc(env: "SConsEnvironment"):
             if os.path.exists(angle_path):
                 env.Prepend(CPPPATH=["#thirdparty/angle/include"])
                 env.AppendUnique(CPPDEFINES=["ANGLE_ENABLED", "EGL_STATIC"])
+                if env["angle_vulkan"]:
+                    env.AppendUnique(CPPDEFINES=["ANGLE_VULKAN_ENABLED"])
                 env.Append(LIBPATH=[angle_path])
                 LIBS += [
                     "libANGLE.windows." + env["arch"] + prebuilt_lib_extra_suffix,
@@ -858,6 +865,8 @@ def configure_mingw(env: "SConsEnvironment"):
             if os.path.exists(angle_path):
                 env.Prepend(CPPPATH=["#thirdparty/angle/include"])
                 env.AppendUnique(CPPDEFINES=["ANGLE_ENABLED", "EGL_STATIC"])
+                if env["angle_vulkan"]:
+                    env.AppendUnique(CPPDEFINES=["ANGLE_VULKAN_ENABLED"])
                 env.Append(LIBPATH=[angle_path])
                 env.Append(
                     LIBS=[

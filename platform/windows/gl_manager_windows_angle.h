@@ -38,7 +38,16 @@
 #include <windows.h>
 
 class GLManagerANGLE_Windows : public EGLManager {
+public:
+	// The graphics API ANGLE translates the GL ES context to.
+	enum class Backend {
+		D3D11,
+		VULKAN, // Needs an ANGLE build with angle_enable_vulkan=true (scons angle_vulkan=yes).
+	};
+
 private:
+	Backend backend = Backend::D3D11;
+
 	virtual const char *_get_platform_extension_name() const override;
 	virtual EGLenum _get_platform_extension_enum() const override;
 	virtual EGLenum _get_platform_api_enum() const override;
@@ -48,7 +57,8 @@ private:
 public:
 	void window_resize(DisplayServerEnums::WindowID p_window_id, int p_width, int p_height);
 
-	GLManagerANGLE_Windows() {}
+	GLManagerANGLE_Windows(Backend p_backend = Backend::D3D11) :
+			backend(p_backend) {}
 	~GLManagerANGLE_Windows() {}
 };
 

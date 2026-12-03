@@ -147,15 +147,22 @@ private:
 	}
 
 public:
+	// Exports only the Vulkan ICD (ANGLE on Windows and macOS loads the Vulkan loader itself, no Zink).
 	// p_vulkan_icd: path of a Vulkan ICD manifest, may be empty.
+	void apply_icd(const String &p_vulkan_icd) {
+		OS *os = OS::get_singleton();
+		if (!p_vulkan_icd.is_empty() && !os->has_environment(VAR_DRIVER_FILES) && !os->has_environment(VAR_ICD_FILENAMES)) {
+			_set(VAR_DRIVER_FILES, p_vulkan_icd, driver_files);
+		}
+	}
+
+	// Linux/BSD: selects Zink and exports the ICD.
 	void apply(const String &p_vulkan_icd) {
 		OS *os = OS::get_singleton();
 		if (!os->has_environment(VAR_DRIVER_OVERRIDE)) {
 			_set(VAR_DRIVER_OVERRIDE, "zink", driver_override);
 		}
-		if (!p_vulkan_icd.is_empty() && !os->has_environment(VAR_DRIVER_FILES) && !os->has_environment(VAR_ICD_FILENAMES)) {
-			_set(VAR_DRIVER_FILES, p_vulkan_icd, driver_files);
-		}
+		apply_icd(p_vulkan_icd);
 	}
 
 	void restore() {

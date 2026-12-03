@@ -54,6 +54,7 @@
 #include "scene/resources/texture.h"
 #include "servers/display/accessibility_server.h"
 #include "servers/rendering/dummy/rasterizer_dummy.h"
+#include "servers/rendering/rendering_driver_names.h"
 
 #ifdef SDL_ENABLED
 #include "drivers/sdl/joypad_sdl.h"
@@ -8065,6 +8066,40 @@ DisplayServerWindows::DisplayServerWindows(const String &p_rendering_driver, Dis
 		}
 	}
 
+#if defined(ANGLE_VULKAN_ENABLED)
+	if (rendering_driver == "vulkan") {
+		// OpenGL ES 3 on top of Vulkan through ANGLE. ANGLE finds the Vulkan loader (vulkan-1.dll) and the ICDs by itself.
+		RenderingDriverNames::VulkanBackendEnvironment vulkan_env;
+		vulkan_env.apply_icd(GLOBAL_GET("rendering/gl_compatibility/vulkan_icd"));
+
+		gl_manager_angle = memnew(GLManagerANGLE_Windows(GLManagerANGLE_Windows::Backend::VULKAN));
+		tested_drivers.set_flag(DRIVER_ID_COMPAT_ANGLE_VULKAN);
+
+		// ANGLE creates its display with the first window, which has no fallback. Open it now, so a missing Vulkan loader or ICD is detected here.
+		if (gl_manager_angle->initialize() != OK || gl_manager_angle->open_display(nullptr) != OK) {
+			memdelete(gl_manager_angle);
+			gl_manager_angle = nullptr;
+			// Mandatory: otherwise the fallback would use the same ICD.
+			vulkan_env.restore();
+
+			bool fallback_to_angle = GLOBAL_GET("rendering/gl_compatibility/fallback_to_angle");
+			bool fallback_to_native = GLOBAL_GET("rendering/gl_compatibility/fallback_to_native");
+			if (fallback_to_angle) {
+				WARN_PRINT("The Vulkan backend (ANGLE) is not available, make sure a Vulkan driver is installed. Switching to ANGLE (Direct3D 11).");
+				rendering_driver = "opengl3_angle";
+				OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);
+			} else if (fallback_to_native && gl_supported) {
+				WARN_PRINT("The Vulkan backend (ANGLE) is not available, make sure a Vulkan driver is installed. Switching to native OpenGL.");
+				rendering_driver = "opengl3";
+				OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);
+			} else {
+				r_error = ERR_UNAVAILABLE;
+				ERR_FAIL_MSG("Could not initialize ANGLE Vulkan.");
+			}
+		}
+	}
+#endif // ANGLE_VULKAN_ENABLED
+
 	if (rendering_driver == "opengl3_angle") {
 		gl_manager_angle = memnew(GLManagerANGLE_Windows);
 		tested_drivers.set_flag(DRIVER_ID_COMPAT_ANGLE_D3D11);
@@ -8119,7 +8154,7 @@ DisplayServerWindows::DisplayServerWindows(const String &p_rendering_driver, Dis
 		RasterizerGLES3::make_current(true);
 	}
 #ifdef ANGLE_ENABLED
-	if (rendering_driver == "opengl3_angle") {
+	if (gl_manager_angle) {
 		if (_create_gl_window(DisplayServerEnums::MAIN_WINDOW_ID) != OK) {
 			memdelete(gl_manager_angle);
 			gl_manager_angle = nullptr;
@@ -8205,6 +8240,9 @@ Vector<String> DisplayServerWindows::get_rendering_drivers_func() {
 	drivers.push_back("opengl3");
 #ifdef ANGLE_ENABLED
 	drivers.push_back("opengl3_angle");
+#ifdef ANGLE_VULKAN_ENABLED
+	drivers.push_back("vulkan");
+#endif
 #endif
 #endif
 	drivers.push_back("dummy");
@@ -8224,6 +8262,9 @@ DisplayServer *DisplayServerWindows::create_func(const String &p_rendering_drive
 			}
 			if (tested_drivers.has_flag(DRIVER_ID_COMPAT_ANGLE_D3D11)) {
 				drivers.push_back("Direct3D 11");
+			}
+			if (tested_drivers.has_flag(DRIVER_ID_COMPAT_ANGLE_VULKAN)) {
+				drivers.push_back("Vulkan");
 			}
 			OS::get_singleton()->alert(
 					vformat(

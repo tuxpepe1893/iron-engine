@@ -197,4 +197,21 @@ TEST_CASE("[RenderingDriverNames] Vulkan backend environment keeps user values")
 	}
 }
 
+TEST_CASE("[RenderingDriverNames] Vulkan ICD alone does not select Zink") {
+	EnvGuard guard;
+	OS *os = OS::get_singleton();
+
+	RenderingDriverNames::VulkanBackendEnvironment env;
+	env.apply_icd("/opt/icd/test_icd.json");
+	CHECK(env.is_applied());
+	CHECK(os->get_environment("VK_DRIVER_FILES") == "/opt/icd/test_icd.json");
+	CHECK_FALSE(os->has_environment("MESA_LOADER_DRIVER_OVERRIDE"));
+	env.restore();
+	CHECK_FALSE(os->has_environment("VK_DRIVER_FILES"));
+
+	// An empty setting changes nothing.
+	env.apply_icd(String());
+	CHECK_FALSE(env.is_applied());
+}
+
 } // namespace TestRenderingDriverNames

@@ -5,7 +5,7 @@
 
 ## Project facts
 
-- Rendering: GLES3 "Compatibility" (`gl_compatibility`, drivers `opengl3`, `opengl3_es`, `opengl3_angle` and `dummy`) is the only rendering method. Vulkan, Metal, Direct3D 12, Forward+, Mobile and the RenderingDevice stack are removed.
+- Rendering: GLES3 "Compatibility" (`gl_compatibility`) is the only rendering method. Drivers: `opengl3`, `opengl3_es`, `opengl3_angle`, `vulkan`, `metal` and `dummy`. `vulkan` and `metal` are GL ES 3 contexts over Mesa Zink (Linux) or ANGLE (Windows, macOS), not a RenderingDevice backend (`rendering_driver_names.h`, README "Rendering"). Direct3D 12, Forward+, Mobile and the RenderingDevice stack remain removed.
 - 3D is rendered by three.js running on QuickJS-ng: C++ in `drivers/three` (`RasterizerSceneThree`, `runtime/`), JavaScript in `drivers/three/js`. scons embeds the JS files, so rebuild after editing them. `drivers/gles3` still draws 2D and owns textures, meshes, materials and lights. Several 3D features are silent no-ops; the list is in `drivers/three/README.md`.
 - The Panorama UI system and the game menu kit are in `modules/panorama` (see its `README.md`). QuickJS comes from `drivers/quickjs`.
 - C# is the only scripting language. The .NET module (`modules/mono`, CoreCLR on .NET 11) is on; there is no MonoVM. See `modules/mono/README.md`.

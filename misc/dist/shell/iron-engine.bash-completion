@@ -155,7 +155,7 @@ _complete_iron_bash() {
   elif [[ $prev == "--rendering-driver" ]]; then
     local IFS=$' \n\t'
     # shellcheck disable=SC2207
-    COMPREPLY=($(compgen -W "opengl3 opengl3_es opengl3_angle dummy" -- "$cur"))
+    COMPREPLY=($(compgen -W "opengl3 opengl3_es opengl3_angle vulkan metal dummy" -- "$cur"))
   elif [[ $prev == "--xr-mode" ]]; then
     local IFS=$' \n\t'
     # shellcheck disable=SC2207

@@ -85,10 +85,14 @@ authoritative description is the comment at the top of `js/bridge.js`; in short:
 binding tests and `bridge_test.js`, which feeds synthetic frames to `iron/bridge` (lit and shadowed geometry, sky,
 reflections, fog, transparent background, flipped output, lines, multimesh, skinning, blend shapes, overrides). That is
 the fast way to iterate on the JS: no engine build. In the engine, render a scene under Xvfb with
-`--rendering-driver opengl3 --write-movie out.png`.
+`--rendering-driver opengl3 --write-movie out.png`. The same scene renders on the Vulkan backend (GL ES 3 over Mesa Zink; with
+lavapipe in this container): `--rendering-driver vulkan`, with `LIBGL_ALWAYS_SOFTWARE=1` on a machine without a GPU. The three.js
+runtime alone runs on Zink with `MESA_LOADER_DRIVER_OVERRIDE=zink tests/standalone/build.sh`.
 
 `misc/iron/run_three_render_test.py` automates that engine check: it renders a known scene (sky, floor, three objects, a
-cast shadow) under Xvfb and asserts the pixel colors of each region (`--engine` picks the binary, `--out` keeps the frame).
+cast shadow) under Xvfb and asserts the pixel colors of each region (`--engine` picks the binary, `--out` keeps the frame,
+`--rendering-driver vulkan --env LIBGL_ALWAYS_SOFTWARE=1 --expect-output "Vulkan (Zink)"` runs it on Zink and checks the backend in the
+engine log). `misc/iron/test_rendering_drivers.py` tests the driver selection and fallbacks.
 
 ## Supported
 

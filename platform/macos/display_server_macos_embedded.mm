@@ -67,7 +67,7 @@ DisplayServerMacOSEmbedded::DisplayServerMacOSEmbedded(const String &p_rendering
 	rendering_driver = p_rendering_driver;
 
 #if defined(GLES3_ENABLED)
-	if (rendering_driver == "opengl3_angle") {
+	if (rendering_driver == "opengl3_angle" || rendering_driver == "metal" || rendering_driver == "vulkan") {
 		WARN_PRINT("ANGLE not supported for embedded display, switching to native OpenGL.");
 		rendering_driver = "opengl3";
 		OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);

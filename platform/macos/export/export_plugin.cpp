@@ -2270,7 +2270,8 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 	int export_angle = p_preset->get("application/export_angle");
 	bool include_angle_libs = false;
 	if (export_angle == 0) {
-		include_angle_libs = String(get_project_setting(p_preset, "rendering/gl_compatibility/driver.macos")) == "opengl3_angle";
+		const String macos_driver = get_project_setting(p_preset, "rendering/gl_compatibility/driver.macos");
+		include_angle_libs = macos_driver == "opengl3_angle" || macos_driver == "metal" || macos_driver == "vulkan";
 	} else if (export_angle == 1) {
 		include_angle_libs = true;
 	}
