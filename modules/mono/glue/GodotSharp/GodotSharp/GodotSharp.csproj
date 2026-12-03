@@ -45,11 +45,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ReflectionAnalyzers" Version="0.1.22-dev" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
-    <!--PackageReference Include="IDisposableAnalyzers" Version="3.4.13" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" /-->
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\Godot.SourceGenerators.Internal\Godot.SourceGenerators.Internal.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Iron.HotReload\Iron.HotReload.csproj" PrivateAssets="all" />
     <None Include="..\Iron.HotReload\bin\$(Configuration)\net11.0\Iron.HotReload.dll" Pack="true" PackagePath="lib/$(TargetFramework)" Visible="false" />
