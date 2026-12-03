@@ -22,6 +22,7 @@ import sys
 import tempfile
 import time
 import traceback
+import zipfile
 import zlib
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -654,6 +655,59 @@ def main():
         assert "nuget_evicted" not in again, again
 
     r.step("C#: a stale package of the same version in the NuGet cache is replaced by the engine's (#122)", nuget_cache)
+
+    def nuget_foreign_feed():
+        """Restore reads the project's NuGet.Config: a config naming another feed must not make every build evict and re-extract."""
+        if not state.get("csharp"):
+            raise SkipStep("engine built without C# (module_mono_enabled=no)")
+        if shutil.which("dotnet") is None and not os.environ.get("DOTNET_ROOT"):
+            raise SkipStep("dotnet SDK not found")
+        feed = engine.parent / "GodotSharp" / "Tools" / "nupkgs"
+        if not feed.is_dir() or not list(feed.glob("GodotSharp.*.nupkg")):
+            raise SkipStep(f"no GodotSharp package in {feed}")
+        # Another engine build's feed: the same packages, one of them different (an extra file inside the GodotSharp package).
+        other_feed = workdir / "other-feed"
+        other_feed.mkdir()
+        for package in feed.glob("*.nupkg"):
+            if package.name.startswith("GodotSharp.") and not package.name.startswith("GodotSharpEditor."):
+                with zipfile.ZipFile(package) as source, zipfile.ZipFile(other_feed / package.name, "w", zipfile.ZIP_DEFLATED) as target:
+                    for item in source.infolist():
+                        target.writestr(item, source.read(item.filename))
+                    target.writestr("other-engine-build.txt", "another engine build\n")
+            else:
+                shutil.copy(package, other_feed / package.name)
+        own_env = dict(env, NUGET_PACKAGES=str(workdir / "foreign-nuget"))
+        previous_env, r.env = r.env, own_env
+        try:
+            foreign = workdir / "foreign"
+            r.iron("project", "create", foreign, "--csharp", cwd=workdir)
+            (foreign / "NuGet.Config").write_text(
+                '<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <packageSources>\n    <clear />\n'
+                f'    <add key="OtherEngine" value="{escape(str(other_feed), {chr(34): "&quot;"})}" />\n  </packageSources>\n</configuration>\n')
+            first = r.iron("--project", foreign, "build", cwd=workdir, timeout=900)["result"]
+            assert first["assembly_exists"] and first["error_count"] == 0, first
+            assert any("does not list the engine feed" in n for n in first.get("notes", [])), first
+            cached = workdir / "foreign-nuget" / "godotsharp"
+            assert any(p.name == "other-engine-build.txt" for p in cached.rglob("*")), "the package of the config's feed was not used"
+            for attempt in ("second", "third"):
+                again = r.iron("--project", foreign, "build", cwd=workdir, timeout=900)["result"]
+                assert again["error_count"] == 0 and "nuget_evicted" not in again, (attempt, again)
+
+            # A project that does not ignore NuGet.Config (not made by Iron) is not given one: the engine feed is only added for restore.
+            plain = workdir / "nuget-not-ignored"
+            r.iron("project", "create", plain, "--csharp", "--no-nuget-config", cwd=workdir)
+            ignore = plain / ".gitignore"
+            ignore.write_text("\n".join(line for line in ignore.read_text().splitlines() if "nuget.config" not in line.lower()) + "\n")
+            assert not (plain / "NuGet.Config").exists()
+            # Whether Godot.NET.Sdk then resolves depends on the NuGet cache, so do not assert the build result.
+            proc = subprocess.run([str(LAUNCHER), "--project", str(plain), "build"], cwd=workdir, env=r.env, capture_output=True, text=True, timeout=900)
+            result = json.loads(proc.stdout.strip().splitlines()[-1])["result"]
+            assert not (plain / "NuGet.Config").exists(), "iron build wrote a NuGet.Config into a project that does not ignore it"
+            assert any("has no NuGet.Config" in n for n in result.get("notes", [])), result
+        finally:
+            r.env = previous_env
+
+    r.step("C#: a NuGet.Config naming another feed than the engine's does not evict the cache on every build", nuget_foreign_feed)
 
     # ------------------------------------------------------------------ shell and batch
 

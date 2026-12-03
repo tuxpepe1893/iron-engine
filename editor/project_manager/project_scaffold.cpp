@@ -73,11 +73,11 @@ This is an Iron Engine {{iron_version}} project (a Godot and Redot fork). Read L
 
 Each worktree has its own `.iron/` cache: import and run in the worktree you are editing.
 
-C# projects: `NuGet.Config` holds the engine's package feed on this machine, so it is not committed and a new worktree has none. `iron --project <worktree> build` writes it. Before a plain `dotnet build` in a new worktree, copy it: `cp NuGet.Config ../{{dir}}-worktrees/<topic>/`.
+C# projects: `NuGet.Config` holds the engine's package feed on this machine, so it is not committed and a new worktree has none. `iron --project <worktree> build` writes it. Before a plain `dotnet build` in a new worktree, copy it from the main checkout: `cd <main checkout> && cp NuGet.Config ../{{dir}}-worktrees/<topic>/`.
 
 ## Iron project facts
 
-- The project file is `project.iron`. Rendering is GL Compatibility only (no RenderingDevice, Forward+ or Mobile renderer). 3D is drawn by three.js. C# on .NET 11 (`net11.0`) is the only scripting language.
+- The project file is `project.iron`. Rendering is GL Compatibility only (drivers: opengl3, opengl3_es, opengl3_angle, vulkan, metal; vulkan and metal are GL ES contexts over Zink or ANGLE; no RenderingDevice, Forward+ or Mobile renderer). 3D is drawn by three.js. C# on .NET 11 (`net11.0`) is the only scripting language.
 - The CLI covers the whole engine and prints JSON: `iron help --json` lists every command (`iron project info`, `iron build`, `iron run`, `iron test project`, `iron scene tree`, ...). `iron mcp` starts an MCP server for this project.
 - Report engine bugs at {{website}}/issues.
 )";

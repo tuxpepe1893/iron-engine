@@ -41,8 +41,10 @@
 #include "core/io/file_access.h"
 #include "core/io/json.h"
 #include "core/io/resource_uid.h"
+#include "core/io/xml_parser.h"
 #include "core/object/class_db.h"
 #include "core/os/os.h"
+#include "core/templates/hash_set.h"
 #include "core/version.h"
 
 String IronCLIUtil::panorama_server_name = "PanoramaServer";
@@ -112,39 +114,88 @@ String IronCLIUtil::nuget_packages_dir() {
 	return dir;
 }
 
-Array IronCLIUtil::evict_stale_nuget_packages(const String &p_feed) {
-	Array evicted;
-	const String cache = nuget_packages_dir();
-	if (p_feed.is_empty() || cache.is_empty() || !DirAccess::exists(cache)) {
-		return evicted;
+Vector<String> IronCLIUtil::nuget_config_local_sources(const String &p_config_path) {
+	Vector<String> sources;
+	Ref<XMLParser> parser;
+	parser.instantiate();
+	if (parser->open(p_config_path) != OK) {
+		return sources;
 	}
-	for (const String &file : DirAccess::get_files_at(p_feed)) {
-		if (!file.ends_with(".nupkg")) {
-			continue; // Not .snupkg symbols.
-		}
-		// The cache lays packages out as <id>/<version>/<id>.<version>.nupkg, all lowercase. Ids and versions both contain
-		// dots, so try every split of the file name; only the real one exists in the cache.
-		const String stem = file.get_basename().to_lower();
-		String feed_hash;
-		for (int dot = stem.find_char('.'); dot > 0; dot = stem.find_char('.', dot + 1)) {
-			const String dir = cache.path_join(stem.substr(0, dot)).path_join(stem.substr(dot + 1));
-			const String cached = dir.path_join(stem + ".nupkg");
-			if (!FileAccess::exists(cached)) {
-				continue;
-			}
-			if (feed_hash.is_empty()) {
-				feed_hash = FileAccess::get_sha256(p_feed.path_join(file));
-			}
-			if (FileAccess::get_sha256(cached) != feed_hash) {
-				Ref<DirAccess> da = DirAccess::open(dir);
-				if (da.is_valid() && da->erase_contents_recursive() == OK && DirAccess::remove_absolute(dir) == OK) {
-					evicted.push_back(stem.substr(0, dot) + " " + stem.substr(dot + 1));
+	bool in_package_sources = false;
+	while (parser->read() == OK) {
+		if (parser->get_node_type() == XMLParser::NODE_ELEMENT) {
+			const String name = parser->get_node_name();
+			if (name == "packageSources") {
+				in_package_sources = !parser->is_empty();
+			} else if (in_package_sources && name == "clear") {
+				sources.clear(); // Applies to the sources listed before it; user-level sources are not read here.
+			} else if (in_package_sources && name == "add" && parser->has_attribute("value")) {
+				String value = parser->get_named_attribute_value("value");
+				if (value.is_relative_path()) {
+					value = p_config_path.get_base_dir().path_join(value);
+				}
+				if (DirAccess::exists(value)) {
+					sources.push_back(value.simplify_path());
 				}
 			}
-			break;
+		} else if (parser->get_node_type() == XMLParser::NODE_ELEMENT_END && parser->get_node_name() == "packageSources") {
+			in_package_sources = false;
+		}
+	}
+	return sources;
+}
+
+Array IronCLIUtil::evict_stale_nuget_packages(const Vector<String> &p_feeds) {
+	Array evicted;
+	const String cache = nuget_packages_dir();
+	if (p_feeds.is_empty() || cache.is_empty() || !DirAccess::exists(cache)) {
+		return evicted;
+	}
+	HashSet<String> seen;
+	for (const String &feed : p_feeds) {
+		for (const String &file : DirAccess::get_files_at(feed)) {
+			if (!file.ends_with(".nupkg") || seen.has(file)) {
+				continue; // Not .snupkg symbols; an earlier feed wins, as the same package is only extracted once.
+			}
+			seen.insert(file);
+			// The cache lays packages out as <id>/<version>/<id>.<version>.nupkg, all lowercase. Ids and versions both
+			// contain dots, so try every split of the file name; only the real one exists in the cache.
+			const String stem = file.get_basename().to_lower();
+			String feed_hash;
+			for (int dot = stem.find_char('.'); dot > 0; dot = stem.find_char('.', dot + 1)) {
+				const String dir = cache.path_join(stem.substr(0, dot)).path_join(stem.substr(dot + 1));
+				const String cached = dir.path_join(stem + ".nupkg");
+				if (!FileAccess::exists(cached)) {
+					continue;
+				}
+				if (feed_hash.is_empty()) {
+					feed_hash = FileAccess::get_sha256(feed.path_join(file));
+				}
+				if (FileAccess::get_sha256(cached) != feed_hash) {
+					Ref<DirAccess> da = DirAccess::open(dir);
+					if (da.is_valid() && da->erase_contents_recursive() == OK && DirAccess::remove_absolute(dir) == OK) {
+						evicted.push_back(stem.substr(0, dot) + " " + stem.substr(dot + 1));
+					}
+				}
+				break;
+			}
 		}
 	}
 	return evicted;
+}
+
+bool IronCLIUtil::gitignore_ignores_nuget_config(const String &p_project_dir) {
+	Ref<FileAccess> f = FileAccess::open(p_project_dir.path_join(".gitignore"), FileAccess::READ);
+	if (f.is_null()) {
+		return false;
+	}
+	while (!f->eof_reached()) {
+		const String line = f->get_line().strip_edges().trim_prefix("/").to_lower();
+		if (line == "nuget.config") {
+			return true;
+		}
+	}
+	return false;
 }
 
 String IronCLIUtil::dotnet_target_framework() {

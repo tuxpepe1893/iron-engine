@@ -325,19 +325,36 @@ void cmd_build(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	Array evicted;
 	String feed = IronCLIUtil::nuget_feed_dir();
 	if (!feed.is_empty()) {
-		// Every engine build ships its packages under the same version; drop cached copies that differ from this engine's.
-		evicted = IronCLIUtil::evict_stale_nuget_packages(feed);
-		if (!bool(cs["nuget_config"])) {
-			// NuGet.Config is not committed (it holds this machine's feed path), so a fresh clone or git worktree has none. The
-			// Godot.NET.Sdk MSBuild SDK is resolved from NuGet.Config sources only, so write the file `project create` writes.
-			String config_path = IronCLI::get_project_dir().path_join("NuGet.Config");
+		// Restore reads the package sources of the project's NuGet.Config, so that is what the cache must match. Every
+		// engine build ships its packages under the same version; drop cached copies that differ from those sources.
+		Vector<String> feeds;
+		const String project_dir = IronCLI::get_project_dir();
+		String config_path = project_dir.path_join("NuGet.Config");
+		if (!FileAccess::exists(config_path)) {
+			config_path = project_dir.path_join("nuget.config");
+		}
+		if (bool(cs["nuget_config"])) {
+			feeds = IronCLIUtil::nuget_config_local_sources(config_path);
+			if (!feeds.has(feed.simplify_path())) {
+				warnings.push_back("The project's NuGet.Config does not list the engine feed " + feed + ": the project builds against the packages of its own sources, not this engine's.");
+			}
+		} else if (IronCLIUtil::gitignore_ignores_nuget_config(project_dir)) {
+			// A project made by Iron ignores NuGet.Config (it holds this machine's feed path), so a fresh clone or git
+			// worktree has none. The Godot.NET.Sdk MSBuild SDK is resolved from NuGet.Config sources only, so write the file
+			// `project create` writes.
+			config_path = project_dir.path_join("NuGet.Config");
 			if (IronCLIUtil::write_text_file(config_path, IronCLIUtil::nuget_config_text(feed)) == OK) {
-				warnings.push_back("The project had no NuGet.Config: wrote " + config_path + " with the engine feed " + feed + " (keep it out of git).");
-			} else {
-				args.push_back("-p:RestoreAdditionalProjectSources=" + feed);
-				warnings.push_back("The project has no NuGet.Config and none could be written: Godot.NET.Sdk must resolve from your user NuGet sources (the engine feed is " + feed + ").");
+				feeds.push_back(feed.simplify_path());
+				warnings.push_back("The project had no NuGet.Config: wrote " + config_path + " with the engine feed " + feed + " (it is gitignored).");
 			}
 		}
+		if (!bool(cs["nuget_config"]) && feeds.is_empty()) {
+			// No config of the project to respect: add the engine feed for restore without touching the project.
+			args.push_back("-p:RestoreAdditionalProjectSources=" + feed);
+			feeds.push_back(feed.simplify_path());
+			warnings.push_back("The project has no NuGet.Config: restoring with the engine feed " + feed + " added (Godot.NET.Sdk itself must resolve from your user NuGet sources).");
+		}
+		evicted = IronCLIUtil::evict_stale_nuget_packages(feeds);
 	}
 	Array props = p_inv.args.get("property", Array());
 	for (int i = 0; i < props.size(); i++) {
