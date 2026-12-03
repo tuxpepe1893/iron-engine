@@ -97,6 +97,7 @@
 		"version": "iron_cli",
 		"doctor": "iron_cli",
 		"project create": "iron_cli",
+		"project scaffold": "iron_cli",
 		"project info": "iron_cli",
 		"project settings get": "iron_cli",
 		"project settings set": "iron_cli",
