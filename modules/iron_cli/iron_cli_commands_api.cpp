@@ -399,13 +399,34 @@ Variant _api_value(const Variant &p_value) {
 	return p_value;
 }
 
+// Maps the machine-readable error code of an engine_api failure to a CLI error code (see MCPTools::ToolResult).
+String _api_error_code(const String &p_code) {
+	if (p_code.is_empty()) {
+		return "failed";
+	}
+	if (p_code == "unknown_action") {
+		return "usage";
+	}
+	if (p_code == "denied" || p_code == "limit") {
+		return "failed";
+	}
+	return IronCLI::get_error_codes().has(p_code) ? p_code : String("failed");
+}
+
 void _engine_api(const Dictionary &p_args, IronCLI::Result &r) {
 #ifdef MODULE_MCP_ENABLED
+	const bool game = String(p_args.get("context", "editor")) == "game";
+	if (game && !IronCLIGame::connect(r)) {
+		return;
+	}
+	// `step` pumps the main loop of this process, which the CLI owns between commands.
+	MCPTools::set_frame_pump_enabled(IronCLI::is_main_loop_active());
 	MCPTools::ToolResult tr = _api_tools()->execute_tool("engine_api", p_args);
+	if (game) {
+		IronCLIGame::disconnect();
+	}
 	if (!tr.success) {
-		String msg = tr.error_message;
-		String code = (msg.begins_with("Unknown") || msg.contains("not found")) ? "not_found" : (msg.contains("Invalid") || msg.contains("incompatible") ? "invalid_value" : "call_failed");
-		r.fail(code, msg);
+		r.fail(_api_error_code(tr.error_code), tr.error_message);
 		return;
 	}
 	String text;
@@ -442,6 +463,17 @@ void _engine_api(const Dictionary &p_args, IronCLI::Result &r) {
 #endif
 }
 
+// --context and --timeout, shared by every api command.
+void _api_common(const IronCLI::Invocation &p_inv, Dictionary &r_args) {
+	const String context = str(p_inv, "context", "editor");
+	if (context == "game") {
+		r_args["context"] = "game";
+	}
+	if (has(p_inv, "timeout")) {
+		r_args["timeout"] = number(p_inv, "timeout");
+	}
+}
+
 String _api_target(const String &p_target) {
 	return p_target;
 }
@@ -457,8 +489,13 @@ void cmd_api_call(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		args.push_back(raw_args);
 	}
 	Dictionary a;
-	bool is_handle = target.begins_with("value:");
+	bool is_handle = target.begins_with("value:") || target.begins_with("node:") || target.begins_with("autoload:") || target.begins_with("res://") || target.begins_with("user://");
 	bool singleton = Engine::get_singleton()->has_singleton(target) || target == "SceneTree" || target == "EditorInterface";
+	if (target.begins_with("class:")) {
+		target = target.substr(6);
+		singleton = false;
+		is_handle = false;
+	}
 	if (!is_handle && !singleton && ClassDB::class_exists(target)) {
 		const MethodBind *mb = ClassDB::get_method(target, method);
 		if (!mb) {
@@ -473,7 +510,7 @@ void cmd_api_call(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 		a["class"] = target;
 	} else {
 		if (!is_handle && !singleton) {
-			r.fail("not_found", "Unknown target '" + target + "': use an engine singleton (see `api singletons`), SceneTree, a class for static methods, or a value:N handle");
+			r.fail("not_found", "Unknown target '" + target + "': use an engine singleton (see `api singletons`), SceneTree, a class for static methods, node:/root/Path, autoload:Name, a res:// resource or a value:N handle");
 			return;
 		}
 		a["action"] = "call";
@@ -481,6 +518,7 @@ void cmd_api_call(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	}
 	a["method"] = method;
 	a["arguments"] = _api_value(args);
+	_api_common(p_inv, a);
 	_engine_api(a, r);
 }
 
@@ -489,6 +527,7 @@ void cmd_api_get(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	a["action"] = "get";
 	a["target"] = _api_target(str(p_inv, "target"));
 	a["property"] = str(p_inv, "property");
+	_api_common(p_inv, a);
 	_engine_api(a, r);
 }
 
@@ -498,12 +537,14 @@ void cmd_api_set(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	a["target"] = _api_target(str(p_inv, "target"));
 	a["property"] = str(p_inv, "property");
 	a["value"] = _api_value(p_inv.args.get("value", Variant()));
+	_api_common(p_inv, a);
 	_engine_api(a, r);
 }
 
 void cmd_api_singletons(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	Dictionary a;
 	a["action"] = "singletons";
+	_api_common(p_inv, a);
 	_engine_api(a, r);
 }
 
@@ -519,6 +560,7 @@ void cmd_api_describe(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	if (has(p_inv, "method")) {
 		a["method"] = str(p_inv, "method");
 	}
+	_api_common(p_inv, a);
 	_engine_api(a, r);
 }
 
@@ -526,6 +568,7 @@ void cmd_api_create(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	Dictionary a;
 	a["action"] = "create";
 	a["class"] = str(p_inv, "class");
+	_api_common(p_inv, a);
 	_engine_api(a, r);
 }
 
@@ -533,6 +576,47 @@ void cmd_api_release(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	Dictionary a;
 	a["action"] = "release";
 	a["target"] = str(p_inv, "handle");
+	_api_common(p_inv, a);
+	_engine_api(a, r);
+}
+
+void cmd_api_step(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
+	Dictionary a;
+	a["action"] = "step";
+	a["frames"] = (int)integer(p_inv, "frames", 1);
+	a["physics"] = boolean(p_inv, "physics");
+	_api_common(p_inv, a);
+	_engine_api(a, r);
+}
+
+void cmd_api_tree(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
+	Dictionary a;
+	a["action"] = "tree";
+	if (has(p_inv, "target")) {
+		a["target"] = str(p_inv, "target");
+	}
+	a["depth"] = (int)integer(p_inv, "depth", 3);
+	Array properties = p_inv.args.get("property", Array());
+	if (!properties.is_empty()) {
+		a["properties"] = properties;
+	}
+	_api_common(p_inv, a);
+	_engine_api(a, r);
+}
+
+void cmd_api_find(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
+	Dictionary a;
+	a["action"] = "find_nodes";
+	if (has(p_inv, "target")) {
+		a["target"] = str(p_inv, "target");
+	}
+	for (const char *key : { "class", "group", "name" }) {
+		if (has(p_inv, key)) {
+			a[key] = str(p_inv, key);
+		}
+	}
+	a["limit"] = (int)integer(p_inv, "limit", 100);
+	_api_common(p_inv, a);
 	_engine_api(a, r);
 }
 
@@ -772,13 +856,22 @@ void iron_cli_register_api_commands() {
 		c.handler = cmd_doc;
 		IronCLI::add_command(c);
 	}
-	const String api_doc = "Generic reflection through the MCP engine_api tool: singletons, SceneTree, static class methods and session handles (value:N) returned by earlier calls. Handles live as long as the process, so use them inside `iron shell` or `iron batch`. Arguments are JSON; engine literals such as \"Vector3(1, 2, 3)\" and {\"$type\": \"Vector3\", \"arguments\": [1, 2, 3]} build typed values.";
+	const String api_doc = "Generic reflection through the MCP engine_api tool: singletons, SceneTree, static class methods, nodes (node:/root/Main), autoloads (autoload:Name), resources (res://...) and session handles (value:N) returned by earlier calls. Handles live as long as the process, so use them inside `iron shell` or `iron batch`. Arguments are JSON; engine literals such as \"Vector3(1, 2, 3)\" and {\"$type\": \"Vector3\", \"arguments\": [1, 2, 3]} build typed values. `--context game` runs the call inside the game started with `iron game start` instead of in this process; failures carry the engine_api error code (not_found, invalid_value, call_failed, ...) as the CLI error code.";
+	auto context_flag = []() {
+		return choice("context", { "editor", "game" }, "editor (default): this process. game: the running game of `iron game start`.", "editor");
+	};
+	auto api_timeout_flag = []() {
+		return flag("timeout", IronCLI::ARG_FLOAT, "Seconds to wait for the game to answer with --context game (default 5, at most 120).");
+	};
 	{
 		IronCLI::CommandSpec c;
 		c.name = "api call";
 		c.group = "api";
+		c.mcp_hidden = true;
 		c.summary = "Call a method on a singleton, SceneTree, a handle, or a static class method.";
 		c.description = api_doc;
+		c.flags.push_back(context_flag());
+		c.flags.push_back(api_timeout_flag());
 		c.positionals.push_back(pos("target", IronCLI::ARG_STRING, "Singleton (e.g. ProjectSettings, OS, Engine), SceneTree, class name (static methods) or value:N handle."));
 		c.positionals.push_back(pos("method", IronCLI::ARG_STRING, "Method name."));
 		c.positionals.push_back(pos("args", IronCLI::ARG_JSON, "JSON array of arguments.", false, Array()));
@@ -793,8 +886,11 @@ void iron_cli_register_api_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "api get";
 		c.group = "api";
+		c.mcp_hidden = true;
 		c.summary = "Read a property of a singleton or handle.";
 		c.description = api_doc;
+		c.flags.push_back(context_flag());
+		c.flags.push_back(api_timeout_flag());
 		c.positionals.push_back(pos("target", IronCLI::ARG_STRING, "Singleton, SceneTree or value:N handle."));
 		c.positionals.push_back(pos("property", IronCLI::ARG_STRING, "Property name."));
 		c.examples.push_back("iron api get Engine physics_ticks_per_second");
@@ -806,8 +902,11 @@ void iron_cli_register_api_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "api set";
 		c.group = "api";
+		c.mcp_hidden = true;
 		c.summary = "Set a property of a singleton or handle (in this process only).";
 		c.description = api_doc;
+		c.flags.push_back(context_flag());
+		c.flags.push_back(api_timeout_flag());
 		c.positionals.push_back(pos("target", IronCLI::ARG_STRING, "Singleton, SceneTree or value:N handle."));
 		c.positionals.push_back(pos("property", IronCLI::ARG_STRING, "Property name."));
 		c.positionals.push_back(pos("value", IronCLI::ARG_JSON, "Value (JSON or engine literal)."));
@@ -820,7 +919,10 @@ void iron_cli_register_api_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "api singletons";
 		c.group = "api";
+		c.mcp_hidden = true;
 		c.summary = "List the engine singletons reachable by `api call/get/set`.";
+		c.flags.push_back(context_flag());
+		c.flags.push_back(api_timeout_flag());
 		c.examples.push_back("iron api singletons");
 		c.output = "[names]";
 		c.handler = cmd_api_singletons;
@@ -830,8 +932,11 @@ void iron_cli_register_api_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "api describe";
 		c.group = "api";
+		c.mcp_hidden = true;
 		c.summary = "Exact bound signatures of a class, singleton or handle (MCP engine_api describe).";
 		c.description = api_doc;
+		c.flags.push_back(context_flag());
+		c.flags.push_back(api_timeout_flag());
 		c.positionals.push_back(pos("target", IronCLI::ARG_STRING, "Class, singleton or value:N handle."));
 		c.flags.push_back(flag("method", IronCLI::ARG_STRING, "Only this method."));
 		c.examples.push_back("iron api describe OS --method get_name");
@@ -843,8 +948,11 @@ void iron_cli_register_api_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "api create";
 		c.group = "api";
+		c.mcp_hidden = true;
 		c.summary = "Instantiate a class and return a session handle (use inside shell/batch).";
 		c.description = api_doc;
+		c.flags.push_back(context_flag());
+		c.flags.push_back(api_timeout_flag());
 		c.positionals.push_back(pos("class", IronCLI::ARG_STRING, "Instantiable class."));
 		c.examples.push_back("iron shell  # then: {\"id\":1,\"command\":\"api create\",\"args\":{\"class\":\"Node3D\"}}");
 		c.output = "{$handle, type, class}";
@@ -855,8 +963,11 @@ void iron_cli_register_api_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "api release";
 		c.group = "api";
+		c.mcp_hidden = true;
 		c.summary = "Release a session handle (frees objects created with `api create`).";
 		c.description = api_doc;
+		c.flags.push_back(context_flag());
+		c.flags.push_back(api_timeout_flag());
 		c.positionals.push_back(pos("handle", IronCLI::ARG_STRING, "value:N handle."));
 		c.examples.push_back("iron api release value:1");
 		c.output = "true";
@@ -865,8 +976,64 @@ void iron_cli_register_api_commands() {
 	}
 	{
 		IronCLI::CommandSpec c;
+		c.name = "api step";
+		c.group = "api";
+		c.mcp_hidden = true;
+		c.summary = "Advance this process (or the game with --context game) by N frames so physics and scene state move on.";
+		c.description = api_doc;
+		c.flags.push_back(flag("frames", IronCLI::ARG_INT, "Frames to process (rendered frames, or physics ticks with --physics).", 1));
+		c.flags.push_back(flag("physics", IronCLI::ARG_BOOL, "Wait for physics ticks instead of rendered frames."));
+		c.flags.push_back(context_flag());
+		c.flags.push_back(api_timeout_flag());
+		c.examples.push_back("iron api step --frames 3");
+		c.examples.push_back("iron api step --frames 10 --physics --context game");
+		c.output = "{iterations, process_frames, physics_frames, quit_requested}; for the game {status, process_frames, physics_frames}";
+		c.handler = cmd_api_step;
+		IronCLI::add_command(c);
+	}
+	{
+		IronCLI::CommandSpec c;
+		c.name = "api tree";
+		c.group = "api";
+		c.mcp_hidden = true;
+		c.summary = "The scene tree (or a subtree) as JSON: name, class, path, children and optional properties.";
+		c.description = api_doc;
+		c.positionals.push_back(pos("target", IronCLI::ARG_STRING, "Start node: node:/root/Main or a value:N handle (default: the root).", false));
+		c.flags.push_back(flag("depth", IronCLI::ARG_INT, "Maximum depth.", 3));
+		c.flags.push_back(flag("property", IronCLI::ARG_LIST, "Also report this property of every node (repeatable)."));
+		c.flags.push_back(context_flag());
+		c.flags.push_back(api_timeout_flag());
+		c.examples.push_back("iron api tree --depth 2 --context game");
+		c.examples.push_back("iron api tree node:/root/Main --property position");
+		c.output = "{name, class, path, children: [...], properties?}";
+		c.handler = cmd_api_tree;
+		IronCLI::add_command(c);
+	}
+	{
+		IronCLI::CommandSpec c;
+		c.name = "api find";
+		c.group = "api";
+		c.mcp_hidden = true;
+		c.summary = "Find nodes by class, group or name in the scene tree.";
+		c.description = api_doc;
+		c.positionals.push_back(pos("target", IronCLI::ARG_STRING, "Search below this node (node:/root/Main or a value:N handle; default: the root).", false));
+		c.flags.push_back(flag("class", IronCLI::ARG_STRING, "Node class (inherited classes match)."));
+		c.flags.push_back(flag("group", IronCLI::ARG_STRING, "Node group."));
+		c.flags.push_back(flag("name", IronCLI::ARG_STRING, "Node name (wildcards * and ? allowed)."));
+		c.flags.push_back(flag("limit", IronCLI::ARG_INT, "Maximum results.", 100));
+		c.flags.push_back(context_flag());
+		c.flags.push_back(api_timeout_flag());
+		c.examples.push_back("iron api find --class Camera3D");
+		c.examples.push_back("iron api find --group enemies --context game");
+		c.output = "{count, truncated, nodes: [{name, class, path}]}";
+		c.handler = cmd_api_find;
+		IronCLI::add_command(c);
+	}
+	{
+		IronCLI::CommandSpec c;
 		c.name = "exec";
 		c.group = "api";
+		c.mcp_hidden = true;
 		c.summary = "Load a script, call a method on it and return the result (like Unity -executeMethod).";
 		c.description = "Static methods are called on the script; otherwise the script's base class is instantiated with the script attached (Node scripts are added to the SceneTree root so GetTree() works), the method is called and the object freed. C# needs a built assembly (`iron build`); the class must derive from GodotObject and match the file name. C# static methods are found through the source-generated bridge; if one is not, use an instance method or --instance. A process cannot reload C# assemblies, so after a rebuild exec runs in a fresh child engine automatically (result.mode = \"child\").";
 		c.needs_project = true;

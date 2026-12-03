@@ -119,6 +119,7 @@ public:
 		bool passthrough = false; // Accepts `-- args`.
 		bool session = false; // batch/shell: not allowed inside another session.
 		bool internal = false; // Hidden from help (child-process entry points).
+		bool mcp_hidden = false; // Not available through the MCP iron_cli tool (the engine_api tool covers it).
 		Handler handler = nullptr;
 	};
 
@@ -158,6 +159,7 @@ private:
 	static bool project_loaded;
 	static int session_depth;
 	static bool main_loop_active;
+	static bool embedded;
 
 	static void _register_commands();
 
@@ -170,6 +172,13 @@ public:
 	static String get_setup_project_path();
 	// Runs the command line once the engine is set up. Sets the OS exit code and returns EXIT_SUCCESS (no main loop).
 	static int main_start();
+	// Prepares a running engine that is not a `--cli` process (the MCP server) to run commands in-process through
+	// run_request(): registers the commands, installs the log capture and reads the loaded project. Idempotent.
+	// In this mode shell, batch and mcp answer `usage` and commands marked mcp_hidden are refused.
+	static void attach_running_engine();
+	static bool is_embedded() { return embedded; }
+	// Undoes attach_running_engine() (used by unit tests that share a process with other tests).
+	static void detach_running_engine();
 
 	// --- Command table ---
 	static const Vector<CommandSpec> &get_commands();
@@ -250,6 +259,9 @@ void iron_cli_register_scene_commands();
 void iron_cli_register_api_commands();
 void iron_cli_register_ui_commands();
 void iron_cli_register_session_commands();
+void iron_cli_register_game_commands();
+void iron_cli_register_render_commands();
+void iron_cli_register_script_commands();
 
 // Small helpers shared by the command files.
 namespace IronCLIArgs {
@@ -262,6 +274,18 @@ double number(const IronCLI::Invocation &p_inv, const String &p_name, double p_d
 bool boolean(const IronCLI::Invocation &p_inv, const String &p_name, bool p_default = false);
 bool has(const IronCLI::Invocation &p_inv, const String &p_name);
 } // namespace IronCLIArgs
+
+namespace IronCLIGame {
+// Sends one command to the running game of the loaded project over the game bridge (see `iron game start`): connects to
+// the listener recorded in <project>/.iron/game.json, authenticates with its token, sends p_action and waits for the
+// reply (r_response, the bridge's JSON object). Returns false and fills r (not_found when no game runs, unavailable when
+// the bridge is not compiled in or does not answer, timeout, ...) when the command could not be delivered.
+bool send(const String &p_action, const Dictionary &p_args, double p_timeout_sec, Dictionary &r_response, IronCLI::Result &r);
+// Attaches this process's bridge to the running game until disconnect(); the MCP engine_api tool with context=game then
+// reaches it. Fails like send().
+bool connect(IronCLI::Result &r);
+void disconnect();
+} // namespace IronCLIGame
 
 namespace IronCLIServer {
 // `iron server`: the child engine's arguments for a dedicated server of the loaded project, and how a client on this
