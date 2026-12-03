@@ -93,19 +93,45 @@ String _csproj_text(const String &p_assembly, const String &p_project_name) {
 }
 
 // Options shared by `project create` and `project scaffold`: --no-git, the initial commit and its co-author.
-// `project create` commits by default (--no-git-commit opts out); `project scaffold` retrofits an existing tree, so it
-// commits only with --git-commit.
-IronProjectScaffold::Options _scaffold_options(const IronCLI::Invocation &p_inv, const String &p_name, bool p_csharp, bool p_retrofit = false) {
+// `project create` commits by default (--no-git-commit opts out), and only the files it wrote: whatever else was in the
+// folder (--force) stays untracked. `project scaffold` retrofits an existing tree, so it commits only with
+// --git-commit, which asks for everything git does not ignore.
+IronProjectScaffold::Options _scaffold_options(const IronCLI::Invocation &p_inv, const String &p_name, bool p_csharp, bool p_retrofit = false, const Array &p_written_files = Array()) {
 	IronProjectScaffold::Options so;
 	so.project_name = p_name;
 	so.csharp = p_csharp;
 	so.git_init = !boolean(p_inv, "no-git");
 	so.git_initial_commit = so.git_init && (p_retrofit ? boolean(p_inv, "git-commit") : !boolean(p_inv, "no-git-commit"));
+	so.commit_existing_files = p_retrofit;
+	for (int i = 0; i < p_written_files.size(); i++) {
+		so.written_files.push_back(p_written_files[i]);
+	}
 	so.co_author = str(p_inv, "co-author");
 	if (so.co_author.is_empty()) {
 		so.co_author = OS::get_singleton()->get_environment("IRON_CO_AUTHOR");
 	}
 	return so;
+}
+
+// A path as one shell word for the next_steps: "New Game Project" is the Project Manager's default name.
+String _shell_word(const String &p_path) {
+	const String special = " \t$`\\\"'!&;|<>()*?[]{}#~";
+	bool quote = p_path.is_empty();
+	for (int i = 0; i < p_path.length() && !quote; i++) {
+		quote = special.contains_char(p_path[i]);
+	}
+	if (!quote) {
+		return p_path;
+	}
+	String word = "\"";
+	for (int i = 0; i < p_path.length(); i++) {
+		const char32_t c = p_path[i];
+		if (c == '$' || c == '`' || c == '\\' || c == '"') {
+			word += String::chr('\\');
+		}
+		word += String::chr(c);
+	}
+	return word + "\"";
 }
 
 void cmd_project_create(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
@@ -231,7 +257,7 @@ void cmd_project_create(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 
 	// AGENTS.md, LLMS.md, CLAUDE.md, .gitignore, .gitattributes and `git init` (with an initial commit when a git
 	// identity is configured). Never overwrites; a missing git or identity is reported in `git`, not an error.
-	IronProjectScaffold::Result scaffold = IronProjectScaffold::apply(dir, _scaffold_options(p_inv, name, csharp));
+	IronProjectScaffold::Result scaffold = IronProjectScaffold::apply(dir, _scaffold_options(p_inv, name, csharp, false, files));
 	for (const String &path : scaffold.created) {
 		files.push_back(path);
 	}
@@ -253,9 +279,12 @@ void cmd_project_create(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	out["warnings"] = scaffold_info["warnings"];
 	Array next;
 	if (csharp) {
-		next.push_back("iron --project " + dir + " build");
+		next.push_back("iron --project " + _shell_word(dir) + " build");
 	}
-	next.push_back("iron --project " + dir + " import");
+	next.push_back("iron --project " + _shell_word(dir) + " import");
+	if (int(Dictionary(scaffold_info["git"])["untracked_count"]) > 0) {
+		next.push_back("git -C " + _shell_word(dir) + " status  (the files that were already in the folder are untracked: `git add` what belongs in the repository)");
+	}
 	out["next_steps"] = next;
 	r.result = out;
 }
@@ -539,7 +568,7 @@ void iron_cli_register_project_commands() {
 		c.name = "project create";
 		c.group = "project";
 		c.summary = "Create a new project (project.iron, icon, main scene, AGENTS.md, LLMS.md, git repository; C# csproj/sln with --csharp).";
-		c.description = "Creates <dir> (or fills an empty one) with the same files the project manager writes. --csharp adds <Name>.csproj and <Name>.sln targeting Godot.NET.Sdk for this engine and, when the engine ships a local NuGet feed, a NuGet.Config pointing at it. Every project also gets AGENTS.md (agent rules: rely on upstream docs, co-author trailer on commits, work in git worktrees), LLMS.md (upstream documentation links), CLAUDE.md (@AGENTS.md), .gitignore and .gitattributes (never overwritten), and a git repository on branch main with an initial commit when a git identity is configured. A missing git or identity is a warning in the result, never an error. Nothing is pushed.";
+		c.description = "Creates <dir> (or fills an empty one) with the same files the project manager writes. --csharp adds <Name>.csproj and <Name>.sln targeting Godot.NET.Sdk for this engine and, when the engine ships a local NuGet feed, a NuGet.Config pointing at it. Every project also gets AGENTS.md (agent rules: rely on upstream docs, co-author trailer on commits, work in git worktrees), LLMS.md (upstream documentation links), CLAUDE.md (@AGENTS.md), .gitignore and .gitattributes (never overwritten), and a git repository on branch main with an initial commit when a git identity is configured. The initial commit contains only the files this command wrote: other files that were already in the directory (--force) stay untracked and are listed in git.untracked, and .gitignore keeps .env, *.pem and *.key out. A missing git or identity is a warning in the result, never an error. Nothing is pushed.";
 		c.positionals.push_back(pos("dir", IronCLI::ARG_PATH, "Directory to create the project in."));
 		c.flags.push_back(flag("name", IronCLI::ARG_STRING, "Project name (default: the directory name)."));
 		c.flags.push_back(flag("csharp", IronCLI::ARG_BOOL, "Create a C# project (csproj, sln, NuGet.Config)."));
@@ -554,7 +583,7 @@ void iron_cli_register_project_commands() {
 		c.examples.push_back("iron project create my_game --csharp");
 		c.examples.push_back("iron project create my_game --csharp --co-author \"Claude Sonnet 5.5 <noreply@anthropic.com>\"");
 		c.examples.push_back("iron project create /tmp/proto --name Proto --no-main-scene");
-		c.output = "{path, name, project_file, renderer, csharp, assembly_name?, main_scene, files, agent_files, git: {available, initialized, existing_repo, committed, executable, branch, message}, warnings, next_steps}";
+		c.output = "{path, name, project_file, renderer, csharp, assembly_name?, main_scene, files, agent_files, git: {available, initialized, existing_repo, committed, untracked_count, untracked, executable, branch, message}, warnings, next_steps}";
 		c.handler = cmd_project_create;
 		IronCLI::add_command(c);
 	}
@@ -563,14 +592,14 @@ void iron_cli_register_project_commands() {
 		c.name = "project scaffold";
 		c.group = "project";
 		c.summary = "Add the missing AGENTS.md, LLMS.md, CLAUDE.md, .gitignore, .gitattributes and a git repository to an existing project.";
-		c.description = "Retrofits the files `project create` writes into an existing project (default: the current project). Existing files are never overwritten and an existing repository is left alone. Without a repository, runs git init on branch main. The initial commit (all files in the directory, so check .gitignore first) is made only with --git-commit, and only when a git identity is configured. A missing git or identity is a warning, never an error. Nothing is pushed.";
+		c.description = "Retrofits the files `project create` writes into an existing project (default: the current project). Existing files are never overwritten and an existing repository is left alone. Without a repository, runs git init on branch main. The initial commit (every file in the directory that .gitignore does not ignore, so check it first) is made only with --git-commit, and only when a git identity is configured. A directory that already is a git repository is left alone: nothing is committed, the new files stay untracked. A missing git or identity is a warning, never an error. Nothing is pushed.";
 		c.positionals.push_back(pos("dir", IronCLI::ARG_PATH, "Project directory (default: the current project).", false));
 		c.flags.push_back(flag("no-git", IronCLI::ARG_BOOL, "Do not run git init."));
 		c.flags.push_back(flag("git-commit", IronCLI::ARG_BOOL, "Also make an initial commit of everything in the directory (not done by default)."));
 		c.flags.push_back(flag("co-author", IronCLI::ARG_STRING, "\"Name <email>\" added as a Co-authored-by trailer to the initial commit (default: $IRON_CO_AUTHOR)."));
 		c.examples.push_back("iron project scaffold");
 		c.examples.push_back("iron project scaffold ../old_game --git-commit");
-		c.output = "{path, name, created, skipped_existing, agent_files, git: {available, initialized, existing_repo, committed, executable, branch, message}, warnings}";
+		c.output = "{path, name, created, skipped_existing, agent_files, git: {available, initialized, existing_repo, committed, untracked_count, untracked, executable, branch, message}, warnings}";
 		c.handler = cmd_project_scaffold;
 		IronCLI::add_command(c);
 	}

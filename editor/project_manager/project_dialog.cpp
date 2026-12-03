@@ -504,15 +504,22 @@ void ProjectDialog::ok_pressed() {
 			nonempty_confirmation = memnew(ConfirmationDialog);
 			nonempty_confirmation->set_flag(Window::FLAG_RESIZE_DISABLED, true);
 			nonempty_confirmation->set_title(TTRC("Warning: This folder is not empty"));
-			nonempty_confirmation->set_text(TTRC("You are about to create an Iron project in a non-empty folder.\nThe entire contents of this folder will be imported as project resources!\n\nAre you sure you wish to continue?"));
 			nonempty_confirmation->get_ok_button()->connect(SceneStringName(pressed), callable_mp(this, &ProjectDialog::_nonempty_confirmation_ok_pressed));
 			add_child(nonempty_confirmation);
+		}
+		// A new project or an installed template also gets a git repository (see IronProjectScaffold).
+		if (mode == MODE_NEW || mode == MODE_INSTALL) {
+			nonempty_confirmation->set_text(TTRC("You are about to create an Iron project in a non-empty folder.\nThe entire contents of this folder will be imported as project resources!\n\nUnless the folder already is a git repository, a git repository with an initial commit is created in it. The commit contains only the project files written now (and AGENTS.md, LLMS.md, .gitignore); the files that are already in the folder stay untracked.\n\nAre you sure you wish to continue?"));
+		} else {
+			nonempty_confirmation->set_text(TTRC("You are about to create an Iron project in a non-empty folder.\nThe entire contents of this folder will be imported as project resources!\n\nAre you sure you wish to continue?"));
 		}
 		nonempty_confirmation->popup_centered();
 		return;
 	}
 
 	String path = project_path->get_text();
+	// Files this dialog writes into the folder: the only ones the initial git commit may contain besides the scaffold's.
+	Vector<String> written_files;
 
 	if (mode == MODE_NEW) {
 		if (create_dir->is_pressed()) {
@@ -555,6 +562,8 @@ void ProjectDialog::ok_pressed() {
 		fa_icon->store_string(get_default_project_icon());
 		// Close (flush) before the scaffold's `git add` reads the file back.
 		fa_icon->close();
+		written_files.push_back(path.path_join("project.iron"));
+		written_files.push_back(path.path_join("icon.svg"));
 
 		// Ensures external editors and IDEs use UTF-8 encoding.
 		const String editor_config_path = path.path_join(".editorconfig");
@@ -569,13 +578,13 @@ void ProjectDialog::ok_pressed() {
 			f->store_line("charset = utf-8");
 			f->close();
 			FileAccess::set_hidden_attribute(editor_config_path, true);
+			written_files.push_back(editor_config_path);
 		}
 
 		// AGENTS.md, LLMS.md, CLAUDE.md, .gitignore, .gitattributes and a git repository with an initial commit. Last,
-		// so that the commit contains everything written above. Missing git or git identity only produce a warning.
-		IronProjectScaffold::Options scaffold_options;
-		scaffold_options.project_name = project_name->get_text().strip_edges();
-		IronProjectScaffold::Result scaffold = IronProjectScaffold::apply(path, scaffold_options);
+		// so that the commit contains everything written above, and only that: files that were already in the folder
+		// (.env, ...) stay untracked. Missing git or git identity only produce a warning.
+		IronProjectScaffold::Result scaffold = IronProjectScaffold::apply(path, IronProjectScaffold::project_manager_options(project_name->get_text(), written_files));
 		for (const String &warning : scaffold.warnings) {
 			WARN_PRINT(warning);
 		}
@@ -678,6 +687,7 @@ void ProjectDialog::ok_pressed() {
 					Ref<FileAccess> f = FileAccess::open(path.path_join(rel_path), FileAccess::WRITE);
 					if (f.is_valid()) {
 						f->store_buffer(uncomp_data.ptr(), uncomp_data.size());
+						written_files.push_back(path.path_join(rel_path));
 					} else {
 						failed_files.push_back(rel_path);
 					}
@@ -744,12 +754,10 @@ void ProjectDialog::ok_pressed() {
 
 	if (mode == MODE_INSTALL) {
 		// A template or asset ZIP becomes a new project: add what it does not ship (AGENTS.md, LLMS.md, CLAUDE.md,
-		// .gitignore, .gitattributes) and a git repository. Nothing is overwritten and nothing is committed, since the
-		// files are not the user's.
-		IronProjectScaffold::Options scaffold_options;
-		scaffold_options.project_name = project_name->get_text().strip_edges();
-		scaffold_options.git_initial_commit = false;
-		IronProjectScaffold::Result scaffold = IronProjectScaffold::apply(path, scaffold_options);
+		// .gitignore, .gitattributes) and a git repository. The initial commit holds the extracted files and what is
+		// added here, so that `git worktree add` has a base commit; files that were already in the folder stay
+		// untracked. Nothing is overwritten.
+		IronProjectScaffold::Result scaffold = IronProjectScaffold::apply(path, IronProjectScaffold::project_manager_options(project_name->get_text(), written_files));
 		for (const String &warning : scaffold.warnings) {
 			WARN_PRINT(warning);
 		}

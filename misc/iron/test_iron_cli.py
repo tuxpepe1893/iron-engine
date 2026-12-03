@@ -402,8 +402,8 @@ def main():
             "iron class info",
             "iron doctor",
             "Co-authored-by: <Model Name> <noreply@vendor>",
-            f"git worktree add ../{dirname}-worktrees/<topic> -b <topic>",
-            "git merge --no-ff <topic>",
+            f'git worktree add "../{dirname}-worktrees/<topic>" -b <topic>',
+            'git merge --no-ff <topic> -m "Merge <topic>" -m "Co-authored-by: <Model Name> <noreply@vendor>"',
             "git worktree remove",
             "git rev-parse HEAD",
             "iron mcp",
@@ -527,7 +527,17 @@ def main():
         (worktree / "notes.md").write_text("feature\n")
         git(worktree, "add", "notes.md")
         git(worktree, "commit", "-q", "-m", "Add notes", "-m", "Co-authored-by: Test Model 1 <noreply@example.invalid>")
-        git(flagged, "merge", "--no-ff", "-q", "-m", "Merge feature", "feature")
+        git(
+            flagged,
+            "merge",
+            "--no-ff",
+            "feature",
+            "-m",
+            "Merge feature",
+            "-m",
+            "Co-authored-by: Test Model 1 <noreply@example.invalid>",
+        )
+        assert "Co-authored-by: Test Model 1" in git(flagged, "log", "-1", "--format=%B")
         assert (flagged / "notes.md").is_file()
         git(flagged, "worktree", "remove", str(worktree))
         git(flagged, "branch", "-d", "feature")
@@ -536,6 +546,41 @@ def main():
         "project: AGENTS.md, LLMS.md, git init, --no-git, never overwrite, scaffold retrofit, worktree flow",
         scaffold_group,
     )
+
+    def scaffold_nonempty():
+        """A folder that already holds files: the initial commit has only what `project create` wrote (issue #228)."""
+        if not shutil.which("git"):
+            raise SkipStep("git not found")
+        folder = workdir / "New Game Project"  # the Project Manager default name: a space in the path
+        folder.mkdir()
+        (folder / ".env").write_text("TOKEN=secret\n")
+        (folder / "server.pem").write_text("key\n")
+        (folder / "notes.txt").write_text("mine\n")
+        created = r.iron("project", "create", folder, "--no-main-scene", "--force", cwd=workdir)["result"]
+        assert created["git"]["committed"], created["git"]
+        tracked = git(folder, "ls-files").split("\n")
+        assert "project.iron" in tracked and "AGENTS.md" in tracked and ".gitignore" in tracked, tracked
+        assert ".env" not in tracked and "server.pem" not in tracked and "notes.txt" not in tracked, tracked
+        assert git(folder, "status", "--porcelain") == "?? notes.txt"  # .env and *.pem are ignored
+        assert created["git"]["untracked"] == ["notes.txt"] and created["git"]["untracked_count"] == 1, created["git"]
+        assert "left untracked" in created["git"]["message"] and created["warnings"], created
+        quoted = f'iron --project "{folder}" import'  # quoted: the path has a space
+        assert quoted in created["next_steps"], created["next_steps"]
+        agents = (folder / "AGENTS.md").read_text()
+        assert 'git worktree add "../New Game Project-worktrees/<topic>" -b <topic>' in agents
+        # The documented first step works with the quoted path.
+        worktree = workdir / "New Game Project-worktrees" / "topic"
+        git(folder, "worktree", "add", str(worktree), "-b", "topic")
+        assert (worktree / "AGENTS.md").is_file()
+        # An existing repository is left alone: the new files stay untracked and nothing is committed.
+        repo = workdir / "own_repo"
+        repo.mkdir()
+        git(repo, "init", "-q", "-b", "main")
+        r.iron("project", "create", repo, "--no-main-scene", cwd=workdir)
+        assert git(repo, "rev-list", "--all", "--count") == "0"
+        assert "AGENTS.md" in git(repo, "status", "--porcelain")
+
+    r.step("project: create in a non-empty folder commits only its own files, path with a space", scaffold_nonempty)
 
     def project_group():
         created = r.iron("project", "create", project, "--name", "CLI Test", "--csharp", cwd=workdir)["result"]
@@ -971,8 +1016,9 @@ def main():
             assert flow_git(feature, "rev-list", "--count", "main..HEAD") == "2"
 
             # 4. Merge into the parent from its checkout, remove the worktree and branch, build the parent again.
-            flow_git(main, "merge", "--no-ff", "-q", "-m", "Merge feature", "feature")
+            flow_git(main, "merge", "--no-ff", "feature", "-m", "Merge feature", "-m", CO_AUTHOR)
             assert len(flow_git(main, "log", "-1", "--format=%P").split()) == 2
+            assert CO_AUTHOR in flow_git(main, "log", "-1", "--format=%B")  # the merge commit carries the trailer too
             flow_git(main, "worktree", "remove", str(feature))
             flow_git(main, "branch", "-d", "feature")
             assert (

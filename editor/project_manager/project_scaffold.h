@@ -39,7 +39,8 @@
 // Files every new Iron project gets: AGENTS.md, LLMS.md, CLAUDE.md (a one-line "@AGENTS.md"), .gitignore and
 // .gitattributes, plus a git repository. Shared by the project manager, `iron project create|scaffold`, ZIP installs
 // and scripting (the IronProjectScaffold class). Existing files are never overwritten. Git is run with an argument
-// vector (no shell), never pushes, never adds a remote and never changes the user's git configuration.
+// vector (escaped for the shell that OS::execute() uses on Unix), never pushes, never adds a remote and never changes
+// the user's git configuration.
 namespace IronProjectScaffold {
 
 struct Options {
@@ -49,7 +50,13 @@ struct Options {
 	bool agent_files = true; // AGENTS.md, LLMS.md, CLAUDE.md.
 	bool vcs_metadata = true; // .gitignore, .gitattributes.
 	bool git_init = true; // `git init` when the directory has no .git yet.
-	bool git_initial_commit = true; // Commit everything after a `git init` done by this call (needs a git identity).
+	bool git_initial_commit = true; // Commit after a `git init` done by this call (needs a git identity).
+	// What the initial commit contains. By default only the files this call wrote plus written_files: the files the
+	// caller itself wrote into the directory (absolute, or relative to it). Anything else that was in the folder stays
+	// untracked, so secrets such as .env are never committed by accident. commit_existing_files adds everything git
+	// does not ignore, for a caller that was explicitly asked to commit the whole folder.
+	Vector<String> written_files;
+	bool commit_existing_files = false;
 	String git_branch = "main";
 	String co_author; // Optional "Name <email>", added as a Co-authored-by trailer to the initial commit.
 
@@ -65,12 +72,19 @@ struct Result {
 	bool git_initialized = false; // `git init` ran in this call.
 	bool git_existing_repo = false; // The directory already had a .git (directory or worktree file).
 	bool git_committed = false;
+	int untracked_count = 0; // Files of the folder that the initial commit left out on purpose (not ignored, not committed).
+	Vector<String> untracked; // The first few of them, relative to the directory.
 	String git_executable;
 	String git_branch;
 	String git_message; // Human readable one-line status.
 
 	Dictionary to_dictionary() const;
 };
+
+// The options the project manager passes after it wrote the project files of a new project or the files of an installed
+// template (p_written_files): the initial commit holds exactly those files and what the scaffold adds, never the other
+// files that were already in the folder.
+Options project_manager_options(const String &p_project_name, const Vector<String> &p_written_files);
 
 // The single entry point. Creates the directory if needed; failures are reported in Result::warnings.
 Result apply(const String &p_dir, const Options &p_options);

@@ -107,12 +107,29 @@ static String fresh_dir(const String &p_name) {
 	return TestUtils::get_temp_path("scaffold-" + p_name + "-" + itos(OS::get_singleton()->get_ticks_usec()));
 }
 
+// OS::execute() with a pipe wraps each argument in double quotes on Unix without escaping it.
+static String escaped(const String &p_argument) {
+#ifdef WINDOWS_ENABLED
+	return p_argument;
+#else
+	String out;
+	for (int i = 0; i < p_argument.length(); i++) {
+		const char32_t c = p_argument[i];
+		if (c == '$' || c == '`' || c == '\\' || c == '"') {
+			out += String::chr('\\');
+		}
+		out += String::chr(c);
+	}
+	return out;
+#endif
+}
+
 static String git_output(const String &p_dir, const Vector<String> &p_args) {
 	List<String> args;
 	args.push_back("-C");
-	args.push_back(p_dir);
+	args.push_back(escaped(p_dir));
 	for (const String &a : p_args) {
-		args.push_back(a);
+		args.push_back(escaped(a));
 	}
 	String out;
 	int exit_code = -1;
@@ -143,15 +160,24 @@ TEST_CASE("[ProjectScaffold] Writes the agent files and the git metadata files i
 	CHECK(agents.contains("iron class info"));
 	CHECK(agents.contains("iron doctor"));
 	CHECK(agents.contains("Co-authored-by: <Model Name> <noreply@vendor>"));
-	CHECK(agents.contains("git worktree add ../" + dir.get_file() + "-worktrees/<topic> -b <topic>"));
-	CHECK(agents.contains("git merge --no-ff <topic>"));
+	CHECK(agents.contains("git worktree add \"../" + dir.get_file() + "-worktrees/<topic>\" -b <topic>"));
+	CHECK(agents.contains("iron --project \"../" + dir.get_file() + "-worktrees/<topic>\" <command>"));
+	CHECK(agents.contains("git worktree remove \"../" + dir.get_file() + "-worktrees/<topic>\""));
+	// The merge commit carries the co-author trailer too, and the check step covers merge commits.
+	CHECK(agents.contains("git merge --no-ff <topic> -m \"Merge <topic>\" -m \"Co-authored-by: <Model Name> <noreply@vendor>\""));
+	CHECK(agents.contains("git commit --no-edit --trailer 'Co-authored-by: <Model Name> <noreply@vendor>'"));
+	CHECK(agents.contains("The list includes merge commits, and they need the trailer too: after a merge, check `git log -1 --format=%B`."));
+	// What `iron` is and how to run the engine without it.
+	CHECK(agents.contains("`iron` is the command line launcher that ships with the engine (`misc/iron/cli/iron` in the engine source tree"));
+	CHECK(agents.contains("set `IRON_ENGINE` to an editor binary"));
+	CHECK(agents.contains("`<engine binary> --headless --audio-driver Dummy --cli <command>`"));
 	CHECK(agents.contains("git worktree remove"));
 	CHECK(agents.contains("git rev-parse HEAD"));
 	CHECK(agents.contains("iron test project"));
 	CHECK_FALSE(agents.contains("`iron test`"));
 	CHECK(agents.contains("--trailer 'Co-authored-by: <Model Name> <noreply@vendor>'"));
 	CHECK(agents.contains("git rebase <base> --exec"));
-	CHECK(agents.contains("copy it from the main checkout: `cd <main checkout> && cp NuGet.Config ../" + dir.get_file() + "-worktrees/<topic>/`"));
+	CHECK(agents.contains("copy it from the main checkout: `cd <main checkout> && cp NuGet.Config \"../" + dir.get_file() + "-worktrees/<topic>/\"`"));
 	CHECK(agents.contains("opengl3, opengl3_es, opengl3_angle, vulkan, metal"));
 	CHECK(agents.contains("project.iron"));
 	CHECK(agents.contains(".NET 11"));
@@ -165,6 +191,8 @@ TEST_CASE("[ProjectScaffold] Writes the agent files and the git metadata files i
 	CHECK(llms.contains("quickjs-ng"));
 	CHECK(llms.contains("git-scm.com/docs/git-worktree"));
 	CHECK(llms.contains("box2d.org"));
+	CHECK(llms.contains("(https://github.com/erincatto/box3d)"));
+	CHECK(llms.contains("[Panorama UI system](" GODOT_VERSION_WEBSITE "/blob/HEAD/modules/panorama/README.md)"));
 	CHECK(llms.contains(GODOT_VERSION_WEBSITE));
 	CHECK(llms.contains("GDScript do not apply"));
 	CHECK_FALSE(llms.contains("{{"));
@@ -173,6 +201,9 @@ TEST_CASE("[ProjectScaffold] Writes the agent files and the git metadata files i
 	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitignore")) == IronProjectScaffold::gitignore_text(false));
 	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitignore")).contains(".iron/"));
 	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitattributes")) == IronProjectScaffold::gitattributes_text());
+	for (const String &secret : { ".env\n", "*.pem\n", "*.key\n" }) {
+		CHECK_MESSAGE(IronProjectScaffold::gitignore_text(false).contains("\n" + secret), secret);
+	}
 	CHECK(IronProjectScaffold::gitignore_text(true).contains("NuGet.Config"));
 	CHECK(IronProjectScaffold::gitignore_text(true).contains("obj/"));
 	CHECK_FALSE(IronProjectScaffold::gitignore_text(false).contains("obj/"));
@@ -291,6 +322,311 @@ TEST_CASE("[ProjectScaffold] Warns and keeps the files staged when no git identi
 	CHECK_FALSE(r.git_committed);
 	CHECK_FALSE(r.warnings.is_empty());
 	CHECK(FileAccess::exists(dir.path_join("AGENTS.md")));
+}
+
+// The text between "git worktree add " and " -b <topic>": one shell word, or several words glued together.
+static String worktree_word(const String &p_agents) {
+	const String start = "git worktree add ";
+	const int from = p_agents.find(start) + start.length();
+	return p_agents.substr(from, p_agents.find(" -b <topic>", from) - from);
+}
+
+TEST_CASE("[ProjectScaffold] Quotes every path that contains the directory name") {
+	// "New Game Project" is the default name in the project manager.
+	IronProjectScaffold::Options options;
+	options.directory_name = "New Game Project";
+	const String agents = IronProjectScaffold::agents_md(options);
+	CHECK(agents.contains("git worktree add \"../New Game Project-worktrees/<topic>\" -b <topic>"));
+	CHECK(agents.contains("iron --project \"../New Game Project-worktrees/<topic>\" <command>"));
+	CHECK(agents.contains("git worktree remove \"../New Game Project-worktrees/<topic>\""));
+	CHECK(agents.contains("cp NuGet.Config \"../New Game Project-worktrees/<topic>/\""));
+	CHECK_FALSE(agents.contains("../New Game Project-worktrees/<topic> "));
+	CHECK_FALSE(agents.contains("{{"));
+
+	// Without a directory name the project name (spaces replaced) is used.
+	IronProjectScaffold::Options named;
+	named.project_name = "My Game";
+	CHECK(IronProjectScaffold::agents_md(named).contains("git worktree add \"../My-Game-worktrees/<topic>\""));
+
+	// A name that looks like a placeholder is not expanded a second time.
+	IronProjectScaffold::Options tricky;
+	tricky.project_name = "{{dir}} {{website}}";
+	tricky.directory_name = "game";
+	const String tricky_agents = IronProjectScaffold::agents_md(tricky);
+	CHECK(tricky_agents.contains("# Agent instructions for {{dir}} {{website}}"));
+	CHECK(tricky_agents.contains("git worktree add \"../game-worktrees/<topic>\""));
+}
+
+TEST_CASE("[ProjectScaffold] Escapes characters that would break a double-quoted shell word") {
+	IronProjectScaffold::Options options;
+	options.directory_name = "a b$c`d\\e\"f!g";
+	const String agents = IronProjectScaffold::agents_md(options);
+	const String word = worktree_word(agents);
+	CHECK(word == "\"../a b\\$c\\`d\\\\e\\\"f\"'!'\"g-worktrees/<topic>\"");
+	CHECK(agents.contains("iron --project " + word + " <command>"));
+	CHECK(agents.contains("git worktree remove " + word));
+	CHECK(agents.contains("cp NuGet.Config \"../a b\\$c\\`d\\\\e\\\"f\"'!'\"g-worktrees/<topic>/\""));
+
+#ifndef WINDOWS_ENABLED
+	// A real shell reads the word back as the literal path.
+	const String script = fresh_dir("shellword") + ".sh";
+	{
+		Ref<FileAccess> f = FileAccess::open(script, FileAccess::WRITE);
+		REQUIRE(f.is_valid());
+		f->store_string("printf %s " + word + "\n");
+	}
+	List<String> args;
+	args.push_back(script);
+	String out;
+	int exit_code = -1;
+	if (OS::get_singleton()->execute("/bin/sh", args, &out, &exit_code, true) == OK) {
+		CHECK(exit_code == 0);
+		CHECK(out == "../a b$c`d\\e\"f!g-worktrees/<topic>");
+	}
+#endif
+}
+
+TEST_CASE("[ProjectScaffold] Directory and file names with shell characters are passed to git literally") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String parent = fresh_dir("shell");
+#ifdef WINDOWS_ENABLED
+	const String dir = parent.path_join("it's [a] game");
+#else
+	// (No backslash: Godot paths treat it as a separator.)
+	const String dir = parent.path_join("a \"q\" $HOME `x` game");
+#endif
+	IsolatedGit isolated(parent + "-config", true);
+	DirAccess::make_dir_recursive_absolute(dir);
+	// If the shell ever expanded a name, it would create this file in the working directory.
+	const String marker = "scaffold_pwned_" + itos(OS::get_singleton()->get_ticks_usec());
+#ifdef WINDOWS_ENABLED
+	const String odd_name = "[x] file.txt";
+#else
+	const String odd_name = "$(touch " + marker + ") `touch " + marker + "` \"q\" file.txt";
+#endif
+	for (const String &name : { odd_name, String("other.txt") }) {
+		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
+		REQUIRE(f.is_valid());
+		f->store_string("x");
+	}
+	IronProjectScaffold::Options options = IronProjectScaffold::project_manager_options("Shell", { dir.path_join(odd_name) });
+	options.co_author = "Test \"M\" $(touch " + marker + ") <noreply@example.invalid>";
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, options);
+	CHECK(r.git_committed);
+	CHECK_FALSE(FileAccess::exists(marker));
+	CHECK_FALSE(FileAccess::exists(OS::get_singleton()->get_cwd().path_join(marker)));
+	// The five scaffold files and the one named file; git quotes the odd name in its listing, so count the lines.
+	const Vector<String> tracked = git_output(dir, { "ls-files" }).split("\n");
+	CHECK(tracked.size() == 6);
+	CHECK_FALSE(tracked.has("other.txt"));
+	CHECK(r.untracked_count == 1);
+	CHECK(r.untracked.has("other.txt"));
+	CHECK(git_output(dir, { "log", "-1", "--format=%B" }).contains("Co-authored-by: Test \"M\" $(touch " + marker + ") <noreply@example.invalid>"));
+}
+
+TEST_CASE("[ProjectScaffold] The generated AGENTS.md worktree commands work for a directory with a space") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String parent = fresh_dir("space");
+	const String dir = parent.path_join("New Game Project");
+	IsolatedGit isolated(parent + "-config", true);
+	IronProjectScaffold::Options options;
+	options.co_author = "Test Model 1 <noreply@example.invalid>";
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, options);
+	REQUIRE(r.git_committed);
+
+	// The commands as written in AGENTS.md, with the quotes removed the way a shell does.
+	const String worktree = parent.path_join("New Game Project-worktrees/topic");
+	const String agents = FileAccess::get_file_as_string(dir.path_join("AGENTS.md"));
+	CHECK(agents.contains("git worktree add \"../New Game Project-worktrees/<topic>\" -b <topic>"));
+	git_output(dir, { "worktree", "add", worktree, "-b", "topic" });
+	REQUIRE(FileAccess::exists(worktree.path_join("AGENTS.md")));
+	{
+		Ref<FileAccess> f = FileAccess::open(worktree.path_join("notes.md"), FileAccess::WRITE);
+		f->store_string("notes\n");
+	}
+	git_output(worktree, { "add", "notes.md" });
+	git_output(worktree, { "commit", "-q", "-m", "Add notes", "-m", "Co-authored-by: Test Model 1 <noreply@example.invalid>" });
+	// Step 3 of AGENTS.md.
+	git_output(dir, { "merge", "--no-ff", "topic", "-m", "Merge topic", "-m", "Co-authored-by: Test Model 1 <noreply@example.invalid>" });
+	CHECK(FileAccess::exists(dir.path_join("notes.md")));
+	CHECK(git_output(dir, { "log", "-1", "--format=%B" }).contains("Co-authored-by: Test Model 1 <noreply@example.invalid>"));
+	CHECK(git_output(dir, { "log", "-1", "--format=%p" }).contains(" "));
+}
+
+TEST_CASE("[ProjectScaffold] The initial commit of a non-empty folder holds only the files that were written") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String dir = fresh_dir("nonempty");
+	IsolatedGit isolated(dir + "-config", true);
+	DirAccess::make_dir_recursive_absolute(dir.path_join("assets"));
+	const String own[] = { ".env", "secret.pem", "assets/server.key", "notes.txt", "assets/model.bin" };
+	for (const String &name : own) {
+		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
+		REQUIRE(f.is_valid());
+		f->store_string("user data");
+	}
+	// What the project manager writes before it calls the scaffold.
+	Vector<String> written;
+	for (const String &name : { "project.iron", "icon.svg" }) {
+		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
+		f->store_string("x");
+		written.push_back(dir.path_join(name));
+	}
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, IronProjectScaffold::project_manager_options("Mine", written));
+	CHECK(r.git_committed);
+	const String tracked = git_output(dir, { "ls-files" });
+	for (const String &name : { "project.iron", "icon.svg", "AGENTS.md", "LLMS.md", "CLAUDE.md", ".gitignore", ".gitattributes" }) {
+		CHECK_MESSAGE(tracked.split("\n").has(name), name);
+	}
+	for (const String &name : own) {
+		CHECK_MESSAGE(!tracked.split("\n").has(name), name);
+	}
+	// .env, *.pem and *.key are ignored; the two other files stay untracked and are reported.
+	const String status = git_output(dir, { "status", "--porcelain", "-uall" });
+	CHECK(status.split("\n").has("?? notes.txt"));
+	CHECK(status.split("\n").has("?? assets/model.bin"));
+	CHECK_FALSE(status.contains(".env"));
+	CHECK_FALSE(status.contains(".pem"));
+	CHECK_FALSE(status.contains(".key"));
+	CHECK(r.untracked_count == 2);
+	CHECK(r.untracked.has("notes.txt"));
+	CHECK(r.git_message.contains("2 other files that were already in the folder were left untracked"));
+	CHECK_FALSE(r.warnings.is_empty());
+	Dictionary git = r.to_dictionary()["git"];
+	CHECK(int(git["untracked_count"]) == 2);
+	CHECK(Array(git["untracked"]).size() == 2);
+}
+
+TEST_CASE("[ProjectScaffold] Files of an own .gitignore are respected and an unignored secret is never committed") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String dir = fresh_dir("ownignore");
+	IsolatedGit isolated(dir + "-config", true);
+	DirAccess::make_dir_recursive_absolute(dir);
+	for (const String &name : { ".gitignore", ".env", "project.iron" }) {
+		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
+		f->store_string(name == ".gitignore" ? "mine\n" : "x");
+	}
+	// The caller wrote project.iron; .gitignore and .env were there before.
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, IronProjectScaffold::project_manager_options("Mine", { dir.path_join("project.iron") }));
+	CHECK(r.git_committed);
+	const Vector<String> tracked = git_output(dir, { "ls-files" }).split("\n");
+	CHECK(tracked.has("project.iron"));
+	CHECK(tracked.has("AGENTS.md"));
+	CHECK_FALSE(tracked.has(".env"));
+	CHECK_FALSE(tracked.has(".gitignore"));
+	CHECK(r.skipped_existing.has(dir.path_join(".gitignore")));
+	CHECK(r.untracked.has(".env"));
+	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitignore")) == "mine\n");
+}
+
+TEST_CASE("[ProjectScaffold] An installed template is committed so that git worktree has a base commit") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String dir = fresh_dir("template");
+	IsolatedGit isolated(dir + "-config", true);
+	DirAccess::make_dir_recursive_absolute(dir.path_join("scenes"));
+	Vector<String> extracted;
+	for (const String &name : { "project.iron", "scenes/main.tscn", ".gitignore" }) {
+		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
+		f->store_string(name == ".gitignore" ? "# template\n" : "x");
+		extracted.push_back(dir.path_join(name));
+	}
+	{
+		Ref<FileAccess> f = FileAccess::open(dir.path_join("mine.txt"), FileAccess::WRITE);
+		f->store_string("x");
+	}
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, IronProjectScaffold::project_manager_options("Template", extracted));
+	CHECK(r.git_committed);
+	const Vector<String> tracked = git_output(dir, { "ls-files" }).split("\n");
+	CHECK(tracked.has("scenes/main.tscn"));
+	CHECK(tracked.has(".gitignore"));
+	CHECK(tracked.has("AGENTS.md"));
+	CHECK_FALSE(tracked.has("mine.txt"));
+	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitignore")) == "# template\n");
+	// HEAD exists, so the worktree branches from the commit instead of being an orphan.
+	const String worktree = dir + "-worktrees/topic";
+	git_output(dir, { "worktree", "add", worktree, "-b", "topic" });
+	CHECK(FileAccess::exists(worktree.path_join("scenes/main.tscn")));
+}
+
+TEST_CASE("[ProjectScaffold] A folder that already is a repository is left alone and nothing is committed") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String dir = fresh_dir("existing");
+	IsolatedGit isolated(dir + "-config", true);
+	DirAccess::make_dir_recursive_absolute(dir);
+	git_output(dir, { "init", "-q", "-b", "main" });
+	IronProjectScaffold::Options options = IronProjectScaffold::project_manager_options("Existing", Vector<String>());
+	options.commit_existing_files = true; // Even when asked to commit everything: it is not this call's repository.
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, options);
+	CHECK(r.git_existing_repo);
+	CHECK_FALSE(r.git_initialized);
+	CHECK_FALSE(r.git_committed);
+	CHECK(r.git_message.contains("nothing was committed"));
+	CHECK(git_output(dir, { "rev-list", "--all", "--count" }) == "0");
+	CHECK(git_output(dir, { "status", "--porcelain" }).contains("?? AGENTS.md"));
+}
+
+TEST_CASE("[ProjectScaffold] commit_existing_files commits everything that is not ignored") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String dir = fresh_dir("commitall");
+	IsolatedGit isolated(dir + "-config", true);
+	DirAccess::make_dir_recursive_absolute(dir);
+	for (const String &name : { "notes.txt", ".env" }) {
+		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
+		f->store_string("x");
+	}
+	IronProjectScaffold::Options options;
+	options.commit_existing_files = true;
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, options);
+	CHECK(r.git_committed);
+	const Vector<String> tracked = git_output(dir, { "ls-files" }).split("\n");
+	CHECK(tracked.has("notes.txt"));
+	CHECK(tracked.has("AGENTS.md"));
+	CHECK_FALSE(tracked.has(".env")); // The generated .gitignore keeps it out.
+	CHECK(r.untracked_count == 0);
+
+	// Without it, the default commits only what this call wrote.
+	const String other = fresh_dir("commitdefault");
+	DirAccess::make_dir_recursive_absolute(other);
+	{
+		Ref<FileAccess> f = FileAccess::open(other.path_join("notes.txt"), FileAccess::WRITE);
+		f->store_string("x");
+	}
+	IronProjectScaffold::Result d = IronProjectScaffold::apply(other, IronProjectScaffold::Options());
+	CHECK(d.git_committed);
+	CHECK_FALSE(git_output(other, { "ls-files" }).split("\n").has("notes.txt"));
+	CHECK(d.untracked_count == 1);
+}
+
+TEST_CASE("[ProjectScaffold] The project manager options hold the written files and the name") {
+	Vector<String> written = { "/p/project.iron", "/p/icon.svg" };
+	IronProjectScaffold::Options options = IronProjectScaffold::project_manager_options("  New Game Project ", written);
+	CHECK(options.project_name == "New Game Project");
+	CHECK(options.written_files == written);
+	CHECK(options.agent_files);
+	CHECK(options.vcs_metadata);
+	CHECK(options.git_init);
+	CHECK(options.git_initial_commit);
+	CHECK_FALSE(options.commit_existing_files);
 }
 
 TEST_CASE("[ProjectScaffold] Scripting entry point takes a dictionary and returns one") {

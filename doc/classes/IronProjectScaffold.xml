@@ -4,7 +4,7 @@
 		Creates the files and the git repository of a new Iron Engine project.
 	</brief_description>
 	<description>
-		Adds the files that every Iron project starts with to a directory: [code]AGENTS.md[/code] and [code]LLMS.md[/code] for AI agents, [code]CLAUDE.md[/code] (one line that imports [code]AGENTS.md[/code]), [code].gitignore[/code] and [code].gitattributes[/code], and runs [code]git init[/code]. The project manager and the [code]iron project create[/code] command use the same code. Files that already exist are never overwritten. Git is run without a shell, and the scaffold never pushes, adds a remote or changes the git configuration of the user.
+		Adds the files that every Iron project starts with to a directory: [code]AGENTS.md[/code] and [code]LLMS.md[/code] for AI agents, [code]CLAUDE.md[/code] (one line that imports [code]AGENTS.md[/code]), [code].gitignore[/code] and [code].gitattributes[/code], and runs [code]git init[/code]. The project manager and the [code]iron project create[/code] command use the same code. Files that already exist are never overwritten. The scaffold never pushes, adds a remote or changes the git configuration of the user.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -20,10 +20,12 @@
 				- [code]agent_files[/code] ([bool]) - write [code]AGENTS.md[/code], [code]LLMS.md[/code] and [code]CLAUDE.md[/code], defaults to [code]true[/code];
 				- [code]vcs_metadata[/code] ([bool]) - write [code].gitignore[/code] and [code].gitattributes[/code], defaults to [code]true[/code];
 				- [code]git_init[/code] ([bool]) - run [code]git init[/code] if the directory has no repository yet, defaults to [code]true[/code];
-				- [code]git_initial_commit[/code] ([bool]) - commit every file after a [code]git init[/code] done by this call, defaults to [code]true[/code] and needs a git identity;
+				- [code]git_initial_commit[/code] ([bool]) - commit after a [code]git init[/code] done by this call, defaults to [code]true[/code] and needs a git identity. The commit holds only the files this call wrote and the files listed in [code]written_files[/code]; other files that were in the directory stay untracked, so secrets such as [code].env[/code] are never committed by accident;
+				- [code]written_files[/code] ([Array] of [String]) - files the caller wrote into the directory itself (absolute, or relative to it) that the initial commit should also hold, defaults to empty;
+				- [code]commit_existing_files[/code] ([bool]) - make the initial commit hold every file that git does not ignore, for a caller that was asked to commit the whole directory, defaults to [code]false[/code];
 				- [code]git_branch[/code] ([String]) - name of the initial branch, defaults to [code]"main"[/code];
 				- [code]co_author[/code] ([String]) - optional [code]"Name &lt;email&gt;"[/code] added to the initial commit as a [code]Co-authored-by[/code] trailer.
-				The returned dictionary has the keys [code]created[/code], [code]skipped_existing[/code] (files that already existed), [code]agent_files[/code] and [code]warnings[/code] (arrays of strings; problems such as a missing git are warnings, never errors) and [code]git[/code], a dictionary with [code]available[/code], [code]initialized[/code], [code]existing_repo[/code], [code]committed[/code], [code]executable[/code], [code]branch[/code] and [code]message[/code].
+				The returned dictionary has the keys [code]created[/code], [code]skipped_existing[/code] (files that already existed), [code]agent_files[/code] and [code]warnings[/code] (arrays of strings; problems such as a missing git are warnings, never errors) and [code]git[/code], a dictionary with [code]available[/code], [code]initialized[/code], [code]existing_repo[/code], [code]committed[/code], [code]untracked_count[/code] and [code]untracked[/code] (files of the directory that the initial commit left out on purpose; [code]untracked[/code] lists the first 20), [code]executable[/code], [code]branch[/code] and [code]message[/code].
 			</description>
 		</method>
 	</methods>

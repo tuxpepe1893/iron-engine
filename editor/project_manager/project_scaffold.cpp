@@ -34,11 +34,14 @@
 #include "core/io/file_access.h"
 #include "core/object/class_db.h"
 #include "core/os/os.h"
+#include "core/templates/hash_map.h"
+#include "core/templates/hash_set.h"
 #include "core/version.h"
 
 namespace IronProjectScaffold {
 
 static String git_override_value;
+static const int MAX_LISTED_UNTRACKED = 20;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Text. {{placeholders}} are replaced in agents_md() and llms_md().
@@ -47,6 +50,8 @@ static String git_override_value;
 static const char *AGENTS_MD_TEXT = R"(# Agent instructions for {{name}}
 
 This is an Iron Engine {{iron_version}} project (a Godot and Redot fork). Read LLMS.md first.
+
+`iron` is the command line launcher that ships with the engine (`misc/iron/cli/iron` in the engine source tree, `iron.cmd` on Windows, or on PATH in packaged builds). It finds the editor binary itself; set `IRON_ENGINE` to an editor binary to choose one. Without the launcher, run `<engine binary> --headless --audio-driver Dummy --cli <command>`.
 
 ## Rely on upstream documentation
 
@@ -58,8 +63,8 @@ This is an Iron Engine {{iron_version}} project (a Godot and Redot fork). Read L
 
 - This project is a git repository. Commit your work in small steps.
 - Always add the AI model that wrote or changed the code as a co-author with a git trailer on every commit. Put it after a blank line at the end of the message: `Co-authored-by: <Model Name> <noreply@vendor>`. Use your own model name and your vendor's noreply address, for example `Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>`. Add one trailer per model.
-- Before you push or merge, check that every commit you made carries the trailer: `git log --format='%h %s%n%b' <base>..HEAD`. `<base>` is the commit before your first one: the parent branch (`main`) or, once the branch has an upstream, `@{u}`.
-- Fix a missing trailer without an editor, on unpushed commits only. The newest commit: `git commit --amend --no-edit --trailer 'Co-authored-by: <Model Name> <noreply@vendor>'`. Several commits: `git rebase <base> --exec "git commit --amend --no-edit --trailer 'Co-authored-by: <Model Name> <noreply@vendor>'"`. Never use `git rebase -i` (it opens an editor) and never rewrite pushed history.
+- Before you push or merge, check that every commit you made carries the trailer: `git log --format='%h %s%n%b' <base>..HEAD`. `<base>` is the commit before your first one: the parent branch (`main`) or, once the branch has an upstream, `@{u}`. The list includes merge commits, and they need the trailer too: after a merge, check `git log -1 --format=%B`.
+- Fix a missing trailer without an editor, on unpushed commits only. The newest commit (a merge commit as well): `git commit --amend --no-edit --trailer 'Co-authored-by: <Model Name> <noreply@vendor>'`. Several commits: `git rebase <base> --exec "git commit --amend --no-edit --trailer 'Co-authored-by: <Model Name> <noreply@vendor>'"`. Never use `git rebase -i` (it opens an editor) and never rewrite pushed history.
 - Never commit `.iron/`, build output or secrets.
 
 ## Work in git worktrees
@@ -67,13 +72,13 @@ This is an Iron Engine {{iron_version}} project (a Godot and Redot fork). Read L
 - Do every task (a feature, a fix, an experiment) in its own git worktree on its own branch. Do not work directly in the main checkout.
 - If `git rev-parse HEAD` fails, the repository has no commit yet. Create the initial commit first: a worktree needs a base commit.
 
-1. Create the worktree next to the project: `git worktree add ../{{dir}}-worktrees/<topic> -b <topic>`
-2. Work and commit in that worktree (with the co-author trailer). Run the engine on it: `iron --project ../{{dir}}-worktrees/<topic> <command>`, for example `build`, `run --headless --quit-after 120` or `test project`.
-3. When the task is done and verified, merge it into the parent project. From the main checkout run `git merge --no-ff <topic>`. Then remove the worktree with `git worktree remove ../{{dir}}-worktrees/<topic>` and the branch with `git branch -d <topic>`.
+1. Create the worktree next to the project: `git worktree add {{worktree}} -b <topic>`
+2. Work and commit in that worktree (with the co-author trailer). Run the engine on it: `iron --project {{worktree}} <command>`, for example `build`, `run --headless --quit-after 120` or `test project`.
+3. When the task is done and verified, merge it into the parent project. From the main checkout run `git merge --no-ff <topic> -m "Merge <topic>" -m "Co-authored-by: <Model Name> <noreply@vendor>"`: the merge commit needs the trailer like every other commit. If the merge stops on conflicts, resolve them, `git add` the files and finish with `git commit --no-edit --trailer 'Co-authored-by: <Model Name> <noreply@vendor>'`. Then remove the worktree with `git worktree remove {{worktree}}` and the branch with `git branch -d <topic>`.
 
 Each worktree has its own `.iron/` cache: import and run in the worktree you are editing.
 
-C# projects: `NuGet.Config` holds the engine's package feed on this machine, so it is not committed and a new worktree has none. `iron --project <worktree> build` writes it. Before a plain `dotnet build` in a new worktree, copy it from the main checkout: `cd <main checkout> && cp NuGet.Config ../{{dir}}-worktrees/<topic>/`.
+C# projects: `NuGet.Config` holds the engine's package feed on this machine, so it is not committed and a new worktree has none. `iron --project <worktree> build` writes it. Before a plain `dotnet build` in a new worktree, copy it from the main checkout: `cd <main checkout> && cp NuGet.Config {{worktree_dir}}`.
 
 ## Iron project facts
 
@@ -89,6 +94,7 @@ static const char *LLMS_MD_TEXT = R"(# {{name}}: documentation for AI agents
 ## Iron Engine
 
 - [Iron Engine repository]({{website}}): README.md, AGENTS.md, drivers/three/README.md (3D renderer and the list of unsupported 3D features), modules/mono/README.md (.NET 11), modules/panorama/README.md (UI)
+- [Panorama UI system]({{website}}/blob/HEAD/modules/panorama/README.md): the UI and game menu kit (modules/panorama in the engine repository)
 
 ## Godot (API basis)
 
@@ -120,6 +126,7 @@ static const char *LLMS_MD_TEXT = R"(# {{name}}: documentation for AI agents
 - [QuickJS-ng](https://quickjs-ng.github.io/quickjs/): the JavaScript engine that runs three.js and the UI scripts
 - [Git worktree](https://git-scm.com/docs/git-worktree) and [gitignore](https://git-scm.com/docs/gitignore)
 - [Box2D](https://box2d.org/documentation/): 2D physics
+- [Box3D](https://github.com/erincatto/box3d): 3D physics (the headers in include/box3d are the API reference)
 
 ## Differences from upstream
 
@@ -129,7 +136,8 @@ static const char *LLMS_MD_TEXT = R"(# {{name}}: documentation for AI agents
 )";
 
 String gitignore_text(bool p_csharp) {
-	String t = "# Iron Engine specific ignores\n.iron/\n/android/\n";
+	// Secrets (environment files, private keys and certificates) never belong in the repository.
+	String t = "# Iron Engine specific ignores\n.iron/\n/android/\n\n# Secrets\n.env\n*.pem\n*.key\n";
 	if (p_csharp) {
 		t += "NuGet.Config\nbin/\nobj/\n";
 	}
@@ -144,38 +152,111 @@ String claude_md() {
 	return "@AGENTS.md\n";
 }
 
-static String _fill(const char *p_template, const Options &p_options) {
-	String name = p_options.project_name.strip_edges();
-	String t = String::utf8(p_template);
-	t = t.replace("{{name}}", name.is_empty() ? String("this project") : name);
-	t = t.replace("{{iron_version}}", IRON_VERSION_DISPLAY);
-	t = t.replace("{{website}}", GODOT_VERSION_WEBSITE);
-	t = t.replace("{{docs}}", GODOT_VERSION_DOCS_URL);
-	return t;
+// Replaces every {{key}} in one pass, so a value (a project named "{{dir}}") is never expanded a second time.
+static String _expand(const char *p_template, const HashMap<String, String> &p_values) {
+	const String t = String::utf8(p_template);
+	String out;
+	int from = 0;
+	while (true) {
+		const int open = t.find("{{", from);
+		const int close = open < 0 ? -1 : t.find("}}", open + 2);
+		if (close < 0) {
+			out += t.substr(from);
+			break;
+		}
+		out += t.substr(from, open - from);
+		const String key = t.substr(open + 2, close - open - 2);
+		if (const String *value = p_values.getptr(key)) {
+			out += *value;
+		} else {
+			out += t.substr(open, close + 2 - open);
+		}
+		from = close + 2;
+	}
+	return out;
+}
+
+static HashMap<String, String> _common_values(const Options &p_options) {
+	const String name = p_options.project_name.strip_edges();
+	HashMap<String, String> values;
+	values["name"] = name.is_empty() ? String("this project") : name;
+	values["iron_version"] = IRON_VERSION_DISPLAY;
+	values["website"] = GODOT_VERSION_WEBSITE;
+	values["docs"] = GODOT_VERSION_DOCS_URL;
+	return values;
+}
+
+// The text of a double-quoted shell word. $, `, \ and " are escaped so the directory name stays one literal word; "!" is
+// single-quoted because an interactive bash would expand it as history even inside double quotes.
+static String _escape_double_quoted(const String &p_text) {
+	String out;
+	for (int i = 0; i < p_text.length(); i++) {
+		const char32_t c = p_text[i];
+		if (c == '$' || c == '`' || c == '\\' || c == '"') {
+			out += String::chr('\\');
+			out += String::chr(c);
+		} else if (c == '!') {
+			out += "\"'!'\"";
+		} else {
+			out += String::chr(c);
+		}
+	}
+	return out;
 }
 
 String agents_md(const Options &p_options) {
-	String dir = p_options.directory_name.strip_edges();
+	String dir = p_options.directory_name;
 	if (dir.is_empty()) {
 		dir = p_options.project_name.strip_edges().replace(" ", "-");
 	}
-	String t = _fill(AGENTS_MD_TEXT, p_options);
-	return t.replace("{{dir}}", dir.is_empty() ? String("project") : dir);
+	if (dir.is_empty()) {
+		dir = "project";
+	}
+	// Every path that contains the directory name is quoted: "New Game Project" is a valid (and the default) name.
+	const String worktree = "../" + _escape_double_quoted(dir) + "-worktrees/<topic>";
+	HashMap<String, String> values = _common_values(p_options);
+	values["worktree"] = "\"" + worktree + "\"";
+	values["worktree_dir"] = "\"" + worktree + "/\"";
+	return _expand(AGENTS_MD_TEXT, values);
 }
 
 String llms_md(const Options &p_options) {
-	return _fill(LLMS_MD_TEXT, p_options);
+	return _expand(LLMS_MD_TEXT, _common_values(p_options));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Git
 // ---------------------------------------------------------------------------------------------------------------------
 
+// OS::execute() with a pipe (needed to keep git's output off our stdout) runs the command through `sh -c` on Unix and
+// wraps every argument in double quotes without escaping it. A directory, file name or co-author with $, `, \ or "
+// would be expanded or run by that shell, so the characters that stay special inside double quotes are escaped here.
+// Windows quotes the command line itself.
+static String _exec_argument(const String &p_argument) {
+#ifdef WINDOWS_ENABLED
+	return p_argument;
+#else
+	String out;
+	for (int i = 0; i < p_argument.length(); i++) {
+		const char32_t c = p_argument[i];
+		if (c == '$' || c == '`' || c == '\\' || c == '"') {
+			out += String::chr('\\');
+		}
+		out += String::chr(c);
+	}
+	return out;
+#endif
+}
+
 static bool _run(const String &p_exe, const List<String> &p_args, String *r_output = nullptr) {
 	String out;
 	int exit_code = -1;
+	List<String> args;
+	for (const String &a : p_args) {
+		args.push_back(_exec_argument(a));
+	}
 	// stderr is read as well so that nothing reaches the console of the CLI or the MCP server.
-	Error err = OS::get_singleton()->execute(p_exe, p_args, &out, &exit_code, true);
+	Error err = OS::get_singleton()->execute(_exec_argument(p_exe), args, &out, &exit_code, true);
 	if (r_output) {
 		*r_output = out.strip_edges();
 	}
@@ -184,6 +265,7 @@ static bool _run(const String &p_exe, const List<String> &p_args, String *r_outp
 
 static bool _git(const String &p_git, const String &p_dir, const Vector<String> &p_args, String *r_output = nullptr) {
 	List<String> args;
+	args.push_back("--literal-pathspecs"); // File names are names, never patterns.
 	args.push_back("-C");
 	args.push_back(p_dir);
 	for (const String &a : p_args) {
@@ -253,13 +335,138 @@ static bool _valid_co_author(const String &p_value) {
 	return !p_value.contains_char('\n') && !p_value.contains_char('\r') && p_value.contains_char('<') && p_value.ends_with(">") && p_value.find_char('<') > 0;
 }
 
+// Path relative to the project directory, or an empty string when it is outside of it.
+static String _relative_to(const String &p_dir, const String &p_path) {
+	const String path = p_path.simplify_path();
+	if (path.is_relative_path()) {
+		return path.begins_with("..") ? String() : path;
+	}
+	return path.begins_with(p_dir + "/") ? path.substr(p_dir.length() + 1) : String();
+}
+
+// git prints a name with a double quote, a backslash or a control character as a C-style quoted string.
+static String _unquote_git_path(const String &p_line) {
+	if (p_line.length() < 2 || !p_line.begins_with("\"") || !p_line.ends_with("\"")) {
+		return p_line;
+	}
+	const CharString raw = p_line.substr(1, p_line.length() - 2).utf8();
+	const char *c = raw.get_data();
+	const int length = raw.length();
+	Vector<uint8_t> out;
+	for (int i = 0; i < length; i++) {
+		if (c[i] != '\\' || i + 1 >= length) {
+			out.push_back(c[i]);
+			continue;
+		}
+		const char e = c[++i];
+		if (e >= '0' && e <= '7' && i + 2 < length) {
+			out.push_back(((e - '0') << 6) | ((c[i + 1] - '0') << 3) | (c[i + 2] - '0'));
+			i += 2;
+			continue;
+		}
+		switch (e) {
+			case 'a':
+				out.push_back('\a');
+				break;
+			case 'b':
+				out.push_back('\b');
+				break;
+			case 'f':
+				out.push_back('\f');
+				break;
+			case 'n':
+				out.push_back('\n');
+				break;
+			case 'r':
+				out.push_back('\r');
+				break;
+			case 't':
+				out.push_back('\t');
+				break;
+			case 'v':
+				out.push_back('\v');
+				break;
+			default: // \\ and \"
+				out.push_back(e);
+				break;
+		}
+	}
+	return String::utf8((const char *)out.ptr(), out.size());
+}
+
+// Stages what the initial commit contains: the files this call and the caller wrote, or everything not ignored with
+// Options::commit_existing_files. Returns false when nothing could be staged.
+static bool _stage_for_initial_commit(const String &p_git, const String &p_dir, const Options &p_options, Result &r) {
+	if (p_options.commit_existing_files) {
+		if (_git(p_git, p_dir, { "add", "-A" })) {
+			return true;
+		}
+		r.warnings.push_back("`git add -A` failed; no initial commit was made.");
+		r.git_message += " No initial commit: git add failed.";
+		return false;
+	}
+
+	HashSet<String> wanted;
+	for (const String &path : r.created) {
+		wanted.insert(_relative_to(p_dir, path));
+	}
+	for (const String &path : p_options.written_files) {
+		wanted.insert(_relative_to(p_dir, path));
+	}
+	wanted.erase(String());
+
+	// Untracked files that git does not ignore (an ignored file, such as NuGet.Config, is not committed either).
+	String listing;
+	if (!_git(p_git, p_dir, { "-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard" }, &listing)) {
+		r.warnings.push_back("`git ls-files` failed; no initial commit was made.");
+		r.git_message += " No initial commit: git ls-files failed.";
+		return false;
+	}
+	Vector<String> to_add;
+	for (String line : listing.split("\n", false)) {
+		line = _unquote_git_path(line.trim_suffix("\r"));
+		if (wanted.has(line)) {
+			to_add.push_back(line);
+		} else {
+			r.untracked_count++;
+			if (r.untracked.size() < MAX_LISTED_UNTRACKED) {
+				r.untracked.push_back(line);
+			}
+		}
+	}
+
+	// In batches: the command line of git add is limited (about 32 KB on Windows).
+	int index = 0;
+	while (index < to_add.size()) {
+		Vector<String> args = { "add", "--" };
+		int length = 0;
+		while (index < to_add.size() && length < 16000) {
+			args.push_back(to_add[index]);
+			length += to_add[index].length() + 1;
+			index++;
+		}
+		if (!_git(p_git, p_dir, args)) {
+			r.warnings.push_back("`git add` failed; no initial commit was made.");
+			r.git_message += " No initial commit: git add failed.";
+			return false;
+		}
+	}
+	if (to_add.is_empty()) {
+		r.warnings.push_back("There was nothing to commit.");
+		r.git_message += " No initial commit: there was nothing to commit.";
+		return false;
+	}
+	return true;
+}
+
 static void _git_setup(const String &p_dir, const Options &p_options, Result &r) {
 	r.git_branch = p_options.git_branch.is_empty() ? String("main") : p_options.git_branch;
 	// A repository exists when .git is a directory or a file (git worktrees and submodules use a file).
 	const String dot_git = p_dir.path_join(".git");
 	if (DirAccess::exists(dot_git) || FileAccess::exists(dot_git)) {
 		r.git_existing_repo = true;
-		r.git_message = "The directory already is a git repository; left unchanged.";
+		// Never commit into a repository the user made: the files written by this call stay untracked.
+		r.git_message = r.created.is_empty() ? "The directory already is a git repository; left unchanged." : "The directory already is a git repository; left unchanged and nothing was committed. The files written by this call are untracked: review them, then `git add` and commit.";
 		return;
 	}
 	if (!p_options.git_init) {
@@ -319,9 +526,7 @@ static void _git_setup(const String &p_dir, const Options &p_options, Result &r)
 		r.git_message += " No initial commit: git identity is not configured.";
 		return;
 	}
-	if (!_git(git, p_dir, { "add", "-A" })) {
-		r.warnings.push_back("`git add -A` failed; no initial commit was made.");
-		r.git_message += " No initial commit: git add failed.";
+	if (!_stage_for_initial_commit(git, p_dir, p_options, r)) {
 		return;
 	}
 	Vector<String> commit = { "commit", "--quiet", "-m", vformat("Initial commit (Iron Engine %s project scaffold)", IRON_VERSION_DISPLAY) };
@@ -337,6 +542,10 @@ static void _git_setup(const String &p_dir, const Options &p_options, Result &r)
 	if (_git(git, p_dir, commit)) {
 		r.git_committed = true;
 		r.git_message += " Made the initial commit.";
+		if (r.untracked_count > 0) {
+			r.git_message += vformat(" The %d other files that were already in the folder were left untracked (not committed).", r.untracked_count);
+			r.warnings.push_back(vformat("The folder already held %d files (for example %s). They were not committed: review them and `git add` what belongs in the repository. Secrets such as .env stay out of it.", r.untracked_count, String(", ").join(r.untracked.slice(0, 3))));
+		}
 	} else {
 		r.warnings.push_back("The initial commit failed (git identity or commit signing); the files are staged. Commit them yourself.");
 		r.git_message += " No initial commit: git commit failed (files are staged).";
@@ -346,6 +555,13 @@ static void _git_setup(const String &p_dir, const Options &p_options, Result &r)
 // ---------------------------------------------------------------------------------------------------------------------
 // apply
 // ---------------------------------------------------------------------------------------------------------------------
+
+Options project_manager_options(const String &p_project_name, const Vector<String> &p_written_files) {
+	Options options;
+	options.project_name = p_project_name.strip_edges();
+	options.written_files = p_written_files;
+	return options;
+}
 
 Result apply(const String &p_dir, const Options &p_options) {
 	Result r;
@@ -403,6 +619,8 @@ Dictionary Result::to_dictionary() const {
 	g["initialized"] = git_initialized;
 	g["existing_repo"] = git_existing_repo;
 	g["committed"] = git_committed;
+	g["untracked_count"] = untracked_count;
+	g["untracked"] = _to_array(untracked);
 	g["executable"] = git_executable;
 	g["branch"] = git_branch;
 	g["message"] = git_message;
@@ -420,6 +638,11 @@ Options Options::from_dictionary(const Dictionary &p_options) {
 	o.git_initial_commit = p_options.get("git_initial_commit", o.git_initial_commit);
 	o.git_branch = p_options.get("git_branch", o.git_branch);
 	o.co_author = p_options.get("co_author", o.co_author);
+	o.commit_existing_files = p_options.get("commit_existing_files", o.commit_existing_files);
+	Array written = p_options.get("written_files", Array());
+	for (int i = 0; i < written.size(); i++) {
+		o.written_files.push_back(written[i]);
+	}
 	return o;
 }
 
