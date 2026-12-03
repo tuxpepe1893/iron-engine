@@ -27,6 +27,7 @@ try
     Tests.Graph(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.Rejection(artifacts["BEFORE"], artifacts["BROKEN"]);
     Tests.Rollback(artifacts["BEFORE"], artifacts["AFTER"]);
+    Tests.GenerationCaches(artifacts["BEFORE"]);
     Tests.Coordinator(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.Worker(artifacts["BEFORE"], artifacts["AFTER"]);
     await Tests.CooperativeAsync(artifacts["BEFORE"], artifacts["AFTER"]);
@@ -220,6 +221,41 @@ static class Tests
         try { using var generation = Generation.Load(artifact); throw new Exception("tampered generation accepted"); }
         catch (InvalidDataException) { }
         Console.WriteLine("PASS artifact verification");
+    }
+
+    public static void GenerationCaches(string before)
+    {
+        var weak = CacheChecks(before);
+        for (var attempt = 0; attempt < 10 && weak.IsAlive; attempt++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+        // The cached answers must not keep the unloaded generation alive.
+        Check(!weak.IsAlive, "a disposed generation stayed alive through its cached scans");
+        Console.WriteLine("PASS per-generation caches of validation and static roots");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CacheChecks(string before)
+    {
+        var generation = Generation.Load(before);
+        var warnings = generation.ValidateCooperativeExecution();
+        Check(ReferenceEquals(warnings, generation.ValidateCooperativeExecution()), "the lenient validation is worked out once");
+        var strict = generation.ValidateCooperativeExecution(MigrationOptions.StrictOptions);
+        Check(ReferenceEquals(strict, generation.ValidateCooperativeExecution(MigrationOptions.StrictOptions)), "the strict validation is worked out once");
+        var generics = generation.ReferencedGenericStatics();
+        Check(ReferenceEquals(generics, generation.ReferencedGenericStatics()), "the generic static scan is worked out once");
+        var roots = generation.StaticRootTypes();
+        Check(ReferenceEquals(roots, generation.StaticRootTypes()), "the static root types are worked out once");
+        var state = generation.Entry.GetType("Fixture.StaticState")!;
+        Check(roots.Contains(state), "a type with a static field is a static root");
+        Check(roots.All(t => !t.ContainsGenericParameters && !t.IsDefined(typeof(CompilerGeneratedAttribute), false)), "generic definitions and compiler-generated types are not static roots");
+        Check(roots.All(t => t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(f => !f.IsLiteral)), "only types with non-constant statics are static roots");
+        var weak = generation.Lifetime;
+        generation.Dispose();
+        return weak;
     }
 
     public static void Coordinator(string before, string after)

@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
 using System.Reflection.Emit;
 using System.Reflection.PortableExecutable;
 using System.Runtime.CompilerServices;
@@ -72,6 +73,8 @@ public sealed class Generation : IDisposable
         protected override IntPtr LoadUnmanagedDll(string unmanagedDllName)
             => throw new ReloadRejectedException(unmanagedDllName, "native libraries must be owned by a persistent host adapter");
 
+        internal byte[] Image(Assembly assembly) => _images[assembly.GetName().Name!].Dll;
+
         internal void ValidateWorkerReferences(bool strict, List<string> warnings)
         {
             foreach (var assembly in Assemblies)
@@ -122,6 +125,10 @@ public sealed class Generation : IDisposable
 
     private Context? _context;
     private Assembly? _entry;
+    // What the reload coordinator asks about a generation on every swap. A generation never changes, and it is the
+    // candidate of one swap and the outgoing generation of the next, so each answer is worked out once.
+    private IReadOnlyList<string>? _lenientWarnings, _strictWarnings;
+    private Type[]? _genericStatics, _staticRootTypes;
     public string Id { get; }
     public WeakReference Lifetime { get; }
     public Assembly Entry => _entry ?? throw new ObjectDisposedException(nameof(Generation));
@@ -164,51 +171,124 @@ public sealed class Generation : IDisposable
         return replacements;
     }
 
-    public IEnumerable<Type> ReferencedGenericStatics()
+    /// <summary>The closed generic types of this generation whose static state is reached from IL. Scans the IL of every method once.</summary>
+    public IEnumerable<Type> ReferencedGenericStatics() => _genericStatics ??= ScanGenericStatics();
+
+    private static readonly Dictionary<ushort, OpCode> OpCodesByValue = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Where(f => f.FieldType == typeof(OpCode)).Select(f => (OpCode)f.GetValue(null)!)
+        .ToDictionary(c => unchecked((ushort)c.Value));
+
+    // Reads the IL straight from the assembly image and resolves only the operands that can name a generic type,
+    // instead of asking reflection for the body of every method and resolving every operand.
+    private Type[] ScanGenericStatics()
     {
         var assemblies = Assemblies.ToHashSet();
-        var codes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(f => f.FieldType == typeof(OpCode)).Select(f => (OpCode)f.GetValue(null)!)
-            .ToDictionary(c => unchecked((ushort)c.Value));
         var result = new HashSet<Type>();
         foreach (var assembly in assemblies)
-        foreach (var owner in assembly.GetTypes())
-        foreach (var method in owner.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Cast<MethodBase>().Concat(owner.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance)))
         {
-            var il = method.GetMethodBody()?.GetILAsByteArray();
-            if (il == null) continue;
-            for (var offset = 0; offset < il.Length;)
+            using var pe = new PEReader(new MemoryStream(_context!.Image(assembly), writable: false), PEStreamOptions.PrefetchEntireImage);
+            var metadata = pe.GetMetadataReader();
+            var module = assembly.ManifestModule;
+            var genericTypes = new Dictionary<TypeDefinitionHandle, bool>();
+            bool IsGenericDefinition(TypeDefinitionHandle handle)
             {
-                ushort code = il[offset++];
-                if (code == 0xfe) code = (ushort)(0xfe00 | il[offset++]);
-                var operand = codes[code].OperandType;
-                if (operand is OperandType.InlineField or OperandType.InlineTok or OperandType.InlineType)
+                if (!genericTypes.TryGetValue(handle, out var generic))
+                    genericTypes[handle] = generic = metadata.GetTypeDefinition(handle).GetGenericParameters().Count > 0;
+                return generic;
+            }
+            // Whether the operand could be a generic type, or a static field of one.
+            bool MayNameGenericType(EntityHandle handle)
+            {
+                switch (handle.Kind)
                 {
-                    var member = method.Module.ResolveMember(BitConverter.ToInt32(il, offset), owner.GetGenericArguments(),
-                        method.IsGenericMethod ? method.GetGenericArguments() : null);
-                    Type? type = member is FieldInfo { IsStatic: true } field ? field.DeclaringType : member as Type;
-                    if (type != null && type.IsGenericType && assemblies.Contains(type.Assembly) &&
-                        type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).Any(f => !f.IsLiteral))
+                    case HandleKind.TypeDefinition: return IsGenericDefinition((TypeDefinitionHandle)handle);
+                    case HandleKind.FieldDefinition: return IsGenericDefinition(metadata.GetFieldDefinition((FieldDefinitionHandle)handle).GetDeclaringType());
+                    case HandleKind.TypeReference: return metadata.GetString(metadata.GetTypeReference((TypeReferenceHandle)handle).Name).Contains('`');
+                    case HandleKind.TypeSpecification: return IsGenericInstance(metadata.GetTypeSpecification((TypeSpecificationHandle)handle));
+                    case HandleKind.MemberReference:
+                        var member = metadata.GetMemberReference((MemberReferenceHandle)handle);
+                        return member.GetKind() == MemberReferenceKind.Field && member.Parent.Kind == HandleKind.TypeSpecification &&
+                            IsGenericInstance(metadata.GetTypeSpecification((TypeSpecificationHandle)member.Parent));
+                    default: return false;
+                }
+            }
+            bool IsGenericInstance(TypeSpecification spec) => metadata.GetBlobReader(spec.Signature).ReadByte() == (byte)SignatureTypeCode.GenericTypeInstance;
+
+            // Tokens resolve to the same member in every method that is not generic itself and does not belong to a generic type.
+            var resolved = new Dictionary<int, Type?>();
+            foreach (var typeHandle in metadata.TypeDefinitions)
+            {
+                var typeDefinition = metadata.GetTypeDefinition(typeHandle);
+                var ownerIsGeneric = IsGenericDefinition(typeHandle);
+                foreach (var methodHandle in typeDefinition.GetMethods())
+                {
+                    var definition = metadata.GetMethodDefinition(methodHandle);
+                    if (definition.RelativeVirtualAddress == 0) continue;
+                    var il = pe.GetMethodBody(definition.RelativeVirtualAddress).GetILBytes();
+                    if (il == null) continue;
+                    var contextFree = !ownerIsGeneric && definition.GetGenericParameters().Count == 0;
+                    for (var offset = 0; offset < il.Length;)
                     {
-                        if (type.ContainsGenericParameters)
-                            throw new ReloadRejectedException($"{owner}.{method.Name}", "open generic static access requires development instrumentation");
-                        result.Add(type);
+                        ushort code = il[offset++];
+                        if (code == 0xfe) code = (ushort)(0xfe00 | il[offset++]);
+                        var operand = OpCodesByValue[code].OperandType;
+                        if (operand is OperandType.InlineField or OperandType.InlineTok or OperandType.InlineType)
+                        {
+                            var token = BitConverter.ToInt32(il, offset);
+                            if (MayNameGenericType(MetadataTokens.EntityHandle(token)))
+                            {
+                                MethodBase? method = null;
+                                Type? type;
+                                if (!contextFree || !resolved.TryGetValue(token, out type))
+                                {
+                                    MemberInfo member;
+                                    if (contextFree) member = module.ResolveMember(token)!;
+                                    else
+                                    {
+                                        method = module.ResolveMethod(MetadataTokens.GetToken(methodHandle))!;
+                                        member = module.ResolveMember(token, method.DeclaringType!.GetGenericArguments(), method.IsGenericMethod ? method.GetGenericArguments() : null)!;
+                                    }
+                                    type = member is FieldInfo { IsStatic: true } field ? field.DeclaringType : member as Type;
+                                    if (type != null && !(type.IsGenericType && assemblies.Contains(type.Assembly) &&
+                                        type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).Any(f => !f.IsLiteral)))
+                                        type = null;
+                                    if (contextFree) resolved[token] = type;
+                                }
+                                if (type != null)
+                                {
+                                    if (type.ContainsGenericParameters)
+                                    {
+                                        method ??= module.ResolveMethod(MetadataTokens.GetToken(methodHandle))!;
+                                        throw new ReloadRejectedException($"{method.DeclaringType}.{method.Name}", "open generic static access requires development instrumentation");
+                                    }
+                                    result.Add(type);
+                                }
+                            }
+                        }
+                        offset += operand switch
+                        {
+                            OperandType.InlineNone => 0,
+                            OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+                            OperandType.InlineVar => 2,
+                            OperandType.InlineI8 or OperandType.InlineR => 8,
+                            OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(il, offset),
+                            _ => 4,
+                        };
                     }
                 }
-                offset += operand switch
-                {
-                    OperandType.InlineNone => 0,
-                    OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
-                    OperandType.InlineVar => 2,
-                    OperandType.InlineI8 or OperandType.InlineR => 8,
-                    OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(il, offset),
-                    _ => 4,
-                };
             }
         }
-        return result;
+        return result.ToArray();
     }
+
+    /// <summary>
+    /// The non-generic types of this generation that have static fields to migrate: no compiler-generated or
+    /// [SkipHotload] types and no types that only have constants. Worked out once per generation; the host's
+    /// ownership of a type is not part of it because that can change between swaps.
+    /// </summary>
+    public IReadOnlyList<Type> StaticRootTypes() => _staticRootTypes ??= Assemblies.SelectMany(a => a.GetTypes()).Where(t => !t.ContainsGenericParameters &&
+        !t.IsDefined(typeof(CompilerGeneratedAttribute), false) && !t.IsDefined(typeof(SkipHotloadAttribute), false) &&
+        t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(f => !f.IsLiteral)).ToArray();
 
     /// <summary>
     /// Checks what cannot be migrated at all (native entry points) and, for a strict reload, everything that can
@@ -218,8 +298,16 @@ public sealed class Generation : IDisposable
     public IReadOnlyList<string> ValidateCooperativeExecution(MigrationOptions? options = null)
     {
         var strict = options?.Strict ?? false;
+        // Only a generation that passed is remembered: a rejection is raised again on every attempt.
+        return (strict ? _strictWarnings : _lenientWarnings) ?? (strict ? _strictWarnings = ValidateCore(true) : _lenientWarnings = ValidateCore(false));
+    }
+
+    private IReadOnlyList<string> ValidateCore(bool strict)
+    {
         var warnings = new List<string>();
-        foreach (var assembly in Assemblies)
+        // Walking every method through reflection is the slow part. A lenient validation only looks for native entry
+        // points, which the metadata answers; the walk then only runs to name the offender (or for the strict async check).
+        foreach (var assembly in strict || HasNativeEntryPoint() ? Assemblies : Array.Empty<Assembly>())
         {
             foreach (var type in assembly.GetTypes())
             foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
@@ -234,10 +322,26 @@ public sealed class Generation : IDisposable
         return warnings;
     }
 
+    private bool HasNativeEntryPoint()
+    {
+        foreach (var assembly in Assemblies)
+        {
+            using var pe = new PEReader(new MemoryStream(_context!.Image(assembly), writable: false), PEStreamOptions.PrefetchEntireImage);
+            var metadata = pe.GetMetadataReader();
+            foreach (var handle in metadata.MethodDefinitions)
+                if ((metadata.GetMethodDefinition(handle).Attributes & MethodAttributes.PinvokeImpl) != 0)
+                    return true;
+        }
+        return false;
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void Dispose()
     {
         _entry = null;
+        // The cached answers hold types of the context that is about to be unloaded.
+        _lenientWarnings = _strictWarnings = null;
+        _genericStatics = _staticRootTypes = null;
         var context = _context;
         _context = null;
         context?.Unload();

@@ -7,6 +7,48 @@ static partial class Cases
 {
     static void Misc()
     {
+        Add("Generic static discovery reads the assembly image and agrees with a reflection walk", () =>
+        {
+            // The statics of closed generic types are found in IL (ldsfld, ldtoken, newobj of a nested generic), so the walk must
+            // resolve every operand that can name one and nothing else.
+            const string src = @"
+public class Holder<T> { public static T Value; public static int Count; public class Inner { public static int Count; } }
+public class OnlyConst<T> { public const int Zero = 0; }
+public class Plain { public static int Counter; public static List<string> Names = new(); }
+public class Users
+{
+    public int A() => Holder<int>.Count;
+    public object B() => typeof(Holder<string>);
+    public int C() { Holder<Plain>.Value = new Plain(); return Plain.Counter + Holder<int>.Inner.Count; }
+    public object D() => new Holder<double[]>.Inner();
+    public int E() => OnlyConst<int>.Zero + Dictionary<int, int>.Equals(1, 2).GetHashCode() + new List<Holder<long>>().Count;
+    public Action F() => () => Holder<byte>.Value = 1;
+}
+";
+            using var fx = Build(src, src);
+            var found = fx.New.ReferencedGenericStatics().Select(t => t.ToString()).Order().ToArray();
+            var expected = ReflectionGenericStatics(fx.New).Select(t => t.ToString()).Order().ToArray();
+            Check(expected.Length > 3, "the fixture should reach several closed generic types: " + string.Join(", ", expected));
+            Check(found.SequenceEqual(expected), "found " + string.Join(", ", found) + " but a reflection walk finds " + string.Join(", ", expected));
+            Check(found.Any(t => t.Contains("Holder`1[System.Int32]")) && found.Any(t => t.Contains("Inner")) && !found.Any(t => t.Contains("OnlyConst")),
+                "unexpected set: " + string.Join(", ", found));
+        });
+
+        Add("An open generic static access is still rejected", () =>
+        {
+            const string src = "public class Holder<T> { public static T Value; public int Read() => Holder<T>.Value == null ? 0 : 1; public object Open() => typeof(Holder<>); }";
+            using var fx = Build(src, src);
+            Throws<ReloadRejectedException>(() => fx.New.ReferencedGenericStatics(), "open generic access", "open generic static access");
+            Throws<ReloadRejectedException>(() => ReflectionGenericStatics(fx.New), "the reflection walk agrees", "open generic static access");
+        });
+
+        Add("Native entry points are found without walking the types", () =>
+        {
+            const string src = "public class Native { [System.Runtime.InteropServices.DllImport(\"libc\")] public static extern int getpid(); }";
+            using var fx = Build(src, src);
+            Throws<ReloadRejectedException>(() => fx.New.ValidateCooperativeExecution(), "native entry point", "Native.getpid");
+            Throws<ReloadRejectedException>(() => fx.New.ValidateCooperativeExecution(), "and again, a rejection is never cached", "native entry points");
+        });
         Add("Shared references keep their identity across roots", () =>
         {
             const string src = "public class N { public N Next; public N Self; public List<N> All = new(); }";
@@ -129,5 +171,51 @@ static partial class Cases
             return true;
         }
         protected override bool OnTryUpgradeInstance(object oldInstance, object newInstance, bool createdElsewhere) => false;
+    }
+
+    // The straightforward reflection walk that Generation.ReferencedGenericStatics replaced, as the reference for it.
+    static HashSet<Type> ReflectionGenericStatics(Generation generation)
+    {
+        var assemblies = generation.Assemblies.ToHashSet();
+        var codes = typeof(System.Reflection.Emit.OpCodes).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Where(f => f.FieldType == typeof(System.Reflection.Emit.OpCode)).Select(f => (System.Reflection.Emit.OpCode)f.GetValue(null)!)
+            .ToDictionary(c => unchecked((ushort)c.Value));
+        const System.Reflection.BindingFlags All = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance;
+        var result = new HashSet<Type>();
+        foreach (var assembly in assemblies)
+        foreach (var owner in assembly.GetTypes())
+        foreach (var method in owner.GetMethods(All | System.Reflection.BindingFlags.DeclaredOnly).Cast<System.Reflection.MethodBase>().Concat(owner.GetConstructors(All)))
+        {
+            var il = method.GetMethodBody()?.GetILAsByteArray();
+            if (il == null) continue;
+            for (var offset = 0; offset < il.Length;)
+            {
+                ushort code = il[offset++];
+                if (code == 0xfe) code = (ushort)(0xfe00 | il[offset++]);
+                var operand = codes[code].OperandType;
+                if (operand is System.Reflection.Emit.OperandType.InlineField or System.Reflection.Emit.OperandType.InlineTok or System.Reflection.Emit.OperandType.InlineType)
+                {
+                    var member = method.Module.ResolveMember(BitConverter.ToInt32(il, offset), owner.GetGenericArguments(), method.IsGenericMethod ? method.GetGenericArguments() : null);
+                    Type? type = member is System.Reflection.FieldInfo { IsStatic: true } field ? field.DeclaringType : member as Type;
+                    if (type != null && type.IsGenericType && assemblies.Contains(type.Assembly) &&
+                        type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Any(f => !f.IsLiteral))
+                    {
+                        if (type.ContainsGenericParameters)
+                            throw new ReloadRejectedException($"{owner}.{method.Name}", "open generic static access requires development instrumentation");
+                        result.Add(type);
+                    }
+                }
+                offset += operand switch
+                {
+                    System.Reflection.Emit.OperandType.InlineNone => 0,
+                    System.Reflection.Emit.OperandType.ShortInlineBrTarget or System.Reflection.Emit.OperandType.ShortInlineI or System.Reflection.Emit.OperandType.ShortInlineVar => 1,
+                    System.Reflection.Emit.OperandType.InlineVar => 2,
+                    System.Reflection.Emit.OperandType.InlineI8 or System.Reflection.Emit.OperandType.InlineR => 8,
+                    System.Reflection.Emit.OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(il, offset),
+                    _ => 4,
+                };
+            }
+        }
+        return result;
     }
 }

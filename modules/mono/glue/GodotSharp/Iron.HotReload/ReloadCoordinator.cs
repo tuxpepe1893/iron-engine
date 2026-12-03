@@ -130,11 +130,7 @@ public sealed class ReloadCoordinator : IDisposable
             Mark("setup");
             transaction.Prepare(_roots.Concat(HotReload.GetRoots()), context);
             Mark("roots");
-            var staticTypes = _active!.Assemblies.SelectMany(a => a.GetTypes()).Where(t => !t.ContainsGenericParameters &&
-                !t.IsDefined(typeof(CompilerGeneratedAttribute), false) && !t.IsDefined(typeof(SkipHotloadAttribute), false) &&
-                Host?.OwnsStaticType(t) != true &&
-                t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(f => !f.IsLiteral))
-                .Concat(closedTypes).ToArray();
+            var staticTypes = _active!.StaticRootTypes().Where(t => Host?.OwnsStaticType(t) != true).Concat(closedTypes).ToArray();
             foreach (var (field, value) in context.PrepareStatics(staticTypes))
                 transaction.Stage(new StaticRoot(field), value);
             Mark("statics");
