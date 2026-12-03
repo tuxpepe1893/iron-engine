@@ -18,6 +18,10 @@ project, renders that on opengl3 and requires exactly the matching checks to fai
 
     misc/iron/test_canvas_render.py --engine bin/iron.linuxbsd.editor.x86_64.mono
 
+The vulkan-equals-opengl3 tolerances are meant for GPU drivers. On this kind of machine (Mesa llvmpipe for opengl3,
+lavapipe + Zink for vulkan) both software rasterisers produce byte-identical frames, so the tolerance is not exercised
+here; it has not been run on hardware.
+
 Needs xvfb-run (or a display). The vulkan part is skipped when the lavapipe ICD manifest is missing, like the
 child environment check of test_rendering_drivers.py; with the ICD present, a vulkan run that does not use Zink fails.
 """

@@ -14,6 +14,11 @@ calls AudioServer.audio_server_process every 4096 frames in real time) and asser
     right, on the listener -> equal levels.
 
     misc/iron/test_audio_mix.py --engine bin/iron.linuxbsd.editor.x86_64.mono
+    misc/iron/test_audio_mix.py --engine ... --self-check
+
+`--self-check` proves the level checks can fail: it generates the sine with amplitude 0.25 instead of 0.5 and requires
+exactly the three absolute level checks (player_0db, player_minus6db, player_back_to_0db) to fail while the silence,
+panning and mirror checks still pass. It exits 0 when the test detects the wrong level.
 
 Needs dotnet and the engine's NuGet packages (bin/GodotSharp/Tools/nupkgs); skipped when they are missing. The
 project gets a NuGet.Config with the local feed and NUGET_PACKAGES points to a private folder (no stale 4.8.0-rc cache).
@@ -215,7 +220,7 @@ def record(name, ok, detail=''):
     return ok
 
 
-def write_project(project, nupkgs, nuget_packages):
+def write_project(project, nupkgs, nuget_packages, probe_cs=PROBE_CS):
     version = next(nupkgs.glob('Godot.NET.Sdk.*.nupkg')).name[len('Godot.NET.Sdk.'):-len('.nupkg')]
     (project / 'project.iron').write_text(
         'config_version=5\n\n[application]\nconfig/name="AudioMixTest"\nrun/main_scene="res://main.tscn"\n\n'
@@ -228,7 +233,7 @@ def write_project(project, nupkgs, nuget_packages):
         '<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <packageSources>\n    <clear />\n'
         '    <add key="engine" value=%s />\n    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />\n'
         '  </packageSources>\n</configuration>\n' % quoteattr(str(nupkgs)))
-    (project / 'AudioProbe.cs').write_text(PROBE_CS)
+    (project / 'AudioProbe.cs').write_text(probe_cs)
     (project / 'main.tscn').write_text(PROBE_SCENE)
     env = dict(os.environ, NUGET_PACKAGES=str(nuget_packages), DOTNET_NOLOGO='1', DOTNET_CLI_TELEMETRY_OPTOUT='1')
     dotnet = shutil.which('dotnet') or '/usr/share/dotnet/dotnet'
@@ -253,7 +258,12 @@ def parse(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--engine', type=Path, default=default_engine(Path('bin/iron.linuxbsd.editor.x86_64.mono')), help='Iron Engine editor binary (default: $IRON_ENGINE, else the newest bin/ build)')
+    parser.add_argument('--self-check', action='store_true', help='generate the sine at half amplitude and require the absolute level checks to fail')
     args = parser.parse_args()
+    probe_cs = PROBE_CS
+    if args.self_check:
+        probe_cs = PROBE_CS.replace('const float Amplitude = 0.5f;', 'const float Amplitude = 0.25f;')
+        assert probe_cs != PROBE_CS
     engine = args.engine
     if not engine.exists():
         print('engine binary not found: %s' % engine, file=sys.stderr)
@@ -267,7 +277,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='iron_audio_mix_') as tmp:
         project = Path(tmp) / 'project'
         project.mkdir()
-        code, output = write_project(project, nupkgs, Path(tmp) / 'nuget-packages')
+        code, output = write_project(project, nupkgs, Path(tmp) / 'nuget-packages', probe_cs)
         if not record('the C# probe project builds', code == 0, output[-3000:]):
             return 1
         code, output = run_probe(engine, project)
@@ -315,6 +325,13 @@ def main():
                abs(ll - rr) <= 0.01 and abs(lr - rl) <= 0.01)
 
     failed = [name for name, ok in results if not ok]
+    if args.self_check:
+        expected = ('player_0db:', 'player_minus6db:', 'player_back_to_0db:')
+        wrong = [name for name, ok in results if ok == name.startswith(expected)]
+        for name in wrong:
+            print('SELF-CHECK unexpected result: %s' % name)
+        print('self-check: %d of %d checks failed as expected' % (len(failed), len(expected)) if not wrong else 'self-check FAILED')
+        return 1 if wrong else 0
     print('%d of %d checks passed' % (len(results) - len(failed), len(results)))
     return 1 if failed else 0
 
