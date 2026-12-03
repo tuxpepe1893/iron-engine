@@ -168,6 +168,8 @@ TEST_CASE("[ProjectScaffold] Writes the agent files and the git metadata files i
 	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitignore")).contains(".iron/"));
 	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitattributes")) == IronProjectScaffold::gitattributes_text());
 	CHECK(IronProjectScaffold::gitignore_text(true).contains("NuGet.Config"));
+	CHECK(IronProjectScaffold::gitignore_text(true).contains("obj/"));
+	CHECK_FALSE(IronProjectScaffold::gitignore_text(false).contains("obj/"));
 }
 
 TEST_CASE("[ProjectScaffold] Never overwrites an existing file") {

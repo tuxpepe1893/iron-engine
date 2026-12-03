@@ -553,6 +553,8 @@ void ProjectDialog::ok_pressed() {
 			return;
 		}
 		fa_icon->store_string(get_default_project_icon());
+		// Close (flush) before the scaffold's `git add` reads the file back.
+		fa_icon->close();
 
 		// Ensures external editors and IDEs use UTF-8 encoding.
 		const String editor_config_path = path.path_join(".editorconfig");

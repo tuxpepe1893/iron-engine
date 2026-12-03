@@ -128,7 +128,7 @@ static const char *LLMS_MD_TEXT = R"(# {{name}}: documentation for AI agents
 String gitignore_text(bool p_csharp) {
 	String t = "# Iron Engine specific ignores\n.iron/\n/android/\n";
 	if (p_csharp) {
-		t += "NuGet.Config\n";
+		t += "NuGet.Config\nbin/\nobj/\n";
 	}
 	return t;
 }

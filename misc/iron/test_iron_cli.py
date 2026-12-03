@@ -299,7 +299,7 @@ def main():
         for name in ("AGENTS.md", "LLMS.md", "CLAUDE.md", ".gitignore", ".gitattributes"):
             (plain / name).unlink()
         (plain / "AGENTS.md").write_text("kept\n")
-        scaffolded = r.iron("project", "scaffold", plain, cwd=workdir)["result"]
+        scaffolded = r.iron("project", "scaffold", plain, "--git-commit", cwd=workdir)["result"]
         assert (plain / "AGENTS.md").read_text() == "kept\n", scaffolded
         assert {Path(f).name for f in scaffolded["created"]} == {"LLMS.md", "CLAUDE.md", ".gitignore", ".gitattributes"}, scaffolded
         assert [Path(f).name for f in scaffolded["skipped_existing"]] == ["AGENTS.md"], scaffolded
@@ -308,6 +308,12 @@ def main():
             assert git(plain, "rev-list", "--count", "HEAD") == "1"
             repeat = r.iron("project", "scaffold", plain, cwd=workdir)["result"]
             assert repeat["created"] == [] and repeat["git"]["existing_repo"] and not repeat["git"]["initialized"], repeat
+        # Without --git-commit the retrofit initializes the repository but commits nothing.
+        retro = workdir / "retro"
+        r.iron("project", "create", retro, "--no-git", "--no-main-scene", cwd=workdir)
+        (retro / "AGENTS.md").unlink()
+        uncommitted = r.iron("project", "scaffold", retro, cwd=workdir)["result"]
+        assert uncommitted["git"]["initialized"] and not uncommitted["git"]["committed"], uncommitted["git"]
         r.iron("project", "scaffold", workdir / "no_such_project", cwd=workdir, expect="no_project")
         # Without an argument it scaffolds the current project.
         current = r.iron("project", "scaffold", cwd=plain)["result"]
