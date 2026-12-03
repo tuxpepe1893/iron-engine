@@ -80,12 +80,13 @@ inline String backend_from_gl_renderer(const String &p_gl_renderer) {
 	return String();
 }
 
-// Environment handling for the Vulkan-backed GL ES context on Linux/BSD (Mesa Zink).
+// Environment handling for the Vulkan-backed GL ES context: Mesa Zink on Linux/BSD, the Vulkan ICD for ANGLE on
+// Windows and macOS.
 //
 // apply() selects Zink through MESA_LOADER_DRIVER_OVERRIDE (unless the user already set it) and
 // exports the "rendering/gl_compatibility/vulkan_icd" project setting as VK_DRIVER_FILES (unless
 // VK_DRIVER_FILES or VK_ICD_FILENAMES is set). restore() puts every variable it changed back.
-// Mesa and the Vulkan loader read them while the EGL display is initialized, so the display server calls
+// Mesa, ANGLE and the Vulkan loader read them while the EGL display is initialized, so the display server calls
 // restore() right after that, whether Zink was usable or not. Otherwise child processes (a game started by
 // the editor) would inherit Zink, and the opengl3 fallback would select it again.
 class VulkanBackendEnvironment {

@@ -3859,6 +3859,10 @@ DisplayServerMacOS::DisplayServerMacOS(const String &p_rendering_driver, Display
 			vulkan_env.apply_icd(GLOBAL_GET("rendering/gl_compatibility/vulkan_icd"));
 		}
 		gl_manager_angle = memnew(GLManagerANGLE_MacOS(angle_backend));
+		// The fallback below reports a failed attempt, as a warning. Keep the EGL errors out of the log, unless
+		// there is no fallback: then they are the only explanation.
+		bool has_fallback = GLOBAL_GET("rendering/gl_compatibility/fallback_to_native") && !OS::get_singleton()->get_processor_name().contains("Virtual");
+		gl_manager_angle->set_quiet_failures(has_fallback);
 		if (gl_manager_angle->initialize() != OK || gl_manager_angle->open_display(nullptr) != OK) {
 			memdelete(gl_manager_angle);
 			gl_manager_angle = nullptr;
@@ -3876,6 +3880,11 @@ DisplayServerMacOS::DisplayServerMacOS(const String &p_rendering_driver, Display
 				r_error = ERR_UNAVAILABLE;
 				ERR_FAIL_MSG("Could not initialize ANGLE OpenGL.");
 			}
+		} else {
+			gl_manager_angle->set_quiet_failures(false);
+			// ANGLE loads the Vulkan loader and picks the device while its display is created, which is done
+			// now (all windows share this display). Restore the ICD variable so child processes do not inherit it.
+			vulkan_env.restore();
 		}
 	}
 #else
