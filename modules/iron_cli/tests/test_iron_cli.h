@@ -438,7 +438,7 @@ TEST_CASE("[IronCLI] help --json describes every public command completely") {
 	// The command set promised to agents.
 	for (const char *required : { "help", "version", "doctor", "project create", "project info", "project settings get",
 				 "project settings set", "project settings list", "project settings unset", "project input add", "editor", "run", "import", "build",
-				 "export presets", "export", "test engine", "test project", "scene new", "scene tree", "scene add-node",
+				 "export presets", "export preset add", "export preset remove", "export templates install", "export", "test engine", "test project", "scene new", "scene tree", "scene add-node",
 				 "scene remove-node", "scene set", "scene get", "scene instance", "scene list", "scene save", "node get",
 				 "node set", "resource create", "resource info", "resource set", "resource list", "class list", "class info",
 				 "doc", "api call", "api get", "api set", "exec", "ui validate", "ui dump", "ui eval", "ui render", "ui types",
@@ -449,14 +449,34 @@ TEST_CASE("[IronCLI] help --json describes every public command completely") {
 	}
 }
 
-TEST_CASE("[IronCLI] Commands that cannot run through the MCP iron_cli tool are exactly the api, exec and game commands") {
+TEST_CASE("[IronCLI] Commands that cannot run through the MCP iron_cli tool are exactly the api and exec commands, and the game commands only for another project") {
 	for (const IronCLI::CommandSpec &spec : IronCLI::get_commands()) {
-		const bool expected = spec.name.begins_with("api ") || spec.name.begins_with("game ") || spec.name == "exec";
 		if (spec.internal) {
 			continue;
 		}
-		CHECK_MESSAGE(spec.mcp_hidden == expected, spec.name, " has an unexpected mcp_hidden value");
+		const bool hidden = spec.name.begins_with("api ") || spec.name == "exec";
+		const bool other_project_only = spec.name.begins_with("game ");
+		CHECK_MESSAGE(spec.mcp_hidden == hidden, spec.name, " has an unexpected mcp_hidden value");
+		CHECK_MESSAGE(spec.mcp_other_project_only == other_project_only, spec.name, " has an unexpected mcp_other_project_only value");
 	}
+}
+
+TEST_CASE("[IronCLI] The MCP refusal lets the game commands through only for another project") {
+	const IronCLI::CommandSpec *game_start = IronCLI::find_command("game start");
+	const IronCLI::CommandSpec *api_call = IronCLI::find_command("api call");
+	const IronCLI::CommandSpec *build = IronCLI::find_command("build");
+	REQUIRE(game_start);
+	REQUIRE(api_call);
+	REQUIRE(build);
+	IronCLI::Result r;
+	CHECK_FALSE(IronCLI::check_mcp_allowed(game_start, r));
+	CHECK(r.error_message.contains("another project"));
+	IronCLI::Result other;
+	CHECK(IronCLI::check_mcp_allowed(game_start, other, true));
+	IronCLI::Result hidden;
+	CHECK_FALSE(IronCLI::check_mcp_allowed(api_call, hidden, true));
+	IronCLI::Result plain;
+	CHECK(IronCLI::check_mcp_allowed(build, plain));
 }
 
 TEST_CASE("[IronCLI] game, render and script commands parse their flags") {

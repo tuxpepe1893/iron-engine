@@ -2,7 +2,7 @@
 	"_comment": [
 		"Parity map between the MCP server (modules/mcp) and the Iron CLI (modules/iron_cli), checked by misc/iron/test_cli_mcp_parity.py.",
 		"mcp_tools: every action of every MCP tool names the CLI command that does the same, or {\"mcp_only\": reason}.",
-		"cli_commands: every public CLI command is either \"iron_cli\" (the MCP iron_cli tool runs it), \"<tool>.<action>\" (a dedicated MCP action; the command is mcp_hidden), or {\"not_applicable\": reason}.",
+		"cli_commands: every public CLI command is either \"iron_cli\" (the MCP iron_cli tool runs it), \"<tool>.<action>\" (a dedicated MCP action; the command is mcp_hidden, or mcp_other_project_only: the game commands, which iron_cli also runs for another project through its `project` argument), or {\"not_applicable\": reason}.",
 		"Add the new entry here when you add a command or an action: the test fails on anything unmapped or stale."
 	],
 	"optional_tools": ["ui_action"],
@@ -89,7 +89,7 @@
 			"simulate_click": {"mcp_only": "Live view interaction; `ui eval --click` and `ui render --click` click inside one command."}
 		},
 		"iron_cli": {
-			"_dispatcher": "Runs every public CLI command that is not mcp_hidden (see cli_commands). It has no action argument."
+			"_dispatcher": "Runs every public CLI command that is not mcp_hidden (see cli_commands); the game commands (mcp_other_project_only) only with a `project` argument naming another project. It has no action argument."
 		}
 	},
 	"cli_commands": {
@@ -111,6 +111,9 @@
 		"build": "iron_cli",
 		"export presets": "iron_cli",
 		"export": "iron_cli",
+		"export preset add": "iron_cli",
+		"export preset remove": "iron_cli",
+		"export templates install": "iron_cli",
 		"test engine": "iron_cli",
 		"test project": "iron_cli",
 		"render": "iron_cli",

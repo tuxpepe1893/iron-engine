@@ -122,6 +122,7 @@ public:
 		bool session = false; // batch/shell: not allowed inside another session.
 		bool internal = false; // Hidden from help (child-process entry points).
 		bool mcp_hidden = false; // Not available through the MCP iron_cli tool (the engine_api tool covers it).
+		bool mcp_other_project_only = false; // Through the MCP iron_cli tool only for another project (the `project` argument); the server's own project uses project_config and game_control.
 		Handler handler = nullptr;
 	};
 
@@ -179,11 +180,12 @@ public:
 	// In this mode shell, batch and mcp answer `usage` and commands marked mcp_hidden are refused.
 	static void attach_running_engine();
 	static bool is_embedded() { return embedded; }
-	// The refusals that apply to commands arriving through the MCP iron_cli tool: commands marked mcp_hidden and
-	// the session commands (shell, batch, mcp). Returns false and fills r_result when the command must not run.
-	// execute() applies it in the embedded engine; the tool applies it before it starts a child engine for
-	// another project, so the child cannot be used to get around it.
-	static bool check_mcp_allowed(const CommandSpec *p_spec, Result &r_result);
+	// The refusals that apply to commands arriving through the MCP iron_cli tool: commands marked mcp_hidden, the
+	// commands marked mcp_other_project_only unless p_other_project is set, and the session commands (shell, batch,
+	// mcp). Returns false and fills r_result when the command must not run. execute() applies it in the embedded
+	// engine (p_other_project false); the tool applies it before it starts a child engine for another project
+	// (p_other_project true), so the child cannot be used to get around it.
+	static bool check_mcp_allowed(const CommandSpec *p_spec, Result &r_result, bool p_other_project = false);
 	// The MCPTools instance the api and scene commands delegate to (null when the mcp module is off). It keeps the api
 	// handles of a shell session, so it lives until release_mcp_tools(): called at the end of a one-shot or shell
 	// process (before the engine shuts down, so ObjectDB reports no leak) and after every request of an embedded engine.

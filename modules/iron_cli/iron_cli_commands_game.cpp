@@ -952,7 +952,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game start";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Start the project's game detached with a controllable bridge and wait until it answers.";
 		c.description = doc;
 		c.needs_project = true;
@@ -975,7 +975,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game status";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Whether the project's game is running and its bridge answers.";
 		c.description = doc;
 		c.needs_project = true;
@@ -989,7 +989,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game stop";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Ask the game to quit, kill it if it does not, and remove game.json.";
 		c.description = doc;
 		c.needs_project = true;
@@ -1003,7 +1003,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game log";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Read the game's log (the last lines, or everything since a byte offset).";
 		c.description = doc;
 		c.needs_project = true;
@@ -1019,7 +1019,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game capture";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Save a PNG of the running game's window (needs --render background or window).";
 		c.description = doc;
 		c.needs_project = true;
@@ -1037,7 +1037,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game input";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Send input events to the running game (keys, actions, mouse, scroll, joypad).";
 		c.description = doc + " Event objects: {type: key|action|mouse_button|mouse_motion|scroll|joy_button|joy_motion, ...} as in the MCP game_control input action. The shortcut flags build events; keys, actions and clicks are taps unless --press or --release is given.";
 		c.needs_project = true;
@@ -1063,7 +1063,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game tree";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "The running game's live node tree (name, type, visibility, position).";
 		c.description = doc;
 		c.needs_project = true;
@@ -1079,7 +1079,7 @@ void iron_cli_register_game_commands() {
 		IronCLI::CommandSpec c;
 		c.name = "game wait";
 		c.group = "game";
-		c.mcp_hidden = true;
+		c.mcp_other_project_only = true;
 		c.summary = "Wait for N frames (or physics ticks, or seconds) of the running game.";
 		c.description = doc;
 		c.needs_project = true;
