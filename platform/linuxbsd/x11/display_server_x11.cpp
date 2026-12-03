@@ -7191,7 +7191,8 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 	}
 
 #if defined(GLES3_ENABLED)
-	if (rendering_driver == "opengl3" || rendering_driver == "opengl3_es") {
+	// Selects the discrete GPU on hybrid graphics machines. Also used when the "vulkan" driver falls back to OpenGL.
+	auto setup_discrete_gpu = [&]() {
 		if (getenv("DRI_PRIME") == nullptr) {
 			int use_prime = -1;
 
@@ -7232,6 +7233,9 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 				setenv("DRI_PRIME", "1", 1);
 			}
 		}
+	};
+	if (rendering_driver == "opengl3" || rendering_driver == "opengl3_es") {
+		setup_discrete_gpu();
 	}
 	if (rendering_driver == "vulkan") {
 		// OpenGL ES 3 on top of Vulkan through Mesa Zink. The GPU is chosen by the Vulkan loader
@@ -7267,6 +7271,7 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 				WARN_PRINT(vformat("The Vulkan backend (Mesa Zink) is not available: %s. Switching to OpenGL 3.", vulkan_error));
 				rendering_driver = RenderingDriverNames::get_fallback_driver();
 				OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);
+				setup_discrete_gpu();
 			} else {
 				r_error = ERR_UNAVAILABLE;
 

@@ -2234,8 +2234,12 @@ DisplayServerWayland::DisplayServerWayland(const String &p_rendering_driver, Dis
 		}
 #endif // SOWRAP_ENABLED
 
-		// The "vulkan" driver (Mesa Zink) leaves the GPU choice to the Vulkan loader.
-		if (rendering_driver != "vulkan" && getenv("DRI_PRIME") == nullptr) {
+		// Selects the discrete GPU on hybrid graphics machines. The "vulkan" driver (Mesa Zink) leaves the GPU
+		// choice to the Vulkan loader, but needs this when it falls back to OpenGL.
+		auto setup_discrete_gpu = [&]() {
+			if (getenv("DRI_PRIME") != nullptr) {
+				return;
+			}
 			int prime_idx = -1;
 
 			if (getenv("PRIMUS_DISPLAY") ||
@@ -2275,6 +2279,9 @@ DisplayServerWayland::DisplayServerWayland(const String &p_rendering_driver, Dis
 				print_line("Note: Set DRI_PRIME=0 in the environment to disable Iron Engine from using the discrete GPU.");
 				setenv("DRI_PRIME", itos(prime_idx).utf8().ptr(), 1);
 			}
+		};
+		if (rendering_driver != "vulkan") {
+			setup_discrete_gpu();
 		}
 
 		if (rendering_driver == "vulkan") {
@@ -2311,6 +2318,7 @@ DisplayServerWayland::DisplayServerWayland(const String &p_rendering_driver, Dis
 					WARN_PRINT(vformat("The Vulkan backend (Mesa Zink) is not available: %s. Switching to OpenGL 3.", vulkan_error));
 					rendering_driver = RenderingDriverNames::get_fallback_driver();
 					OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);
+					setup_discrete_gpu();
 				} else {
 					r_error = ERR_UNAVAILABLE;
 
