@@ -58,7 +58,8 @@ This is an Iron Engine {{iron_version}} project (a Godot and Redot fork). Read L
 
 - This project is a git repository. Commit your work in small steps.
 - Always add the AI model that wrote or changed the code as a co-author with a git trailer on every commit. Put it after a blank line at the end of the message: `Co-authored-by: <Model Name> <noreply@vendor>`. Use your own model name and your vendor's noreply address, for example `Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>`. Add one trailer per model.
-- Before you push, check that every unpushed commit carries the trailer: `git log --format=%B @{u}..` (or `origin/main..HEAD`). Fix a missing trailer with `git commit --amend` or `git rebase -i` on unpushed commits only. Never rewrite pushed history.
+- Before you push or merge, check that every commit you made carries the trailer: `git log --format='%h %s%n%b' <base>..HEAD`. `<base>` is the commit before your first one: the parent branch (`main`) or, once the branch has an upstream, `@{u}`.
+- Fix a missing trailer without an editor, on unpushed commits only. The newest commit: `git commit --amend --no-edit --trailer 'Co-authored-by: <Model Name> <noreply@vendor>'`. Several commits: `git rebase <base> --exec "git commit --amend --no-edit --trailer 'Co-authored-by: <Model Name> <noreply@vendor>'"`. Never use `git rebase -i` (it opens an editor) and never rewrite pushed history.
 - Never commit `.iron/`, build output or secrets.
 
 ## Work in git worktrees
@@ -67,15 +68,17 @@ This is an Iron Engine {{iron_version}} project (a Godot and Redot fork). Read L
 - If `git rev-parse HEAD` fails, the repository has no commit yet. Create the initial commit first: a worktree needs a base commit.
 
 1. Create the worktree next to the project: `git worktree add ../{{dir}}-worktrees/<topic> -b <topic>`
-2. Work and commit in that worktree (with the co-author trailer). Run the engine on it: `iron --project ../{{dir}}-worktrees/<topic> <command>`.
+2. Work and commit in that worktree (with the co-author trailer). Run the engine on it: `iron --project ../{{dir}}-worktrees/<topic> <command>`, for example `build`, `run --headless --quit-after 120` or `test project`.
 3. When the task is done and verified, merge it into the parent project. From the main checkout run `git merge --no-ff <topic>`. Then remove the worktree with `git worktree remove ../{{dir}}-worktrees/<topic>` and the branch with `git branch -d <topic>`.
 
 Each worktree has its own `.iron/` cache: import and run in the worktree you are editing.
 
+C# projects: `NuGet.Config` holds the engine's package feed on this machine, so it is not committed and a new worktree has none. `iron --project <worktree> build` writes it. Before a plain `dotnet build` in a new worktree, copy it: `cp NuGet.Config ../{{dir}}-worktrees/<topic>/`.
+
 ## Iron project facts
 
-- The project file is `project.iron`. Rendering is GL Compatibility only (drivers: opengl3, vulkan, metal). 3D is drawn by three.js. C# on .NET 11 (`net11.0`) is the only scripting language.
-- The CLI covers the whole engine and prints JSON: `iron help --json` lists every command (`iron project info`, `iron build`, `iron run`, `iron test`, `iron scene tree`, ...). `iron mcp` starts an MCP server for this project.
+- The project file is `project.iron`. Rendering is GL Compatibility only (no RenderingDevice, Forward+ or Mobile renderer). 3D is drawn by three.js. C# on .NET 11 (`net11.0`) is the only scripting language.
+- The CLI covers the whole engine and prints JSON: `iron help --json` lists every command (`iron project info`, `iron build`, `iron run`, `iron test project`, `iron scene tree`, ...). `iron mcp` starts an MCP server for this project.
 - Report engine bugs at {{website}}/issues.
 )";
 
