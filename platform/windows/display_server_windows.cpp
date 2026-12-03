@@ -8084,6 +8084,11 @@ DisplayServerWindows::DisplayServerWindows(const String &p_rendering_driver, Dis
 
 			bool fallback_to_angle = GLOBAL_GET("rendering/gl_compatibility/fallback_to_angle");
 			bool fallback_to_native = GLOBAL_GET("rendering/gl_compatibility/fallback_to_native");
+			if (fallback_to_native && !is_wine) {
+				// gl_supported is only computed for the opengl3 driver above. Native OpenGL is a fallback target
+				// here (directly, or after ANGLE Direct3D 11 fails), so run the same OpenGL 3.3 check.
+				gl_supported = detect_wgl()["version"].operator int() >= 30003;
+			}
 			if (fallback_to_angle) {
 				WARN_PRINT("The Vulkan backend (ANGLE) is not available, make sure a Vulkan driver is installed. Switching to ANGLE (Direct3D 11).");
 				rendering_driver = "opengl3_angle";
