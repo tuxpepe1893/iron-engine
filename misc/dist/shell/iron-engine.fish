@@ -34,6 +34,8 @@ function iron_rendering_driver_args
     echo -e "opengl3\tOpenGL 3.3 renderer"
     echo -e "opengl3_es\tOpenGL ES 3.0 renderer"
     echo -e "opengl3_angle\tOpenGL ES 3.0 renderer using ANGLE"
+    echo -e "vulkan\tOpenGL ES 3.0 renderer on Vulkan (Mesa Zink or ANGLE)"
+    echo -e "metal\tOpenGL ES 3.0 renderer on Metal using ANGLE (macOS)"
     echo -e "dummy\tDummy renderer"
 end
 

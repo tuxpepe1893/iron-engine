@@ -48,7 +48,16 @@
 #undef FontVariation
 
 class GLManagerANGLE_MacOS : public EGLManager {
+public:
+	// The graphics API ANGLE translates the GL ES context to.
+	enum class Backend {
+		METAL,
+		VULKAN, // Needs an ANGLE build with angle_enable_vulkan=true (scons angle_vulkan=yes) and a Vulkan ICD.
+	};
+
 private:
+	Backend backend = Backend::METAL;
+
 	virtual const char *_get_platform_extension_name() const override;
 	virtual EGLenum _get_platform_extension_enum() const override;
 	virtual EGLenum _get_platform_api_enum() const override;
@@ -58,7 +67,8 @@ private:
 public:
 	void window_resize(DisplayServerEnums::WindowID p_window_id, int p_width, int p_height) {}
 
-	GLManagerANGLE_MacOS() {}
+	GLManagerANGLE_MacOS(Backend p_backend = Backend::METAL) :
+			backend(p_backend) {}
 	~GLManagerANGLE_MacOS() {}
 };
 

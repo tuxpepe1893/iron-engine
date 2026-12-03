@@ -220,6 +220,7 @@ class DisplayServerWindows : public DisplayServer {
 	enum DriverID {
 		DRIVER_ID_COMPAT_OPENGL3 = 1 << 0,
 		DRIVER_ID_COMPAT_ANGLE_D3D11 = 1 << 1,
+		DRIVER_ID_COMPAT_ANGLE_VULKAN = 1 << 2,
 	};
 	static BitField<DriverID> tested_drivers;
 

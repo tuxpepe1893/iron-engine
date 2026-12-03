@@ -28,6 +28,11 @@ Files extracted from upstream source:
 - `include/EGL/` and `include/KHR/`
 - `LICENSE`
 
+Only the headers are vendored. The libraries come from `misc/scripts/install_angle.py` (godot-angle-static,
+chromium/8118.1), which has the Direct3D 11 and Metal backends but not the Vulkan one. For the `vulkan` driver on
+Windows and macOS build ANGLE with `angle_enable_vulkan=true` and use `angle_vulkan=yes` (see README "Rendering").
+The `vulkan` driver on Linux/BSD uses the system Mesa (Zink), which is not vendored.
+
 
 ## astcenc
 

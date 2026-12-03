@@ -110,6 +110,14 @@ public:
 	EGLDisplay get_display(DisplayServerEnums::WindowID p_window_id);
 	EGLConfig get_config(DisplayServerEnums::WindowID p_window_id);
 
+	// Name of the Mesa driver behind the first display (EGL_MESA_query_driver). Empty when the
+	// extension is not available.
+	String get_display_driver_name();
+	// Whether the first display runs on Mesa Zink (Vulkan). Uses get_display_driver_name() and,
+	// when that is unavailable, the GL_RENDERER string of a temporarily current context.
+	// r_description receives what was found, for log messages.
+	bool is_zink_display(String &r_description);
+
 	Error initialize(void *p_native_display = nullptr);
 
 	EGLManager();

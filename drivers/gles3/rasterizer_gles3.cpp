@@ -194,7 +194,14 @@ typedef void(GLAPIENTRY *DEBUGPROCARB)(GLenum source,
 typedef void(GLAPIENTRY *DebugMessageCallbackARB)(DEBUGPROCARB callback, const void *userParam);
 
 void RasterizerGLES3::initialize() {
-	Engine::get_singleton()->print_header(vformat("OpenGL API %s - Compatibility - Using Device: %s - %s", RS::get_singleton()->get_video_adapter_api_version(), RS::get_singleton()->get_video_adapter_vendor(), RS::get_singleton()->get_video_adapter_name()));
+	Engine::get_singleton()->print_header(vformat("OpenGL API %s - Compatibility - Using Device: %s - %s - Backend: %s", RS::get_singleton()->get_video_adapter_api_version(), RS::get_singleton()->get_video_adapter_vendor(), RS::get_singleton()->get_video_adapter_name(), RS::get_singleton()->get_video_adapter_backend()));
+
+	// A "vulkan" or "metal" driver must run on that API. Mesa and ANGLE can silently pick something else.
+	const String requested_driver = OS::get_singleton()->get_current_rendering_driver_name();
+	const String backend = RS::get_singleton()->get_video_adapter_backend();
+	if ((requested_driver == "vulkan" && !backend.begins_with("Vulkan")) || (requested_driver == "metal" && !backend.begins_with("Metal"))) {
+		WARN_PRINT(vformat("The '%s' rendering driver is selected, but the graphics backend is '%s'.", requested_driver, backend));
+	}
 }
 
 void RasterizerGLES3::finalize() {

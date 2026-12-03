@@ -458,6 +458,12 @@ String Utilities::get_video_adapter_api_version() const {
 	return String::utf8((const char *)glGetString(GL_VERSION));
 }
 
+String Utilities::get_video_adapter_backend() const {
+	Config *config = Config::get_singleton();
+	ERR_FAIL_NULL_V(config, String());
+	return config->backend_name;
+}
+
 Size2i Utilities::get_maximum_viewport_size() const {
 	Config *config = Config::get_singleton();
 	ERR_FAIL_NULL_V(config, Size2i());

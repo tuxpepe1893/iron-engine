@@ -35,10 +35,53 @@ system.
 ## Rendering
 
 Iron has one rendering method, GLES3 "Compatibility" (`gl_compatibility`). It
-needs a GPU and driver with OpenGL 3.3 (or OpenGL ES 3.0), not Vulkan. The
-drivers are `opengl3`, `opengl3_es` (Linux/BSD), `opengl3_angle` (Windows and
-macOS) and `dummy` for headless runs. The Vulkan, Metal, Direct3D 12, Forward+
-and Mobile renderers and the RenderingDevice API are gone.
+needs a GPU and driver with OpenGL 3.3 (or OpenGL ES 3.0). `vulkan` and `metal`
+are not separate renderers: they create the same GL ES 3 context on top of
+Vulkan or Metal through a translation layer. Direct3D 12, Forward+, Mobile and
+the RenderingDevice API are gone. Select a driver with `--rendering-driver` or
+the `rendering/gl_compatibility/driver` project settings (one per platform).
+
+| Driver | Platform | Runs on |
+|---|---|---|
+| `opengl3` | all | native OpenGL (GLX, WGL, NSOpenGL), OpenGL ES on Android and iOS, WebGL2 on the web |
+| `opengl3_es` | Linux/BSD | native OpenGL ES over EGL |
+| `opengl3_angle` | Windows, macOS | ANGLE: Direct3D 11 on Windows, Metal on macOS (same as `metal`) |
+| `vulkan` | Linux/BSD | Mesa Zink over any Vulkan driver |
+| `vulkan` | Windows, macOS | ANGLE Vulkan; only in builds made with `angle_vulkan=yes` |
+| `metal` | macOS | ANGLE Metal |
+| `dummy` | all | no rendering, used by `--headless` |
+
+If the requested driver is unavailable (not in the build, no Vulkan driver, ANGLE
+fails to start), Iron warns and falls back, as `fallback_to_native` and
+`fallback_to_angle` allow: `vulkan` on Windows tries ANGLE Direct3D 11, then
+OpenGL; the other drivers fall back to `opengl3`. `RenderingServer` reports the
+driver in use and `get_video_adapter_backend()` the real backend, for example
+`Vulkan (Zink)`; the startup banner and `iron render probe` show it too.
+
+- Honeykrisp (Asahi Linux) and KosmicKrisp or MoltenVK (macOS) are Vulkan
+  drivers. Use them through `vulkan`. Honeykrisp is not a Metal path.
+- On Linux, `vulkan` needs a Mesa build with Zink and a Vulkan device. When Mesa
+  would silently use a software rasterizer instead of Zink, Iron detects it and
+  falls back.
+- `rendering/gl_compatibility/vulkan_icd` is the path of a Vulkan ICD manifest
+  (for example `/usr/share/vulkan/icd.d/asahi_icd.json`). It is exported as
+  `VK_DRIVER_FILES` before the context is created, unless `VK_DRIVER_FILES` or
+  `VK_ICD_FILENAMES` is already set. It applies to `vulkan` on every platform.
+- OpenXR needs native OpenGL (`opengl3` or `opengl3_es`).
+- Not supported yet: `metal` on iOS (iOS uses `opengl3`) and `vulkan` on Android
+  (Android uses `opengl3`).
+
+`misc/scripts/install_angle.py` downloads the prebuilt ANGLE libraries of
+[godot-angle-static](https://github.com/godotengine/godot-angle-static)
+(chromium/8118.1). They contain the Direct3D 11 and Metal backends but not the
+Vulkan one, so `vulkan` on Windows and macOS needs your own ANGLE build. Build
+ANGLE with `angle_enable_vulkan=true` (and `angle_enable_d3d11=true` on Windows,
+`angle_enable_metal=true` on macOS, `angle_enable_gl=false`,
+`is_component_build=false`), name the static libraries like the downloaded ones
+(`libANGLE.windows.x86_64.a`, `libANGLE.macos.arm64.a`, and so on), put them in
+the `angle_libs` folder and build the engine with `angle_vulkan=yes`. At run
+time ANGLE needs the Vulkan loader and an ICD (`vulkan-1.dll` on Windows,
+KosmicKrisp or MoltenVK on macOS).
 
 The OpenGL renderer draws 2D and owns textures, meshes, materials and lights.
 3D scenes are drawn by three.js: `RasterizerSceneThree` (`drivers/three/scene`)

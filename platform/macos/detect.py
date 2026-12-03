@@ -63,6 +63,11 @@ def get_opts():
             "Path to the ANGLE static libraries",
             os.path.join(deps_folder, "angle"),
         ),
+        BoolVariable(
+            "angle_vulkan",
+            "The ANGLE libraries in angle_libs were built with the Vulkan backend (angle_enable_vulkan=true)",
+            False,
+        ),
         (
             "bundle_sign_identity",
             "The 'Full Name', 'Common Name' or SHA-1 hash of the signing identity used to sign editor .app bundle.",
@@ -316,6 +321,8 @@ def configure(env: "SConsEnvironment"):
             if os.path.exists(angle_path):
                 env.Prepend(CPPPATH=["#thirdparty/angle/include"])
                 env.AppendUnique(CPPDEFINES=["ANGLE_ENABLED", "EGL_STATIC"])
+                if env["angle_vulkan"]:
+                    env.AppendUnique(CPPDEFINES=["ANGLE_VULKAN_ENABLED"])
                 env.Append(LINKFLAGS=["-L" + angle_path])
                 env.Append(LINKFLAGS=["-lANGLE.macos." + env["arch"]])
                 env.Append(LINKFLAGS=["-lEGL.macos." + env["arch"]])

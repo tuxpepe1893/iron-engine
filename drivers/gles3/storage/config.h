@@ -32,6 +32,7 @@
 
 #ifdef GLES3_ENABLED
 
+#include "core/string/ustring.h"
 #include "core/templates/hash_set.h"
 
 #include <platform_gl.h>
@@ -63,6 +64,10 @@ public:
 	uint32_t max_shader_varyings = 0;
 
 	HashSet<String> extensions;
+
+	// Graphics API the GL context runs on, computed once from GL_RENDERER (for example "Vulkan (Zink)" or "Metal (ANGLE)").
+	String backend_name;
+	bool is_angle = false;
 
 	bool float_texture_supported = false;
 	bool float_texture_linear_supported = false;

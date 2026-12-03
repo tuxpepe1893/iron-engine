@@ -78,6 +78,7 @@
 #include "servers/display/display_server.h"
 #include "servers/movie_writer/movie_writer.h"
 #include "servers/register_server_types.h"
+#include "servers/rendering/rendering_driver_names.h"
 #include "servers/rendering/rendering_server.h"
 #include "servers/rendering/rendering_server_default.h"
 #include "servers/text/text_server.h"
@@ -2261,12 +2262,15 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	{
 		// GL Compatibility driver overrides per platform.
 		GLOBAL_DEF_RST("rendering/gl_compatibility/driver", "opengl3");
-		GLOBAL_DEF_RST(PropertyInfo(Variant::STRING, "rendering/gl_compatibility/driver.windows", PROPERTY_HINT_ENUM, "opengl3,opengl3_angle"), "opengl3");
-		GLOBAL_DEF_RST(PropertyInfo(Variant::STRING, "rendering/gl_compatibility/driver.linuxbsd", PROPERTY_HINT_ENUM, "opengl3,opengl3_es"), "opengl3");
+		GLOBAL_DEF_RST(PropertyInfo(Variant::STRING, "rendering/gl_compatibility/driver.windows", PROPERTY_HINT_ENUM, "opengl3,opengl3_angle,vulkan"), "opengl3");
+		GLOBAL_DEF_RST(PropertyInfo(Variant::STRING, "rendering/gl_compatibility/driver.linuxbsd", PROPERTY_HINT_ENUM, "opengl3,opengl3_es,vulkan"), "opengl3");
 		GLOBAL_DEF_RST(PropertyInfo(Variant::STRING, "rendering/gl_compatibility/driver.web", PROPERTY_HINT_ENUM, "opengl3"), "opengl3");
 		GLOBAL_DEF_RST(PropertyInfo(Variant::STRING, "rendering/gl_compatibility/driver.android", PROPERTY_HINT_ENUM, "opengl3"), "opengl3");
 		GLOBAL_DEF_RST(PropertyInfo(Variant::STRING, "rendering/gl_compatibility/driver.ios", PROPERTY_HINT_ENUM, "opengl3"), "opengl3");
-		GLOBAL_DEF_RST(PropertyInfo(Variant::STRING, "rendering/gl_compatibility/driver.macos", PROPERTY_HINT_ENUM, "opengl3,opengl3_angle"), "opengl3");
+		GLOBAL_DEF_RST(PropertyInfo(Variant::STRING, "rendering/gl_compatibility/driver.macos", PROPERTY_HINT_ENUM, "opengl3,metal,vulkan"), "opengl3");
+
+		// Path of a Vulkan ICD manifest for the "vulkan" driver (exported as VK_DRIVER_FILES unless the environment already selects an ICD).
+		GLOBAL_DEF_RST(PropertyInfo(Variant::STRING, "rendering/gl_compatibility/vulkan_icd", PROPERTY_HINT_GLOBAL_FILE, "*.json"), "");
 
 		GLOBAL_DEF_RST("rendering/gl_compatibility/nvidia_disable_threaded_optimization", true);
 		GLOBAL_DEF_RST("rendering/gl_compatibility/fallback_to_angle", true);
@@ -2420,6 +2424,9 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 			available_drivers.push_back("opengl3");
 			available_drivers.push_back("opengl3_angle");
 			available_drivers.push_back("opengl3_es");
+			// Contexts on top of a translation layer (Mesa Zink, ANGLE). Which of them a display server offers is checked later.
+			available_drivers.push_back("vulkan");
+			available_drivers.push_back("metal");
 		}
 #endif
 		if (rendering_method == "dummy") {
@@ -3196,6 +3203,19 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 		Error err;
 		String rendering_driver = OS::get_singleton()->get_current_rendering_driver_name();
+
+		// The project setting is not validated against the display server, and a driver from the command line
+		// was only checked against all display servers. Fall back to the native OpenGL driver instead of failing.
+		if (DisplayServer::get_create_function_name(display_driver_idx) != "headless") {
+			const Vector<String> display_server_drivers = DisplayServer::get_create_function_rendering_drivers(display_driver_idx);
+			if (!display_server_drivers.is_empty() && !display_server_drivers.has(rendering_driver)) {
+				const String fallback_driver = display_server_drivers.has(RenderingDriverNames::get_fallback_driver()) ? RenderingDriverNames::get_fallback_driver() : display_server_drivers[0];
+				WARN_PRINT(vformat("Rendering driver '%s' is not available with the '%s' display driver, falling back to '%s'.", rendering_driver, DisplayServer::get_create_function_name(display_driver_idx), fallback_driver));
+				rendering_driver = fallback_driver;
+				OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);
+			}
+		}
+
 		if (init_background) {
 			window_mode = DisplayServerEnums::WINDOW_MODE_WINDOWED;
 			window_flags &= ~DisplayServerEnums::WINDOW_FLAG_ALWAYS_ON_TOP_BIT;
@@ -3250,6 +3270,11 @@ Error Main::setup2(bool p_show_boot_logo) {
 #endif // PHYSICS_2D_DISABLED
 
 			return err;
+		}
+
+		if (display_server->get_name() == "headless" && OS::get_singleton()->get_current_rendering_driver_name() != "dummy") {
+			// The headless display server never creates a GPU context; report what actually runs.
+			OS::get_singleton()->set_current_rendering_driver_name("dummy", OS::RENDERING_SOURCE_FALLBACK);
 		}
 
 #ifdef TOOLS_ENABLED

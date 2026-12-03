@@ -6119,6 +6119,10 @@ String EditorNode::_get_system_info() const {
 	}
 	if (driver_name == "opengl3_angle") {
 		driver_name = "OpenGL ES 3/ANGLE";
+	} else if (driver_name == "vulkan") {
+		driver_name = "Vulkan";
+	} else if (driver_name == "metal") {
+		driver_name = "Metal";
 	} else if (driver_name == "opengl3_es") {
 		driver_name = "OpenGL ES 3";
 	} else if (driver_name == "opengl3") {
@@ -6170,7 +6174,12 @@ String EditorNode::_get_system_info() const {
 
 	info.push_back(display_driver_window_mode);
 
-	info.push_back(vformat("%s (%s)", driver_name, rendering_method));
+	const String video_adapter_backend = RenderingServer::get_singleton()->get_video_adapter_backend();
+	if (video_adapter_backend.is_empty()) {
+		info.push_back(vformat("%s (%s)", driver_name, rendering_method));
+	} else {
+		info.push_back(vformat("%s (%s), backend: %s", driver_name, rendering_method, video_adapter_backend));
+	}
 
 	String graphics = video_adapter_name;
 	if (video_adapter_driver_info.size() == 2) { // This vector is always either of length 0 or 2.

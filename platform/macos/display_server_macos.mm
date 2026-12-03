@@ -60,6 +60,7 @@
 #include "scene/resources/image_texture.h"
 #include "servers/display/accessibility_server.h"
 #include "servers/rendering/dummy/rasterizer_dummy.h"
+#include "servers/rendering/rendering_driver_names.h"
 
 #ifdef TOOLS_ENABLED
 #import "display_server_macos_embedded.h"
@@ -3558,7 +3559,12 @@ Vector<String> DisplayServerMacOS::get_rendering_drivers_func() {
 #if defined(GLES3_ENABLED)
 	drivers.push_back("opengl3");
 #if defined(ANGLE_ENABLED)
+	drivers.push_back("metal");
+	// Older name of "metal", kept so existing projects and command lines keep working.
 	drivers.push_back("opengl3_angle");
+#if defined(ANGLE_VULKAN_ENABLED)
+	drivers.push_back("vulkan");
+#endif
 #endif
 #endif
 	drivers.push_back("dummy");
@@ -3830,22 +3836,40 @@ DisplayServerMacOS::DisplayServerMacOS(const String &p_rendering_driver, Display
 
 #if defined(GLES3_ENABLED)
 #if defined(ANGLE_ENABLED)
+	if (rendering_driver == "opengl3_angle") {
+		// "opengl3_angle" is ANGLE with its Metal backend on macOS, which is the "metal" driver.
+		rendering_driver = "metal";
+		OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::get_singleton()->get_current_rendering_driver_name_source());
+	}
 	if (rendering_driver == "opengl3" && OS::get_singleton()->get_processor_name().contains("Virtual")) {
 		WARN_PRINT("Virtual Machine detected, switching to ANGLE.");
-		rendering_driver = "opengl3_angle";
+		rendering_driver = "metal";
+		OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);
 	}
-	if (rendering_driver == "opengl3_angle") {
-		gl_manager_angle = memnew(GLManagerANGLE_MacOS);
+	bool use_angle = rendering_driver == "metal";
+#if defined(ANGLE_VULKAN_ENABLED)
+	use_angle = use_angle || rendering_driver == "vulkan";
+#endif
+	if (use_angle) {
+		GLManagerANGLE_MacOS::Backend angle_backend = GLManagerANGLE_MacOS::Backend::METAL;
+		RenderingDriverNames::VulkanBackendEnvironment vulkan_env;
+		if (rendering_driver == "vulkan") {
+			// ANGLE loads the Vulkan loader, which finds the ICD (KosmicKrisp, MoltenVK) through VK_DRIVER_FILES or its manifest folders.
+			angle_backend = GLManagerANGLE_MacOS::Backend::VULKAN;
+			vulkan_env.apply_icd(GLOBAL_GET("rendering/gl_compatibility/vulkan_icd"));
+		}
+		gl_manager_angle = memnew(GLManagerANGLE_MacOS(angle_backend));
 		if (gl_manager_angle->initialize() != OK || gl_manager_angle->open_display(nullptr) != OK) {
 			memdelete(gl_manager_angle);
 			gl_manager_angle = nullptr;
+			vulkan_env.restore();
 			if (OS::get_singleton()->get_processor_name().contains("Virtual")) {
 				r_error = ERR_UNAVAILABLE;
 				ERR_FAIL_MSG("Could not initialize ANGLE OpenGL.");
 			}
 			bool fallback = GLOBAL_GET("rendering/gl_compatibility/fallback_to_native");
 			if (fallback) {
-				WARN_PRINT("Your video card drivers seem not to support GLES3 / ANGLE, switching to native OpenGL.");
+				WARN_PRINT(vformat("Your video card drivers seem not to support GLES3 / ANGLE (%s), switching to native OpenGL.", rendering_driver));
 				rendering_driver = "opengl3";
 				OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);
 			} else {
@@ -3912,7 +3936,7 @@ DisplayServerMacOS::DisplayServerMacOS(const String &p_rendering_driver, Display
 		RasterizerGLES3::make_current(true);
 	}
 #if defined(ANGLE_ENABLED)
-	if (rendering_driver == "opengl3_angle") {
+	if (gl_manager_angle) {
 		RasterizerGLES3::make_current(false);
 	}
 #endif

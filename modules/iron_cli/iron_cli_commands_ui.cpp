@@ -483,6 +483,8 @@ void cmd_render_probe(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	if (rs) {
 		out["adapter"] = rs->get_video_adapter_name();
 		out["vendor"] = rs->get_video_adapter_vendor();
+		out["backend"] = rs->get_video_adapter_backend();
+		out["api_version"] = rs->get_video_adapter_api_version();
 	}
 	if (String(out["display_driver"]) == "headless") {
 		r.result = out;

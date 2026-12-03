@@ -37,6 +37,7 @@
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
 #include "core/os/os.h"
+#include "servers/rendering/rendering_driver_names.h"
 
 #ifdef WINDOWS_ENABLED
 #include "drivers/gles3/rasterizer_gles3.h"
@@ -460,6 +461,50 @@ EGLConfig EGLManager::get_config(DisplayServerEnums::WindowID p_window_id) {
 	GLDisplay &display = displays[glwindow.gldisplay_id];
 
 	return display.egl_config;
+}
+
+String EGLManager::get_display_driver_name() {
+	ERR_FAIL_COND_V(displays.is_empty(), String());
+	EGLDisplay egl_display = displays[0].egl_display;
+
+	const char *display_extensions = eglQueryString(egl_display, EGL_EXTENSIONS);
+	if (display_extensions == nullptr || !String(display_extensions).split(" ").has("EGL_MESA_query_driver")) {
+		return String();
+	}
+
+	// EGL_MESA_query_driver is not part of the glad loader.
+	typedef const char *(EGLAPIENTRYP PFN_GETDISPLAYDRIVERNAME)(EGLDisplay dpy);
+	PFN_GETDISPLAYDRIVERNAME get_driver_name = (PFN_GETDISPLAYDRIVERNAME)eglGetProcAddress("eglGetDisplayDriverName");
+	if (get_driver_name == nullptr) {
+		return String();
+	}
+	const char *name = get_driver_name(egl_display);
+	return name != nullptr ? String::utf8(name) : String();
+}
+
+bool EGLManager::is_zink_display(String &r_description) {
+	ERR_FAIL_COND_V(displays.is_empty(), false);
+	GLDisplay &gldisplay = displays[0];
+
+	String driver_name = get_display_driver_name();
+	String gl_renderer;
+	if (driver_name.is_empty()) {
+		// No EGL_MESA_query_driver: read GL_RENDERER from a surfaceless current context.
+		typedef const unsigned char *(EGLAPIENTRYP PFN_GLGETSTRING)(unsigned int name);
+		PFN_GLGETSTRING get_string = (PFN_GLGETSTRING)eglGetProcAddress("glGetString");
+		if (get_string != nullptr && eglMakeCurrent(gldisplay.egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, gldisplay.egl_context)) {
+			const unsigned char *renderer = get_string(0x1F01); // GL_RENDERER
+			if (renderer != nullptr) {
+				gl_renderer = String::utf8((const char *)renderer);
+			}
+			eglMakeCurrent(gldisplay.egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+		}
+		r_description = vformat("GL_RENDERER \"%s\" (EGL_MESA_query_driver not available)", gl_renderer);
+	} else {
+		r_description = vformat("EGL driver \"%s\"", driver_name);
+	}
+
+	return RenderingDriverNames::is_zink_identity(driver_name, gl_renderer);
 }
 
 Error EGLManager::initialize(void *p_native_display) {
