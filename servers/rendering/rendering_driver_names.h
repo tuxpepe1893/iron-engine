@@ -48,28 +48,6 @@ inline String get_fallback_driver() {
 	return "opengl3";
 }
 
-// Lower-cases and trims a user supplied driver name.
-inline String canonical(const String &p_driver) {
-	return p_driver.strip_edges().to_lower();
-}
-
-// Drivers that produce a GL or GL ES context for the GLES3 renderer.
-inline bool is_gl_family(const String &p_driver) {
-	const String d = canonical(p_driver);
-	return d == "opengl3" || d == "opengl3_es" || d == "opengl3_angle" || d == "vulkan" || d == "metal";
-}
-
-// Drivers where the GL ES context is translated to another graphics API.
-inline bool is_translated(const String &p_driver) {
-	const String d = canonical(p_driver);
-	return d == "vulkan" || d == "metal" || d == "opengl3_angle";
-}
-
-// Drivers that need an environment prepared before the context is created (Mesa Zink on Linux/BSD).
-inline bool is_vulkan(const String &p_driver) {
-	return canonical(p_driver) == "vulkan";
-}
-
 // Decides whether a Mesa EGL display is really running on Zink. `p_egl_driver_name` comes from
 // eglGetDisplayDriverName (EGL_MESA_query_driver) and is empty when that extension is missing. In
 // that case the GL_RENDERER string is used. Mesa silently falls back to a software rasterizer
@@ -107,8 +85,9 @@ inline String backend_from_gl_renderer(const String &p_gl_renderer) {
 // apply() selects Zink through MESA_LOADER_DRIVER_OVERRIDE (unless the user already set it) and
 // exports the "rendering/gl_compatibility/vulkan_icd" project setting as VK_DRIVER_FILES (unless
 // VK_DRIVER_FILES or VK_ICD_FILENAMES is set). restore() puts every variable it changed back.
-// restore() is mandatory when Zink could not be used: otherwise the opengl3 fallback would
-// select Zink again and fail the same way.
+// Mesa and the Vulkan loader read them while the EGL display is initialized, so the display server calls
+// restore() right after that, whether Zink was usable or not. Otherwise child processes (a game started by
+// the editor) would inherit Zink, and the opengl3 fallback would select it again.
 class VulkanBackendEnvironment {
 public:
 	static constexpr const char *VAR_DRIVER_OVERRIDE = "MESA_LOADER_DRIVER_OVERRIDE";
