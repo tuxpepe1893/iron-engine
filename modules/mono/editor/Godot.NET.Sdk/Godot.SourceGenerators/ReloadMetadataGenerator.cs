@@ -104,6 +104,12 @@ public sealed class ReloadMetadataGenerator : ISourceGenerator
         {
             var constant = model.GetConstantValue(initializer);
             if (!constant.HasValue) return;
+            // The descriptor repeats the initializer inside generated code. When the user's code does not
+            // convert to the field type, the copy would report its own error against the generated file
+            // instead of the user's, so leave it out and let the compiler report the original.
+            if (fieldType.TypeKind == TypeKind.Error) return;
+            var conversion = model.ClassifyConversion(initializer, fieldType);
+            if (!conversion.Exists || !(conversion.IsIdentity || conversion.IsImplicit)) return;
             if (constant.Value != null)
             {
                 if (fieldType.SpecialType == SpecialType.System_Decimal) return;
