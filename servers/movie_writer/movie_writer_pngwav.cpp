@@ -75,7 +75,7 @@ Error MovieWriterPNGWAV::write_begin(const Size2i &p_movie_size, uint32_t p_fps,
 		//Remove existing files before writing anew
 		uint32_t idx = 0;
 		Ref<DirAccess> d = DirAccess::open(base_path.get_base_dir());
-		ERR_FAIL_COND_V(d.is_null(), FAILED);
+		ERR_FAIL_COND_V_MSG(d.is_null(), ERR_CANT_OPEN, vformat("Can't open the movie output directory '%s'.", base_path.get_base_dir()));
 
 		String file = base_path.get_file();
 		while (true) {

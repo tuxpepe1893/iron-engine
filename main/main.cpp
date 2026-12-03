@@ -4660,7 +4660,11 @@ int Main::start() {
 
 	if (movie_writer) {
 		const Size2i movie_size = MovieWriter::get_output_size();
-		movie_writer->begin(movie_size, fixed_fps, Engine::get_singleton()->get_write_movie_path());
+		if (movie_writer->begin(movie_size, fixed_fps, Engine::get_singleton()->get_write_movie_path()) != OK) {
+			// `begin()` already printed the error. Don't record (or call `end()` on) a writer that failed to start.
+			movie_writer = nullptr;
+			return EXIT_FAILURE;
+		}
 	}
 
 	GDExtensionManager::get_singleton()->startup();

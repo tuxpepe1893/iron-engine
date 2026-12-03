@@ -118,7 +118,7 @@ void MovieWriter::get_supported_extensions(List<String> *r_extensions) const {
 	}
 }
 
-void MovieWriter::begin(const Size2i &p_movie_size, uint32_t p_fps, const String &p_base_path) {
+Error MovieWriter::begin(const Size2i &p_movie_size, uint32_t p_fps, const String &p_base_path) {
 	project_name = GLOBAL_GET("application/config/name");
 	movie_size = p_movie_size;
 
@@ -130,7 +130,8 @@ void MovieWriter::begin(const Size2i &p_movie_size, uint32_t p_fps, const String
 		path = "res://" + path;
 	}
 	Ref<DirAccess> dir = DirAccess::open(path);
-	if (dir->get_space_left() < 10 * Math::pow(1024.0, 3.0)) {
+	// The directory can be missing; `write_begin()` reports that failure below.
+	if (dir.is_valid() && dir->get_space_left() < 10 * Math::pow(1024.0, 3.0)) {
 		// Less than 10 GiB available.
 		WARN_PRINT(vformat("Current available space on disk is low (%s). MovieWriter will fail during movie recording if the disk runs out of available space.", String::humanize_size(dir->get_space_left())));
 	}
@@ -150,7 +151,9 @@ void MovieWriter::begin(const Size2i &p_movie_size, uint32_t p_fps, const String
 	audio_channels = AudioDriverDummy::get_dummy_singleton()->get_channels();
 	audio_mix_buffer.resize(mix_rate * audio_channels / fps);
 
-	write_begin(movie_size, p_fps, p_base_path);
+	const Error err = write_begin(movie_size, p_fps, p_base_path);
+	ERR_FAIL_COND_V_MSG(err != OK, err, vformat("Can't start recording the movie at path '%s' (error: %s). Check that the directory exists and is writable.", p_base_path, error_names[err]));
+	return OK;
 }
 
 void MovieWriter::_bind_methods() {
