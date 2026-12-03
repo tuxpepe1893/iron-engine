@@ -2029,6 +2029,80 @@ String RenderingServer::get_current_rendering_method() const {
 	return ::OS::get_singleton()->get_current_rendering_method();
 }
 
+Dictionary RenderingServer::get_renderer_features() const {
+	// Mirrors the "Supported" and "Not supported" lists of drivers/three/README.md. The unsupported features are
+	// silent no-ops of the three.js scene renderer: the RenderingServer calls that configure them are accepted and ignored.
+	static const char *const supported[] = {
+		"lights_directional",
+		"lights_omni",
+		"lights_spot",
+		"shadows_directional",
+		"shadows_positional",
+		"sky_procedural",
+		"sky_physical",
+		"sky_panorama",
+		"ambient_light",
+		"reflections_from_sky",
+		"fog",
+		"tone_mapping",
+		"meshes",
+		"mesh_skinning",
+		"blend_shapes",
+		"multimesh",
+		"line_and_point_primitives",
+		"material_base_material_3d",
+		"material_transparency",
+		"visibility_range_fade",
+		"debug_draw_wireframe",
+		"debug_draw_unshaded",
+		"debug_draw_overdraw",
+		"cpu_particles_3d",
+	};
+	static const char *const unsupported[] = {
+		"gpu_particles_3d",
+		"particle_collision",
+		"sdfgi",
+		"voxel_gi",
+		"lightmaps",
+		"lightmap_baking",
+		"decals",
+		"reflection_probes",
+		"fog_volumes",
+		"volumetric_fog",
+		"glow",
+		"ssao",
+		"ssil",
+		"ssr",
+		"depth_of_field",
+		"auto_exposure",
+		"screen_texture",
+		"depth_texture",
+		"shader_material_translation",
+		"area_lights",
+		"light_projectors",
+		"light_cull_masks",
+		"render_material",
+		"sky_panorama_baking",
+		"multiview_xr",
+		"taa",
+		"fsr",
+		"occlusion_culling_debug",
+		"stencil",
+		"alpha_to_coverage",
+		"debug_draw_other_modes",
+	};
+	// The "dummy" method (headless) draws nothing.
+	const bool draws_3d = get_current_rendering_method() == "gl_compatibility";
+	Dictionary features;
+	for (const char *name : supported) {
+		features[name] = draws_3d;
+	}
+	for (const char *name : unsupported) {
+		features[name] = false;
+	}
+	return features;
+}
+
 Vector<uint8_t> _convert_surface_version_1_to_surface_version_2(uint64_t p_format, Vector<uint8_t> p_vertex_data, uint32_t p_vertex_count, uint32_t p_old_stride, uint32_t p_vertex_size, uint32_t p_normal_size, uint32_t p_position_stride, uint32_t p_normal_tangent_stride) {
 	Vector<uint8_t> new_vertex_data;
 	new_vertex_data.resize(p_vertex_data.size());
@@ -3414,6 +3488,7 @@ void RenderingServer::_bind_methods() {
 
 	ClassDB::bind_method(D_METHOD("get_current_rendering_driver_name"), &RenderingServer::get_current_rendering_driver_name);
 	ClassDB::bind_method(D_METHOD("get_current_rendering_method"), &RenderingServer::get_current_rendering_method);
+	ClassDB::bind_method(D_METHOD("get_renderer_features"), &RenderingServer::get_renderer_features);
 
 	ClassDB::bind_method(D_METHOD("make_sphere_mesh", "latitudes", "longitudes", "radius"), &RenderingServer::make_sphere_mesh);
 	ClassDB::bind_method(D_METHOD("get_test_cube"), &RenderingServer::get_test_cube);
@@ -3563,6 +3638,11 @@ void RenderingServer::init() {
 	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/limits/time/time_rollover_secs", PROPERTY_HINT_RANGE, "1,10000,1,or_greater,suffix:s"), 3600);
 
 	GLOBAL_DEF_RST("rendering/lights_and_shadows/use_physical_light_units", false);
+
+	// three.js scene renderer (drivers/three), read when the renderer is created.
+	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "rendering/three/shadow_filter", PROPERTY_HINT_ENUM, "Basic,PCF,VSM"), 1);
+	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "rendering/three/max_shadowed_directional_lights", PROPERTY_HINT_RANGE, "1,4,1"), 2);
+	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "rendering/three/pmrem_resolution", PROPERTY_HINT_RANGE, "256,2048,1"), 256);
 
 	GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/lights_and_shadows/directional_shadow/size", PROPERTY_HINT_RANGE, "256,16384"), 4096);
 	GLOBAL_DEF("rendering/lights_and_shadows/directional_shadow/size.mobile", 2048);

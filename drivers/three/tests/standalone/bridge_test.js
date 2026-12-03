@@ -449,9 +449,12 @@ export function run() {
 	check("unlit objects are dark", lum(centerPx) < 40, centerPx);
 
 	// 2. Sun without shadow, sky ambient.
-	render(sceneFrame({ lights: [sun(false)], env: skyEnv(), skies: [skyDesc] }));
+	const sunStats = render(sceneFrame({ lights: [sun(false)], env: skyEnv(), skies: [skyDesc] }));
 	img = pixels();
 	checkNoGLError("sun and sky frame");
+	check("render info: main pass draw calls", sunStats.calls >= 2, JSON.stringify(sunStats));
+	check("render info: main pass primitives", sunStats.primitives >= 24, JSON.stringify(sunStats));
+	check("render info: no shadow pass without shadows", sunStats.shadowCalls === 0 && sunStats.shadowObjects === 0, JSON.stringify(sunStats));
 	const sky = px(img, 4, 4);
 	check("sky is blue", sky[2] > sky[0] && sky[2] > 100, sky);
 	const floor = px(img, 20, 110);
@@ -462,9 +465,27 @@ export function run() {
 	const noShadow = img;
 
 	// 3. Same with the shadow: some pixels get darker.
-	render(sceneFrame({ lights: [sun(true)], env: skyEnv(), skies: [skyDesc] }));
+	const shadowStats = render(sceneFrame({ lights: [sun(true)], env: skyEnv(), skies: [skyDesc] }));
 	img = pixels();
 	checkNoGLError("shadow frame");
+	check("render info: shadow pass draw calls", shadowStats.shadowCalls >= 2 && shadowStats.shadowPrimitives === 14, JSON.stringify(shadowStats));
+	check("render info: shadow objects", shadowStats.shadowObjects === 2, JSON.stringify(shadowStats));
+	check("render info: main pass excludes the shadow pass", shadowStats.calls === sunStats.calls, JSON.stringify([shadowStats, sunStats]));
+
+	// The number of shadowed directional lights follows frame.settings.maxDirectionalShadows.
+	{
+		const second = Object.assign(sun(true), { id: 2 });
+		const settings = { shadowFilter: 1, maxDirectionalShadows: 1, pmremSize: 256 };
+		const one = render(sceneFrame({ lights: [sun(true), second], env: skyEnv(), skies: [skyDesc], settings }));
+		check("one shadowed directional light", one.shadowObjects === 2, JSON.stringify(one));
+		settings.maxDirectionalShadows = 2;
+		const two = render(sceneFrame({ lights: [sun(true), second], env: skyEnv(), skies: [skyDesc], settings }));
+		check("two shadowed directional lights", two.shadowObjects === 4, JSON.stringify(two));
+		settings.pmremSize = 512;
+		render(sceneFrame({ lights: [sun(true), second], env: skyEnv(), skies: [skyDesc], settings }));
+		checkNoGLError("pmrem size frame");
+		render(sceneFrame({ lights: [sun(true)], env: skyEnv(), skies: [skyDesc], settings: { shadowFilter: 1, maxDirectionalShadows: 2, pmremSize: 256 } }));
+	}
 	let darker = 0;
 	for (let i = 0; i < img.length; i += 4) {
 		if (noShadow[i] - img[i] > 20 && noShadow[i + 1] - img[i + 1] > 20) {

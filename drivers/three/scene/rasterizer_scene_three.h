@@ -158,6 +158,10 @@ private:
 	bool initialized = false;
 	bool init_failed = false;
 	bool use_physical_light_units = false;
+	// rendering/three/* (restart required), sent to JS in every frame.
+	int shadow_filter = 1;
+	int max_shadowed_directional_lights = 2;
+	int pmrem_resolution = 256;
 	double time = 0.0;
 	double time_step = 0.0;
 	RSE::ViewportDebugDraw debug_draw = RSE::VIEWPORT_DEBUG_DRAW_DISABLED;

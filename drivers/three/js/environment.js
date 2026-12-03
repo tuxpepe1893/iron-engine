@@ -301,12 +301,19 @@ export class Environment {
 		this.pmremScene = new THREE.Scene();
 		this.pmremScene.matrixWorldAutoUpdate = false;
 		this.pmremKey = "";
+		this.pmremSize = 256;
 		this.ambient = new THREE.AmbientLight(0xffffff, 0);
 		this.ambient.matrixWorldAutoUpdate = false;
 		this.ambient.matrixAutoUpdate = false;
 		this.fogExp = new THREE.FogExp2(0xffffff, 0);
 		this.fogLinear = new THREE.Fog(0xffffff, 1, 100);
 		this.hasEnvironmentMap = false;
+	}
+
+	// Resolution of the reflection cube map (rendering/three/pmrem_resolution): three.js rounds it down to a power of two
+	// and uses at least 256. A new size is used the next time the reflections are regenerated.
+	setPmremSize(size) {
+		this.pmremSize = Math.min(2048, Math.max(256, size || 256));
 	}
 
 	setSkyDescription(id, version, desc) {
@@ -462,7 +469,7 @@ export class Environment {
 		}
 		// The environment is rendered by three.js with its own geometry and cameras: no winding flip.
 		this.renderer.ironSetFlip(false);
-		this.pmremTarget = this.pmrem.fromScene(this.pmremScene, 0, 0.1, 10);
+		this.pmremTarget = this.pmrem.fromScene(this.pmremScene, 0, 0.1, 10, { size: this.pmremSize });
 		this.renderer.ironSetFlip(true);
 	}
 }
