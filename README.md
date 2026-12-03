@@ -64,6 +64,17 @@ copy it into your project with the editor's "Install Panorama Menu Kit..." tool
 menu item, `PanoramaServer.install_menu_kit()` or `iron ui install-menus`. Files
 in `res://ui/menus` replace the embedded kit files of the same name.
 
+## New projects
+
+Every new project (project manager, `iron project create`, `IronProjectScaffold.apply()`) gets `AGENTS.md`,
+`LLMS.md`, a one-line `CLAUDE.md` (`@AGENTS.md`), `.gitignore` and `.gitattributes`, and is initialized as a git
+repository on `main` with an initial commit when a git identity is configured. Existing files are never overwritten.
+`AGENTS.md` tells AI agents to rely on the upstream documentation listed in `LLMS.md`, to add the AI model as a
+`Co-authored-by` co-author on every commit, and to do each task in its own git worktree that is merged back into the
+project. `iron project create` accepts `--no-git`, `--no-git-commit` and `--co-author "Name <email>"` (or
+`$IRON_CO_AUTHOR`); `iron project scaffold [dir]` adds the same files and `git init` to an existing project. A missing
+git or git identity only produces a warning.
+
 ## Building
 
 Iron builds like Godot. You need Python 3, SCons, a C++ toolchain and the .NET 11 SDK. C# is the only scripting
