@@ -115,9 +115,10 @@ exports. On other platforms use Project Settings.
 To run the engine's unit tests, build with `tests=yes` and run
 `bin/<editor binary>.mono --headless --test` (add a doctest filter such as
 `--test-case="*Panorama*"`). Other checks: `python3 misc/iron/run_panorama_tests.py`
-and `python3 misc/iron/run_panorama_menu_tests.py` (the editor binary defaults to
-`$IRON_ENGINE`, else the newest `bin/iron.*.editor*.mono`; override it with `--engine`) start it on a throwaway project and exercise
-Panorama and the menu kit. `python3 misc/iron/run_three_render_test.py` renders a known 3D scene under Xvfb
+and `python3 misc/iron/run_panorama_menu_tests.py` start it on a throwaway project
+and exercise Panorama and the menu kit (the editor binary defaults to `$IRON_ENGINE`,
+else the newest `bin/iron.*.editor*.mono`; override it with `--engine`).
+`python3 misc/iron/run_three_render_test.py` renders a known 3D scene under Xvfb
 (`--rendering-driver opengl3`) and checks the pixels; to iterate on the three.js renderer without building the
 engine, run `drivers/three/tests/standalone/build.sh`.
 
