@@ -7257,14 +7257,18 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 			}
 		}
 
+		// Mesa reads these variables while the EGL display and its driver are loaded, which is done now (all windows
+		// share this display). Restore them so child processes, for example a game started by the editor with
+		// another driver, do not inherit Zink. This is also mandatory when Zink failed: the OpenGL fallback
+		// below would select it again.
+		vulkan_env.restore();
+
 		if (vulkan_error.is_empty()) {
 			driver_found = true;
 			RasterizerGLES3::make_current(false);
 		} else {
 			memdelete(gl_manager_egl);
 			gl_manager_egl = nullptr;
-			// Mandatory: otherwise the OpenGL fallback below would select Zink as well.
-			vulkan_env.restore();
 
 			bool fallback = GLOBAL_GET("rendering/gl_compatibility/fallback_to_native");
 			if (fallback) {
