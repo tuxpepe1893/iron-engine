@@ -8,6 +8,7 @@ It also checks the live iron_cli tool: its help lists exactly the commands the m
 
     python3 misc/iron/test_cli_mcp_parity.py --engine bin/iron.linuxbsd.editor.x86_64.mono
 """
+
 import argparse
 import json
 import os
@@ -17,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from engine_defaults import default_engine  # noqa: E402
 from test_mcp_game import Session  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,7 +41,10 @@ def mcp_tools(engine):
         (project / "project.iron").write_text('config_version=5\n\n[application]\nconfig/name="Parity"\n')
         session = Session(engine, project, errors)
         try:
-            session.rpc("initialize", {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "parity", "version": "1"}})
+            session.rpc(
+                "initialize",
+                {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "parity", "version": "1"}},
+            )
             session.process.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
             session.process.stdin.flush()
             tools = {t["name"]: t for t in session.rpc("tools/list", {})["tools"]}
@@ -60,7 +65,12 @@ def mcp_tools(engine):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--engine", type=Path, required=True)
+    parser.add_argument(
+        "--engine",
+        type=Path,
+        default=default_engine(),
+        help="Iron editor binary (default: $IRON_ENGINE, else the newest bin/ build, else the installed app)",
+    )
     args = parser.parse_args()
     engine = args.engine.resolve()
     parity = json.loads(PARITY.read_text())
@@ -115,7 +125,9 @@ def main():
             elif tool in tools and action not in actions:
                 problems.append(f"CLI command '{name}' maps to {entry}, which is not an action of that tool")
             if not command.get("mcp_hidden"):
-                problems.append(f"CLI command '{name}' has a dedicated MCP action but is not mcp_hidden (it would be reachable twice)")
+                problems.append(
+                    f"CLI command '{name}' has a dedicated MCP action but is not mcp_hidden (it would be reachable twice)"
+                )
         elif not entry.get("not_applicable"):
             problems.append(f"CLI command '{name}': not_applicable needs a reason")
     for name in by_cli:
@@ -127,7 +139,9 @@ def main():
         problems.append("the MCP server has no iron_cli tool")
     else:
         expected = {name for name, entry in by_cli.items() if entry == "iron_cli"}
-        expected |= {name for name, entry in by_cli.items() if isinstance(entry, dict)}  # shell/batch/mcp are listed (and answer usage)
+        expected |= {
+            name for name, entry in by_cli.items() if isinstance(entry, dict)
+        }  # shell/batch/mcp are listed (and answer usage)
         if via_iron_cli != expected:
             problems.append(f"iron_cli help lists {sorted(via_iron_cli ^ expected)} differently from the parity map")
 
@@ -136,8 +150,10 @@ def main():
         print(f"{len(problems)} parity problem(s)")
         return 1
     count = sum(1 for v in by_cli.values() if v == "iron_cli")
-    print(f"IRON_CLI_MCP_PARITY_PASS: {len(commands)} CLI commands ({count} through iron_cli), "
-          f"{sum(len(v) - ('_dispatcher' in v) for v in mapped.values())} MCP actions in {len(tools)} tools")
+    print(
+        f"IRON_CLI_MCP_PARITY_PASS: {len(commands)} CLI commands ({count} through iron_cli), "
+        f"{sum(len(v) - ('_dispatcher' in v) for v in mapped.values())} MCP actions in {len(tools)} tools"
+    )
     return 0
 
 

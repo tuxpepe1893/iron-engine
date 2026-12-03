@@ -6,6 +6,7 @@ Every command is a separate short-lived `iron` process that attaches to the game
 
     xvfb-run -a -s "-screen 0 1280x720x24" python3 misc/iron/test_cli_game.py --engine bin/iron.linuxbsd.editor.x86_64.mono
 """
+
 import argparse
 import json
 import os
@@ -18,6 +19,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from engine_defaults import default_engine  # noqa: E402
 from test_iron_cli import Runner, read_png  # noqa: E402
 from test_mcp_game import MAIN_SCENE, PROJECT  # noqa: E402
 
@@ -38,7 +40,12 @@ def alive(pid):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--engine", type=Path, required=True)
+    parser.add_argument(
+        "--engine",
+        type=Path,
+        default=default_engine(),
+        help="Iron editor binary (default: $IRON_ENGINE, else the newest bin/ build, else the installed app)",
+    )
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     if not os.environ.get("DISPLAY"):
@@ -56,7 +63,10 @@ def main():
 
         def iron(*cli, expect="ok", **kwargs):
             # A loaded CI machine can need more than the default bridge timeouts.
-            if "--timeout" not in cli and (cli[:1] == ("api",) or cli[:2] in (("game", "capture"), ("game", "input"), ("game", "tree"), ("game", "wait"))):
+            if "--timeout" not in cli and (
+                cli[:1] == ("api",)
+                or cli[:2] in (("game", "capture"), ("game", "input"), ("game", "tree"), ("game", "wait"))
+            ):
                 cli = (*cli, "--timeout", "30")
             return runner.iron(*cli, cwd=project, expect=expect, **kwargs)
 
@@ -74,9 +84,13 @@ def main():
             pids.append(started["pid"])
             assert started["pid"] > 0 and started["port"] > 0 and started["render"] == "background", started
             assert started["log"].endswith(".iron/game.log"), started
-            assert "--mcp-bridge-listen" in started["command_line"] and "--background" in started["command_line"], started
+            assert "--mcp-bridge-listen" in started["command_line"] and "--background" in started["command_line"], (
+                started
+            )
             state = json.loads(state_file.read_text())
-            assert state["pid"] == started["pid"] and state["port"] == started["port"] and len(state["token"]) >= 32, state
+            assert state["pid"] == started["pid"] and state["port"] == started["port"] and len(state["token"]) >= 32, (
+                state
+            )
             assert stat.S_IMODE(state_file.stat().st_mode) == 0o600, oct(state_file.stat().st_mode)
             assert state["token"] not in json.dumps(started), "the token must not be printed"
             assert state["token"] not in " ".join(started["command_line"]), "the token must not be on the command line"
@@ -85,9 +99,15 @@ def main():
             # -- loopback only, and a wrong token is refused
             if Path("/proc/net/tcp").exists():
                 hexport = f"{started['port']:04X}"
-                listeners = [line.split()[1] for line in Path("/proc/net/tcp").read_text().splitlines()[1:] if line.split()[3] == "0A"]
+                listeners = [
+                    line.split()[1]
+                    for line in Path("/proc/net/tcp").read_text().splitlines()[1:]
+                    if line.split()[3] == "0A"
+                ]
                 mine = [entry for entry in listeners if entry.endswith(":" + hexport)]
-                assert mine and all(entry.startswith("0100007F") for entry in mine), f"the bridge must listen on 127.0.0.1 only: {mine}"
+                assert mine and all(entry.startswith("0100007F") for entry in mine), (
+                    f"the bridge must listen on 127.0.0.1 only: {mine}"
+                )
             with socket.create_connection(("127.0.0.1", started["port"]), timeout=10) as sock:
                 sock.sendall(b'{"token": "not the token"}\n')
                 sock.settimeout(10)
@@ -100,10 +120,16 @@ def main():
             assert waited["frames"] == 5 and waited["process_frames"] > 0, waited
             png = directory / "shots/shot.png"
             capture = iron("game", "capture", png)["result"]
-            assert capture["path"] == str(png) and capture["width"] > 0 and capture["bytes"] == png.stat().st_size, capture
+            assert capture["path"] == str(png) and capture["width"] > 0 and capture["bytes"] == png.stat().st_size, (
+                capture
+            )
             width, height, pixel = read_png(png)
             assert (width, height) == (capture["width"], capture["height"]), (width, height)
-            colors = {pixel(x, y)[:3] for y in range(0, height, max(1, height // 36)) for x in range(0, width, max(1, width // 64))}
+            colors = {
+                pixel(x, y)[:3]
+                for y in range(0, height, max(1, height // 36))
+                for x in range(0, width, max(1, width // 64))
+            }
             assert len(colors) >= 2, f"the capture is a single colour: {colors}"
             half = directory / "half.png"
             iron("game", "capture", half, "--scale", "0.5")
@@ -122,7 +148,13 @@ def main():
             assert call("Input", "is_mouse_button_pressed", "[1]") is True
             iron("game", "input", "--click", "120,140", "--release")
             assert call("Input", "is_mouse_button_pressed", "[1]") is False
-            iron("game", "input", '[{"type": "joy_button", "device": 0, "index": 0, "pressed": true}]', "--wait-frames", "1")
+            iron(
+                "game",
+                "input",
+                '[{"type": "joy_button", "device": 0, "index": 0, "pressed": true}]',
+                "--wait-frames",
+                "1",
+            )
             assert call("Input", "is_joy_button_pressed", "[0, 0]") is True
             iron("game", "input", '[{"type": "joy_button", "device": 0, "index": 0, "pressed": false}]')
             iron("game", "input", "--action", "ui_accept")
@@ -161,10 +193,25 @@ def main():
             iron("game", "capture", directory / "gone.png", expect="not_found")
 
             # -- a headless game cannot be captured and says so, everything else works
-            started = iron("game", "start", "--render", "headless", "--scene", "res://main.tscn", "--fixed-fps", "30", "--", "--user-flag")["result"]
+            started = iron(
+                "game",
+                "start",
+                "--render",
+                "headless",
+                "--scene",
+                "res://main.tscn",
+                "--fixed-fps",
+                "30",
+                "--",
+                "--user-flag",
+            )["result"]
             pids.append(started["pid"])
             line = started["command_line"]
-            assert "--headless" in line and line[line.index("--fixed-fps") + 1] == "30" and line[-2:] == ["--", "--user-flag"], line
+            assert (
+                "--headless" in line
+                and line[line.index("--fixed-fps") + 1] == "30"
+                and line[-2:] == ["--", "--user-flag"]
+            ), line
             failed = iron("game", "capture", directory / "headless.png", expect="unavailable")
             assert "headless" in failed["error"]["message"], failed
             assert iron("game", "wait", "--frames", "2")["result"]["frames"] == 2
@@ -174,11 +221,33 @@ def main():
             bystander = subprocess.Popen(["sleep", "300"])
             try:
                 state_file.parent.mkdir(exist_ok=True)
-                state_file.write_text(json.dumps({"pid": bystander.pid, "port": 1, "token": "0" * 64, "log": str(project / ".iron/game.log"), "scene": "", "render": "headless", "started": time.time(), "command_line": []}))
+                state_file.write_text(
+                    json.dumps({
+                        "pid": bystander.pid,
+                        "port": 1,
+                        "token": "0" * 64,
+                        "log": str(project / ".iron/game.log"),
+                        "scene": "",
+                        "render": "headless",
+                        "started": time.time(),
+                        "command_line": [],
+                    })
+                )
                 status = iron("game", "status", "--timeout", "2")["result"]
                 assert status["running"] is False and status.get("stale") is True, status
                 assert bystander.poll() is None, "game status touched an unrelated process"
-                state_file.write_text(json.dumps({"pid": bystander.pid, "port": 1, "token": "0" * 64, "log": "", "scene": "", "render": "headless", "started": time.time(), "command_line": []}))
+                state_file.write_text(
+                    json.dumps({
+                        "pid": bystander.pid,
+                        "port": 1,
+                        "token": "0" * 64,
+                        "log": "",
+                        "scene": "",
+                        "render": "headless",
+                        "started": time.time(),
+                        "command_line": [],
+                    })
+                )
                 stopped = iron("game", "stop", "--timeout", "2")["result"]
                 assert stopped["stopped"] is False and stopped.get("stale") is True, stopped
                 assert bystander.poll() is None, "game stop killed an unrelated process"
@@ -197,7 +266,9 @@ def main():
             assert status["running"] is False and not state_file.exists(), status
             iron("game", "start", "--render", "sideways", expect="usage")
             iron("game", "start", "--scene", "res://missing.tscn", expect="not_found")
-            print("IRON_CLI_GAME_PASS: start, 0600 state, loopback + token, status, capture (PNG), input, api --context game, tree, log, stop, headless capture error, stale state, no kill of unrelated pids")
+            print(
+                "IRON_CLI_GAME_PASS: start, 0600 state, loopback + token, status, capture (PNG), input, api --context game, tree, log, stop, headless capture error, stale state, no kill of unrelated pids"
+            )
             return 0
         except AssertionError:
             raise
