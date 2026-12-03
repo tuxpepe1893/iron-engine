@@ -13,6 +13,12 @@ LIBGL_ALWAYS_SOFTWARE=1 is set by the script, the engine never sets it) and veri
   e. `--headless --rendering-driver vulkan` runs and reports the dummy driver.
   f. A project with rendering/gl_compatibility/driver.linuxbsd="vulkan" uses Zink.
   g. RenderingServer.get_video_adapter_backend() (through `render probe`) reports the backend.
+  h. Without rendering/gl_compatibility/fallback_to_native a failed vulkan start prints the real EGL error (it is only
+     hidden when the engine falls back to OpenGL) and fails.
+  i. After a successful vulkan start child processes do not inherit MESA_LOADER_DRIVER_OVERRIDE, and VK_DRIVER_FILES is
+     back to what the user set (or unset when it came from rendering/gl_compatibility/vulkan_icd). A C# project
+     prints the environment of an OS.Execute("/usr/bin/env") child. Skipped without dotnet or the engine's NuGet
+     packages (bin/GodotSharp/Tools/nupkgs).
 
     misc/iron/test_rendering_drivers.py --engine bin/iron.linuxbsd.editor.x86_64.mono
 
@@ -26,6 +32,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from xml.sax.saxutils import quoteattr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_three_render_test as three  # noqa: E402
@@ -33,6 +40,34 @@ import run_three_render_test as three  # noqa: E402
 SOFTWARE = {'LIBGL_ALWAYS_SOFTWARE': '1'}
 ZINK_TEXT = 'Vulkan (Zink)'
 FALLBACK_TEXT = 'Switching to OpenGL 3'
+
+ICD_MANIFEST = Path('/usr/share/vulkan/icd.d/lvp_icd.json')
+
+PROBE_CS = """using Godot;
+
+public partial class EnvProbe : Node
+{
+    public override void _Ready()
+    {
+        GD.Print("PROBE_BACKEND=" + RenderingServer.GetVideoAdapterBackend());
+        var output = new Godot.Collections.Array();
+        OS.Execute("/usr/bin/env", System.Array.Empty<string>(), output);
+        foreach (string line in ((string)output[0]).Split('\\n'))
+        {
+            GD.Print("CHILD_ENV " + line);
+        }
+        GetTree().Quit();
+    }
+}
+"""
+
+PROBE_SCENE = """[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://EnvProbe.cs" id="1"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1")
+"""
 
 results = []
 
@@ -76,6 +111,48 @@ def engine_json(engine, args, env, timeout=120):
             except ValueError:
                 pass
     return result.returncode, result.stdout, envelope
+
+
+def write_csharp_probe(project, nupkgs, nuget_packages):
+    """Writes a C# project whose main scene prints the backend and the environment of a child process."""
+    version = next(nupkgs.glob('Godot.NET.Sdk.*.nupkg')).name[len('Godot.NET.Sdk.'):-len('.nupkg')]
+    (project / 'project.iron').write_text(
+        'config_version=5\n\n[application]\nconfig/name="EnvProbe"\nrun/main_scene="res://main.tscn"\n\n'
+        '[dotnet]\nproject/assembly_name="EnvProbe"\n\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+    (project / 'EnvProbe.csproj').write_text(
+        '<Project Sdk="Godot.NET.Sdk/%s">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n'
+        '    <EnableDynamicLoading>true</EnableDynamicLoading>\n  </PropertyGroup>\n</Project>\n' % version)
+    (project / 'NuGet.Config').write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <packageSources>\n    <clear />\n'
+        '    <add key="engine" value=%s />\n    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />\n'
+        '  </packageSources>\n</configuration>\n' % quoteattr(str(nupkgs)))
+    (project / 'EnvProbe.cs').write_text(PROBE_CS)
+    (project / 'main.tscn').write_text(PROBE_SCENE)
+    env = dict(os.environ, NUGET_PACKAGES=str(nuget_packages), DOTNET_NOLOGO='1', DOTNET_CLI_TELEMETRY_OPTOUT='1')
+    dotnet = shutil.which('dotnet') or '/usr/share/dotnet/dotnet'
+    result = subprocess.run([dotnet, 'build', '--nologo', '-v', 'q'], cwd=project, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, timeout=900, env=env)
+    return result.returncode, result.stdout
+
+
+def run_probe(engine, project, env):
+    """Runs the C# probe project on the vulkan driver; returns (exit code, output, {name: value} of the child environment)."""
+    command = [str(engine), '--rendering-driver', 'vulkan', '--audio-driver', 'Dummy', '--path', str(project), '--quit-after', '60']
+    if not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):
+        command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24'] + command
+    full_env = dict(os.environ)
+    for key, value in env.items():
+        if value is None:
+            full_env.pop(key, None)
+        else:
+            full_env[key] = value
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300, env=full_env)
+    child = {}
+    for line in result.stdout.splitlines():
+        if line.startswith('CHILD_ENV ') and '=' in line:
+            name, _, value = line[len('CHILD_ENV '):].partition('=')
+            child[name] = value
+    return result.returncode, result.stdout, child
 
 
 def main():
@@ -141,6 +218,38 @@ def main():
             record('g. render probe on %s reports backend %r' % (driver, expected),
                    result.get('backend') == expected and result.get('rendering_driver') == driver and bool(result.get('api_version')) and result.get('rendered') is True,
                    json.dumps(result) + '\n' + output[-1500:])
+
+        # h. No fallback: the EGL error that explains the failure must not be hidden.
+        code, output, frame = render(engine, tmp, 'nofallback', 'vulkan', dict(SOFTWARE, VK_DRIVER_FILES='/nonexistent'),
+                                     'gl_compatibility/fallback_to_native=false\n')
+        record('h. no fallback: the start fails', code != 0 and frame is None, 'exit %s\n%s' % (code, output[-3000:]))
+        record('h. no fallback: the EGL error is printed', 'egl_manager.cpp' in output, output[-3000:])
+        record('h. no fallback: no fallback warning', FALLBACK_TEXT not in output, output[-3000:])
+
+        # i. The Zink environment is restored once the context exists.
+        nupkgs = engine.resolve().parent / 'GodotSharp' / 'Tools' / 'nupkgs'
+        dotnet = shutil.which('dotnet') or '/usr/share/dotnet/dotnet'
+        if not (nupkgs.is_dir() and any(nupkgs.glob('Godot.NET.Sdk.*.nupkg')) and Path(dotnet).exists() and ICD_MANIFEST.exists()):
+            print('SKIP i. child environment (needs dotnet, %s and %s)' % (nupkgs, ICD_MANIFEST))
+        else:
+            project = Path(tmp) / 'envprobe'
+            project.mkdir()
+            code, output = write_csharp_probe(project, nupkgs, Path(tmp) / 'nuget-packages')
+            built = record('i. the C# probe project builds', code == 0, output[-3000:])
+            icd = str(ICD_MANIFEST)
+            clean = {'MESA_LOADER_DRIVER_OVERRIDE': None, 'VK_DRIVER_FILES': None, 'VK_ICD_FILENAMES': None}
+            cases = (('rendering/gl_compatibility/vulkan_icd (VK_DRIVER_FILES unset)', dict(SOFTWARE, **clean), icd, None),
+                     ('VK_DRIVER_FILES set by the user', dict(SOFTWARE, **dict(clean, VK_DRIVER_FILES=icd)), '', icd))
+            for label, env, setting, expected_files in cases if built else ():
+                path = project / 'project.iron'
+                base = path.read_text().split('[rendering]')[0]
+                path.write_text(base + '[rendering]\nrenderer/rendering_method="gl_compatibility"\ngl_compatibility/vulkan_icd="%s"\n' % setting)
+                code_run, output, child = run_probe(engine, project, env)
+                record('i. %s: the parent runs on Zink' % label, code_run == 0 and 'PROBE_BACKEND=' + ZINK_TEXT in output and FALLBACK_TEXT not in output, output[-3000:])
+                record('i. %s: the child has no MESA_LOADER_DRIVER_OVERRIDE' % label, bool(child) and 'MESA_LOADER_DRIVER_OVERRIDE' not in child,
+                       'child has %r' % child.get('MESA_LOADER_DRIVER_OVERRIDE'))
+                record('i. %s: the child VK_DRIVER_FILES is %r' % (label, expected_files), bool(child) and child.get('VK_DRIVER_FILES') == expected_files,
+                       'child has %r' % child.get('VK_DRIVER_FILES'))
 
     failed = [name for name, ok in results if not ok]
     print('%d of %d checks passed' % (len(results) - len(failed), len(results)))
