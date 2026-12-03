@@ -31,23 +31,23 @@
 		[/codeblock]
 		The parser is forgiving: void elements ([code]img[/code], [code]input[/code], [code]br[/code], [code]link[/code], [code]meta[/code]), unquoted and boolean attributes, comments, entities such as [code]&amp;amp;[/code] and text nodes are accepted, and unclosed elements are closed implicitly. HTML elements map onto the existing panel types, and every panel created from HTML keeps its tag name for CSS type selectors ([code]h1 {}[/code], [code]button:hover {}[/code], [code]ul &gt; li {}[/code]):
 		[codeblock lang=text]
-		div section header footer nav main article aside ul ol li form table tr td ...   -> Panel
-		h1..h6 p span label small strong em a b i code pre ...                          -> Label (text content;
+		div section header footer nav main article aside ul ol li form table tr td ...   -&gt; Panel
+		h1..h6 p span label small strong em a b i code pre ...                          -&gt; Label (text content;
 		                                                                                    a is also activatable)
-		any of the above that holds only text (for example a div)                       -> Label
-		button                                                                          -> TextButton (Button when it
+		any of the above that holds only text (for example a div)                       -&gt; Label
+		button                                                                          -&gt; TextButton (Button when it
 		                                                                                    holds elements)
-		input type=range (min, max, step, value)                                        -> Slider
-		input type=checkbox / radio (name groups radios)                                -> ToggleButton / RadioButton
-		input type=text|password|number|search|email|url|tel, textarea                  -> TextEntry
-		input type=button|submit                                                        -> TextButton
-		select + option (value, selected)                                               -> DropDown
-		img (src, width, height)                                                        -> Image
-		progress, meter (value, max)                                                    -> ProgressBar
-		iframe (src)                                                                    -> Frame
-		template id="name"                                                              -> snippet "name"
-		br                                                                              -> line break inside text
-		script style link meta title                                                    -> not panels
+		input type=range (min, max, step, value)                                        -&gt; Slider
+		input type=checkbox / radio (name groups radios)                                -&gt; ToggleButton / RadioButton
+		input type=text|password|number|search|email|url|tel, textarea                  -&gt; TextEntry
+		input type=button|submit                                                        -&gt; TextButton
+		select + option (value, selected)                                               -&gt; DropDown
+		img (src, width, height)                                                        -&gt; Image
+		progress, meter (value, max)                                                    -&gt; ProgressBar
+		iframe (src)                                                                    -&gt; Frame
+		template id="name"                                                              -&gt; snippet "name"
+		br                                                                              -&gt; line break inside text
+		script style link meta title                                                    -&gt; not panels
 		[/codeblock]
 		Elements keep [code]id[/code], [code]class[/code] and [code]style="..."[/code]; [code]hidden[/code] and [code]disabled[/code] set the panel's visibility and enabled state; [code]data-*[/code] attributes are readable from JavaScript; the event attributes [code]onclick[/code] (activate), [code]oninput[/code] and [code]onchange[/code] (value changed, text changed or selection changed, depending on the element), [code]onmouseover[/code], [code]onmouseout[/code], [code]onfocus[/code] and [code]onblur[/code] run their code. Text that has inline markup (for example [code]&lt;p&gt;Press &lt;b&gt;E&lt;/b&gt;&lt;/p&gt;[/code]) is flattened to its text, except that inline elements with an [code]id[/code], [code]class[/code], [code]style[/code], [code]data-*[/code] or event attribute get their own label, laid out in a row.
 		[b]CSS for HTML layouts.[/b] All of Panorama's CSS keeps working. HTML layouts add [code]display[/code] ([code]block[/code], [code]inline[/code], [code]inline-block[/code], [code]flex[/code], [code]inline-flex[/code], [code]none[/code]), [code]flex-direction[/code], [code]flex-wrap[/code], [code]flex-flow[/code], [code]justify-content[/code], [code]align-items[/code], [code]align-self[/code], [code]flex-grow[/code], [code]flex[/code], [code]gap[/code], [code]row-gap[/code], [code]column-gap[/code], [code]position: absolute | fixed[/code] with [code]top[/code], [code]right[/code], [code]bottom[/code], [code]left[/code] and [code]inset[/code] (placed inside the parent panel), [code]margin: auto[/code], percentage, [code]rem[/code], [code]em[/code], [code]pt[/code] and [code]vw[/code]/[code]vh[/code] (as percentages of the parent) sizes, [code]min-/max-[/code] sizes, [code]pointer-events[/code], a unitless [code]line-height[/code], [code]hsl()[/code] colors, comma separated [code]box-shadow[/code] lists (the first is drawn), [code]linear-gradient()[/code] backgrounds, custom properties ([code]--name: value[/code] with [code]var(--name, fallback)[/code], inherited like in a browser), the selectors [code]:root[/code], [code]html[/code], [code][attr][/code], [code][attr=value][/code] (and [code]^=[/code], [code]$=[/code], [code]*=[/code], [code]~=[/code]), [code]:first-child[/code], [code]:last-child[/code], [code]:only-child[/code], [code]:empty[/code], [code]:checked[/code], [code]:disabled[/code], [code]:focus-within[/code] and the sibling combinators [code]+[/code] and [code]~[/code]. [code]@media[/code], [code]@supports[/code] and [code]@layer[/code] blocks are ignored. Widely used properties without a Panorama meaning ([code]cursor[/code], [code]user-select[/code], [code]box-sizing[/code], [code]outline[/code], [code]text-shadow[/code], [code]filter[/code], ...) are accepted and ignored; any other unknown property is reported once as a warning and ignored, never as an error. Panels size like [code]box-sizing: border-box[/code]; vertical margins do not collapse. Containers and text of HTML layouts are block-level or inline by the built-in user agent styles (a block child of a block or column-flex parent fills its width, [code]button[/code] is [code]inline-flex[/code]); form widgets and images keep Panorama's own sizing. Use [code]display: flex[/code] for rows and for centering. Text laid out as one label cannot be formatted per word: [code]text-align[/code] and [code]text-overflow[/code] apply to the whole label.

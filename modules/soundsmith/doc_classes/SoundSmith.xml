@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="SoundSmith" inherits="RefCounted" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		Changes the tempo and pitch of audio independently, using a time-stretching algorithm.
+	</brief_description>
+	<description>
+		Feed interleaved 32-bit float samples to [method process] to get them back sped up or slowed down by [method set_tempo] and transposed by [method set_pitch], without the two affecting each other. [method change_tempo] does the whole job for an MP3 file and returns an [AudioStreamWAV].
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="change_tempo">
+			<return type="AudioStreamWAV" />
+			<param index="0" name="path" type="String" />
+			<param index="1" name="tempo" type="float" />
+			<param index="2" name="pitch" type="float" default="1.0" />
+			<description>
+				Loads the MP3 file at [param path], changes its tempo by [param tempo] and its pitch by [param pitch], and returns the result as a 16-bit [AudioStreamWAV] at the mix rate of the [AudioServer]. A tempo above [code]1.0[/code] makes the audio shorter. Returns [code]null[/code] if the file cannot be loaded or decoded. This replaces the settings of this object.
+			</description>
+		</method>
+		<method name="get_last_channels" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the number of channels that [method process] expects.
+			</description>
+		</method>
+		<method name="get_last_sample_rate" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the sample rate, in hertz, that the stretcher is configured for.
+			</description>
+		</method>
+		<method name="process">
+			<return type="PackedFloat32Array" />
+			<param index="0" name="input" type="PackedFloat32Array" />
+			<description>
+				Processes [param input], interleaved float samples whose length is a multiple of the channel count, and returns the stretched samples in the same layout. The output has [code]input_frames / tempo[/code] frames. Call [method reset] between unrelated streams.
+			</description>
+		</method>
+		<method name="reset">
+			<return type="void" />
+			<description>
+				Clears the internal state of the stretcher. Call it before processing an unrelated stream of audio.
+			</description>
+		</method>
+		<method name="set_channels">
+			<return type="void" />
+			<param index="0" name="channels" type="int" />
+			<description>
+				Sets the number of interleaved channels in the audio passed to [method process]. Values below 1 are ignored.
+			</description>
+		</method>
+		<method name="set_pitch">
+			<return type="void" />
+			<param index="0" name="pitch" type="float" />
+			<description>
+				Sets the pitch factor, where [code]1.0[/code] keeps the pitch and [code]2.0[/code] raises it by one octave. Values that are not positive are ignored.
+			</description>
+		</method>
+		<method name="set_sample_rate">
+			<return type="void" />
+			<param index="0" name="rate" type="int" />
+			<description>
+				Sets the sample rate of the audio, in hertz. Values below 1 are ignored.
+			</description>
+		</method>
+		<method name="set_tempo">
+			<return type="void" />
+			<param index="0" name="tempo" type="float" />
+			<description>
+				Sets the tempo factor, where [code]1.0[/code] keeps the speed and [code]2.0[/code] doubles it. Values that are not positive are ignored.
+			</description>
+		</method>
+	</methods>
+</class>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="WorldScape3DCollision" inherits="Object" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		Builds and updates the physics shapes of a [WorldScape3D] terrain.
+	</brief_description>
+	<description>
+		The object is created by the terrain, which exposes its settings as the [code]collision_*[/code] properties. In dynamic modes it keeps a ring of collision shapes of [member shape_size] vertices around the camera, and in full modes it builds shapes for all regions. Editor modes create [StaticBody3D] and [CollisionShape3D] nodes that can be seen in the editor; game modes use the physics server directly.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="build">
+			<return type="void" />
+			<description>
+				Builds all collision shapes.
+			</description>
+		</method>
+		<method name="destroy">
+			<return type="void" />
+			<description>
+				Frees all collision shapes and the body.
+			</description>
+		</method>
+		<method name="get_rid" qualifiers="const">
+			<return type="RID" />
+			<description>
+				Returns the [RID] of the static body in the physics server.
+			</description>
+		</method>
+		<method name="is_dynamic_mode" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if [member mode] is [constant DYNAMIC_GAME] or [constant DYNAMIC_EDITOR].
+			</description>
+		</method>
+		<method name="is_editor_mode" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if [member mode] is [constant DYNAMIC_EDITOR] or [constant FULL_EDITOR].
+			</description>
+		</method>
+		<method name="is_enabled" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if [member mode] is not [constant DISABLED].
+			</description>
+		</method>
+		<method name="update">
+			<return type="void" />
+			<param index="0" name="rebuild" type="bool" default="false" />
+			<description>
+				Moves the collision shapes to follow the camera. If [param rebuild] is [code]true[/code], the shapes are rebuilt from the current height data.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="layer" type="int" setter="set_layer" getter="get_layer" default="1">
+			The physics layers of the terrain body.
+		</member>
+		<member name="mask" type="int" setter="set_mask" getter="get_mask" default="1">
+			The physics layers that the terrain body scans.
+		</member>
+		<member name="mode" type="int" setter="set_mode" getter="get_mode" enum="WorldScape3DCollision.CollisionMode" default="1">
+			When the collision shapes are generated. See [enum CollisionMode].
+		</member>
+		<member name="physics_material" type="PhysicsMaterial" setter="set_physics_material" getter="get_physics_material">
+			The [PhysicsMaterial] of the terrain body.
+		</member>
+		<member name="priority" type="float" setter="set_priority" getter="get_priority" default="1.0">
+			The priority of the terrain body when overlaps are resolved.
+		</member>
+		<member name="radius" type="int" setter="set_radius" getter="get_radius" default="64">
+			In dynamic modes, shapes are generated within this distance, in meters, of the camera.
+		</member>
+		<member name="shape_size" type="int" setter="set_shape_size" getter="get_shape_size" default="16">
+			Size in vertices of each square collision shape.
+		</member>
+	</members>
+	<constants>
+		<constant name="DISABLED" value="0" enum="CollisionMode">
+			No collision is generated.
+		</constant>
+		<constant name="DYNAMIC_GAME" value="1" enum="CollisionMode">
+			Shapes are generated around the camera while the game runs. Collision is not shown in the editor.
+		</constant>
+		<constant name="DYNAMIC_EDITOR" value="2" enum="CollisionMode">
+			Shapes are generated around the camera both in the game and in the editor, where they are visible.
+		</constant>
+		<constant name="FULL_GAME" value="3" enum="CollisionMode">
+			Shapes are generated for all regions when the game starts. Collision is not generated in the editor.
+		</constant>
+		<constant name="FULL_EDITOR" value="4" enum="CollisionMode">
+			Shapes are generated for all regions, in the game and in the editor.
+		</constant>
+	</constants>
+</class>

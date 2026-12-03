@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="WorldScape3DAssetResource" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		Base class of the texture and mesh assets of a [WorldScape3DAssets] resource.
+	</brief_description>
+	<description>
+		Holds the name and the id of an asset. Use [WorldScape3DTextureAsset] and [WorldScape3DMeshAsset].
+	</description>
+	<tutorials>
+	</tutorials>
+</class>

@@ -2949,7 +2949,7 @@ void EditorHelp::_wait_for_thread(Thread &p_thread) {
 
 void EditorHelp::_compute_doc_version_hash() {
 	uint32_t version_hash = Engine::get_singleton()->get_version_info().hash();
-	doc_version_hash = vformat("%d/%d/%d", version_hash, ClassDB::get_api_hash(ClassDB::API_CORE), ClassDB::get_api_hash(ClassDB::API_EDITOR));
+	doc_version_hash = vformat("%d/%d/%d/%s", version_hash, ClassDB::get_api_hash(ClassDB::API_CORE), ClassDB::get_api_hash(ClassDB::API_EDITOR), DocTools::get_embedded_hash());
 }
 
 String EditorHelp::get_cache_full_path() {
@@ -3294,6 +3294,10 @@ void EditorHelp::generate_doc(bool p_use_cache, bool p_use_script_cache) {
 	} else {
 		print_verbose("Regenerating editor help cache");
 		doc->generate();
+		// Fill in the descriptions from the class reference embedded in the binary.
+		DocTools compdoc;
+		compdoc.load_embedded();
+		doc->merge_from(compdoc); // Ensure all is up to date.
 		worker_thread.start(_gen_doc_thread, (void *)p_use_script_cache);
 	}
 }

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="Mode7Sprite2D" inherits="Sprite2D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		A [Sprite2D] that applies a different affine transform to each row of the image, to reproduce the Super Nintendo "Mode 7" ground-plane effect.
+	</brief_description>
+	<description>
+		Enable [member mode7_enabled] and describe the transform at the top and bottom of the sprite with [member mode7_scanline_overrides]. [member mode7_interpolation] decides how rows between the overrides are computed: [constant INTERPOLATION_NONE] snaps each row to the nearest override, [constant INTERPOLATION_LERP] blends all overrides linearly, and [constant INTERPOLATION_PROJECTION] uses the first override as the horizon and the last as the foreground to give a perspective floor. The effect is a shader that the node installs on itself; the previous material is restored when the effect is disabled. Use [member Sprite2D.region_enabled] with [member mode7_region_follow_target] to scroll a view over a large texture.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="force_update_follow_cache">
+			<return type="void" />
+			<description>
+				Resolves [member mode7_region_follow_target] again. Call it after changing the scene tree in a way that the node cannot notice, for example after a scene reload.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="mode7_bottom_horizon_mask_amount" type="float" setter="set_mode7_bottom_horizon_mask_amount" getter="get_mode7_bottom_horizon_mask_amount" default="0.0">
+			Fraction of the sprite, from the bottom up, between [code]0.0[/code] and [code]1.0[/code], that is made transparent.
+		</member>
+		<member name="mode7_bottom_horizon_tilt" type="float" setter="set_mode7_bottom_horizon_tilt" getter="get_mode7_bottom_horizon_tilt" default="0.0">
+			Tilt of the line of the bottom horizon mask, in degrees.
+		</member>
+		<member name="mode7_enabled" type="bool" setter="set_mode7_enabled" getter="is_mode7_enabled" default="false">
+			If [code]true[/code], the Mode 7 effect is applied. Enabling it replaces the material of the sprite with the effect shader.
+		</member>
+		<member name="mode7_global_offset" type="Vector2" setter="set_mode7_global_offset" getter="get_mode7_global_offset" default="Vector2(0, 0)">
+			Offset applied to the whole image after the per-row transforms.
+		</member>
+		<member name="mode7_global_pivot" type="Vector2" setter="set_mode7_global_pivot" getter="get_mode7_global_pivot" default="Vector2(0.5, 0.5)">
+			Pivot, in normalized image coordinates, used by [member mode7_global_rotation].
+		</member>
+		<member name="mode7_global_rotation" type="float" setter="set_mode7_global_rotation" getter="get_mode7_global_rotation" default="0.0">
+			Rotation applied to the whole image after the per-row transforms, in degrees, around [member mode7_global_pivot].
+		</member>
+		<member name="mode7_interpolation" type="int" setter="set_mode7_interpolation" getter="get_mode7_interpolation" enum="Mode7Sprite2D.Mode7InterpolationMode" default="0">
+			How the transforms of rows between the entries of [member mode7_scanline_overrides] are computed. See [enum Mode7InterpolationMode].
+		</member>
+		<member name="mode7_override_region_aspect" type="bool" setter="set_mode7_override_region_aspect" getter="is_mode7_override_region_aspect" default="true">
+			If [code]true[/code], rotations and horizon tilts are computed as if the region rectangle were square, so that a non-square region does not turn rotations into shears.
+		</member>
+		<member name="mode7_projection_aspect_ratio" type="float" setter="set_mode7_projection_aspect_ratio" getter="get_mode7_projection_aspect_ratio" default="1.0">
+			Horizontal-to-vertical scale ratio of the projection, between [code]0.0[/code] and [code]2.0[/code]. [code]1.0[/code] is uniform. Only used by [constant INTERPOLATION_PROJECTION].
+		</member>
+		<member name="mode7_projection_gamma" type="float" setter="set_mode7_projection_gamma" getter="get_mode7_projection_gamma" default="1.0">
+			Shape of the curve of the perspective depth progression, between [code]0.5[/code] and [code]2.0[/code]. [code]1.0[/code] is linear in inverse depth. Only used by [constant INTERPOLATION_PROJECTION].
+		</member>
+		<member name="mode7_projection_pixel_aspect" type="float" setter="set_mode7_projection_pixel_aspect" getter="get_mode7_projection_pixel_aspect" default="1.0">
+			Vertical stretch applied before the depth calculation, between [code]0.5[/code] and [code]1.125[/code]. Only used by [constant INTERPOLATION_PROJECTION].
+		</member>
+		<member name="mode7_projection_strength" type="float" setter="set_mode7_projection_strength" getter="get_mode7_projection_strength" default="1.0">
+			Blend between the flat image ([code]0.0[/code]) and the full perspective ([code]1.0[/code]). Only used by [constant INTERPOLATION_PROJECTION].
+		</member>
+		<member name="mode7_region_follow_target" type="NodePath" setter="set_mode7_region_follow_target" getter="get_mode7_region_follow_target" default="NodePath(&quot;&quot;)">
+			Path to a [Node2D]. If set, [member Sprite2D.region_rect] is shifted every physics frame to follow that node, keeping its size. The node shows a configuration warning if the path does not resolve to a [Node2D].
+		</member>
+		<member name="mode7_saved_material" type="Material" setter="set_mode7_saved_material" getter="get_mode7_saved_material">
+			The material the sprite had before the Mode 7 effect replaced it. It is restored when [member mode7_enabled] is turned off.
+		</member>
+		<member name="mode7_scanline_overrides" type="Mode7ScanlineOverride[]" setter="set_mode7_scanline_overrides" getter="get_mode7_scanline_overrides" default="[]">
+			The transforms that define the effect, from the top row to the bottom row. With one entry the whole image gets that affine transform. [constant INTERPOLATION_PROJECTION] expects two entries.
+		</member>
+		<member name="mode7_tiling" type="bool" setter="set_mode7_tiling" getter="is_mode7_tiling" default="false">
+			If [code]true[/code], the texture repeats where a transformed row leaves the image. Otherwise the area outside the image is transparent.
+		</member>
+		<member name="mode7_top_horizon_mask_amount" type="float" setter="set_mode7_top_horizon_mask_amount" getter="get_mode7_top_horizon_mask_amount" default="0.0">
+			Fraction of the sprite, from the top down, between [code]0.0[/code] and [code]1.0[/code], that is made transparent. Use it to hide the area above the horizon.
+		</member>
+		<member name="mode7_top_horizon_tilt" type="float" setter="set_mode7_top_horizon_tilt" getter="get_mode7_top_horizon_tilt" default="0.0">
+			Tilt of the line of the top horizon mask, in degrees.
+		</member>
+	</members>
+	<constants>
+		<constant name="INTERPOLATION_NONE" value="0" enum="Mode7InterpolationMode">
+			Each row uses the transform of the nearest entry of [member mode7_scanline_overrides], without blending.
+		</constant>
+		<constant name="INTERPOLATION_LERP" value="1" enum="Mode7InterpolationMode">
+			The transforms of adjacent entries are blended linearly over the height of the sprite.
+		</constant>
+		<constant name="INTERPOLATION_PROJECTION" value="2" enum="Mode7InterpolationMode">
+			Perspective projection by interpolating the inverse depth per row. The first entry is the horizon (top) and the last entry the foreground (bottom). Use it with two entries.
+		</constant>
+	</constants>
+</class>

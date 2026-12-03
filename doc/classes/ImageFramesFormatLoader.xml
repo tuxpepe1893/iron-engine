@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="ImageFramesFormatLoader" inherits="RefCounted" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Base class for loaders of animated image formats.
+	</brief_description>
+	<description>
+		Format loaders turn a file into an [ImageFrames]. Extend [ImageFramesFormatLoaderExtension] to add support for a format from a script or an extension.
+	</description>
+	<tutorials>
+	</tutorials>
+	<constants>
+		<constant name="FLAG_NONE" value="0" enum="LoaderFlags" is_bitfield="true">
+			No flags.
+		</constant>
+		<constant name="FLAG_FORCE_LINEAR" value="1" enum="LoaderFlags" is_bitfield="true">
+			Load the image data as linear color instead of sRGB.
+		</constant>
+	</constants>
+</class>

@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="WorldScape3DInstancer" inherits="Object" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		Places and manages meshes, such as grass and rocks, on a [WorldScape3D] terrain.
+	</brief_description>
+	<description>
+		The terrain is divided into cells of 32 by 32 vertices. The transforms of the instances of each mesh are stored per cell in the terrain regions, and drawn with one [MultiMeshInstance3D] per cell and level of detail. A mesh is identified by the id of its [WorldScape3DMeshAsset] in [WorldScape3DAssets]. The object is created by the terrain and is available as [member WorldScape3D.instancer]. Transforms passed to this class are in global space unless a method says otherwise.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="add_instances">
+			<return type="void" />
+			<param index="0" name="global_position" type="Vector3" />
+			<param index="1" name="params" type="Dictionary" />
+			<description>
+				Adds instances around the global position [param global_position], as the brush of the editor does. [param params] holds the brush settings, for example [code]asset_id[/code], [code]size[/code], [code]strength[/code], [code]fixed_scale[/code], [code]random_scale[/code], [code]fixed_spin[/code], [code]random_spin[/code], [code]fixed_tilt[/code], [code]random_tilt[/code], [code]align_to_normal[/code], [code]height_offset[/code], [code]random_height[/code], [code]vertex_color[/code], [code]random_hue[/code], [code]random_darken[/code], [code]slope[/code] and [code]modifier_alt[/code]. Missing keys use defaults, except [code]slope[/code] and [code]modifier_alt[/code], which are required.
+			</description>
+		</method>
+		<method name="add_multimesh">
+			<return type="void" />
+			<param index="0" name="mesh_id" type="int" />
+			<param index="1" name="multimesh" type="MultiMesh" />
+			<param index="2" name="transform" type="Transform3D" default="Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)" />
+			<param index="3" name="update" type="bool" default="true" />
+			<description>
+				Adds all instances of [param multimesh] to the mesh [param mesh_id], transformed by [param transform]. If [param update] is [code]true[/code], the instance nodes are updated.
+			</description>
+		</method>
+		<method name="add_transforms">
+			<return type="void" />
+			<param index="0" name="mesh_id" type="int" />
+			<param index="1" name="transforms" type="Transform3D[]" />
+			<param index="2" name="colors" type="PackedColorArray" default="PackedColorArray()" />
+			<param index="3" name="update" type="bool" default="true" />
+			<description>
+				Adds instances of the mesh [param mesh_id] at the global [param transforms], with optional vertex [param colors]. The transforms are shifted by the height offset of the mesh asset. If [param update] is [code]true[/code], the instance nodes are updated.
+			</description>
+		</method>
+		<method name="append_location">
+			<return type="void" />
+			<param index="0" name="region_location" type="Vector2i" />
+			<param index="1" name="mesh_id" type="int" />
+			<param index="2" name="transforms" type="Transform3D[]" />
+			<param index="3" name="colors" type="PackedColorArray" />
+			<param index="4" name="update" type="bool" default="true" />
+			<description>
+				Appends [param transforms] and [param colors] of the mesh [param mesh_id] to the region at [param region_location] (the region coordinates). The transforms must be in the local space of the region, between [code]0[/code] and the region size times the vertex spacing.
+			</description>
+		</method>
+		<method name="append_region">
+			<return type="void" />
+			<param index="0" name="region" type="WorldScape3DRegion" />
+			<param index="1" name="mesh_id" type="int" />
+			<param index="2" name="transforms" type="Transform3D[]" />
+			<param index="3" name="colors" type="PackedColorArray" />
+			<param index="4" name="update" type="bool" default="true" />
+			<description>
+				Appends [param transforms] and [param colors] of the mesh [param mesh_id] to [param region]. The transforms must be in the local space of the region, between [code]0[/code] and the region size times the vertex spacing.
+			</description>
+		</method>
+		<method name="clear_by_location">
+			<return type="void" />
+			<param index="0" name="region_location" type="Vector2i" />
+			<param index="1" name="mesh_id" type="int" />
+			<description>
+				Removes all instances of the mesh [param mesh_id] from the region at [param region_location].
+			</description>
+		</method>
+		<method name="clear_by_mesh">
+			<return type="void" />
+			<param index="0" name="mesh_id" type="int" />
+			<description>
+				Removes all instances of the mesh [param mesh_id] from all regions.
+			</description>
+		</method>
+		<method name="clear_by_region">
+			<return type="void" />
+			<param index="0" name="region" type="WorldScape3DRegion" />
+			<param index="1" name="mesh_id" type="int" />
+			<description>
+				Removes all instances of the mesh [param mesh_id] from [param region].
+			</description>
+		</method>
+		<method name="dump_data">
+			<return type="void" />
+			<description>
+				Prints the instance data stored in the regions, for debugging.
+			</description>
+		</method>
+		<method name="dump_mmis">
+			<return type="void" />
+			<description>
+				Prints the [MultiMeshInstance3D] nodes that are currently in use, for debugging.
+			</description>
+		</method>
+		<method name="remove_instances">
+			<return type="void" />
+			<param index="0" name="global_position" type="Vector3" />
+			<param index="1" name="params" type="Dictionary" />
+			<description>
+				Removes instances around the global position [param global_position], as the eraser of the editor does. [param params] holds the brush settings, for example [code]asset_id[/code], [code]size[/code], [code]strength[/code], [code]modifier_shift[/code], [code]slope[/code] and [code]modifier_alt[/code].
+			</description>
+		</method>
+		<method name="swap_ids">
+			<return type="void" />
+			<param index="0" name="src_id" type="int" />
+			<param index="1" name="dest_id" type="int" />
+			<description>
+				Swaps the ids of two meshes, keeping the meshes on the ground as they are.
+			</description>
+		</method>
+		<method name="update_mmis">
+			<return type="void" />
+			<param index="0" name="rebuild" type="bool" default="false" />
+			<description>
+				Updates the [MultiMeshInstance3D] nodes from the stored instance data. If [param rebuild] is [code]true[/code], all of them are freed and created again.
+			</description>
+		</method>
+		<method name="update_transforms">
+			<return type="void" />
+			<param index="0" name="aabb" type="AABB" />
+			<description>
+				Adjusts the height of all instances inside [param aabb] to the current height data. Call it after sculpting the terrain.
+			</description>
+		</method>
+	</methods>
+</class>

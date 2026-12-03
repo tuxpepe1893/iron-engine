@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="ResourceImporterAnimatedTexture" inherits="ResourceImporter" api_type="editor" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Imports an animated image as an [AnimatedTexture].
+	</brief_description>
+	<description>
+		Each frame of the source file becomes a frame of the texture, with its delay. An [AnimatedTexture] holds a limited number of frames; use [member process/frame_limit] to drop the rest.
+	</description>
+	<tutorials>
+	</tutorials>
+	<members>
+		<member name="process/fix_alpha_border" type="bool" setter="" getter="" default="true">
+			If [code]true[/code], the color of transparent pixels next to opaque ones is extended into them, which removes dark or light fringes when the texture is filtered.
+		</member>
+		<member name="process/frame_limit" type="int" setter="" getter="" default="0">
+			Maximum number of frames to import. [code]0[/code] imports all frames, up to the limit of [AnimatedTexture].
+		</member>
+		<member name="process/hdr_as_srgb" type="bool" setter="" getter="" default="false">
+			If [code]true[/code], an HDR source image is converted from linear to sRGB color on import.
+		</member>
+		<member name="process/premult_alpha" type="bool" setter="" getter="" default="false">
+			If [code]true[/code], the color channels are multiplied by the alpha channel on import, for use with premultiplied alpha blending.
+		</member>
+		<member name="process/size_limit" type="int" setter="" getter="" default="0">
+			If not [code]0[/code], frames wider or taller than this number of pixels are downscaled to fit, keeping the aspect ratio.
+		</member>
+	</members>
+</class>

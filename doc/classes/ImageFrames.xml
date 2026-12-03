@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="ImageFrames" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		A sequence of [Image] frames with a delay for each, as used by animated GIF, APNG and WebP files.
+	</brief_description>
+	<description>
+		Load an animated file with [method load_from_file] or [method load], or from memory with [method load_gif_from_buffer], [method load_apng_from_buffer] and [method load_webp_from_buffer]. Read the frames with [method get_frame_image] and [method get_frame_delay], and use [member loop_count] to see how often the animation repeats. It is the source that the [code]AnimatedTexture[/code] and [SpriteFrames] importers convert.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_frame_delay" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="frame" type="int" />
+			<description>
+				Returns the delay of the frame [param frame], in seconds.
+			</description>
+		</method>
+		<method name="get_frame_image" qualifiers="const">
+			<return type="Image" />
+			<param index="0" name="frame" type="int" />
+			<description>
+				Returns the [Image] of the frame [param frame].
+			</description>
+		</method>
+		<method name="is_empty" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if there are no frames.
+			</description>
+		</method>
+		<method name="load">
+			<return type="int" enum="Error" />
+			<param index="0" name="path" type="String" />
+			<description>
+				Loads the animation from the file at [param path] and returns an [enum Error] code. The format is chosen from the file extension.
+			</description>
+		</method>
+		<method name="load_apng_from_buffer">
+			<return type="int" enum="Error" />
+			<param index="0" name="buffer" type="PackedByteArray" />
+			<param index="1" name="max_frames" type="int" />
+			<description>
+				Loads an animated PNG from [param buffer] and returns an [enum Error] code. At most [param max_frames] frames are loaded; [code]0[/code] loads all of them.
+			</description>
+		</method>
+		<method name="load_from_file" qualifiers="static">
+			<return type="ImageFrames" />
+			<param index="0" name="path" type="String" />
+			<description>
+				Creates a new [ImageFrames] from the file at [param path]. Returns [code]null[/code] if loading fails.
+			</description>
+		</method>
+		<method name="load_gif_from_buffer">
+			<return type="int" enum="Error" />
+			<param index="0" name="buffer" type="PackedByteArray" />
+			<param index="1" name="max_frames" type="int" />
+			<description>
+				Loads an animated GIF from [param buffer] and returns an [enum Error] code. At most [param max_frames] frames are loaded; [code]0[/code] loads all of them.
+			</description>
+		</method>
+		<method name="load_webp_from_buffer">
+			<return type="int" enum="Error" />
+			<param index="0" name="buffer" type="PackedByteArray" />
+			<param index="1" name="max_frames" type="int" />
+			<description>
+				Loads an animated WebP from [param buffer] and returns an [enum Error] code. At most [param max_frames] frames are loaded; [code]0[/code] loads all of them.
+			</description>
+		</method>
+		<method name="set_frame_delay">
+			<return type="void" />
+			<param index="0" name="frame" type="int" />
+			<param index="1" name="delay" type="float" />
+			<description>
+				Sets the delay of the frame [param frame] to [param delay], in seconds.
+			</description>
+		</method>
+		<method name="set_frame_image">
+			<return type="void" />
+			<param index="0" name="frame" type="int" />
+			<param index="1" name="image" type="Image" />
+			<description>
+				Sets the [Image] of the frame [param frame].
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="frame_count" type="int" setter="set_frame_count" getter="get_frame_count" default="0">
+			Number of frames. Changing it adds empty frames or removes frames at the end.
+		</member>
+		<member name="loop_count" type="int" setter="set_loop_count" getter="get_loop_count" default="0">
+			How many times the animation repeats. [code]0[/code] repeats forever.
+		</member>
+	</members>
+</class>

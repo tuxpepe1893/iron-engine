@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="VolumetricSmoke3D" inherits="Node3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		A smoke cloud that fills the open space around it, flows around geometry and can be cleared by game code.
+	</brief_description>
+	<description>
+		Call [method emit_smoke] to fill a cube of [member resolution] cells with smoke. Cells that overlap physics bodies in [member collision_mask] stay empty and the smoke spreads outward through the free cells. The cloud fades out after [member duration] seconds and emits [signal finished]. It is drawn as camera-facing puffs, so it needs no scene depth. Use [method clear_sphere] and [method clear_segment] to carve holes, for example where a projectile passes, and [method sample_density] for gameplay such as line of sight.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="clear_segment">
+			<return type="void" />
+			<param index="0" name="from" type="Vector3" />
+			<param index="1" name="to" type="Vector3" />
+			<param index="2" name="radius" type="float" default="0.2" />
+			<param index="3" name="seconds" type="float" default="0.5" />
+			<description>
+				Clears the smoke along the line from [param from] to [param to] (world positions) within [param radius] for [param seconds].
+			</description>
+		</method>
+		<method name="clear_sphere">
+			<return type="void" />
+			<param index="0" name="position" type="Vector3" />
+			<param index="1" name="radius" type="float" />
+			<param index="2" name="seconds" type="float" default="1.5" />
+			<description>
+				Clears the smoke inside a sphere of [param radius] around the world position [param position] for [param seconds].
+			</description>
+		</method>
+		<method name="emit_smoke">
+			<return type="void" />
+			<description>
+				Starts the smoke cloud. The space around the node is scanned for physics bodies first, so the node must be inside the scene tree. Calling it again restarts the cloud.
+			</description>
+		</method>
+		<method name="get_total_density" qualifiers="const">
+			<return type="float" />
+			<description>
+				Returns the sum of the density of all cells, which is a measure of how much smoke is left.
+			</description>
+		</method>
+		<method name="is_active" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] while the smoke is present.
+			</description>
+		</method>
+		<method name="sample_density" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="position" type="Vector3" />
+			<description>
+				Returns the smoke density, between [code]0.0[/code] and [code]1.0[/code], at the world position [param position].
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="collision_mask" type="int" setter="set_collision_mask" getter="get_collision_mask" default="1">
+			Physics layers whose bodies block the smoke.
+		</member>
+		<member name="duration" type="float" setter="set_duration" getter="get_duration" default="18.0">
+			Lifetime of the cloud in seconds. Clamped between 1 and 120.
+		</member>
+		<member name="light_source" type="NodePath" setter="set_light_source" getter="get_light_source" default="NodePath(&quot;&quot;)">
+			Path to a [DirectionalLight3D]. If set, the smoke is tinted and darkened by the color and energy of that light.
+		</member>
+		<member name="radius" type="float" setter="set_radius" getter="get_radius" default="5.0">
+			Radius of the smoke cube, in meters. Clamped between 0.5 and 20.
+		</member>
+		<member name="resolution" type="int" setter="set_resolution" getter="get_resolution" default="24">
+			Number of cells along each axis of the cloud. Clamped between 8 and 48. Higher values follow geometry more closely but cost more.
+		</member>
+		<member name="smoke_color" type="Color" setter="set_smoke_color" getter="get_smoke_color" default="Color(0.64, 0.62, 0.57, 1)">
+			Base color of the smoke.
+		</member>
+		<member name="visible" type="bool" setter="set_visible" getter="is_visible" overrides="Node3D" default="false" />
+	</members>
+	<signals>
+		<signal name="finished">
+			<description>
+				Emitted when the cloud has faded out.
+			</description>
+		</signal>
+	</signals>
+</class>

@@ -17,6 +17,18 @@ if env.editor_build:
         env.Run(editor_builders.doc_data_class_path_builder),
     )
 
+    # Embed the class reference XML (core, modules and platforms) so the editor help, the `iron doc`
+    # command and the MCP `get_docs` action work without the source tree.
+    docs = Glob("#doc/classes/*.xml")
+    for doc_path in sorted(set(env.doc_class_path.values())):
+        docs += Glob(f"#{doc_path}/*.xml")
+    docs = sorted(docs, key=lambda f: f.abspath)
+    env.CommandNoCache(
+        "doc/doc_data_compressed.gen.h",
+        docs,
+        env.Run(editor_builders.make_doc_header),
+    )
+
     # Register exporters
     gen_exporters = env.CommandNoCache(
         "export/register_exporters.gen.cpp",

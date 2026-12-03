@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="Box3DPhysicsDirectBodyState3D" inherits="PhysicsDirectBodyState3DExtension" api_type="extension" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Direct access to the state of a Box3D body.
+	</brief_description>
+	<description>
+		The object passed to the body state callbacks and [method RigidBody3D._integrate_forces] when the Box3D physics engine is used. It has the interface of [PhysicsDirectBodyState3D] and adds no methods of its own.
+	</description>
+	<tutorials>
+	</tutorials>
+</class>

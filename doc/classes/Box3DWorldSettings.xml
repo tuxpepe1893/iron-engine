@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="Box3DWorldSettings" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Resource holding the tunable solver settings of a Box3D physics space.
+	</brief_description>
+	<description>
+		Stores the Box3D world parameters (solver stiffness, sleeping, continuous collision and event thresholds) so they can be saved with a project and applied to a physics space with [method apply_to_space], or read back with [method capture_from_space]. Distances and speeds are in meters and angles are in radians.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="apply_to_space" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<description>
+				Applies these settings to the Box3D physics space [param space]. Returns [code]false[/code] if the space is invalid or does not use the Box3D physics server.
+			</description>
+		</method>
+		<method name="capture_from_space">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<description>
+				Reads the settings of the Box3D physics space [param space] into this resource. Returns [code]false[/code] if the space is invalid or does not use the Box3D physics server.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="allowed_penetration" type="float" setter="set_allowed_penetration" getter="get_allowed_penetration" default="0.01">
+			How far, in meters, two shapes may overlap before the solver pushes them apart. A small amount keeps contacts stable.
+		</member>
+		<member name="angular_sleep_threshold" type="float" setter="set_angular_sleep_threshold" getter="get_angular_sleep_threshold" default="0.13962634">
+			Angular speed, in radians per second, below which a body may fall asleep.
+		</member>
+		<member name="contact_damping_ratio" type="float" setter="set_contact_damping_ratio" getter="get_contact_damping_ratio" default="10.0">
+			Damping ratio of the contact constraint. Higher values remove oscillation when bodies are pushed out of overlap.
+		</member>
+		<member name="contact_hertz" type="float" setter="set_contact_hertz" getter="get_contact_hertz" default="30.0">
+			Stiffness of the contact constraint, as a frequency in hertz.
+		</member>
+		<member name="contact_push_speed" type="float" setter="set_contact_push_speed" getter="get_contact_push_speed" default="3.0">
+			Maximum speed, in meters per second, at which overlapping bodies are pushed apart.
+		</member>
+		<member name="continuous_enabled" type="bool" setter="set_continuous_enabled" getter="get_continuous_enabled" default="true">
+			If [code]true[/code], fast bodies use continuous collision detection so they do not tunnel through thin shapes.
+		</member>
+		<member name="hit_event_threshold" type="float" setter="set_hit_event_threshold" getter="get_hit_event_threshold" default="1.0">
+			Minimum approach speed, in meters per second, for a contact to produce a hit event.
+		</member>
+		<member name="linear_sleep_threshold" type="float" setter="set_linear_sleep_threshold" getter="get_linear_sleep_threshold" default="0.1">
+			Linear speed, in meters per second, below which a body may fall asleep.
+		</member>
+		<member name="maximum_linear_speed" type="float" setter="set_maximum_linear_speed" getter="get_maximum_linear_speed" default="400.0">
+			Upper limit of a body's linear speed, in meters per second.
+		</member>
+		<member name="restitution_threshold" type="float" setter="set_restitution_threshold" getter="get_restitution_threshold" default="1.0">
+			Approach speed, in meters per second, below which restitution (bounce) is ignored.
+		</member>
+		<member name="sleeping_enabled" type="bool" setter="set_sleeping_enabled" getter="get_sleeping_enabled" default="true">
+			If [code]true[/code], bodies at rest fall asleep and are skipped by the solver.
+		</member>
+		<member name="substeps" type="int" setter="set_substeps" getter="get_substeps" default="4">
+			Number of solver substeps per physics step. More substeps give a stiffer, more stable simulation at a higher cost.
+		</member>
+		<member name="time_to_sleep" type="float" setter="set_time_to_sleep" getter="get_time_to_sleep" default="0.5">
+			Time, in seconds, a body must stay below the sleep thresholds before it falls asleep.
+		</member>
+		<member name="warm_starting_enabled" type="bool" setter="set_warm_starting_enabled" getter="get_warm_starting_enabled" default="true">
+			If [code]true[/code], the solver reuses the impulses of the previous step as a starting point, which improves stacking stability.
+		</member>
+	</members>
+</class>

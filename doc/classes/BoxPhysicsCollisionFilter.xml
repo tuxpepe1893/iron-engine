@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="BoxPhysicsCollisionFilter" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Resource describing the collision category, mask and group of a Box2D or Box3D physics object.
+	</brief_description>
+	<description>
+		Box2D and Box3D use 64-bit category and mask bits plus a signed group index, which is more than the 32 layers of the standard physics layers. Two objects collide if the category of each matches the mask of the other, unless they share a non-zero [member group_index]: a positive group always collides, a negative group never does. Apply the filter to a body, area or shape RID with [method apply_to_object_2d] or [method apply_to_object_3d].
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="apply_to_object_2d" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<description>
+				Applies this filter to the Box2D object [param object]. Returns [code]false[/code] if the object is invalid or not owned by the Box2D physics server.
+			</description>
+		</method>
+		<method name="apply_to_object_3d" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<description>
+				Applies this filter to the Box3D object [param object]. Returns [code]false[/code] if the object is invalid or not owned by the Box3D physics server.
+			</description>
+		</method>
+		<method name="capture_from_object_2d">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<description>
+				Reads the collision filter of the Box2D object [param object] into this resource. Returns [code]false[/code] if the object is invalid or not owned by the Box2D physics server.
+			</description>
+		</method>
+		<method name="capture_from_object_3d">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<description>
+				Reads the collision filter of the Box3D object [param object] into this resource. Returns [code]false[/code] if the object is invalid or not owned by the Box3D physics server.
+			</description>
+		</method>
+		<method name="get_category_bit" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="layer" type="int" />
+			<description>
+				Returns [code]true[/code] if layer [param layer] (1 to 64) is set in the category bits.
+			</description>
+		</method>
+		<method name="get_category_bits" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns all 64 category bits as an integer.
+			</description>
+		</method>
+		<method name="get_mask_bit" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="layer" type="int" />
+			<description>
+				Returns [code]true[/code] if layer [param layer] (1 to 64) is set in the mask bits.
+			</description>
+		</method>
+		<method name="get_mask_bits" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns all 64 mask bits as an integer.
+			</description>
+		</method>
+		<method name="set_category_bit">
+			<return type="void" />
+			<param index="0" name="layer" type="int" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+				Sets or clears layer [param layer] (1 to 64) in the category bits.
+			</description>
+		</method>
+		<method name="set_category_bits">
+			<return type="void" />
+			<param index="0" name="bits" type="int" />
+			<description>
+				Sets all 64 category bits from [param bits].
+			</description>
+		</method>
+		<method name="set_mask_bit">
+			<return type="void" />
+			<param index="0" name="layer" type="int" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+				Sets or clears layer [param layer] (1 to 64) in the mask bits.
+			</description>
+		</method>
+		<method name="set_mask_bits">
+			<return type="void" />
+			<param index="0" name="bits" type="int" />
+			<description>
+				Sets all 64 mask bits from [param bits].
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="category_high" type="int" setter="set_category_high" getter="get_category_high" default="0">
+			Category bits of layers 33 to 64.
+		</member>
+		<member name="category_low" type="int" setter="set_category_low" getter="get_category_low" default="1">
+			Category bits of layers 1 to 32.
+		</member>
+		<member name="group_index" type="int" setter="set_group_index" getter="get_group_index" default="0">
+			Group index. Objects with the same non-zero group always collide (positive) or never collide (negative), regardless of category and mask.
+		</member>
+		<member name="mask_high" type="int" setter="set_mask_high" getter="get_mask_high" default="0">
+			Mask bits of layers 33 to 64.
+		</member>
+		<member name="mask_low" type="int" setter="set_mask_low" getter="get_mask_low" default="1">
+			Mask bits of layers 1 to 32.
+		</member>
+	</members>
+</class>
