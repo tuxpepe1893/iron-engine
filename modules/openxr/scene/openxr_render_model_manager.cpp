@@ -153,9 +153,10 @@ void OpenXRRenderModelManager::_notification(int p_what) {
 		return;
 	}
 
+	// The extension does not exist when OpenXR was never initialized (CLI and headless runs that only
+	// instantiate the class, for example to read property defaults).
 	OpenXRRenderModelExtension *render_model_extension = OpenXRRenderModelExtension::get_singleton();
-	ERR_FAIL_NULL(render_model_extension);
-	if (!render_model_extension->is_active()) {
+	if (render_model_extension == nullptr || !render_model_extension->is_active()) {
 		return;
 	}
 
