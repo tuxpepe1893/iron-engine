@@ -584,6 +584,10 @@ def main():
         doc = r.iron("doc", "Node3D.position", cwd=workdir)
         assert doc["result"]["matches"][0]["kind"] == "property", doc
         assert "logs" not in doc, doc.get("logs")
+        has_action = r.iron("doc", "InputMap.has_action", cwd=workdir)["result"]
+        if has_action.get("descriptions_available"):
+            description = has_action["matches"][0]["description"]
+            assert description and description == description.strip(), repr(description)
         assert r.iron("api", "call", "OS", "get_name", cwd=workdir)["result"] in (
             "macOS",
             "Linux",

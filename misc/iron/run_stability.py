@@ -197,7 +197,8 @@ def main():
     if len(set(cases)) != len(cases):
         parser.error("Each case may be requested only once")
     engine = args.engine.resolve()
-    stage = Path(tempfile.mkdtemp(prefix="iron-stability-"))
+    # --skip-build runs the in-checkout project and never stages a copy, so it needs no temporary directory.
+    stage = None if args.skip_build else Path(tempfile.mkdtemp(prefix="iron-stability-"))
     project = source_project(ROOT) if args.skip_build else stage / "stability"
     payload = project / ".iron/mono/temp/bin/Debug"
     architecture = {"AMD64": "x86_64", "aarch64": "arm64"}.get(platform.machine(), platform.machine())
@@ -331,7 +332,8 @@ def main():
                 failed.append("ending-identity-unavailable")
         report["passed"] = not failed and len(report["tests"]) == len(cases)
         save()
-        shutil.rmtree(stage, ignore_errors=True)
+        if stage:
+            shutil.rmtree(stage, ignore_errors=True)
     print(f"Stability: {sum(case['status'] == 'pass' for case in report['tests'].values())} passed; failures: {failed}")
     return not report["passed"]
 
