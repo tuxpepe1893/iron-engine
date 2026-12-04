@@ -508,12 +508,6 @@ void SceneTreeFTI::_update_dirty_nodes(Node *p_node, uint32_t p_current_half_fra
 			// since the frame start.
 			if (s->_test_dirty_bits(Node3D::DIRTY_GLOBAL_INTERPOLATED_TRANSFORM)) {
 				p_active = true;
-
-#if 0
-				if (data.periodic_debug_log) {
-					print_line("activating on : " + s->get_name());
-				}
-#endif
 			}
 		}
 	}
@@ -674,12 +668,6 @@ void SceneTreeFTI::frame_update(Node *p_root, bool p_frame_start) {
 
 		for (uint32_t d = 0; d < data.scene_tree_depth_limit; d++) {
 			const LocalVector<Node3D *> &list = data.dirty_node_depth_lists[d];
-
-#if 0
-			if (list.size() > 0) {
-				print_line("depth " + itos(d) + ", contains " + itos(list.size()));
-			}
-#endif
 
 			for (uint32_t n = 0; n < list.size(); n++) {
 				// Already processed this frame?

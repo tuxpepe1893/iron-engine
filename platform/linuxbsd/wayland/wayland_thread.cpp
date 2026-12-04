@@ -5663,13 +5663,6 @@ Error WaylandThread::init() {
 
 	if (Engine::get_singleton()->is_embedded_in_editor()) {
 		embedder_socket_path = OS::get_singleton()->get_environment("GODOT_WAYLAND_DISPLAY");
-#if 0
-		// Debug
-		OS::get_singleton()->set_environment("WAYLAND_DEBUG", "1");
-		int fd = open("/tmp/gdembedded.log", O_CREAT | O_RDWR, 0666);
-		dup2(fd, 1);
-		dup2(fd, 2);
-#endif
 	}
 
 	if (embedder_socket_path.is_empty()) {

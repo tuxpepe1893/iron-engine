@@ -151,13 +151,6 @@ public:
 		return Iterator(nullptr);
 	}
 
-#if 0
-	//to use when replacing find()
-	_FORCE_INLINE_ Iterator find(const K &p_key) {
-		return Iterator(find(p_key));
-	}
-#endif
-
 	_FORCE_INLINE_ ConstIterator begin() const {
 		return ConstIterator(front());
 	}
@@ -165,12 +158,6 @@ public:
 		return ConstIterator(nullptr);
 	}
 
-#if 0
-	//to use when replacing find()
-	_FORCE_INLINE_ ConstIterator find(const K &p_key) const {
-		return ConstIterator(find(p_key));
-	}
-#endif
 private:
 	struct _Data {
 		Element *_root = nullptr;

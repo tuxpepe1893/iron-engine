@@ -32,7 +32,6 @@
 #include "rendering_server.compat.inc"
 
 #include "core/config/project_settings.h"
-#include "core/math/geometry_3d.h"
 #include "core/object/class_db.h"
 #include "core/os/os.h"
 #include "core/variant/typed_array.h"
@@ -3557,35 +3556,6 @@ void RenderingServer::_bind_methods() {
 	BIND_ENUM_CONSTANT(RSE::FEATURE_SHADERS);
 	BIND_ENUM_CONSTANT(RSE::FEATURE_MULTITHREADED);
 #endif
-}
-
-void RenderingServer::mesh_add_surface_from_mesh_data(RID p_mesh, const Geometry3D::MeshData &p_mesh_data) {
-	Vector<Vector3> vertices;
-	Vector<Vector3> normals;
-
-	for (const Geometry3D::MeshData::Face &f : p_mesh_data.faces) {
-		for (uint32_t j = 2; j < f.indices.size(); j++) {
-			vertices.push_back(p_mesh_data.vertices[f.indices[0]]);
-			normals.push_back(f.plane.normal);
-
-			vertices.push_back(p_mesh_data.vertices[f.indices[j - 1]]);
-			normals.push_back(f.plane.normal);
-
-			vertices.push_back(p_mesh_data.vertices[f.indices[j]]);
-			normals.push_back(f.plane.normal);
-		}
-	}
-
-	Array d;
-	d.resize(RSE::ARRAY_MAX);
-	d[RSE::ARRAY_VERTEX] = vertices;
-	d[RSE::ARRAY_NORMAL] = normals;
-	mesh_add_surface_from_arrays(p_mesh, RSE::PRIMITIVE_TRIANGLES, d);
-}
-
-void RenderingServer::mesh_add_surface_from_planes(RID p_mesh, const Vector<Plane> &p_planes) {
-	Geometry3D::MeshData mdata = Geometry3D::build_convex_mesh(p_planes);
-	mesh_add_surface_from_mesh_data(p_mesh, mdata);
 }
 
 #ifndef DISABLE_DEPRECATED

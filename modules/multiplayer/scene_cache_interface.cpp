@@ -56,14 +56,6 @@ void SceneCacheInterface::_remove_node_cache(ObjectID p_oid) {
 	if (nc->cache_id) {
 		assigned_ids.erase(nc->cache_id);
 	}
-#if 0
-	// TODO: Find a way to cleanup recv_nodes without breaking visibility and RPCs interactions.
-	for (KeyValue<int, int> &E : nc->recv_ids) {
-		PeerInfo *pinfo = peers_info.getptr(E.key);
-		ERR_CONTINUE(!pinfo);
-		pinfo->recv_nodes.erase(E.value);
-	}
-#endif
 	for (KeyValue<int, bool> &E : nc->confirmed_peers) {
 		PeerInfo *pinfo = peers_info.getptr(E.key);
 		ERR_CONTINUE(!pinfo);

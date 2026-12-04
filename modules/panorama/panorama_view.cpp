@@ -40,7 +40,6 @@
 #include "core/io/file_access.h"
 #include "core/io/image.h"
 #include "core/io/resource_loader.h"
-#include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "core/os/keyboard.h"
 #include "core/os/os.h"
@@ -230,14 +229,6 @@ void PanoramaView::_check_hot_reload() {
 			return;
 		}
 	}
-}
-
-Vector<String> PanoramaView::get_loaded_files() const {
-	Vector<String> files;
-	for (const KeyValue<String, uint64_t> &E : watched_files) {
-		files.push_back(E.key);
-	}
-	return files;
 }
 
 // ---------------------------------------------------------------------------
@@ -535,14 +526,6 @@ void PanoramaView::delete_panel_data(PanoramaPanelData *p_panel) {
 	structure_dirty = true;
 	layout_dirty = true;
 	render_dirty = true;
-}
-
-void PanoramaView::delete_panel_deferred(uint64_t p_uid) {
-	callable_mp(this, &PanoramaView::_delete_uid).call_deferred(p_uid);
-}
-
-void PanoramaView::_delete_uid(uint64_t p_uid) {
-	delete_panel_data(get_panel_data(p_uid));
 }
 
 PanoramaPanelData *PanoramaView::find_panel_data(const String &p_id, PanoramaPanelData *p_from) const {

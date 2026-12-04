@@ -33,54 +33,6 @@
 #include "core/config/engine.h"
 #include "core/object/class_db.h"
 
-#define ROLLING_INFLUENCE_FIX
-
-class btVehicleJacobianEntry {
-public:
-	Vector3 m_linearJointAxis;
-	Vector3 m_aJ;
-	Vector3 m_bJ;
-	Vector3 m_0MinvJt;
-	Vector3 m_1MinvJt;
-	//Optimization: can be stored in the w/last component of one of the vectors
-	real_t m_Adiag = 0.0;
-
-	real_t getDiagonal() const { return m_Adiag; }
-
-	btVehicleJacobianEntry() {}
-	//constraint between two different rigidbodies
-	btVehicleJacobianEntry(
-			const Basis &world2A,
-			const Basis &world2B,
-			const Vector3 &rel_pos1,
-			const Vector3 &rel_pos2,
-			const Vector3 &jointAxis,
-			const Vector3 &inertiaInvA,
-			const real_t massInvA,
-			const Vector3 &inertiaInvB,
-			const real_t massInvB) :
-			m_linearJointAxis(jointAxis) {
-		m_aJ = world2A.xform(rel_pos1.cross(m_linearJointAxis));
-		m_bJ = world2B.xform(rel_pos2.cross(-m_linearJointAxis));
-		m_0MinvJt = inertiaInvA * m_aJ;
-		m_1MinvJt = inertiaInvB * m_bJ;
-		m_Adiag = massInvA + m_0MinvJt.dot(m_aJ) + massInvB + m_1MinvJt.dot(m_bJ);
-
-		//btAssert(m_Adiag > real_t(0.0));
-	}
-
-	real_t getRelativeVelocity(const Vector3 &linvelA, const Vector3 &angvelA, const Vector3 &linvelB, const Vector3 &angvelB) {
-		Vector3 linrel = linvelA - linvelB;
-		Vector3 angvela = angvelA * m_aJ;
-		Vector3 angvelb = angvelB * m_bJ;
-		linrel *= m_linearJointAxis;
-		angvela += angvelb;
-		angvela += linrel;
-		real_t rel_vel2 = angvela[0] + angvela[1] + angvela[2];
-		return rel_vel2 + CMP_EPSILON;
-	}
-};
-
 void VehicleWheel3D::FTIData::update_world_xform(Transform3D &r_xform, real_t p_interpolation_fraction) {
 	// Note that when unset (during the first few frames before a physics tick)
 	// the xform will be whatever it was loaded as.
@@ -589,7 +541,6 @@ void VehicleBody3D::_update_suspension(PhysicsDirectBodyState3D *s) {
 void VehicleBody3D::_resolve_single_bilateral(PhysicsDirectBodyState3D *s, const Vector3 &pos1,
 		PhysicsBody3D *body2, const Vector3 &pos2, const Vector3 &normal, real_t &impulse, const real_t p_rollInfluence) {
 	real_t normalLenSqr = normal.length_squared();
-	//ERR_FAIL_COND( normalLenSqr < real_t(1.1));
 
 	if (normalLenSqr > real_t(1.1)) {
 		impulse = real_t(0.);
@@ -601,50 +552,15 @@ void VehicleBody3D::_resolve_single_bilateral(PhysicsDirectBodyState3D *s, const
 	if (body2) {
 		rel_pos2 = pos2 - body2->get_global_transform().origin;
 	}
-	// This Jacobian entry could be reused for all iterations.
 
-	Vector3 vel1 = s->get_linear_velocity() + (s->get_angular_velocity()).cross(rel_pos1); // * mPos);
+	Vector3 vel1 = s->get_linear_velocity() + s->get_angular_velocity().cross(rel_pos1);
 	Vector3 vel2;
-
+	real_t b2invmass = 0;
 	if (body2) {
 		vel2 = body2->get_linear_velocity() + body2->get_angular_velocity().cross(rel_pos2);
-	}
-
-	Vector3 vel = vel1 - vel2;
-
-	Basis b2trans;
-	real_t b2invmass = 0;
-	Vector3 b2lv;
-	Vector3 b2av;
-	Vector3 b2invinertia; //todo
-
-	if (body2) {
-		b2trans = body2->get_global_transform().basis.transposed();
 		b2invmass = body2->get_inverse_mass();
-		b2lv = body2->get_linear_velocity();
-		b2av = body2->get_angular_velocity();
 	}
-
-	btVehicleJacobianEntry jac(s->get_transform().basis.transposed(),
-			b2trans,
-			rel_pos1,
-			rel_pos2,
-			normal,
-			s->get_inverse_inertia_tensor().get_main_diagonal(),
-			1.0 / get_mass(),
-			b2invinertia,
-			b2invmass);
-
-	// FIXME: rel_vel assignment here is overwritten by the following assignment.
-	// What seems to be intended in the next assignment is: rel_vel = normal.dot(rel_vel);
-	// Investigate why.
-	real_t rel_vel = jac.getRelativeVelocity(
-			s->get_linear_velocity(),
-			s->get_transform().basis.transposed().xform(s->get_angular_velocity()),
-			b2lv,
-			b2trans.xform(b2av));
-
-	rel_vel = normal.dot(vel);
+	const real_t rel_vel = normal.dot(vel1 - vel2);
 
 	// !BAS! We had this set to 0.4, in bullet its 0.2
 	real_t contactDamping = real_t(0.2);
@@ -655,14 +571,8 @@ void VehicleBody3D::_resolve_single_bilateral(PhysicsDirectBodyState3D *s, const
 		contactDamping = MIN(contactDamping, s->get_step() / p_rollInfluence);
 	}
 
-#define ONLY_USE_LINEAR_MASS
-#ifdef ONLY_USE_LINEAR_MASS
 	real_t massTerm = real_t(1.) / ((1.0 / get_mass()) + b2invmass);
 	impulse = -contactDamping * rel_vel * massTerm;
-#else
-	real_t velocityImpulse = -contactDamping * rel_vel * jacDiagABInv;
-	impulse = velocityImpulse;
-#endif
 }
 
 VehicleBody3D::btVehicleWheelContactPoint::btVehicleWheelContactPoint(PhysicsDirectBodyState3D *s, PhysicsBody3D *body1, const Vector3 &frictionPosWorld, const Vector3 &frictionDirectionWorld, real_t maxImpulse) :
@@ -672,7 +582,6 @@ VehicleBody3D::btVehicleWheelContactPoint::btVehicleWheelContactPoint(PhysicsDir
 		m_frictionDirectionWorld(frictionDirectionWorld),
 		m_maxImpulse(maxImpulse) {
 	real_t denom0 = 0;
-	real_t denom1 = 0;
 
 	{
 		Vector3 r0 = frictionPosWorld - s->get_transform().origin;
@@ -681,18 +590,8 @@ VehicleBody3D::btVehicleWheelContactPoint::btVehicleWheelContactPoint(PhysicsDir
 		denom0 = s->get_inverse_mass() + frictionDirectionWorld.dot(vec);
 	}
 
-	/* TODO: Why is this code unused?
-	if (body1) {
-		Vector3 r0 = frictionPosWorld - body1->get_global_transform().origin;
-		Vector3 c0 = (r0).cross(frictionDirectionWorld);
-		Vector3 vec = s->get_inverse_inertia_tensor().xform_inv(c0).cross(r0);
-		//denom1= body1->get_inverse_mass() + frictionDirectionWorld.dot(vec);
-
-	}
-	*/
-
 	real_t relaxation = 1.f;
-	m_jacDiagABInv = relaxation / (denom0 + denom1);
+	m_jacDiagABInv = relaxation / denom0;
 }
 
 real_t VehicleBody3D::_calc_rolling_friction(btVehicleWheelContactPoint &contactPoint) {
@@ -838,38 +737,21 @@ void VehicleBody3D::_update_friction(PhysicsDirectBodyState3D *s) {
 		}
 	}
 
-	// apply the impulses
+	// Apply the impulses.
 	{
 		for (int wheel = 0; wheel < wheels.size(); wheel++) {
 			VehicleWheel3D &wheelInfo = *wheels[wheel];
-
-			Vector3 rel_pos = wheelInfo.m_raycastInfo.m_contactPointWS -
-					s->get_transform().origin;
+			Vector3 rel_pos = wheelInfo.m_raycastInfo.m_contactPointWS - s->get_transform().origin;
 
 			if (m_forwardImpulse[wheel] != real_t(0.)) {
 				s->apply_impulse(m_forwardWS[wheel] * (m_forwardImpulse[wheel]), rel_pos);
 			}
 			if (m_sideImpulse[wheel] != real_t(0.)) {
-				PhysicsBody3D *groundObject = wheelInfo.m_raycastInfo.m_groundObject;
-
-				Vector3 rel_pos2;
-				if (groundObject) {
-					rel_pos2 = wheelInfo.m_raycastInfo.m_contactPointWS - groundObject->get_global_transform().origin;
-				}
-
 				Vector3 sideImp = m_axle[wheel] * m_sideImpulse[wheel];
 
-#if defined ROLLING_INFLUENCE_FIX // fix. It only worked if car's up was along Y - VT.
-				Vector3 vChassisWorldUp = s->get_transform().basis.transposed()[1]; //getRigidBody()->getCenterOfMassTransform3D().getBasis().getColumn(m_indexUpAxis);
+				Vector3 vChassisWorldUp = s->get_transform().basis.transposed()[1];
 				rel_pos -= vChassisWorldUp * (vChassisWorldUp.dot(rel_pos) * (1.f - wheelInfo.m_rollInfluence));
-#else
-				rel_pos[1] *= wheelInfo.m_rollInfluence; //?
-#endif
 				s->apply_impulse(sideImp, rel_pos);
-
-				//apply friction impulse on the ground
-				//todo
-				//groundObject->applyImpulse(-sideImp,rel_pos2);
 			}
 		}
 	}

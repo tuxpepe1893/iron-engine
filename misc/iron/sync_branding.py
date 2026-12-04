@@ -273,12 +273,10 @@ def console_badge(icon):
 def write_existing_outputs(art):
     """The engine's embedded icons: raster copies of the 256 px icon and SVG wrappers around it."""
     image = art.icon(256)
-    for target in ("icon.png", "logo.png", "main/app_icon.png", "main/splash.png", "main/splash_editor.png"):
+    for target in ("main/app_icon.png", "main/splash.png", "main/splash_editor.png"):
         save_raster(image, ROOT / target)
     encoded = base64.b64encode(png_bytes(image)).decode("ascii")
     for target, size in (
-        ("icon.svg", 256),
-        ("logo.svg", 256),
         ("platform/android/java/app/src/instrumented/assets/icon.svg", 256),
         ("editor/icons/DefaultProjectIcon.svg", 128),
         ("editor/icons/IronEngine.svg", 16),

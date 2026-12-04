@@ -731,60 +731,6 @@ bool EditorVisualProfiler::is_profiling() {
 	return activate->is_pressed();
 }
 
-Vector<Vector<String>> EditorVisualProfiler::get_data_as_csv() const {
-	Vector<Vector<String>> res;
-#if 0
-	if (frame_metrics.is_empty()) {
-		return res;
-	}
-
-	// signatures
-	Vector<String> signatures;
-	const Vector<EditorFrameProfiler::Metric::Category> &categories = frame_metrics[0].categories;
-
-	for (int j = 0; j < categories.size(); j++) {
-		const EditorFrameProfiler::Metric::Category &c = categories[j];
-		signatures.push_back(c.signature);
-
-		for (int k = 0; k < c.items.size(); k++) {
-			signatures.push_back(c.items[k].signature);
-		}
-	}
-	res.push_back(signatures);
-
-	// values
-	Vector<String> values;
-	values.resize(signatures.size());
-
-	int index = last_metric;
-
-	for (int i = 0; i < frame_metrics.size(); i++) {
-		++index;
-
-		if (index >= frame_metrics.size()) {
-			index = 0;
-		}
-
-		if (!frame_metrics[index].valid) {
-			continue;
-		}
-		int it = 0;
-		const Vector<EditorFrameProfiler::Metric::Category> &frame_cat = frame_metrics[index].categories;
-
-		for (int j = 0; j < frame_cat.size(); j++) {
-			const EditorFrameProfiler::Metric::Category &c = frame_cat[j];
-			values.write[it++] = String::num_real(c.total_time);
-
-			for (int k = 0; k < c.items.size(); k++) {
-				values.write[it++] = String::num_real(c.items[k].total);
-			}
-		}
-		res.push_back(values);
-	}
-#endif
-	return res;
-}
-
 EditorVisualProfiler::EditorVisualProfiler() {
 	HBoxContainer *hb = memnew(HBoxContainer);
 	hb->add_theme_constant_override(SNAME("separation"), 8 * EDSCALE);

@@ -28,8 +28,10 @@ RenderingServer ──> RasterizerSceneThree (C++, drivers/three/scene)      thi
 | `js/textures.js` | Engine GL textures as three.js `ExternalTexture`s. |
 | `js/shims.js`, `js/smoke.js` | Runtime support and the runtime smoke test. |
 
-Every `js/*.js` file is embedded into the binary at build time and importable as `iron/<name>`. After editing JS you
-only need to rebuild (scons embeds the files), there is no C++ to touch for most renderer changes.
+SCons embeds every `js/*.js` file as an ES module importable as `iron/<name>` and resolves the vendored library as
+`three`. Rebuild after editing these files. The native `iron/gl` module supplies `texture(handle)` for external GL
+textures, plus the fake canvas and its WebGL2 context. Modules registered with `ThreeRuntime::register_module()`
+take precedence over embedded modules of the same name.
 
 ## Protocol (C++ to JS)
 

@@ -252,7 +252,6 @@ class PanoramaView : public CanvasLayer {
 
 	// Loading.
 	void _clear();
-	void _delete_uid(uint64_t p_uid);
 	Error _load_root(const String &p_path);
 	PanoramaPanelData *_build_panel(const PanoramaXMLNode &p_node, PanoramaPanelData *p_parent, const Ref<PanoramaLayoutDocument> &p_document, PanoramaScriptContext *p_context);
 	void _apply_xml_attributes(PanoramaPanelData *p_panel, const PanoramaXMLNode &p_node, const String &p_file);
@@ -324,7 +323,6 @@ public:
 	uint64_t get_pointer_target_uid() const { return pointer_target_uid; }
 	PanoramaPanelData *create_panel_data(const StringName &p_type, PanoramaPanelData *p_parent, const String &p_id);
 	void delete_panel_data(PanoramaPanelData *p_panel);
-	void delete_panel_deferred(uint64_t p_uid);
 	PanoramaPanelData *find_panel_data(const String &p_id, PanoramaPanelData *p_from = nullptr) const;
 	void query_data(const String &p_selector, PanoramaPanelData *p_from, LocalVector<PanoramaPanelData *> &r_out, String *r_error = nullptr) const;
 	Ref<PanoramaPanel> make_handle(PanoramaPanelData *p_panel) const;
@@ -365,7 +363,6 @@ public:
 	bool should_run_scripts() const;
 	void set_run_scripts_in_editor(bool p_run) { run_scripts_in_editor = p_run; }
 	double get_time() const { return time; }
-	Vector<String> get_loaded_files() const;
 	void ensure_updated();
 
 	// Bound API.
