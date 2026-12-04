@@ -26,7 +26,8 @@ def copy_release_notices(resources):
     notices = resources / "licenses"
     for source in sorted((ROOT / "thirdparty").rglob("*")):
         if source.is_file() and (
-            source.name.upper().startswith(("LICENSE", "COPYING", "COPYRIGHT", "NOTICE", "AUTHORS"))
+            source.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE", "AUTHORS"))
+            or source.name == "README.ijg"
             or (source.is_relative_to(ROOT / "thirdparty/linuxbsd_headers") and source.suffix == ".h")
         ):
             destination = notices / source.relative_to(ROOT / "thirdparty")

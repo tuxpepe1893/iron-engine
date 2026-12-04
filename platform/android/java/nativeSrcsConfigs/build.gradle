@@ -26,8 +26,10 @@ android {
     }
 
     packagingOptions {
-        exclude 'META-INF/LICENSE'
-        exclude 'META-INF/NOTICE'
+        resources {
+            // Preserve notices from every dependency when their resource names overlap.
+            merges += ['/META-INF/LICENSE*', '/META-INF/NOTICE*', '/LICENSE*', '/NOTICE*']
+        }
     }
 
     sourceSets {

@@ -40,7 +40,5 @@
     <!-- Package the props file -->
     <None Include="Godot.SourceGenerators.props" Pack="true" PackagePath="build" Visible="true" />
 
-    <!-- Copyright and license notices, including the MIT code ported from s&box (IronNetworkingGenerator.cs). -->
-    <None Include="..\..\..\..\..\COPYRIGHT.txt" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 </Project>

@@ -48,8 +48,6 @@
     <ProjectReference Include="..\Godot.SourceGenerators.Internal\Godot.SourceGenerators.Internal.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Iron.HotReload\Iron.HotReload.csproj" PrivateAssets="all" />
     <None Include="..\Iron.HotReload\bin\$(Configuration)\net11.0\Iron.HotReload.dll" Pack="true" PackagePath="lib/$(TargetFramework)" Visible="false" />
-    <!-- Copyright and license notices of everything in the package, including the MIT code ported from s&box. -->
-    <None Include="..\..\..\..\..\COPYRIGHT.txt" Pack="true" PackagePath="\" Visible="false" />
     <ProjectReference Include="..\Iron.Networking\Iron.Networking.csproj" PrivateAssets="all" />
     <None Include="..\Iron.Networking\bin\$(Configuration)\net11.0\Iron.Networking.dll" Pack="true" PackagePath="lib/$(TargetFramework)" Visible="false" />
     <None Include="..\Iron.Networking\bin\$(Configuration)\net11.0\Iron.Networking.xml" Pack="true" PackagePath="lib/$(TargetFramework)" Visible="false" Condition="'$(GenerateDocumentationFile)' != 'false' And Exists('..\Iron.Networking\bin\$(Configuration)\net11.0\Iron.Networking.xml')" />

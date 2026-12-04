@@ -1,0 +1,16 @@
+{
+  "name": "Restrict branch writes to repository owner",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": { "include": ["~ALL"], "exclude": [] }
+  },
+  "bypass_actors": [
+    { "actor_id": 95068538, "actor_type": "User", "bypass_mode": "always" }
+  ],
+  "rules": [
+    { "type": "creation" },
+    { "type": "update" },
+    { "type": "deletion" }
+  ]
+}

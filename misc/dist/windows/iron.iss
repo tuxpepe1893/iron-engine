@@ -46,7 +46,14 @@ Source: "..\..\..\COPYRIGHT.txt"; DestDir: "{app}\licenses"; Flags: ignoreversio
 Source: "..\..\..\AUTHORS.md"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\..\..\REDOT_AUTHORS.md"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}\licenses"; Flags: ignoreversion
-Source: "..\..\..\thirdparty\LICENSE.godot-redot.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "..\..\..\thirdparty\LICENSE*"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion recursesubdirs
+Source: "..\..\..\thirdparty\LICENCE*"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion recursesubdirs
+Source: "..\..\..\thirdparty\COPYING*"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion recursesubdirs
+Source: "..\..\..\thirdparty\COPYRIGHT*"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+Source: "..\..\..\thirdparty\NOTICE*"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+Source: "..\..\..\thirdparty\AUTHORS*"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion recursesubdirs
+Source: "..\..\..\thirdparty\libjpeg-turbo\README.ijg"; DestDir: "{app}\licenses\thirdparty\libjpeg-turbo"; Flags: ignoreversion
+Source: "modpath.pas"; DestDir: "{app}\licenses\modpath"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -62,7 +69,7 @@ const
 
 function ModPathDir(): TArrayOfString;
 begin
-    setArrayLength(Result, 1)
+    setArrayLength(Result, 1);
     Result[0] := ExpandConstant('{app}');
 end;
 

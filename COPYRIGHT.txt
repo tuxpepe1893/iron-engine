@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Comment:
- Exhaustive licensing information for files in the Godot Engine repository
+ Licensing information for files in the Iron Engine repository
  =========================================================================
  .
  This file aims at documenting the copyright and license for every source
@@ -46,6 +46,11 @@ Copyright: 2026-present, David Tatikashvili and Iron Engine contributors
  2014-present, Godot Engine contributors
  2007-2014, Juan Linietsky, Ariel Manzur
 License: Expat
+
+Files: CODE_OF_CONDUCT.md
+Comment: Contributor Covenant 2.1, adapted with the Iron Engine reporting contact
+Copyright: Contributor Covenant contributors
+License: CC-BY-4.0
 
 Files: modules/mcp/* modules/soundsmith/*
 Comment: Redot Engine feature modules

@@ -58,6 +58,8 @@ class ReleaseNoticesTests(unittest.TestCase):
                 "fonts/LICENSE.DavidMono.txt",
                 "fonts/LICENSE.Inter.txt",
                 "freetype/LICENSE.TXT",
+                "libjpeg-turbo/README.ijg",
+                "pcre2/LICENCE.md",
                 "linuxbsd_headers/COPYING.LGPL-2.1",
                 "linuxbsd_headers/dbus/dbus.h",
             ):
