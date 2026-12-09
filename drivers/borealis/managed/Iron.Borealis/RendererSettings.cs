@@ -22,6 +22,19 @@ public sealed class RendererSettings
 	/// </summary>
 	public long TextureRetainBytes { get; init; } = 512L << 20;
 
+	/// <summary>
+	/// How long one frame may wait for the shaders it needs (<see cref="RenderResult.ShadersPending"/>) before it is returned with
+	/// stand-ins; zero (the default) never waits. For captures and tests, which must not record stand-ins. The wait of all frames
+	/// together is bounded by <see cref="ShaderWaitTotal"/>.
+	/// </summary>
+	public System.TimeSpan ShaderWait { get; init; }
+
+	/// <summary>Total time frames may spend in the <see cref="ShaderWait"/>; once it is used up the renderer stops waiting and says so once.</summary>
+	public System.TimeSpan ShaderWaitTotal { get; init; } = System.TimeSpan.FromMinutes( 5 );
+
+	/// <summary>Only this many first frames wait (<see cref="ShaderWait"/>): the editor waits for its first frames, never later.</summary>
+	public int ShaderWaitFrames { get; init; } = int.MaxValue;
+
 	/// <summary>Enable the Vulkan validation layer when installed (rendering/borealis/validation).</summary>
 	public bool Validation { get; init; }
 

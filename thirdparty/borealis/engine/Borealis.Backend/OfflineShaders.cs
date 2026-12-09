@@ -17,9 +17,11 @@ public static class OfflineShaders
 {
 	/// <summary>
 	/// Compiles missing or stale shaders under <paramref name="game"/> in parallel. Reports progress and errors to
-	/// <paramref name="log"/> and returns the number of failed sources.
+	/// <paramref name="log"/> and returns the number of failed sources. Iron Engine: <paramref name="vertexDefines"/> adds each
+	/// pass module's vertex variants with one of those defines set (<c>BOREALIS_NO_VERTEX_WAVES</c>, which a device without
+	/// vertex wave operations, such as Mesa lavapipe, asks for), as <see cref="SlangCompiler.CompileOfflineAsync"/> does.
 	/// </summary>
-	public static int CompileAll( string game, Action<string> log, bool rebuild = false, IReadOnlyCollection<string> only = null )
+	public static int CompileAll( string game, Action<string> log, bool rebuild = false, IReadOnlyCollection<string> only = null, IReadOnlyList<string> vertexDefines = null )
 	{
 		var clock = Stopwatch.StartNew();
 		var shaders = Path.Combine( game, "core", "shaders" );
@@ -51,7 +53,7 @@ public static class OfflineShaders
 		{
 			var spent = new SlangWorkers.Tally();
 			SlangWorkers.Spent.Value = spent;
-			var result = await compiler.CompileOfflineAsync( s.Source, s.Output, log ).ConfigureAwait( false );
+			var result = await compiler.CompileOfflineAsync( s.Source, s.Output, log, vertexDefines ).ConfigureAwait( false );
 			if ( result is OfflineResult.Compiled or OfflineResult.Failed )
 			{
 				var p = spent.Phases;
@@ -110,7 +112,7 @@ public static class OfflineShaders
 	/// Compiles a project's surface, raw module or pass module to <c>.shader_c</c> beside its source. Skips current
 	/// outputs and import-only modules. Reports errors to <paramref name="log"/>.
 	/// </summary>
-	public static Task<OfflineResult> CompileGameShaderAsync( string game, string source, Action<string> log )
+	public static Task<OfflineResult> CompileGameShaderAsync( string game, string source, Action<string> log, IReadOnlyList<string> vertexDefines = null )
 	{
 		if ( GameCompiler( game ) is not { } compiler )
 		{
@@ -118,7 +120,7 @@ public static class OfflineShaders
 			return Task.FromResult( OfflineResult.Failed );
 		}
 
-		return compiler.CompileOfflineAsync( source, null, log );
+		return compiler.CompileOfflineAsync( source, null, log, vertexDefines );
 	}
 
 	/// <summary>Removes stale <c>.slang_c</c> outputs beside shaders that compile to <c>.shader_c</c>.</summary>

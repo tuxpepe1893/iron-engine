@@ -129,7 +129,7 @@ private:
 		uint32_t gl_id = 0;
 		// Sent at least once, and not failed since.
 		bool valid = false;
-		// A material samples it as a color (source_color): the bytes are sRGB encoded.
+		// The entry of the source_color uses (synced_textures_srgb): the bytes are sRGB encoded.
 		bool srgb = false;
 	};
 
@@ -137,7 +137,10 @@ private:
 	HashMap<RID, MaterialSync> synced_materials;
 	HashMap<RID, MultiMeshSync> synced_multimeshes;
 	HashMap<RID, SkeletonSync> synced_skeletons;
+	// A texture sampled by both a source_color and a linear uniform is sent twice (one entry per encoding), so that
+	// neither use sees the other's colour space.
 	HashMap<RID, TextureSync> synced_textures;
+	HashMap<RID, TextureSync> synced_textures_srgb;
 	HashMap<RID, int32_t> light_instance_ids;
 
 	// Resources and instance changes collected during the current render_scene() call. Everything is handed to the

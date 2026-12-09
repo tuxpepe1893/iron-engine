@@ -110,8 +110,12 @@ public static unsafe class Host
 				Validation = validation,
 				Message = Log,
 			} );
+			var (shaderWait, shaderWaitFrames) = ShaderWaitPolicy();
 			renderer = new SceneRenderer( device, new RendererSettings
 			{
+				ShaderWait = shaderWait,
+				ShaderWaitFrames = shaderWaitFrames,
+				ShaderWaitTotal = TimeSpan.FromMinutes( 10 ),
 				ShadowFilter = frameSettings.ShadowFilter,
 				MaxShadowedDirectionalLights = frameSettings.MaxDirectionalShadows,
 				ReflectionResolution = frameSettings.PmremSize,
@@ -126,6 +130,23 @@ public static unsafe class Host
 			Cleanup();
 			return 0;
 		}
+	}
+
+	/// <summary>
+	/// What a frame does about shaders still compiling (README, "Shader precompile"). A movie capture (<c>--write-movie</c>) and
+	/// <c>IRON_BOREALIS_WAIT_SHADERS=&lt;seconds&gt;</c> wait for every frame, so no stand-in is recorded; anything else (the editor,
+	/// a game) waits for its first three frames only, at most five seconds each. <c>IRON_BOREALIS_WAIT_SHADERS=0</c> never waits.
+	/// </summary>
+	static (TimeSpan Wait, int Frames) ShaderWaitPolicy()
+	{
+		if ( double.TryParse( System.Environment.GetEnvironmentVariable( "IRON_BOREALIS_WAIT_SHADERS" ), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds ) )
+			return (TimeSpan.FromSeconds( Math.Max( 0, seconds ) ), int.MaxValue);
+		foreach ( var argument in OS.GetCmdlineArgs() )
+		{
+			if ( argument == "--write-movie" || argument.StartsWith( "--write-movie=", StringComparison.Ordinal ) ) return (TimeSpan.FromSeconds( 180 ), int.MaxValue);
+		}
+
+		return (TimeSpan.FromSeconds( 5 ), 3);
 	}
 
 	[UnmanagedCallersOnly]
@@ -210,7 +231,12 @@ public static unsafe class Host
 
 	static string Utf8( byte* p ) => p is null ? "" : Marshal.PtrToStringUTF8( (nint)p ) ?? "";
 
-	static void Log( string message ) => GD.PushWarning( $"Borealis: {message}" );
+	static void Log( string message )
+	{
+		// A Slang that cannot be loaded leaves every surface undrawn: that is an error, not a warning
+		if ( message.Contains( "Slang isn't at", StringComparison.Ordinal ) ) GD.PushError( $"Borealis: {message}" );
+		else GD.PushWarning( $"Borealis: {message}" );
+	}
 
 	/// <summary>Reports an exception once, then every 600th time: a broken frame must not flood the log.</summary>
 	static void Fail( string where, Exception e )

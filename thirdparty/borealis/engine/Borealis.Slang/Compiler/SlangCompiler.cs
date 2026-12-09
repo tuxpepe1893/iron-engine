@@ -176,6 +176,13 @@ public sealed partial class SlangCompiler
 	/// </summary>
 	public const int Version = 39;
 
+	/// <summary>
+	/// Iron Engine: load the Slang in <paramref name="directory"/> now, with retries, instead of at the first compile. Throws
+	/// (<see cref="FileNotFoundException"/>, with the reasons) when it can't be loaded: a host that starts a renderer calls this
+	/// so the failure is at start, and not on a compile thread where a surface would silently never draw.
+	/// </summary>
+	public static void RequireSlang( string directory ) => Native.SlangApi.Require( directory );
+
 	/// <summary>The <see cref="Fingerprint"/> of the generated code <see cref="Version"/> was raised for.</summary>
 	internal const string GeneratedFingerprint = "D11A49FF997A8D48";
 

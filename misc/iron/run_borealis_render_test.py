@@ -264,6 +264,13 @@ def main():
         metavar="SUBSTRING",
         help="the engine output must contain this text (repeatable)",
     )
+    parser.add_argument(
+        "--reject-output",
+        action="append",
+        default=[],
+        metavar="SUBSTRING",
+        help="the engine output must not contain this text (repeatable), e.g. 'run-time shader compile' for a build that precompiled its shaders",
+    )
     args = parser.parse_args()
     env = {}
     for item in args.env:
@@ -294,6 +301,11 @@ def main():
             print(("ok   " if found else "FAIL ") + f"engine output contains {text!r}")
             if not found:
                 failures.append(f"engine output is missing {text!r}")
+        for text in args.reject_output:
+            absent = text not in output
+            print(("ok   " if absent else "FAIL ") + f"engine output does not contain {text!r}")
+            if not absent:
+                failures.append(f"engine output contains {text!r}")
         errors = [line for line in output.splitlines() if line.startswith("ERROR:") or "Borealis: no 3D renderer" in line]
         expect_no_errors = not errors
         print(("ok   " if expect_no_errors else "FAIL ") + "engine output has no errors and Borealis was registered")

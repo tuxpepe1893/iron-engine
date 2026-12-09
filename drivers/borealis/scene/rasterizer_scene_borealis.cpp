@@ -383,6 +383,7 @@ void RasterizerSceneBorealis::finalize() {
 		}
 		backend = nullptr;
 		synced_textures.clear();
+		synced_textures_srgb.clear();
 		initialized = false;
 	}
 	if (composite) {
@@ -412,15 +413,15 @@ int32_t RasterizerSceneBorealis::_sync_texture(RID p_texture, bool p_srgb, int p
 	// The pixels of the textures that are drawn into (viewport textures) change without notice: refresh them from time to time.
 	const uint64_t version = texture->version + (texture->is_render_target ? render_count / 30 : 0);
 
-	TextureSync &sync = synced_textures[p_texture];
+	TextureSync &sync = (p_srgb ? synced_textures_srgb : synced_textures)[p_texture];
 	if (sync.id == 0) {
 		sync.id = texture_ids.allocate();
 		sync.sent_version = 0;
 	}
-	if (sync.sent_version == version && sync.gl_id == texture->tex_id && (sync.srgb || !p_srgb)) {
+	if (sync.sent_version == version && sync.gl_id == texture->tex_id) {
 		return sync.valid ? sync.id : 0;
 	}
-	sync.srgb = sync.srgb || p_srgb;
+	sync.srgb = p_srgb;
 	sync.sent_version = version;
 	sync.gl_id = texture->tex_id;
 	sync.valid = false;
@@ -555,9 +556,20 @@ Dictionary RasterizerSceneBorealis::_material_to_dictionary(RID p_material, int 
 		}
 		if (u.is_texture()) {
 			if (value.get_type() == Variant::RID) {
-				Variant t = _texture_description(value, u.hint == ShaderLanguage::ShaderNode::Uniform::HINT_SOURCE_COLOR, u.filter, u.repeat);
+				// For a sampler the shader language keeps source_color in `use_color`, apart from `hint` (which holds one of
+				// hint_default_black, hint_normal, ...): `hint == HINT_SOURCE_COLOR` is never true for a sampler, and a
+				// second hint must not change what the first says. The managed side gets every hint of the uniform.
+				Variant t = _texture_description(value, u.use_color, u.filter, u.repeat);
 				if (t.get_type() != Variant::NIL) {
 					textures[String(E.key)] = t;
+				}
+				String texture_hints = u.use_color ? String("source_color") : String();
+				const String other_hint = ShaderLanguage::get_uniform_hint_name(u.hint);
+				if (!other_hint.is_empty()) {
+					texture_hints += (texture_hints.is_empty() ? "" : ",") + other_hint;
+				}
+				if (!texture_hints.is_empty()) {
+					hints[String(E.key)] = texture_hints;
 				}
 			}
 			continue;
@@ -972,17 +984,17 @@ void RasterizerSceneBorealis::_sync_gc() {
 			synced_skeletons.erase(rid);
 		}
 	}
-	{
+	for (HashMap<RID, TextureSync> *map : { &synced_textures, &synced_textures_srgb }) {
 		LocalVector<RID> dead;
-		for (const KeyValue<RID, TextureSync> &E : synced_textures) {
+		for (const KeyValue<RID, TextureSync> &E : *map) {
 			if (!texture_storage->owns_texture(E.key)) {
 				dead.push_back(E.key);
 			}
 		}
 		for (const RID &rid : dead) {
-			pending_freed_textures.push_back(synced_textures[rid].id);
-				texture_ids.release(synced_textures[rid].id);
-			synced_textures.erase(rid);
+			pending_freed_textures.push_back((*map)[rid].id);
+			texture_ids.release((*map)[rid].id);
+			map->erase(rid);
 			material_force_version++;
 		}
 	}

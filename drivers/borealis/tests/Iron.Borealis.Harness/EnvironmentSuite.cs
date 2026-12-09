@@ -490,15 +490,27 @@ sealed class EnvironmentSuite
 
 		Check( "panorama bands by yaw: u grows to the right, seam straight ahead, sRGB decoded", failures.Count == failuresBefore && seen.All( s => s.EndsWith( "ok" ) ), string.Join( " ", seen ) );
 
-		// The engine reports the panorama without the source_color flag (the shader language keeps one hint per uniform and
-		// PanoramaSkyMaterial's declares hint_default_black as well): an 8-bit panorama is sRGB all the same.
-		var unflagged = new TextureData { Id = 702, Version = 1, Type = "2d", Width = pw, Height = ph, Format = "rgba8", Srgb = false, Mipmaps = 1, Data = bytes };
-		var unflaggedMaterial = new MaterialData { Id = 15, Valid = true, Code = "shader_type sky; uniform sampler2D source_panorama : source_color, hint_default_black;" };
-		unflaggedMaterial.Textures["source_panorama"] = new TextureRef { Id = 702, Srgb = false };
-		var unflaggedFrame = SkyFrame( 6.5f * 45, 0, SkyEnv( 19 ), new SkyData { Id = 19, Version = 1, Material = unflaggedMaterial } );
-		unflaggedFrame.Textures.Add( unflagged );
-		var grey = Mean( Settle( unflaggedFrame ), W / 2, H / 2 );
-		Check( "a panorama reported without the sRGB flag is decoded as sRGB (128 reads linear 0.216, not 0.5)", Close( grey, Band( 6 ), 0, 0.02f ), $"{Fmt( grey )} expected {Fmt( Band( 6 ) )}" );
+		// The uniform of PanoramaSkyMaterial's shader has two hints, `source_color, hint_default_black`. The engine sends every hint
+		// of a texture uniform (and the flag), so the panorama is sRGB when the hints say so even if the flag does not: with the
+		// hints alone it decodes as sRGB, with neither it is read as linear data (128 reads 0.5, not 0.216).
+		var hinted = new TextureData { Id = 702, Version = 1, Type = "2d", Width = pw, Height = ph, Format = "rgba8", Srgb = false, Mipmaps = 1, Data = bytes };
+		var hintedMaterial = new MaterialData { Id = 15, Valid = true, Code = "shader_type sky; uniform sampler2D source_panorama : source_color, hint_default_black;" };
+		hintedMaterial.Textures["source_panorama"] = new TextureRef { Id = 702, Srgb = false };
+		hintedMaterial.Hints["source_panorama"] = "source_color,hint_default_black";
+		var hintedFrame = SkyFrame( 6.5f * 45, 0, SkyEnv( 19 ), new SkyData { Id = 19, Version = 1, Material = hintedMaterial } );
+		hintedFrame.Textures.Add( hinted );
+		var grey = Mean( Settle( hintedFrame ), W / 2, H / 2 );
+		Check( "a panorama whose uniform has source_color and hint_default_black is decoded as sRGB (128 reads linear 0.216)", Close( grey, Band( 6 ), 0, 0.02f ), $"{Fmt( grey )} expected {Fmt( Band( 6 ) )}" );
+
+		var linear = new TextureData { Id = 703, Version = 1, Type = "2d", Width = pw, Height = ph, Format = "rgba8", Srgb = false, Mipmaps = 1, Data = bytes };
+		var linearMaterial = new MaterialData { Id = 17, Valid = true, Code = "shader_type sky; uniform sampler2D source_panorama : hint_default_black;" };
+		linearMaterial.Textures["source_panorama"] = new TextureRef { Id = 703, Srgb = false };
+		linearMaterial.Hints["source_panorama"] = "hint_default_black";
+		var linearFrame = SkyFrame( 6.5f * 45, 0, SkyEnv( 31 ), new SkyData { Id = 31, Version = 1, Material = linearMaterial } );
+		linearFrame.Textures.Add( linear );
+		var raw = Mean( Settle( linearFrame ), W / 2, H / 2 );
+		var rawBand = new NVec( palette[6].r / 255f, palette[6].g / 255f, palette[6].b / 255f );
+		Check( "a panorama without source_color is read as linear data (128 reads 0.5)", Close( raw, rawBand, 0, 0.02f ), $"{Fmt( raw )} expected {Fmt( rawBand )}" );
 
 		// Elevation: the bands are vertical, so looking up or down does not change the colour of the band in the middle.
 		var tilted = Mean( Settle( SkyFrame( 22.5f, 40, SkyEnv( 8 ), sky ) ), W / 2, H / 2 );

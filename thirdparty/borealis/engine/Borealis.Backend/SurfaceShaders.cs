@@ -917,7 +917,23 @@ public sealed partial class SurfaceShaders : IDisposable
 				else
 				{
 					var raw = ShaderDeclaration.KindOf( File.ReadAllText( path ) ) == ShaderModuleKind.Raw;
-					var compiled = await (raw ? compiler.CompileRawAsync( path, priority ) : compiler.CompileSurfaceAsync( path, priority )).ConfigureAwait( false );
+					// Iron Engine: a failure that is not the shader's own (a file or the loader failing under pressure) is tried again
+					// before it is kept: a null program is final, and that surface would not draw for the rest of the run.
+					CompiledShader compiled;
+					for ( var attempt = 1; ; attempt++ )
+					{
+						try
+						{
+							compiled = await (raw ? compiler.CompileRawAsync( path, priority ) : compiler.CompileSurfaceAsync( path, priority )).ConfigureAwait( false );
+							break;
+						}
+						catch ( Exception e ) when ( attempt < 3 && e is IOException or UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException )
+						{
+							Error?.Invoke( $"{file}: compile failed at attempt {attempt}, trying again: {e.Message}" );
+							await Task.Delay( 250 * attempt ).ConfigureAwait( false );
+						}
+					}
+
 					program = new SurfaceProgram( device, compiled ) { SourceFile = file };
 					if ( Manifest?.Take( file, program ) is { Count: > 0 } requests ) program.Prewarm( requests );
 					if ( compiled.GpuDrivenError is { } gpuDrivenError ) Error?.Invoke( $"{file}: no GPU-driven passes, its draws go the CPU-driven way: {gpuDrivenError}" );

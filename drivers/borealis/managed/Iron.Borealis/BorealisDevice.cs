@@ -111,6 +111,9 @@ public sealed class BorealisDevice : IDisposable
 			if ( !File.Exists( Path.Combine( slangFolder, EngineFolders.Library( "slang" ) ) ) )
 				throw new FileNotFoundException( $"The Slang libraries are not in {slangFolder}. Run misc/scripts/install_slang.py.", slangFolder );
 			global::Borealis.Slang.SurfaceDeclarations.SlangDirectory = slangFolder;
+			// Load Slang now (it is loaded once per process) rather than on the first compile thread: a failure is then this
+			// constructor's, reported once with its reasons, and never a surface that silently draws nothing for the whole run.
+			global::Borealis.Slang.SlangCompiler.RequireSlang( slangFolder );
 
 			var cache = EngineFolders.CacheRoot;
 			if ( cache is not null ) Directory.CreateDirectory( cache );

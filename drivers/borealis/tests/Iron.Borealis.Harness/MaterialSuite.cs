@@ -135,7 +135,26 @@ sealed partial class FrameSuite
 		Check( "albedo texture times the colour: white texel gives the colour (0.5 sRGB)", Near( white, L( 0.5f ), L( 0.5f ), L( 0.5f ), 0.06f ), $"{Fmt( white )} expected {L( 0.5f ):F3}" );
 		Check( "albedo texture: red texel is red, black texel is black", red.r > 0.1f && red.g < 0.03f && red.b < 0.03f && Luma( black ) < 0.03f, $"red {Fmt( red )}, black {Fmt( black )}" );
 
+		// An albedo uniform with a second hint, `source_color, hint_default_white`: the engine's flag is unreliable for it in an engine
+		// that keeps one hint per uniform, so the hints decide. The texture is not flagged sRGB anywhere (ref or data), only the
+		// hints say so; it draws the same as the flagged one, and the uniform is sRGB for the repacks.
+		Reset();
+		var hinted = MaterialBuilders.Base( 1, 0.5f, 0.5f, 0.5f ).Param( "roughness", 1f ).Tex( "texture_albedo", 2, false );
+		hinted.Hints["texture_albedo"] = "source_color,hint_default_white";
+		var unhinted = MaterialBuilders.Base( 1, 0.5f, 0.5f, 0.5f ).Tex( "texture_albedo", 2, false );
+		unhinted.Hints["texture_albedo"] = "hint_default_white";
+		Check( "an albedo uniform with source_color and hint_default_white is sRGB without the engine's flag", hinted.TextureIsSrgb( "texture_albedo" ) && hinted.HasHint( "texture_albedo", "hint_default_white" ), "hints " + string.Join( ",", hinted.Hints.Values ) );
+		Check( "an albedo uniform with only hint_default_white is not sRGB", !unhinted.TextureIsSrgb( "texture_albedo" ) && !unhinted.HasHint( "texture_albedo", "source_color" ) && !new MaterialData().TextureIsSrgb( "texture_albedo" ), "" );
+		var untagged = Tex( 2, 1, 2, 2, Pixels( new byte[] { 255, 255, 255, 255 }, new byte[] { 255, 0, 0, 255 }, new byte[] { 0, 0, 0, 255 }, new byte[] { 255, 255, 255, 255 } ), false );
+		f = MScene();
+		f.Textures.Add( untagged );
+		WithQuad( f, hinted );
+		r = Settle( f, "mat-albedo-texture-hints.png" );
+		var hintedWhite = At( r, -0.5f, 0.5f ); var hintedRed = At( r, 0.5f, 0.5f );
+		Check( "albedo texture of a uniform with a default hint draws like the flagged one", Near( hintedWhite, white.r, white.g, white.b, 0.02f ) && Near( hintedRed, red.r, red.g, red.b, 0.02f ), $"white {Fmt( hintedWhite )} vs {Fmt( white )}, red {Fmt( hintedRed )} vs {Fmt( red )}" );
+
 		// Surfaces without a material draw with Godot's default (grey 0.6 linear, roughness 0.8, metallic 0.2).
+		Reset();
 		f = MScene();
 		WithMesh( f, MaterialBuilders.QuadT( 10, 2 ) );
 		r = Settle( f, "mat-default.png" );
