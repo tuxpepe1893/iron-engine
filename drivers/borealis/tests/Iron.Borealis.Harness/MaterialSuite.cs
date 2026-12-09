@@ -92,8 +92,6 @@ sealed partial class FrameSuite
 		return Mean( r, (int)px, (int)py, radius );
 	}
 
-	static float Luma( (float r, float g, float b, float a) c ) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
-
 	static byte[] Solid( int w, int h, byte r, byte g, byte b, byte a = 255 )
 	{
 		var d = new byte[w * h * 4];

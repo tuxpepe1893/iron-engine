@@ -163,7 +163,7 @@ internal sealed class MeshTable : IDisposable
 		if ( !GeometryState.VertexColorVariants || (s.Col is null && s.Uv2 is null) ) return BackendMesh.Create( owner.Device.Backend, vertices, indices, owner.Materials.Default, name, pooled );
 
 		// The vertex colour is read as sRGB by the surface shaders and stored linear by Godot.
-		if ( tan is null || tan.Length < vertexCount * 4 ) Tangents( vertices, indices );
+		if ( tan is null || tan.Length < vertexCount * 4 ) ComputeTangents( vertices, indices );
 		var rich = new IronVertex[vertexCount];
 		for ( int v = 0; v < vertexCount; v++ )
 		{
@@ -177,7 +177,7 @@ internal sealed class MeshTable : IDisposable
 	}
 
 	/// <summary>Per-vertex tangents from the uv derivatives (what <see cref="BackendMesh.Create"/> does for <see cref="MeshVertex"/>), where the tangent is zero.</summary>
-	static void Tangents( MeshVertex[] vertices, uint[] indices )
+	static void ComputeTangents( MeshVertex[] vertices, uint[] indices )
 	{
 		var tangents = new Vector3[vertices.Length];
 		var bitangents = new Vector3[vertices.Length];

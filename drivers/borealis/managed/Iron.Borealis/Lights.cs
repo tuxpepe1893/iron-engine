@@ -8,7 +8,7 @@ using Sandbox;
 namespace Iron.Borealis;
 
 /// <summary>A directional light for the sky (the environment track's atmosphere sun): direction, colour and size.</summary>
-internal readonly struct SkySun
+internal readonly struct LightSun
 {
 	/// <summary>Direction the light travels, Borealis space (unit).</summary>
 	public readonly Vector3 Direction;
@@ -19,7 +19,7 @@ internal readonly struct SkySun
 	/// <summary>Godot's energy and angular size (degrees).</summary>
 	public readonly float Energy, Size;
 
-	public SkySun( Vector3 direction, Color color, float energy, float size )
+	public LightSun( Vector3 direction, Color color, float energy, float size )
 	{
 		Direction = direction;
 		Color = color;
@@ -100,7 +100,7 @@ internal sealed class LightState
 	/// The directional lights that light the sky this frame (not the "light only" ones), for the environment track's
 	/// procedural sky. Energy above zero only.
 	/// </summary>
-	public List<SkySun> Suns { get; } = new();
+	public List<LightSun> Suns { get; } = new();
 
 	/// <summary>Whether the viewport debug draw mode shows surfaces unshaded: no light, albedo only.</summary>
 	public bool Unshaded { get; private set; }
@@ -184,7 +184,7 @@ internal sealed class LightState
 	{
 		var x = light.Xform;
 		var direction = Space.Direction( -x[8], -x[9], -x[10] ).Normal;
-		Suns.Add( new SkySun( direction, Radiance( light, 1f ), light.Energy, light.Size ) );
+		Suns.Add( new LightSun( direction, Radiance( light, 1f ), light.Energy, light.Size ) );
 	}
 
 	/// <summary>The sun, then the extra suns: shadow casting ones first, by the order of the frame.</summary>

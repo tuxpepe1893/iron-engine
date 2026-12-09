@@ -127,6 +127,9 @@ internal sealed partial class MaterialTable : IDisposable
 
 		/// <summary>Draw with alpha blending whatever the material says (instances with alpha below one, see MaterialVariants.cs).</summary>
 		public bool ForceTranslucent;
+
+		/// <summary>Bookkeeping of the vertex colour variants (see MaterialVariants.cs).</summary>
+		public readonly Dictionary<string, int> Bindings = new();
 	}
 
 	readonly SceneRenderer owner;
