@@ -59,6 +59,32 @@ def run_case(engine, project, name, close_after_accept, timeout):
             process.wait()
 
 
+def run_no_token_case(engine, project, timeout):
+    """--mcp-bridge-port without IRON_ENGINE_MCP_BRIDGE_TOKEN: one clear error and a non-zero exit, no running game."""
+    env = {k: v for k, v in os.environ.items() if k != "IRON_ENGINE_MCP_BRIDGE_TOKEN"}
+    process = subprocess.Popen(
+        [str(engine), "--headless", "--no-header", "--path", str(project), "--mcp-bridge-port", "65000"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        env=env,
+    )
+    try:
+        try:
+            output, _ = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            raise AssertionError(f"no token: game still running {timeout}s after being asked to join a bridge without a token")
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+    assert process.returncode not in (0, None), f"no token: the game exited with {process.returncode}, expected non-zero"
+    errors = [line for line in output.splitlines() if "IRON_ENGINE_MCP_BRIDGE_TOKEN" in line]
+    assert len(errors) == 1, f"no token: expected exactly one error naming the token, got {errors!r}\n{output}"
+    print(f"no token: game quit with exit code {process.returncode} and one error")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--engine", type=Path, default=default_engine())
@@ -72,6 +98,7 @@ def main():
         try:
             run_case(args.engine.resolve(), project, "bridge closed after connect", True, args.timeout)
             run_case(args.engine.resolve(), project, "bridge never reachable", False, args.timeout)
+            run_no_token_case(args.engine.resolve(), project, args.timeout)
             print("IRON_MCP_BRIDGE_DISCONNECT_PASS")
         finally:
             kill_processes_for(directory)
