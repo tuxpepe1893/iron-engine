@@ -26,7 +26,7 @@ PROJECT_FILES = ("project.iron", "MountsTest.csproj", "Main.tscn", "MountsTest.c
 EXPECTED = (
     "dock-exists", "dock-lists-mount", "dock-project-enabled", "fixture-dir", "mount-installed", "select-mount",
     "dock-browses-resources", "select-resource", "drag-data", "edited-scene", "instantiate", "select-texture",
-    "texture-not-instantiated", "filter", "project-disabled", "project-enabled", "player-disabled",
+    "uninstalled-not-saved", "texture-not-instantiated", "filter", "project-disabled", "project-enabled", "player-disabled",
     "disabled-empty-browser", "player-enabled",
 )
 

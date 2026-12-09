@@ -58,6 +58,9 @@ EXPECTED = {
         "json-written",
         "json-contents",
         "cache-holds-path",
+        "load-returns-same-resource",
+        "concurrent-loads-share-one-resource",
+        "inflight-load-not-cached-after-disable",
         "disabled-unloads",
         "cache-evicted-on-disable",
         "old-reference-valid",
@@ -142,7 +145,7 @@ def run_once(engine, run_dir, timeout):
         checks += len(EXPECTED[phase])
         failures += [line for line in lines if line.startswith("MNT_FAIL")]
         # The two paths the test asks for on purpose (missing-fails, unknown-mount-fails) make the engine log an error.
-        expected_errors = ("mount://tmount/nope.png", "mount://nomount/x.png")
+        expected_errors = ("mount://tmount/nope.png", "mount://nomount/x.png", "mount://tmount/slow/slow.bin")
         failures += [
             f"{phase}: {line}"
             for line in lines

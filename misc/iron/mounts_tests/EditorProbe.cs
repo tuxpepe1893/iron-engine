@@ -82,11 +82,18 @@ public partial class EditorProbe : Node
         Check("dock-lists-mount", (int)dock.Call("GetMountCount") == 1 && Mounts.Get("tmount") is { IsInstalled: false }, $"{dock.Call("GetMountCount")}");
         Check("dock-project-enabled", (bool)Mounts.IsEnabled("tmount") && ProjectSettings.GetSetting("mounts/enabled").AsStringArray().Contains("tmount"));
 
+        // Enabling a mount that is not installed does not add it to the project.
+        dock.Call("SetProjectEnabled", "tmount", false);
+        dock.Call("SetProjectEnabled", "tmount", true);
+        Check("uninstalled-not-saved", !ProjectSettings.GetSetting("mounts/enabled").AsStringArray().Contains("tmount") && Mounts.Get("tmount") is { IsMounted: false },
+            string.Join(",", ProjectSettings.GetSetting("mounts/enabled").AsStringArray()));
+
         // Point it at the fixture folder (what the Install Path dialog does) and browse.
         var dir = OS.GetEnvironment("IRON_MNT_FIXTURE");
         Check("fixture-dir", Directory.Exists(dir), dir);
         Mounts.SetPath("tmount", dir);
         dock.Call("RefreshMounts");
+        dock.Call("SetProjectEnabled", "tmount", true);
         Check("mount-installed", Mounts.Get("tmount") is { IsInstalled: true });
         Check("select-mount", (bool)dock.Call("SelectMount", "tmount") && dock.Call("GetSelectedMount").AsString() == "tmount");
         await Frames(10);

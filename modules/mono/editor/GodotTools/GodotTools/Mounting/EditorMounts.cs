@@ -64,6 +64,14 @@ namespace GodotTools.Mounting
         /// </summary>
         public static void SetMounted(string name, bool state)
         {
+            if (state)
+            {
+                // Like s&box: a mount that is not installed, or that fails to index, is not added to the project.
+                Mounts.SetMounted(name, true);
+                if (Mounts.Get(name) is not { IsMounted: true })
+                    return;
+            }
+
             var current = GetProjectMounts().ToList();
             var present = current.FindIndex(ident => string.Equals(ident, name, StringComparison.OrdinalIgnoreCase));
             if (state && present < 0)
@@ -82,7 +90,8 @@ namespace GodotTools.Mounting
                 Mounts.Reload();
             }
 
-            Mounts.SetMounted(name, state);
+            if (!state)
+                Mounts.SetMounted(name, false);
         }
 
         /// <summary>

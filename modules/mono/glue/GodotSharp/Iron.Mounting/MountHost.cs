@@ -167,6 +167,7 @@ public sealed class MountHost : IDisposable
         }
 
         BaseGameMount? replaced = null;
+        string? clash = null;
         bool wasPending;
         lock (_gate)
         {
@@ -180,13 +181,21 @@ public sealed class MountHost : IDisposable
                 }
                 else
                 {
-                    _log.Error($"Failed to initialize {targetType.Name}: a mount with ident '{mount.Ident}' already exists ({existing.GetType().FullName}).");
-                    return null;
+                    clash = $"Failed to initialize {targetType.Name}: a mount with ident '{mount.Ident}' already exists ({existing.GetType().FullName}).";
                 }
             }
 
-            wasPending = _pendingMounts.Remove(mount.Ident);
-            _sources[mount.Ident] = mount;
+            wasPending = clash is null && _pendingMounts.Remove(mount.Ident);
+            if (clash is null)
+                _sources[mount.Ident] = mount;
+        }
+
+        // Logged outside the lock: the log captures a stack trace, which can load an assembly, and that wakes the
+        // AssemblyLoad handler, which takes this lock on another thread.
+        if (clash is not null)
+        {
+            _log.Error(clash);
+            return null;
         }
 
         var wasMounted = replaced?.IsMounted ?? false;

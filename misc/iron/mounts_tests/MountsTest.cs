@@ -344,6 +344,29 @@ public partial class MountsTest : Node
         Check("cache-holds-path", held is { } && held.ResourcePath == picPath && heldScene is { } && heldScene.ResourcePath == "mount://tmount/scenes/level.scene" && ReferenceEquals(held, ResourceLoader.Load(picPath)),
             held?.ResourcePath ?? "<null>");
         var unloadedBefore = TestMount.ScenesUnloaded;
+
+        // Mounts.Load itself returns one resource per mount resource while it is alive, and does not build a new one per call.
+        var direct1 = Mounts.Load(picPath, out _);
+        var direct2 = Mounts.Load(picPath, out _);
+        Check("load-returns-same-resource", direct1 is not null && ReferenceEquals(direct1, direct2) && ReferenceEquals(direct1, held), "Mounts.Load twice");
+        var parallelLoads = Enumerable.Range(0, 16).Select(_ => System.Threading.Tasks.Task.Run(() => Mounts.Load<Resource>("mount://tmount/tex/pic.tga"))).ToArray();
+        System.Threading.Tasks.Task.WaitAll(parallelLoads);
+        Check("concurrent-loads-share-one-resource", parallelLoads.Select(t => t.Result).Distinct().Count() == 1 && parallelLoads[0].Result is not null, "16 concurrent loads");
+
+        // Disabling the mount while a threaded request is in flight: the finished resource must not stay cached under the path.
+        const string slowPath = "mount://tmount/slow/slow.bin";
+        ResourceLoader.LoadThreadedRequest(slowPath);
+        System.Threading.Thread.Sleep(300);
+        Mounts.SetEnabled("tmount", false);
+        Mounts.SetEnabled("tmount", true);
+        Mounts.SetEnabled("tmount", false);
+        var inflightDeadline = Time.GetTicksMsec() + 5000;
+        while (ResourceLoader.LoadThreadedGetStatus(slowPath) == ResourceLoader.ThreadLoadStatus.InProgress && Time.GetTicksMsec() < inflightDeadline)
+            OS.DelayMsec(20);
+        var inflight = ResourceLoader.LoadThreadedGet(slowPath);
+        Check("inflight-load-not-cached-after-disable", !ResourceLoader.Exists(slowPath) && (inflight is null || inflight.ResourcePath == ""), $"exists {ResourceLoader.Exists(slowPath)} path '{inflight?.ResourcePath}'");
+        Mounts.SetEnabled("tmount", true);
+
         Mounts.SetEnabled("tmount", false);
         Check("disabled-unloads", !Mounts.Exists(picPath) && !ResourceLoader.Exists(picPath) && Mounts.Get("tmount")?.State == MountState.Disabled);
         Check("cache-evicted-on-disable", held!.ResourcePath == "" && heldScene!.ResourcePath == "", $"{held.ResourcePath} {heldScene?.ResourcePath}");

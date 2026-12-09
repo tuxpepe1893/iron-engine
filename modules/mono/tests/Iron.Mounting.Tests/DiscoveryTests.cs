@@ -68,6 +68,32 @@ internal static class DiscoveryTests
     }
 
     [MountTest]
+    public static void TheClashIsLoggedWithoutHoldingTheHostLock()
+    {
+        // The log captures a stack trace, which can load an assembly and wake a handler that takes the host lock on
+        // another thread (Mounts.RegisterAssembly). Logged under the lock, that was a startup deadlock.
+        using var dir = new T.TempDir();
+        var host = Fixture.HostFor(dir, typeof(FakeMount));
+        var previous = MountLogging.Sink;
+        bool? otherThreadGotTheLock = null;
+        MountLogging.Sink = (level, source, message) =>
+        {
+            previous?.Invoke(level, source, message);
+            if (message.Contains("already exists"))
+                otherThreadGotTheLock = Task.Run(() => host.All.Count).Wait(TimeSpan.FromSeconds(10));
+        };
+        DuplicateMount.IdentToUse = "fake";
+        try { host.Register(typeof(DuplicateMount)); }
+        finally
+        {
+            DuplicateMount.IdentToUse = "duplicate-unused";
+            MountLogging.Sink = previous;
+        }
+
+        T.Check(otherThreadGotTheLock == true, "another thread can use the host while the clash is being logged");
+    }
+
+    [MountTest]
     public static void AnEmptyIdentIsRejected()
     {
         var host = new MountHost();

@@ -22,17 +22,35 @@ internal static class MountResourceCache
     private sealed class Tracked
     {
         public readonly HashSet<ulong> Ids = new();
+        public WeakReference<Resource>? Current;
     }
 
     private static readonly ConditionalWeakTable<MountResourceLoader, Tracked> Loaders = new();
 
-    /// <summary>Remember a resource made from <paramref name="loader"/> so it can be evicted when the loader is shut down.</summary>
-    public static void Track(MountResourceLoader loader, Resource resource)
+    /// <summary>
+    /// The resource already made from <paramref name="loader"/> that is still alive, or null. Loading a mount resource
+    /// twice gives the same resource, as in s&amp;box, and the set of tracked ids stays one entry per loader.
+    /// </summary>
+    public static Resource? GetCached(MountResourceLoader loader)
+    {
+        lock (Loaders)
+        {
+            if (Loaders.TryGetValue(loader, out var tracked) && tracked.Current is { } weak
+                && weak.TryGetTarget(out var resource) && GodotObject.IsInstanceValid(resource))
+                return resource;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Remember a resource made from <paramref name="loader"/> so it can be evicted when the loader is shut down.
+    /// Returns the resource to use: the one that another thread made first, if there is one.
+    /// </summary>
+    public static Resource Track(MountResourceLoader loader, Resource resource)
     {
         if (loader.IsShutdown || !GodotObject.IsInstanceValid(resource))
-            return;
+            return resource;
 
-        var id = resource.GetInstanceId();
         Tracked tracked;
         lock (Loaders)
         {
@@ -43,14 +61,19 @@ internal static class MountResourceCache
                 var ids = tracked.Ids;
                 loader.ShutdownActions += () => EvictAll(ids);
             }
+
+            if (tracked.Current is { } weak && weak.TryGetTarget(out var existing) && GodotObject.IsInstanceValid(existing))
+                return existing;
+            tracked.Current = new WeakReference<Resource>(resource);
         }
 
         lock (tracked.Ids)
-            tracked.Ids.Add(id);
+            tracked.Ids.Add(resource.GetInstanceId());
 
         // The loader may have shut down while this was being added.
         if (loader.IsShutdown)
             EvictAll(tracked.Ids);
+        return resource;
     }
 
     /// <summary>Take a resource out of <c>ResourceLoader</c>'s cache if it was loaded from a <c>mount://</c> path.</summary>

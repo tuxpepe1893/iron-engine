@@ -38,6 +38,7 @@ public sealed class TestMount : BaseGameMount
             context.Add(type, file, new Loader(_fs, file, type));
         }
 
+        context.Add(ResourceType.Binary, "slow/slow.bin", new SlowLoader());
         context.Add(ResourceType.Scene, "scenes/level.scene", new LevelScene());
         context.Add(ResourceType.PrefabFile, "prefabs/crate.prefab", new CratePrefab());
         context.Add(ResourceType.Model, "models/quad.model", new QuadModel());
@@ -50,6 +51,16 @@ public sealed class TestMount : BaseGameMount
     private sealed class Loader(MountFileSystem fs, string relative, ResourceType kind) : MountResourceLoader
     {
         protected override object? Load() => kind == ResourceType.Text ? fs.ReadAllText(relative) : fs.ReadAllBytes(relative);
+    }
+
+    /// <summary>Takes a while to load, to disable the mount while a threaded load is in flight.</summary>
+    private sealed class SlowLoader : MountResourceLoader
+    {
+        protected override async Task<object?> LoadAsync()
+        {
+            await Task.Delay(1000);
+            return new byte[] { 1, 2, 3 };
+        }
     }
 
     /// <summary>A scene built in code: a root with a spawn point and a box.</summary>

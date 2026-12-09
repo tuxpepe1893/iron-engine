@@ -233,12 +233,28 @@ public static class Mounts
             return null;
         }
 
+        // Loading twice gives the same resource while it is alive (s&box: one resource per mount resource).
+        if (MountResourceCache.GetCached(loader) is { } cached)
+        {
+            error = Error.Ok;
+            return cached;
+        }
+
         var result = LoadResult(loader);
         var resource = MountResourceConverter.Convert(loader, result, out error);
+        if (resource is null)
+            return null;
+
+        // The mount was disabled or refreshed while this loaded (a threaded ResourceLoader request): the caller would
+        // cache the resource under a path that no longer exists, so it fails like a load after the disable would.
+        if (loader.IsShutdown)
+        {
+            error = Error.Unavailable;
+            return null;
+        }
+
         // Disabling or refreshing the mount takes what it made out of ResourceLoader's cache.
-        if (resource is not null)
-            MountResourceCache.Track(loader, resource);
-        return resource;
+        return MountResourceCache.Track(loader, resource);
     }
 
     /// <summary>Load a <c>mount://</c> resource as a Godot resource, or null. See <see cref="Load(string, out Error)"/>.</summary>
