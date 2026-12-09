@@ -12,7 +12,7 @@ using Iron.Borealis;
 /// FrameData driven scenes through <see cref="SceneRenderer"/>: floor, boxes and a camera, with checks on real pixels
 /// (position and colour of what is drawn, mapping of the axes, upsert/free churn, resize). Run with <c>--frames</c>.
 /// </summary>
-sealed class FrameSuite
+sealed partial class FrameSuite
 {
 	const int W = 320, H = 240;
 	readonly SceneRenderer renderer;

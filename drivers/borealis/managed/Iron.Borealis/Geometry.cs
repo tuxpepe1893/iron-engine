@@ -32,6 +32,9 @@ internal sealed class MeshTable : IDisposable
 
 		/// <summary>Triangles of each surface.</summary>
 		public int[] Triangles = Array.Empty<int>();
+
+		/// <summary>Surfaces with the winding and the normals reversed, made when a cull_front material first draws them.</summary>
+		public RenderMesh[] Flipped;
 	}
 
 	readonly SceneRenderer owner;
@@ -58,6 +61,7 @@ internal sealed class MeshTable : IDisposable
 		{
 			var s = m.Surfaces[i];
 			if ( s is null ) continue;
+			s.Tan ??= Tangents.Compute( s );
 			entry.Materials[i] = s.Mat;
 			try
 			{
@@ -81,6 +85,38 @@ internal sealed class MeshTable : IDisposable
 		if ( !entries.Remove( id, out var entry ) ) return;
 		owner.Instances.MeshChanged( id );
 		foreach ( var s in entry.Surfaces ) s?.Free();
+		if ( entry.Flipped is { } flipped ) foreach ( var s in flipped ) s?.Free();
+	}
+
+	/// <summary>
+	/// The surface with its faces turned inside out (winding reversed, normals negated): what a cull_front material draws, as
+	/// the faces Godot would keep are the ones facing away. Made on first use and freed with the mesh.
+	/// </summary>
+	public RenderMesh FlippedSurface( Entry entry, int surface )
+	{
+		entry.Flipped ??= new RenderMesh[entry.Surfaces.Length];
+		if ( entry.Flipped[surface] is { } made ) return made;
+		var s = entry.Data.Surfaces[surface];
+		if ( s is null || entry.Surfaces[surface] is null ) return null;
+		var vertexCount = s.Pos.Length / 3;
+		var order = TriangleIndices( s, vertexCount );
+		// TriangleIndices turned Godot's clockwise into Borealis' counter clockwise; the flipped copy goes back (a, b, c) order.
+		var idx = new int[order.Length];
+		for ( int i = 0; i + 2 < order.Length; i += 3 )
+		{
+			idx[i] = (int)order[i];
+			idx[i + 1] = (int)order[i + 1];
+			idx[i + 2] = (int)order[i + 2];
+		}
+
+		var copy = new SurfaceData { Prim = FrameEnums.PrimTriangles, Pos = s.Pos, Uv = s.Uv, Tan = s.Tan, Col = s.Col, Idx = idx, Mat = s.Mat };
+		if ( s.Nrm is { } n )
+		{
+			copy.Nrm = new float[n.Length];
+			for ( int i = 0; i < n.Length; i++ ) copy.Nrm[i] = -n[i];
+		}
+
+		return entry.Flipped[surface] = Build( entry.Data, copy, $"godot mesh {entry.Id}:{surface} flipped", out _ );
 	}
 
 	/// <summary>
@@ -178,6 +214,7 @@ internal sealed class MeshTable : IDisposable
 		foreach ( var e in entries.Values )
 		{
 			foreach ( var s in e.Surfaces ) s?.Free();
+			if ( e.Flipped is { } flipped ) foreach ( var s in flipped ) s?.Free();
 		}
 
 		entries.Clear();

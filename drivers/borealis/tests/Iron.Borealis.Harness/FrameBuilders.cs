@@ -10,6 +10,9 @@ static class FrameBuilders
 {
 	public static float[] Identity() => CameraData.Identity();
 
+	/// <summary>The header BaseMaterial3D's generated shader code starts with (what the renderer recognises it by).</summary>
+	public const string BaseCode = "// NOTE: Shader automatically converted from Godot Engine 4.x's StandardMaterial3D.\n\nshader_type spatial;\n";
+
 	/// <summary>A Godot Transform3D as 16 column-major floats: scale, rotation about Y (degrees), then translation.</summary>
 	public static float[] Xform( float x, float y, float z, float yawDegrees = 0, float sx = 1, float sy = 1, float sz = 1 )
 	{
@@ -80,7 +83,7 @@ static class FrameBuilders
 
 	public static MaterialData Material( int id, float r, float g, float b, bool unshaded = false, int textureId = 0, bool srgbTexture = true )
 	{
-		var m = new MaterialData { Id = id, Valid = true, Code = "// StandardMaterial3D" };
+		var m = new MaterialData { Id = id, Valid = true, Code = BaseCode };
 		m.Params["albedo"] = new[] { r, g, b, 1f };
 		if ( unshaded ) m.Flags["unshaded"] = true;
 		if ( textureId != 0 ) m.Textures["texture_albedo"] = new TextureRef { Id = textureId, Srgb = srgbTexture };
@@ -160,5 +163,91 @@ static class FrameBuilders
 		// rotation about X by -a: y' = y c + z s... build the basis directly: z axis = (0, s', c')
 		var xform = new[] { 1f, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, 10, 0, 1 };
 		return new LightData { Id = id, Type = FrameEnums.LightDirectional, Xform = xform, Color = new[] { 1f, 1f, 1f, 1f }, Energy = energy, Shadow = shadow };
+	}
+}
+
+/// <summary>Frame helpers of the material suite.</summary>
+static class MaterialBuilders
+{
+	public static MaterialData Base( int id, float r, float g, float b, float a = 1 )
+	{
+		var m = new MaterialData { Id = id, Valid = true, Code = FrameBuilders.BaseCode };
+		m.Params["albedo"] = new[] { r, g, b, a };
+		return m;
+	}
+
+	public static MaterialData Tex( this MaterialData m, string name, int id, bool srgb = false )
+	{
+		m.Textures[name] = new TextureRef { Id = id, Srgb = srgb };
+		return m;
+	}
+
+	public static MaterialData Param( this MaterialData m, string name, object value )
+	{
+		m.Params[name] = value;
+		return m;
+	}
+
+	public static MaterialData Flag( this MaterialData m, string name, object value )
+	{
+		m.Flags[name] = value;
+		return m;
+	}
+
+	/// <summary>A quad with tangents (along +X, binormal sign 1) like the ones Godot's primitive meshes have.</summary>
+	public static MeshData QuadT( int id, float size, bool tangents = true )
+	{
+		var q = FrameBuilders.Quad( id, size, size );
+		if ( tangents ) q.Surfaces[0].Tan = new[] { 1f, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1 };
+		return q;
+	}
+
+	/// <summary>A sphere of radius 1 (latitude and longitude, Godot's clockwise front faces).</summary>
+	public static MeshData Sphere( int id, float radius, int rings = 24, int segments = 32 )
+	{
+		var pos = new List<float>(); var nrm = new List<float>(); var uv = new List<float>(); var idx = new List<int>();
+		for ( int r = 0; r <= rings; r++ )
+			for ( int s = 0; s <= segments; s++ )
+			{
+				var phi = r / (float)rings * MathF.PI;
+				var theta = s / (float)segments * MathF.Tau;
+				var x = MathF.Sin( phi ) * MathF.Sin( theta ); var y = MathF.Cos( phi ); var z = MathF.Sin( phi ) * MathF.Cos( theta );
+				pos.Add( x * radius ); pos.Add( y * radius ); pos.Add( z * radius );
+				nrm.Add( x ); nrm.Add( y ); nrm.Add( z );
+				uv.Add( s / (float)segments ); uv.Add( r / (float)rings );
+			}
+
+		for ( int r = 0; r < rings; r++ )
+			for ( int s = 0; s < segments; s++ )
+			{
+				var a = r * (segments + 1) + s; var b = a + segments + 1;
+				foreach ( var (i0, i1, i2) in new[] { (a, a + 1, b), (a + 1, b + 1, b) } )
+				{
+					// Keep the triangle clockwise seen from outside (Godot's front).
+					var ax = pos[i0 * 3]; var ay = pos[i0 * 3 + 1]; var az = pos[i0 * 3 + 2];
+					var e1 = (pos[i1 * 3] - ax, pos[i1 * 3 + 1] - ay, pos[i1 * 3 + 2] - az);
+					var e2 = (pos[i2 * 3] - ax, pos[i2 * 3 + 1] - ay, pos[i2 * 3 + 2] - az);
+					var n = (e1.Item2 * e2.Item3 - e1.Item3 * e2.Item2, e1.Item3 * e2.Item1 - e1.Item1 * e2.Item3, e1.Item1 * e2.Item2 - e1.Item2 * e2.Item1);
+					var outward = n.Item1 * ax + n.Item2 * ay + n.Item3 * az > 0;
+					if ( float.Abs( n.Item1 ) + float.Abs( n.Item2 ) + float.Abs( n.Item3 ) < 1e-9f ) continue;
+					if ( outward ) idx.AddRange( new[] { i0, i2, i1 } ); else idx.AddRange( new[] { i0, i1, i2 } );
+				}
+			}
+
+		return new MeshData { Id = id, Surfaces = { new SurfaceData { Prim = FrameEnums.PrimTriangles, Pos = pos.ToArray(), Nrm = nrm.ToArray(), Uv = uv.ToArray(), Idx = idx.ToArray() } } };
+	}
+
+	/// <summary>A directional light shining along (dx, dy, dz).</summary>
+	public static LightData SunDir( int id, float dx, float dy, float dz, float energy = 1 )
+	{
+		var l = MathF.Sqrt( dx * dx + dy * dy + dz * dz );
+		float zx = -dx / l, zy = -dy / l, zz = -dz / l;
+		// x = up cross z
+		float xx = zz, xy = 0, xz = -zx;
+		var xl = MathF.Sqrt( xx * xx + xz * xz );
+		if ( xl < 1e-4f ) { xx = 1; xz = 0; xl = 1; }
+		xx /= xl; xz /= xl;
+		float yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+		return new LightData { Id = id, Type = FrameEnums.LightDirectional, Xform = new[] { xx, xy, xz, 0, yx, yy, yz, 0, zx, zy, zz, 0, 0, 10, 0, 1 }, Color = new[] { 1f, 1f, 1f, 1f }, Energy = energy };
 	}
 }
