@@ -15,6 +15,28 @@
     <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!--
+    GodotSharp is referenced from the Godot assemblies build (bin/GodotSharp/Api/Release, made by build_assemblies.py before
+    this project) or from -p:GodotSharpDll=<path>. Without it the engine independent part (FrameData, SceneRenderer)
+    still builds; FrameReader.cs and Host.cs, which need Godot types, are then left out.
+  -->
+  <PropertyGroup>
+    <GodotSharpDll Condition="'$(GodotSharpDll)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\bin\GodotSharp\Api\Release\GodotSharp.dll</GodotSharpDll>
+    <HasGodotSharp Condition="Exists('$(GodotSharpDll)')">true</HasGodotSharp>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(HasGodotSharp)' == 'true'">
+    <Reference Include="GodotSharp" HintPath="$(GodotSharpDll)" Private="false" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(HasGodotSharp)' == 'true'">
+    <DefineConstants>$(DefineConstants);IRON_GODOT</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(HasGodotSharp)' != 'true'">
+    <Compile Remove="FrameReader.cs;Host.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Sandbox.System\Sandbox.System.csproj" />
     <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Vulkan\Borealis.Vulkan.csproj" />
