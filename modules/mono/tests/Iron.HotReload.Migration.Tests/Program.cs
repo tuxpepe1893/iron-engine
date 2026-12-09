@@ -1,7 +1,7 @@
 using System.Diagnostics;
 
 // Object-graph migration cases ported from the behaviors covered by s&box's Sandbox.Test.Unit/Hotload
-// (Replace.cs, Delegates.cs, MemberEquality.cs; MIT, Facepunch/sbox-public 28ee824), adapted to compile each
+// (Replace.cs, Delegates.cs, MemberEquality.cs; MIT, Facepunch/sbox-public d8a8c6ce), adapted to compile each
 // before/after fixture in memory and to assert Iron's transactional (copy, never mutate) semantics.
 var filter = args.FirstOrDefault(a => !a.StartsWith("--"));
 var failures = new List<string>();

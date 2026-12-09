@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/FrameworkSpecific.cs @ 28ee824.
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/FrameworkSpecific.cs @ d8a8c6ce.
 // Adapted for Iron Engine: scope-method ordinals are read from the method's IL with System.Reflection instead of
 // Mono.Cecil. The matching rules (state machines, display classes, anonymous and read-only list types are mapped
 // by the ordinals Roslyn embeds in generated names) are unchanged.

@@ -1,6 +1,6 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
 // Attribute and interface contracts follow Facepunch/sbox-public engine/Sandbox.System (SkipHotloadAttribute,
-// IHotloadManaged) and engine/Sandbox.Hotload (InitializedByAttribute) @ 28ee824, reimplemented for Iron Engine.
+// IHotloadManaged) and engine/Sandbox.Hotload (InitializedByAttribute) @ d8a8c6ce, reimplemented for Iron Engine.
 
 using System.Reflection;
 using System.Text;

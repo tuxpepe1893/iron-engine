@@ -1,5 +1,5 @@
 // Copyright (c) 2025 Facepunch Studios Ltd, MIT License.
-// From Facepunch/sbox-public engine/Tests/Sandbox.Test.Unit/Data/code/fastpath/GenericReadonlyStruct.<version>.cs @ 28ee8249131622d4dfd60be0ffe606ccbed57f14.
+// From Facepunch/sbox-public engine/Tests/Sandbox.Test.Unit/Data/code/fastpath/GenericReadonlyStruct.<version>.cs @ d8a8c6cefb6c5a98015e435745b914e911a53f9a.
 using System;
 using System.IO;
 using System.Collections.Generic;

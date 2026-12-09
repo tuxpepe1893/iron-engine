@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/InstanceUpgrader.cs @ 28ee824.
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/InstanceUpgrader.cs @ d8a8c6ce.
 // Adapted for Iron Engine: no Mono.Cecil accessors, failures propagate as ReloadRejectedException with a path.
 
 using System.Reflection;

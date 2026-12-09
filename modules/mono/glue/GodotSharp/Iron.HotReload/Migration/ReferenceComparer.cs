@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/ReferenceComparer.cs @ 28ee824.
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/ReferenceComparer.cs @ d8a8c6ce.
 // Adapted for Iron Engine's transactional object-graph migration.
 
 #nullable disable

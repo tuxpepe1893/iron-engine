@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Hotload.cs and UpdateReferences.cs @ 28ee824.
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Hotload.cs and UpdateReferences.cs @ d8a8c6ce.
 // Adapted for Iron Engine: the engine never mutates the outgoing object graph. Every reachable instance is
 // copied into a detached candidate graph (so a failed reload leaves the running game untouched), reload
 // problems either reject the transaction (strict) or are reported and discarded (lenient), and the
