@@ -100,7 +100,20 @@ internal static partial class SessionTests
             });
             lan.Pump(1.0);
             Check(log.Count == 30 && log.Select(l => int.Parse(l.Split(':')[1])).SequenceEqual(Enumerable.Range(0, 30)), "reliable messages arrive in order despite jitter");
-            Check(host.Run(() => Connection.All.First(c => c.Name == "alice").Stats.Jitter) > 99, "jitter shows in the stats");
+            float jitter = host.Run(() => Connection.All.First(c => c.Name == "alice").Stats.Jitter);
+            Check(jitter > 20 && jitter < 200, $"jitter is measured from the varying delays: {jitter}");
+            // A constant delay has no jitter, whatever its size.
+            Networking.FakeLag = 300;
+            Networking.FakeJitter = 0;
+            host.Run(() =>
+            {
+                var to = Connection.All.First(c => c.Name == "alice");
+                for (int i = 0; i < 40; i++)
+                    to.SendMessage(new Beep(i, 0));
+            });
+            lan.Pump(0.5);
+            jitter = host.Run(() => Connection.All.First(c => c.Name == "alice").Stats.Jitter);
+            Check(jitter < 20, $"a constant lag adds no jitter: {jitter}");
 
             // Changing the conditions at runtime applies at once; the queue drains in order.
             ResetConditions();

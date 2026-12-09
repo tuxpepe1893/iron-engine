@@ -23,6 +23,7 @@ internal static class GodotNetworkProfiler
     private static readonly Dictionary<string, MessageTypeStats> Reported = new();
     private static readonly Dictionary<string, long> RowIds = new();
     private static bool _active;
+    private static object? _session;
     private static ulong _lastFrame;
 
     /// <summary>Called every frame: sends a frame to the profiler when it is running.</summary>
@@ -38,8 +39,11 @@ internal static class GodotNetworkProfiler
             return;
         _lastFrame = now;
         var statistics = Networking.MessageStatistics;
-        if (!_active)
+        // A new session counts from zero again, however quickly it catches up with the old one.
+        object? session = NetworkSystem.Current;
+        if (!_active || session != _session)
         {
+            _session = session;
             // Start counting from what the session has already sent.
             _active = true;
             Reported.Clear();
@@ -61,10 +65,7 @@ internal static class GodotNetworkProfiler
         var rows = new Godot.Collections.Array();
         foreach (var entry in statistics)
         {
-            // A new session starts counting from zero again.
             Reported.TryGetValue(entry.Type, out var before);
-            if (entry.InMessages < before.InMessages || entry.OutMessages < before.OutMessages)
-                before = default;
             Reported[entry.Type] = entry;
             long inMessages = entry.InMessages - before.InMessages, outMessages = entry.OutMessages - before.OutMessages;
             if (inMessages + outMessages == 0)

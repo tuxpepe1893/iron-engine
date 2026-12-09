@@ -22,7 +22,21 @@ internal sealed class MeteredTransport : INetTransport, INetTransportListener
         public readonly RateMeter In = new();
         public readonly RateMeter Out = new();
         public readonly RateMeter Lost = new();
+        // Variation of the delay this machine added to its sends (smoothed like the RFC 3550 jitter), and when it last sent.
+        public double LastDelay;
+        public double DelayJitter;
+        public double LastSend = double.NegativeInfinity;
+
+        public void AddDelay(double delay, double now)
+        {
+            DelayJitter += (Math.Abs(delay - LastDelay) - DelayJitter) / 16;
+            LastDelay = delay;
+            LastSend = now;
+        }
     }
+
+    // Measured jitter fades out once the machine stops sending.
+    private const double JitterWindow = 2;
 
     private readonly INetTransport _inner;
     private readonly Func<double> _now;
@@ -80,19 +94,22 @@ internal sealed class MeteredTransport : INetTransport, INetTransportListener
             double delay = (Math.Max(0, Networking.FakeLag) + Random.Shared.NextDouble() * Math.Max(0, Networking.FakeJitter)) / 1000.0;
             if (delay <= 0 && _delayed.Count == 0)
             {
+                peer.AddDelay(0, now);
                 _inner.Send(peerId, data, flags);
                 continue;
             }
             copy ??= data.ToArray();
-            Defer(now + delay, !unreliable, () => _inner.Send(peerId, copy, flags));
+            peer.AddDelay(Defer(now + delay, !unreliable, () => _inner.Send(peerId, copy, flags)) - now, now);
         }
     }
 
-    private void Defer(double due, bool ordered, Action action)
+    /// <summary>Queues the action; returns when it will run.</summary>
+    private double Defer(double due, bool ordered, Action action)
     {
         if (ordered)
             due = _lastReliableDue = Math.Max(due, _lastReliableDue);
         _delayed.Enqueue(action, (due, _sequence++));
+        return due;
     }
 
     public void Poll()
@@ -125,7 +142,8 @@ internal sealed class MeteredTransport : INetTransport, INetTransportListener
 
     public float GetLatency(int peerId) => _inner.GetLatency(peerId) + (Math.Max(0, Networking.FakeLag) + Math.Max(0, Networking.FakeJitter) / 2f) / 1000f;
 
-    public float GetJitter(int peerId) => _inner.GetJitter(peerId) + Math.Max(0, Networking.FakeJitter) / 2000f;
+    /// <summary>The transport's variance plus the measured variation of the delay simulated on this machine's sends.</summary>
+    public float GetJitter(int peerId) => _inner.GetJitter(peerId) + (_peers.TryGetValue(peerId, out var peer) && _now() - peer.LastSend < JitterWindow ? (float)peer.DelayJitter : 0);
 
     public float GetPacketLoss(int peerId) => _peers.TryGetValue(peerId, out var peer) ? Loss(peerId, peer, _now()) : 0;
 

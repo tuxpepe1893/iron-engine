@@ -16,7 +16,7 @@ public readonly struct ConnectionStats
     /// <summary>Round-trip time in milliseconds, including <see cref="Networking.FakeLag"/>. 0 when the transport does not measure it.</summary>
     public float Ping { get; init; }
 
-    /// <summary>How much the round-trip time varies, in milliseconds (the transport's variance plus half of <see cref="Networking.FakeJitter"/>).</summary>
+    /// <summary>How much the round-trip time varies, in milliseconds (the transport's variance plus the measured variation of the delay <see cref="Networking.FakeJitter"/> adds to this machine's sends).</summary>
     public float Jitter { get; init; }
 
     /// <summary>Fraction (0 to 1) of outgoing packets lost, as the transport reports it plus those dropped by <see cref="Networking.FakePacketLoss"/>.</summary>
