@@ -46,6 +46,7 @@
 #include "editor/editor_node.h"
 #include "editor/editor_string_names.h"
 #include "editor/gui/editor_bottom_panel.h"
+#include "editor/settings/editor_settings.h"
 #include "editor/settings/event_listener_line_edit.h"
 #include "editor/themes/editor_scale.h"
 #include "scene/gui/dialogs.h"
@@ -594,21 +595,32 @@ void ListContainer::set_selected_id(const int id) {
 	}
 	_plugin->select_terrain();
 
+	// The UI and its toolbar may not exist yet (or any more) when an asset is selected while the dock is being set up or torn down.
+	WorldScape3DUI *ui = _plugin->get_ui();
+	if (!ui) {
+		return;
+	}
+	WorldScape3DToolbar *toolbar = ui->get_toolbar();
+
 	// Select Paint tool if clicking a texture
 	auto tool = _plugin->get_editor()->get_tool();
 	if (_type == WorldScape3DAssets::TYPE_TEXTURE && !(tool == WorldScape3DEditor::Tool::TEXTURE || tool == WorldScape3DEditor::Tool::COLOR || tool == WorldScape3DEditor::ROUGHNESS)) {
-		if (auto paint_btn = cast_to<Button>(_plugin->get_ui()->get_toolbar()->find_button("TerrainPaintTexture")); paint_btn) {
-			paint_btn->set_pressed(true);
-			_plugin->get_ui()->on_tool_changed(WorldScape3DEditor::Tool::TEXTURE, WorldScape3DEditor::Operation::REPLACE);
+		if (toolbar) {
+			if (auto paint_btn = cast_to<Button>(toolbar->find_button("TerrainPaintTexture")); paint_btn) {
+				paint_btn->set_pressed(true);
+				ui->on_tool_changed(WorldScape3DEditor::Tool::TEXTURE, WorldScape3DEditor::Operation::REPLACE);
+			}
 		}
 	} else if (_type == WorldScape3DAssets::TYPE_MESH && tool != WorldScape3DEditor::Tool::INSTANCER) {
-		if (auto instance_btn = cast_to<Button>(_plugin->get_ui()->get_toolbar()->find_button("TerrainInstancer")); instance_btn) {
-			instance_btn->set_pressed(true);
-			_plugin->get_ui()->on_tool_changed(WorldScape3DEditor::Tool::INSTANCER, WorldScape3DEditor::Operation::ADD);
+		if (toolbar) {
+			if (auto instance_btn = cast_to<Button>(toolbar->find_button("TerrainInstancer")); instance_btn) {
+				instance_btn->set_pressed(true);
+				ui->on_tool_changed(WorldScape3DEditor::Tool::INSTANCER, WorldScape3DEditor::Operation::ADD);
+			}
 		}
 	}
 	// Update editor with selected brush
-	_plugin->get_ui()->on_setting_changed();
+	ui->on_setting_changed();
 }
 
 void ListContainer::on_resource_inspected(Ref<Resource> resource) {
@@ -1007,6 +1019,8 @@ void WorldScape3DAssetDock::update_dock() {
 	_editor_dock->set_title(TTRC("Terrain Assets"));
 	_editor_dock->set_layout_key("WorldScape3DAssets");
 	_editor_dock->set_icon_name("WorldScape3D");
+	// Alt+T toggles the dock when it sits in the bottom panel.
+	_editor_dock->set_dock_shortcut(ED_SHORTCUT("bottom_panels/toggle_terrain_assets_bottom_panel", TTRC("Toggle Terrain Assets Bottom Panel"), KeyModifierMask::ALT | Key::T));
 	_editor_dock->set_available_layouts(EditorDock::DOCK_LAYOUT_ALL);
 	_editor_dock->set_default_slot(static_cast<EditorDock::DockSlot>(_slot));
 	_editor_dock->add_child(this);
