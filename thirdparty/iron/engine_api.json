@@ -241664,6 +241664,28 @@
 					]
 				},
 				{
+					"name": "ConnectVerticesResult",
+					"is_bitfield": false,
+					"values": [
+						{
+							"name": "CONNECT_SUCCESS",
+							"value": 0
+						},
+						{
+							"name": "CONNECT_ALREADY_CONNECTED",
+							"value": 1
+						},
+						{
+							"name": "CONNECT_INVALID_VERTICES",
+							"value": 2
+						},
+						{
+							"name": "CONNECT_NO_SHARED_FACE",
+							"value": 3
+						}
+					]
+				},
+				{
 					"name": "BevelShape",
 					"is_bitfield": false,
 					"values": [
@@ -242963,6 +242985,63 @@
 					"return_value": {
 						"type": "int",
 						"meta": "int32"
+					},
+					"arguments": [
+						{
+							"name": "vertices",
+							"type": "PackedInt32Array"
+						}
+					]
+				},
+				{
+					"name": "to_obj",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 4210262874,
+					"return_value": {
+						"type": "String"
+					},
+					"arguments": [
+						{
+							"name": "name",
+							"type": "String",
+							"default_value": "\"\""
+						},
+						{
+							"name": "transform",
+							"type": "Transform3D",
+							"default_value": "Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)"
+						}
+					]
+				},
+				{
+					"name": "can_connect_vertex_path",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1713950176,
+					"return_value": {
+						"type": "enum::PolygonMesh.ConnectVerticesResult"
+					},
+					"arguments": [
+						{
+							"name": "vertices",
+							"type": "PackedInt32Array"
+						}
+					]
+				},
+				{
+					"name": "connect_vertex_path",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1319556737,
+					"return_value": {
+						"type": "bool"
 					},
 					"arguments": [
 						{
@@ -268522,13 +268601,6 @@
 		},
 		{
 			"name": "ResourceImporterSpriteFrames",
-			"is_refcounted": true,
-			"is_instantiable": true,
-			"inherits": "ResourceImporter",
-			"api_type": "editor"
-		},
-		{
-			"name": "ResourceImporterStreamedTexture",
 			"is_refcounted": true,
 			"is_instantiable": true,
 			"inherits": "ResourceImporter",
