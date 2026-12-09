@@ -48,6 +48,14 @@ when they differ (the editor only once per session). `iron build` takes the feed
 project made by Iron): MSBuild resolves `Godot.NET.Sdk` only from the sources of a `NuGet.Config`.
 Other projects get the engine feed through `-p:RestoreAdditionalProjectSources` and no new file.
 
+**Package IDs are for Iron's local feed only.** The packages `GodotSharp`, `GodotSharpEditor`, `Godot.NET.Sdk`,
+`Godot.SourceGenerators` and `GodotTools.IdeMessaging` use the same IDs as the Godot Foundation's packages on nuget.org.
+They exist so that projects, tools and add-ons written for Godot's C# API keep working against the engine's local feed
+(`--push-nupkgs-local`). Do not push them to nuget.org (or any public feed) under these IDs: they would collide with, or
+pass for, the official packages. Before any public package release, publish under `Iron.`-prefixed IDs and alias the
+SDK name. The third-party managed assemblies the editor redistributes carry their own licenses, collected in
+`bin/GodotSharp/Tools/licenses` by `build_assemblies.py` (see `THIRD_PARTY_NOTICES.md`).
+
 ## Platforms
 
 | Platform | Runtime | Notes |
