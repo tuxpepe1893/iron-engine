@@ -14,7 +14,7 @@ Every tool with an `action` argument declares it as a JSON-schema enum; an unkno
 | `ui_action` | Panorama UI |
 | `iron_cli` | The `iron` CLI: every command that is not `mcp_hidden` (`api` and `exec` are, and `shell`, `batch` and `mcp` are refused too); the stateless `game` commands run only with `project` naming another project; `command: "help"` returns the CLI schema |
 
-`project_config run` takes `scene`, `render` (`auto`, `headless`, `background`, `window`), `fixed_fps`, `quit_after` and `args`, and returns `pid`, `port`, `log`, `command_line`, `render`. `auto` uses `--background` when a display exists, otherwise `--headless`. Headless games cannot `capture` (they answer with an `unavailable` error). `output` supports `tail` and `since`/`next_offset`. Bridge calls accept `timeout` (seconds, default 5, max 120).
+`project_config run` takes `scene`, `render` (`auto`, `headless`, `background`, `window`), `fixed_fps`, `quit_after` and `args`, and returns `pid`, `port`, `log`, `command_line`, `render`. `auto` uses `--background` when a display exists, otherwise `--headless`. Headless games cannot `capture` (they answer with an `unavailable` error). `fixed_fps` removes the frame pacing, so the game runs as fast as it can and reaches `quit_after` (a frame count) within seconds. A bridge call fails at once with `Game disconnected` when the game exits while it waits. `output` supports `tail` and `since`/`next_offset`. Bridge calls accept `timeout` (seconds, default 5, max 120).
 
 ### Screenshots
 
