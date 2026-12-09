@@ -1297,6 +1297,35 @@ def main():
                 "iron build wrote a NuGet.Config into a project that does not ignore it"
             )
             assert any("has no NuGet.Config" in n for n in result.get("notes", [])), result
+
+            # GitHub issue #242: the project is a subdirectory of a repository whose ROOT .gitignore ignores NuGet.Config
+            # and the project's own .gitignore does not list it. iron build must still write the missing file.
+            monorepo = workdir / "nuget-monorepo"
+            nested = monorepo / "games" / "nested"
+            monorepo.mkdir()
+            subprocess.run(["git", "-C", str(monorepo), "init", "-q"], env=r.env, check=True, timeout=60)
+            (monorepo / ".gitignore").write_text("NuGet.Config\n")
+            r.iron("project", "create", nested, "--csharp", "--no-nuget-config", "--no-git", cwd=workdir)
+            own_ignore = nested / ".gitignore"
+            own_ignore.write_text(
+                "\n".join(line for line in own_ignore.read_text().splitlines() if "nuget.config" not in line.lower())
+                + "\n"
+            )
+            assert not (nested / "NuGet.Config").exists()
+            proc = subprocess.run(
+                [str(LAUNCHER), "--project", str(nested), "build"],
+                cwd=workdir,
+                env=r.env,
+                capture_output=True,
+                text=True,
+                timeout=900,
+            )
+            result = json.loads(proc.stdout.strip().splitlines()[-1])["result"]
+            assert (nested / "NuGet.Config").is_file(), (
+                "iron build did not write NuGet.Config for a project whose repository root ignores it",
+                result,
+            )
+            assert any("The project had no NuGet.Config" in n for n in result.get("notes", [])), result
         finally:
             r.env = previous_env
 

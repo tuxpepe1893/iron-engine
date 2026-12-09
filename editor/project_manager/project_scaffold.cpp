@@ -72,13 +72,13 @@ This is an Iron Engine {{iron_version}} project (a Godot and Redot fork). Read L
 - Do every task (a feature, a fix, an experiment) in its own git worktree on its own branch. Do not work directly in the main checkout.
 - If `git rev-parse HEAD` fails, the repository has no commit yet. Create the initial commit first: a worktree needs a base commit.
 
-1. Create the worktree next to the project: `git worktree add {{worktree}} -b <topic>`
-2. Work and commit in that worktree (with the co-author trailer). Run the engine on it: `iron --project {{worktree}} <command>`, for example `build`, `run --headless --quit-after 120` or `test project`.
+1. Create the worktree next to {{worktree_anchor}}: `git worktree add {{worktree}} -b <topic>`
+2. Work and commit in that worktree (with the co-author trailer). Run the engine on it: `iron --project {{worktree_project}} <command>`, for example `build`, `run --headless --quit-after 120` or `test project`.
 3. When the task is done and verified, merge it into the parent project. From the main checkout run `git merge --no-ff <topic> -m "Merge <topic>" -m "Co-authored-by: <Model Name> <noreply@vendor>"`: the merge commit needs the trailer like every other commit. If the merge stops on conflicts, resolve them, `git add` the files and finish with `git commit --no-edit --trailer 'Co-authored-by: <Model Name> <noreply@vendor>'`. Then remove the worktree with `git worktree remove {{worktree}}` and the branch with `git branch -d <topic>`.
 
 Each worktree has its own `.iron/` cache: import and run in the worktree you are editing.
 
-C# projects: `NuGet.Config` holds the engine's package feed on this machine, so it is not committed and a new worktree has none. `iron --project <worktree> build` writes it. Before a plain `dotnet build` in a new worktree, copy it from the main checkout: `cd <main checkout> && cp NuGet.Config {{worktree_dir}}`.
+C# projects: `NuGet.Config` holds the engine's package feed on this machine, so it is not committed and a new worktree has none. `iron --project <worktree> build` writes it. Before a plain `dotnet build` in a new worktree, copy it from the main checkout: `cd <main checkout> && cp NuGet.Config {{worktree_project_dir}}`.
 
 ## Iron project facts
 
@@ -213,10 +213,31 @@ String agents_md(const Options &p_options) {
 		dir = "project";
 	}
 	// Every path that contains the directory name is quoted: "New Game Project" is a valid (and the default) name.
-	const String worktree = "../" + escape_double_quoted(dir) + "-worktrees/<topic>";
+	// The paths are relative to the project folder, where the agent works.
 	HashMap<String, String> values = _common_values(p_options);
+	String worktree;
+	String project_in_worktree;
+	if (p_options.repository_subpath.is_empty()) {
+		worktree = "../" + escape_double_quoted(dir) + "-worktrees/<topic>";
+		project_in_worktree = worktree;
+		values["worktree_anchor"] = "the project";
+	} else {
+		// The project is inside a repository: the worktree is a checkout of the whole repository, placed next to the
+		// repository root, and the project is at its relative path inside it.
+		const Vector<String> parts = p_options.repository_subpath.split("/", false);
+		String up;
+		String sub;
+		for (const String &part : parts) {
+			up += "../";
+			sub += "/" + escape_double_quoted(part);
+		}
+		worktree = up + "../" + escape_double_quoted(p_options.repository_name) + "-worktrees/<topic>";
+		project_in_worktree = worktree + sub;
+		values["worktree_anchor"] = "the repository (the project is `" + escape_double_quoted(p_options.repository_subpath) + "` inside it, so the worktree is a checkout of the whole repository and the project is in its `" + escape_double_quoted(p_options.repository_subpath) + "` folder). Run these commands in the project folder";
+	}
 	values["worktree"] = "\"" + worktree + "\"";
-	values["worktree_dir"] = "\"" + worktree + "/\"";
+	values["worktree_project"] = "\"" + project_in_worktree + "\"";
+	values["worktree_project_dir"] = "\"" + project_in_worktree + "/\"";
 	return _expand(AGENTS_MD_TEXT, values);
 }
 
@@ -530,6 +551,33 @@ static void _git_setup(const String &p_dir, const Options &p_options, Result &r)
 // apply
 // ---------------------------------------------------------------------------------------------------------------------
 
+// A project folder that gets no repository of its own (git is not initialized for it) belongs to the repository above
+// it, if there is one. Records that repository's name and the project's path inside it for AGENTS.md.
+static void _find_enclosing_repository(const String &p_dir, Options &r_options) {
+	r_options.repository_name = String();
+	r_options.repository_subpath = String();
+	const String dot_git = p_dir.path_join(".git");
+	if (DirAccess::exists(dot_git) || FileAccess::exists(dot_git)) {
+		return;
+	}
+	const String git = find_git();
+	if (git.is_empty() || r_options.git_init) {
+		// With git_init the project becomes its own repository (see _git_setup).
+		return;
+	}
+	String toplevel;
+	if (!_git(git, p_dir, { "rev-parse", "--show-toplevel" }, &toplevel) || toplevel.is_empty()) {
+		return;
+	}
+	const String root = OS::get_singleton()->get_real_path(toplevel.simplify_path()).trim_suffix("/");
+	const String project = OS::get_singleton()->get_real_path(p_dir).trim_suffix("/");
+	if (root.is_empty() || project == root || !project.begins_with(root + "/")) {
+		return;
+	}
+	r_options.repository_name = root.get_file();
+	r_options.repository_subpath = project.substr(root.length() + 1);
+}
+
 Options project_manager_options(const String &p_project_name, const Vector<String> &p_written_files) {
 	Options options;
 	options.project_name = p_project_name.strip_edges();
@@ -555,6 +603,7 @@ Result apply(const String &p_dir, const Options &p_options) {
 	}
 	options.directory_name = dir.get_file();
 
+	_find_enclosing_repository(dir, options);
 	if (options.agent_files) {
 		_write_if_missing(dir.path_join("AGENTS.md"), agents_md(options), r);
 		_write_if_missing(dir.path_join("LLMS.md"), llms_md(options), r);

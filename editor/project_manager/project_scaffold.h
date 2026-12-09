@@ -45,6 +45,11 @@ namespace IronProjectScaffold {
 struct Options {
 	String project_name; // Used in the text. Default: the directory name.
 	String directory_name; // Used for the worktree paths in AGENTS.md. apply() sets it from the directory.
+	// Set by apply() when the project is a subdirectory of an enclosing git repository (and gets no repository of its
+	// own): the repository root's directory name and the project's path relative to that root ("iron", "games/iron").
+	// A git worktree is a checkout of the whole repository, so AGENTS.md puts the project at that path inside it.
+	String repository_name;
+	String repository_subpath;
 	bool csharp = false; // The project has a .csproj: also ignore the machine specific NuGet.Config.
 	bool agent_files = true; // AGENTS.md, LLMS.md, CLAUDE.md.
 	bool vcs_metadata = true; // .gitignore, .gitattributes.

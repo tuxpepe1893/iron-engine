@@ -46,6 +46,7 @@
 #include "core/os/os.h"
 #include "core/templates/hash_set.h"
 #include "core/version.h"
+#include "editor/project_manager/project_scaffold.h"
 #include "servers/rendering/rendering_server.h"
 
 String IronCLIUtil::panorama_server_name = "PanoramaServer";
@@ -187,7 +188,8 @@ Array IronCLIUtil::evict_stale_nuget_packages(const Vector<String> &p_feeds) {
 	return evicted;
 }
 
-bool IronCLIUtil::gitignore_ignores_nuget_config(const String &p_project_dir) {
+// The fallback without git: the project folder's own .gitignore.
+static bool _own_gitignore_ignores_nuget_config(const String &p_project_dir) {
 	Ref<FileAccess> f = FileAccess::open(p_project_dir.path_join(".gitignore"), FileAccess::READ);
 	if (f.is_null()) {
 		return false;
@@ -199,6 +201,33 @@ bool IronCLIUtil::gitignore_ignores_nuget_config(const String &p_project_dir) {
 		}
 	}
 	return false;
+}
+
+bool IronCLIUtil::gitignore_ignores_nuget_config(const String &p_project_dir) {
+	// Ask git: the project may be a subdirectory of a repository whose root .gitignore (or a parent directory's, or
+	// .git/info/exclude) ignores the file. `check-ignore -q` exits 0 when the path is ignored, 1 when it is not and
+	// 128 when git cannot tell (no repository, or git failed).
+	const String git = IronProjectScaffold::find_git();
+	if (!git.is_empty()) {
+		List<String> args;
+		args.push_back("-C");
+		args.push_back(p_project_dir);
+		args.push_back("check-ignore");
+		args.push_back("-q");
+		args.push_back("--");
+		args.push_back("NuGet.Config");
+		String out;
+		int exit_code = -1;
+		if (OS::get_singleton()->execute(git, args, &out, &exit_code, true) == OK) {
+			if (exit_code == 0) {
+				return true;
+			}
+			if (exit_code == 1) {
+				return false;
+			}
+		}
+	}
+	return _own_gitignore_ignores_nuget_config(p_project_dir);
 }
 
 String IronCLIUtil::dotnet_target_framework() {
