@@ -340,7 +340,8 @@ public sealed class CompilerService : IDisposable
             membershipChanged = loaded.Count + missing.Count > 0 && (reevaluated || changedPaths is null) &&
                 (!oldSources.ToHashSet(StringComparer.Ordinal).SetEquals(loaded.Keys) || missing.Count > 0);
             if (!reevaluated && changedPaths is not null && missing.Count > 0) membershipChanged = true;
-            envChanged = reevaluated && (!model.Analyzers.SequenceEqual(snapshot.Model.Analyzers) || !model.AdditionalFiles.SequenceEqual(snapshot.Model.AdditionalFiles) ||
+            // The same analyzers restored somewhere else (another NuGet root) are not a change: the generators, their output and the assembly stay the same.
+            envChanged = reevaluated && (!SameAnalyzers(snapshot.Model.Analyzers, model.Analyzers) || !model.AdditionalFiles.SequenceEqual(snapshot.Model.AdditionalFiles) ||
                 !model.EditorConfigFiles.SequenceEqual(snapshot.Model.EditorConfigFiles));
             foreach (var (path, source) in loaded)
                 if (!snapshot.Hashes.TryGetValue(path, out var hash) || hash != source.Hash) changedFiles.Add(path);

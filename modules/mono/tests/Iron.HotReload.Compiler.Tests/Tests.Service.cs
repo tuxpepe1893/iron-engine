@@ -369,6 +369,28 @@ internal static partial class Tests
             "the vanished analyzer is reported: " + string.Join("; ", gone.Diagnostics.Select(d => d.Message)));
     }
 
+    /// <summary>The same analyzers restored into another package root (path-only change) must not turn a body edit into a structural compile.</summary>
+    public static async Task AnalyzersMovedIsNotStructural()
+    {
+        var source = Directory.EnumerateFiles(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "System.Text.RegularExpressions.Generator.dll", SearchOption.AllDirectories).FirstOrDefault()
+            ?? Directory.EnumerateFiles(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "..", "..", "..")), "System.Text.RegularExpressions.Generator.dll", SearchOption.AllDirectories).FirstOrDefault();
+        if (source is null) { T.Log("no regex source generator on this machine: skipped"); return; }
+        using var project = new TempProject(CoreFiles());
+        foreach (var name in new[] { "root-a", "root-b" })
+        {
+            Directory.CreateDirectory(project.Abs(name));
+            File.Copy(source, Path.Combine(project.Abs(name), Path.GetFileName(source)));
+        }
+        project.Analyzers.Add(Path.Combine(project.Abs("root-a"), Path.GetFileName(source)));
+        var cold = await project.Service.InitializeAsync();
+        T.Check(cold.Succeeded, "cold compile: " + string.Join("; ", cold.Diagnostics.Select(d => d.Message)));
+        project.Analyzers[0] = Path.Combine(project.Abs("root-b"), Path.GetFileName(source));
+        File.WriteAllText(project.ProjectPath, "<Project><!-- restored elsewhere --></Project>");
+        var moved = await project.Compile(project.ProjectPath);
+        T.Equal(CompileKind.NoChange, moved.Kind, "identical analyzers at another path change nothing");
+        T.Check(moved.ProjectReevaluated, "the project was evaluated again");
+    }
+
     /// <summary>Analyzers that cannot be loaded (missing file, bad image, a generator that throws on construction) are reported, not silently dropped.</summary>
     public static async Task AnalyzerLoadFailures()
     {
