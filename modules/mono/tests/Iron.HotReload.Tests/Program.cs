@@ -3,7 +3,17 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Iron.HotReload;
 
-var root = Path.GetFullPath(args.Length > 0 ? args[0] : "modules/mono/tests/Iron.HotReload.Tests");
+// The fixtures live next to this project, so find them from the test assembly instead of the current directory.
+var root = Path.GetFullPath(args.Length > 0 ? args[0] : FindProjectDirectory());
+
+static string FindProjectDirectory()
+{
+    for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
+        if (File.Exists(Path.Combine(directory.FullName, "Fixture", "Fixture.csproj")))
+            return directory.FullName;
+    throw new DirectoryNotFoundException("Fixture/Fixture.csproj was not found above " + AppContext.BaseDirectory);
+}
+
 var temporary = Path.Combine(root, "bin", "runs", "iron-hotreload-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(temporary);
 try
