@@ -53,6 +53,8 @@ public sealed class BorealisDevice : IDisposable
 	readonly GpuTexture white;
 	readonly GpuTexture flat;
 	bool disposed;
+	BufferHandle readback;
+	long readbackSize;
 
 	/// <summary>Whether this machine has a Vulkan loader and a device.</summary>
 	public static bool IsSupported => Device.IsSupported;
@@ -65,6 +67,12 @@ public sealed class BorealisDevice : IDisposable
 
 	/// <summary>The renderer.</summary>
 	public RenderSystem Renderer => system;
+
+	/// <summary>A 1x1 white RGBA8 texture: the default colour texture.</summary>
+	public GpuTexture WhiteTexture => white;
+
+	/// <summary>A 1x1 flat normal map (hemi-octahedral, roughness 0.5): the default normal texture.</summary>
+	public GpuTexture FlatNormalTexture => flat;
 
 	/// <summary>The GPU's description, for logs.</summary>
 	public string Description => gpu.Capabilities.ToString();
@@ -205,12 +213,47 @@ public sealed class BorealisDevice : IDisposable
 		}
 	}
 
+	/// <summary>
+	/// Copies the colour target's RGBA16F pixels (4 halves a pixel, row 0 at the top) into <paramref name="destination"/>,
+	/// which must hold <c>width * height * 8</c> bytes, after the last <see cref="Render"/>. Reuses one readback buffer, so
+	/// it allocates nothing once the size has been seen.
+	/// </summary>
+	public void ReadRgba16F( ViewTarget target, Span<byte> destination, out int width, out int height )
+	{
+		ObjectDisposedException.ThrowIf( disposed, this );
+		var (texture, layout) = BackendDevice.Unwrap( target.Color );
+		var info = gpu.InfoOf( texture );
+		width = info.Width;
+		height = info.Height;
+		if ( info.Format.BytesPerBlock() != 8 ) throw new InvalidOperationException( $"The target is {info.Format}, not RGBA16F." );
+		var size = width * height * 8L;
+		if ( destination.Length < size ) throw new ArgumentException( "destination is too small", nameof( destination ) );
+
+		if ( readbackSize < size )
+		{
+			if ( readbackSize > 0 ) gpu.Destroy( readback );
+			readback = gpu.CreateBuffer( new BufferInfo { Size = size, Memory = MemoryLocation.Readback, Name = "Iron.Borealis readback" } );
+			readbackSize = size;
+		}
+
+		var list = gpu.BeginCommandList( QueueType.Graphics, "Iron.Borealis read back" );
+		list.Barrier( TextureBarrier.Transition( texture, layout, ImageLayout.CopySource, PipelineStage.AllCommands, MemoryAccess.MemoryWrite, PipelineStage.Transfer, MemoryAccess.TransferRead ) );
+		list.CopyTextureToBuffer( texture, 0, 0, readback );
+		// Back to the layout Borealis tracks, which the next frame starts from.
+		list.Barrier( TextureBarrier.Transition( texture, ImageLayout.CopySource, layout, PipelineStage.Transfer, MemoryAccess.TransferRead, PipelineStage.AllCommands, MemoryAccess.MemoryRead | MemoryAccess.MemoryWrite ) );
+		list.Barrier( new BufferBarrier { Buffer = readback, SourceStage = PipelineStage.Transfer, SourceAccess = MemoryAccess.TransferWrite, DestinationStage = PipelineStage.Host, DestinationAccess = MemoryAccess.HostRead } );
+		gpu.Wait( gpu.Submit( list ) );
+		gpu.Map( readback )[..(int)size].CopyTo( destination );
+	}
+
 	/// <summary>Free the renderer and the device.</summary>
 	public void Dispose()
 	{
 		if ( disposed ) return;
 		disposed = true;
 		system?.Dispose();
+		if ( readbackSize > 0 ) gpu?.Destroy( readback );
+		readbackSize = 0;
 		backend?.Dispose();
 		gpu?.Dispose();
 		EngineFolders.NativeFolder = null;
