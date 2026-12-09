@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Godot.NativeInterop;
 
@@ -50,11 +48,6 @@ namespace Godot
 
         private WeakReference<IDisposable>? _weakReferenceToSelf;
 
-        // Instances created by the implicit string -> NodePath conversion, shared while they are alive.
-        // The dictionary only holds weak references, an entry is removed when its NodePath is disposed or finalized.
-        private static readonly ConcurrentDictionary<string, WeakReference<IDisposable>> _nodePathCache = new();
-        // The key this instance is published under in the cache, null when it is not in the cache.
-        private string? _cacheKey;
         // The string returned by ToString(), computed on first use (a NodePath is immutable).
         private string? _outputString;
 
@@ -74,11 +67,6 @@ namespace Godot
 
         public void Dispose(bool disposing)
         {
-            if (_cacheKey is not null && _weakReferenceToSelf is not null)
-            {
-                _nodePathCache.TryRemove(new KeyValuePair<string, WeakReference<IDisposable>>(_cacheKey, _weakReferenceToSelf));
-            }
-
             // Always dispose `NativeValue` even if disposing is true
             NativeValue.DangerousSelfRef.Dispose();
 
@@ -144,32 +132,10 @@ namespace Godot
         }
 
         /// <summary>
-        /// Converts a string to a <see cref="NodePath"/>.<br/>
-        /// Converting the same non-empty string again returns the same instance for as long as it is alive, so
-        /// disposing the result of a conversion invalidates the other users of that instance. Use
-        /// <c>new NodePath(string)</c> to get an instance of your own.
+        /// Converts a string to a <see cref="NodePath"/>.
         /// </summary>
         /// <param name="from">The string to convert.</param>
-        public static implicit operator NodePath(string from)
-        {
-            if (string.IsNullOrEmpty(from))
-                return new NodePath(from);
-
-            if (_nodePathCache.TryGetValue(from, out WeakReference<IDisposable>? cachedReference) &&
-                cachedReference.TryGetTarget(out IDisposable? cached))
-            {
-                return (NodePath)cached;
-            }
-
-            var nodePath = new NodePath(from);
-            if (nodePath._weakReferenceToSelf is not null)
-            {
-                // Replace a stale entry (its target was collected or disposed) with the new instance.
-                _nodePathCache.AddOrUpdate(from, nodePath._weakReferenceToSelf, (_, _) => nodePath._weakReferenceToSelf);
-                nodePath._cacheKey = from;
-            }
-            return nodePath;
-        }
+        public static implicit operator NodePath(string from) => new NodePath(from);
 
         /// <summary>
         /// Converts this <see cref="NodePath"/> to a string.
@@ -377,24 +343,6 @@ namespace Godot
             var self = (godot_node_path)NativeValue;
             var otherNative = (godot_node_path)other.NativeValue;
             return NativeFuncs.godotsharp_node_path_equals(self, otherNative).ToBool();
-        }
-
-        /// <summary>
-        /// Returns <see langword="true"/> if this <see cref="NodePath"/> is equal to the node path
-        /// that <paramref name="other"/> parses to.
-        /// </summary>
-        public bool Equals([NotNullWhen(true)] string? other)
-        {
-            if (other is null)
-                return false;
-
-            // Compare native node paths, a path can simplify when it is parsed.
-            var self = (godot_node_path)NativeValue;
-            var otherNative = NativeFuncs.godotsharp_node_path_new_from_string(other);
-            using (otherNative)
-            {
-                return NativeFuncs.godotsharp_node_path_equals(self, otherNative).ToBool();
-            }
         }
 
         public override bool Equals([NotNullWhen(true)] object? obj)

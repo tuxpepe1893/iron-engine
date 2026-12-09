@@ -157,7 +157,7 @@
 		<method name="smooth_all_points">
 			<return type="void" />
 			<description>
-				Automatically interpolates control handles for all points, creating a smooth curve.
+				Automatically interpolates control handles for all points, creating a smooth curve. Each inner point gets handles of one sixth of the chord between its neighbors; the first and last points keep no handles. Needs at least 3 points.
 			</description>
 		</method>
 		<method name="tessellate" qualifiers="const">

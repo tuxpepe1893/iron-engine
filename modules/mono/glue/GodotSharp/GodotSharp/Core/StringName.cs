@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Godot.NativeInterop;
 
@@ -21,11 +19,6 @@ namespace Godot
 
         private WeakReference<IDisposable>? _weakReferenceToSelf;
 
-        // Instances created by the implicit string -> StringName conversion, shared while they are alive.
-        // The dictionary only holds weak references, an entry is removed when its StringName is disposed or finalized.
-        private static readonly ConcurrentDictionary<string, WeakReference<IDisposable>> _stringNameCache = new();
-        // The key this instance is published under in the cache, null when it is not in the cache.
-        private string? _cacheKey;
         // The string returned by ToString(), computed on first use (a StringName is immutable).
         private string? _outputString;
 
@@ -45,11 +38,6 @@ namespace Godot
 
         public void Dispose(bool disposing)
         {
-            if (_cacheKey is not null && _weakReferenceToSelf is not null)
-            {
-                _stringNameCache.TryRemove(new KeyValuePair<string, WeakReference<IDisposable>>(_cacheKey, _weakReferenceToSelf));
-            }
-
             // Always dispose `NativeValue` even if disposing is true
             NativeValue.DangerousSelfRef.Dispose();
 
@@ -92,32 +80,10 @@ namespace Godot
         }
 
         /// <summary>
-        /// Converts a string to a <see cref="StringName"/>.<br/>
-        /// Converting the same non-empty string again returns the same instance for as long as it is alive, so
-        /// disposing the result of a conversion invalidates the other users of that instance. Use
-        /// <c>new StringName(string)</c> to get an instance of your own.
+        /// Converts a string to a <see cref="StringName"/>.
         /// </summary>
         /// <param name="from">The string to convert.</param>
-        public static implicit operator StringName(string from)
-        {
-            if (string.IsNullOrEmpty(from))
-                return new StringName(from);
-
-            if (_stringNameCache.TryGetValue(from, out WeakReference<IDisposable>? cachedReference) &&
-                cachedReference.TryGetTarget(out IDisposable? cached))
-            {
-                return (StringName)cached;
-            }
-
-            var stringName = new StringName(from);
-            if (stringName._weakReferenceToSelf is not null)
-            {
-                // Replace a stale entry (its target was collected or disposed) with the new instance.
-                _stringNameCache.AddOrUpdate(from, stringName._weakReferenceToSelf, (_, _) => stringName._weakReferenceToSelf);
-                stringName._cacheKey = from;
-            }
-            return stringName;
-        }
+        public static implicit operator StringName(string from) => new StringName(from);
 
         /// <summary>
         /// Converts a <see cref="StringName"/> to a string.
@@ -194,17 +160,6 @@ namespace Godot
         public bool Equals(in godot_string_name other)
         {
             return NativeValue.DangerousSelfRef == other;
-        }
-
-        /// <summary>
-        /// Returns <see langword="true"/> if this <see cref="StringName"/> holds exactly <paramref name="other"/>.
-        /// </summary>
-        public bool Equals([NotNullWhen(true)] string? other)
-        {
-            if (other is null)
-                return false;
-
-            return ToString() == other;
         }
 
         public override bool Equals([NotNullWhen(true)] object? obj)

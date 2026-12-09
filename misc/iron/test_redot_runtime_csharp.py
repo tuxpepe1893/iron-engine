@@ -59,7 +59,19 @@ public partial class AudioProbe : Node
             Check("nodepath_equals_string", path.Equals("A/B/C:x:y") && !path.Equals("A/B"));
             Check("nodepath_equals_nodepath", path.Equals(new NodePath("A/B/C:x:y")));
 
+            // Conversions must not share instances: disposing one must not invalidate another.
+            NodePath conv1 = "Shared/Path";
+            NodePath conv2 = "Shared/Path";
+            conv1.Dispose();
+            Check("nodepath_conversion_not_shared", !ReferenceEquals(conv1, conv2) && conv2.ToString() == "Shared/Path" && conv2.GetNameCount() == 2);
+            Check("nodepath_equals_null", !path.Equals(null));
+
             var name = new StringName("hello");
+            StringName sconv1 = "shared_name";
+            StringName sconv2 = "shared_name";
+            sconv1.Dispose();
+            Check("stringname_conversion_not_shared", !ReferenceEquals(sconv1, sconv2) && sconv2.ToString() == "shared_name");
+            Check("stringname_equals_null", !name.Equals(null));
             Check("stringname_equals_string", name.Equals("hello") && !name.Equals("world"));
             Check("stringname_same_text_equal", name == new StringName("hello"));
             Check("stringname_empty", new StringName("").IsEmpty && new StringName("").ToString() == "");

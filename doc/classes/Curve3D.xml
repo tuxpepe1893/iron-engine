@@ -196,7 +196,7 @@
 			<return type="void" />
 			<description>
 				Applies to ENTIRE curve. Automatically interpolates a smooth transition between ALL curve points.
-				This will OVERRIDE any existing handles.
+				This will OVERRIDE any existing handles. Each point gets handles of one quarter of the chord between its neighbors (wrapping around if the curve is closed, the end points of an open curve use their single neighbor). Note that this differs from [method Curve2D.smooth_all_points], which uses one sixth of the chord and leaves the end points without handles. Needs at least 3 points.
 			</description>
 		</method>
 		<method name="tessellate" qualifiers="const">

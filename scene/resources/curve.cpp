@@ -1521,7 +1521,8 @@ void Curve3D::smooth_all_points() {
 		if (prev == next) {
 			continue;
 		}
-		// Catmull-Rom style mirrored handles, matching the 2D behavior.
+		// Catmull-Rom style mirrored handles. Unlike Curve2D::smooth_all_points() (1/6 chord factor, end points left
+		// sharp) this uses a 0.25 chord factor and gives open curve end points a handle too, as in Redot.
 		const Vector3 tangent = (points[next].position - points[prev].position) * 0.25;
 		points[i].in = -tangent;
 		points[i].out = tangent;
