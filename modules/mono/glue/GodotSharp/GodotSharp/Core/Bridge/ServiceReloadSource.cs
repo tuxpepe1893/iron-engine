@@ -205,6 +205,8 @@ internal sealed class ServiceReloadSource : IReloadSource
             lock (_lock) if (_queue.Count == 0) _changedAt = default;
             return;
         }
+        // One line per compilation, so a log shows how many builds a process ran.
+        ServiceReloadSourceFactory.Log?.Invoke($"C# hot reload: compiled {result.Kind} ({result.TotalMilliseconds:F0} ms) [pid {System.Environment.ProcessId}]");
         try
         {
             var now = DateTime.UtcNow;

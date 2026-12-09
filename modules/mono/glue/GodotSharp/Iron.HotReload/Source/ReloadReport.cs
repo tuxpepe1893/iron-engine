@@ -81,12 +81,8 @@ public static class ReloadStatusMessage
         {
             result.Status.ToString(), result.Generation, result.Pause.TotalMilliseconds, result.Diagnostic ?? "", result.BuildTime.TotalMilliseconds,
             report.Kind, report.Reason ?? "", report.SaveToApplied.TotalMilliseconds,
-            string.Join(';', new[]
-            {
-                "watch=" + Value(report.Stages.Watch), "compile=" + Value(report.Stages.Compile), "emit=" + Value(report.Stages.Emit),
-                "apply=" + Value(report.Stages.Apply), "pause=" + Value(report.Stages.Pause),
-            }),
-            JsonSerializer.Serialize(report.Diagnostics.Select(d => new[] { d.Severity, d.Id, d.Message, d.File ?? "", d.Line.ToString(CultureInfo.InvariantCulture), d.Column.ToString(CultureInfo.InvariantCulture) })),
+            EncodeStages(report.Stages),
+            EncodeDiagnostics(report.Diagnostics),
             report.Source,
             report.GeneratedMetadataStale ? "1" : "0",
         };
@@ -102,8 +98,26 @@ public static class ReloadStatusMessage
             TimeSpan.FromMilliseconds(Number(data, 2)), TimeSpan.FromMilliseconds(Number(data, 4)));
         if (data.Count < 11)
             return new ReloadReport(result, ReloadReport.KindSwap, null, new ReloadStages { Compile = result.BuildTime, Pause = result.Pause }, result.BuildTime + result.Pause, Array.Empty<ReloadDiagnostic>(), "");
+        var stages = DecodeStages(Text(data, 8));
+        var diagnostics = DecodeDiagnostics(Text(data, 9));
+        var reason = Text(data, 6);
+        return new ReloadReport(result, Text(data, 5), reason.Length == 0 ? null : reason, stages, TimeSpan.FromMilliseconds(Number(data, 7)), diagnostics, Text(data, 10))
+        {
+            GeneratedMetadataStale = data.Count > 11 && Text(data, 11) == "1",
+        };
+    }
+
+
+    public static string EncodeStages(ReloadStages stages) => string.Join(';', new[]
+    {
+        "watch=" + Value(stages.Watch), "compile=" + Value(stages.Compile), "emit=" + Value(stages.Emit),
+        "apply=" + Value(stages.Apply), "pause=" + Value(stages.Pause),
+    });
+
+    public static ReloadStages DecodeStages(string text)
+    {
         var stages = new ReloadStages();
-        foreach (var part in Text(data, 8).Split(';', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var part in text.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var pair = part.Split('=', 2);
             if (pair.Length != 2 || !double.TryParse(pair[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var ms)) continue;
@@ -118,10 +132,18 @@ public static class ReloadStatusMessage
                 _ => stages,
             };
         }
+        return stages;
+    }
+
+    public static string EncodeDiagnostics(IEnumerable<ReloadDiagnostic> diagnostics) =>
+        JsonSerializer.Serialize(diagnostics.Select(d => new[] { d.Severity, d.Id, d.Message, d.File ?? "", d.Line.ToString(CultureInfo.InvariantCulture), d.Column.ToString(CultureInfo.InvariantCulture) }));
+
+    public static List<ReloadDiagnostic> DecodeDiagnostics(string json)
+    {
         var diagnostics = new List<ReloadDiagnostic>();
         try
         {
-            foreach (var row in JsonSerializer.Deserialize<string[][]>(Text(data, 9)) ?? Array.Empty<string[]>())
+            foreach (var row in JsonSerializer.Deserialize<string[][]>(json) ?? Array.Empty<string[]>())
             {
                 if (row.Length < 6) continue;
                 _ = int.TryParse(row[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out var line);
@@ -130,11 +152,7 @@ public static class ReloadStatusMessage
             }
         }
         catch (JsonException) { }
-        var reason = Text(data, 6);
-        return new ReloadReport(result, Text(data, 5), reason.Length == 0 ? null : reason, stages, TimeSpan.FromMilliseconds(Number(data, 7)), diagnostics, Text(data, 10))
-        {
-            GeneratedMetadataStale = data.Count > 11 && Text(data, 11) == "1",
-        };
+        return diagnostics;
     }
 
     private static string Value(TimeSpan span) => span.TotalMilliseconds.ToString("F1", CultureInfo.InvariantCulture);

@@ -31,6 +31,7 @@ internal sealed class TempProject : IDisposable
     public StaticProjectEvaluator Evaluator { get; }
     public CompilerService Service { get; }
     public List<string> Defines { get; } = new() { "TRACE", "DEBUG" };
+    public List<string> Analyzers { get; } = new();
 
     private static readonly string[] References = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
         .Split(Path.PathSeparator)
@@ -66,7 +67,7 @@ internal sealed class TempProject : IDisposable
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .OrderBy(f => f, StringComparer.Ordinal);
         return ProjectModel.Create(ProjectPath, "Fixture", sources, References, new Dictionary<string, string> { ["Nullable"] = "disable", ["AllowUnsafeBlocks"] = "true" },
-            inputFiles: new[] { ProjectPath }, defines: Defines);
+            inputFiles: new[] { ProjectPath }, defines: Defines, analyzers: Analyzers);
     }
 
     public string Abs(string relative) => Path.Combine(Dir, relative);

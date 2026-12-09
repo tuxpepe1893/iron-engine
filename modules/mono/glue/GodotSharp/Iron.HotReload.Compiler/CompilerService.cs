@@ -653,10 +653,34 @@ public sealed class CompilerService : IDisposable
 
     private void EnsureGenerators(ProjectModel model)
     {
-        if (_generators is not null && _generatorModel is not null && _generatorModel.Analyzers.SequenceEqual(model.Analyzers)) return;
+        if (_generators is not null && _generatorModel is not null && SameAnalyzers(_generatorModel.Analyzers, model.Analyzers))
+        {
+            // The same analyzers found somewhere else (an editor build restores the packages into its own cache) are still the same generators.
+            _generatorModel = model;
+            return;
+        }
+        var created = new GeneratorHost(model.Analyzers, _options.AdditionalGenerators, _options.IsGeneratorBodyInsensitive, _options.IsGeneratorSkipped);
+        if (created.Count == 0 && _generators is { Count: > 0 })
+        {
+            // Not one generator could be loaded from the new location: keep the working ones rather than emit an assembly without generated code.
+            created.Dispose();
+            return;
+        }
         _generators?.Dispose();
-        _generators = new GeneratorHost(model.Analyzers, _options.AdditionalGenerators, _options.IsGeneratorBodyInsensitive, _options.IsGeneratorSkipped);
+        _generators = created;
         _generatorModel = model;
+    }
+
+    private static bool SameAnalyzers(ImmutableArray<string> before, ImmutableArray<string> after)
+    {
+        if (before.SequenceEqual(after)) return true;
+        if (before.Length != after.Length) return false;
+        for (var i = 0; i < before.Length; i++)
+        {
+            if (!string.Equals(Path.GetFileName(before[i]), Path.GetFileName(after[i]), StringComparison.OrdinalIgnoreCase)) return false;
+            if (ContentHash.OfFile(before[i]) is not { } hash || hash != ContentHash.OfFile(after[i])) return false;
+        }
+        return true;
     }
 
     private static readonly string[] RelevantExtensions = { ".cs", ".csproj", ".props", ".targets", ".editorconfig", ".globalconfig", ".json", ".config", ".additionalfile" };

@@ -1,0 +1,12 @@
+config_version=5
+_custom_features="dotnet"
+[application]
+config/name="IronHotShared"
+config/features=PackedStringArray("C#", "GL Compatibility")
+run/main_scene="res://Main.tscn"
+[dotnet]
+project/assembly_name="IronHotShared"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+[editor]
+run/main_run_args="--headless --audio-driver Dummy"

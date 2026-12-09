@@ -102,6 +102,7 @@
     <Compile Include="Core\Bridge\ScriptManagerBridge.reload.cs" />
     <Compile Include="Core\Bridge\HotReloadBridge.cs" />
     <Compile Include="Core\Bridge\DevelopmentReload.cs" />
+    <Compile Include="Core\Bridge\ReloadDebuggerWire.cs" />
     <Compile Include="Core\Bridge\ServiceReloadSource.cs" />
     <Compile Include="Core\Bridge\MetadataUpdateBridge.cs" />
     <Compile Include="Core\Bridge\ScriptManagerBridge.types.cs" />
