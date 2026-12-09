@@ -72,7 +72,6 @@ const char *EditorBuildProfile::build_option_identifiers[BUILD_OPTION_MAX] = {
 	"opengl3",
 	"disable_physics_2d",
 	"disable_physics_3d",
-	"module_text_server_fb_enabled",
 	"module_text_server_adv_enabled",
 	"module_freetype_enabled",
 	"brotli",
