@@ -35,6 +35,7 @@ TEST_FORCE_LINK(test_os)
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
 #include "core/os/os.h"
+#include "tests/test_tools.h"
 #include "tests/test_utils.h"
 
 namespace TestOS {
@@ -105,6 +106,21 @@ TEST_CASE("[OS] Executable and data paths") {
 	CHECK_MESSAGE(
 			OS::get_singleton()->get_cache_path().is_absolute_path(),
 			"The cache path returned should be an absolute path.");
+}
+
+TEST_CASE("[OS] Requested rendering driver survives a fallback") {
+	OS *os = OS::get_singleton();
+	const String original_requested = os->get_requested_rendering_driver_name();
+	const String original_current = os->get_current_rendering_driver_name();
+	const OS::RenderingSource original_source = os->get_current_rendering_driver_name_source();
+
+	os->set_requested_rendering_driver_name("vulkan");
+	os->set_current_rendering_driver_name("opengl3", OS::RENDERING_SOURCE_FALLBACK);
+	CHECK(os->get_requested_rendering_driver_name() == "vulkan");
+	CHECK(os->get_current_rendering_driver_name() == "opengl3");
+
+	os->set_requested_rendering_driver_name(original_requested);
+	os->set_current_rendering_driver_name(original_current, original_source);
 }
 
 TEST_CASE("[OS] Ticks") {
@@ -279,6 +295,27 @@ TEST_CASE("[OS] Execute with a pipe keeps the exit code and the stderr switch") 
 	CHECK(OS::get_singleton()->execute("/bin/sh", args, &out, &exit_code, false) == OK);
 	CHECK(exit_code == 3);
 	CHECK(out == "out\n");
+}
+
+TEST_CASE("[OS] Killing a process keeps its exit state for later queries") {
+	List<String> args;
+	args.push_back("30");
+	ProcessID pid = 0;
+	REQUIRE(OS::get_singleton()->create_process("/bin/sleep", args, &pid) == OK);
+	CHECK(OS::get_singleton()->is_process_running(pid));
+
+	CHECK(OS::get_singleton()->kill(pid) == OK);
+
+	ErrorDetector ed;
+	ERR_PRINT_OFF;
+	CHECK_FALSE(OS::get_singleton()->is_process_running(pid));
+	const int exit_code = OS::get_singleton()->get_process_exit_code(pid);
+	CHECK_FALSE(OS::get_singleton()->is_process_running(pid));
+	ERR_PRINT_ON;
+	CHECK_MESSAGE(!ed.has_error, "Querying a killed child must not report an error.");
+	CHECK_MESSAGE(exit_code != -1, "The exit state of the killed child is cached.");
+	// Not signalled again: the pid is reaped and may be reused.
+	CHECK(OS::get_singleton()->kill(pid) == ERR_INVALID_PARAMETER);
 }
 #endif // !WINDOWS_ENABLED
 

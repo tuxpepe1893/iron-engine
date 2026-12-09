@@ -206,7 +206,7 @@ void cmd_render_scene_child(const IronCLI::Invocation &p_inv, IronCLI::Result &r
 			out["output"] = path;
 			out["size"] = Vector2i(img->get_width(), img->get_height());
 			out["renderer"] = OS::get_singleton()->get_current_rendering_method();
-			out.merge(IronCLIUtil::rendering_info(str(p_inv, "requested-driver")), true);
+			out.merge(IronCLIUtil::rendering_info(), true);
 			out["frames"] = (int)frames;
 			out["uniform"] = _is_uniform(img);
 			out["warnings"] = warnings;
@@ -250,10 +250,6 @@ void cmd_render(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	args.push_back(_output_path(str(p_inv, "output")));
 	args.push_back("--size");
 	args.push_back(str(p_inv, "size", "1280x720"));
-	if (has(p_inv, "rendering-driver")) {
-		args.push_back("--requested-driver");
-		args.push_back(str(p_inv, "rendering-driver"));
-	}
 	args.push_back("--frames");
 	args.push_back(itos(integer(p_inv, "frames", 5)));
 	if (has(p_inv, "camera")) {
@@ -338,7 +334,6 @@ void iron_cli_register_render_commands() {
 		c.flags.push_back(frames_flag());
 		c.flags.push_back(camera_flag());
 		c.flags.push_back(auto_flag());
-		c.flags.push_back(flag("requested-driver", IronCLI::ARG_STRING, "The --rendering-driver the parent started this child with (reported as requested_driver)."));
 		c.handler = cmd_render_scene_child;
 		IronCLI::add_command(c);
 	}

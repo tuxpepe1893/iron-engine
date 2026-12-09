@@ -520,6 +520,10 @@ String OS::get_version_alias() const {
 	return ::OS::get_singleton()->get_version_alias();
 }
 
+String OS::get_requested_rendering_driver_name() const {
+	return ::OS::get_singleton()->get_requested_rendering_driver_name();
+}
+
 Vector<String> OS::get_video_adapter_driver_info() const {
 	return ::OS::get_singleton()->get_video_adapter_driver_info();
 }
@@ -824,6 +828,7 @@ void OS::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_cmdline_user_args"), &OS::get_cmdline_user_args);
 
 	ClassDB::bind_method(D_METHOD("get_video_adapter_driver_info"), &OS::get_video_adapter_driver_info);
+	ClassDB::bind_method(D_METHOD("get_requested_rendering_driver_name"), &OS::get_requested_rendering_driver_name);
 
 	ClassDB::bind_method(D_METHOD("set_restart_on_exit", "restart", "arguments"), &OS::set_restart_on_exit, DEFVAL(Vector<String>()));
 	ClassDB::bind_method(D_METHOD("is_restart_on_exit_set"), &OS::is_restart_on_exit_set);

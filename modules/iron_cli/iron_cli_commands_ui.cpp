@@ -404,7 +404,7 @@ void _render_here(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	out["size"] = Vector2i(img->get_width(), img->get_height());
 	out["errors"] = _view_errors(view.view, r);
 	out["renderer"] = OS::get_singleton()->get_current_rendering_method();
-	out.merge(IronCLIUtil::rendering_info(str(p_inv, "requested-driver")), true);
+	out.merge(IronCLIUtil::rendering_info(), true);
 	r.result = out;
 }
 
@@ -448,10 +448,6 @@ void cmd_ui_render(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 	args.push_back(output);
 	args.push_back("--size");
 	args.push_back(str(p_inv, "size", "1280x720"));
-	if (has(p_inv, "rendering-driver")) {
-		args.push_back("--requested-driver");
-		args.push_back(str(p_inv, "rendering-driver"));
-	}
 	args.push_back("--frames");
 	args.push_back(itos(integer(p_inv, "frames", 2)));
 	Array clicks = p_inv.args.get("click", Array());
@@ -650,7 +646,6 @@ void iron_cli_register_ui_commands() {
 		c.flags.push_back(size_flag());
 		c.flags.push_back(frames_flag());
 		c.flags.push_back(click_flag());
-		c.flags.push_back(flag("requested-driver", IronCLI::ARG_STRING, "The --rendering-driver the parent started this child with (reported as requested_driver)."));
 		c.handler = cmd_ui_render_child;
 		IronCLI::add_command(c);
 	}

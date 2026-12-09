@@ -966,13 +966,29 @@ Error OS_Unix::create_process(const String &p_path, const List<String> &p_argume
 }
 
 Error OS_Unix::kill(const ProcessID &p_pid) {
-	int ret = ::kill(p_pid, SIGKILL);
-	if (!ret) {
-		//avoid zombie process
-		int st;
-		_wait_for_pid_completion(p_pid, &st, 0);
+	// Reap and record under the same lock that is_process_running() and get_process_exit_code() use. Otherwise they
+	// would call waitpid() on the already reaped child, get ECHILD and print an error.
+	MutexLock lock(process_map_mutex);
+
+	const ProcessInfo *pi = process_map->getptr(p_pid);
+	if (pi && !pi->is_running) {
+		// Already reaped. The pid may belong to an unrelated process by now, so do not signal it.
+		return ERR_INVALID_PARAMETER;
 	}
-	return ret ? ERR_INVALID_PARAMETER : OK;
+
+	int ret = ::kill(p_pid, SIGKILL);
+	if (ret) {
+		return ERR_INVALID_PARAMETER;
+	}
+	// Avoid a zombie process, and keep the exit state for later queries.
+	int status = 0;
+	if (_wait_for_pid_completion(p_pid, &status, 0) == 0) {
+		ProcessInfo info;
+		info.is_running = false;
+		info.exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : status;
+		process_map->insert(p_pid, info);
+	}
+	return OK;
 }
 
 int OS_Unix::get_process_id() const {

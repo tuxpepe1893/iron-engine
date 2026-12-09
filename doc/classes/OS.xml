@@ -566,6 +566,12 @@
 				[b]Note:[/b] This method is only supported on Windows, macOS, and Android. On other operating systems, it returns the same value as [method get_version].
 			</description>
 		</method>
+		<method name="get_requested_rendering_driver_name" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the rendering driver the engine was asked to use, in lower case: the [code]--rendering-driver[/code] command line argument, or else the value of [member ProjectSettings.rendering/gl_compatibility/driver]. Unlike [method RenderingServer.get_current_rendering_driver_name] this does not change when the engine falls back to another driver (for example from [code]vulkan[/code] to [code]opengl3[/code]), so comparing the two tells whether a fallback happened. Returns [code]dummy[/code] when the dummy rendering method was requested.
+			</description>
+		</method>
 		<method name="get_video_adapter_driver_info" qualifiers="const">
 			<return type="PackedStringArray" />
 			<description>
