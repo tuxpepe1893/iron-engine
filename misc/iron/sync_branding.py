@@ -7,7 +7,7 @@ Master art, in misc/iron/branding:
 - IronEngine.icon: the Icon Composer document. Its 1024 px light layer is the source of larger renditions, of the
   glyph-only Android adaptive and monochrome layers, and of the compiled macOS asset catalog.
 
-The marketing logos in misc/logo (icon, and icon with the "iron" wordmark, plain and outlined) are drawn too when
+The marketing logos in misc/logo (icon, and icon with the "iron" wordmark) are drawn too when
 fontTools and the Inter font are installed.
 
 Raster outputs keep the pixel size of the file they replace, except the macOS .icns files, which get every size from
@@ -454,7 +454,6 @@ LOGO_SUBTITLE = {
     "fill": "#6d6e71",
 }
 LOGO_ICON = {"x": 0, "y": 7, "size": 400}
-LOGO_OUTLINE_WIDTH = 16
 
 
 def find_logo_font(name):
@@ -492,28 +491,15 @@ def draw_logo_text(canvas, line, positions, scale):
         draw.text((x * scale, line["baseline"] * scale), character, font=font, fill=line["fill"], anchor="ls")
 
 
-def outlined_icon(icon, margin):
-    """`icon` on a white halo that extends `margin` px around its silhouette."""
-    pad = margin * 2
-    canvas = Image.new("RGBA", (icon.width + pad, icon.height + pad), (0, 0, 0, 0))
-    canvas.alpha_composite(icon, (margin, margin))
-    mask = canvas.getchannel("A").point(lambda value: 255 if value > 24 else 0)
-    mask = mask.filter(ImageFilter.MaxFilter(margin * 2 + 1)).filter(ImageFilter.GaussianBlur(0.75))
-    halo = Image.new("RGBA", canvas.size, (255, 255, 255, 0))
-    halo.putalpha(mask)
-    return Image.alpha_composite(halo, canvas)
-
-
 def image_element(image, x, y, width, height):
     encoded = base64.b64encode(png_bytes(image)).decode("ascii")
     return f'<image x="{x:g}" y="{y:g}" width="{width:g}" height="{height:g}" xlink:href="data:image/png;base64,{encoded}"/>'
 
 
 def write_logos(art):
-    """The marketing logos of misc/logo: the icon, and the icon with the "iron" wordmark, plain and with a white outline.
+    """The marketing logos of misc/logo: the icon, and the icon with the "iron" wordmark.
 
-    The outlined variants are for dark backgrounds. The SVGs keep the wordmark as paths, so they do not need the font.
-    Needs fontTools and the Inter font, and is skipped without them.
+    The SVGs keep the wordmark as paths, so they do not need the font. Needs fontTools and the Inter font, and is skipped without them.
     """
     try:
         import fontTools  # noqa: F401
@@ -528,62 +514,30 @@ def write_logos(art):
 
     # Icon: a 1024 unit canvas that embeds the 512 px rendition.
     source = art.icon(512)
-    margin = 24
     (logo_dir / "icon.svg").write_text(
         header.format(w=1024, h=1024) + image_element(source, 0, 0, 1024, 1024) + "</svg>\n"
     )
     save_raster(art.icon(256), logo_dir / "icon.png")
-    outlined = outlined_icon(source, margin)
-    (logo_dir / "icon_outlined.svg").write_text(
-        header.format(w=outlined.width * 2, h=outlined.height * 2)
-        + image_element(outlined, 0, 0, outlined.width * 2, outlined.height * 2)
-        + "</svg>\n"
-    )
-    save_raster(outlined.resize((256, 256), Image.LANCZOS), logo_dir / "icon_outlined.png")
 
     # Icon and wordmark.
     icon = LOGO_ICON
-    for outline in (False, True):
-        art_icon = art.icon(512)
-        scale = 4
-        canvas = Image.new("RGBA", (1024 * scale, 414 * scale), (0, 0, 0, 0))
-        svg = [header.format(w=1024, h=414)]
-        if outline:
-            ring = round(LOGO_OUTLINE_WIDTH / 2 * 512 / icon["size"])
-            halo = outlined_icon(art_icon, ring)
-            offset = round(ring * icon["size"] / 512)
-            side = halo.width * icon["size"] / 512
-            svg.append(image_element(halo, icon["x"] - offset, icon["y"] - offset, side, side))
-            canvas.alpha_composite(
-                halo.resize((round(side * scale), round(side * scale)), Image.LANCZOS),
-                ((icon["x"] - offset) * scale, (icon["y"] - offset) * scale),
-            )
-            for path, line in ((title_path, LOGO_TITLE), (subtitle_path, LOGO_SUBTITLE)):
-                svg.append(
-                    f'<path fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="{LOGO_OUTLINE_WIDTH}" d="{path}"/>'
-                )
-            stroke = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-            for line, positions in ((LOGO_TITLE, title_positions), (LOGO_SUBTITLE, subtitle_positions)):
-                draw_logo_text(stroke, dict(line, fill="#ffffff"), positions, scale)
-            grown = stroke.getchannel("A").filter(ImageFilter.MaxFilter(LOGO_OUTLINE_WIDTH * scale // 2 * 2 + 1))
-            white = Image.new("RGBA", canvas.size, (255, 255, 255, 0))
-            white.putalpha(grown)
-            canvas = Image.alpha_composite(white, canvas)
-        else:
-            svg.append(image_element(art_icon, icon["x"], icon["y"], icon["size"], icon["size"]))
-            canvas.alpha_composite(
-                art_icon.resize((icon["size"] * scale,) * 2, Image.LANCZOS), (icon["x"] * scale, icon["y"] * scale)
-            )
-        for line, path, positions in (
-            (LOGO_TITLE, title_path, title_positions),
-            (LOGO_SUBTITLE, subtitle_path, subtitle_positions),
-        ):
-            svg.append(f'<path fill="{line["fill"]}" d="{path}"/>')
-            draw_logo_text(canvas, line, positions, scale)
-        svg.append("</svg>\n")
-        name = "logo_outlined" if outline else "logo"
-        (logo_dir / f"{name}.svg").write_text("".join(svg))
-        save_raster(canvas.resize((512, 207), Image.LANCZOS), logo_dir / f"{name}.png")
+    art_icon = art.icon(512)
+    scale = 4
+    canvas = Image.new("RGBA", (1024 * scale, 414 * scale), (0, 0, 0, 0))
+    svg = [header.format(w=1024, h=414)]
+    svg.append(image_element(art_icon, icon["x"], icon["y"], icon["size"], icon["size"]))
+    canvas.alpha_composite(
+        art_icon.resize((icon["size"] * scale,) * 2, Image.LANCZOS), (icon["x"] * scale, icon["y"] * scale)
+    )
+    for line, path, positions in (
+        (LOGO_TITLE, title_path, title_positions),
+        (LOGO_SUBTITLE, subtitle_path, subtitle_positions),
+    ):
+        svg.append(f'<path fill="{line["fill"]}" d="{path}"/>')
+        draw_logo_text(canvas, line, positions, scale)
+    svg.append("</svg>\n")
+    (logo_dir / "logo.svg").write_text("".join(svg))
+    save_raster(canvas.resize((512, 207), Image.LANCZOS), logo_dir / "logo.png")
 
 
 def write_web(art):
