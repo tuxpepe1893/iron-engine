@@ -201,13 +201,13 @@ public partial class Runtime : Node
         foreach (string unsupported in new[] { "gpu_particles_3d", "sdfgi", "glow", "ssao", "decals", "shader_material_translation" })
             Check(features.ContainsKey(unsupported) && !features[unsupported].AsBool(), "renderer feature " + unsupported + " must be reported unsupported");
         GD.Print($"renderer: {method} / {driver} / {adapter}, {features.Count} features");
-        var settings = new[] { "rendering/three/shadow_filter", "rendering/three/max_shadowed_directional_lights", "rendering/three/pmrem_resolution" };
+        var settings = new[] { "rendering/borealis/shadow_filter", "rendering/borealis/max_shadowed_directional_lights", "rendering/borealis/reflection_resolution" };
         foreach (string setting in settings)
             Check(ProjectSettings.HasSetting(setting), "missing project setting " + setting);
-        Check(ProjectSettings.GetSetting("rendering/three/max_shadowed_directional_lights").AsInt32() == 2, "default of max_shadowed_directional_lights");
+        Check(ProjectSettings.GetSetting("rendering/borealis/max_shadowed_directional_lights").AsInt32() == 2, "default of max_shadowed_directional_lights");
 
         if (!render) return;
-        // A lit 3D scene with a shadow, drawn by the three.js renderer into its own viewport.
+        // A lit 3D scene with a shadow, drawn by the Borealis renderer into its own viewport.
         var viewport = new SubViewport { Size = new Vector2I(160, 120), RenderTargetUpdateMode = SubViewport.UpdateMode.Always, OwnWorld3D = true };
         var camera = new Camera3D();
         camera.LookAtFromPosition(new Vector3(0, 3, 6), Vector3.Zero);

@@ -42,14 +42,14 @@ if env["platform"] in ["macos"]:
     SConscript("coremidi/SCsub")
 SConscript("winmidi/SCsub")
 
-# JavaScript runtime (QuickJS-ng), shared by modules/panorama and drivers/three.
+# JavaScript runtime (QuickJS-ng), used by modules/panorama.
 SConscript("quickjs/SCsub")
 
 # Graphics drivers
 if env["opengl3"]:
     SConscript("gl_context/SCsub")
     SConscript("gles3/SCsub")
-    SConscript("three/SCsub")
+    SConscript("borealis/SCsub")
     SConscript("egl/SCsub")
 
 # Input drivers

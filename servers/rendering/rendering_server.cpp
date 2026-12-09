@@ -35,6 +35,9 @@
 #include "core/object/class_db.h"
 #include "core/os/os.h"
 #include "core/variant/typed_array.h"
+#ifdef GLES3_ENABLED
+#include "drivers/borealis/borealis_backend.h"
+#endif
 #include "servers/display/display_server.h"
 #include "servers/rendering/rendering_server_types.h"
 #include "servers/rendering/shader_language.h"
@@ -2030,8 +2033,8 @@ String RenderingServer::get_current_rendering_method() const {
 }
 
 Dictionary RenderingServer::get_renderer_features() const {
-	// Mirrors the "Supported" and "Not supported" lists of drivers/three/README.md. The unsupported features are
-	// silent no-ops of the three.js scene renderer: the RenderingServer calls that configure them are accepted and ignored.
+	// Mirrors the "Supported" and "Not supported" lists of drivers/borealis/README.md. The unsupported features are
+	// silent no-ops of the Borealis scene renderer: the RenderingServer calls that configure them are accepted and ignored.
 	static const char *const supported[] = {
 		"lights_directional",
 		"lights_omni",
@@ -2091,10 +2094,21 @@ Dictionary RenderingServer::get_renderer_features() const {
 		"alpha_to_coverage",
 		"debug_draw_other_modes",
 	};
-	// The headless display server and the "dummy" rendering method use the dummy rasterizer, which draws nothing.
+	// The headless display server and the "dummy" rendering method use the dummy rasterizer, which draws nothing. Neither
+	// does the compatibility renderer while the managed Borealis renderer is not registered (no .NET, Iron.Borealis missing).
 	DisplayServer *display = DisplayServer::get_singleton();
-	const bool draws_3d = get_current_rendering_method() == "gl_compatibility" && display && display->get_name() != "headless";
+	bool draws_3d = get_current_rendering_method() == "gl_compatibility" && display && display->get_name() != "headless";
+#ifdef GLES3_ENABLED
+	const bool backend_registered = borealis_backend_get() != nullptr;
+	draws_3d = draws_3d && backend_registered;
+#else
+	const bool backend_registered = false;
+#endif
 	Dictionary features;
+	// The 3D renderer itself: "borealis" is true when the compatibility renderer is active, "borealis_backend" when the
+	// managed renderer is registered and 3D is drawn.
+	features["borealis"] = get_current_rendering_method() == "gl_compatibility" && display && display->get_name() != "headless";
+	features["borealis_backend"] = backend_registered;
 	for (const char *name : supported) {
 		features[name] = draws_3d;
 	}
@@ -3612,10 +3626,11 @@ void RenderingServer::init() {
 
 	GLOBAL_DEF_RST("rendering/lights_and_shadows/use_physical_light_units", false);
 
-	// three.js scene renderer (drivers/three), read when the renderer is created.
-	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "rendering/three/shadow_filter", PROPERTY_HINT_ENUM, "Basic,PCF,VSM"), 1);
-	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "rendering/three/max_shadowed_directional_lights", PROPERTY_HINT_RANGE, "1,4,1"), 2);
-	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "rendering/three/pmrem_resolution", PROPERTY_HINT_RANGE, "256,2048,1"), 256);
+	// Borealis scene renderer (drivers/borealis), read when the renderer is created.
+	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "rendering/borealis/shadow_filter", PROPERTY_HINT_ENUM, "Hard,PCF,Soft"), 1);
+	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "rendering/borealis/max_shadowed_directional_lights", PROPERTY_HINT_RANGE, "1,4,1"), 2);
+	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "rendering/borealis/reflection_resolution", PROPERTY_HINT_RANGE, "256,2048,1"), 256);
+	GLOBAL_DEF_RST("rendering/borealis/validation", false);
 
 	GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/lights_and_shadows/directional_shadow/size", PROPERTY_HINT_RANGE, "256,16384"), 4096);
 	GLOBAL_DEF("rendering/lights_and_shadows/directional_shadow/size.mobile", 2048);

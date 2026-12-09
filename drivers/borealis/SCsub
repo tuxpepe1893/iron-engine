@@ -1,0 +1,18 @@
+#!/usr/bin/env python
+from misc.utility.scons_hints import *
+
+Import("env")
+
+env_borealis = env.Clone()
+
+# The native side of the Borealis 3D renderer: the backend registry (drivers/borealis/borealis_backend.*) and the data pump
+# plus compositor for the GLES3 rasterizer (scene/). The managed renderer lives in managed/ and is built by
+# modules/mono/build_scripts/build_assemblies.py.
+env_borealis.add_source_files(env.drivers_sources, "*.cpp")
+
+# The compositor shader is converted by the same builder as the shaders of drivers/gles3.
+if "GLES3_GLSL" in env["BUILDERS"]:
+    env_borealis.Depends("scene/borealis_composite.glsl.gen.h", ["#gles3_builders.py"])
+    env_borealis.GLES3_GLSL("scene/borealis_composite.glsl")
+
+env_borealis.add_source_files(env.drivers_sources, "scene/*.cpp")

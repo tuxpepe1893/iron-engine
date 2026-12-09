@@ -56,6 +56,13 @@
 #include "servers/display/display_server.h"
 
 #ifdef UNIX_ENABLED
+#ifdef GLES3_ENABLED
+#include "drivers/borealis/borealis_backend.h"
+#endif
+#ifdef TOOLS_ENABLED
+#include "editor/file_system/editor_paths.h"
+#endif
+
 #include <dlfcn.h>
 #endif
 
@@ -741,6 +748,74 @@ static bool _on_core_api_assembly_loaded() {
 	return true;
 }
 
+#ifdef GLES3_ENABLED
+// Loads the managed Borealis 3D renderer and registers it with drivers/borealis. Nothing is registered (3D draws nothing,
+// with one warning) when the renderer is not installed, the rendering is dummy or headless, or loading fails.
+void GDMono::_register_borealis_backend() {
+	if (!GDMonoCache::managed_callbacks.BorealisBridge_Initialize) {
+		return;
+	}
+	DisplayServer *display = DisplayServer::get_singleton();
+	if (!display || display->get_name() == "headless" || OS::get_singleton()->get_current_rendering_driver_name() == "dummy" || OS::get_singleton()->get_current_rendering_method() == "dummy") {
+		return;
+	}
+
+	// <GodotSharp>/Borealis next to the editor, or <data folder of the game>/Borealis in an exported game.
+	Vector<String> candidates;
+	candidates.push_back(OS::get_singleton()->get_executable_path().get_base_dir().path_join("GodotSharp").path_join("Borealis"));
+#ifdef MACOS_ENABLED
+	candidates.push_back(OS::get_singleton()->get_bundle_resource_dir().path_join("GodotSharp").path_join("Borealis"));
+#endif
+	candidates.push_back(GodotSharpDirs::get_api_assemblies_dir().path_join("Borealis"));
+	String borealis_dir;
+	for (const String &candidate : candidates) {
+		if (FileAccess::exists(candidate.path_join("Iron.Borealis.dll"))) {
+			borealis_dir = candidate;
+			break;
+		}
+	}
+	if (borealis_dir.is_empty()) {
+		print_verbose(".NET: Iron.Borealis.dll was not found, the 3D renderer is not available.");
+		return;
+	}
+
+	// The cache of compiled shaders and pipelines must be writable: the editor cache folder, user:// for games.
+	String cache_dir;
+#ifdef TOOLS_ENABLED
+	if (Engine::get_singleton()->is_editor_hint() && EditorPaths::get_singleton() && EditorPaths::get_singleton()->are_paths_valid()) {
+		cache_dir = EditorPaths::get_singleton()->get_cache_dir().path_join("borealis");
+	}
+#endif
+	if (cache_dir.is_empty()) {
+		cache_dir = OS::get_singleton()->get_user_data_dir().path_join(".borealis");
+	}
+	DirAccess::make_dir_recursive_absolute(cache_dir);
+
+#if defined(WINDOWS_ENABLED)
+	const char *native_folder = "win64";
+#elif defined(MACOS_ENABLED)
+	const char *native_folder = "osxarm64";
+#else
+	const char *native_folder = "linuxsteamrt64";
+#endif
+	BorealisBackendPaths paths;
+	paths.content_root = borealis_dir.path_join("game");
+	paths.native_dir = paths.content_root.path_join("bin").path_join(native_folder);
+	paths.cache_dir = cache_dir;
+
+	static BorealisBackendFunctions functions;
+	functions = BorealisBackendFunctions();
+	String dir = borealis_dir;
+	if (!GDMonoCache::managed_callbacks.BorealisBridge_Initialize(&functions, &dir) || !functions.initialize || !functions.render) {
+		WARN_PRINT(".NET: Could not load the Borealis 3D renderer from " + borealis_dir + ", 3D is not drawn.");
+		return;
+	}
+	borealis_backend_set_paths(paths);
+	borealis_backend_register(&functions);
+	print_verbose(".NET: Borealis 3D renderer registered from " + borealis_dir);
+}
+#endif
+
 void GDMono::initialize() {
 	print_verbose(".NET: Initializing module...");
 
@@ -825,6 +900,10 @@ void GDMono::initialize() {
 	print_verbose(".NET: GodotPlugins initialized");
 
 	_on_core_api_assembly_loaded();
+
+#ifdef GLES3_ENABLED
+	_register_borealis_backend();
+#endif
 
 #ifdef TOOLS_ENABLED
 	_try_load_project_assembly();

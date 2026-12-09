@@ -72,6 +72,10 @@ class GDMono {
 	int project_load_failure_count = 0;
 #endif
 
+#ifdef GLES3_ENABLED
+	void _register_borealis_backend();
+#endif
+
 #ifdef TOOLS_ENABLED
 	bool _load_project_assembly();
 	void _try_load_project_assembly();

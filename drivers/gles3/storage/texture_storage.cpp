@@ -1865,7 +1865,9 @@ void TextureStorage::texture_replace(RID p_texture, RID p_by_texture) {
 	Vector<RID> proxies_to_update = Vector<RID>(tex_to->proxies);
 	Vector<RID> proxies_to_redirect = Vector<RID>(tex_from->proxies);
 
+	const uint64_t previous_version = tex_to->version;
 	*tex_to = *tex_from;
+	tex_to->version = previous_version + 1;
 
 	tex_to->proxies = proxies_to_update; //restore proxies, so they can be updated
 
@@ -2010,6 +2012,7 @@ void TextureStorage::_texture_set_data(RID p_texture, const Ref<Image> &p_image,
 	ERR_FAIL_COND(texture->is_render_target);
 	ERR_FAIL_COND(p_image.is_null());
 	ERR_FAIL_COND(texture->format != p_image->get_format());
+	texture->version++;
 
 	ERR_FAIL_COND(!p_image->get_width());
 	ERR_FAIL_COND(!p_image->get_height());
@@ -2116,6 +2119,7 @@ void TextureStorage::_texture_set_3d_data(RID p_texture, const Vector<Ref<Image>
 	ERR_FAIL_COND(texture->is_render_target);
 	ERR_FAIL_COND(texture->target != GL_TEXTURE_3D);
 	ERR_FAIL_COND(p_data.is_empty());
+	texture->version++;
 
 	GLenum type;
 	GLenum format;
@@ -2683,7 +2687,7 @@ void TextureStorage::_update_render_target_color(RenderTarget *rt) {
 #ifndef IOS_ENABLED
 		if (use_array && !config->multiview_supported) {
 			// Attach the first layer now so the FBO is complete.
-			// Layer per eye is attached in RasterizerSceneThree::render_scene().
+			// Layer per eye is attached in RasterizerSceneBorealis::render_scene().
 			glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, rt->color, 0, 0);
 		} else if (use_array) {
 			glFramebufferTextureMultiviewOVR(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, rt->color, 0, 0, rt->view_count);
