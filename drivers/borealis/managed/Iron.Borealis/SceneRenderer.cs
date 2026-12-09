@@ -144,6 +144,7 @@ public sealed class SceneRenderer : IDisposable
 
 		var target = TargetFor( width, height );
 		device.Render( world, view, target );
+		WaitForShaders( target );
 
 		var bytes = width * height * 8;
 		if ( pixels.Length < bytes ) pixels = GC.AllocateUninitializedArray<byte>( bytes, pinned: true );
@@ -169,6 +170,36 @@ public sealed class SceneRenderer : IDisposable
 				ShadowPrimitives = 0,
 			},
 		};
+	}
+
+	TimeSpan shaderWaited;
+	bool shaderWaitGaveUp;
+
+	/// <summary>
+	/// While the frame's shaders compile (stand-ins are drawn), draws it again, up to <see cref="RendererSettings.ShaderWait"/>, for
+	/// the first <see cref="RendererSettings.ShaderWaitFrames"/> frames and within <see cref="RendererSettings.ShaderWaitTotal"/> overall.
+	/// Resources are not upserted again: only the draw repeats. Gives up once, with a message, when the time is over.
+	/// </summary>
+	void WaitForShaders( ViewTarget target )
+	{
+		if ( settings.ShaderWait <= TimeSpan.Zero || renders > settings.ShaderWaitFrames || shaderWaitGaveUp || !device.HasPendingShaderWork ) return;
+		var clock = System.Diagnostics.Stopwatch.StartNew();
+		var limit = TimeSpan.FromTicks( Math.Min( settings.ShaderWait.Ticks, Math.Max( 0, ( settings.ShaderWaitTotal - shaderWaited ).Ticks ) ) );
+		while ( device.HasPendingShaderWork && clock.Elapsed < limit )
+		{
+			System.Threading.Thread.Sleep( 20 );
+			device.Render( world, view, target );
+		}
+
+		shaderWaited += clock.Elapsed;
+		if ( !device.HasPendingShaderWork )
+		{
+			if ( clock.Elapsed > TimeSpan.FromSeconds( 2 ) ) Warn( "shader wait took", $"frame {renders} waited {clock.Elapsed.TotalSeconds:F1} s for shaders (compiled at run time: not covered by the build's precompile)" );
+			return;
+		}
+
+		shaderWaitGaveUp = shaderWaited >= settings.ShaderWaitTotal;
+		Warn( "shader wait", $"shaders were still compiling after waiting {clock.Elapsed.TotalSeconds:F0} s (frame {renders}, {shaderWaited.TotalSeconds:F0} s waited in all); the image shows stand-ins" );
 	}
 
 	/// <summary>The camera of <paramref name="frame"/>: position, rotation, the explicit projection, planes and clear colour.</summary>

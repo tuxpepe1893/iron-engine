@@ -177,22 +177,75 @@ internal static unsafe class SlangApi
 		return NativeLibrary.TryGetExport( library, "spGetBuildTagString", out var tag ) ? String( ((delegate* unmanaged< byte* >)tag)() ) : null;
 	}
 
+	/// <summary>
+	/// Iron Engine: load Slang from <paramref name="directory"/> now (once, the same as the first compile would), so a missing
+	/// or unloadable Slang is a failure at start, with its reasons, and no compile thread meets it later. Throws what
+	/// <see cref="Load"/> throws.
+	/// </summary>
+	public static void Require( string directory ) => Load( directory );
+
+	/// <summary>Load attempts: a file system or the loader can fail once under memory or I/O pressure and succeed at once after.</summary>
+	const int LoadAttempts = 5;
+
 	/// <summary>Load <c>slang.dll</c> (or the <c>slang-compiler.dll</c> it forwards to) from <paramref name="directory"/>, once.</summary>
+	/// <remarks>
+	/// Iron Engine: upstream checked <c>File.Exists</c> first and threw "isn't at" on a false answer. <c>File.Exists</c> is false for
+	/// any error of <c>stat</c>, not only a missing file, so a transient one (ENOMEM or EIO under pressure, or the folder being
+	/// replaced by a build) failed the compile that happened to load first, and that surface then never drew for the whole run.
+	/// It loads directly instead, tries <see cref="LoadAttempts"/> times with growing pauses, and says why when it gives up.
+	/// </remarks>
 	static void Load( string directory )
 	{
 		lock ( loadLock )
 		{
 			if ( library != IntPtr.Zero ) return;
+			if ( string.IsNullOrEmpty( directory ) ) throw new ArgumentException( "No folder to load Slang from", nameof( directory ) );
+			directory = Path.GetFullPath( directory );
 
 			var name = OperatingSystem.IsWindows() ? "slang.dll" : OperatingSystem.IsMacOS() ? "libslang.dylib" : "libslang.so";
 			var path = Path.Combine( directory, name );
-			if ( !File.Exists( path ) ) throw new FileNotFoundException( $"The engine's Slang isn't at {path}", path );
 
 			// On Windows slang.dll only forwards its exports to slang-compiler.dll, and Wine (Proton) can't resolve
 			// them through it. Load the compiler itself when it's there.
 			var compiler = Path.Combine( directory, "slang-compiler.dll" );
 			if ( OperatingSystem.IsWindows() && File.Exists( compiler ) ) path = compiler;
 
+			var attempts = new List<string>();
+			for ( var attempt = 1; ; attempt++ )
+			{
+				try
+				{
+					LoadFrom( path );
+					if ( attempt > 1 ) Console.Error.WriteLine( $"Slang: loaded {path} at attempt {attempt} ({string.Join( "; ", attempts )})" );
+					return;
+				}
+				catch ( Exception e ) when ( e is FileNotFoundException or DllNotFoundException or BadImageFormatException or EntryPointNotFoundException or IOException or UnauthorizedAccessException )
+				{
+					attempts.Add( $"attempt {attempt}: {e.GetType().Name}: {e.Message}" );
+					if ( attempt == LoadAttempts ) throw new FileNotFoundException( $"The engine's Slang isn't at {path} or can't be loaded ({Describe( path )}). {string.Join( " | ", attempts )}", path, e );
+					System.Threading.Thread.Sleep( 50 << attempt );
+				}
+			}
+		}
+
+		static string Describe( string path )
+		{
+			// What a person needs to tell a missing file from a failing load, gathered after the failure
+			try
+			{
+				var info = new FileInfo( path );
+				var folder = info.Directory;
+				return $"file {(info.Exists ? $"exists, {info.Length} bytes{(info.LinkTarget is { } link ? $", link to {link}" : "")}" : "does not exist")}, folder {(folder is { Exists: true } ? "exists" : "does not exist")}, "
+					+ $"working folder {Environment.CurrentDirectory}, managed memory {GC.GetTotalMemory( false ) >> 20} MB, {GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >> 20} MB available";
+			}
+			catch ( Exception e )
+			{
+				return $"state unreadable: {e.Message}";
+			}
+		}
+
+		static void LoadFrom( string path )
+		{
 			// Mimalloc reads this setting when Slang loads. Immediate purging lets an idle compiler return memory
 			// without waiting for another allocation.
 			const string PurgeDelay = "MIMALLOC_PURGE_DELAY";

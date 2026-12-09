@@ -269,7 +269,7 @@ internal sealed partial class MaterialTable : IDisposable
 		if ( !e.Data.Textures.TryGetValue( name, out var reference ) || reference.Id <= 0 ) return default;
 		var t = owner.Textures.Get( reference.Id );
 		e.Reads.Add( reference.Id );
-		return (t is null ? null : Image.Of( t ), t, reference.Id, t?.Version ?? 0);
+		return (t is null ? null : Image.Of( t, e.Data.TextureIsSrgb( name ) ), t, reference.Id, t?.Version ?? 0);
 	}
 
 	static string KeyOf( string label, (Image Image, TextureTable.Entry Texture, int Id, long Version) s ) => s.Id == 0 ? $"{label}:-" : $"{label}:{s.Id}.{s.Version}{(s.Image is null ? "x" : "")}";

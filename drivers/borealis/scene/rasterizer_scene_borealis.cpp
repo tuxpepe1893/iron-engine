@@ -555,9 +555,20 @@ Dictionary RasterizerSceneBorealis::_material_to_dictionary(RID p_material, int 
 		}
 		if (u.is_texture()) {
 			if (value.get_type() == Variant::RID) {
-				Variant t = _texture_description(value, u.hint == ShaderLanguage::ShaderNode::Uniform::HINT_SOURCE_COLOR, u.filter, u.repeat);
+				// For a sampler the shader language keeps source_color in `use_color`, apart from `hint` (which holds one of
+				// hint_default_black, hint_normal, ...): `hint == HINT_SOURCE_COLOR` is never true for a sampler, and a
+				// second hint must not change what the first says. The managed side gets every hint of the uniform.
+				Variant t = _texture_description(value, u.use_color, u.filter, u.repeat);
 				if (t.get_type() != Variant::NIL) {
 					textures[String(E.key)] = t;
+				}
+				String texture_hints = u.use_color ? String("source_color") : String();
+				const String other_hint = ShaderLanguage::get_uniform_hint_name(u.hint);
+				if (!other_hint.is_empty()) {
+					texture_hints += (texture_hints.is_empty() ? "" : ",") + other_hint;
+				}
+				if (!texture_hints.is_empty()) {
+					hints[String(E.key)] = texture_hints;
 				}
 			}
 			continue;

@@ -22,9 +22,12 @@ internal sealed class Image
 		Srgb = srgb;
 	}
 
-	/// <summary>The image of a texture table entry; null when it has no kept pixels.</summary>
-	public static Image Of( TextureTable.Entry e )
-		=> e is { Data: { } data, Width: > 0, Height: > 0 } && data.Length >= e.Width * e.Height * 4 ? new Image( e.Width, e.Height, e.Mips, data, e.Srgb ) : null;
+	/// <summary>
+	/// The image of a texture table entry; null when it has no kept pixels. <paramref name="uniformSrgb"/> is what the material's
+	/// uniform says (<c>source_color</c>, <see cref="MaterialData.TextureIsSrgb"/>): the data is sRGB if either it or the texture says so.
+	/// </summary>
+	public static Image Of( TextureTable.Entry e, bool uniformSrgb = false )
+		=> e is { Data: { } data, Width: > 0, Height: > 0 } && data.Length >= e.Width * e.Height * 4 ? new Image( e.Width, e.Height, e.Mips, data, e.Srgb || uniformSrgb ) : null;
 
 	/// <summary>Bilinear, repeating sample at (u, v) in 0..1: four channels in 0..1 (not linearised).</summary>
 	public void Sample( float u, float v, Span<float> rgba )

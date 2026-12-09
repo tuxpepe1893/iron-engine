@@ -7,6 +7,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 
 # The one place that decides which target framework C# projects need. It is written to
@@ -302,6 +303,9 @@ def copy_borealis_runtime(repository_dir, output_dir, build_dir, platform_folder
         return False
 
     target = os.path.join(output_dir, "GodotSharp", "Borealis")
+    # The precompiled shaders (*_c beside the sources, see precompile_borealis_shaders) survive the copy: they are only
+    # recompiled when a shader, the compiler or Slang changed, which takes minutes.
+    kept = stash_borealis_precompiled(target)
     if os.path.isdir(target):
         shutil.rmtree(target)
     os.makedirs(target)
@@ -330,8 +334,74 @@ def copy_borealis_runtime(repository_dir, output_dir, build_dir, platform_folder
     )
     # The Slang libraries (and their licenses), where Borealis looks: game/bin/<native>. Symlinks stay symlinks.
     shutil.copytree(slang_dir, os.path.join(game_dir, "bin", native_folder), symlinks=True)
+    restore_borealis_precompiled(kept, game_dir)
     print(f"Copied Borealis ({len(copied)} assemblies, shaders, Slang) to {target}")
     return True
+
+
+def stash_borealis_precompiled(target):
+    """Moves the precompiled shaders (<target>/game/**/*_c) of an earlier build to a temporary folder; returns it (or None)."""
+    game_dir = os.path.join(target, "game")
+    if not os.path.isdir(game_dir):
+        return None
+    stash = tempfile.mkdtemp(prefix="iron_borealis_c_")
+    for folder, _, files in os.walk(game_dir):
+        for name in files:
+            if name.endswith("_c"):
+                relative = os.path.relpath(os.path.join(folder, name), game_dir)
+                os.makedirs(os.path.dirname(os.path.join(stash, relative)), exist_ok=True)
+                shutil.move(os.path.join(folder, name), os.path.join(stash, relative))
+    return stash
+
+
+def restore_borealis_precompiled(stash, game_dir):
+    """Puts the stashed precompiled shaders back beside the shader sources that still exist."""
+    if not stash:
+        return
+    for folder, _, files in os.walk(stash):
+        for name in files:
+            relative = os.path.relpath(os.path.join(folder, name), stash)
+            if os.path.isfile(os.path.join(game_dir, relative[:-2])):
+                shutil.copy2(os.path.join(folder, name), os.path.join(game_dir, relative))
+    shutil.rmtree(stash, ignore_errors=True)
+
+
+def precompile_borealis_shaders(msbuild_tool, repository_dir, output_dir, platform_folder, no_documentation=False):
+    """Compiles Borealis' shaders at build time (drivers/borealis/tools/Iron.Borealis.Precompile) into *_c files beside the
+    sources in <output_dir>/GodotSharp/Borealis/game. The runtime reads them before it compiles anything, so a fresh user
+    folder draws real materials from the first frame (drivers/borealis/README.md, "Shader precompile"). Entries are keyed by
+    Slang's version, the compiler and the text of every file read, so a changed shader or Slang makes them stale (the runtime
+    then compiles that shader itself, and says so); they do not depend on where the install folder is.
+
+    A failure only costs the first run time, so it is a warning. IRON_BOREALIS_SKIP_PRECOMPILE=1 skips the step (a quick
+    developer build). Returns 0."""
+    if os.environ.get("IRON_BOREALIS_SKIP_PRECOMPILE") == "1":
+        print("warning: IRON_BOREALIS_SKIP_PRECOMPILE=1: Borealis' shaders are not precompiled, a first run compiles them (about 45 s).")
+        return 0
+    tool_dir = os.path.join(repository_dir, "drivers", "borealis", "tools", "Iron.Borealis.Precompile")
+    exit_code = run_msbuild(
+        msbuild_tool,
+        sln=os.path.join(tool_dir, "Iron.Borealis.Precompile.csproj"),
+        chdir_to=repository_dir,
+        msbuild_args=["/restore", "/t:Build", "/p:Configuration=Release"],
+        no_documentation=no_documentation,
+    )
+    if exit_code != 0:
+        print("warning: the Borealis shader precompile tool did not build; shaders compile at run time.", file=sys.stderr)
+        return 0
+    dll = os.path.join(tool_dir, "bin", "Release", "net11.0", "Iron.Borealis.Precompile.dll")
+    game_dir = os.path.join(output_dir, "GodotSharp", "Borealis", "game")
+    slang_dir = os.path.join(game_dir, "bin", BOREALIS_NATIVE_FOLDERS[borealis_platform()[0]])
+    scratch = os.path.join(tool_dir, "obj", "scratch")
+    dotnet = msbuild_tool.dotnet_cli or "dotnet"
+    print("Precompiling Borealis' shaders (minutes when a shader or Slang changed, seconds otherwise)...", flush=True)
+    exit_code = subprocess.call([dotnet, dll, game_dir, slang_dir, scratch], cwd=repository_dir)
+    if exit_code != 0:
+        print(
+            "warning: not every Borealis shader precompiled; the others compile at run time (see the output above).",
+            file=sys.stderr,
+        )
+    return 0
 
 
 def build_borealis(msbuild_tool, module_dir, output_dir, no_documentation=False):
@@ -358,7 +428,7 @@ def build_borealis(msbuild_tool, module_dir, output_dir, no_documentation=False)
     build_dir = os.path.join(project_dir, "bin", "Release", "net11.0")
     if not copy_borealis_runtime(repository_dir, output_dir, build_dir, platform_folder, native_folder):
         return 1
-    return 0
+    return precompile_borealis_shaders(msbuild_tool, repository_dir, output_dir, platform_folder, no_documentation)
 
 
 def write_file_if_different(path, content):

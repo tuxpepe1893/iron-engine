@@ -73,7 +73,7 @@ Mesh        = { id, bsRelative: bool, surfaces: [{ prim, pos, nrm?, tan?, col?, 
               Blend shapes are full shapes (not deltas); bsRelative tells how the engine combines them.
 Material    = { id, valid, code, priority, next: id, flags: { blend, depthDraw, depthTest, cull, unshaded, alpha,
                 alphaClip, color, pointSize, usesPosition, wireframe, screenTexture, ... }, params: { name: value },
-                hints: { name: "source_color" }, textures: { name: { id, srgb } } }          (textures changed)
+                hints: { name: "source_color[,hint_...]" }, textures: { name: { id, srgb } } }          (textures changed)
 MultiMesh   = { id, mesh: id, count, capacity, stride, hasColor, colorOffset, data: Float32Array }
 Skeleton    = { id, bones: Float32Array }       12 floats per bone: the rows of a 3x4 matrix.
 Instance    = { id, mesh: id, mm: id, mats: Int32Array, override: id, overlay: id, skel: id, alpha, layers,
@@ -100,6 +100,13 @@ Texture = { id, version, type: "2d" | "cube" | "array" | "3d", width, height, la
   slices count as layers), mip 0 then smaller mips, rows top to bottom; 4 (rgba8) or 8 (rgba16f) bytes per pixel.
 * `srgb` says the rgba8 bytes are sRGB encoded. `Material.textures` entries are `{ id, srgb }` (`srgb` mirrors the uniform's
   `source_color` hint); the id refers to a texture of this or an earlier frame.
+* Hints: the shader language keeps `source_color` of a sampler in `Uniform::use_color` and the other hint (`hint_default_black`,
+  `hint_normal`, ...) in `Uniform::hint`; the pump used to read `hint` alone, so `srgb` was never true for a sampler. It now sends
+  `srgb = use_color`, and `Material.hints[name]` lists every hint of a texture uniform, comma separated
+  (`"source_color,hint_default_black"`; vector uniforms keep `"source_color"`). The managed side (`MaterialData.TextureIsSrgb`)
+  takes either the flag or the hint, so a uniform with two hints is right whichever of them an engine reports. The sky
+  panorama's special case ("always sRGB") is gone: `PanoramaSkyMaterial`'s `source_color, hint_default_black` now reads sRGB through
+  the general path and a panorama without `source_color` reads as linear data.
 
 ### Output and compositing
 
@@ -385,8 +392,9 @@ name from Iron.Borealis (`BorealisBridge` hands it out); material parameters arr
 Exported games carry the renderer: the .NET export plugin copies `GodotSharp/Borealis` into the publish output (`Borealis/` beside the
 project assemblies, where the native loader looks) for Windows, Linux and macOS exports; the Slang libraries inside it are those of the
 editor's own platform, so cross-platform exports need that platform's `game/bin/<native>` folder put there. Not run: no export was built.
-The first frames of a run draw stand-ins while Borealis compiles shaders (about 45 s on llvmpipe, cached afterwards in the
-cache dir).
+Shaders are precompiled at build time (see "Shader precompile" below), so a fresh user folder renders real materials from the
+first frame; only a shader the build did not cover (a project's own, a variant the build skipped) compiles at run time, drawing
+stand-ins meanwhile, and is cached afterwards in the cache dir.
 
 
 The harness (`tests/Iron.Borealis.Harness`, `--frames` for the FrameData scenes) drives `SceneRenderer` directly and checks
@@ -399,6 +407,47 @@ the panorama's bands, rotation and HDR values, ambient-only lighting for each so
 tone passthrough, and sky churn (version changes and frees leave GPU memory stable). Not verified: comparison against three.js
 reference renders (no GPU path was available to render the three.js side), real windowed GPUs (only lavapipe), sky reflections
 (not implemented).
+
+## Shader precompile
+
+Cold compiles of Borealis' Slang shaders take 25 to 45 s on llvmpipe (one `standard.shader` surface, the GPU-driven, shadow and
+light culling passes, the sky). `modules/mono/build_scripts/build_assemblies.py` therefore compiles them at build time:
+`drivers/borealis/tools/Iron.Borealis.Precompile` (`ShaderPrecompiler`, which calls Borealis' own `OfflineShaders.CompileAll` plus
+`CompileGameShaderAsync` for `game/iron/shaders`, adding the `BOREALIS_NO_VERTEX_WAVES` vertex variants lavapipe asks for) writes a
+`.shader_c` file beside every surface and pass module in `bin/GodotSharp/Borealis/game/{core,iron}/shaders` (about 7.6 MB, four to
+five minutes the first time on a loaded 4 core machine, seconds when nothing changed: the previous outputs are kept across the
+copy of the folder and an output that is current is skipped). Exports copy the folder whole, so they carry them.
+
+* Keying: every output records the compiler version, the Slang build tag, the SPIR-V optimizer identity, the module text and the
+  hash of every file it read (names relative to the shader search paths, so the install location does not matter and one build
+  serves every platform's Slang). `SlangCompiler.Offline()` offers them first; one whose key or dependency hash differs (a changed
+  shader, header or Slang) is ignored and the shader compiles at run time as before, printing `run-time shader compile: ...`
+  (`Borealis.Vulkan:` prefix, console) with the reason. The run-time cache in the user folder (`<user data>/.borealis`) stays for
+  what the build did not cover, such as a project's own shaders.
+* A failed precompile (a source that does not compile, the tool failing) is a build warning, not an error: the run-time path still
+  works. `IRON_BOREALIS_SKIP_PRECOMPILE=1` skips the step for quick developer builds.
+* Variants only known at run time: Vulkan pipelines (built from the SPIR-V per material state, cached in `<cache>/pipeline`) and
+  anything a project adds. Their builds still count in `ShadersPending`. A capture or test must not record stand-ins, so the
+  renderer waits for them: `--write-movie` runs wait for every frame (up to 180 s a frame, 10 minutes in all, then one warning and
+  stand-ins), `IRON_BOREALIS_WAIT_SHADERS=<seconds>` does the same with its own bound (0 never waits), and anything else (the
+  editor, a game) waits for its first three frames only, at most 5 s each, so the editor never opens on stand-ins and never
+  freezes for long. Only the draw repeats while it waits (resources are not upserted again); see `SceneRenderer.WaitForShaders`.
+
+### Slang load robustness
+
+`SlangApi.Load` (vendored, patch 0008) used to check `File.Exists` and throw "The engine's Slang isn't at <path>" on false; the
+check is false for any `stat` failure, not only a missing file, and the throw happened on whichever compile thread loaded first
+(1 run in about 50 under load; afterwards no StandardMaterial3D surface drew for the whole run, because `SurfaceShaders` kept the
+failed compile as a null program, and `CompileCache.Identity` cached the Slang build tag as "none"). Now `BorealisDevice` loads
+Slang in its constructor (`SlangCompiler.RequireSlang`: the failure is `initialize()` returning false with the reasons, reported
+once, never a silently blank scene), `Load` loads directly and tries five times with growing pauses, the message carries the file,
+folder and memory state, `SurfaceShaders.Start` retries compiles that failed for a file or loader reason, and `Host` logs a Slang
+load failure as an error. `misc/iron/stress_borealis_startup.py` runs N cold starts (fresh user folder, optional parallelism and
+CPU load) and counts failures.
+
+Measured with it (4 shared cores at load 20 or more, `--load 3`): 32 cold starts after the change, 0 Slang failures and 0 stand-in frames; the
+original 1 in about 52 could not be reproduced before the change in a feasible number of runs, so the fix rests on the cause above, not on a
+before/after count. (A few runs were killed by the machine's out-of-memory killer while other builds ran; they are not counted.)
 
 ## Shaders
 

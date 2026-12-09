@@ -94,10 +94,9 @@ public sealed class SkyDescription
 		if ( m.Textures.TryGetValue( "source_panorama", out var pano ) && pano.Id > 0 )
 		{
 			d.PanoramaTexture = pano.Id;
-			// The shader of PanoramaSkyMaterial declares source_panorama with source_color and hint_default_black. The shader
-			// language keeps one hint per uniform, so the wire flag is unreliable; 8-bit panoramas are sRGB (rgba16f ones are not,
-			// see SkyState.Bind).
-			d.PanoramaSrgb = true;
+			// PanoramaSkyMaterial's source_panorama is `source_color, hint_default_black`: the engine reports every hint of the
+			// uniform (and the flag), so an 8-bit panorama is sRGB when it says so. HDR (rgba16f) ones never are, see SkyState.Bind.
+			d.PanoramaSrgb = m.TextureIsSrgb( "source_panorama" );
 		}
 
 		return d;

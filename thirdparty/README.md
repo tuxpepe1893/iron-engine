@@ -100,6 +100,8 @@ Patches (apply in order with `git apply` from the repository root; each is also 
 - `0004-drop-vfx-dictionary.patch`: no embedded vfx dictionary; compiled `.shader_c` reads fail as unreadable files
 - `0005-native-folder-override.patch`: `EngineFolders.NativeFolder` names the folder Slang is loaded from
 - `0006-clean-room-sandbox-system-snippets.patch`: `UnsignedMod`, `Random.Gaussian` and `BBox.Transform` rewritten from scratch; upstream's versions were taken from (or modelled on) Stack Overflow answers and a gist, whose licence (CC BY-SA, none) Iron cannot carry
+- `0007-offline-vertex-defines.patch`: `OfflineShaders.CompileAll` and `CompileGameShaderAsync` take the vertex defines `SlangCompiler.CompileOfflineAsync` already supports, so Iron's build can precompile the `BOREALIS_NO_VERTEX_WAVES` variants (devices without vertex wave operations, such as lavapipe)
+- `0008-slang-load-retry-and-require.patch`: `SlangApi.Load` no longer trusts `File.Exists` (false for any `stat` error, which made the first compile of a run throw "The engine's Slang isn't at ..." and left that surface undrawn for the whole run): it loads directly, retries with pauses and says why it failed; `SlangCompiler.RequireSlang` loads it at start; `SurfaceShaders.Start` retries compiles that failed for a file or loader reason instead of keeping a null program
 
 
 ## brotli

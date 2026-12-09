@@ -333,8 +333,22 @@ public sealed class MaterialData
 	/// <summary><c>params</c>: uniform name to value (bool, int, float, Vector2/3/4 and Color as float[], Vector*i as int[]).</summary>
 	public Dictionary<string, object> Params = new();
 
-	/// <summary><c>hints</c>: uniform name to "source_color".</summary>
+	/// <summary>
+	/// <c>hints</c>: uniform name to its hints, comma separated: "source_color" for a colour (vector) uniform, for a texture uniform
+	/// every hint it declares ("source_color,hint_default_black", "hint_normal", ...). Only uniforms that have one are listed.
+	/// </summary>
 	public Dictionary<string, string> Hints = new();
+
+	/// <summary>Whether uniform <paramref name="name"/> declares <paramref name="hint"/> (an entry of <see cref="Hints"/>).</summary>
+	public bool HasHint( string name, string hint )
+		=> Hints.TryGetValue( name, out var list ) && Array.IndexOf( list.Split( ',', StringSplitOptions.TrimEntries ), hint ) >= 0;
+
+	/// <summary>
+	/// Whether the texture bound to <paramref name="name"/> is sRGB encoded: the engine's flag (<see cref="TextureRef.Srgb"/>) or
+	/// the uniform's <c>source_color</c> hint, whichever says so. A uniform has any number of hints, so the flag alone is not
+	/// the whole answer for a source that lists them.
+	/// </summary>
+	public bool TextureIsSrgb( string name ) => HasHint( name, "source_color" ) || (Textures.TryGetValue( name, out var t ) && t.Srgb);
 
 	/// <summary><c>textures</c>: uniform name to texture reference.</summary>
 	public Dictionary<string, TextureRef> Textures = new();
