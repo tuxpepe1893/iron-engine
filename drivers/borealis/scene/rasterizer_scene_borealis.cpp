@@ -342,8 +342,9 @@ bool RasterizerSceneBorealis::_initialize() {
 	}
 	const BorealisBackendFunctions *functions = borealis_backend_get();
 #ifdef DEBUG_ENABLED
-	if (!functions) {
-		// Debug builds: IRON_BOREALIS_TEST_BACKEND selects a fake backend (drivers/borealis/borealis_test_backend.h).
+	{
+		// Debug builds: IRON_BOREALIS_TEST_BACKEND selects a fake backend (drivers/borealis/borealis_test_backend.h). It
+		// takes priority over the real backend, which modules/mono registers whenever .NET is available.
 		const String test_value = OS::get_singleton()->get_environment("IRON_BOREALIS_TEST_BACKEND");
 		BorealisTestBackend::Mode mode;
 		float constant[3] = { 0, 0, 0 };

@@ -128,6 +128,8 @@ public sealed class BorealisDevice : IDisposable
 			content.Add( Path.Combine( contentDir, "iron" ) );
 			foreach ( var extra in options.ExtraContentDirs ?? [] ) content.Add( extra );
 			backend = new BackendDevice( gpu, content );
+			// Shader and pipeline failures were silent: the surface draws a stand-in and nothing says why.
+			if ( options.Message is { } report ) backend.Surfaces.Error = m => report( $"surface: {m}" );
 			RenderHost.Current = new BackendRenderHost( backend );
 			system = new RenderSystem { ParallelRecording = false };
 

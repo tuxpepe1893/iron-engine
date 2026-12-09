@@ -218,7 +218,10 @@ public static unsafe class Host
 		if ( errors++ % 600 != 0 ) return;
 		try
 		{
-			GD.PushError( $"Borealis {where} failed ({errors} time(s)): {e}" );
+			// A failed initialize is already reported as an error by the engine side, so the detail is only a warning.
+			var text = $"Borealis {where} failed ({errors} time(s)): {e}";
+			if ( where == "initialize" ) GD.PushWarning( text );
+			else GD.PushError( text );
 		}
 		catch
 		{

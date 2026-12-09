@@ -296,6 +296,11 @@ def run_engine(engine, project, out_png, backend, extra_env=None, rendering_driv
     env.pop("IRON_BOREALIS_TEST_BACKEND", None)
     if backend:
         env["IRON_BOREALIS_TEST_BACKEND"] = backend
+    else:
+        # modules/mono registers the real renderer whenever .NET starts, so "no backend" needs a process without .NET.
+        for name in [k for k in env if k.startswith("DOTNET_ROOT")]:
+            del env[name]
+        env["PATH"] = os.pathsep.join(d for d in env.get("PATH", "").split(os.pathsep) if not os.path.exists(os.path.join(d, "dotnet")))
     env.update(extra_env or {})
     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300, env=env)
     return result.returncode, result.stdout
