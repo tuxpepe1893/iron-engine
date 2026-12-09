@@ -13,7 +13,7 @@
 		[b]3D:[/b] In 3D, all visible objects are comprised of a resource and an instance. A resource can be a mesh, a particle system, a light, or any other 3D object. In order to be visible resources must be attached to an instance using [method instance_set_base]. The instance must also be attached to the scenario using [method instance_set_scenario] in order to be visible. RenderingServer methods that don't have a prefix are usually 3D-specific (but not always).
 		[b]2D:[/b] In 2D, all visible objects are some form of canvas item. In order to be visible, a canvas item needs to be the child of a canvas attached to a viewport, or it needs to be the child of another canvas item that is eventually attached to the canvas. 2D-specific RenderingServer methods generally start with [code]canvas_*[/code].
 		[b]Headless mode:[/b] Starting the engine with the [code]--headless[/code] [url=$DOCS_URL/tutorials/editor/command_line_tutorial.html]command line argument[/url] disables all rendering and window management functions. Most functions from [RenderingServer] will return dummy values in this case.
-		[b]Note:[/b] Iron Engine has a single rendering method, Compatibility: 2D is drawn by the OpenGL / OpenGL ES 3 renderer and 3D by three.js running on QuickJS. Calls that configure unsupported 3D features are accepted and ignored. See [code]drivers/three/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		[b]Note:[/b] Iron Engine has a single rendering method, Compatibility: 2D is drawn by the OpenGL / OpenGL ES 3 renderer and 3D by Borealis, the C# renderer of s&box. Calls that configure unsupported 3D features are accepted and ignored. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 		<link title="Optimization using Servers">$DOCS_URL/tutorials/performance/using_servers.html</link>
@@ -1236,7 +1236,7 @@
 			<param index="0" name="enable" type="bool" />
 			<description>
 				If [param enable] is [code]true[/code], enables bicubic upscaling for glow which improves quality at the cost of performance. Equivalent to [code]rendering/environment/glow/upscale_mode[/code].
-				[b]Note:[/b] Glow is Not supported by Iron Engine's renderer (see [code]drivers/three/README.md[/code] in the Iron Engine repository), so this setting has no effect.
+				[b]Note:[/b] Glow is Not supported by Iron Engine's renderer (see [code]drivers/borealis/README.md[/code] in the Iron Engine repository), so this setting has no effect.
 			</description>
 		</method>
 		<method name="environment_set_adjustment">
@@ -1614,7 +1614,7 @@
 		<method name="get_renderer_features" qualifiers="const">
 			<return type="Dictionary" />
 			<description>
-				Returns a [Dictionary] that maps each 3D rendering feature to a [bool] that tells whether the renderer draws it, for example [code]"shadows_directional"[/code] or [code]"glow"[/code]. Features that Iron Engine's three.js renderer does not support are [code]false[/code]; calls that configure them are accepted and ignored. All features are [code]false[/code] when the display server is headless or the rendering method is [code]dummy[/code], since nothing is drawn then. See [code]drivers/three/README.md[/code] for the list.
+				Returns a [Dictionary] that maps each 3D rendering feature to a [bool] that tells whether the renderer draws it, for example [code]"shadows_directional"[/code] or [code]"glow"[/code]. Features that Iron Engine's Borealis renderer does not support are [code]false[/code]; calls that configure them are accepted and ignored. All features are [code]false[/code] when the display server is headless or the rendering method is [code]dummy[/code], since nothing is drawn then. See [code]drivers/borealis/README.md[/code] for the list.
 			</description>
 		</method>
 		<method name="get_rendering_info">

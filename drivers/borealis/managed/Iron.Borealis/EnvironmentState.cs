@@ -8,7 +8,7 @@ using Sandbox;
 namespace Iron.Borealis;
 
 /// <summary>
-/// Environment of a frame, the semantics of <c>drivers/three/js/environment.js</c>:
+/// Environment of a frame, with Godot's semantics:
 /// <list type="bullet">
 /// <item>Background: the clear colour (colour and clear colour modes, times the energy in linear space), a transparent clear for a
 /// transparent target and for the canvas and keep modes (the composite pass draws the 3D image over what the target holds), and the
@@ -287,7 +287,7 @@ internal sealed class EnvironmentState : IDisposable
 		if ( env.FogMode == FrameEnums.FogDepth )
 		{
 			fog.Mode = FogMode.Distance;
-			// Depth fog ramps along the view axis, as the three.js reference (and Godot's linear fog) does.
+			// Depth fog ramps along the view axis, as Godot's linear fog does.
 			fog.DistanceMetric = FogDistanceMetric.ViewDepth;
 			fog.StartDistance = Space.Length( env.FogBegin );
 			fog.EndDistance = Space.Length( MathF.Max( env.FogEnd, env.FogBegin + 0.001f ) );

@@ -66,7 +66,7 @@ internal struct IronVertex
 /// </summary>
 internal static class Lines
 {
-	/// <summary>Width of a line in pixels (GL_LINES of the three.js renderer drew 1).</summary>
+	/// <summary>Width of a line in pixels (GL_LINES drew 1).</summary>
 	public const float LineWidth = 1.5f;
 
 	/// <summary>Number of primitives (segments or points) of a surface.</summary>

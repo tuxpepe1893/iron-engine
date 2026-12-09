@@ -3,8 +3,8 @@
 // Copyright (c) Iron Engine contributors. MIT licensed (see the repository's LICENSE).
 //
 // F_MODEL 0 is ProceduralSkyMaterial (sky and ground gradients, up to four sun discs, an optional sky cover texture), F_MODEL 1 is
-// PhysicalSkyMaterial (Rayleigh and Mie scattering of the first sun). The formulas are those of drivers/three/js/environment.js,
-// (and scene/resources/3d/sky_material.cpp), evaluated in Godot's space: the direction the vertex stage hands over is the sky space direction in Borealis' axes (+X forward,
+// PhysicalSkyMaterial (Rayleigh and Mie scattering of the first sun). The formulas are those of
+// scene/resources/3d/sky_material.cpp, evaluated in Godot's space: the direction the vertex stage hands over is the sky space direction in Borealis' axes (+X forward,
 // +Y left, +Z up), turned back into Godot's (Y up, -Z forward) before it enters them. The sky's own rotation (Environment's sky
 // rotation) is SceneLighting.SkyRotation, which ComputeSkyLookupInterpolant applies. Every colour is linear radiance; the scene
 // energy and the material's exposure are in SkyTint. The sun directions are Godot world directions toward the sun, compared with the sky space

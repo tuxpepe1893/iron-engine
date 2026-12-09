@@ -9,7 +9,7 @@
 		Viewports can also choose to be audio listeners, so they generate positional audio depending on a 2D or 3D camera child of it.
 		Also, viewports can be assigned to different screens in case the devices have multiple screens.
 		Finally, viewports can also behave as render targets, in which case they will not be visible unless the associated texture is used to draw.
-		[b]Note:[/b] Iron Engine's three.js 3D renderer implements only the normal, wireframe, unshaded and overdraw values of [member debug_draw] (the others render like the normal mode), and does not support TAA, FSR or multiview/XR rendering. See [code]drivers/three/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		[b]Note:[/b] Iron Engine's Borealis 3D renderer implements only the normal, wireframe, unshaded and overdraw values of [member debug_draw] (the others render like the normal mode), and does not support TAA, FSR or multiview/XR rendering. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 		<link title="Using Viewports">$DOCS_URL/tutorials/rendering/viewports.html</link>

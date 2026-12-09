@@ -34,11 +34,6 @@
     "revision": "d7215b0ad3fc2c562e8317fd9bca058fd4863804",
     "note": "Release tag v0.18.0, vendored unmodified (subset of sources) in thirdparty/quickjs."
   },
-  "three": {
-    "repository": "https://github.com/mrdoob/three.js.git",
-    "revision": "0.187.0",
-    "note": "npm package three@0.187.0 (not a git revision); vendored unmodified build/three.core.js and build/three.module.js plus LICENSE in thirdparty/three. Hosted in QuickJS by drivers/three as the 3D renderer."
-  },
   "sbox-public": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
     "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
@@ -67,7 +62,7 @@
   "sbox-public-borealis": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
     "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
-    "note": "Same repository as sbox-public, pinned separately for the Borealis renderer vendored in thirdparty/borealis (engine/Borealis*, a slim engine/Sandbox.System and game/core/shaders) with five patches in thirdparty/borealis/patches. MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd). Replaces three.js as the 3D renderer."
+    "note": "Same repository as sbox-public, pinned separately for the Borealis renderer vendored in thirdparty/borealis (engine/Borealis*, a slim engine/Sandbox.System and game/core/shaders) with eleven patches in thirdparty/borealis/patches. MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd)."
   },
   "slang": {
     "repository": "https://github.com/shader-slang/slang.git",

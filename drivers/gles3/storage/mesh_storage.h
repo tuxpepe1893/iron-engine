@@ -128,7 +128,7 @@ struct Mesh {
 
 	String path;
 
-	// Incremented on every change of the surfaces, the blend shapes or the surface materials (read by the three.js scene renderer).
+	// Incremented on every change of the surfaces, the blend shapes or the surface materials (read by the Borealis scene renderer).
 	uint64_t version = 1;
 
 	Dependency dependency;
@@ -140,7 +140,7 @@ struct MeshInstance {
 	Mesh *mesh = nullptr;
 	RID skeleton;
 	// Skin and blend the vertices on the GPU (2D canvas items). 3D instances only keep the blend shape weights and the
-	// skeleton, the three.js scene renderer skins and morphs the meshes itself.
+	// skeleton, the Borealis scene renderer skins and morphs the meshes itself.
 	bool gpu_skinning = false;
 	struct Surface {
 		GLuint blend_shape_vertex_buffers[2] = { 0, 0 };
@@ -198,7 +198,7 @@ struct MultiMesh {
 
 	RendererMeshStorage::MultiMeshInterpolator interpolator;
 
-	// Incremented on every change of the instance data (read by the three.js scene renderer).
+	// Incremented on every change of the instance data (read by the Borealis scene renderer).
 	uint64_t version = 1;
 
 	Dependency dependency;

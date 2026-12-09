@@ -386,7 +386,7 @@ void ParticlesStorage::particles_request_process(RID p_particles) {
 	ERR_FAIL_NULL(particles);
 
 	if (particles->mode == RSE::PARTICLES_MODE_3D) {
-		// GPUParticles3D are not rendered by the three.js renderer: simulating them would be GPU work without a consumer.
+		// GPUParticles3D are not rendered by the Borealis renderer: simulating them would be GPU work without a consumer.
 		return;
 	}
 

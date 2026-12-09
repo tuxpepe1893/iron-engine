@@ -65,7 +65,7 @@ real_t smoke_noise(const Vector3 &position) {
 }
 } //namespace
 
-// The three.js renderer cannot run custom spatial shaders, sample 3D textures or read the depth texture, so the smoke
+// The Borealis renderer cannot run custom spatial shaders, sample 3D textures or read the depth texture, so the smoke
 // is not raymarched. The density grid is simulated as before; it is drawn as camera facing soft puffs (one
 // MultiMesh instance per block of cells, sized by the density of the block), which needs no scene depth.
 static const int max_puffs_per_axis = 12;

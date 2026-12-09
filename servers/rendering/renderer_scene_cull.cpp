@@ -498,7 +498,7 @@ void RendererSceneCull::instance_set_base(RID p_instance, RID p_base) {
 			case RSE::INSTANCE_DECAL:
 			case RSE::INSTANCE_LIGHTMAP:
 			case RSE::INSTANCE_VOXEL_GI: {
-				// The three.js renderer has no use for these: the instance only keeps its base, it has no
+				// The Borealis renderer has no use for these: the instance only keeps its base, it has no
 				// base data, is never indexed in the scenario and is never culled or paired (see _update_instance()).
 			} break;
 			case RSE::INSTANCE_OCCLUDER: {
@@ -621,7 +621,7 @@ void RendererSceneCull::instance_set_layer_mask(RID p_instance, uint32_t p_mask)
 }
 
 void RendererSceneCull::instance_set_pivot_data(RID p_instance, float p_sorting_offset, bool p_use_aabb_center) {
-	// The three.js renderer sorts transparent objects by itself: the sorting offset is accepted and ignored.
+	// The Borealis renderer sorts transparent objects by itself: the sorting offset is accepted and ignored.
 }
 
 void RendererSceneCull::instance_geometry_set_transparency(RID p_instance, float p_transparency) {
@@ -879,7 +879,7 @@ void RendererSceneCull::instance_geometry_set_flag(RID p_instance, RSE::Instance
 	switch (p_flags) {
 		case RSE::INSTANCE_FLAG_USE_BAKED_LIGHT:
 		case RSE::INSTANCE_FLAG_USE_DYNAMIC_GI: {
-			// Lightmaps and GI are not rendered by the three.js renderer: the flags are accepted and ignored.
+			// Lightmaps and GI are not rendered by the Borealis renderer: the flags are accepted and ignored.
 		} break;
 		case RSE::INSTANCE_FLAG_DRAW_NEXT_FRAME_IF_VISIBLE: {
 			instance->redraw_if_visible = p_enabled;
@@ -1107,14 +1107,14 @@ void RendererSceneCull::_update_instance_visibility_dependencies(Instance *p_ins
 }
 
 void RendererSceneCull::instance_geometry_set_lightmap(RID p_instance, RID p_lightmap, const Rect2 &p_lightmap_uv_scale, int p_slice_index) {
-	// Lightmaps are not rendered by the three.js renderer, the call is kept for API compatibility.
+	// Lightmaps are not rendered by the Borealis renderer, the call is kept for API compatibility.
 }
 
 void RendererSceneCull::instance_geometry_set_lod_bias(RID p_instance, float p_lod_bias) {
 	Instance *instance = instance_owner.get_or_null(p_instance);
 	ERR_FAIL_NULL(instance);
 
-	// Meshes are always drawn at full detail by the three.js renderer: the LOD bias is accepted and ignored.
+	// Meshes are always drawn at full detail by the Borealis renderer: the LOD bias is accepted and ignored.
 }
 
 void RendererSceneCull::instance_geometry_set_shader_parameter(RID p_instance, const StringName &p_parameter, const Variant &p_value) {
@@ -1471,7 +1471,7 @@ void RendererSceneCull::_light_instance_setup_directional_shadow(int p_shadow_in
 
 	RENDER_TIMESTAMP("Cull DirectionalLight3D");
 
-	// The three.js renderer fits one shadow map to the view between the near plane and the shadow max distance (the shadow
+	// The Borealis renderer fits one shadow map to the view between the near plane and the shadow max distance (the shadow
 	// cascades are not used): the casters are the objects that can shadow that whole range of the view.
 	Projection camera_matrix;
 	real_t aspect = p_cam_projection.get_aspect();
@@ -1616,7 +1616,7 @@ bool RendererSceneCull::_light_instance_update_shadow(Instance *p_instance, Scen
 			p_scenario->indexers[Scenario::INDEXER_GEOMETRY].convex_query(planes.ptr(), planes.size(), points.ptr(), points.size(), cull_casters);
 		} break;
 		default: {
-			// Directional lights are culled with the scene and the three.js renderer does not render area lights.
+			// Directional lights are culled with the scene and the Borealis renderer does not render area lights.
 			return false;
 		}
 	}
@@ -1882,7 +1882,7 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 					}
 
 					if (base_type == RSE::INSTANCE_PARTICLES) {
-						// GPUParticles3D are not rendered by the three.js renderer (only the 2D canvas renderer simulates GPU particles),
+						// GPUParticles3D are not rendered by the Borealis renderer (only the 2D canvas renderer simulates GPU particles),
 						// so nothing is processed, drawn or redrawn for them.
 						keep = false;
 					}

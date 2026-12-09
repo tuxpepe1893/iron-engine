@@ -5,7 +5,7 @@
 	</brief_description>
 	<description>
 		This class serves as a default material with a wide variety of rendering features and properties without the need to write shader code. See the tutorial below for details.
-		[b]Note:[/b] Iron Engine's three.js 3D renderer does not support the stencil modes and alpha to coverage of this material. See [code]drivers/three/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support the stencil modes and alpha to coverage of this material. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 		<link title="Standard Material 3D and ORM Material 3D">$DOCS_URL/tutorials/3d/standard_material_3d.html</link>

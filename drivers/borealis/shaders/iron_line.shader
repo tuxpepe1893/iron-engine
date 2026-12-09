@@ -3,7 +3,7 @@
 //
 // Godot's line, line strip and point surfaces are drawn as screen space quads: every segment is four vertices that
 // carry their own end, the other end and the corner, and this vertex stage moves the corner sideways by a number of
-// pixels, so a line keeps its width at any distance (GL_LINES of the three.js renderer). The vertices are in world space
+// pixels, so a line keeps its width at any distance (as GL_LINES). The vertices are in world space
 // (a standalone module has no object transform): the host rebuilds the mesh when the instance moves.
 //
 // Vertex input (see drivers/borealis/managed/Iron.Borealis/Lines.cs):

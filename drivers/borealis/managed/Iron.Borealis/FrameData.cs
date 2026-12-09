@@ -5,7 +5,7 @@ namespace Iron.Borealis;
 
 // The managed model of one frame of the protocol in drivers/borealis/README.md (the frame dictionary of
 // drivers/borealis/borealis_backend.h). Plain C# classes, no Godot types, so the renderer is testable without the engine.
-// Field names follow bridge.js (drivers/three/js/bridge.js) so the old protocol documentation still applies.
+// Field names are those of the dictionary RasterizerSceneBorealis builds (see "Frame protocol" in drivers/borealis/README.md).
 // Everything is in Godot space (Y up, -Z forward, metres, column-major matrices of 16 floats, colors in the engine's sRGB
 // space) unless a doc comment says otherwise: SceneRenderer does the mapping to Borealis (see the README).
 

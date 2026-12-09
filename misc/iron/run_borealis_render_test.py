@@ -5,9 +5,8 @@ Writes a throwaway project (procedural sky, gray floor, a red box, a green metal
 shadow casting sun), runs it headless under Xvfb with `--rendering-driver <driver> --write-movie` (default
 driver opengl3), decodes the last captured frame and asserts that the image is not uniform and that the sky, the floor, the three objects
 and the cast shadow have the expected colors. It catches regressions of the whole Borealis path (RasterizerSceneBorealis,
-the mono hook, Iron.Borealis, the compositor) that no doctest covers. The scene and the checks are those of
-run_three_render_test.py; the thresholds were set from the three.js reference render of the same scene and widened where
-Borealis legitimately differs (see check()).
+the mono hook, Iron.Borealis, the compositor) that no doctest covers. The thresholds were set from a reference render of
+this scene made before Borealis replaced the earlier renderer, and widened where Borealis legitimately differs (see check()).
 
 Needs xvfb-run (Mesa llvmpipe) and a Vulkan ICD for Borealis (lavapipe: VK_ICD_FILENAMES is defaulted below), and an
 engine with bin/GodotSharp/Borealis laid out by build_assemblies.py. The engine output must show that Borealis was

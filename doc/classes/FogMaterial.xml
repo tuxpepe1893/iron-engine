@@ -6,7 +6,7 @@
 	<description>
 		A [Material] resource that can be used by [FogVolume]s to draw volumetric effects.
 		If you need more advanced effects, use a custom [url=$DOCS_URL/tutorials/shaders/shader_reference/fog_shader.html]fog shader[/url].
-		[b]Note:[/b] Iron Engine's three.js 3D renderer does not support this feature: the node is accepted but has no visible effect. See [code]drivers/three/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support this feature: the node is accepted but has no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 	</tutorials>

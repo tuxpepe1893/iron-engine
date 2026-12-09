@@ -2,7 +2,7 @@
 #define SHADOWS_OBSOLETE_HLSL
 
 // Iron Engine (patch 0007): a negative truncation selects Godot's falloff, (1 - (d / range)^4)^2 / d^attenuation with d in
-// metres (the same as three.js' PointLight with a distance and decay, which Godot's scenes were authored for). Then
+// metres (Godot's omni and spot light falloff). Then
 // linearFalloff is the attenuation exponent, quadraticFalloff 1 / range and -truncation 1 / the length of a metre, all in
 // the units of the distance (inches). A truncation of zero or more keeps Borealis' 1 / (a d + b d^2) - truncation.
 float CalculateDistanceFalloff( float flDistToLightSq, float linearFalloff, float quadraticFalloff, float truncation, float flMinDistance )

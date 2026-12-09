@@ -4,7 +4,7 @@ from misc.utility.scons_hints import *
 Import("env")
 
 # QuickJS-ng (thirdparty/quickjs, see thirdparty/README.md).
-# Shared by the Panorama module and the three.js renderer (drivers/three).
+# Used by the Panorama module.
 thirdparty_dir = "#thirdparty/quickjs/"
 thirdparty_sources = [thirdparty_dir + f for f in ["quickjs.c", "libregexp.c", "libunicode.c", "dtoa.c"]]
 

@@ -169,7 +169,8 @@ TEST_CASE("[ProjectScaffold] Writes the agent files and the git metadata files i
 	const String llms = FileAccess::get_file_as_string(dir.path_join("LLMS.md"));
 	CHECK(llms.contains(GODOT_VERSION_DOCS_URL "/classes/index.html"));
 	CHECK(llms.contains("learn.microsoft.com/en-us/dotnet/csharp/"));
-	CHECK(llms.contains("threejs.org/llms.txt"));
+	CHECK(llms.contains("github.com/Facepunch/sbox-public"));
+	CHECK_FALSE(llms.contains("threejs"));
 	CHECK(llms.contains("redotengine.org"));
 	CHECK(llms.contains("quickjs-ng"));
 	CHECK(llms.contains("git-scm.com/docs/git-worktree"));

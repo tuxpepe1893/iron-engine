@@ -75,7 +75,7 @@ internal sealed class MaterialInfo
 /// The material table: Godot materials (<see cref="MaterialData"/>) as Borealis materials of the standard Slang surface
 /// (thirdparty/borealis/game/core/shaders/standard.shader, complex packing). BaseMaterial3D materials (StandardMaterial3D,
 /// ORMMaterial3D) are translated property by property (<see cref="ApplyBase"/>, the list is in drivers/borealis/README.md);
-/// other shaders cannot be, and fall back to their colour and first texture like the three.js renderer did
+/// other shaders cannot be, and fall back to their colour and first texture
 /// (<see cref="ApplyFallback"/>). A material keeps one Borealis material for its whole life: parameters change in place, so
 /// users of the id need not rebuild. Textures the surface wants in another layout than Godot's (normal map with
 /// roughness, metalness in the colour's alpha, ...) are repacked on the CPU by <see cref="MaterialTextures"/> and cached per

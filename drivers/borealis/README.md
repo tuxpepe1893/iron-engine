@@ -1,7 +1,7 @@
 # Borealis 3D renderer
 
 Iron's 3D renderer: Facepunch's Borealis (GPU driven Vulkan renderer from s&box, vendored in `thirdparty/borealis`) driven
-from C#. It replaces the three.js renderer. The engine side is a data pump; everything else is managed code. See the design
+from C#. It is the only 3D renderer. The engine side is a data pump; everything else is managed code. See the design
 decision record in the repository history (`wip/borealis`) for the rationale.
 
 ## Layout
@@ -42,7 +42,7 @@ floats (Godot `Transform3D` expanded to 4x4); colors are `[r, g, b(, a)]` in the
 
 ## Frame protocol
 
-Descended from `drivers/three/js/bridge.js`. Conventions: ids are positive integers chosen by the engine (0 or -1: none).
+Conventions: ids are positive integers chosen by the engine (0 or -1: none).
 Resources are upserts: sent when they change, kept until freed. The managed model with per field docs is `FrameData.cs`.
 
 ```
@@ -85,9 +85,9 @@ Environment = { bg, color, bgEnergy, sky: id, skyBasis: mat3, ambient: { source,
                 tone: { mapper, exposure, white }, fog: { enabled, mode, color, energy, density, begin, end } }
 ```
 
-### Textures (changed from three.js)
+### Textures
 
-three.js shared GL texture handles. Borealis owns its textures, so the engine copies pixels from the GLES3 storage:
+Borealis owns its textures (they are not GL handles), so the engine copies pixels from the GLES3 storage:
 
 ```
 Texture = { id, version, type: "2d" | "cube" | "array" | "3d", width, height, layers,
@@ -124,7 +124,7 @@ shader `scene/borealis_composite.glsl`).
   an overridden XR texture), then the environment adjustments (brightness, contrast, saturation) on the clamped tone mapped color before the
   encoding (the stored brightness is already converted by the environment storage). Reinhard (extended, white squared),
   filmic and ACES follow Godot's tonemap shader, with the white of `environment_get_white()`. AgX is NOT this fork's
-  allenwp curve (its shader source is not in the tree): it is the polynomial approximation as in three.js, without white
+  allenwp curve (its shader source is not in the tree): it is a polynomial approximation, without white
   normalization. The camera attributes exposure is not applied.
 * Background `BG_CANVAS` and `BG_KEEP`: what is in the render target is kept (copied to the intermediate buffer first) and
   the image is blended over it with its alpha, so the renderer has to output alpha 0 where nothing was drawn.
@@ -180,13 +180,13 @@ anisotropic, -1/default for the project default) and `repeat` (`ShaderLanguage::
 
 `settings` (and the dictionary given to `initialize()`) carries the `rendering/borealis/*` project settings, keys without the
 prefix, all restart-required and registered in `servers/rendering/rendering_server.cpp` (documented in
-`doc/classes/ProjectSettings.xml`; they replace `rendering/three/*`):
+`doc/classes/ProjectSettings.xml`):
 
 | Key | Type, default | Meaning |
 |---|---|---|
-| `shadow_filter` | int 0 to 2, 1 | 0 hard, 1 PCF, 2 soft (three.js: Basic, PCF, VSM) |
+| `shadow_filter` | int 0 to 2, 1 | 0 hard, 1 PCF, 2 soft |
 | `max_shadowed_directional_lights` | int 1 to 4, 2 | Directional lights that cast shadows |
-| `reflection_resolution` | int 256 to 2048, 256 | Size of the reflection cube generated from the sky (three.js: `pmrem_resolution`) |
+| `reflection_resolution` | int 256 to 2048, 256 | Size of the reflection cube generated from the sky |
 | `validation` | bool, false | Vulkan validation layer when installed |
 
 `FrameReader.ReadSettings` accepts both the snake_case and the camelCase spelling of a key. Keys are sent as `settings` in every frame and to `initialize()`. Extend this list when adding some.
@@ -266,36 +266,96 @@ sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor, line
 
 Lights track: the diffuse term is Lambert (shader patch 0007), so a white surface facing a Godot energy 1 light reads 1.0.
 
-## Unsupported features
+## Supported
 
-To be filled in by the feature tracks (the three.js list is in `drivers/three/README.md`). Known from the managed core:
+What the renderer draws today (the sections below give the details; `RenderingServer.get_renderer_features()` reports these as
+`true`, and every entry as `false` under the headless display server, the `dummy` rendering method, or when the managed renderer
+could not be loaded):
 
-* Cube and array textures are not uploaded (warned once); 2D (with mips) and 3D are.
-* Multimeshes and skeletons are stored but not drawn yet.
-* Triangle and strip surfaces draw; lines and points surfaces do not.
+* Lights (`Lights.cs`, "Lights"): directional (3 cascade shadow map fitted to the view; at most
+  `rendering/borealis/max_shadowed_directional_lights` shadowed directional lights, default 2, the others light without shadow),
+  omni and spot lights with shadow maps, shadow bias, blur and opacity, light colour and energy,
+  Godot's falloff and spot cone, `skyMode` of directional lights. `lights_directional`, `lights_omni`, `lights_spot`,
+  `shadows_directional`, `shadows_positional`.
+* Environment (`EnvironmentState.cs`, "Environment"): clear and custom colour backgrounds, the sky background (`ProceduralSkyMaterial`,
+  `PhysicalSkyMaterial`, `PanoramaSkyMaterial`), canvas and keep (cleared to transparent), ambient light (colour, sky or background
+  sourced, sky contribution, energy), reflections and directional sky ambient from a sky probe, linear (depth) and exponential fog,
+  tone mapping (linear, Reinhard, Filmic, ACES, AgX) with exposure and white, and the environment's brightness, contrast and saturation
+  adjustments. `sky_procedural`, `sky_physical`, `sky_panorama`, `ambient_light`, `reflections_from_sky`, `fog`, `tone_mapping`.
+* Meshes ("Geometry"): surfaces with positions, normals, tangents, colours (per vertex), the first UV set, indices, CPU skinning
+  (`mesh_skinning`), blend shapes (`blend_shapes`), `MultiMesh` with per-instance colour (`multimesh`, which also carries CPU
+  particles: `cpu_particles_3d`), line and point primitives (`line_and_point_primitives`), billboards (Enabled, Y-Billboard, keep
+  scale; their shadows too) and per-instance transparency.
+* Materials ("Materials"): `StandardMaterial3D` / `ORMMaterial3D` (`material_base_material_3d`) with albedo, metallic, roughness,
+  emission, normal map, ambient occlusion, ORM textures, `uv1` scale and offset, alpha blend, alpha scissor, additive, cull modes,
+  unshaded, fog disabled and `next_pass` chains; `material_transparency` is the per-instance alpha, `visibility_range_fade` the
+  fade of parent instances and `VISIBILITY_RANGE_FADE_SELF`, both applied as an opacity.
+* Textures ("Textures"): 2D (with mips) and 3D engine textures, copied from the GLES3 storage once per colour space.
+* Per-instance state (`RenderGeometryInstanceBase`): transform, material override and overlay, surface materials, skeleton, blend
+  shapes, `GeometryInstance3D.transparency`. The other per-instance settings of the `RenderingServer` API (sorting offset, LOD bias,
+  double sided shadows, instance shader uniforms, baked light and dynamic GI flags, teleport) are accepted and ignored.
+* Debug draw (`Viewport.debug_draw`): normal, wireframe (`debug_draw_wireframe`), unshaded (`debug_draw_unshaded`) and overdraw
+  (`debug_draw_overdraw`, an approximation: the environment is dropped from the frame).
+* Statistics: `viewport_get_render_info` and the render monitors of `Performance` work for 3D (objects, primitives and draw calls
+  of the main pass and of the shadow passes).
 
-* Skies are stored but not drawn yet (environment track). Multimeshes, skeletons, lines and points: see "Geometry".
-* Borealis has no shadow-only objects: a caster that is in the light's caster list but not in `visible` is drawn too if it
-  lies inside the camera frustum. The engine's `visible` list already drops frustum-culled casters, so this only affects
-  occlusion-culled ones.
-* Lights (`Lights.cs`, see "Lights" below): negative-energy and area lights are skipped; shadow normal bias and light size (soft
-  shadow radius) have no Borealis equivalent; more than 9 directional lights are not lit. Per light caster lists are merged into
-  one per object `CastShadows` (an object casts for every shadow casting light if any list names it).
+## Not supported
+
+None of the features below cost anything: `RendererSceneCull` and the GLES3 storage do no work for them. Decal, reflection probe,
+lightmap, VoxelGI, fog volume and particle collider instances keep only their base (no instance data, no spatial index entry, no
+pairing, no per-frame processing), the `RenderingServer` calls that configure them are accepted and ignored, and `GPUParticles3D` is
+neither simulated on the GPU nor does it request a redraw (the node shows a configuration warning; use `CPUParticles3D`). The GPU
+particle simulation of `ParticlesStorage` only exists for `GPUParticles2D`, which the canvas renderer draws. Project settings for
+these features do not exist. `get_renderer_features()` reports every entry as `false` (name in parentheses).
+
+* Global illumination and baked light: SDFGI (`sdfgi`), VoxelGI (`voxel_gi`; `VoxelGI.bake` and the SDF baking of
+  `GPUParticlesCollisionSDF3D` are gone, the nodes load old scenes and report that they have no effect), lightmaps
+  (`lightmaps`, `lightmap_baking`, `bake_render_uv2`), decals (`decals`), reflection probes (`reflection_probes`).
+* Volumetrics: fog volumes (`fog_volumes`) and volumetric fog (`volumetric_fog`).
+* Particles: `GPUParticles3D` (`gpu_particles_3d`; CPU particles work through MultiMesh), particle attractors and collision,
+  including heightfield and SDF colliders (`particle_collision`).
+* Post processing: glow (`glow`), SSAO (`ssao`), SSIL (`ssil`), SSR (`ssr`), depth of field (`depth_of_field`) and auto exposure
+  (`auto_exposure`); the camera attributes are not read (only the environment's tone mapper, exposure, white and adjustments are).
+  TAA (`taa`), FSR (`fsr`) and multiview/XR (`multiview_xr`).
+* Shaders: the screen and depth textures of shaders (`screen_texture`, `depth_texture`) and the translation of `ShaderMaterial`
+  code (`shader_material_translation`): arbitrary spatial shaders fall back to their first colour and first texture parameter
+  (unshaded; shaders that write `POSITION` are hidden). The shipped modules do not use screen or depth textures: `WaterVolume3D`
+  draws an animated, alpha blended `StandardMaterial3D` surface over a tinted volume, `VolumetricSmoke3D` draws its density grid
+  as camera facing soft puffs, and `WorldScape3D.get_intersection()` always raymarches the height data. Neither water nor smoke
+  intersects with the scene geometry. Borealis surface shaders (`.shader`, Slang) are the way to write custom shading.
+* Lights: area lights (`area_lights`), light projector textures (`light_projectors`), per-light and camera cull masks
+  (`light_cull_masks`: layer masks are not applied), negative energy lights, shadow normal bias and light size (soft shadow radius),
+  more than 9 directional lights.
+* Rendering server: `render_material` (`render_material`), sky and environment panorama baking (`sky_panorama_baking`), occlusion
+  culling debug (`occlusion_culling_debug`), stencil modes (`stencil`), alpha to coverage (`alpha_to_coverage`), every debug draw
+  mode other than normal, wireframe, unshaded and overdraw (`debug_draw_other_modes`: they render like the normal mode).
+* Materials (`BaseMaterial3D` features approximated or ignored, each warned once): clearcoat, rim, anisotropy, heightmap, detail,
+  subsurface, backlight, refraction, specular / metallic_specular, triplanar, uv2 ambient occlusion, `shadows_disabled`, depth draw
+  and test flags, sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor.
+
+Limits of what is drawn:
+
+* Cube and array textures are not uploaded (warned once).
+* No `night_sky` or star fields; the sky is never fogged.
+* Borealis has no shadow-only objects, except the billboard shadow quads: a caster that is in the light's caster list but not in
+  `visible` is drawn too if it lies inside the camera frustum. The engine's `visible` list already drops frustum-culled casters, so
+  this only affects occlusion-culled ones. Per light caster lists are merged into one per object `CastShadows` (an object casts for
+  every shadow casting light if any list names it).
+* Skinned meshes are rebuilt on the CPU per pose change (no GPU skinning pass); alpha is ignored on lines.
 
 ## Lights
 
-`Lights.cs` ports `drivers/three/js/lights.js`. Units and mapping (measured by the harness, `LightSuite.cs`, against Godot's formulas):
+`Lights.cs` maps Godot's lights. Units and mapping (measured by the harness, `LightSuite.cs`, against Godot's formulas):
 
 * Colour is the sRGB light colour in linear times energy. A Godot energy 1 light gives radiance 1 on a white diffuse surface
   facing it: for suns and for omni/spot lights at one metre (`SunScale`, `LocalScale` = 1).
-* Falloff: Godot's (and three.js') `(1 - (d/range)^4)^2 / d^attenuation`, d in metres, any attenuation exponent. Borealis' own falloff
+* Falloff: Godot's `(1 - (d/range)^4)^2 / d^attenuation`, d in metres, any attenuation exponent. Borealis' own falloff
   (`1/(a d + b d^2) - bias`) cannot express it, so the vendored shaders carry a recorded patch
   (`thirdparty/borealis/patches/0007-godot-light-model.patch`): a negative falloff bias in the packed light selects Godot's falloff, with
   the exponent, 1/range and minus 1/(length of a metre) in the linear, quadratic and bias fields (`Lights.cs`, `Setup`).
 * Spots: `ConeOuter` = spot angle; the cone profile is Godot's `1 - rim^e` (rim = (1 - cos) / (1 - cos outer), e = spot attenuation), selected
-  by a negative cone ramp in the packed light (same patch). (three.js used a smoothstep with a penumbra that only approximates it; the
-  parity scenes with the default exponent differ by about 1 grey level at the cone edge.)
-* Diffuse: Lambert (`N.L`) instead of Borealis' `N.L^n (n+1)/2` (n from the roughness), same patch: Godot and three.js light a diffuse
+  by a negative cone ramp in the packed light (same patch).
+* Diffuse: Lambert (`N.L`) instead of Borealis' `N.L^n (n+1)/2` (n from the roughness), same patch: Godot lights a diffuse
   surface that way, and the harness reads Godot's formula within 1 percent plus 0.01 at 0 to 3 m for every exponent (`--frames`, "positional lights").
 * Directional: the first light that casts shadows is the sun (3 cascades up to the largest of `shadowMaxDistance` and the camera far plane, map size from
   `directionalShadowSize`); the others are `ExtraSuns` (at most 8, one orthographic map each; shadows for the first
@@ -308,13 +368,10 @@ To be filled in by the feature tracks (the three.js list is in `drivers/three/RE
 * `Space.Projection` now gives a perspective clip `w` equal to the view depth in inches (Borealis' light clusters and depth
   reads depend on it; before this, lights whose radius did not reach the camera were culled).
 
-* Environment (see "Environment" below): no `night_sky`/star fields, no sky fog (the sky is never fogged), no
-  background mode "keep" or canvas (both clear to transparent), no glow, adjustments, SSAO, SSIL, SDFGI or volumetric fog.
-
 ## Environment
 
 `EnvironmentState` (managed, with `Sky.cs` and `SkyModel.cs`) maps the frame's `Environment` onto `SceneLighting` and
-`RenderView`; `SceneRenderer.cs` only calls it. Semantics follow Godot, as `drivers/three/js/environment.js` implemented them.
+`RenderView`; `SceneRenderer.cs` only calls it. Semantics follow Godot.
 
 * Background: 0 clear colour and 1 custom colour clear to the colour times `bgEnergy`; 2 sky draws the sky; 3 canvas and 4 keep
   clear to alpha 0. `transparent: true` clears to alpha 0 and draws no sky. The output is linear HDR, tone mapping is the
@@ -338,8 +395,8 @@ To be filled in by the feature tracks (the three.js list is in `drivers/three/RE
   (`patches/0008`): sampled cube textures can be created with data, and the BRDF lookup table the shaders need
   (`textures/dev/ggx_integrate_brdf_lut_schlick.vtex`, not in the vendored content, which made every probe reflection black) comes from the host
   (`BrdfLookup`, integrated on the CPU at start). The sun's disc is left out of the cube (the sun is a light); its corona is in.
-  Godot's ambient energy multiplies the sky ambient too (three.js applied it only to the colour part).
-* Fog: Godot's two modes. Exponential is `1 - exp(-d * density)` (not three.js' squared form), depth fog ramps from `begin` to
+  Godot's ambient energy multiplies the sky ambient too.
+* Fog: Godot's two modes. Exponential is `1 - exp(-d * density)`, depth fog ramps from `begin` to
   `end`; distances are converted to inches. The sky is not fogged.
 * `env = null` (the overdraw debug view) renders with a neutral background and white flat ambient as an approximation.
 * A sky material's shader compile is asynchronous like the surfaces'; `ShadersPending` covers it. The shader must call
@@ -378,7 +435,6 @@ Known gaps:
 * The sky probe's lobes are fixed Phong approximations of GGX (exponents over the levels 81, 16, 1) on a 64 texel cube: mirror reflections of a
   detailed panorama are softer than a 256 texel PMREM, and sun discs are not reflected.
 * Layer masks are not applied: the camera cull mask is not part of the frame contract (applied "if sent" once it is).
-* Skinned meshes are rebuilt on the CPU per pose change (no GPU skinning pass in the trim); alpha is ignored on lines.
 
 ## Export
 
@@ -416,9 +472,9 @@ Verified on llvmpipe/lavapipe: non-embedded, embedded, `--check-missing`, and Zi
 
 Integration (all branches merged, real engine, Mesa llvmpipe + lavapipe under Xvfb, no GPU):
 
-* `python3 misc/iron/run_borealis_render_test.py` (the scene of the former three.js test, same assertions): passes on
+* `python3 misc/iron/run_borealis_render_test.py` (sky, floor, three objects and a shadow, checked by pixel colours): passes on
   `--rendering-driver opengl3` and on `vulkan` (Zink, `--env LIBGL_ALWAYS_SOFTWARE=1 --expect-output "Vulkan (Zink)"`). The floor,
-  sky, box and sphere colours match the three.js reference render of the same scene (floor (147, 149, 153) in both).
+  sky, box and sphere colours match the reference render made with the former renderer (floor (147, 149, 153) in both).
 * `python3 misc/iron/test_borealis_editor.py`: opens the editor on a 3D project, selects a mesh through the scene tree and checks
   a screenshot (sky, objects, shadows, grid, selection outline, gizmos, no `ERROR:` in the log). About one minute, most of it the
   first Borealis shader compile.

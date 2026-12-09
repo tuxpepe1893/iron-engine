@@ -8,7 +8,7 @@ using Iron.Borealis;
 using NVec = System.Numerics.Vector3;
 
 /// <summary>
-/// The environment of a frame through <see cref="SceneRenderer"/> (Godot semantics, drivers/three/js/environment.js): background
+/// The environment of a frame through <see cref="SceneRenderer"/> (Godot semantics): background
 /// modes, the procedural, physical and panorama skies (pixels against the CPU model and against fixed expectations), the sky's
 /// rotation, sun discs, the flat ambient light from a colour or a sky, fog (exponential and depth), the linear HDR output the
 /// composite pass tone maps, the overdraw approximation (no environment) and the churn of skies. Run with <c>--environment</c>.
@@ -881,7 +881,7 @@ sealed class EnvironmentSuite
 			Check( $"depth fog 5 to 25 m at ground distance {ground} m (opacity {opacity:F2})", Close( px, expected, 0.03f, 0.04f ), $"{Fmt( px )} expected {Fmt( expected )}" );
 		}
 
-		// The sky is not fogged (as three.js did not): the same sky pixel with and without fog.
+		// The sky is not fogged (as in Godot): the same sky pixel with and without fog.
 		var skyMaterial = ProceduralMaterial();
 		var sky = new SkyData { Id = 20, Version = 1, Material = skyMaterial };
 		EnvironmentData SkyFog( bool fog ) => new() { Bg = FrameEnums.BgSky, Sky = 20, AmbientSource = FrameEnums.AmbientDisabled, FogEnabled = fog, FogMode = FrameEnums.FogExponential, FogDensity = 0.5f, FogColor = new[] { 1f, 0f, 0f, 1f } };

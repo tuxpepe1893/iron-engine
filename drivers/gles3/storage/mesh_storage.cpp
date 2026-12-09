@@ -263,7 +263,7 @@ void MeshStorage::mesh_add_surface(RID p_mesh, const RenderingServerTypes::Surfa
 		s->index_count = new_surface.index_count;
 		s->index_buffer_size = new_surface.index_data.size();
 
-		// The LOD index buffers are not uploaded: three.js draws LOD 0 only. The data is kept so mesh_get_surface() can still
+		// The LOD index buffers are not uploaded: Borealis draws LOD 0 only. The data is kept so mesh_get_surface() can still
 		// hand it back to resources that save it.
 		s->lods = new_surface.lods;
 	}
@@ -2169,7 +2169,7 @@ void MeshStorage::skeleton_allocate_data(RID p_skeleton, int p_bones, bool p_2d_
 	skeleton->data.clear();
 
 	if (skeleton->size && !skeleton->use_2d) {
-		// 3D skeletons are skinned by the three.js scene renderer, which reads the bone transforms (3 rows of 4 floats per bone).
+		// 3D skeletons are skinned by the Borealis scene renderer, which reads the bone transforms (3 rows of 4 floats per bone).
 		skeleton->data.resize(skeleton->size * 12);
 		memset(skeleton->data.ptr(), 0, skeleton->data.size() * sizeof(float));
 

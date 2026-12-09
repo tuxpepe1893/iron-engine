@@ -55,7 +55,7 @@ This is an Iron Engine {{iron_version}} project (a Godot and Redot fork). Read L
 
 ## Rely on upstream documentation
 
-- Do not guess engine, C#, three.js or git APIs. Read the upstream documentation listed in LLMS.md before you write code.
+- Do not guess engine, C# or git APIs. Read the upstream documentation listed in LLMS.md before you write code.
 - Ask the engine itself about this exact build: `iron help --json`, `iron class info <ClassName>` and `iron doctor`.
 - When the documentation and the engine disagree, trust the engine and say so in the commit message or in an issue.
 
@@ -82,18 +82,18 @@ C# projects: `NuGet.Config` holds the engine's package feed on this machine, so 
 
 ## Iron project facts
 
-- The project file is `project.iron`. Rendering is GL Compatibility only (drivers: opengl3, opengl3_es, opengl3_angle, vulkan, metal; vulkan and metal are GL ES contexts over Zink or ANGLE; no RenderingDevice, Forward+ or Mobile renderer). 3D is drawn by three.js. C# on .NET 11 (`net11.0`) is the only scripting language.
+- The project file is `project.iron`. Rendering is GL Compatibility only (drivers: opengl3, opengl3_es, opengl3_angle, vulkan, metal; vulkan and metal are GL ES contexts over Zink or ANGLE; no RenderingDevice, Forward+ or Mobile renderer). 3D is drawn by Borealis (the C# renderer of s&box, run by the .NET module). C# on .NET 11 (`net11.0`) is the only scripting language.
 - The CLI covers the whole engine and prints JSON: `iron help --json` lists every command (`iron project info`, `iron build`, `iron run`, `iron test project`, `iron scene tree`, ...). `iron mcp` starts an MCP server for this project.
 - Report engine bugs at {{website}}/issues.
 )";
 
 static const char *LLMS_MD_TEXT = R"(# {{name}}: documentation for AI agents
 
-{{name}} is an Iron Engine {{iron_version}} project. Iron is a fork of Godot Engine and Redot Engine: GL Compatibility renderer, three.js for 3D, C# on .NET 11 as the only scripting language. Read the upstream documentation below instead of guessing. For exact signatures in this build, ask the engine: `iron help --json`, `iron class info <ClassName>`, `iron doctor`, or Help (F1) in the editor.
+{{name}} is an Iron Engine {{iron_version}} project. Iron is a fork of Godot Engine and Redot Engine: GL Compatibility renderer, Borealis for 3D, C# on .NET 11 as the only scripting language. Read the upstream documentation below instead of guessing. For exact signatures in this build, ask the engine: `iron help --json`, `iron class info <ClassName>`, `iron doctor`, or Help (F1) in the editor.
 
 ## Iron Engine
 
-- [Iron Engine repository]({{website}}): README.md, AGENTS.md, drivers/three/README.md (3D renderer and the list of unsupported 3D features), modules/mono/README.md (.NET 11), modules/panorama/README.md (UI)
+- [Iron Engine repository]({{website}}): README.md, AGENTS.md, drivers/borealis/README.md (3D renderer and the list of unsupported 3D features), modules/mono/README.md (.NET 11), modules/panorama/README.md (UI)
 - [Panorama UI system]({{website}}/blob/HEAD/modules/panorama/README.md): the UI and game menu kit (modules/panorama in the engine repository)
 
 ## Godot (API basis)
@@ -115,15 +115,14 @@ static const char *LLMS_MD_TEXT = R"(# {{name}}: documentation for AI agents
 - [C# documentation](https://learn.microsoft.com/en-us/dotnet/csharp/)
 - [What's new in C# 15](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15)
 
-## three.js r187 (3D renderer)
+## Borealis (3D renderer)
 
-- [Documentation](https://threejs.org/docs/)
-- [Manual](https://threejs.org/manual/)
-- [llms.txt](https://threejs.org/llms.txt) and [llms-full.txt](https://threejs.org/docs/llms-full.txt)
+- [Borealis in the Iron Engine repository]({{website}}/blob/HEAD/drivers/borealis/README.md): how 3D is drawn and which 3D features are not supported
+- [s&box source](https://github.com/Facepunch/sbox-public): upstream of Borealis (`engine/Borealis*`)
 
 ## Other
 
-- [QuickJS-ng](https://quickjs-ng.github.io/quickjs/): the JavaScript engine that runs three.js and the UI scripts
+- [QuickJS-ng](https://quickjs-ng.github.io/quickjs/): the JavaScript engine that runs the UI scripts of Panorama
 - [Git worktree](https://git-scm.com/docs/git-worktree) and [gitignore](https://git-scm.com/docs/gitignore)
 - [Box2D](https://box2d.org/documentation/): 2D physics
 - [Box3D](https://github.com/erincatto/box3d): 3D physics (the headers in include/box3d are the API reference)
@@ -132,7 +131,7 @@ static const char *LLMS_MD_TEXT = R"(# {{name}}: documentation for AI agents
 
 - Rendering is GL Compatibility only. Upstream pages about Vulkan RenderingDevice, Forward+ and Mobile do not apply to Iron.
 - C# is the only scripting language. Upstream pages about GDScript do not apply to Iron.
-- 3D is drawn by three.js, not by the Godot 3D renderer. The project file is `project.iron`.
+- 3D is drawn by Borealis, not by the Godot 3D renderer. The project file is `project.iron`.
 )";
 
 String gitignore_text(bool p_csharp) {

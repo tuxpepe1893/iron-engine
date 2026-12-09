@@ -9,7 +9,7 @@
 		Area lights can cast soft shadows using PCSS, which you can control by tweaking the size parameter. The shadow map is drawn from the center of the light.
 		[b]Warning:[/b] Shadows cast by an area light may look incorrect if the object casting shadows doesn't have enough subdivisions and it's very close to the area light. This is the same limitation as the Dual Paraboloid shadow mode on an [OmniLight3D].
 		[b]Performance:[/b] Area lights are more demanding on the GPU compared to omni and spot lights. Consider using them only for cinematics or when targeting high-end devices.
-		[b]Note:[/b] Iron Engine's three.js 3D renderer does not support this feature: the node is accepted but has no visible effect. See [code]drivers/three/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support this feature: the node is accepted but has no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 		<link title="3D lights and shadows">$DOCS_URL/tutorials/3d/lights_and_shadows.html#area-light</link>

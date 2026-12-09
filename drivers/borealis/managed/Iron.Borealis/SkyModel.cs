@@ -51,7 +51,7 @@ public sealed class SkyDescription
 
 	static NVec3 Linear( float r, float g, float b ) => new( Space.SrgbToLinear( r ), Space.SrgbToLinear( g ), Space.SrgbToLinear( b ) );
 
-	/// <summary>Reads a sky material: the kind is recognised by its parameters or its code, as the three.js renderer did.</summary>
+	/// <summary>Reads a sky material: the kind is recognised by its parameters or its code.</summary>
 	public static SkyDescription From( MaterialData m )
 	{
 		var d = new SkyDescription();

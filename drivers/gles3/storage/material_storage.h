@@ -127,7 +127,7 @@ struct Material {
 	SelfList<Material> update_element;
 
 	// Incremented on every change of the shader, the parameters, the render priority or the next pass
-	// (read by the three.js scene renderer).
+	// (read by the Borealis scene renderer).
 	uint64_t version = 1;
 
 	Dependency dependency;
@@ -218,7 +218,7 @@ struct SkyShaderData : public ShaderData {
 
 ShaderData *_create_sky_shader_func();
 
-// The 3D scene is rendered by three.js, which reads the shader code and the parameters of sky and spatial materials
+// The 3D scene is rendered by Borealis, which reads the shader code and the parameters of sky and spatial materials
 // (Material::params, ShaderData::uniforms): they need no GL resources, the shader is only compiled to collect its uniforms
 // and render modes.
 struct SkyMaterialData : public MaterialData {

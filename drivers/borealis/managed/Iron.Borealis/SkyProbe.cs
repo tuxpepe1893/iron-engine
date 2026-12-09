@@ -138,7 +138,7 @@ internal sealed class SkyProbeGeometry
 /// <summary>
 /// The sky as a reflection probe: a cube map of the sky's radiance with the blurrier levels prefiltered the way the
 /// roughness picks them (mip = sqrt(roughness) * levels), the last one being the irradiance, which lights diffuse surfaces
-/// from every direction: Godot's sky ambient and sky reflections (three.js had them from a PMREM of the sky). One
+/// from every direction: Godot's sky ambient and sky reflections. One
 /// <see cref="EnvMapObject"/> with bounds far wider than any scene holds it; the cube is rebuilt only when the sky, its suns or
 /// the energies change, and the sky's rotation turns the probe, not the cube.
 /// </summary>

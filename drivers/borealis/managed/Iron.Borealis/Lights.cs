@@ -29,7 +29,7 @@ internal readonly struct LightSun
 }
 
 /// <summary>
-/// Lights of a frame (drivers/three/js/lights.js ported to Borealis): the directional lights (the first that casts
+/// Lights of a frame (Godot's lights mapped onto Borealis): the directional lights (the first that casts
 /// shadows is <see cref="SceneLighting"/>'s sun with its cascades, the others are <c>ExtraSuns</c> with one orthographic
 /// map each), omni and spot lights as <see cref="LightObject"/>s, the shadow settings, and the shadow caster lists.
 /// </summary>

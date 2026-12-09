@@ -704,7 +704,7 @@ public:
 		}
 	};
 
-	// Decals, reflection probes, lightmaps, VoxelGI, fog volumes and particle colliders are not rendered by the three.js
+	// Decals, reflection probes, lightmaps, VoxelGI, fog volumes and particle colliders are not rendered by the Borealis
 	// renderer. Their instances only keep the base (no base data, no BVH entry, no pairing, no culling) so the
 	// RenderingServer API keeps working, and nothing is done for them.
 	static _FORCE_INLINE_ bool _is_instance_base_rendered(RSE::InstanceType p_type) {

@@ -21,8 +21,8 @@ Built for agents:
 
 Other features:
 
-- 3D rendered by [three.js](https://threejs.org) 0.187 running on QuickJS-ng,
-  on top of the engine's OpenGL ("Compatibility") renderer, which is the only
+- 3D rendered by Borealis, the C# renderer of [s&box](https://github.com/Facepunch/sbox-public)
+  (Vulkan), next to the engine's OpenGL ("Compatibility") renderer, which draws 2D and is the only
   rendering method
 - Panorama, a Source 2-style UI system (XML/HTML, CSS and JavaScript), with a
   ready-made game menu kit
@@ -91,16 +91,19 @@ time ANGLE needs the Vulkan loader and an ICD (`vulkan-1.dll` on Windows,
 KosmicKrisp or MoltenVK on macOS).
 
 The OpenGL renderer draws 2D and owns textures, meshes, materials and lights.
-3D scenes are drawn by three.js: `RasterizerSceneThree` (`drivers/three/scene`)
-hands the scene to JavaScript modules in `drivers/three/js`, which drive three.js
-through a native WebGL2 binding on the engine's GL context. Lights and shadows,
-sky, reflections, fog, tone mapping, `StandardMaterial3D`/`ORMMaterial3D`,
-skinned and blend shape meshes, `MultiMesh` and CPU particles are supported.
+3D scenes are drawn by Borealis, the C# renderer of s&box (Vulkan, vendored in
+`thirdparty/borealis`): `RasterizerSceneBorealis` (`drivers/borealis/scene`) sends
+each frame to the managed `Iron.Borealis` library, which `modules/mono` loads at
+start-up, and the result is copied into the GLES3 render target with Godot's tone
+mapper. Lights and shadows, sky, reflections, fog, tone mapping,
+`StandardMaterial3D`/`ORMMaterial3D`, skinned and blend shape meshes, `MultiMesh`,
+lines and CPU particles are supported. Borealis needs a Vulkan device (lavapipe works)
+and the Slang libraries (`misc/scripts/install_slang.py`); without them 3D is not drawn.
 
-These 3D features are silent no-ops: SDFGI, VoxelGI, lightmaps, decals,
+These 3D features are not drawn: SDFGI, VoxelGI, lightmaps, decals,
 reflection probes, fog volumes and volumetric fog, GPU particles, glow,
 SSAO/SSIL/SSR, area lights, light projectors, TAA/FSR and multiview/XR. The full
-list and the design are in [drivers/three/README.md](drivers/three/README.md).
+list and the design are in [drivers/borealis/README.md](drivers/borealis/README.md).
 
 ## Panorama game menus
 
@@ -182,9 +185,9 @@ To run the engine's unit tests, build with `tests=yes` and run
 and `python3 misc/iron/run_panorama_menu_tests.py` start it on a throwaway project
 and exercise Panorama and the menu kit (the editor binary defaults to `$IRON_ENGINE`,
 else the newest `bin/iron.*.editor*.mono`; override it with `--engine`).
-`python3 misc/iron/run_three_render_test.py` renders a known 3D scene under Xvfb
-(`--rendering-driver opengl3`) and checks the pixels; to iterate on the three.js renderer without building the
-engine, run `drivers/three/tests/standalone/build.sh`.
+`python3 misc/iron/run_borealis_render_test.py` renders a known 3D scene under Xvfb
+(`--rendering-driver opengl3`, or `vulkan`) and checks the pixels; to iterate on the Borealis renderer without building the
+engine, run the offscreen harness in `drivers/borealis/tests/Iron.Borealis.Harness`.
 `python3 misc/iron/test_canvas_render.py` renders a known 2D scene (ColorRect, Sprite2D, Polygon2D, Line2D, shader, TileMapLayer,
 light, Label) on `opengl3` and `vulkan` and checks the pixels and that both frames match; `python3 misc/iron/test_audio_mix.py`
 plays generated sines through the mixer (Dummy driver) and checks the captured samples (levels, bus volume, stop, 2D panning).

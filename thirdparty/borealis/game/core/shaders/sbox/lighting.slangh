@@ -187,7 +187,7 @@ void ComputeDiffuseAndSpecularTerms( out float3 o_vDiffuseTerm, out float3 o_vSp
 		#else
 			// Two-sided diffuse lights the back too; specular keeps the clamped N.L
 			float flDiffuseNdotL = S_DIFFUSE_TWO_SIDED ? abs( dot( f.vNormalWs, vPositionToLightDirWs ) ) : flNDotL;
-			// Iron Engine (patch 0007): Lambert, as Godot and three.js light a diffuse surface. Upstream's N.L ^ n * (n + 1) / 2
+			// Iron Engine (patch 0007): Lambert, as Godot lights a diffuse surface. Upstream's N.L ^ n * (n + 1) / 2
 			// with n from the roughness (0.6 to 1.4) reads 0.8 of Lambert facing the light and up to 1.3 of it at grazing angles.
 			o_vDiffuseTerm = flDiffuseNdotL.xxx;
 		#endif

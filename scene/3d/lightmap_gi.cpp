@@ -383,7 +383,7 @@ LightmapGIData::~LightmapGIData() {
 ///////////////////////////
 
 LightmapGI::BakeError LightmapGI::bake(Node *p_from_node, String p_image_data_path) {
-	// Lightmap baking is not supported, and baked lightmaps are not rendered by the three.js renderer.
+	// Lightmap baking is not supported, and baked lightmaps are not rendered by the Borealis renderer.
 	return BAKE_ERROR_NO_LIGHTMAPPER;
 }
 

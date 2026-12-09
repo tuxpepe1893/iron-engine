@@ -3,7 +3,7 @@
 
 The `vulkan` and `metal` drivers are GL ES 3 contexts, so everything the canvas renderer draws must come out the
 same through them. This script writes a throwaway project whose scene has known content at known positions,
-renders one frame per driver under Xvfb (`--write-movie`, like run_three_render_test.py) and asserts colors at
+renders one frame per driver under Xvfb (`--write-movie`, like run_borealis_render_test.py) and asserts colors at
 chosen pixels:
 
   * a ColorRect with `modulate`, a Sprite2D with a generated 4 quadrant PNG (nearest filter), a Polygon2D,
@@ -37,7 +37,7 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import run_three_render_test as three  # noqa: E402
+import run_borealis_render_test as render3d  # noqa: E402
 from engine_defaults import default_engine  # noqa: E402
 
 SOFTWARE = {"LIBGL_ALWAYS_SOFTWARE": "1"}
@@ -252,7 +252,7 @@ def import_project(engine, project):
 
 def render(engine, project, frames, driver):
     frames.mkdir(parents=True, exist_ok=True)
-    code, output = three.run_engine(engine, project, frames / "frame.png", driver, SOFTWARE)
+    code, output = render3d.run_engine(engine, project, frames / "frame.png", driver, SOFTWARE)
     pngs = sorted(frames.glob("frame*.png"))
     return code, output, (pngs[-1] if pngs else None)
 
@@ -374,7 +374,7 @@ def main():
     parser.add_argument(
         "--engine",
         type=Path,
-        default=default_engine(three.DEFAULT_ENGINE),
+        default=default_engine(render3d.DEFAULT_ENGINE),
         help="Iron Engine editor binary (default: $IRON_ENGINE, else the newest bin/ build)",
     )
     parser.add_argument("--keep", type=Path, help="copy the opengl3 and vulkan frames to this directory")
@@ -418,7 +418,7 @@ def main():
                 c.expect("opengl3 does not use Zink", ZINK_TEXT not in output)
             if frame is None:
                 continue
-            width, height, rows = three.read_png(frame)
+            width, height, rows = render3d.read_png(frame)
             if (width, height) != (WIDTH, HEIGHT):
                 c.expect(f"frame is {WIDTH}x{HEIGHT}", False, f"got {width}x{height}")
                 continue
@@ -450,7 +450,7 @@ def main():
         all_checks.append(c)
         if c.expect("renders (exit 0 and a frame)", code == 0 and frame is not None, output[-2000:]):
             # The mutated image's own failures are the point: run the checks but do not count them.
-            failed = set(check_image("mutated", three.read_png(frame)[2], "DETECTED").failed)
+            failed = set(check_image("mutated", render3d.read_png(frame)[2], "DETECTED").failed)
             mutated = (
                 "ColorRect with modulate (center)",
                 "ColorRect just inside its top left corner",

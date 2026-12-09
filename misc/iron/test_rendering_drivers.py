@@ -38,7 +38,7 @@ from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import run_borealis_render_test as three  # noqa: E402
+import run_borealis_render_test as render3d  # noqa: E402
 
 SOFTWARE = {"LIBGL_ALWAYS_SOFTWARE": "1"}
 ZINK_TEXT = "Vulkan (Zink)"
@@ -85,10 +85,10 @@ def render(engine, tmp, name, driver, env, extra_settings=""):
     """Runs the test scene; returns (exit code, output, last frame or None)."""
     project = Path(tmp) / name
     project.mkdir()
-    three.write_project(project, extra_settings)
+    render3d.write_project(project, extra_settings)
     frames = Path(tmp) / (name + "_frames")
     frames.mkdir()
-    code, output = three.run_engine(engine, project, frames / "frame.png", driver, env)
+    code, output = render3d.run_engine(engine, project, frames / "frame.png", driver, env)
     pngs = sorted(frames.glob("frame*.png"))
     return code, output, (pngs[-1] if pngs else None)
 
@@ -211,7 +211,7 @@ def main():
     parser.add_argument(
         "--engine",
         type=Path,
-        default=Path(os.environ.get("IRON_ENGINE", three.DEFAULT_ENGINE)),
+        default=Path(os.environ.get("IRON_ENGINE", render3d.DEFAULT_ENGINE)),
         help="Iron Engine editor binary (default: $IRON_ENGINE)",
     )
     args = parser.parse_args()
@@ -228,14 +228,14 @@ def main():
         record("a. log names the Zink backend", ZINK_TEXT in output and "zink Vulkan" in output, output[-3000:])
         record("a. no fallback happened", FALLBACK_TEXT not in output, output[-3000:])
         if frame is not None:
-            failures = three.check(frame)
+            failures = render3d.check(frame)
             record("b. pixel checks pass on vulkan", not failures, "; ".join(failures))
         else:
             record("b. pixel checks pass on vulkan", False, "no frame")
 
         code, output, frame = render(engine, tmp, "opengl3", "opengl3", SOFTWARE)
         if frame is not None:
-            failures = three.check(frame)
+            failures = render3d.check(frame)
             record("b. pixel checks pass on opengl3", code == 0 and not failures, "; ".join(failures))
         else:
             record("b. pixel checks pass on opengl3", False, "no frame\n" + output[-3000:])
@@ -272,7 +272,7 @@ def main():
                 ok = code == 0 and frame is not None and "Could not initialize the Borealis renderer" in output
                 record(f"c. {label}: the engine runs on and reports that Borealis cannot draw 3D", ok, f"exit {code}\n{output[-3000:]}")
             else:
-                ok = code == 0 and frame is not None and not three.check(frame)
+                ok = code == 0 and frame is not None and not render3d.check(frame)
                 record(f"c. {label}: the scene still renders", ok, f"exit {code}\n{output[-3000:]}")
             shutil.rmtree(Path(tmp) / "fallback")
             shutil.rmtree(Path(tmp) / "fallback_frames")
@@ -389,7 +389,7 @@ def main():
         # j. `iron render` reports the real backend and the fallback.
         project = Path(tmp) / 'clirender'
         project.mkdir()
-        three.write_project(project)
+        render3d.write_project(project)
         code, output, result = cli_render(engine, project, 'vulkan', SOFTWARE)
         record('j. iron render on vulkan reports requested driver, backend and adapter',
                code == 0 and result.get('requested_driver') == 'vulkan' and result.get('driver') == 'vulkan' and result.get('backend') == ZINK_TEXT

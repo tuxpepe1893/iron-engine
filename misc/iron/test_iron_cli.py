@@ -418,7 +418,7 @@ def main():
         for link in (
             "docs.godotengine.org",
             "learn.microsoft.com/en-us/dotnet",
-            "threejs.org",
+            "Facepunch/sbox-public",
             "redotengine.org",
             "quickjs-ng",
             "git-scm.com/docs/git-worktree",

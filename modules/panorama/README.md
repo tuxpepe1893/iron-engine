@@ -24,8 +24,7 @@ The classes are documented in `doc_classes/` (`PanoramaView`, `PanoramaPanel`, `
 | `editor/` | Editor plugin: layout editing, syntax highlighters and the "Install Panorama Menu Kit..." tool menu item. |
 | `tests/test_panorama.h` | doctest unit tests. |
 
-QuickJS-ng is not compiled here: it comes from `drivers/quickjs` (sources in `thirdparty/quickjs/`), shared with the
-three.js renderer in `drivers/three`.
+QuickJS-ng is not compiled here: it comes from `drivers/quickjs` (sources in `thirdparty/quickjs/`).
 
 ## Menu kit
 

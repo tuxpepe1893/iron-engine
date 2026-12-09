@@ -6,7 +6,7 @@ using Iron.Borealis;
 /// <summary>
 /// Light scenes of <see cref="FrameSuite"/>: positional lights (energy, attenuation, range), spots, shadows of every light
 /// kind, directional lights and their shadow limits, the unshaded debug mode and light lifetime. Every check reads pixels
-/// of the linear image and compares them with what Godot's light model gives (drivers/three/js/lights.js and the Godot
+/// of the linear image and compares them with what Godot's light model gives (the Godot
 /// attenuation formulas), or with a lit/shadow relation.
 /// </summary>
 sealed partial class FrameSuite

@@ -925,7 +925,7 @@ Files extracted from upstream source:
 - Version: v0.18.0 (d7215b0ad3fc2c562e8317fd9bca058fd4863804)
 - License: MIT
 
-Used by `modules/panorama` (Panorama UI layouts) and `drivers/three` (three.js renderer) as the JavaScript runtime.
+Used by `modules/panorama` (Panorama UI layouts) as the JavaScript runtime.
 Compiled once by `drivers/quickjs/SCsub`.
 
 Files extracted from the release tarball:
@@ -1046,25 +1046,6 @@ Files extracted from upstream source:
 Patches:
 
 - `0001-let-delete-be-delete.patch` ([GH-116024](https://github.com/godotengine/godot/pull/116024))
-
-
-## three
-
-- Upstream: https://github.com/mrdoob/three.js
-- Version: 0.187.0 (npm package `three@0.187.0`)
-- License: MIT
-
-Used by `drivers/three` as the 3D renderer, hosted in QuickJS (`thirdparty/quickjs`).
-
-Files extracted from the `three@0.187.0` npm package (`npm pack three@0.187.0`):
-
-- `build/three.core.js`
-- `build/three.module.js`
-- `LICENSE`
-
-`three.module.js` imports `./three.core.js`; both are embedded into the engine
-by `drivers/three/SCsub` and loaded by `drivers/three/runtime`.
-No local patches.
 
 
 ## tinyexr

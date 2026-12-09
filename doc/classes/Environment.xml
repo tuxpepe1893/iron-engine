@@ -10,7 +10,7 @@
 		- Glow
 		- Tonemap
 		- Adjustments
-		[b]Note:[/b] Iron Engine's three.js 3D renderer supports the background, sky, ambient light, reflections, fog and tone mapping settings. Glow, SSAO, SSIL, SSR, SDFGI and volumetric fog are not supported and have no visible effect. See [code]drivers/three/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		[b]Note:[/b] Iron Engine's Borealis 3D renderer supports the background, sky, ambient light, reflections, fog and tone mapping settings. Glow, SSAO, SSIL, SSR, SDFGI and volumetric fog are not supported and have no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 		<link title="Environment and post-processing">$DOCS_URL/tutorials/3d/environment_and_post_processing.html</link>

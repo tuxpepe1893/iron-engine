@@ -316,7 +316,7 @@ Ref<CameraAttributes> VoxelGI::get_camera_attributes() const {
 }
 
 void VoxelGI::bake(Node *p_from_node, bool p_create_visual_debug) {
-	// VoxelGI is not rendered by the three.js renderer, so there is nothing to bake for. Baked data of old scenes still loads.
+	// VoxelGI is not rendered by the Borealis renderer, so there is nothing to bake for. Baked data of old scenes still loads.
 	ERR_FAIL_MSG("VoxelGI cannot be baked: VoxelGI is not rendered by this engine.");
 }
 

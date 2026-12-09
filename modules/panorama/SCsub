@@ -6,7 +6,7 @@ Import("env_modules")
 
 env_panorama = env_modules.Clone()
 
-# QuickJS-ng is compiled once by drivers/quickjs/SCsub (shared with the three.js renderer).
+# QuickJS-ng is compiled once by drivers/quickjs/SCsub.
 env_panorama.Prepend(CPPPATH=["#thirdparty/quickjs/"])
 
 # Embedded menu kit (menu_kit/*.html, .css, .js) and the DOM prelude (dom/dom.js).

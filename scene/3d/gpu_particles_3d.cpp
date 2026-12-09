@@ -340,7 +340,7 @@ bool GPUParticles3D::get_interpolate() const {
 PackedStringArray GPUParticles3D::get_configuration_warnings() const {
 	PackedStringArray warnings = GeometryInstance3D::get_configuration_warnings();
 
-	warnings.push_back(RTR("GPUParticles3D is not rendered by the three.js renderer. Use CPUParticles3D instead."));
+	warnings.push_back(RTR("GPUParticles3D is not rendered by the Borealis renderer. Use CPUParticles3D instead."));
 
 	bool meshes_found = false;
 	bool anim_material_found = false;

@@ -75,7 +75,7 @@ through the `Box2D` and `Box3D` classes (`GodotSharp/Core/BoxPhysics.cs`) and th
 `Box3DWorldSettings`, `Box2DBodySleepSettings`, `Box3DBodySleepSettings` and `BoxPhysicsCollisionFilter`. The settings resources
 are core API on every platform, so the API hash is the same everywhere; the `Box2D` and `Box3D` wrappers need the adapters (desktop
 builds with physics enabled) and return `false` or `0` without them. The 3D renderer is queried through `RenderingServer`
-(`GetRendererFeatures`, `ViewportGetRenderInfo`) and the `rendering/three/*` project settings, see `drivers/three/README.md`.
+(`GetRendererFeatures`, `ViewportGetRenderInfo`) and the `rendering/borealis/*` project settings, see `drivers/borealis/README.md`.
 
 ## Hot reload: one compiler per project
 

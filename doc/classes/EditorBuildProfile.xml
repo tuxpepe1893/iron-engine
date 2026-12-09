@@ -72,7 +72,7 @@
 			The 2D engine, including 2D nodes and the 2D renderer.
 		</constant>
 		<constant name="BUILD_OPTION_3D" value="1" enum="BuildOption">
-			The 3D engine, including 3D nodes and the three.js based 3D renderer.
+			The 3D engine, including 3D nodes and the Borealis based 3D renderer.
 		</constant>
 		<constant name="BUILD_OPTION_NAVIGATION_2D" value="2" enum="BuildOption">
 			2D navigation.

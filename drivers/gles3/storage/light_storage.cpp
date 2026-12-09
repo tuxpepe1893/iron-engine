@@ -339,7 +339,7 @@ void LightStorage::reflection_probe_free(RID p_rid) {
 }
 
 void LightStorage::reflection_probe_set_resolution(RID p_probe, int p_resolution) {
-	WARN_PRINT_ONCE("reflection_probe_set_resolution is not available. Reflection probes are not rendered by the three.js renderer.");
+	WARN_PRINT_ONCE("reflection_probe_set_resolution is not available. Reflection probes are not rendered by the Borealis renderer.");
 }
 
 Dependency *LightStorage::reflection_probe_get_dependency(RID p_probe) const {

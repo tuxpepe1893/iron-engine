@@ -2,7 +2,7 @@
 """Exposure smoke: every engine class has a C# type and every Iron subsystem is reachable from C#.
 
 Runs the project twice: headless (dummy renderer) and, when xvfb-run is available, in a window with the opengl3 driver, where the
-three.js renderer must report non-zero 3D statistics. Prints IRON_EXPOSURE_PASS.
+Borealis renderer must report non-zero 3D statistics. Prints IRON_EXPOSURE_PASS.
 """
 
 import argparse
