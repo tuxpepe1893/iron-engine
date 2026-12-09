@@ -53,6 +53,12 @@ internal sealed class InstanceTable : IDisposable
 		/// <summary>The Borealis object.</summary>
 		public MeshObject Object;
 
+		/// <summary>
+		/// Billboards only: the object that casts the shadow (not drawn in the main view). The drawn object faces the camera, its
+		/// shadow faces the light, as in Godot, where the billboard vertex code turns the object to whichever camera renders the pass.
+		/// </summary>
+		public MeshObject Shadow;
+
 		/// <summary>Surface index.</summary>
 		public int Surface;
 
@@ -198,7 +204,7 @@ internal sealed class InstanceTable : IDisposable
 	{
 		if ( inst.InWorld )
 		{
-			foreach ( var part in inst.Parts ) owner.World.Remove( part.Object );
+			foreach ( var part in inst.Parts ) { owner.World.Remove( part.Object ); if ( part.Shadow is not null ) owner.World.Remove( part.Shadow ); }
 			inst.InWorld = false;
 		}
 
@@ -245,7 +251,14 @@ internal sealed class InstanceTable : IDisposable
 					CastShadows = inst.Casts && pass == 0,
 					RenderOrder = material.Priority + pass,
 				};
-				inst.Parts.Add( new Part { Object = obj, Surface = s, Triangles = mesh.Triangles[s], Extra = pass > 0, Billboard = material.Info?.Billboard ?? 0, KeepScale = material.Info?.KeepScale ?? false } );
+				var part = new Part { Object = obj, Surface = s, Triangles = mesh.Triangles[s], Extra = pass > 0, Billboard = material.Info?.Billboard ?? 0, KeepScale = material.Info?.KeepScale ?? false };
+				if ( part.Billboard != 0 && pass == 0 )
+				{
+					part.Shadow = new MeshObject( obj.Mesh, inst.Transform ) { MaterialOverride = obj.MaterialOverride, GameLayers = false, CastShadows = inst.Casts, RenderOrder = obj.RenderOrder };
+					obj.CastShadows = false;
+				}
+
+				inst.Parts.Add( part );
 				pass++;
 			}
 		}
@@ -256,7 +269,7 @@ internal sealed class InstanceTable : IDisposable
 
 	void Enter( Instance inst )
 	{
-		foreach ( var part in inst.Parts ) owner.World.Add( part.Object );
+		foreach ( var part in inst.Parts ) { owner.World.Add( part.Object ); if ( part.Shadow is not null ) owner.World.Add( part.Shadow ); }
 		inst.InWorld = true;
 	}
 
@@ -299,7 +312,7 @@ internal sealed class InstanceTable : IDisposable
 		{
 			var inst = inWorld[i];
 			if ( inst.Mark == frame && instances.ContainsKey( inst.Id ) ) continue;
-			foreach ( var part in inst.Parts ) owner.World.Remove( part.Object );
+			foreach ( var part in inst.Parts ) { owner.World.Remove( part.Object ); if ( part.Shadow is not null ) owner.World.Remove( part.Shadow ); }
 			inst.InWorld = false;
 			inWorld.RemoveAt( i );
 		}
@@ -319,8 +332,42 @@ internal sealed class InstanceTable : IDisposable
 			{
 				if ( part.Billboard == 0 || part.Object.Mesh is null || owner.Geometry.IsWorldSpace( inst, part ) ) continue;
 				part.Object.Transform = Space.Transform( BillboardMatrix( inst.Godot, camera, part.Billboard, part.KeepScale ) );
+				if ( part.Shadow is not { } shadow ) continue;
+				// What the features changed on the drawn object (a deformed mesh, a variant material) follows to the shadow's.
+				if ( !ReferenceEquals( shadow.Mesh, part.Object.Mesh ) ) shadow.Mesh = part.Object.Mesh;
+				if ( !ReferenceEquals( shadow.MaterialOverride, part.Object.MaterialOverride ) ) shadow.MaterialOverride = part.Object.MaterialOverride;
+				var facing = ShadowCamera( inst.Godot, camera );
+				var m = BillboardMatrix( inst.Godot, facing, part.Billboard, part.KeepScale );
+				// The shadow quad faces the light and so cuts the drawn quad: the part of it behind the cut would shadow the billboard
+				// itself. Moving the shadow behind the drawn quad along the light (by its bounding radius) clears that; only the shadow
+				// on the ground slides by that much.
+				if ( !ReferenceEquals( facing, camera ) )
+				{
+					var radius = part.Object.LocalBounds.Extents.Length / Space.Inches * MathF.Max( 1f, MathF.Max( Len( m, 0 ), MathF.Max( Len( m, 4 ), Len( m, 8 ) ) ) );
+					m[12] -= facing[8] * radius; m[13] -= facing[9] * radius; m[14] -= facing[10] * radius;
+				}
+
+				shadow.Transform = Space.Transform( m );
 			}
 		}
+	}
+
+	/// <summary>
+	/// The camera a billboard's shadow is drawn from (Godot space): the shadow casting light's transform (a directional or spot light's
+	/// own; an omni light looks at the object), or <paramref name="fallback"/> (the view camera) when no light casts.
+	/// </summary>
+	static float Len( float[] m, int at ) => MathF.Sqrt( m[at] * m[at] + m[at + 1] * m[at + 1] + m[at + 2] * m[at + 2] );
+
+	float[] ShadowCamera( float[] model, float[] fallback )
+	{
+		if ( owner.Lights.ShadowLight is not { Xform: { Length: >= 16 } x } light ) return fallback;
+		if ( light.Type != FrameEnums.LightOmni ) return x;
+		var z = new System.Numerics.Vector3( x[12] - model[12], x[13] - model[13], x[14] - model[14] );
+		z = z.LengthSquared() > 1e-12f ? System.Numerics.Vector3.Normalize( z ) : System.Numerics.Vector3.UnitZ;
+		var right = System.Numerics.Vector3.Cross( System.Numerics.Vector3.UnitY, z );
+		right = right.LengthSquared() > 1e-8f ? System.Numerics.Vector3.Normalize( right ) : System.Numerics.Vector3.UnitX;
+		var up = System.Numerics.Vector3.Cross( z, right );
+		return [right.X, right.Y, right.Z, 0, up.X, up.Y, up.Z, 0, z.X, z.Y, z.Z, 0, x[12], x[13], x[14], 1];
 	}
 
 	/// <summary>The model matrix (Godot space, column-major) of a billboard, see <see cref="ApplyBillboards"/>.</summary>
@@ -353,7 +400,7 @@ internal sealed class InstanceTable : IDisposable
 		if ( inst.Casts != casts )
 		{
 			inst.Casts = casts;
-			foreach ( var part in inst.Parts ) part.Object.CastShadows = casts && !part.Extra;
+			foreach ( var part in inst.Parts ) (part.Shadow ?? part.Object).CastShadows = casts && !part.Extra;
 		}
 
 		if ( inst.Rebuild ) Build( inst );

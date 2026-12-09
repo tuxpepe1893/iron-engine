@@ -7,6 +7,9 @@ using Borealis.Source2.Shaders;
 using Borealis.Vulkan;
 using Sandbox;
 
+// The shader suite of the harness draws vertex colour shaders on a mesh with the colour stream (IronVertex).
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo( "Iron.Borealis.Harness" )]
+
 namespace Iron.Borealis;
 
 /// <summary>

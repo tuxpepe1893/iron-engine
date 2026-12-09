@@ -319,7 +319,7 @@ def copy_borealis_runtime(repository_dir, output_dir, build_dir, platform_folder
     borealis_dir = os.path.join(repository_dir, "thirdparty", "borealis")
     game_dir = os.path.join(target, "game")
     shutil.copytree(os.path.join(borealis_dir, "game", "core", "shaders"), os.path.join(game_dir, "core", "shaders"))
-    # Iron's own shaders (iron_unlit, iron_sky_panorama): a second content folder, game/iron, which BorealisDevice searches.
+    # Iron's own shaders (iron_vertex_color, iron_sky_panorama): a second content folder, game/iron, which BorealisDevice searches.
     shutil.copytree(
         os.path.join(repository_dir, "drivers", "borealis", "shaders"), os.path.join(game_dir, "iron", "shaders")
     )

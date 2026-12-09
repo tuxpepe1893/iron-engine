@@ -10,7 +10,7 @@ using Sandbox;
 
 /// <summary>
 /// Every shader the renderer draws with, through <see cref="BorealisDevice"/>, with checks on real pixels: the standard
-/// surface (lit, unlit, translucent, additive, alpha tested), vertex_color, line, Iron's iron_unlit and iron_sky_panorama
+/// surface (lit, unlit, translucent, additive, alpha tested), vertex_color, line, Iron's iron_vertex_color and iron_sky_panorama
 /// (equirect and cube) and the atmosphere sky. The shaders of the trim (thirdparty/borealis) are measured against this
 /// scene: a shader file it never opens is not needed. Run with <c>--shaders</c>.
 /// </summary>
@@ -47,7 +47,7 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 	/// <summary>A surface shader's material (<c>shaders/x.shader</c>) with the colour, normal and occlusion textures a surface reads.</summary>
 	GpuMaterial Surface( string name, string shader, Color tint, GpuTexture color = null, params (string feature, int value)[] features )
 	{
-		var m = backend.CreateMaterial( name, shader );
+		var m = device.CreateSurfaceMaterial( name, shader );
 		// Surface shaders compile lazily and draw a stand-in meanwhile, which would let a pixel check pass without the shader: force it.
 		if ( shader.Contains( "iron_" ) || shader.Contains( "vertex_color" ) ) ForceCompile( shader );
 		backend.SetValueOnMaterial( m, "g_vColorTint", new[] { tint.r, tint.g, tint.b, 0f } );
@@ -58,9 +58,13 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		return m;
 	}
 
-	RenderMesh Slab( Vector3 size, GpuMaterial material, string name )
+	/// <summary>
+	/// A box facing -X (toward the camera) with texture coordinates 0..1 on that face. With <paramref name="colored"/> it has Iron's
+	/// vertex layout and a mid grey colour stream (sRGB 0.5, 0.214 linear): the colour shaders read that stream, and on a mesh without
+	/// one (<see cref="MeshVertex"/>) the attribute is zero and they draw black.
+	/// </summary>
+	RenderMesh Slab( Vector3 size, GpuMaterial material, string name, bool colored = false )
 	{
-		// A box facing -X (toward the camera) with texture coordinates 0..1 on that face.
 		Vector3[] normals = [Vector3.Backward, Vector3.Forward, Vector3.Left, Vector3.Right, Vector3.Up, Vector3.Down];
 		var vertices = new List<MeshVertex>();
 		var indices = new List<uint>();
@@ -75,6 +79,12 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 			vertices.Add( new MeshVertex( (n + u + v) * 0.5f * size, n, new Vector2( 1, 0 ) ) { Tangent = tangent } );
 			vertices.Add( new MeshVertex( (n - u + v) * 0.5f * size, n, new Vector2( 0, 0 ) ) { Tangent = tangent } );
 			indices.AddRange( [first, first + 1, first + 2, first, first + 2, first + 3] );
+		}
+
+		if ( colored )
+		{
+			var rich = vertices.Select( v => new IronVertex { Position = v.Position, Normal = v.Normal, Uv = v.Uv, Tangent = v.Tangent, Color = IronVertex.Pack( new Vector4( 0.5f, 0.5f, 0.5f, 1 ) ) } ).ToArray();
+			return IronVertex.Create( backend, rich, indices.ToArray(), material, name );
 		}
 
 		return device.CreateMesh( vertices.ToArray(), indices.ToArray(), material, name );
@@ -162,8 +172,8 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 			("standard additive", Standard( "additive", new Color( 0f, 0f, 0.5f ), ("F_UNLIT", 1), ("F_TRANSLUCENT", 1), ("F_ADDITIVE_BLEND", 1) )),
 			("standard alpha test", Surface( "alpha test", "shaders/standard.shader", new Color( 1f, 0f, 1f ), stripe, ("F_UNLIT", 1), ("F_ALPHA_TEST", 1) )),
 			("vertex_color", Surface( "vertex color", "shaders/vertex_color.shader", new Color( 1f, 1f, 0f ) )),
-			("iron_unlit", Surface( "iron unlit", "shaders/iron_unlit.shader", new Color( 1f, 1f, 1f ), green )),
-			("iron_unlit red", Surface( "iron unlit red", "shaders/iron_unlit.shader", new Color( 1f, 0f, 0f ) )),
+			("iron_vertex_color unlit", Surface( "iron vertex color unlit", "shaders/iron_vertex_color.shader", new Color( 1f, 1f, 1f ), green, ("F_UNLIT", 1) )),
+			("iron_vertex_color unlit red", Surface( "iron vertex color unlit red", "shaders/iron_vertex_color.shader", new Color( 1f, 0f, 0f ), null, ("F_UNLIT", 1) )),
 		};
 		backend.SetValueOnMaterial( slots[2].material, "g_flOpacityScale", [0.5f] );
 
@@ -176,7 +186,7 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		for ( int i = 0; i < slots.Length; i++ )
 		{
 			var y = 320 - i * 80;
-			world.Add( new MeshObject( Slab( new Vector3( 4, 60, 60 ), slots[i].material, slots[i].name ), new Transform( new Vector3( 0, y, 100 ) ) ) );
+			world.Add( new MeshObject( Slab( new Vector3( 4, 60, 60 ), slots[i].material, slots[i].name, colored: slots[i].name.Contains( "vertex" ) ), new Transform( new Vector3( 0, y, 100 ) ) ) );
 		}
 
 		world.Add( new MeshObject( Slab( new Vector3( 4, 60, 60 ), line, "line" ), new Transform( new Vector3( 0, 320 - slots.Length * 80, 100 ) ) ) );
@@ -204,15 +214,16 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		var c4b = At( image, ColumnOf( 0 - 15 ), row );
 		Check( "standard alpha test keeps the opaque half and cuts the rest", c4a.r > 0.5f && c4a.g < 0.1f && Near( c4b, Lin( 0.5f ), Lin( 0.5f ), Lin( 0.5f ), 0.03f ), $"{Fmt( c4a )} / {Fmt( c4b )}" );
 		var c5 = At( image, ColumnOf( -80 ), row );
-		Check( "vertex_color draws its tint", c5.r > 0.02f && c5.g > 0.02f && c5.b < c5.r * 0.2f, Fmt( c5 ) );
-		// The harness meshes have no colour stream, so vertex colour is what the layout defaults to (f, measured on vertex_color's
-		// white channel); iron_unlit must multiply by the same value.
-		var f = c5.r;
+		// vertex_color.shader (the core shader) draws the vertex colour as it is: grey (not black, as a mesh without the stream would
+		// give), and not its tint; its transfer is not exactly sRGB to linear (0.181 here, 0.214 for iron_vertex_color).
+		Check( "vertex_color draws the mesh's vertex colour (grey, not black)", c5.r > 0.1f && c5.r < 0.3f && MathF.Abs( c5.r - c5.g ) < 0.02f && MathF.Abs( c5.r - c5.b ) < 0.02f, Fmt( c5 ) );
+		// iron_vertex_color multiplies the tint by the vertex colour (sRGB 0.5, so 0.214 linear).
+		var f = Lin( 0.5f );
 		var c6 = At( image, ColumnOf( -160 ), row );
-		Check( "iron_unlit is the texture times the tint, unlit", Near( c6, 0f, f, 0f, 0.03f ), $"{Fmt( c6 )}, vertex colour default {f:F3}" );
+		Check( "iron_vertex_color (unlit) is the texture times the tint, unlit", Near( c6, 0f, f, 0f, 0.02f ), $"{Fmt( c6 )}, vertex colour {f:F3}" );
 		var c7 = At( image, ColumnOf( -240 ), row );
-		Check( "iron_unlit is opaque: a red tint replaces the backdrop", Near( c7, f, 0f, 0f, 0.03f ), Fmt( c7 ) );
-		Check( "vertex_color and iron_unlit compiled without errors", surfaceErrors.Count == 0, string.Join( "; ", surfaceErrors ) );
+		Check( "iron_vertex_color (unlit) is opaque: a red tint replaces the backdrop", Near( c7, f, 0f, 0f, 0.02f ), Fmt( c7 ) );
+		Check( "vertex_color and iron_vertex_color compiled without errors", surfaceErrors.Count == 0, string.Join( "; ", surfaceErrors ) );
 		// line.shader reads its colour from the vertex stream, which MeshVertex does not have: alpha is 0 and every pixel clips, so the
 		// backdrop shows. This only proves the shader compiles and its draw runs (the lines of the engine come with colours).
 		var c8 = At( image, ColumnOf( 320 - slots.Length * 80 ), row );
@@ -251,7 +262,7 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 
 		// The cube map variant: compiles and draws; a cube render target cannot be filled from data yet, so it samples black.
 		var cube = backend.CreateTexture( new TextureDesc { Width = 16, Height = 16, Depth = 1, Format = TextureFormat.RGBA8888, Samples = 1, Mips = 1, Cube = true, RenderTarget = true }, "cube" );
-		var cubeMaterial = backend.CreateMaterial( "cube sky", "shaders/iron_sky_panorama.shader" );
+		var cubeMaterial = device.CreateSurfaceMaterial( "cube sky", "shaders/iron_sky_panorama.shader" );
 		backend.SetFeaturesOnMaterial( cubeMaterial, new Dictionary<string, int> { ["F_CUBEMAP"] = 1 } );
 		backend.SetTextureOnMaterial( cubeMaterial, "g_tSkyCube", cube );
 		world.Lighting.SkyMaterial = cubeMaterial;
