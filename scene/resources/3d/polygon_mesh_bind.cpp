@@ -29,6 +29,10 @@
 /**************************************************************************/
 
 // PolygonMesh ClassDB bindings, so C#, scripts, the CLI and agents can build and edit maps.
+//
+// Binds the PolygonMesh API, whose operations and data model are ported from s&box,
+// Facepunch/sbox-public engine/Sandbox.Engine/Scene/Components/Mesh/PolygonMesh*.cs.
+// Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
 
 #include "core/object/class_db.h"
 #include "scene/resources/3d/polygon_mesh.h"

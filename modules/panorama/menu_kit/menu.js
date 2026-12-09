@@ -1,3 +1,5 @@
+// Iron Engine menu kit. Copyright (c) 2026-present David Tatikashvili and Iron Engine contributors.
+// MIT License, see LICENSE.txt of the Iron Engine distribution. Keep this notice when you copy or modify this file.
 // Panorama menu kit: shared helpers (navigation, focus handling, confirm dialog, actions for the game).
 //
 // Every menu page includes this file. It talks to the game through one door: Menu.send(action, data) raises
