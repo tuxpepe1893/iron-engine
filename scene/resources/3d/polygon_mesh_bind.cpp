@@ -322,6 +322,18 @@ PackedInt32Array PolygonMesh::_b_find_faces_by_normal(int p_face, real_t p_max_a
 	return find_faces_by_normal(p_face, p_max_angle, p_same_material);
 }
 
+PackedInt32Array PolygonMesh::_b_find_shortest_vertex_path(int p_from, int p_to) const {
+	return find_shortest_vertex_path(p_from, p_to);
+}
+
+PackedInt32Array PolygonMesh::_b_find_connected_faces(const Vector<int> &p_faces) const {
+	return find_connected_faces(p_faces);
+}
+
+PackedInt32Array PolygonMesh::_b_find_connected_vertices(const Vector<int> &p_vertices) const {
+	return find_connected_vertices(p_vertices);
+}
+
 PackedInt32Array PolygonMesh::_b_find_shortest_face_path(int p_from, int p_to) const {
 	return find_shortest_face_path(p_from, p_to);
 }
@@ -407,8 +419,8 @@ void PolygonMesh::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_edge_smoothing", "edges", "mode"), &PolygonMesh::_b_set_edge_smoothing);
 
 	// Selection helpers.
-	ClassDB::bind_method(D_METHOD("find_connected_faces", "faces"), &PolygonMesh::find_connected_faces);
-	ClassDB::bind_method(D_METHOD("find_connected_vertices", "vertices"), &PolygonMesh::find_connected_vertices);
+	ClassDB::bind_method(D_METHOD("find_connected_faces", "faces"), &PolygonMesh::_b_find_connected_faces);
+	ClassDB::bind_method(D_METHOD("find_connected_vertices", "vertices"), &PolygonMesh::_b_find_connected_vertices);
 	ClassDB::bind_method(D_METHOD("find_edge_loop", "edge"), &PolygonMesh::_b_find_edge_loop);
 	ClassDB::bind_method(D_METHOD("find_edge_ring", "edge"), &PolygonMesh::_b_find_edge_ring);
 	ClassDB::bind_method(D_METHOD("find_face_loop", "edge"), &PolygonMesh::find_face_loop);
@@ -423,7 +435,7 @@ void PolygonMesh::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("find_faces_by_material", "material"), &PolygonMesh::find_faces_by_material);
 	ClassDB::bind_method(D_METHOD("find_faces_by_normal", "face", "max_angle", "same_material"), &PolygonMesh::_b_find_faces_by_normal, DEFVAL(12.0), DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("find_edge_ribs", "edges"), &PolygonMesh::_b_find_edge_ribs);
-	ClassDB::bind_method(D_METHOD("find_shortest_vertex_path", "from", "to"), &PolygonMesh::find_shortest_vertex_path);
+	ClassDB::bind_method(D_METHOD("find_shortest_vertex_path", "from", "to"), &PolygonMesh::_b_find_shortest_vertex_path);
 	ClassDB::bind_method(D_METHOD("find_shortest_edge_path", "from", "to"), &PolygonMesh::_b_find_shortest_edge_path);
 	ClassDB::bind_method(D_METHOD("find_shortest_face_path", "from", "to"), &PolygonMesh::_b_find_shortest_face_path);
 	ClassDB::bind_method(D_METHOD("faces_to_vertices", "faces"), &PolygonMesh::faces_to_vertices);
@@ -444,6 +456,9 @@ void PolygonMesh::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("weld_vertices", "vertices", "distance"), &PolygonMesh::weld_vertices);
 	ClassDB::bind_method(D_METHOD("connect_vertices", "a", "b"), &PolygonMesh::connect_vertices);
 	ClassDB::bind_method(D_METHOD("connect_vertex_list", "vertices"), &PolygonMesh::connect_vertex_list);
+	ClassDB::bind_method(D_METHOD("to_obj", "name", "transform"), &PolygonMesh::to_obj, DEFVAL(String()), DEFVAL(Transform3D()));
+	ClassDB::bind_method(D_METHOD("can_connect_vertex_path", "vertices"), &PolygonMesh::can_connect_vertex_path);
+	ClassDB::bind_method(D_METHOD("connect_vertex_path", "vertices"), &PolygonMesh::connect_vertex_path);
 	ClassDB::bind_method(D_METHOD("dissolve_vertices", "vertices"), &PolygonMesh::dissolve_vertices);
 	ClassDB::bind_method(D_METHOD("bevel_vertices", "vertices", "distance"), &PolygonMesh::_b_bevel_vertices);
 	ClassDB::bind_method(D_METHOD("extrude_vertices", "vertices", "offset", "base_width"), &PolygonMesh::_b_extrude_vertices);
@@ -582,6 +597,10 @@ void PolygonMesh::_bind_methods() {
 	BIND_ENUM_CONSTANT(MERGE_TARGET_CENTER);
 	BIND_ENUM_CONSTANT(MERGE_TARGET_FIRST);
 	BIND_ENUM_CONSTANT(MERGE_TARGET_LAST);
+	BIND_ENUM_CONSTANT(CONNECT_SUCCESS);
+	BIND_ENUM_CONSTANT(CONNECT_ALREADY_CONNECTED);
+	BIND_ENUM_CONSTANT(CONNECT_INVALID_VERTICES);
+	BIND_ENUM_CONSTANT(CONNECT_NO_SHARED_FACE);
 	BIND_ENUM_CONSTANT(BEVEL_SHAPE_LINEAR);
 	BIND_ENUM_CONSTANT(BEVEL_SHAPE_ROUND);
 	BIND_ENUM_CONSTANT(FAST_TEXTURE_UNWRAP_SQUARE);

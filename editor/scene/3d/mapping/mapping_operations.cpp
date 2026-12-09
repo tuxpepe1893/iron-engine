@@ -2,14 +2,19 @@
 //
 // Ported from s&box, Facepunch/sbox-public game/addons/tools/Code/Scene/Mesh/Tools/
 // (SelectionTool.cs, VertexTool.UI.cs, EdgeTool.UI.cs, FaceTool.UI.cs,
-// FaceTool.UI.Texture.cs, ObjectSelection.UI.cs, MirrorTool.cs, BooleanTool.cs).
+// FaceTool.UI.Texture.cs, ObjectSelection.UI.cs, MirrorTool.cs, BooleanTool.cs, MeshExportDialog.cs),
+// game/addons/tools/Code/Scene/SceneView/ViewportTools.WorkPlane.cs.
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
+// Synced with s&box d8a8c6ce (misc/iron/dependencies.json, sbox-public-mesh).
 
+#include "core/io/file_access.h"
+#include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "editor/docks/scene_tree_dock.h"
 #include "editor/editor_interface.h"
 #include "editor/editor_node.h"
 #include "editor/editor_undo_redo_manager.h"
+#include "editor/gui/editor_file_dialog.h"
 #include "editor/inspector/editor_resource_picker.h"
 #include "editor/scene/3d/mapping/mapping_editor_plugin.h"
 #include "editor/scene/3d/mapping/mapping_texture_tools.h"
@@ -98,6 +103,12 @@ void MappingEditorPlugin::run_operation(int p_op) {
 	} else if (op == OP_CLIP_CYCLE_KEEP) {
 		clip_keep->select((clip_keep->get_selected() + 1) % 3);
 		update_overlays();
+	} else if (op == OP_OBJECT_EXPORT_OBJ) {
+		export_selected_obj();
+	} else if (op == OP_WORKPLANE_FROM_FACE) {
+		set_work_plane_from_face();
+	} else if (op == OP_WORKPLANE_RESET) {
+		reset_work_plane();
 	} else if (op == OP_OBJECT_LIGHTMAP_UV2 || op == OP_OBJECT_CLEAR_LIGHTMAP_UV2) {
 		run_object_operation(op);
 	} else if (op == OP_PAINT_FILL || op == OP_PAINT_INVERT || op == OP_PAINT_RESET) {
@@ -122,7 +133,8 @@ void MappingEditorPlugin::run_selection_operation(Operation p_op) {
 																				   : mesh->get_face_count();
 	switch (p_op) {
 		case OP_SELECT_ALL:
-			faces_mode ? select_faces(_range(count)) : set_selection_ids(node, _range(count));
+			// Hidden elements stay out of select all (s&box SelectionTool.SelectAll).
+			faces_mode ? select_faces(_range(count)) : set_selection_ids(node, drop_hidden_ids(node, _range(count)));
 			break;
 		case OP_SELECT_NONE:
 			set_selection_ids(node, Vector<int>());
@@ -138,7 +150,7 @@ void MappingEditorPlugin::run_selection_operation(Operation p_op) {
 					r.push_back(i);
 				}
 			}
-			faces_mode ? select_faces(r) : set_selection_ids(node, r);
+			faces_mode ? select_faces(r) : set_selection_ids(node, drop_hidden_ids(node, r));
 		} break;
 		case OP_SELECT_GROW:
 		case OP_SELECT_SHRINK: {
@@ -194,11 +206,11 @@ void MappingEditorPlugin::run_selection_operation(Operation p_op) {
 		} break;
 		case OP_SELECT_CONNECTED: {
 			if (tool == TOOL_VERTEX) {
-				select_vertices(mesh->find_connected_vertices(ids));
+				select_vertices(mesh->find_connected_vertices(ids, get_hidden_faces(node)));
 			} else if (tool == TOOL_EDGE) {
-				select_edges(mesh->vertices_to_edges(mesh->find_connected_vertices(get_selected_vertices()), true));
+				select_edges(mesh->vertices_to_edges(mesh->find_connected_vertices(get_selected_vertices(), get_hidden_faces(node)), true));
 			} else {
-				select_faces(mesh->find_connected_faces(ids));
+				select_faces(mesh->find_connected_faces(ids, get_hidden_faces(node)));
 			}
 		} break;
 		case OP_SELECT_BY_MATERIAL: {
@@ -271,6 +283,20 @@ void MappingEditorPlugin::run_selection_operation(Operation p_op) {
 	}
 }
 
+// The reason a vertex path cannot be connected (s&box VertexTool.DescribeConnectFailure).
+String MappingEditorPlugin::describe_connect_failure(PolygonMesh::ConnectVerticesResult p_result) {
+	switch (p_result) {
+		case PolygonMesh::CONNECT_ALREADY_CONNECTED:
+			return TTR("The selected vertices are already connected by a path.");
+		case PolygonMesh::CONNECT_INVALID_VERTICES:
+			return TTR("Select at least two vertices.");
+		case PolygonMesh::CONNECT_NO_SHARED_FACE:
+			return TTR("There isn't a continuous face path between the selected vertices.");
+		default:
+			return TTR("The selected vertices can't be connected.");
+	}
+}
+
 // Ported from s&box EdgeTool.SelectPath and FaceTool.TrySelectFacePath: the shortest path between
 // the two selected elements, or from the one other selected element to p_target, is added to the
 // selection.
@@ -291,25 +317,27 @@ bool MappingEditorPlugin::select_path(int p_target) {
 		from = ordered[0];
 		to = ordered[1];
 	} else {
+		// The path starts at the last selected element other than the target (s&box FindShortestEdgePath
+		// callers pick the last one, however many are selected).
 		Vector<int> others = ordered;
 		others.erase(p_target);
-		if (others.size() != 1) {
+		if (others.is_empty()) {
 			return false;
 		}
-		from = others[0];
+		from = others[others.size() - 1];
 		to = p_target;
 	}
 	Vector<int> path;
 	switch (element_kind(tool)) {
 		case MappingSelection::ELEMENT_VERTICES:
-			path = mesh->find_shortest_vertex_path(from, to);
+			path = mesh->find_shortest_vertex_path(from, to, get_hidden_faces(node));
 			break;
 		case MappingSelection::ELEMENT_EDGES: {
 			Vector<Vector2i> edges = mesh->get_edges();
 			if (from >= edges.size() || to >= edges.size()) {
 				return false;
 			}
-			for (const Vector2i &e : mesh->find_shortest_edge_path(edges[from], edges[to])) {
+			for (const Vector2i &e : mesh->find_shortest_edge_path(edges[from], edges[to], get_hidden_faces(node))) {
 				path.push_back(edges.bsearch(e, true));
 			}
 		} break;
@@ -381,6 +409,7 @@ void MappingEditorPlugin::run_mesh_operation(Operation p_op) {
 	Array before = mesh_state(mesh);
 	bool ok = true;
 	String name;
+	String failure_reason; // Shown instead of the generic message when set.
 	// Selection after the operation. Unset keeps the ids, empty clears them.
 	enum { KEEP,
 		CLEAR,
@@ -413,10 +442,17 @@ void MappingEditorPlugin::run_mesh_operation(Operation p_op) {
 			ok = mesh->weld_vertices(verts.is_empty() ? _range(mesh->get_vertex_count()) : verts, weld_distance->get_value()) > 0;
 			after = CLEAR;
 			break;
-		case OP_VERTEX_CONNECT:
-			name = TTR("Connect Vertices");
-			ok = mesh->connect_vertex_list(verts) > 0;
-			break;
+		case OP_VERTEX_CONNECT: {
+			// One straight cut from vertex to vertex in click order, across the faces between them
+			// (s&box VertexTool.Connect, "Connect Vertex Path").
+			name = TTR("Connect Vertex Path");
+			Vector<int> path = get_ordered_selection_ids();
+			PolygonMesh::ConnectVerticesResult can = mesh->can_connect_vertex_path(path);
+			ok = can == PolygonMesh::CONNECT_SUCCESS && mesh->connect_vertex_path(path);
+			if (!ok) {
+				failure_reason = describe_connect_failure(can);
+			}
+		} break;
 		case OP_VERTEX_DISSOLVE:
 			name = TTR("Dissolve Vertices");
 			mesh->dissolve_vertices(verts);
@@ -587,7 +623,7 @@ void MappingEditorPlugin::run_mesh_operation(Operation p_op) {
 	}
 	if (!ok) {
 		restore_state(mesh, before);
-		status->set_text(vformat(TTR("%s: nothing to do for this selection."), name));
+		status->set_text(failure_reason.is_empty() ? vformat(TTR("%s: nothing to do for this selection."), name) : failure_reason);
 		return;
 	}
 	if (mesh->get_face_count() != old_faces) {
@@ -945,6 +981,91 @@ void MappingEditorPlugin::convert_selected() {
 	EditorSelection *selection = EditorNode::get_singleton()->get_editor_selection();
 	selection->clear();
 	selection->add_node(node);
+}
+
+// Ported from s&box ViewportTools.WorkPlane / WorkPlane.TryPickSurface: the plane through the
+// selected face's center along its normal becomes the construction plane.
+void MappingEditorPlugin::set_work_plane_from_face() {
+	PolygonMeshInstance3D *node = get_edited();
+	if (!node || node->get_polygon_mesh().is_null() || !is_element_mode()) {
+		status->set_text(TTR("Select a face to set the work plane from."));
+		return;
+	}
+	Vector<int> faces = get_selected_faces();
+	if (faces.is_empty()) {
+		status->set_text(TTR("Select a face to set the work plane from."));
+		return;
+	}
+	Ref<PolygonMesh> mesh = node->get_polygon_mesh();
+	Transform3D t = node->get_global_transform();
+	int face = faces[faces.size() - 1];
+	Vector3 center;
+	const LocalVector<PolygonMesh::Corner> &cs = mesh->faces[face].corners;
+	for (const PolygonMesh::Corner &c : cs) {
+		center += mesh->vertices[c.vertex];
+	}
+	center /= MAX(1, int(cs.size()));
+	Vector3 normal = t.basis.xform(mesh->get_face_normal(face)).normalized();
+	if (normal == Vector3()) {
+		return;
+	}
+	// The basis keeps X near the world X axis, like the polygon and wall tools do.
+	Vector3 x = Math::abs(normal.x) < 0.9 ? Vector3(1, 0, 0) : Vector3(0, 0, 1);
+	x = (x - normal * x.dot(normal)).normalized();
+	Basis basis;
+	basis.set_column(0, x);
+	basis.set_column(1, normal);
+	basis.set_column(2, x.cross(normal));
+	work_plane = Transform3D(basis, t.xform(center));
+	work_plane_active = !normal.is_equal_approx(Vector3(0, 1, 0)) || !Math::is_zero_approx(work_plane.origin.y);
+	status->set_text(work_plane_active ? TTR("Work plane set from the selected face. Drawing tools place points on it.") : TTR("The face lies on the ground plane."));
+	update_overlays();
+}
+
+void MappingEditorPlugin::reset_work_plane() {
+	work_plane = Transform3D();
+	work_plane_active = false;
+	status->set_text(TTR("Work plane reset to the ground."));
+	update_overlays();
+}
+
+void MappingEditorPlugin::export_selected_obj() {
+	if (get_selected_meshes().is_empty()) {
+		status->set_text(TTR("Select a PolygonMeshInstance3D first."));
+		return;
+	}
+	if (!export_dialog) {
+		export_dialog = memnew(EditorFileDialog);
+		export_dialog->set_file_mode(EditorFileDialog::FILE_MODE_SAVE_FILE);
+		export_dialog->set_access(EditorFileDialog::ACCESS_FILESYSTEM);
+		export_dialog->add_filter("*.obj", "Wavefront OBJ");
+		export_dialog->set_title(TTR("Export Selected Meshes to OBJ"));
+		export_dialog->connect("file_selected", callable_mp(this, &MappingEditorPlugin::_export_obj_file_selected));
+		EditorNode::get_singleton()->get_gui_base()->add_child(export_dialog);
+	}
+	export_dialog->popup_file_dialog();
+}
+
+// Ported in spirit from s&box MeshExportDialog: the selected meshes, in world space, to one file.
+void MappingEditorPlugin::_export_obj_file_selected(const String &p_path) {
+	Vector<Ref<PolygonMesh>> meshes;
+	Vector<String> names;
+	Vector<Transform3D> transforms;
+	for (PolygonMeshInstance3D *n : get_selected_meshes()) {
+		if (n->get_polygon_mesh().is_valid()) {
+			meshes.push_back(n->get_polygon_mesh());
+			names.push_back(n->get_name());
+			transforms.push_back(n->is_inside_tree() ? n->get_global_transform() : n->get_transform());
+		}
+	}
+	String obj = PolygonMesh::export_obj(meshes, names, transforms);
+	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::WRITE);
+	if (f.is_null()) {
+		status->set_text(vformat(TTR("Could not write %s."), p_path));
+		return;
+	}
+	f->store_string(obj);
+	status->set_text(vformat(TTR("Exported %d mesh(es) to %s."), meshes.size(), p_path));
 }
 
 void MappingEditorPlugin::run_object_operation(Operation p_op) {

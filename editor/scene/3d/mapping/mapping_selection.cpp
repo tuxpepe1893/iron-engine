@@ -212,6 +212,35 @@ Vector<int> MappingSelection::select_in_frustum(const Ref<PolygonMesh> &p_mesh, 
 	return select_elements(p_mesh, p_kind, p_mesh_transform, p_view, inside, p_partial, p_through, p_hidden_faces);
 }
 
+Vector<int> MappingSelection::remove_hidden(const Ref<PolygonMesh> &p_mesh, ElementKind p_kind, const Vector<int> &p_ids, const HashSet<int> *p_hidden_faces) {
+	if (p_mesh.is_null() || !p_hidden_faces || p_hidden_faces->is_empty()) {
+		return p_ids;
+	}
+	Vector<Vector2i> edges;
+	if (p_kind == ELEMENT_EDGES) {
+		edges = p_mesh->get_edges();
+	}
+	Vector<int> r;
+	for (int id : p_ids) {
+		bool hidden = false;
+		switch (p_kind) {
+			case ELEMENT_VERTICES:
+				hidden = all_faces_hidden(p_mesh->get_vertex_faces(id), p_hidden_faces);
+				break;
+			case ELEMENT_EDGES:
+				hidden = id >= 0 && id < edges.size() && all_faces_hidden(p_mesh->get_edge_faces(edges[id]), p_hidden_faces);
+				break;
+			case ELEMENT_FACES:
+				hidden = p_hidden_faces->has(id);
+				break;
+		}
+		if (!hidden) {
+			r.push_back(id);
+		}
+	}
+	return r;
+}
+
 Vector<int> MappingSelection::apply_drag_selection(const Vector<int> &p_current, const Vector<int> &p_inside, bool p_add, bool p_remove) {
 	HashSet<int> inside;
 	for (int id : p_inside) {

@@ -37,6 +37,7 @@ class ScrollContainer;
 class SpinBox;
 class VBoxContainer;
 class MappingEditorPlugin;
+class EditorFileDialog;
 
 class MappingGizmoPlugin : public EditorNode3DGizmoPlugin {
 	GDCLASS(MappingGizmoPlugin, EditorNode3DGizmoPlugin);
@@ -184,6 +185,10 @@ public:
 		OP_OBJECT_BAKE_STATIC,
 		OP_OBJECT_LIGHTMAP_UV2,
 		OP_OBJECT_CLEAR_LIGHTMAP_UV2,
+		OP_OBJECT_EXPORT_OBJ,
+		// Work plane (s&box scene work plane: scene.workplane, scene.workplane-reset).
+		OP_WORKPLANE_FROM_FACE,
+		OP_WORKPLANE_RESET,
 		// Clip (ClipTool.cs).
 		OP_CLIP_APPLY,
 		OP_CLIP_CYCLE_KEEP,
@@ -440,6 +445,10 @@ private:
 	Vector<int> get_selected_vertices() const;
 	Vector<Vector2i> get_selected_edges() const;
 	Vector<int> get_selected_faces() const;
+	// The selection in click order (get_selection_ids() sorts it).
+	Vector<int> get_ordered_selection_ids() const;
+	// Element ids of the current tool without the hidden ones.
+	Vector<int> drop_hidden_ids(const PolygonMeshInstance3D *p_node, const Vector<int> &p_ids) const;
 	void select_vertices(const Vector<int> &p_vertices);
 	void select_edges(const Vector<Vector2i> &p_edges);
 	void select_faces(const Vector<int> &p_faces);
@@ -457,6 +466,17 @@ private:
 	void finish_lasso();
 	// Path between the two selected elements, or from the selected one to p_target (s&box select path).
 	bool select_path(int p_target = -1);
+	// The construction plane drawing tools place points on: the horizontal ground or surface height by
+	// default, or a plane picked from a face (s&box SceneEditorSession.WorkPlane). Not saved.
+	bool work_plane_active = false;
+	Transform3D work_plane; // Y is the plane normal, the origin lies on the plane.
+	void set_work_plane_from_face();
+	void reset_work_plane();
+	// Export of the selected meshes to a Wavefront OBJ file (s&box MeshExportDialog).
+	EditorFileDialog *export_dialog = nullptr;
+	void export_selected_obj();
+	void _export_obj_file_selected(const String &p_path);
+	static String describe_connect_failure(PolygonMesh::ConnectVerticesResult p_result);
 	void select_faces_by_normal(const Vector<int> &p_seeds, bool p_add);
 	void update_hidden_faces(PolygonMeshInstance3D *p_node);
 
@@ -526,6 +546,7 @@ private:
 	void brush_stroke(Camera3D *p_camera, const Vector2 &p_pos, bool p_invert, bool p_smooth);
 	void finish_brush(bool p_cancel);
 	void draw_grid(Control *p_overlay, Camera3D *p_camera);
+	void draw_work_plane(Control *p_overlay, Camera3D *p_camera);
 	void draw_elements(Control *p_overlay, Camera3D *p_camera);
 	void draw_tools(Control *p_overlay, Camera3D *p_camera);
 	void draw_lasso(Control *p_overlay, Camera3D *p_camera);

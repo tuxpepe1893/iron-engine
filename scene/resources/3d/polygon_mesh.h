@@ -72,6 +72,15 @@ public:
 		MERGE_TARGET_LAST,
 	};
 
+	// Result of checking whether vertices can be joined by a path of new edges across faces
+	// (s&box PolygonMesh.ConnectVerticesResult).
+	enum ConnectVerticesResult {
+		CONNECT_SUCCESS, // The path would create at least one new edge.
+		CONNECT_ALREADY_CONNECTED, // Every step of the path already exists.
+		CONNECT_INVALID_VERTICES, // Fewer than two vertices, an invalid index or a repeated vertex.
+		CONNECT_NO_SHARED_FACE, // No continuous face path runs between two consecutive vertices.
+	};
+
 	enum BevelShape {
 		BEVEL_SHAPE_LINEAR,
 		BEVEL_SHAPE_ROUND,
@@ -207,6 +216,9 @@ private:
 	TypedArray<Vector2i> _b_find_shortest_edge_path(const Vector2i &p_from, const Vector2i &p_to) const;
 	PackedInt32Array _b_find_faces_by_normal(int p_face, real_t p_max_angle, bool p_same_material) const;
 	PackedInt32Array _b_find_shortest_face_path(int p_from, int p_to) const;
+	PackedInt32Array _b_find_shortest_vertex_path(int p_from, int p_to) const;
+	PackedInt32Array _b_find_connected_faces(const Vector<int> &p_faces) const;
+	PackedInt32Array _b_find_connected_vertices(const Vector<int> &p_vertices) const;
 	static TypedArray<Rect2> _b_get_material_hotspot_rects(const Ref<Material> &p_material);
 	static void _b_set_material_hotspot_rects(const Ref<Material> &p_material, const TypedArray<Rect2> &p_rects);
 	static TypedArray<Rect2> _b_make_hotspot_grid(int p_columns, int p_rows);
@@ -289,8 +301,10 @@ public:
 	void set_edge_smoothing(const Vector<Vector2i> &p_edges, EdgeSmoothing p_mode);
 
 	// Selection helpers (s&box SelectionTool / MeshTool). All results are sorted and unique.
-	Vector<int> find_connected_faces(const Vector<int> &p_faces) const; // Flood fill across shared edges.
-	Vector<int> find_connected_vertices(const Vector<int> &p_vertices) const;
+	// Flood fill across shared edges. Faces in p_skip_faces (hidden in the editor) are neither
+	// selected nor crossed (s&box SelectionTool.IsSelectableElement).
+	Vector<int> find_connected_faces(const Vector<int> &p_faces, const HashSet<int> *p_skip_faces = nullptr) const;
+	Vector<int> find_connected_vertices(const Vector<int> &p_vertices, const HashSet<int> *p_skip_faces = nullptr) const;
 	Vector<Vector2i> find_edge_loop(const Vector2i &p_edge) const; // Through valence-4 vertices.
 	Vector<Vector2i> find_edge_ring(const Vector2i &p_edge) const; // Across opposite edges of quads.
 	Vector<int> find_face_loop(const Vector2i &p_edge) const; // Quads crossed by the ring.
@@ -310,8 +324,9 @@ public:
 	Vector<Vector2i> find_edge_ribs(const Vector<Vector2i> &p_edges) const;
 	// Shortest paths (breadth first, fewest elements), both ends included; empty when unreachable
 	// (s&box EdgeTool.FindShortestEdgePath, FaceTool.FindShortestFacePath).
-	Vector<int> find_shortest_vertex_path(int p_from, int p_to) const;
-	Vector<Vector2i> find_shortest_edge_path(const Vector2i &p_from, const Vector2i &p_to) const;
+	// Elements whose faces are all in p_skip_faces (hidden) are neither start, end nor step.
+	Vector<int> find_shortest_vertex_path(int p_from, int p_to, const HashSet<int> *p_skip_faces = nullptr) const;
+	Vector<Vector2i> find_shortest_edge_path(const Vector2i &p_from, const Vector2i &p_to, const HashSet<int> *p_skip_faces = nullptr) const;
 	Vector<int> find_shortest_face_path(int p_from, int p_to, const HashSet<int> *p_skip_faces = nullptr) const;
 	Vector<int> faces_to_vertices(const Vector<int> &p_faces) const;
 	Vector<Vector2i> faces_to_edges(const Vector<int> &p_faces) const;
@@ -335,6 +350,11 @@ public:
 	bool connect_vertices(int p_a, int p_b);
 	// Connect every pair of selected vertices that shares a face, in order.
 	int connect_vertex_list(const Vector<int> &p_vertices);
+	// Joins the vertices in order, and the last to the first when the path would otherwise only
+	// repeat existing edges, with straight cuts that may cross several faces: each cut runs through
+	// the faces between two vertices, splitting the edges it crosses (s&box ConnectVertexPath).
+	ConnectVerticesResult can_connect_vertex_path(const Vector<int> &p_vertices) const;
+	bool connect_vertex_path(const Vector<int> &p_vertices);
 	// Remove the vertices, merging the faces around each one (s&box RemoveVertex).
 	void dissolve_vertices(const Vector<int> &p_vertices);
 	// Replace each vertex with a small polygon whose corners lie p_distance along its edges.
@@ -429,6 +449,11 @@ public:
 	void set_face_texture_parameters(int p_face, const TextureParameters &p_params); // Rewrites the UVs.
 	void set_face_material(const Vector<int> &p_faces, const Ref<Material> &p_material);
 	Ref<Material> get_face_material(int p_face) const;
+	// Wavefront OBJ text for the meshes, one object per mesh: polygons as written, positions through
+	// the transform, texture coordinates (V flipped for OBJ) and a flat normal per face, and the face
+	// materials as usemtl names (s&box MeshExportDialog exports selected meshes to OBJ).
+	static String export_obj(const Vector<Ref<PolygonMesh>> &p_meshes, const Vector<String> &p_names, const Vector<Transform3D> &p_transforms);
+	String to_obj(const String &p_name = String(), const Transform3D &p_transform = Transform3D()) const;
 	void set_face_uvs(int p_face, const Vector<Vector2> &p_uvs);
 	Vector<Vector2> get_face_uvs(int p_face) const;
 	// World/grid alignment: project along the dominant axis of each face normal (Hammer "World").
@@ -541,5 +566,6 @@ VARIANT_ENUM_CAST(PolygonMesh::ClipKeep);
 VARIANT_ENUM_CAST(PolygonMesh::BooleanOperation);
 VARIANT_ENUM_CAST(PolygonMesh::MergeTarget);
 VARIANT_ENUM_CAST(PolygonMesh::BevelShape);
+VARIANT_ENUM_CAST(PolygonMesh::ConnectVerticesResult);
 VARIANT_ENUM_CAST(PolygonMesh::FastTextureMapping);
 VARIANT_BITFIELD_CAST(PolygonMesh::FastTextureFlags);

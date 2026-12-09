@@ -40,16 +40,28 @@ bool MappingEditorPlugin::ray_to_work_plane(Camera3D *p_camera, const Vector2 &p
 	if (p_camera->get_projection() == Camera3D::PROJECTION_ORTHOGONAL && Math::abs(forward[axis]) > 0.999) {
 		// 2D view: the point lies on the plane through the drag start (or the origin).
 		Vector3 p = p_camera->project_ray_origin(p_pos);
-		p[axis] = tool_drag.active ? tool_drag.start[axis] : 0.0;
+		// The work plane keeps the depth a view looking along an axis draws at (s&box WorkPlane position).
+		p[axis] = tool_drag.active ? tool_drag.start[axis] : (work_plane_active ? work_plane.origin[axis] : 0.0);
 		Vector3 n;
 		n[axis] = forward[axis] > 0 ? -1 : 1; // Toward the camera.
 		*r_point = p;
 		*r_view_normal = n;
 		return true;
 	}
-	// 3D view: a horizontal plane at the height of the surface under the cursor, or the ground.
+	// 3D view: the work plane when one is set, else a horizontal plane at the height of the surface
+	// under the cursor, or the ground.
 	Vector3 from = p_camera->project_ray_origin(p_pos);
 	Vector3 dir = p_camera->project_ray_normal(p_pos);
+	if (work_plane_active) {
+		Vector3 normal = work_plane.basis.get_column(1).normalized();
+		Vector3 hit;
+		if (!Plane(normal, work_plane.origin).intersects_ray(from, dir, &hit)) {
+			return false;
+		}
+		*r_point = hit;
+		*r_view_normal = normal.is_equal_approx(Vector3(0, 1, 0)) ? Vector3() : normal;
+		return true;
+	}
 	real_t height = 0.0;
 	if (tool_drag.active) {
 		height = tool_drag.start.y;

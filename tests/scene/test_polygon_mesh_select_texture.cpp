@@ -215,6 +215,46 @@ TEST_CASE("[PolygonMesh] Shortest vertex, edge and face paths") {
 	CHECK(m->find_shortest_face_path(-1, 0).is_empty());
 }
 
+TEST_CASE("[PolygonMesh] Hidden faces are skipped by connected selection and vertex and edge paths") {
+	Ref<PolygonMesh> m = make_grid();
+	int f0 = grid_face(m, 0, 0);
+
+	// Hide the column of faces x = 2: the grid splits into two halves for every kind of selection.
+	HashSet<int> hidden;
+	for (int z = 0; z < 4; z++) {
+		hidden.insert(grid_face(m, 2, z));
+	}
+	Vector<int> connected = m->find_connected_faces(Vector<int>({ f0 }), &hidden);
+	CHECK(connected.size() == 8);
+	for (int f : connected) {
+		CHECK(!hidden.has(f));
+	}
+	CHECK(m->find_connected_faces(Vector<int>({ f0 })).size() == 16);
+	// A hidden seed is not selected.
+	CHECK(m->find_connected_faces(Vector<int>({ grid_face(m, 2, 0) }), &hidden).is_empty());
+
+	// The x = 2 vertices also touch visible faces; the vertex flood still stops at the hidden strip.
+	Vector<int> verts = m->find_connected_vertices(Vector<int>({ vertex_at(m, Vector3(0, 0, 0)) }), &hidden);
+	CHECK(verts.has(vertex_at(m, Vector3(2, 0, 0))));
+	CHECK_FALSE(verts.has(vertex_at(m, Vector3(4, 0, 4))));
+
+	// Paths: every edge across the hidden strip belongs to hidden faces only, so the far corner is
+	// unreachable, while the same side of the strip still connects along its visible border edges.
+	int start = vertex_at(m, Vector3(0, 0, 0));
+	int end = vertex_at(m, Vector3(4, 0, 4));
+	CHECK(m->find_shortest_vertex_path(start, end).size() == 9);
+	CHECK(m->find_shortest_vertex_path(start, end, &hidden).is_empty());
+	Vector<int> near = m->find_shortest_vertex_path(start, vertex_at(m, Vector3(2, 0, 4)), &hidden);
+	CHECK(near.size() == 7);
+
+	// An edge inside the strip (shared by two hidden faces) is hidden: it can not start or end a path.
+	Vector2i inside = edge_at(m, Vector3(2, 0, 1), Vector3(3, 0, 1));
+	Vector2i other = edge_at(m, Vector3(0, 0, 0), Vector3(1, 0, 0));
+	CHECK(m->find_shortest_edge_path(other, inside).size() > 0);
+	CHECK(m->find_shortest_edge_path(other, inside, &hidden).is_empty());
+	CHECK(m->find_shortest_edge_path(inside, other, &hidden).is_empty());
+}
+
 TEST_CASE("[PolygonMesh] Faces by normal flood fill within the angle") {
 	Ref<PolygonMesh> box = make_box();
 	int top = find_face(box, Vector3(0, 1, 0));

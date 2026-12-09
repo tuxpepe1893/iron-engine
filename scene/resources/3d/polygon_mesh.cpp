@@ -710,11 +710,11 @@ static Vector<Vector2i> _sorted_unique_edges(const HashSet<uint64_t> &p_set) {
 	return r;
 }
 
-Vector<int> PolygonMesh::find_connected_faces(const Vector<int> &p_faces) const {
+Vector<int> PolygonMesh::find_connected_faces(const Vector<int> &p_faces, const HashSet<int> *p_skip_faces) const {
 	HashSet<int> seen;
 	Vector<int> stack;
 	for (int f : p_faces) {
-		if (f >= 0 && f < int(faces.size()) && !seen.has(f)) {
+		if (f >= 0 && f < int(faces.size()) && !seen.has(f) && !(p_skip_faces && p_skip_faces->has(f))) {
 			seen.insert(f);
 			stack.push_back(f);
 		}
@@ -723,7 +723,7 @@ Vector<int> PolygonMesh::find_connected_faces(const Vector<int> &p_faces) const 
 		int f = stack[stack.size() - 1];
 		stack.remove_at(stack.size() - 1);
 		for (int n : get_face_neighbors(f)) {
-			if (!seen.has(n)) {
+			if (!seen.has(n) && !(p_skip_faces && p_skip_faces->has(n))) {
 				seen.insert(n);
 				stack.push_back(n);
 			}
@@ -732,7 +732,7 @@ Vector<int> PolygonMesh::find_connected_faces(const Vector<int> &p_faces) const 
 	return _sorted_unique(seen);
 }
 
-Vector<int> PolygonMesh::find_connected_vertices(const Vector<int> &p_vertices) const {
+Vector<int> PolygonMesh::find_connected_vertices(const Vector<int> &p_vertices, const HashSet<int> *p_skip_faces) const {
 	Vector<int> start_faces;
 	for (int v : p_vertices) {
 		start_faces.append_array(get_vertex_faces(v));
@@ -741,7 +741,7 @@ Vector<int> PolygonMesh::find_connected_vertices(const Vector<int> &p_vertices) 
 	for (int v : p_vertices) {
 		result.insert(v);
 	}
-	for (int v : faces_to_vertices(find_connected_faces(start_faces))) {
+	for (int v : faces_to_vertices(find_connected_faces(start_faces, p_skip_faces))) {
 		result.insert(v);
 	}
 	return _sorted_unique(result);
@@ -1151,8 +1151,24 @@ Vector<Vector2i> PolygonMesh::find_edge_ribs(const Vector<Vector2i> &p_edges) co
 	return _sorted_unique_edges(ribs);
 }
 
-Vector<int> PolygonMesh::find_shortest_vertex_path(int p_from, int p_to) const {
+// True when every face using the edge is hidden; an edge with no face is never hidden.
+static bool _all_faces_skipped(const Vector<int> &p_faces, const HashSet<int> *p_skip) {
+	if (!p_skip || p_faces.is_empty()) {
+		return false;
+	}
+	for (int f : p_faces) {
+		if (!p_skip->has(f)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+Vector<int> PolygonMesh::find_shortest_vertex_path(int p_from, int p_to, const HashSet<int> *p_skip_faces) const {
 	if (p_from < 0 || p_to < 0 || p_from >= int(vertices.size()) || p_to >= int(vertices.size())) {
+		return Vector<int>();
+	}
+	if (_all_faces_skipped(get_vertex_faces(p_from), p_skip_faces) || _all_faces_skipped(get_vertex_faces(p_to), p_skip_faces)) {
 		return Vector<int>();
 	}
 	HashMap<int, int> parent;
@@ -1171,7 +1187,7 @@ Vector<int> PolygonMesh::find_shortest_vertex_path(int p_from, int p_to) const {
 		}
 		for (const Vector2i &e : get_vertex_edges(v)) {
 			int n = e.x == v ? e.y : e.x;
-			if (!parent.has(n)) {
+			if (!parent.has(n) && !_all_faces_skipped(get_edge_faces(e), p_skip_faces)) {
 				parent[n] = v;
 				queue.push_back(n);
 			}
@@ -1181,10 +1197,10 @@ Vector<int> PolygonMesh::find_shortest_vertex_path(int p_from, int p_to) const {
 }
 
 // Ported from s&box EdgeTool.cs FindShortestEdgePath: edges are neighbors when they share a vertex.
-Vector<Vector2i> PolygonMesh::find_shortest_edge_path(const Vector2i &p_from, const Vector2i &p_to) const {
+Vector<Vector2i> PolygonMesh::find_shortest_edge_path(const Vector2i &p_from, const Vector2i &p_to, const HashSet<int> *p_skip_faces) const {
 	const Vector2i from = make_edge(p_from.x, p_from.y);
 	const Vector2i to = make_edge(p_to.x, p_to.y);
-	if (!has_edge(from) || !has_edge(to)) {
+	if (!has_edge(from) || !has_edge(to) || _all_faces_skipped(get_edge_faces(from), p_skip_faces) || _all_faces_skipped(get_edge_faces(to), p_skip_faces)) {
 		return Vector<Vector2i>();
 	}
 	HashMap<uint64_t, uint64_t> parent;
@@ -1207,7 +1223,7 @@ Vector<Vector2i> PolygonMesh::find_shortest_edge_path(const Vector2i &p_from, co
 		for (int v : { e.x, e.y }) {
 			for (const Vector2i &n : get_vertex_edges(v)) {
 				uint64_t nk = edge_key(n.x, n.y);
-				if (!parent.has(nk)) {
+				if (!parent.has(nk) && !_all_faces_skipped(get_edge_faces(n), p_skip_faces)) {
 					parent[nk] = k;
 					queue.push_back(nk);
 				}
@@ -1614,3 +1630,86 @@ Ref<ConvexPolygonShape3D> PolygonMesh::bake_convex_shape() const {
 	return shape;
 }
 #endif // PHYSICS_3D_DISABLED
+
+// Ported in spirit from s&box MeshExportDialog / Utility.ExportMesh (OBJ). s&box exports the baked
+// triangle model; here the polygons are written as they are edited.
+static String _obj_name(const String &p_name, const String &p_fallback) {
+	String r = p_name.strip_edges();
+	if (r.is_empty()) {
+		r = p_fallback;
+	}
+	return r.replace(" ", "_");
+}
+
+String PolygonMesh::export_obj(const Vector<Ref<PolygonMesh>> &p_meshes, const Vector<String> &p_names, const Vector<Transform3D> &p_transforms) {
+	String out = "# Iron Engine PolygonMesh export\n";
+	int v_offset = 0;
+	int vt_offset = 0;
+	int vn_offset = 0;
+	for (int m = 0; m < p_meshes.size(); m++) {
+		const Ref<PolygonMesh> &mesh = p_meshes[m];
+		if (mesh.is_null()) {
+			continue;
+		}
+		const Transform3D xform = m < p_transforms.size() ? p_transforms[m] : Transform3D();
+		out += "o " + _obj_name(m < p_names.size() ? p_names[m] : String(), vformat("mesh_%d", m)) + "\n";
+		for (const Vector3 &v : mesh->vertices) {
+			Vector3 w = xform.xform(v);
+			out += "v " + String::num(w.x, 6) + " " + String::num(w.y, 6) + " " + String::num(w.z, 6) + "\n";
+		}
+		// One texture coordinate and one normal per corner and per face, in face order.
+		int vt_count = 0;
+		int vn_count = 0;
+		for (const Face &f : mesh->faces) {
+			for (const Corner &c : f.corners) {
+				out += "vt " + String::num(c.uv.x, 6) + " " + String::num(1.0 - c.uv.y, 6) + "\n";
+				vt_count++;
+			}
+		}
+		for (uint32_t fi = 0; fi < mesh->faces.size(); fi++) {
+			Vector3 n = xform.basis.xform(mesh->get_face_normal(fi));
+			n = n.length_squared() > CMP_EPSILON2 ? n.normalized() : n;
+			out += "vn " + String::num(n.x, 6) + " " + String::num(n.y, 6) + " " + String::num(n.z, 6) + "\n";
+			vn_count++;
+		}
+		int vt = vt_offset;
+		int last_material = -2;
+		for (uint32_t fi = 0; fi < mesh->faces.size(); fi++) {
+			const Face &f = mesh->faces[fi];
+			if (f.corners.size() < 3) {
+				vt += f.corners.size();
+				continue;
+			}
+			if (f.material != last_material) {
+				last_material = f.material;
+				Ref<Material> material = mesh->get_material(f.material);
+				String name = "default";
+				if (material.is_valid()) {
+					name = material->get_name();
+					if (name.is_empty() && !material->get_path().is_empty()) {
+						name = material->get_path().get_file().get_basename();
+					}
+					name = _obj_name(name, vformat("material_%d", f.material));
+				}
+				out += "usemtl " + name + "\n";
+			}
+			// OBJ faces wind counter-clockwise; Iron's wind clockwise, so the loop is written reversed.
+			String line = "f";
+			for (int i = int(f.corners.size()) - 1; i >= 0; i--) {
+				line += vformat(" %d/%d/%d", f.corners[i].vertex + 1 + v_offset, vt + i + 1, int(fi) + 1 + vn_offset);
+			}
+			out += line + "\n";
+			vt += f.corners.size();
+		}
+		v_offset += mesh->vertices.size();
+		vt_offset += vt_count;
+		vn_offset += vn_count;
+	}
+	return out;
+}
+
+String PolygonMesh::to_obj(const String &p_name, const Transform3D &p_transform) const {
+	Vector<Ref<PolygonMesh>> meshes;
+	meshes.push_back(Ref<PolygonMesh>(const_cast<PolygonMesh *>(this)));
+	return export_obj(meshes, Vector<String>({ p_name }), Vector<Transform3D>({ p_transform }));
+}

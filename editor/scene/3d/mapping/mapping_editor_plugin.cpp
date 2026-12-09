@@ -19,6 +19,7 @@
 #include "editor/editor_node.h"
 #include "editor/editor_undo_redo_manager.h"
 #include "editor/file_system/editor_file_system.h"
+#include "editor/gui/editor_file_dialog.h"
 #include "editor/inspector/editor_resource_picker.h"
 #include "editor/scene/3d/mapping/mapping_texture_tools.h"
 #include "editor/scene/3d/node_3d_editor_plugin.h"
@@ -109,6 +110,19 @@ Vector<int> MappingEditorPlugin::get_selection_ids() const {
 	Vector<int> ids = g->get_subgizmo_selection();
 	ids.sort();
 	return ids;
+}
+
+Vector<int> MappingEditorPlugin::get_ordered_selection_ids() const {
+	Ref<EditorNode3DGizmo> g = get_gizmo(get_edited());
+	return g.is_valid() ? g->get_subgizmo_selection() : Vector<int>();
+}
+
+Vector<int> MappingEditorPlugin::drop_hidden_ids(const PolygonMeshInstance3D *p_node, const Vector<int> &p_ids) const {
+	int kind = element_kind(tool);
+	if (!p_node || kind < 0) {
+		return p_ids;
+	}
+	return MappingSelection::remove_hidden(p_node->get_polygon_mesh(), MappingSelection::ElementKind(kind), p_ids, get_hidden_faces(p_node));
 }
 
 void MappingEditorPlugin::set_selection_ids(PolygonMeshInstance3D *p_node, const Vector<int> &p_ids) {
@@ -211,7 +225,8 @@ Vector<int> MappingEditorPlugin::get_selected_faces() const {
 }
 
 void MappingEditorPlugin::select_vertices(const Vector<int> &p_vertices) {
-	set_selection_ids(get_edited(), p_vertices);
+	PolygonMeshInstance3D *node = get_edited();
+	set_selection_ids(node, MappingSelection::remove_hidden(node ? node->get_polygon_mesh() : Ref<PolygonMesh>(), MappingSelection::ELEMENT_VERTICES, p_vertices, get_hidden_faces(node)));
 }
 
 void MappingEditorPlugin::select_edges(const Vector<Vector2i> &p_edges) {
@@ -227,7 +242,7 @@ void MappingEditorPlugin::select_edges(const Vector<Vector2i> &p_edges) {
 			ids.push_back(i);
 		}
 	}
-	set_selection_ids(node, ids);
+	set_selection_ids(node, MappingSelection::remove_hidden(node->get_polygon_mesh(), MappingSelection::ELEMENT_EDGES, ids, get_hidden_faces(node)));
 }
 
 void MappingEditorPlugin::select_faces(const Vector<int> &p_faces) {
@@ -1152,7 +1167,7 @@ static const MappingShortcut mapping_shortcuts[] = {
 	{ "mapping/hide", TTRC("Hide Selected Faces"), MappingEditorPlugin::OP_HIDE, T_FACES },
 	{ "mapping/unhide_all", TTRC("Unhide All Faces"), MappingEditorPlugin::OP_UNHIDE_ALL, T_ELEMENTS },
 	{ "mapping/vertex_merge", TTRC("Merge Vertices"), MappingEditorPlugin::OP_VERTEX_MERGE, T(TOOL_VERTEX) },
-	{ "mapping/vertex_connect", TTRC("Connect Vertices"), MappingEditorPlugin::OP_VERTEX_CONNECT, T(TOOL_VERTEX) },
+	{ "mapping/vertex_connect", TTRC("Connect Vertex Path"), MappingEditorPlugin::OP_VERTEX_CONNECT, T(TOOL_VERTEX) },
 	{ "mapping/dissolve", TTRC("Dissolve"), MappingEditorPlugin::OP_VERTEX_DISSOLVE, T(TOOL_VERTEX) },
 	{ "mapping/bevel", TTRC("Bevel"), MappingEditorPlugin::OP_EDGE_BEVEL, T(TOOL_EDGE) },
 	{ "mapping/vertex_bevel", TTRC("Bevel Vertices"), MappingEditorPlugin::OP_VERTEX_BEVEL, T(TOOL_VERTEX) },
@@ -1200,6 +1215,8 @@ static const MappingShortcut mapping_shortcuts[] = {
 	{ "mapping/separate", TTRC("Separate Islands"), MappingEditorPlugin::OP_OBJECT_SEPARATE, T(TOOL_OBJECT) },
 	{ "mapping/center_origin", TTRC("Center Origin"), MappingEditorPlugin::OP_OBJECT_CENTER_ORIGIN, T(TOOL_OBJECT) },
 	{ "mapping/flip_horizontal", TTRC("Mirror X"), MappingEditorPlugin::OP_OBJECT_MIRROR_X, T(TOOL_OBJECT) },
+	{ "mapping/workplane_set", TTRC("Set Work Plane From Face"), MappingEditorPlugin::OP_WORKPLANE_FROM_FACE, T_ELEMENTS | T(TOOL_BLOCK) },
+	{ "mapping/workplane_reset", TTRC("Reset Work Plane"), MappingEditorPlugin::OP_WORKPLANE_RESET, T_ELEMENTS | T(TOOL_BLOCK) },
 	{ "mapping/clip_apply", TTRC("Apply Clip"), MappingEditorPlugin::OP_CLIP_APPLY, T(TOOL_CLIP) },
 	{ "mapping/clip_cycle", TTRC("Cycle Clip Mode"), MappingEditorPlugin::OP_CLIP_CYCLE_KEEP, T(TOOL_CLIP) },
 	// s&box VertexPaintTool shortcuts: Backspace fills, Shift inverts, Ctrl resets.
@@ -1431,8 +1448,13 @@ EditorPlugin::AfterGUIInput MappingEditorPlugin::forward_3d_gui_input(Camera3D *
 			if (mb->is_shift_pressed() && target >= 0 && select_path(target)) {
 				return AFTER_GUI_INPUT_STOP;
 			}
-			// Double-click selects everything connected (s&box SelectionTool).
+			// Double-click selects everything connected (s&box SelectionTool.OnDoubleClick); Shift adds it
+			// to the selection and Ctrl takes it out (ApplyElementSelection).
+			Vector<int> before = get_selection_ids();
 			run_selection_operation(tool == TOOL_EDGE ? OP_SELECT_LOOP : OP_SELECT_CONNECTED);
+			if (mb->is_shift_pressed() != mb->is_ctrl_pressed()) {
+				set_selection_ids(node, MappingSelection::apply_drag_selection(before, get_selection_ids(), mb->is_shift_pressed(), mb->is_ctrl_pressed()));
+			}
 			return AFTER_GUI_INPUT_STOP;
 		}
 		if (mb.is_valid() && mb->get_button_index() == MouseButton::RIGHT && mb->is_pressed() && mb->is_shift_pressed() && node) {
@@ -1469,6 +1491,7 @@ void MappingEditorPlugin::forward_3d_force_draw_over_viewport(Control *p_overlay
 		return;
 	}
 	draw_grid(p_overlay, camera);
+	draw_work_plane(p_overlay, camera);
 	draw_elements(p_overlay, camera);
 	draw_selection_bounds(p_overlay, camera);
 	draw_tools(p_overlay, camera);
@@ -1550,6 +1573,34 @@ void MappingEditorPlugin::draw_grid(Control *p_overlay, Camera3D *p_camera) {
 			Vector2 s1 = p_camera->unproject_position(p1);
 			p_overlay->draw_line(s0, s1, i % 8 == 0 ? major : minor, 1);
 		}
+	}
+}
+
+// The work plane as a grid of grid-step cells around its origin, with its normal.
+void MappingEditorPlugin::draw_work_plane(Control *p_overlay, Camera3D *p_camera) {
+	if (!work_plane_active || p_camera->is_position_behind(work_plane.origin)) {
+		return;
+	}
+	const real_t step = get_grid_step();
+	const int cells = 8;
+	const Vector3 u = work_plane.basis.get_column(0).normalized();
+	const Vector3 v = work_plane.basis.get_column(2).normalized();
+	const Color color(0.3, 0.8, 1.0, 0.35);
+	for (int i = -cells; i <= cells; i++) {
+		Vector3 a = work_plane.origin + u * (i * step) - v * (cells * step);
+		Vector3 b = work_plane.origin + u * (i * step) + v * (cells * step);
+		Vector3 c = work_plane.origin + v * (i * step) - u * (cells * step);
+		Vector3 d = work_plane.origin + v * (i * step) + u * (cells * step);
+		if (!p_camera->is_position_behind(a) && !p_camera->is_position_behind(b)) {
+			p_overlay->draw_line(p_camera->unproject_position(a), p_camera->unproject_position(b), color, 1);
+		}
+		if (!p_camera->is_position_behind(c) && !p_camera->is_position_behind(d)) {
+			p_overlay->draw_line(p_camera->unproject_position(c), p_camera->unproject_position(d), color, 1);
+		}
+	}
+	Vector3 tip = work_plane.origin + work_plane.basis.get_column(1).normalized() * step * 2;
+	if (!p_camera->is_position_behind(tip)) {
+		p_overlay->draw_line(p_camera->unproject_position(work_plane.origin), p_camera->unproject_position(tip), Color(0.3, 0.8, 1.0, 0.9), 2 * EDSCALE);
 	}
 }
 
@@ -1839,10 +1890,14 @@ void MappingEditorPlugin::_build_ui() {
 	lightmap_texel = _spin(s, TTR("Texel Size"), TTR("Lightmap texel size in meters used by the unwrap."), 0.2, 0.01, 10, 0.01);
 	add_op_button(s, OP_OBJECT_LIGHTMAP_UV2, TTR("Generate Lightmap UV2"), TTR("Unwrap lightmap coordinates for the selected meshes and save them with the mesh, so baked lightmaps also work in the game, where meshes are rebuilt without the editor's unwrapper."));
 	add_op_button(s, OP_OBJECT_CLEAR_LIGHTMAP_UV2, TTR("Clear Lightmap UV2"), TTR("Remove the stored lightmap coordinates from the selected meshes."));
+	_header(s, TTR("Export"));
+	add_op_button(s, OP_OBJECT_EXPORT_OBJ, TTR("Export OBJ..."), TTR("Write the selected mapping meshes, in world space, to a Wavefront OBJ file."));
 	add_op_button(s, OP_TEXTURE_APPLY, TTR("Apply Material to All Faces"), TTR("Assign the active material (Texture tool) to every face."));
 
 	s = sections[TOOL_BLOCK];
 	_header(s, TTR("Block Tool"));
+	add_op_button(s, OP_WORKPLANE_FROM_FACE, TTR("Work Plane From Face"), TTR("Draw on the plane of the selected face instead of the ground: polygons and walls follow it, blocks use its closest axis. Select a face with the Face tool first."), "mapping/workplane_set");
+	add_op_button(s, OP_WORKPLANE_RESET, TTR("Reset Work Plane"), TTR("Draw on the ground or surface height again."), "mapping/workplane_reset");
 	block_mode = _options(s, TTR("Draw"), { TTR("Shapes"), TTR("Polygon"), TTR("Walls"), TTR("Cable") });
 	block_mode->set_tooltip_text(TTR("Drag shapes from their bounds, or click points to draw a polygon, walls or a cable."));
 	block_mode->connect(SceneStringName(item_selected), callable_mp(this, &MappingEditorPlugin::_block_mode_selected));
@@ -1888,7 +1943,7 @@ void MappingEditorPlugin::_build_ui() {
 	add_op_button(s, OP_VERTEX_MERGE, TTR("Merge"), TTR("Merge the selected vertices at their center."), "mapping/vertex_merge");
 	weld_distance = _spin(s, TTR("Weld Distance"), TTR("Vertices closer than this are welded."), 0.01, 0.0001, 100, 0.001);
 	add_op_button(s, OP_VERTEX_WELD, TTR("Weld by Distance"), TTR("Merge selected vertices that are closer than the weld distance."));
-	add_op_button(s, OP_VERTEX_CONNECT, TTR("Connect"), TTR("Split faces with new edges between the selected vertices."), "mapping/vertex_connect");
+	add_op_button(s, OP_VERTEX_CONNECT, TTR("Connect Path"), TTR("Cut a path of new edges through the selected vertices in the order they were selected. The cut between two vertices may cross several faces; it splits the edges it crosses."), "mapping/vertex_connect");
 	add_op_button(s, OP_VERTEX_DISSOLVE, TTR("Dissolve"), TTR("Remove the vertices and merge their faces."), "mapping/dissolve");
 	add_op_button(s, OP_VERTEX_BEVEL, TTR("Bevel"), TTR("Chamfer the vertices by Distance."), "mapping/vertex_bevel");
 	add_op_button(s, OP_VERTEX_SNAP_TO_GRID, TTR("Snap to Grid"), TTR("Round the selected vertices to the grid."), "mapping/snap_to_grid");
@@ -2164,7 +2219,7 @@ MappingEditorPlugin::MappingEditorPlugin() {
 	ED_SHORTCUT("mapping/hide", TTRC("Hide Selected Faces"), Key::H);
 	ED_SHORTCUT("mapping/unhide_all", TTRC("Unhide All Faces"), Key::U);
 	ED_SHORTCUT("mapping/vertex_merge", TTRC("Merge Vertices"), Key::M);
-	ED_SHORTCUT("mapping/vertex_connect", TTRC("Connect Vertices"), Key::V);
+	ED_SHORTCUT("mapping/vertex_connect", TTRC("Connect Vertex Path"), Key::V);
 	ED_SHORTCUT("mapping/dissolve", TTRC("Dissolve"), Key::BACKSPACE);
 	ED_SHORTCUT("mapping/bevel", TTRC("Bevel"), KeyModifierMask::ALT | Key::F);
 	ED_SHORTCUT("mapping/vertex_bevel", TTRC("Bevel Vertices"), KeyModifierMask::ALT | Key::F);
@@ -2193,6 +2248,8 @@ MappingEditorPlugin::MappingEditorPlugin() {
 	ED_SHORTCUT("mapping/extract", TTRC("Extract Faces to New Mesh"), KeyModifierMask::ALT | Key::N);
 	ED_SHORTCUT("mapping/combine", TTRC("Combine Faces"), Key::BACKSPACE);
 	ED_SHORTCUT("mapping/flip", TTRC("Flip Faces"), KeyModifierMask::ALT | Key::F);
+	ED_SHORTCUT("mapping/workplane_set", TTRC("Set Work Plane From Face"), KeyModifierMask::SHIFT | Key::Q);
+	ED_SHORTCUT("mapping/workplane_reset", TTRC("Reset Work Plane"), KeyModifierMask::ALT | KeyModifierMask::SHIFT | Key::Q);
 	ED_SHORTCUT("mapping/quad_slice", TTRC("Quad Slice"), KeyModifierMask::CMD_OR_CTRL | Key::D);
 	ED_SHORTCUT("mapping/apply_material", TTRC("Apply Active Material"), KeyModifierMask::SHIFT | Key::T);
 	ED_SHORTCUT("mapping/texture_align_grid", TTRC("Align Texture to Grid"), KeyModifierMask::CMD_OR_CTRL | KeyModifierMask::SHIFT | Key::T);
@@ -2245,6 +2302,10 @@ MappingEditorPlugin::MappingEditorPlugin() {
 }
 
 MappingEditorPlugin::~MappingEditorPlugin() {
+	if (export_dialog) {
+		export_dialog->queue_free();
+		export_dialog = nullptr;
+	}
 	if (singleton == this) {
 		singleton = nullptr;
 	}

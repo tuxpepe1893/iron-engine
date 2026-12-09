@@ -50,6 +50,10 @@ public:
 	// The same rules for a box selection given as frustum planes (world space).
 	static Vector<int> select_in_frustum(const Ref<PolygonMesh> &p_mesh, ElementKind p_kind, const Transform3D &p_mesh_transform, const MappingScreenProjection &p_view, const Vector<Plane> &p_frustum, bool p_partial, bool p_through, const HashSet<int> *p_hidden_faces = nullptr);
 
+	// Drops the ids whose faces are all hidden (s&box SelectionTool.IsSelectableElement): a face is
+	// hidden itself, an edge or vertex when every face using it is.
+	static Vector<int> remove_hidden(const Ref<PolygonMesh> &p_mesh, ElementKind p_kind, const Vector<int> &p_ids, const HashSet<int> *p_hidden_faces);
+
 	// s&box EditorTool.ApplyDragSelection: p_remove takes the inside elements out of the selection,
 	// p_add keeps the rest of it, otherwise the inside elements replace it.
 	static Vector<int> apply_drag_selection(const Vector<int> &p_current, const Vector<int> &p_inside, bool p_add, bool p_remove);
