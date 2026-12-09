@@ -53,12 +53,12 @@ b3BodyId Box3DBodyImpl3D::_create_body_id(b3WorldId p_world_id) {
 	def.isAwake = true;
 	def.isBullet = ccd_enabled;
 	def.isEnabled = true;
-	def.motionLocks.linearX = axis_lock_linear_x;
-	def.motionLocks.linearY = axis_lock_linear_y;
-	def.motionLocks.linearZ = axis_lock_linear_z;
-	def.motionLocks.angularX = axis_lock_angular_x || mode == PhysicsServer3D::BODY_MODE_RIGID_LINEAR;
-	def.motionLocks.angularY = axis_lock_angular_y || mode == PhysicsServer3D::BODY_MODE_RIGID_LINEAR;
-	def.motionLocks.angularZ = axis_lock_angular_z || mode == PhysicsServer3D::BODY_MODE_RIGID_LINEAR;
+	// Axis locks are applied after the body exists, see _update_motion_locks().
+	def.fixedRotation = mode == PhysicsServer3D::BODY_MODE_RIGID_LINEAR ||
+			(axis_lock_angular_x && axis_lock_angular_y && axis_lock_angular_z);
+	linear_lock_joint = b3_nullJointId;
+	angular_lock_joint = b3_nullJointId;
+	motion_lock_signature = 0;
 
 	// Mass data is not applied here: shape creation right after (rebuild_shapes) makes
 	// Box3D recompute it from shape density, so _shapes_changed() re-applies it then.
@@ -98,6 +98,7 @@ void Box3DBodyImpl3D::set_transform(const Transform3D& p_transform) {
 	target_driven = false;
 	Box3DShapedObjectImpl3D::set_transform(p_transform);
 	kinematic_transform_initialized = mode == PhysicsServer3D::BODY_MODE_KINEMATIC;
+	_refresh_motion_lock_frames();
 }
 
 void Box3DBodyImpl3D::set_mass(real_t p_mass) {
@@ -167,6 +168,7 @@ void Box3DBodyImpl3D::_refresh_mass_data() {
 		mass_data.center = godot_to_b3(center_of_mass_custom);
 	}
 	b3Body_SetMassData(body_id, mass_data);
+	_refresh_motion_lock_frames();
 }
 
 void Box3DBodyImpl3D::set_linear_damping(real_t p_damping) {
@@ -331,18 +333,110 @@ void Box3DBodyImpl3D::apply_axis_locks() {
 	_update_motion_locks();
 }
 
+void Box3DBodyImpl3D::_destroy_motion_lock_joints() {
+	if (B3_IS_NON_NULL(linear_lock_joint) && b3Joint_IsValid(linear_lock_joint)) {
+		b3DestroyJoint(linear_lock_joint, true);
+	}
+	if (B3_IS_NON_NULL(angular_lock_joint) && b3Joint_IsValid(angular_lock_joint)) {
+		b3DestroyJoint(angular_lock_joint, true);
+	}
+	linear_lock_joint = b3_nullJointId;
+	angular_lock_joint = b3_nullJointId;
+	motion_lock_signature = 0;
+}
+
 void Box3DBodyImpl3D::_update_motion_locks() {
 	if (!has_body_id()) {
 		return;
 	}
-	b3MotionLocks locks;
-	locks.linearX = axis_lock_linear_x;
-	locks.linearY = axis_lock_linear_y;
-	locks.linearZ = axis_lock_linear_z;
-	locks.angularX = axis_lock_angular_x || mode == PhysicsServer3D::BODY_MODE_RIGID_LINEAR;
-	locks.angularY = axis_lock_angular_y || mode == PhysicsServer3D::BODY_MODE_RIGID_LINEAR;
-	locks.angularZ = axis_lock_angular_z || mode == PhysicsServer3D::BODY_MODE_RIGID_LINEAR;
-	b3Body_SetMotionLocks(body_id, locks);
+	const bool is_dynamic = mode == PhysicsServer3D::BODY_MODE_RIGID || mode == PhysicsServer3D::BODY_MODE_RIGID_LINEAR;
+	const bool linear[3] = { axis_lock_linear_x, axis_lock_linear_y, axis_lock_linear_z };
+	const bool linear_mode = mode == PhysicsServer3D::BODY_MODE_RIGID_LINEAR;
+	const bool angular[3] = { axis_lock_angular_x || linear_mode, axis_lock_angular_y || linear_mode, axis_lock_angular_z || linear_mode };
+	const int angular_count = int(angular[0]) + int(angular[1]) + int(angular[2]);
+
+	// Static and kinematic bodies do not respond to forces, so locks only matter while dynamic.
+	b3Body_SetFixedRotation(body_id, is_dynamic && angular_count == 3);
+
+	int signature = 0;
+	single_angular_lock_axis = -1;
+	if (is_dynamic) {
+		for (int i = 0; i < 3; ++i) {
+			signature |= linear[i] ? (1 << i) : 0;
+		}
+		if (angular_count == 2) {
+			for (int i = 0; i < 3; ++i) {
+				if (!angular[i]) {
+					// One free axis: the joint keeps the other two fixed.
+					signature |= 1 << (3 + i);
+				}
+			}
+		} else if (angular_count == 1) {
+			// No Box3D constraint locks a single rotation axis, see pre_step().
+			single_angular_lock_axis = angular[0] ? 0 : (angular[1] ? 1 : 2);
+		}
+	}
+
+	if (signature != motion_lock_signature) {
+		_destroy_motion_lock_joints();
+		if (signature != 0) {
+			const b3BodyId anchor = get_space()->get_motion_lock_anchor();
+			const bool any_linear = (signature & 7) != 0;
+			const bool any_angular = (signature & (7 << 3)) != 0;
+			if (any_linear) {
+				b3MotionLockJointDef def = b3DefaultMotionLockJointDef();
+				def.base.bodyIdA = anchor;
+				def.base.bodyIdB = body_id;
+				def.lockLinearX = linear[0];
+				def.lockLinearY = linear[1];
+				def.lockLinearZ = linear[2];
+				def.lockAngularXY = false;
+				linear_lock_joint = b3CreateMotionLockJoint(get_space()->get_world_id(), &def);
+			}
+			if (any_angular) {
+				b3MotionLockJointDef def = b3DefaultMotionLockJointDef();
+				def.base.bodyIdA = anchor;
+				def.base.bodyIdB = body_id;
+				def.lockAngularXY = true;
+				angular_lock_joint = b3CreateMotionLockJoint(get_space()->get_world_id(), &def);
+			}
+		}
+		motion_lock_signature = signature;
+	}
+	_refresh_motion_lock_frames();
+}
+
+void Box3DBodyImpl3D::_refresh_motion_lock_frames() {
+	if (!has_body_id() || motion_lock_signature == 0) {
+		return;
+	}
+	if (B3_IS_NON_NULL(linear_lock_joint) && b3Joint_IsValid(linear_lock_joint)) {
+		// The lock holds the center of mass on the plane through its current position.
+		b3Transform frame_a = { b3Body_GetWorldCenter(body_id), b3Quat_identity };
+		b3Transform frame_b = { b3Body_GetLocalCenter(body_id), b3Quat_identity };
+		b3Joint_SetLocalFrameA(linear_lock_joint, frame_a);
+		b3Joint_SetLocalFrameB(linear_lock_joint, frame_b);
+	}
+	if (B3_IS_NON_NULL(angular_lock_joint) && b3Joint_IsValid(angular_lock_joint)) {
+		// The joint only lets frame B rotate about the z axis of frame A. Turn frame A so that z is the free world axis
+		// and fix frame B to the body so that both frames start aligned.
+		int free_axis = 2;
+		for (int i = 0; i < 3; ++i) {
+			if (motion_lock_signature & (1 << (3 + i))) {
+				free_axis = i;
+			}
+		}
+		b3Quat frame_a_rotation = b3Quat_identity;
+		if (free_axis == 0) {
+			frame_a_rotation = b3MakeQuatFromAxisAngle({ 0.0f, 1.0f, 0.0f }, 0.5f * B3_PI);
+		} else if (free_axis == 1) {
+			frame_a_rotation = b3MakeQuatFromAxisAngle({ 1.0f, 0.0f, 0.0f }, -0.5f * B3_PI);
+		}
+		b3Transform frame_a = { b3Vec3_zero, frame_a_rotation };
+		b3Transform frame_b = { b3Vec3_zero, b3InvMulQuat(b3Body_GetRotation(body_id), frame_a_rotation) };
+		b3Joint_SetLocalFrameA(angular_lock_joint, frame_a);
+		b3Joint_SetLocalFrameB(angular_lock_joint, frame_b);
+	}
 }
 
 void Box3DBodyImpl3D::apply_central_impulse(const Vector3& p_impulse) {
@@ -503,6 +597,15 @@ void Box3DBodyImpl3D::pre_step() {
 			b3Body_SetAngularVelocity(body_id, b3Vec3_zero);
 		}
 		kinematic_target_pending = false;
+	}
+	if (single_angular_lock_axis >= 0) {
+		// Remove the rotation about the locked world axis before the solver runs.
+		b3Vec3 angular_velocity = b3Body_GetAngularVelocity(body_id);
+		float* component = &angular_velocity.x + single_angular_lock_axis;
+		if (*component != 0.0f) {
+			*component = 0.0f;
+			b3Body_SetAngularVelocity(body_id, angular_velocity);
+		}
 	}
 	if (!omit_force_integration) {
 		const Vector3 total_force = applied_force + constant_force;

@@ -115,6 +115,16 @@ Comment: Box2D
 Copyright: 2022, Erin Catto
 License: Expat
 
+Files: thirdparty/iron/box2d/src/qsort.h
+Comment: Inline qsort for Box2D
+Copyright: 2013, 2017, Alexey Tourbin
+License: Expat
+
+Files: thirdparty/iron/box2d/src/verstable.h
+Comment: Verstable
+Copyright: 2023-2025, Jackson L. Allan
+License: Expat
+
 Files: thirdparty/iron/box3d/*
 Comment: Box3D
 Copyright: 2026, Erin Catto

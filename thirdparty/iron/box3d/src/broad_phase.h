@@ -32,6 +32,7 @@ typedef struct b3BroadPhase
 
 	// Iron: indices of half-space shapes, which live outside the trees.
 	b3Array( int ) halfSpaces;
+	struct b3CrossContext* crossContext;
 
 	// Tracks shape pairs that have a b3Contact
 	// todo pairSet can grow quite large on the first time step and remain large
@@ -50,7 +51,9 @@ void b3BroadPhase_EnlargeProxy( b3BroadPhase* bp, int proxyKey, b3AABB aabb );
 
 int b3BroadPhase_GetShapeIndex( b3BroadPhase* bp, int proxyKey );
 
-void b3UpdateBroadPhasePairs( b3World* world );
+bool b3BeginPairs( b3World* world );
+void b3StageSelfPairs( b3World* world );
+void b3EndPairs( b3World* world );
 bool b3BroadPhase_TestOverlap( const b3BroadPhase* bp, int proxyKeyA, int proxyKeyB );
 
 void b3ValidateBroadPhase( const b3BroadPhase* bp );

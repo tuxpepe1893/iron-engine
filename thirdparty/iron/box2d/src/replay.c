@@ -200,6 +200,10 @@ b2JointId b2RecR_JOINTID( b2RecReader* rdr )
 static void b2RecRdrBlob( b2RecReader* rdr, void* out, int size )
 {
 	b2RecRdrCheck( rdr, size );
+	if ( size == 0 )
+	{
+		return;
+	}
 	if ( !rdr->ok )
 	{
 		memset( out, 0, (size_t)size );
@@ -274,13 +278,12 @@ b2MassData b2RecR_MASSDATA( b2RecReader* rdr )
 	return md;
 }
 
-b2MotionLocks b2RecR_LOCKS( b2RecReader* rdr )
+b2Plane b2RecR_PLANE( b2RecReader* rdr )
 {
-	b2MotionLocks locks;
-	locks.linearX = b2RecR_BOOL( rdr );
-	locks.linearY = b2RecR_BOOL( rdr );
-	locks.angularZ = b2RecR_BOOL( rdr );
-	return locks;
+	b2Plane plane;
+	plane.normal = b2RecR_VEC2( rdr );
+	plane.offset = b2RecR_F32( rdr );
+	return plane;
 }
 
 // Returns a pointer into a rotating set of static buffers, valid until the next several
@@ -335,7 +338,7 @@ b2BodyDef b2RecR_BODYDEF( b2RecReader* rdr )
 	def.name = b2RecR_STR( rdr );
 
 	(void)b2RecR_U64( rdr ); // userData (not preserved)
-	def.motionLocks = b2RecR_LOCKS( rdr );
+	def.fixedRotation = b2RecR_BOOL( rdr );
 	def.enableSleep = b2RecR_BOOL( rdr );
 	def.isAwake = b2RecR_BOOL( rdr );
 	def.isBullet = b2RecR_BOOL( rdr );
@@ -532,6 +535,7 @@ b2RevoluteJointDef b2RecR_REVOLUTEJOINTDEF( b2RecReader* rdr )
 	def.enableSpring = b2RecR_BOOL( rdr );
 	def.hertz = b2RecR_F32( rdr );
 	def.dampingRatio = b2RecR_F32( rdr );
+	def.maxSpringTorque = b2RecR_F32( rdr );
 	def.enableLimit = b2RecR_BOOL( rdr );
 	def.lowerAngle = b2RecR_F32( rdr );
 	def.upperAngle = b2RecR_F32( rdr );
@@ -549,6 +553,15 @@ b2WeldJointDef b2RecR_WELDJOINTDEF( b2RecReader* rdr )
 	def.angularHertz = b2RecR_F32( rdr );
 	def.linearDampingRatio = b2RecR_F32( rdr );
 	def.angularDampingRatio = b2RecR_F32( rdr );
+	return def;
+}
+
+b2MotionLockJointDef b2RecR_MOTIONLOCKJOINTDEF( b2RecReader* rdr )
+{
+	b2MotionLockJointDef def = b2DefaultMotionLockJointDef();
+	b2RecR_JointBase( rdr, &def.base );
+	def.lockLinearX = b2RecR_BOOL( rdr );
+	def.lockLinearY = b2RecR_BOOL( rdr );
 	return def;
 }
 
@@ -1033,9 +1046,9 @@ static void b2RecDispatch_BodyEnable( const b2RecArgs_BodyEnable* a, b2RecReader
 	b2Body_Enable( b2RecMakeBodyId( rdr, a->body ) );
 }
 
-static void b2RecDispatch_BodySetMotionLocks( const b2RecArgs_BodySetMotionLocks* a, b2RecReader* rdr )
+static void b2RecDispatch_BodySetFixedRotation( const b2RecArgs_BodySetFixedRotation* a, b2RecReader* rdr )
 {
-	b2Body_SetMotionLocks( b2RecMakeBodyId( rdr, a->body ), a->locks );
+	b2Body_SetFixedRotation( b2RecMakeBodyId( rdr, a->body ), a->flag );
 }
 
 static void b2RecDispatch_BodySetBullet( const b2RecArgs_BodySetBullet* a, b2RecReader* rdr )
@@ -1181,6 +1194,12 @@ static void b2RecDispatch_ShapeSetChainSegment( const b2RecArgs_ShapeSetChainSeg
 static void b2RecDispatch_ShapeApplyWind( const b2RecArgs_ShapeApplyWind* a, b2RecReader* rdr )
 {
 	b2Shape_ApplyWind( b2RecMakeShapeId( rdr, a->shape ), a->wind, a->drag, a->lift, a->wake );
+}
+
+static void b2RecDispatch_ShapeApplyBuoyancy( const b2RecArgs_ShapeApplyBuoyancy* a, b2RecReader* rdr )
+{
+	b2Shape_ApplyBuoyancy( b2RecMakeShapeId( rdr, a->shape ), a->waterNormal, a->waterPosition, a->density,
+						   a->waterVelocity, a->linearDrag, a->angularDrag, a->wake );
 }
 
 static void b2RecDispatch_CreateChain( const b2RecArgs_CreateChain* a, b2RecReader* rdr )
@@ -1630,6 +1649,27 @@ static void b2RecDispatch_WheelJointSetTargetMotorSpeed( const b2RecArgs_WheelJo
 static void b2RecDispatch_WheelJointSetMaxMotorTorque( const b2RecArgs_WheelJointSetMaxMotorTorque* a, b2RecReader* rdr )
 {
 	b2WheelJoint_SetMaxMotorTorque( b2RecMakeJointId( rdr, a->joint ), a->torque );
+}
+
+static void b2RecDispatch_CreateMotionLockJoint( const b2RecArgs_CreateMotionLockJoint* a, b2RecReader* rdr )
+{
+	b2JointId recId = b2RecR_JOINTID( rdr );
+	b2MotionLockJointDef def = a->def;
+	def.base.bodyIdA = b2RecMakeBodyId( rdr, def.base.bodyIdA );
+	def.base.bodyIdB = b2RecMakeBodyId( rdr, def.base.bodyIdB );
+	b2RecCheckJointId( rdr, b2CreateMotionLockJoint( rdr->replayWorldId, &def ), recId );
+}
+
+static void b2RecDispatch_MotionLockJointEnableLinearLock( const b2RecArgs_MotionLockJointEnableLinearLock* a,
+														   b2RecReader* rdr )
+{
+	b2MotionLockJoint_EnableLinearLock( b2RecMakeJointId( rdr, a->joint ), a->axis, a->flag );
+}
+
+static void b2RecDispatch_RevoluteJointSetMaxSpringTorque( const b2RecArgs_RevoluteJointSetMaxSpringTorque* a,
+														   b2RecReader* rdr )
+{
+	b2RevoluteJoint_SetMaxSpringTorque( b2RecMakeJointId( rdr, a->joint ), a->torque );
 }
 
 // Float bit comparators: compare raw bits so NaN != NaN is handled consistently

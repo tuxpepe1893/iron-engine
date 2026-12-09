@@ -79,26 +79,22 @@ void Box2DCollisionObject2D::set_mode(PhysicsServer2D::BodyMode p_mode) {
 			break;
 		case PhysicsServer2D::BODY_MODE_RIGID: {
 			body_def.type = b2_dynamicBody;
-			body_def.motionLocks.angularZ = false;
+			body_def.fixedRotation = false;
 			if (!in_space()) {
 				return;
 			}
 			b2Body_SetType(body_id, b2BodyType::b2_dynamicBody);
-			b2MotionLocks locks = b2Body_GetMotionLocks(body_id);
-			locks.angularZ = false;
-			b2Body_SetMotionLocks(body_id, locks);
+			b2Body_SetFixedRotation(body_id, false);
 			break;
 		}
 		case PhysicsServer2D::BODY_MODE_RIGID_LINEAR: {
 			body_def.type = b2_dynamicBody;
-			body_def.motionLocks.angularZ = true;
+			body_def.fixedRotation = true;
 			if (!in_space()) {
 				return;
 			}
 			b2Body_SetType(body_id, b2BodyType::b2_dynamicBody);
-			b2MotionLocks locks = b2Body_GetMotionLocks(body_id);
-			locks.angularZ = true;
-			b2Body_SetMotionLocks(body_id, locks);
+			b2Body_SetFixedRotation(body_id, true);
 			break;
 		}
 		default:
