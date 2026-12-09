@@ -309,7 +309,7 @@ struct Light
             return 0.0f;
         }
 
-        float flSpotAtten = flConeToDirection * LightData.SpotLightInnerOuterConeCosines.z;
+        float flSpotAtten = CalculateSpotFalloff( flConeToDirection, flOuterConeCos, LightData.SpotLightInnerOuterConeCosines.z );
         float flLightFalloff = CalculateDistanceFalloff(flDistToLightSq, LightData.LinearFalloff, LightData.QuadraticFalloff, LightData.FalloffBias, 1.0);
 
         float flLightMask = flLightFalloff * flSpotAtten;

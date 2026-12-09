@@ -100,6 +100,7 @@ Patches (apply in order with `git apply` from the repository root; each is also 
 - `0004-drop-vfx-dictionary.patch`: no embedded vfx dictionary; compiled `.shader_c` reads fail as unreadable files
 - `0005-native-folder-override.patch`: `EngineFolders.NativeFolder` names the folder Slang is loaded from
 - `0006-clean-room-sandbox-system-snippets.patch`: `UnsignedMod`, `Random.Gaussian` and `BBox.Transform` rewritten from scratch; upstream's versions were taken from (or modelled on) Stack Overflow answers and a gist, whose licence (CC BY-SA, none) Iron cannot carry
+- `0007-godot-light-model.patch`: (Iron's lights track) Godot's light model in the shaders: `CalculateDistanceFalloff` takes Godot's `(1 - (d / range)^4)^2 / d^attenuation` (metres) when the light's falloff bias is negative (linear falloff = attenuation, quadratic = 1 / range, bias = minus 1 / length of a metre; non-negative keeps Borealis' own), `CalculateSpotFalloff` takes Godot's cone `1 - rim^e` when the packed cone ramp is negative (ramp = minus e), and the diffuse term is Lambert (`N.L`) instead of `N.L^n * (n + 1) / 2` (n from the roughness)
 
 
 ## brotli

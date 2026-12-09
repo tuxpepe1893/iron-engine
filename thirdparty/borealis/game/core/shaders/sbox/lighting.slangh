@@ -185,10 +185,11 @@ void ComputeDiffuseAndSpecularTerms( out float3 o_vDiffuseTerm, out float3 o_vSp
 			o_vDiffuseTerm = lerp( saturate( flSSSNdotL ).xxx, flWrapped.xxx, f.vSSSWrapColor );
 			o_vDiffuseTerm = lerp( flNDotL.xxx, o_vDiffuseTerm, f.flSSSMask );
 		#else
-			float flExponent = ( vDiffuseExponent.x + vDiffuseExponent.y ) * 0.5;
 			// Two-sided diffuse lights the back too; specular keeps the clamped N.L
 			float flDiffuseNdotL = S_DIFFUSE_TWO_SIDED ? abs( dot( f.vNormalWs, vPositionToLightDirWs ) ) : flNDotL;
-			o_vDiffuseTerm = pow( flDiffuseNdotL, flExponent ) * ( ( flExponent + 1.0 ) * 0.5 ).xxx;
+			// Iron Engine (patch 0007): Lambert, as Godot and three.js light a diffuse surface. Upstream's N.L ^ n * (n + 1) / 2
+			// with n from the roughness (0.6 to 1.4) reads 0.8 of Lambert facing the light and up to 1.3 of it at grazing angles.
+			o_vDiffuseTerm = flDiffuseNdotL.xxx;
 		#endif
 		}
 	}
@@ -385,7 +386,7 @@ void ComputeDirectLightingForLight( const FinalCombinerInput_t f, float3 vReceiv
 		return;
 #endif
 
-	float flSpot = flConeToDirection * lightData.SpotLightInnerOuterConeCosines.z;
+	float flSpot = CalculateSpotFalloff( flConeToDirection, flOuterConeCos, lightData.SpotLightInnerOuterConeCosines.z );
 	float flFalloff = CalculateDistanceFalloff( flDistSq, lightData.LinearFalloff, lightData.QuadraticFalloff, lightData.FalloffBias, 1.0 );
 
 	[branch]

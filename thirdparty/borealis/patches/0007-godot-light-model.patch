@@ -1,0 +1,86 @@
+diff --git a/thirdparty/borealis/game/core/shaders/sbox/classes/light.slangh b/thirdparty/borealis/game/core/shaders/sbox/classes/light.slangh
+index 95c1682..dfd8387 100644
+--- a/thirdparty/borealis/game/core/shaders/sbox/classes/light.slangh
++++ b/thirdparty/borealis/game/core/shaders/sbox/classes/light.slangh
+@@ -309,7 +309,7 @@ struct Light
+             return 0.0f;
+         }
+ 
+-        float flSpotAtten = flConeToDirection * LightData.SpotLightInnerOuterConeCosines.z;
++        float flSpotAtten = CalculateSpotFalloff( flConeToDirection, flOuterConeCos, LightData.SpotLightInnerOuterConeCosines.z );
+         float flLightFalloff = CalculateDistanceFalloff(flDistToLightSq, LightData.LinearFalloff, LightData.QuadraticFalloff, LightData.FalloffBias, 1.0);
+ 
+         float flLightMask = flLightFalloff * flSpotAtten;
+diff --git a/thirdparty/borealis/game/core/shaders/sbox/lighting.slangh b/thirdparty/borealis/game/core/shaders/sbox/lighting.slangh
+index 22f64c7..33849d5 100644
+--- a/thirdparty/borealis/game/core/shaders/sbox/lighting.slangh
++++ b/thirdparty/borealis/game/core/shaders/sbox/lighting.slangh
+@@ -185,10 +185,11 @@ void ComputeDiffuseAndSpecularTerms( out float3 o_vDiffuseTerm, out float3 o_vSp
+ 			o_vDiffuseTerm = lerp( saturate( flSSSNdotL ).xxx, flWrapped.xxx, f.vSSSWrapColor );
+ 			o_vDiffuseTerm = lerp( flNDotL.xxx, o_vDiffuseTerm, f.flSSSMask );
+ 		#else
+-			float flExponent = ( vDiffuseExponent.x + vDiffuseExponent.y ) * 0.5;
+ 			// Two-sided diffuse lights the back too; specular keeps the clamped N.L
+ 			float flDiffuseNdotL = S_DIFFUSE_TWO_SIDED ? abs( dot( f.vNormalWs, vPositionToLightDirWs ) ) : flNDotL;
+-			o_vDiffuseTerm = pow( flDiffuseNdotL, flExponent ) * ( ( flExponent + 1.0 ) * 0.5 ).xxx;
++			// Iron Engine (patch 0007): Lambert, as Godot and three.js light a diffuse surface. Upstream's N.L ^ n * (n + 1) / 2
++			// with n from the roughness (0.6 to 1.4) reads 0.8 of Lambert facing the light and up to 1.3 of it at grazing angles.
++			o_vDiffuseTerm = flDiffuseNdotL.xxx;
+ 		#endif
+ 		}
+ 	}
+@@ -385,7 +386,7 @@ void ComputeDirectLightingForLight( const FinalCombinerInput_t f, float3 vReceiv
+ 		return;
+ #endif
+ 
+-	float flSpot = flConeToDirection * lightData.SpotLightInnerOuterConeCosines.z;
++	float flSpot = CalculateSpotFalloff( flConeToDirection, flOuterConeCos, lightData.SpotLightInnerOuterConeCosines.z );
+ 	float flFalloff = CalculateDistanceFalloff( flDistSq, lightData.LinearFalloff, lightData.QuadraticFalloff, lightData.FalloffBias, 1.0 );
+ 
+ 	[branch]
+diff --git a/thirdparty/borealis/game/core/shaders/sbox/shadows/obsolete.slangh b/thirdparty/borealis/game/core/shaders/sbox/shadows/obsolete.slangh
+index 6443474..2b4c8fa 100644
+--- a/thirdparty/borealis/game/core/shaders/sbox/shadows/obsolete.slangh
++++ b/thirdparty/borealis/game/core/shaders/sbox/shadows/obsolete.slangh
+@@ -1,9 +1,22 @@
+ #ifndef SHADOWS_OBSOLETE_HLSL
+ #define SHADOWS_OBSOLETE_HLSL
+ 
++// Iron Engine (patch 0007): a negative truncation selects Godot's falloff, (1 - (d / range)^4)^2 / d^attenuation with d in
++// metres (the same as three.js' PointLight with a distance and decay, which Godot's scenes were authored for). Then
++// linearFalloff is the attenuation exponent, quadraticFalloff 1 / range and -truncation 1 / the length of a metre, all in
++// the units of the distance (inches). A truncation of zero or more keeps Borealis' 1 / (a d + b d^2) - truncation.
+ float CalculateDistanceFalloff( float flDistToLightSq, float linearFalloff, float quadraticFalloff, float truncation, float flMinDistance )
+ {
+ 	flDistToLightSq = max( flDistToLightSq, flMinDistance );
++
++	if ( truncation < 0.0 )
++	{
++		float flDist = sqrt( flDistToLightSq );
++		float flRatio = flDist * quadraticFalloff;
++		float flRatioSq = flRatio * flRatio;
++		float flWindow = saturate( 1.0 - flRatioSq * flRatioSq );
++		return flWindow * flWindow / max( pow( flDist * -truncation, linearFalloff ), 0.01 );
++	}
+ 	
+ 	float2 vLightDistAndLightDistSq = float2( sqrt( flDistToLightSq ), flDistToLightSq );
+ 	
+@@ -12,6 +25,18 @@ float CalculateDistanceFalloff( float flDistToLightSq, float linearFalloff, floa
+ 	return saturate( 1.0 / flDot - truncation );
+ }
+ 
++// Iron Engine (patch 0007): the cone's profile. A positive ramp (z of the packed cone, 1 / (cos inner - cos outer)) is Borealis'
++// linear ramp from the outer cone. A negative one is Godot's: 1 - rim^e with e = -ramp and rim = (1 - cos) / (1 - cos outer),
++// 0 on the axis and 1 at the edge (its default, e = 1, is the linear ramp ending on the axis).
++float CalculateSpotFalloff( float flConeToDirection, float flOuterConeCos, float flRamp )
++{
++	if ( flRamp >= 0.0 )
++		return flConeToDirection * flRamp;
++
++	float flRim = max( 1.0 - flConeToDirection / max( 1.0 - flOuterConeCos, 1e-4 ), 1e-4 );
++	return 1.0 - pow( flRim, -flRamp );
++}
++
+ float3 Position3WsToShadowTextureSpace(float3 vPositionWs, float4x4 matWorldToShadow)
+ {
+     float4 vPositionTextureSpace = mul(float4(vPositionWs.xyz, 1.0), matWorldToShadow);

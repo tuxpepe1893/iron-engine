@@ -1,15 +1,40 @@
 #ifndef SHADOWS_OBSOLETE_HLSL
 #define SHADOWS_OBSOLETE_HLSL
 
+// Iron Engine (patch 0007): a negative truncation selects Godot's falloff, (1 - (d / range)^4)^2 / d^attenuation with d in
+// metres (the same as three.js' PointLight with a distance and decay, which Godot's scenes were authored for). Then
+// linearFalloff is the attenuation exponent, quadraticFalloff 1 / range and -truncation 1 / the length of a metre, all in
+// the units of the distance (inches). A truncation of zero or more keeps Borealis' 1 / (a d + b d^2) - truncation.
 float CalculateDistanceFalloff( float flDistToLightSq, float linearFalloff, float quadraticFalloff, float truncation, float flMinDistance )
 {
 	flDistToLightSq = max( flDistToLightSq, flMinDistance );
+
+	if ( truncation < 0.0 )
+	{
+		float flDist = sqrt( flDistToLightSq );
+		float flRatio = flDist * quadraticFalloff;
+		float flRatioSq = flRatio * flRatio;
+		float flWindow = saturate( 1.0 - flRatioSq * flRatioSq );
+		return flWindow * flWindow / max( pow( flDist * -truncation, linearFalloff ), 0.01 );
+	}
 	
 	float2 vLightDistAndLightDistSq = float2( sqrt( flDistToLightSq ), flDistToLightSq );
 	
 	float flDot = dot( vLightDistAndLightDistSq, float2( linearFalloff, quadraticFalloff ) );
 	
 	return saturate( 1.0 / flDot - truncation );
+}
+
+// Iron Engine (patch 0007): the cone's profile. A positive ramp (z of the packed cone, 1 / (cos inner - cos outer)) is Borealis'
+// linear ramp from the outer cone. A negative one is Godot's: 1 - rim^e with e = -ramp and rim = (1 - cos) / (1 - cos outer),
+// 0 on the axis and 1 at the edge (its default, e = 1, is the linear ramp ending on the axis).
+float CalculateSpotFalloff( float flConeToDirection, float flOuterConeCos, float flRamp )
+{
+	if ( flRamp >= 0.0 )
+		return flConeToDirection * flRamp;
+
+	float flRim = max( 1.0 - flConeToDirection / max( 1.0 - flOuterConeCos, 1e-4 ), 1e-4 );
+	return 1.0 - pow( flRim, -flRamp );
 }
 
 float3 Position3WsToShadowTextureSpace(float3 vPositionWs, float4x4 matWorldToShadow)

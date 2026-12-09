@@ -67,17 +67,18 @@ sealed partial class FrameSuite
 	/// <summary>Omni lights: the radiance below a light against Godot's formula, energy, colour, attenuation and the range.</summary>
 	void PositionalLights()
 	{
-		foreach ( var attenuation in new[] { 1f, 2f } )
+		// Godot's falloff (1 - (d / range)^4)^2 / d^attenuation at several distances and exponents, including the window near
+		// the range: the light is 1 m up, the points are 0 to 2.9 m to the side (up to 3.07 m from the light).
+		foreach ( var (attenuation, range) in new[] { (1f, 20f), (2f, 20f), (0.5f, 20f), (2.5f, 5f), (4f, 8f), (1f, 3.2f), (2f, 3.2f) } )
 		{
 			var f = LightScene();
-			f.Lights.Add( Omni( 1, 0, 1, 0, 1, 20, attenuation ) );
-			var r = Settle( f, $"omni_att{attenuation}.png" );
-			foreach ( var (x, z) in new[] { (0f, 0f), (1f, 0f), (2f, 0f), (0f, -2.5f) } )
+			f.Lights.Add( Omni( 1, 0, 1, 0, 1, range, attenuation ) );
+			var r = Settle( f, $"omni_att{attenuation}_r{range}.png" );
+			foreach ( var (x, z) in new[] { (0f, 0f), (0.5f, 0f), (1f, 0f), (1.5f, 0f), (2f, 0f), (2.5f, 0f), (2.9f, 0f), (0f, -2.5f) } )
 			{
-				var expected = OmniRadiance( x, 1, z, 1, 20, attenuation );
+				var expected = OmniRadiance( x, 1, z, 1, range, attenuation );
 				var got = Luma( FloorAt( r, x, z ) );
-				// A light's radiance at the range is zero; the near field is within a fifth of Godot's.
-				Check( $"omni energy 1 attenuation {attenuation}: floor at ({x}, {z}) is {expected:F3}", MathF.Abs( got - expected ) <= 0.04f + 0.2f * expected, $"{got:F3}" );
+				Check( $"omni energy 1 attenuation {attenuation} range {range}: floor at ({x}, {z}) is {expected:F3}", MathF.Abs( got - expected ) <= 0.01f + 0.04f * expected, $"{got:F3}" );
 			}
 			FreeAll( f );
 		}
@@ -88,7 +89,7 @@ sealed partial class FrameSuite
 		var re = Settle( e );
 		var c = FloorAt( re, 1, 0 );
 		var want = OmniRadiance( 1, 1, 0, 0.5f, 20, 1 );
-		Check( "omni colour (1, 0.5, 0) energy 0.5: red is half of full, green is the sRGB 0.5 in linear, blue is black", MathF.Abs( c.r - want ) <= 0.04f + 0.2f * want && MathF.Abs( c.g / c.r - L( 0.5f ) ) < 0.06f && c.b < 0.01f, $"{Fmt( c )} red expected {want:F3}" );
+		Check( "omni colour (1, 0.5, 0) energy 0.5: red is half of full, green is the sRGB 0.5 in linear, blue is black", MathF.Abs( c.r - want ) <= 0.01f + 0.04f * want && MathF.Abs( c.g / c.r - L( 0.5f ) ) < 0.06f && c.b < 0.01f, $"{Fmt( c )} red expected {want:F3}" );
 		FreeAll( e );
 
 		// Range: nothing past it.
@@ -108,7 +109,7 @@ sealed partial class FrameSuite
 		var rh = Settle( h );
 		var mid = Luma( FloorAt( rh, 0, 0 ) );
 		var single = OmniRadiance( 2, 1, 0, 1, 20, 1 );
-		Check( "two omni lights add up at the midpoint; the negative light adds nothing", MathF.Abs( mid - 2 * single ) <= 0.04f + 0.4f * single, $"{mid:F3} expected about {2 * single:F3}" );
+		Check( "two omni lights add up at the midpoint; the negative light adds nothing", MathF.Abs( mid - 2 * single ) <= 0.01f + 0.04f * single, $"{mid:F3} expected about {2 * single:F3}" );
 		FreeAll( h );
 	}
 
@@ -124,7 +125,7 @@ sealed partial class FrameSuite
 		var rim = Luma( FloorAt( r, 0.65f, 0 ) );
 		var outside = Luma( FloorAt( r, 1.2f, 0 ) );
 		var expected = OmniRadiance( 0, 2, 0, 1, 20, 1 );
-		Check( $"spot energy 1 at 2 m: radiance under the axis is {expected:F3}", MathF.Abs( axis - expected ) <= 0.04f + 0.2f * expected, $"{axis:F3}" );
+		Check( $"spot energy 1 at 2 m: radiance under the axis is {expected:F3}", MathF.Abs( axis - expected ) <= 0.01f + 0.04f * expected, $"{axis:F3}" );
 		Check( "spot cone: lit inside, dimmer toward the rim, black outside the 20 degree half angle", inner > 0.3f * axis && rim < inner && outside < 0.005f, $"axis {axis:F3}, 0.3 m {inner:F3}, 0.65 m {rim:F3}, 1.2 m {outside:F3}" );
 		var left = Luma( FloorAt( r, -0.3f, 0 ) );
 		var back = Luma( FloorAt( r, 0, -0.3f ) );
@@ -152,9 +153,28 @@ sealed partial class FrameSuite
 			var cone = 1 - (1 - cos) / (1 - cosOuter);
 			var want = MathF.Max( cone, 0 ) / d * cos;
 			var got = Luma( FloorAt( rp, x, 0 ) );
-			Check( $"spot cone profile at {x} m off the axis is {want:F3}", MathF.Abs( got - want ) <= 0.03f + 0.2f * want, $"{got:F3}" );
+			Check( $"spot cone profile at {x} m off the axis is {want:F3}", MathF.Abs( got - want ) <= 0.01f + 0.04f * want, $"{got:F3}" );
 		}
 		FreeAll( p );
+
+		// The spot attenuation exponent: Godot's cone factor 1 - rim^e at several angles off the axis.
+		foreach ( var e in new[] { 0.5f, 2f, 4f } )
+		{
+			var q = LightScene();
+			q.Lights.Add( SpotDown( 3, 0, 2, 0, 30, spotAttenuation: e ) );
+			var rq = Settle( q, $"spot_exp{e}.png" );
+			foreach ( var x in new[] { 0f, 0.3f, 0.6f, 0.9f, 1.05f } )
+			{
+				var d = MathF.Sqrt( x * x + 4 );
+				var cos = 2 / d;
+				var cosOuter = MathF.Cos( 30 * MathF.PI / 180 );
+				var rimFactor = MathF.Max( (1 - cos) / (1 - cosOuter), 1e-4f );
+				var want = MathF.Max( 1 - MathF.Pow( rimFactor, e ), 0 ) / d * cos;
+				var got = Luma( FloorAt( rq, x, 0 ) );
+				Check( $"spot attenuation exponent {e}: floor {x} m off the axis is {want:F3}", MathF.Abs( got - want ) <= 0.01f + 0.04f * want, $"{got:F3}" );
+			}
+			FreeAll( q );
+		}
 	}
 
 	/// <summary>Shadows of omni and spot lights: present with the flag, absent without, opacity.</summary>

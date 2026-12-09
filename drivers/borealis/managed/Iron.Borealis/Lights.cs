@@ -36,10 +36,11 @@ internal readonly struct LightSun
 /// <remarks>
 /// Units. Godot energy 1 on a white diffuse surface facing the light gives radiance 1; the Borealis colour that gives
 /// the same is colour times energy for suns (<see cref="SunScale"/>) and for positional lights at one metre from the
-/// light (<see cref="LocalScale"/>, measured by the harness, "positional lights"). Falloff: Godot's is
-/// <c>(1 - (d / range)^4)^2 / d^attenuation</c> (d in metres); Borealis' light is <c>1 / (a d + b d^2) - bias</c>
-/// (d in inches), the bias putting its end exactly at the range. a and b blend 1/d (attenuation 1) and 1/d^2 (2), both
-/// equal to one at one metre, as Godot's are. Attenuations outside 1 to 2 are clamped to it.
+/// light (<see cref="LocalScale"/>, measured by the harness, "positional lights"). The shaders of the vendored tree are
+/// patched (<c>thirdparty/borealis/patches/0007</c>) to Godot's model: the diffuse term is Lambert, the distance falloff is
+/// <c>(1 - (d / range)^4)^2 / d^attenuation</c> (d in metres, any attenuation exponent) and the spot cone is
+/// <c>1 - rim^e</c>, rim = (1 - cos) / (1 - cos outer), e the spot attenuation. The packed light carries them in the fields
+/// Borealis uses for its own falloff (see <see cref="Setup"/>).
 /// </remarks>
 internal sealed class LightState
 {
@@ -50,13 +51,10 @@ internal sealed class LightState
 	public const float SunScale = 1f;
 
 	/// <summary>
-	/// The Borealis colour of a positional light of Godot energy 1 and attenuation 1 or 2: radiance 1 on a white diffuse
-	/// surface facing it, one metre away (harness, "positional lights"). 1.2 since the materials track: the standard surface
-	/// with roughness 1 (Godot's default) reads 0.81 of a Lambert white under a point light (and the falloff bias takes 5 % at
-	/// one metre), where the flat roughness 0.5 surface of the lights track also had a specular peak that hid it. Measured:
-	/// at 1 m under the light 0.92, at 2.2 m 1.19 of Godot's value, the spot profile within 0.03 + 20 %.
+	/// The Borealis colour of a positional light of Godot energy 1: radiance 1 on a white diffuse surface facing it one metre
+	/// away (harness, "positional lights": within 1 percent of Godot's formula from 0 to 3 m, every attenuation exponent).
 	/// </summary>
-	public const float LocalScale = 1.2f;
+	public const float LocalScale = 1f;
 
 	/// <summary>Borealis shadow bias per unit of Godot shadow bias above its default (<see cref="DefaultGodotBias"/>).</summary>
 	const float BiasScale = 0.0005f;
@@ -388,8 +386,6 @@ internal sealed class LightState
 		if ( o.Transform.Position != position || o.Transform.Rotation != rotation ) o.Transform = transform;
 
 		var radius = Math.Max( Space.Length( light.Range ), 1f );
-		var attenuation = Math.Clamp( light.Attenuation, 1f, 2f );
-		if ( light.Attenuation < 1f || light.Attenuation > 2f ) owner.Warn( "attenuation", $"light attenuation {light.Attenuation} is outside 1 to 2 and is clamped" );
 
 		var radiance = Radiance( light, LocalScale * share );
 		o.Color = radiance;
@@ -398,27 +394,24 @@ internal sealed class LightState
 		o.ShadowHardness = Hardness( light.ShadowBlur );
 		o.ShadowBias = Bias( light.ShadowBias );
 
-		float outer = 45f;
-		float inner = 15f;
+		float spotExponent = 1f;
 		if ( o.Kind == LightObject.LightKind.Spot )
 		{
-			outer = Math.Clamp( light.SpotAngle, 0.5f, 89f );
-			// Godot's cone factor is 1 - rim^e, rim 0 at the axis and 1 at the edge. Borealis' is linear in the cosine, from 0 at the
-			// outer cone to 1 at the inner cone and past it (the shader does not clamp it): with the inner cone on the axis that
-			// is Godot's with e = 1 exactly. Other exponents are not modelled (an inner cone off the axis only brightens).
-			inner = 0f;
+			var outer = Math.Clamp( light.SpotAngle, 0.5f, 89f );
+			// The cone angle is Borealis'; the profile inside it is set below (patch 0007 of the vendored shaders): Godot's
+			// 1 - rim^e, with e the spot attenuation. The inner cone only has to be non-zero to mark a spot light.
 			o.ConeOuter = outer;
-			o.ConeInner = inner;
+			o.ConeInner = 0f;
+			spotExponent = Math.Max( light.SpotAttenuation, 0.001f );
 		}
 
-		// The packing of Borealis' own, with the falloff and cone matched to Godot's.
+		// The packing of Borealis' own, with the falloff and cone profile replaced by Godot's (patch 0007): the distance
+		// falloff (1 - (d / range)^4)^2 / d^attenuation (d in metres) takes the exponent, 1 / range and minus 1 / (a metre).
 		var packed = LightBinnerFeature.Pack( o );
-		var d = Space.Inches;
-		var a = (2f - attenuation) / d;
-		var b = (attenuation - 1f) / (d * d);
-		packed.LinearFalloff = a;
-		packed.QuadraticFalloff = b;
-		packed.FalloffBias = 1f / (a * radius + b * radius * radius);
+		packed.LinearFalloff = light.Attenuation;
+		packed.QuadraticFalloff = 1f / radius;
+		packed.FalloffBias = -1f / Space.Inches;
+		if ( o.Kind == LightObject.LightKind.Spot ) packed.SpotLightInnerOuterConeCosines.z = -spotExponent;
 		o.NativePacked = packed;
 	}
 }
