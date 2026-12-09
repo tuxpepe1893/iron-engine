@@ -81,7 +81,7 @@ Instance    = { id, mesh: id, mm: id, mats: Int32Array, override: id, overlay: i
 Light       = { id, type: 0 directional | 1 omni | 2 spot, xform: mat, color, energy, range, attenuation,
                 spotAngle, spotAttenuation, size, shadow: bool, shadowOpacity, shadowBias, shadowNormalBias,
                 shadowBlur, shadowMaxDistance, skyMode }
-Environment = { bg, color, bgEnergy, sky: id, skyBasis: mat3, ambient: { source, color, energy, skyContribution },
+Environment = { bg, color, bgEnergy, sky: id, skyBasis: mat3, ambient: { source, color, energy, skyContribution, reflectionSource },
                 tone: { mapper, exposure, white }, fog: { enabled, mode, color, energy, density, begin, end } }
 ```
 
@@ -259,7 +259,7 @@ sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor, vert
 albedo (approximated by the mean vertex colour of each surface, see Known gaps), vertex colours on translucent
 materials, linear (non source_color) textures bound as sRGB by the fallback.
 
-Calibration note for the lights track: a white lit diffuse surface under the harness sun reads about 0.81, not 1.0.
+Lights track: the diffuse term is Lambert (shader patch 0007), so a white surface facing a Godot energy 1 light reads 1.0.
 
 ## Unsupported features
 
@@ -273,8 +273,7 @@ To be filled in by the feature tracks (the three.js list is in `drivers/three/RE
 * Borealis has no shadow-only objects: a caster that is in the light's caster list but not in `visible` is drawn too if it
   lies inside the camera frustum. The engine's `visible` list already drops frustum-culled casters, so this only affects
   occlusion-culled ones.
-* Lights (`Lights.cs`, see "Lights" below): negative-energy and area lights are skipped; omni attenuation is clamped to 1..2; the
-  spot attenuation exponent is not modelled (the cone is Godot's with exponent 1); shadow normal bias and light size (soft
+* Lights (`Lights.cs`, see "Lights" below): negative-energy and area lights are skipped; shadow normal bias and light size (soft
   shadow radius) have no Borealis equivalent; more than 9 directional lights are not lit. Per light caster lists are merged into
   one per object `CastShadows` (an object casts for every shadow casting light if any list names it).
 
@@ -284,10 +283,15 @@ To be filled in by the feature tracks (the three.js list is in `drivers/three/RE
 
 * Colour is the sRGB light colour in linear times energy. A Godot energy 1 light gives radiance 1 on a white diffuse surface
   facing it: for suns and for omni/spot lights at one metre (`SunScale`, `LocalScale` = 1).
-* Falloff: Godot's `(1 - (d/range)^4)^2 / d^attenuation` is mapped to Borealis' `1/(a d + b d^2) - bias` with a, b blending 1/d and
-  1/d^2 so that both are 1 at one metre; the bias ends the light exactly at the range (it is darker than Godot's window at the
-  middle of the range; measured within about 10 percent of Godot up to a third of the range). Range and distances are in inches.
-* Spots: `ConeOuter` = spot angle, inner cone on the axis: Borealis' linear cosine ramp is then Godot's `1 - rim` (exponent 1).
+* Falloff: Godot's (and three.js') `(1 - (d/range)^4)^2 / d^attenuation`, d in metres, any attenuation exponent. Borealis' own falloff
+  (`1/(a d + b d^2) - bias`) cannot express it, so the vendored shaders carry a recorded patch
+  (`thirdparty/borealis/patches/0007-godot-light-model.patch`): a negative falloff bias in the packed light selects Godot's falloff, with
+  the exponent, 1/range and minus 1/(length of a metre) in the linear, quadratic and bias fields (`Lights.cs`, `Setup`).
+* Spots: `ConeOuter` = spot angle; the cone profile is Godot's `1 - rim^e` (rim = (1 - cos) / (1 - cos outer), e = spot attenuation), selected
+  by a negative cone ramp in the packed light (same patch). (three.js used a smoothstep with a penumbra that only approximates it; the
+  parity scenes with the default exponent differ by about 1 grey level at the cone edge.)
+* Diffuse: Lambert (`N.L`) instead of Borealis' `N.L^n (n+1)/2` (n from the roughness), same patch: Godot and three.js light a diffuse
+  surface that way, and the harness reads Godot's formula within 1 percent plus 0.01 at 0 to 3 m for every exponent (`--frames`, "positional lights").
 * Directional: the first light that casts shadows is the sun (3 cascades up to the largest of `shadowMaxDistance` and the camera far plane, map size from
   `directionalShadowSize`); the others are `ExtraSuns` (at most 8, one orthographic map each; shadows for the first
   `max_shadowed_directional_lights - 1` of them). `skyMode` sky-only suns do not light; light-only suns are not given to the sky
@@ -299,10 +303,7 @@ To be filled in by the feature tracks (the three.js list is in `drivers/three/RE
 * `Space.Projection` now gives a perspective clip `w` equal to the view depth in inches (Borealis' light clusters and depth
   reads depend on it; before this, lights whose radius did not reach the camera were culled).
 
-* Only one sun (the first enabled directional light) and a flat ambient colour are applied; other lights are ignored.
-* Environment (see "Environment" below): no sky reflections (Borealis has no sky reflection probe wired here; an `EnvMapObject`
-  and `CubeCapture` attempt in the harness did not light a sphere, so it was not shipped), no directional sky diffuse (the sky
-  lights the scene as one flat colour, the sky's mean), no `night_sky`/star fields, no sky fog (the sky is never fogged), no
+* Environment (see "Environment" below): no `night_sky`/star fields, no sky fog (the sky is never fogged), no
   background mode "keep" or canvas (both clear to transparent), no glow, adjustments, SSAO, SSIL, SDFGI or volumetric fog.
 
 ## Environment
@@ -319,8 +320,20 @@ To be filled in by the feature tracks (the three.js list is in `drivers/three/RE
   energy through `SkyTint`). `PanoramaSkyMaterial` goes through `iron_sky_panorama.shader`, which samples the equirectangular
   image directly (no cube conversion; `F_SRGB` marks 8 bit sRGB images). `skyBasis` is `SceneLighting.SkyRotation`.
   `SkyModel.cs` is the CPU evaluation of the same formulas, used for ambient and by the tests. Colours are linear radiance.
-* Ambient: source 0 background, 1 disabled, 2 colour, 3 sky; with a sky source the flat ambient is
-  `skyMean * bgEnergy * skyContribution + colour * energy * (1 - skyContribution)`, written to `AmbientColor` with alpha 1.
+* Ambient and reflections: source 0 background, 1 disabled, 2 colour, 3 sky. The sky (when it lights or is reflected) becomes a
+  reflection probe (`SkyProbe.cs`): a 64 texel cube map made on the CPU from the sky's radiance, uploaded as RGBA16F with five prefiltered
+  levels (64, 32, 16, 8, 4 texels a face; the last is the cosine convolved irradiance), held by one `EnvMapObject` with bounds far wider than
+  any scene. Borealis' lighting reads it per pixel: diffuse from the last level (directional irradiance, like Godot's sky ambient),
+  specular from the level `sqrt(roughness) * 5` times the BRDF factor. The probe's tint is the background energy, the last level is
+  times the ambient energy, the sky contribution `m` is `AmbientColor.a = 1 - m` (the flat ambient colour fills the rest), and the sky's
+  rotation turns the probe, not the cube. The cube is rebaked (about 10 ms) only when the sky, its suns or the energies change.
+  `reflectionSource`: sky always reflects, background reflects when the background is the sky, disabled leaves the glossy levels black
+  (the diffuse level stays; roughest surfaces read it as their reflection); a colour background has no reflection (nothing to reflect).
+  If the probe cannot be made the old flat ambient (the sky's mean) is used. Two additions to the vendored tree make it work
+  (`patches/0008`): sampled cube textures can be created with data, and the BRDF lookup table the shaders need
+  (`textures/dev/ggx_integrate_brdf_lut_schlick.vtex`, not in the vendored content, which made every probe reflection black) comes from the host
+  (`BrdfLookup`, integrated on the CPU at start). The sun's disc is left out of the cube (the sun is a light); its corona is in.
+  Godot's ambient energy multiplies the sky ambient too (three.js applied it only to the colour part).
 * Fog: Godot's two modes. Exponential is `1 - exp(-d * density)` (not three.js' squared form), depth fog ramps from `begin` to
   `end`; distances are converted to inches. The sky is not fogged.
 * `env = null` (the overdraw debug view) renders with a neutral background and white flat ambient as an approximation.
@@ -359,8 +372,8 @@ Known gaps:
   not uploaded either. Per-instance colours (MultiMesh, instance tint) are real and unaffected.
 * Billboards (Enabled, Y-Billboard, keep scale) turn per frame on the CPU (`InstanceTable.ApplyBillboards`, Godot's matrix);
   a billboard instance with a deformed (skinned or blend shape) mesh is not turned.
-* The sky ambient is one flat colour: the mean sky radiance weighted towards the upper hemisphere (`SkyModel.Average`), so a
-  floor under a blue sky is tinted less than Godot's directional irradiance would.
+* The sky probe's lobes are fixed Phong approximations of GGX (exponents over the levels 81, 16, 1) on a 64 texel cube: mirror reflections of a
+  detailed panorama are softer than a 256 texel PMREM, and sun discs are not reflected.
 * Layer masks are not applied: the camera cull mask is not part of the frame contract (applied "if sent" once it is).
 * Skinned meshes are rebuilt on the CPU per pose change (no GPU skinning pass in the trim); alpha is ignored on lines.
 
@@ -396,9 +409,9 @@ pixels. `FrameReader`, `Host` and `GodotPlugins.InitializeBorealis` need GodotSh
 `--environment` (`EnvironmentSuite.cs`, 89 checks, all passing with Mesa lavapipe) checks pixels: clear and custom colour, alpha 0
 for transparent, procedural sky gradient above the horizon and the ground below against `SkyModel`, sun discs, the physical sky,
 the panorama's bands, rotation and HDR values, ambient-only lighting for each source, fog growing with distance in both modes,
-tone passthrough, and sky churn (version changes and frees leave GPU memory stable). Not verified: comparison against three.js
-reference renders (no GPU path was available to render the three.js side), real windowed GPUs (only lavapipe), sky reflections
-(not implemented).
+tone passthrough, and sky churn (version changes and frees leave GPU memory stable). Sky probe checks (`--environment`, "sky probe"): directional ambient from a panorama (left, front, rotated), the drawn sky and the ambient turn together, metal
+spheres reflecting the zenith and near the horizon, reflection source disabled, ambient energy, background energy and sky contribution.
+Not verified: real windowed GPUs (only lavapipe).
 
 ## Shaders
 

@@ -124,6 +124,7 @@ public static class FrameReader
 			if ( Has( a, "color", out var ac ) ) e.AmbientColor = Color4( ac );
 			e.AmbientEnergy = Float( a, "energy", 1 );
 			e.AmbientSkyContribution = Float( a, "skyContribution", 1 );
+			e.ReflectionSource = Int( a, "reflectionSource", 0 );
 		}
 
 		if ( Has( d, "tone", out var tone ) && Dict( tone ) is { } t )

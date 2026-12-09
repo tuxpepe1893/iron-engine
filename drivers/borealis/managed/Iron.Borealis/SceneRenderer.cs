@@ -96,6 +96,8 @@ public sealed class SceneRenderer : IDisposable
 		Geometry = new GeometryState( this );
 		Lights = new LightState( this );
 		Environment = new EnvironmentState( this );
+		// Borealis' reflections read a BRDF table the vendored content does not have (patch 0008).
+		global::Borealis.ViewEnvironment.BrdfLookup = device.Backend.CreateTexture( new global::Borealis.TextureDesc { Width = BrdfLookup.Size, Height = BrdfLookup.Size, Depth = 1, Format = global::Borealis.TextureFormat.RGBA16161616F, Samples = 1, Mips = 1, Data = BrdfLookup.Pixels() }, "brdf lookup" );
 	}
 
 	/// <summary>Number of resources held, for tests and diagnostics.</summary>

@@ -48,6 +48,7 @@ sealed class EnvironmentSuite
 			("physical sky", PhysicalSky),
 			("panorama sky and sky rotation", PanoramaSky),
 			("ambient light", Ambient),
+			("sky probe: directional ambient and reflections", SkyProbeScenes),
 			("fog", Fog),
 			("tone mapping passthrough and overdraw", ToneAndOverdraw),
 			("sky churn", Churn),
@@ -564,7 +565,8 @@ sealed class EnvironmentSuite
 		var material = ProceduralMaterial();
 		var desc = SkyDescription.From( material );
 		var sky = new SkyData { Id = 10, Version = 1, Material = material };
-		var average = SkyModel.Average( desc, Suns() );
+		// A white floor faces up: it receives the cosine weighted irradiance of the upper hemisphere (Godot's directional sky ambient).
+		var average = UpIrradiance( desc, Suns() );
 		var brightness = (average.X + average.Y + average.Z) / 3;
 		Check( "the default sky has a mean radiance worth testing", brightness > 0.1f && brightness < 0.8f, Fmt( average ) );
 
@@ -575,7 +577,7 @@ sealed class EnvironmentSuite
 
 		var r = Settle( FloorFrame( Env( FrameEnums.AmbientSky ), sky ), "env-ambient-sky.png" );
 		var px = Mean( r, W / 2, H / 2, 3 );
-		Check( "ambient from the sky: a white floor reads the mean radiance of the sky", Close( px, average, 0.1f, 0.02f ), $"{Fmt( px )} expected {Fmt( average )}" );
+		Check( "ambient from the sky: a white floor reads the cosine weighted radiance of the upper hemisphere", Close( px, average, 0.1f, 0.02f ), $"{Fmt( px )} expected {Fmt( average )}" );
 
 		r = Settle( FloorFrame( Env( FrameEnums.AmbientSky, bgEnergy: 2 ), sky ) );
 		px = Mean( r, W / 2, H / 2, 3 );
@@ -585,10 +587,10 @@ sealed class EnvironmentSuite
 		px = Mean( r, W / 2, H / 2, 3 );
 		Check( "ambient from the background with a sky background is the sky's", Close( px, average, 0.1f, 0.02f ), $"{Fmt( px )} expected {Fmt( average )}" );
 
-		var mixed = average * 0.4f + new NVec( 0.6f * 0.5f * L( 1 ), 0.6f * 0.5f * L( 1 ), 0.6f * 0.5f * L( 1 ) );
+		var mixed = average * (0.4f * 0.5f) + new NVec( 0.6f * 0.5f * L( 1 ), 0.6f * 0.5f * L( 1 ), 0.6f * 0.5f * L( 1 ) );
 		r = Settle( FloorFrame( Env( FrameEnums.AmbientSky, energy: 0.5f, contribution: 0.4f ), sky ) );
 		px = Mean( r, W / 2, H / 2, 3 );
-		Check( "sky contribution 0.4: 0.4 of the sky plus 0.6 of the colour times its energy", Close( px, mixed, 0.1f, 0.02f ), $"{Fmt( px )} expected {Fmt( mixed )}" );
+		Check( "sky contribution 0.4: 0.4 of the sky plus 0.6 of the colour, times the ambient energy", Close( px, mixed, 0.1f, 0.02f ), $"{Fmt( px )} expected {Fmt( mixed )}" );
 
 		r = Settle( FloorFrame( Env( FrameEnums.AmbientSky ), sky, transparent: true ) );
 		px = Mean( r, W / 2, H / 2, 3 );
@@ -624,10 +626,173 @@ sealed class EnvironmentSuite
 		pf.Textures.Add( new TextureData { Id = 800, Version = 1, Type = "2d", Width = pw, Height = ph, Format = "rgba8", Srgb = true, Mipmaps = 1, Data = data } );
 		r = Settle( pf );
 		px = Mean( r, W / 2, H / 2, 3 );
-		// The upper half of the sphere is white and the lower black: the mean is 0.5 (the rows are weighted by sin, symmetric).
-		Check( "a panorama sky's ambient is the mean of its image over the sphere", Close( px, 0.5f, 0.5f, 0.5f, 0.05f ), Fmt( px ) );
+		// The upper half of the sphere is white and the lower black: an up facing floor sees white.
+		Check( "a panorama sky's ambient: the floor sees the white upper half of the image", Close( px, 1f, 1f, 1f, 0.1f ), Fmt( px ) );
 		FreeFloor();
 		renderer.Free( new FreedData { Skies = new[] { 10 }, Textures = new[] { 800 } } );
+	}
+
+
+	/// <summary>Cosine weighted mean radiance of the upper hemisphere (what an up facing diffuse surface receives from a sky, over pi).</summary>
+	static NVec UpIrradiance( SkyDescription desc, IReadOnlyList<SkySun> suns, int samples = 4096 )
+	{
+		var sum = NVec.Zero;
+		var total = 0f;
+		var golden = MathF.PI * (3 - MathF.Sqrt( 5 ));
+		for ( int i = 0; i < samples; i++ )
+		{
+			var y = 1 - (i + 0.5f) / samples;
+			var r = MathF.Sqrt( MathF.Max( 0, 1 - y * y ) );
+			var phi = golden * i;
+			sum += SkyModel.Evaluate( desc, suns, new NVec( MathF.Cos( phi ) * r, y, MathF.Sin( phi ) * r ) ) * y;
+			total += y;
+		}
+
+		return sum / total;
+	}
+
+	/// <summary>A frame of a white sphere (radius 1, centre 1 m up) and, optionally, a metal one (radius 1, 3 m to the side), seen from above.</summary>
+	FrameData SphereFrame( EnvironmentData env, SkyData sky, MaterialData sphereMaterial )
+	{
+		var f = FloorFrame( env, sky );
+		f.Instances.Clear();
+		f.Materials.Clear();
+		f.Materials.Add( sphereMaterial );
+		f.Meshes.Add( MaterialBuilders.Sphere( 11, 1 ) );
+		f.Instances.Add( FrameBuilders.Instance( 20 + sphereMaterial.Id, 11, FrameBuilders.Xform( 0, 1, 0 ), sphereMaterial.Id ) );
+		f.Visible = new[] { 20 + sphereMaterial.Id };
+		return f;
+	}
+
+	(float r, float g, float b, float a) SphereAt( RenderResult r, float nx, float ny, float nz )
+	{
+		var camera = FrameBuilders.LookAt( (0, 6, 0.01f), (0, 0, 0) );
+		var proj = FrameBuilders.Perspective( 30, (float)W / H, 0.1f, 100 );
+		var (px, py, _) = FrameBuilders.ToPixel( camera, proj, W, H, nx, 1 + ny, nz );
+		return Mean( r, (int)px, (int)py, 2 );
+	}
+
+	/// <summary>An image of two halves: columns in [from, to) of 64 white, the rest black; a panorama sky material.</summary>
+	static (MaterialData, TextureData) HalfPanorama( int id, int from, int to )
+	{
+		const int pw = 64, ph = 32;
+		var data = new byte[pw * ph * 4];
+		for ( int y = 0; y < ph; y++ )
+			for ( int x = 0; x < pw; x++ )
+			{
+				var o = (y * pw + x) * 4;
+				var v = (byte)(x >= from && x < to ? 255 : 0);
+				data[o] = v; data[o + 1] = v; data[o + 2] = v; data[o + 3] = 255;
+			}
+
+		var m = new MaterialData { Id = id, Valid = true, Code = "shader_type sky; uniform sampler2D source_panorama : source_color;" };
+		m.Textures["source_panorama"] = new TextureRef { Id = 800 + id, Srgb = true };
+		return (m, new TextureData { Id = 800 + id, Version = 1, Type = "2d", Width = pw, Height = ph, Format = "rgba8", Srgb = true, Mipmaps = 1, Data = data });
+	}
+
+	/// <summary>The sky probe: the ambient light depends on the surface's direction, the reflections show the sky, the sources are honoured.</summary>
+	void SkyProbeScenes()
+	{
+		var white = MaterialBuilders.Base( 2, 1, 1, 1 );
+		white.Params["roughness"] = 1f;
+		EnvironmentData Env( int source = FrameEnums.AmbientSky, int reflection = FrameEnums.ReflectionBg, float[] basis = null, float energy = 1, float bgEnergy = 1, float contribution = 1 ) => new()
+		{
+			Bg = FrameEnums.BgSky, Sky = 10, BgEnergy = bgEnergy, Color = new[] { 0.5f, 0.25f, 0.1f, 1f }, AmbientSource = source, AmbientColor = new[] { 1f, 1f, 1f, 1f },
+			AmbientEnergy = energy, AmbientSkyContribution = contribution, ReflectionSource = reflection, SkyBasis = basis ?? new float[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 },
+		};
+
+		// Left half of the panorama white: Godot's left (-X, the camera looks down -Z) is bright, its right dark.
+		var (leftMaterial, leftTexture) = HalfPanorama( 10, 0, 32 );
+		int version = 0;
+		FrameData Pano( EnvironmentData env, (MaterialData, TextureData) p, MaterialData sphere )
+		{
+			var f = SphereFrame( env, new SkyData { Id = 10, Version = 100 + ++version, Material = p.Item1 }, sphere );
+			f.Textures.Add( p.Item2 );
+			return f;
+		}
+
+		var r = Settle( Pano( Env(), (leftMaterial, leftTexture), white ), "env-probe-left.png" );
+		var left = SphereAt( r, -0.7f, 0.7f, 0 );
+		var right = SphereAt( r, 0.7f, 0.7f, 0 );
+		Check( "sky ambient is directional: a surface leaning to the white left half is bright, to the black right half dark", left.r > 0.7f && right.r < 0.3f, $"left {Fmt( left )}, right {Fmt( right )}" );
+
+		// Front half white (the centre of the image is straight ahead, -Z).
+		var (frontMaterial, frontTexture) = HalfPanorama( 11, 16, 48 );
+		r = Settle( Pano( Env(), (frontMaterial, frontTexture), white ), "env-probe-front.png" );
+		var front = SphereAt( r, 0, 0.7f, -0.7f );
+		var back = SphereAt( r, 0, 0.7f, 0.7f );
+		Check( "sky ambient is directional: ahead (-Z) is bright, behind dark", front.r > 0.7f && back.r < 0.3f, $"ahead {Fmt( front )}, behind {Fmt( back )}" );
+
+		// The sky's rotation turns the ambient: a quarter turn about the vertical axis moves the white half from -X to +Z or -Z.
+		var turned = Settle( Pano( Env( basis: new float[] { 0, 0, -1, 0, 1, 0, 1, 0, 0 } ), (leftMaterial, leftTexture), white ), "env-probe-turned.png" );
+		var tl = SphereAt( turned, -0.7f, 0.7f, 0 ); var tr = SphereAt( turned, 0.7f, 0.7f, 0 ); var tf = SphereAt( turned, 0, 0.7f, -0.7f ); var tb = SphereAt( turned, 0, 0.7f, 0.7f );
+		Console.WriteLine( $"   turned sky: -X {Fmt( tl )}, +X {Fmt( tr )}, -Z {Fmt( tf )}, +Z {Fmt( tb )}" );
+		Check( "a quarter turn of the sky moves the bright side off the X axis", MathF.Abs( tl.r - tr.r ) < 0.1f && MathF.Abs( tf.r - tb.r ) > 0.4f, $"-X {Fmt( tl )}, +X {Fmt( tr )}, -Z {Fmt( tf )}, +Z {Fmt( tb )}" );
+
+		// The drawn sky and the probe turn the same way: the turned sky is black straight ahead (-Z) and white behind (yaw 180), and so is the ambient.
+		var turnedBasis = new float[] { 0, 0, -1, 0, 1, 0, 1, 0, 0 };
+		var sf = SkyFrame( 0, 0, SkyEnv( 10, basis: turnedBasis ), new SkyData { Id = 10, Version = 100 + version, Material = leftMaterial } );
+		sf.Textures.Add( leftTexture );
+		var ahead = Mean( Settle( sf ), W / 2, H / 2 );
+		var sb = SkyFrame( 180, 0, SkyEnv( 10, basis: turnedBasis ), new SkyData { Id = 10, Version = 100 + version, Material = leftMaterial } );
+		sb.Textures.Add( leftTexture );
+		var behind = Mean( Settle( sb ), W / 2, H / 2 );
+		Check( "the drawn sky and the probe's ambient turn together", ahead.r < 0.3f && behind.r > 0.7f && tf.r < 0.3f && tb.r > 0.7f, $"sky ahead {Fmt( ahead )}, behind {Fmt( behind )}; ambient ahead {tf.r:F2}, behind {tb.r:F2}" );
+
+		// Procedural sky: an up facing point reads the zenith, a down facing one the ground.
+		var material = ProceduralMaterial();
+		var desc = SkyDescription.From( material );
+		var skyData = new SkyData { Id = 10, Version = 5, Material = material };
+		var none = Suns();
+		var up = SphereFrame( Env(), skyData, white );
+		r = Settle( up, "env-probe-proc.png" );
+		var top = SphereAt( r, 0, 1, 0 );
+		var topWant = UpIrradiance( desc, none );
+		Check( "procedural sky: the top of a white sphere reads the upper hemisphere's irradiance", Close( top, topWant, 0.08f, 0.01f ), $"{Fmt( top )} expected {Fmt( topWant )}" );
+
+		// Reflections: a mirror like metal sphere shows the zenith at its top and the horizon at its side.
+		var metal = MaterialBuilders.Base( 3, 1, 1, 1 );
+		metal.Params["metallic"] = 1f;
+		metal.Params["roughness"] = 0.05f;
+		r = Settle( SphereFrame( Env( FrameEnums.AmbientDisabled ), skyData, metal ), "env-probe-metal.png" );
+		var mTop = SphereAt( r, 0, 1, 0 );
+
+		var zenith = SkyModel.Evaluate( desc, none, NVec.UnitY );
+		Check( "metal sphere: its top reflects the zenith of the sky", Close( mTop, zenith, 0.2f, 0.02f ), $"{Fmt( mTop )} expected {Fmt( zenith )}" );
+		// A point whose normal leans a little less than 45 degrees reflects the sky above the horizon (the view ray is not vertical).
+		var sideN = NVec.Normalize( new NVec( 0.6f, 0.8f, 0 ) );
+		var mSide = SphereAt( r, sideN.X, sideN.Y, sideN.Z );
+		var view = NVec.Normalize( new NVec( sideN.X, 1 + sideN.Y - 6, sideN.Z - 0.01f ) );
+		var bounce = view - 2 * NVec.Dot( view, sideN ) * sideN;
+		var sideWant = SkyModel.Evaluate( desc, none, bounce );
+		Check( "metal sphere: its side reflects the sky near the horizon ", Close( mSide, sideWant, 0.3f, 0.03f ), $"{Fmt( mSide )} expected about {Fmt( sideWant )} (reflected ray {bounce.X:F2}, {bounce.Y:F2}, {bounce.Z:F2})" );
+
+		// ReflectionSource disabled: the metal reflects nothing, ambient from the sky stays for diffuse surfaces.
+		r = Settle( SphereFrame( Env( FrameEnums.AmbientSky, FrameEnums.ReflectionDisabled ), skyData, metal ), "env-probe-metal-off.png" );
+		var off = SphereAt( r, 0, 1, 0 );
+		Check( "reflection source disabled: the metal sphere reflects nothing", off.r < 0.03f && off.g < 0.03f && off.b < 0.03f, Fmt( off ) );
+		r = Settle( SphereFrame( Env( FrameEnums.AmbientSky, FrameEnums.ReflectionDisabled ), skyData, white ), "env-probe-white-off.png" );
+		var stillLit = SphereAt( r, 0, 1, 0 );
+		Check( "reflection source disabled: the sky still lights a diffuse sphere", Close( stillLit, topWant, 0.08f, 0.01f ), $"{Fmt( stillLit )} expected {Fmt( topWant )}" );
+
+		// Ambient colour source with reflections from the sky: flat colour light plus the metal's reflection.
+		r = Settle( SphereFrame( Env( FrameEnums.AmbientColor, FrameEnums.ReflectionSky, energy: 0.5f ), skyData, white ), "env-probe-colour.png" );
+		var flat = SphereAt( r, 0, 1, 0 );
+		Check( "ambient colour source: the diffuse sphere reads the colour times its energy (the sky's reflection adds a little)", flat.r > 0.45f && flat.r < 0.6f, Fmt( flat ) );
+
+		// Ambient energy scales the sky ambient; the background energy scales it too.
+		r = Settle( SphereFrame( Env( energy: 0.5f ), skyData, white ) );
+		var half = SphereAt( r, 0, 1, 0 );
+		Check( "sky ambient times the ambient energy 0.5", Close( half, topWant * 0.5f, 0.08f, 0.01f ), $"{Fmt( half )} expected {Fmt( topWant * 0.5f )}" );
+		r = Settle( SphereFrame( Env( bgEnergy: 2 ), skyData, white ) );
+		var two = SphereAt( r, 0, 1, 0 );
+		Check( "sky ambient times the background energy 2", Close( two, topWant * 2, 0.08f, 0.02f ), $"{Fmt( two )} expected {Fmt( topWant * 2 )}" );
+		r = Settle( SphereFrame( Env( contribution: 0.25f, energy: 1 ), skyData, white ) );
+		var mixed = SphereAt( r, 0, 1, 0 );
+		var mixWant = topWant * 0.25f + new NVec( 0.75f, 0.75f, 0.75f );
+		Check( "sky contribution 0.25: a quarter of the sky plus three quarters of the white ambient colour", Close( mixed, mixWant, 0.08f, 0.02f ), $"{Fmt( mixed )} expected {Fmt( mixWant )}" );
+
+		renderer.Free( new FreedData { Skies = new[] { 10 }, Textures = new[] { 810, 811 }, Instances = new[] { 22, 23 }, Meshes = new[] { 11 }, Materials = new[] { 2, 3 } } );
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------

@@ -1025,6 +1025,7 @@ Dictionary RasterizerSceneBorealis::_build_environment(RID p_env, const Color &p
 	ambient["color"] = color_to_array(environment_get_ambient_light(p_env));
 	ambient["energy"] = environment_get_ambient_light_energy(p_env);
 	ambient["skyContribution"] = environment_get_ambient_sky_contribution(p_env);
+	ambient["reflectionSource"] = (int)environment_get_reflection_source(p_env);
 	env["ambient"] = ambient;
 
 	Dictionary tone;

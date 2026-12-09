@@ -53,6 +53,15 @@ internal sealed class TextureTable : IDisposable
 		/// bytes taken as sRGB (decoded to linear first) and as they are. The same for rgba16f.
 		/// </summary>
 		public System.Numerics.Vector3 AverageDecoded, AverageRaw;
+
+		/// <summary>
+		/// A 2:1 texture (an equirectangular panorama) shrunk to at most 256 x 128, RGB as stored (0 to 1 for rgba8, not decoded;
+		/// the half floats of rgba16f), for the CPU's sky probe; null for other textures.
+		/// </summary>
+		public float[] Thumb;
+
+		/// <summary>Size of <see cref="Thumb"/>.</summary>
+		public int ThumbWidth, ThumbHeight;
 	}
 
 	/// <summary>Bytes of texture data kept for repacking; over it the largest sRGB (colour) textures lose theirs first.</summary>
@@ -101,6 +110,7 @@ internal sealed class TextureTable : IDisposable
 		entry.Mips = texture is null ? 1 : Math.Max( 1, Math.Min( t.Mipmaps, MipCount( t.Width, t.Height ) ) );
 		entry.AverageDecoded = PanoramaAverage.Of( t, true );
 		entry.AverageRaw = PanoramaAverage.Of( t, false );
+		(entry.Thumb, entry.ThumbWidth, entry.ThumbHeight) = PanoramaAverage.Thumbnail( t );
 		entry.Texture = texture;
 		Retain( entry, t.Type == "2d" && t.Format == "rgba8" && texture is not null ? t.Data : null );
 		entries[t.Id] = entry;

@@ -74,6 +74,13 @@ internal sealed class ViewEnvironment : IDisposable
 
 	GpuTexture[] viewTextures;
 
+	/// <summary>
+	/// Iron Engine: the BRDF lookup table (the split sum scale and bias of the specular reflection, square roots of them, uv =
+	/// (N.V, roughness)), made by the host because the vendored content has no <c>ggx_integrate_brdf_lut_schlick.vtex</c>: without
+	/// it every probe reflection reads black. Set before the first view is drawn; null loads the file.
+	/// </summary>
+	public static GpuTexture BrdfLookup { get; set; }
+
 	public unsafe void Apply( GpuContext context, SceneLighting lighting, Features.LightBinnerFeature binner, in GPUDirectionalLight sun, in ViewSpace space = default, Vector3 lightingOffset = default, VolumetricFog fog = null, RenderView view = null )
 	{
 		// The extra suns' count rides in the sun's direction's spare w: they follow the binned lights in the light buffer
@@ -200,7 +207,7 @@ internal sealed class ViewEnvironment : IDisposable
 		foreach ( var name in EmptyBuffers )
 			attributes.Set( name, emptyBuffer );
 
-		viewTextures ??= ViewTextures.Select( x => RenderHost.Current.Device.LoadTexture( x.Path ) ).ToArray();
+		viewTextures ??= ViewTextures.Select( x => x.Attribute == ViewTextures[0].Attribute && BrdfLookup is not null ? BrdfLookup : RenderHost.Current.Device.LoadTexture( x.Path ) ).ToArray();
 		for ( int i = 0; i < viewTextures.Length; i++ )
 			attributes.Set( ViewTextures[i].Attribute, viewTextures[i] );
 
