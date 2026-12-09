@@ -258,6 +258,14 @@ exists) is s&box's `Directory.GetThirdPartyNotices`; `Mounts.GetThirdPartyNotice
 beside resources and in drag previews, shows the selected resource's picture, and a **Third-Party Notices...** button when the
 mount has notices.
 
+## Hot reload and generated metadata
+
+Edit and Continue deltas (method-body edits) skip the source generators. Two generators read method bodies, so their output describes the last full build once a delta ran:
+
+- `NativeDependenciesGenerator` (`Iron.NativeDependencies.*` assembly metadata). Export and the build-profile detection call `CollectNativeDependencies`, which always runs a full `ExportRelease` MSBuild build of the sources on disk and reads that assembly; deltas never reach it. Code that reads a loaded assembly must use `Iron.HotReload.GeneratedMetadata.ReadNativeDependencies`, which flags the list as a lower bound (`IsLowerBound`, `IsComplete` false) once a delta was applied. The in-process compiler skips this generator, so its images carry no manifest at all, which `NativeDependencyManifest` already reads as unresolved.
+- `ReloadMetadataGenerator` (`ReloadLambdaOwner`, `ReloadStateMachineLayout`). A strict reload does not trust them for a method a delta patched (`DeltaPatches.IsPatched`). The compiler service re-runs body-reading generators in the first structural compile after deltas, and `CompileResult.GeneratedMetadataStale` is set from a delta until then.
+- The debugger status message (`iron_hotreload:status`) carries a trailing field with `ReloadReport.GeneratedMetadataStale`, so the editor knows that a running debug player diverged from the build on disk.
+
 ## Tests
 
 Install the .NET 11 SDK first. Run the harnesses from the repository root. The Python runners take

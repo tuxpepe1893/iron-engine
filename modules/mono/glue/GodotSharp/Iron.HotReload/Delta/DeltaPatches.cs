@@ -38,6 +38,17 @@ public static class DeltaPatches
         }
     }
 
+    /// <summary>True when at least one delta was applied to an assembly that is still loaded in this process (a swapped-out generation counts until it unloads).</summary>
+    public static bool AnyApplied
+    {
+        get
+        {
+            foreach (var pair in Table)
+                lock (pair.Value) if (pair.Value.Epoch > 0) return true;
+            return false;
+        }
+    }
+
     /// <summary>
     /// How many deltas were applied to <paramref name="assembly"/>. What was worked out from the original image of a generation
     /// (validation, generic static references, static roots) is out of date once this changes.

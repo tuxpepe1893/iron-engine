@@ -13,6 +13,7 @@ try
     Tests.PumpSwap();
     Tests.PumpDelta();
     Tests.PumpDeltaRefused();
+    Tests.PumpMetadataStale();
     Tests.PumpDeltaUnavailable();
     Tests.PumpFailureRecovery();
     Tests.PumpStaleAndSafePoint();
@@ -62,7 +63,7 @@ internal static class Tests
         var diagnostics = new[] { new ReloadDiagnostic("error", "CS1002", "; expected", "res://Level.cs", 12, 34) };
         var report = new ReloadReport(new ReloadResult(ReloadStatus.Applied, "abc", null, Ms(20), Ms(1582)), ReloadReport.KindSwap, "rude edit: new field", stages, Ms(1627), diagnostics, "dotnet");
         var data = ReloadStatusMessage.Encode(report);
-        Check(data.Length == 11, "payload size");
+        Check(data.Length == 12, "payload size");
         Check((string)data[0]! == "Applied" && (string)data[1]! == "abc" && (double)data[2]! == 20 && (string)data[3]! == "" && (double)data[4]! == 1582, "the first five fields keep their original meaning");
         var decoded = ReloadStatusMessage.Decode(data)!;
         Check(decoded.Kind == "swap" && decoded.Reason == "rude edit: new field" && decoded.Source == "dotnet", "kind, reason and source survive");
@@ -81,6 +82,8 @@ internal static class Tests
         Check(legacy.Result.Status == ReloadStatus.Rejected && legacy.Result.Diagnostic == "build failed" && legacy.Kind == "swap", "legacy payload decodes");
         Check(ReloadStatusMessage.Decode(new object?[] { "x" }) == null, "short payload is not a status message");
         // A newer game may append fields; unknown ones are ignored.
+        Check(!decoded.GeneratedMetadataStale && ReloadStatusMessage.Decode(ReloadStatusMessage.Encode(report with { GeneratedMetadataStale = true }))!.GeneratedMetadataStale, "the stale-metadata flag round-trips");
+        Check(!ReloadStatusMessage.Decode(data.Take(11).ToArray())!.GeneratedMetadataStale, "a game from before the flag decodes as not stale");
         Check(ReloadStatusMessage.Decode(data.Append("future").ToArray())!.Kind == "swap", "extra fields are ignored");
         Console.WriteLine("PASS debugger status payload is additive and round-trips");
     }
@@ -140,6 +143,33 @@ internal static class Tests
         Check(report.Stages.Pause == TimeSpan.Zero && report.Headline.StartsWith("Hot reloaded (delta)"), "a delta pauses nothing: " + report.Headline);
         ReloadSources.DeltaApplier = null;
         Console.WriteLine("PASS delta update bypasses the swap");
+    }
+
+    public static void PumpMetadataStale()
+    {
+        var applier = new FakeApplier();
+        ReloadSources.DeltaApplier = applier;
+        var source = new FakeSource();
+        var host = new FakeHost();
+        var pump = new ReloadPump(source, host);
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/1" });
+        pump.Tick();
+        Check(!host.Reports.Last().GeneratedMetadataStale, "a swap alone leaves the generated metadata fresh");
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = Delta(), ChangedAtUtc = DateTime.UtcNow });
+        pump.Tick();
+        Check(host.Reports.Last().Kind == "delta" && host.Reports.Last().GeneratedMetadataStale, "a delta marks the generated metadata possibly stale");
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = Delta(), ChangedAtUtc = DateTime.UtcNow });
+        pump.Tick();
+        Check(host.Reports.Last().GeneratedMetadataStale, "it stays stale across further deltas");
+        host.NextReload = new ReloadResult(ReloadStatus.Rejected, "", "refused", Ms(1));
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/2" });
+        pump.Tick();
+        Check(host.Reports.Last().GeneratedMetadataStale, "a rejected swap does not regenerate anything");
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/3" });
+        pump.Tick();
+        Check(host.Reports.Last().Result.Status == ReloadStatus.Applied && !host.Reports.Last().GeneratedMetadataStale, "an applied structural swap clears the mark");
+        ReloadSources.DeltaApplier = null;
+        Console.WriteLine("PASS generated metadata staleness follows deltas and swaps");
     }
 
     public static void PumpDeltaRefused()

@@ -13,6 +13,13 @@ public sealed record ReloadReport(
     IReadOnlyList<ReloadDiagnostic> Diagnostics,
     string Source)
 {
+    /// <summary>
+    /// True when this process runs code that Edit and Continue deltas changed. Metadata that generators computed from method bodies
+    /// (<c>Iron.NativeDependencies.*</c>, the reload fingerprints) describes the last full build, not the running code, so editor and export tooling must not
+    /// read it out of the debug player as complete. See <see cref="GeneratedMetadata"/>.
+    /// </summary>
+    public bool GeneratedMetadataStale { get; init; }
+
     public const string KindDelta = "delta";
     public const string KindSwap = "swap";
     public const string KindNone = "none";
@@ -81,6 +88,7 @@ public static class ReloadStatusMessage
             }),
             JsonSerializer.Serialize(report.Diagnostics.Select(d => new[] { d.Severity, d.Id, d.Message, d.File ?? "", d.Line.ToString(CultureInfo.InvariantCulture), d.Column.ToString(CultureInfo.InvariantCulture) })),
             report.Source,
+            report.GeneratedMetadataStale ? "1" : "0",
         };
     }
 
@@ -123,7 +131,10 @@ public static class ReloadStatusMessage
         }
         catch (JsonException) { }
         var reason = Text(data, 6);
-        return new ReloadReport(result, Text(data, 5), reason.Length == 0 ? null : reason, stages, TimeSpan.FromMilliseconds(Number(data, 7)), diagnostics, Text(data, 10));
+        return new ReloadReport(result, Text(data, 5), reason.Length == 0 ? null : reason, stages, TimeSpan.FromMilliseconds(Number(data, 7)), diagnostics, Text(data, 10))
+        {
+            GeneratedMetadataStale = data.Count > 11 && Text(data, 11) == "1",
+        };
     }
 
     private static string Value(TimeSpan span) => span.TotalMilliseconds.ToString("F1", CultureInfo.InvariantCulture);
