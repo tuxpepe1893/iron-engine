@@ -29,7 +29,7 @@ internal sealed partial class NetworkSystem
     /// <summary>How long a client keeps trying one elected successor before moving to the next.</summary>
     private static double CandidateWindow => Math.Max(5.0, Networking.HostTimeout);
 
-    internal INetTransport? Transport => _transport;
+    internal INetTransport? Transport => (_transport as MeteredTransport)?.Inner ?? _transport;
 
     private void SendHeartbeats(double now)
     {

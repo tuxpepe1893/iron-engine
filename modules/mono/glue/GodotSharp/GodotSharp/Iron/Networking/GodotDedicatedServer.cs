@@ -1,10 +1,8 @@
 #nullable enable
 
 using System;
-using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Linq;
-using System.Threading;
 using Godot;
 
 namespace Iron.Networking;
@@ -24,9 +22,6 @@ namespace Iron.Networking;
 /// </summary>
 public static class DedicatedServer
 {
-    private static readonly ConcurrentQueue<string> Lines = new();
-    private static Thread? _reader;
-    private static SceneTree? _tree;
     private static bool _scheduled;
 
     /// <summary>
@@ -110,11 +105,6 @@ public static class DedicatedServer
         var lobby = options.Lobby;
         GD.Print($"[server] {lobby.Name}: listening on {lobby.Transport} port {lobby.Port}, {lobby.MaxPlayers} slots{(string.IsNullOrEmpty(lobby.Password) ? "" : ", password protected")}{(lobby.Hidden ? ", hidden" : "")}{(lobby.Privacy != LobbyPrivacy.Public ? $", {lobby.Privacy}" : "")}");
         GD.Print($"[server] Map {Networking.MapName}, {Engine.MaxFps} ticks per second");
-        if (Engine.GetMainLoop() is SceneTree tree && tree != _tree)
-        {
-            _tree = tree;
-            tree.ProcessFrame += Pump;
-        }
         ServerConsole.QuitRequested -= OnQuit;
         ServerConsole.QuitRequested += OnQuit;
         Networking.Disconnected -= OnDisconnected;
@@ -122,52 +112,12 @@ public static class DedicatedServer
         if (options.Console)
         {
             GD.Print("[server] Type 'help' for console commands");
-            StartReader();
+            NetworkConsole.Start();
         }
     }
 
     /// <summary>Run a console command as if typed into the server and print its output.</summary>
-    public static void Execute(string line)
-    {
-        string output = ServerConsole.Execute(line);
-        if (!string.IsNullOrEmpty(output))
-            GD.Print(output);
-    }
-
-    private static void StartReader()
-    {
-        if (_reader != null)
-            return;
-        _reader = new Thread(() =>
-        {
-            try
-            {
-                string? line;
-                while ((line = Console.In.ReadLine()) != null)
-                    Lines.Enqueue(line);
-            }
-            catch (Exception e) when (e is System.IO.IOException or ObjectDisposedException)
-            {
-                // No console: nothing to read.
-            }
-        })
-        {
-            IsBackground = true,
-            Name = "Iron dedicated server console",
-        };
-        _reader.Start();
-    }
-
-    private static void Pump()
-    {
-        while (Lines.TryDequeue(out var line))
-        {
-            if (string.IsNullOrWhiteSpace(line))
-                continue;
-            GD.Print("> " + line.Trim());
-            Execute(line);
-        }
-    }
+    public static void Execute(string line) => NetworkConsole.Execute(line);
 
     private static void OnDisconnected(string reason)
     {

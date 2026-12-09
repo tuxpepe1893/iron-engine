@@ -279,6 +279,16 @@ Edit and Continue deltas (method-body edits) skip the source generators. Two gen
 - `ReloadMetadataGenerator` (`ReloadLambdaOwner`, `ReloadStateMachineLayout`). A strict reload does not trust them for a method a delta patched (`DeltaPatches.IsPatched`). The compiler service re-runs body-reading generators in the first structural compile after deltas, and `CompileResult.GeneratedMetadataStale` is set from a delta until then.
 - The debugger status message (`iron_hotreload:status`) carries a trailing field with `ReloadReport.GeneratedMetadataStale`, so the editor knows that a running debug player diverged from the build on disk.
 
+## Networking: statistics, simulation, console and profiler
+
+`Connection.Stats` (and `Networking.LocalStats`, `Networking.HostStats`) return a `ConnectionStats`: `Ping`, `Jitter`, `PacketLoss`, and bytes and messages in and out, as totals and per second over the last second. Every transport is wrapped by `MeteredTransport`, so the traffic numbers are the same on ENet, WebSocket and WebRTC; ping, jitter and loss come from the transport where it measures them (ENet). A host has numbers for each client, a client only for the host, and `Connection.Local.Stats` covers everything the machine sends and receives. `Networking.MessageStatistics` counts messages and bytes per protocol message type (`Hello`, `Delta`, `Rpc`, `Message`, ...) since the session started.
+
+`Networking.FakeLag`, `FakeJitter` (both milliseconds), `FakePacketLoss` and `FakePacketDuplication` (percent) simulate a bad network and can change while a session runs. They apply to what this machine sends: reliable packets are only delayed, and keep their order; unreliable ones can also be dropped, duplicated or overtake each other. Ping and jitter in the stats include the simulated part. `Networking.AddEmptyConnection(name)` (host only) adds an active connection with no peer behind it, to fill a lobby for load tests; it is invisible to clients and `Connection.Kick` removes it.
+
+`ServerConsole` commands work in any game that reads them, not only on a dedicated server. Start the game with `--net-console` (or call `NetworkConsole.Start()`) and type into its standard input: `status`, `netstats` (stats per connection and per message type), `netsim lag 100 jitter 20 loss 5 dup 2` or `netsim off`, `disconnect`, and on a host `addempty 20`, `kick`, `ban` and the other host commands (`help` lists them). A dedicated server starts the console by itself.
+
+While the editor's Network Profiler runs, the game sends it the traffic of each protocol message type five times a second as rows named `Iron/<type>` in its RPC table (`GodotNetworkProfiler`). The bandwidth numbers above the table already include Iron's traffic.
+
 ## Tests
 
 Install the .NET 11 SDK first. Run the harnesses from the repository root. The Python runners take
@@ -297,7 +307,10 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Hot reload migration | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Migration.Tests [name filter] [--verbose]` |
 | Hot reload compiler | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Compiler.Tests [name filter]`. The `RealProject` suite is skipped unless `IRON_COMPILER_TEST_PROJECT` points at a restored `.csproj`. |
 | Hot reload deltas | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Delta.Tests`, which also applies a real delta and then a strict reload (internal switches: `--suite`, `--emit-fixture`) |
-| Networking | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
+| Networking (sessions, stats, simulated conditions, empty connections, console commands) | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
+| Networking between engine processes (`--suite session` by default; `dedicated-server`, `voice`, ...) | `python3 misc/iron/test_networking.py --engine bin/<editor binary>.mono [--suite ...]` |
+| Network console driven over stdin on a real ENet connection (netstats, netsim, addempty, kick, disconnect; prints `NET_TEST_PASS`) | `python3 misc/iron/test_networking.py --engine bin/<editor binary>.mono --suite net-tools` |
+| Network Profiler frames read by a fake editor debugger (per message type rows, off when the profiler is stopped; prints `NET_TEST_PASS`) | `python3 misc/iron/test_networking.py --engine bin/<editor binary>.mono --suite net-profiler` |
 | Mounts (engine independent: discovery, install detection, `mounts.json`, lifecycle, failures, indexing, concurrency, thumbnail folders, notices, content versions; prints `IRON_MOUNTING_PASS`) | `dotnet run -c Release --project modules/mono/tests/Iron.Mounting.Tests` |
 | Mounts against the engine (`mount://` models (GLB, glTF, OBJ, raw geometry, nodes), scenes and prefabs, DDS (BC1, BC3, BC5, BC7, uncompressed) and the other texture formats, Ogg, MP3, WAV and text through `ResourceLoader`, thumbnails (shipped, generated, cached on disk, model fallback) and notices, cache eviction when a mount is disabled or refreshed, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
 | Mounts through the real hot reload (the game assembly that declares a mount is saved while it runs: a swap replaces the mount, keeps its settings, evicts its cached resources and lets the old load context unload; a delta keeps the mount; prints `MNT_HR_TEST_PASS`) | `python3 misc/iron/test_mounts_hot_reload.py --engine bin/<editor binary>.mono` |

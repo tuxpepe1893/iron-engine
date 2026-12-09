@@ -109,7 +109,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
     public NetworkSystem(INetworkWorld world, INetTransportFactory factory)
     {
         World = world;
-        _factory = factory;
+        _factory = new MeteredTransportFactory(factory, () => World.Now, RecordTraffic);
         LocalConnection = new Connection(this, Guid.NewGuid());
         LocalConnection.Info = new ConnectionInfo { Name = Networking.LocalName, State = ConnectionState.Connected };
         _tables[ConnectionsTable] = new StringTable(this, ConnectionsTable);
@@ -154,6 +154,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         if (IsSessionActive)
             throw new InvalidOperationException("A network session is already active");
         Config = config;
+        ResetTraffic();
         StartJoinAccess(config);
         _transport = _factory.CreateServer(config.Transport, config.Port, Math.Max(1, config.MaxPlayers + (config.DedicatedServer ? 0 : -1)));
         _transport.Listener = this;
@@ -221,6 +222,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         if (IsSessionActive)
             throw new InvalidOperationException("A network session is already active");
         (target, _inviteToken) = ParseInvite(target);
+        ResetTraffic();
         ConnectTransport(target);
     }
 
@@ -397,6 +399,11 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
 
     internal void Kick(Connection connection, string reason)
     {
+        if (IsHost && connection.IsEmpty)
+        {
+            ConnectionLeft(connection);
+            return;
+        }
         if (!IsHost || connection == LocalConnection || connection.PeerId <= 1)
             return;
         // The transport delivers the kick before it closes, so the peer stays known for a moment: take it out of the

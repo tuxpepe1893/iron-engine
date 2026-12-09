@@ -53,6 +53,12 @@ public interface INetTransport
 
     /// <summary>Round-trip time to a peer in seconds, if known.</summary>
     public float GetLatency(int peerId);
+
+    /// <summary>Variation of the round-trip time to a peer in seconds, if known.</summary>
+    public float GetJitter(int peerId) => 0f;
+
+    /// <summary>Fraction (0 to 1) of packets to a peer that the transport had to resend or lost, if known.</summary>
+    public float GetPacketLoss(int peerId) => 0f;
 }
 
 /// <summary>

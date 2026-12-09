@@ -328,4 +328,16 @@ public sealed class GodotNetTransport : INetTransport
         }
         return 0f;
     }
+
+    /// <inheritdoc />
+    public float GetJitter(int peerId) =>
+        IsKnownPeer(peerId) && _peer is ENetMultiplayerPeer enet && enet.GetPeer(peerId) is { } packetPeer
+            ? (float)packetPeer.GetStatistic(ENetPacketPeer.PeerStatistic.RoundTripTimeVariance) / 1000f
+            : 0f;
+
+    /// <inheritdoc />
+    public float GetPacketLoss(int peerId) =>
+        IsKnownPeer(peerId) && _peer is ENetMultiplayerPeer enet && enet.GetPeer(peerId) is { } packetPeer
+            ? (float)packetPeer.GetStatistic(ENetPacketPeer.PeerStatistic.PacketLoss) / (float)ENetPacketPeer.PacketLossScale
+            : 0f;
 }

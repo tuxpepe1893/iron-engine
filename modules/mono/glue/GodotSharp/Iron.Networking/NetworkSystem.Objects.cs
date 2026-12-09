@@ -968,7 +968,7 @@ internal sealed partial class NetworkSystem
                     HostApplyAndBroadcast(networkObject, OwnershipKind.Assign, LocalConnection.Id);
                     break;
                 case NetworkOrphaned.Random:
-                    var candidates = _connectionList.Where(c => c.Id != leftId && c.IsActive && !(c == LocalConnection && IsDedicatedServer)).ToList();
+                    var candidates = _connectionList.Where(c => c.Id != leftId && c.IsActive && !c.IsEmpty && !(c == LocalConnection && IsDedicatedServer)).ToList();
                     var pick = candidates.Count > 0 ? candidates[random.Next(candidates.Count)].Id : LocalConnection.Id;
                     HostApplyAndBroadcast(networkObject, OwnershipKind.Assign, pick);
                     break;

@@ -59,6 +59,9 @@ public sealed class Connection
     /// <summary>Input replicated from this connection's user commands (host only).</summary>
     internal readonly InputState Input = new();
 
+    /// <summary>Host: a connection added by <see cref="Networking.AddEmptyConnection"/>, with no peer behind it.</summary>
+    internal bool IsEmpty { get; set; }
+
     /// <summary>Port this connection would listen on if it became host during host migration (0 = not a candidate).</summary>
     internal int MigrationPort => _info.MigrationPort;
 
@@ -91,6 +94,12 @@ public sealed class Connection
 
     /// <summary>Round-trip latency in milliseconds.</summary>
     public float Ping => Latency * 1000f;
+
+    /// <summary>
+    /// Ping, packet loss and traffic of this connection. Only known for the host on clients, and for every connection
+    /// on the host. For <see cref="Local"/> it covers everything this machine sends and receives.
+    /// </summary>
+    public ConnectionStats Stats => System?.GetStats(this) ?? default;
 
     /// <summary>The remote address. Only known on the host (and for the host on clients).</summary>
     public string Address => System?.GetAddress(this) ?? "unknown";

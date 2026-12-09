@@ -208,7 +208,7 @@ public static class ServerConsole
 
     private static readonly HashSet<string> BuiltIn = new(StringComparer.OrdinalIgnoreCase)
     {
-        "help", "status", "kick", "ban", "unban", "bans", "grant", "revoke", "password", "invite", "maxplayers", "name", "set", "quit",
+        "help", "status", "netstats", "netsim", "disconnect", "addempty", "kick", "ban", "unban", "bans", "grant", "revoke", "password", "invite", "maxplayers", "name", "set", "quit",
     };
 
     /// <summary>Split a console line into words; double quotes group words.</summary>
@@ -258,10 +258,14 @@ public static class ServerConsole
             {
                 "help" => Help(),
                 "status" => Status(),
+                "netstats" => NetStats(),
+                "netsim" => NetSim(args),
+                "disconnect" => Disconnect(),
                 "quit" or "exit" => Quit(),
                 "bans" => Bans(),
                 "unban" => Unban(args),
                 _ when NetworkSystem.Current is not { IsSessionActive: true, IsHost: true } => $"'{name}' needs a hosted lobby",
+                "addempty" => AddEmpty(args),
                 "kick" => Kick(args),
                 "ban" => Ban(args),
                 "grant" => Grant(args, true),
@@ -284,6 +288,10 @@ public static class ServerConsole
     {
         var text = new StringBuilder();
         text.AppendLine("status                           lobby and player list");
+        text.AppendLine("netstats                         ping, loss and traffic of every connection");
+        text.AppendLine("netsim [lag|jitter <ms>] [loss|dup <%>] | off  simulate bad network conditions");
+        text.AppendLine("disconnect                       leave the session");
+        text.AppendLine("addempty [n]                     add n connections with no peer, to fill the lobby");
         text.AppendLine("kick <player> [reason]           disconnect a player");
         text.AppendLine("ban <player|address> [reason]    kick and refuse the name and address");
         text.AppendLine("unban <name|address>             lift a ban");
@@ -317,9 +325,62 @@ public static class ServerConsole
         {
             text.AppendLine();
             string state = c.IsActive ? "active" : c.IsConnecting ? "joining" : "connected";
-            text.Append(CultureInfo.InvariantCulture, $"  {c.Id.ToString()[..8]}  {c.Name,-20} {c.Address,-16} {c.Ping,5:0}ms  {state}{(c.IsHost ? "  host" : "")}");
+            text.Append(CultureInfo.InvariantCulture, $"  {c.Id.ToString()[..8]}  {c.Name,-20} {c.Address,-16} {c.Ping,5:0}ms  {c.Stats.PacketLoss * 100,4:0.#}%  {c.Stats.InBytesPerSecond,7:0}/{c.Stats.OutBytesPerSecond,7:0} B/s  {state}{(c.IsHost ? "  host" : "")}");
         }
         return text.ToString();
+    }
+
+    private static string NetStats()
+    {
+        if (NetworkSystem.Current is not { IsSessionActive: true })
+            return "No lobby (offline)";
+        var text = new StringBuilder();
+        text.Append(CultureInfo.InvariantCulture, $"this machine  {Networking.LocalStats}");
+        foreach (var c in NetworkSystem.Current.AllConnections.Where(c => c != NetworkSystem.Current.LocalConnection && !c.IsEmpty))
+            text.Append(CultureInfo.InvariantCulture, $"\n{c.Name,-20} {c.Stats}");
+        foreach (var type in Networking.MessageStatistics)
+            text.Append(CultureInfo.InvariantCulture, $"\n  {type.Type,-14} in {type.InMessages} ({type.InBytes} B)  out {type.OutMessages} ({type.OutBytes} B)");
+        return text.ToString();
+    }
+
+    private static string NetSim(string[] args)
+    {
+        if (args.Length == 1 && args[0] == "off")
+            args = new[] { "lag", "0", "jitter", "0", "loss", "0", "dup", "0" };
+        if (args.Length % 2 != 0)
+            return "Usage: netsim [lag|jitter <ms>] [loss|dup <percent>] ... or netsim off";
+        for (int i = 0; i < args.Length; i += 2)
+        {
+            if (!float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float value) || value < 0)
+                return $"'{args[i + 1]}' is not a number of at least 0";
+            switch (args[i].ToLowerInvariant())
+            {
+                case "lag": Networking.FakeLag = (int)value; break;
+                case "jitter": Networking.FakeJitter = (int)value; break;
+                case "loss": Networking.FakePacketLoss = Math.Min(value, 100); break;
+                case "dup": Networking.FakePacketDuplication = Math.Min(value, 100); break;
+                default: return $"Unknown condition '{args[i]}' (lag, jitter, loss or dup)";
+            }
+        }
+        return string.Create(CultureInfo.InvariantCulture, $"Simulating lag {Networking.FakeLag}ms, jitter {Networking.FakeJitter}ms, loss {Networking.FakePacketLoss}%, duplication {Networking.FakePacketDuplication}%");
+    }
+
+    private static string Disconnect()
+    {
+        if (NetworkSystem.Current is not { IsSessionActive: true })
+            return "Not in a session";
+        Networking.Disconnect();
+        return "Disconnected";
+    }
+
+    private static string AddEmpty(string[] args)
+    {
+        int count = 1;
+        if (args.Length > 0 && (!int.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out count) || count < 1 || count > 1000))
+            return "Usage: addempty [n] (1 to 1000)";
+        for (int i = 0; i < count; i++)
+            Networking.AddEmptyConnection();
+        return $"Added {count} empty connection(s)";
     }
 
     private static Connection FindPlayer(string query)
