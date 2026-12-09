@@ -34,6 +34,7 @@ sealed partial class FrameSuite
 			("billboards", Billboards),
 			("billboard shadows", BillboardShadows),
 			("other shaders fall back", Fallback),
+			("texture filter, second uv set", FilterAndUv2),
 			("texture replaced, retention budget", TextureLifecycle),
 		};
 		var only = System.Environment.GetEnvironmentVariable( "IRON_MATERIAL_TESTS" );
@@ -555,8 +556,63 @@ sealed partial class FrameSuite
 		Check( "billboard mode Y-Billboard keeps the object's up and faces the camera about it", CoveredAt( "\t// Billboard Mode: Y-Billboard\n", 75, out var fixedY ), Fmt( At( fixedY, 0.8f, 0 ) ) );
 	}
 
+	void FilterAndUv2()
+	{
+		// Texture filter: a 2x1 texture, black then white, stretched over the quad. Left of the middle, a nearest texture is black
+		// and a linear one is a gradient; the filter of the albedo uniform (ShaderLanguage::TextureFilter) picks the sampler.
+		float Left( int filter )
+		{
+			Reset();
+			var f = MScene();
+			f.Textures.Add( Tex( 2, 1, 2, 1, Pixels( new byte[] { 0, 0, 0, 255 }, new byte[] { 255, 255, 255, 255 } ), true ) );
+			var m = MaterialBuilders.Base( 1, 1, 1, 1 ).Flag( "unshaded", true );
+			m.Textures["texture_albedo"] = new TextureRef { Id = 2, Srgb = true, Filter = filter };
+			WithQuad( f, m );
+			return Luma( At( Settle( f, $"mat-filter-{filter}.png" ), -0.2f, 0.5f, radius: 1 ) );
+		}
+
+		var nearest = Left( 0 ); var linear = Left( 1 ); var nearestMip = Left( 2 ); var linearMip = Left( 3 );
+		Check( "texture filter nearest: a magnified texel is hard (black left of the middle)", nearest < 0.03f, $"luma {nearest:F3}" );
+		Check( "texture filter nearest with mipmaps is hard too", nearestMip < 0.03f, $"luma {nearestMip:F3}" );
+		Check( "texture filter linear blends the texels (a grey gradient left of the middle)", linear > 0.08f && linear < 0.9f, $"luma {linear:F3}" );
+		Check( "texture filter linear with mipmaps blends too", linearMip > 0.08f && linearMip < 0.9f, $"luma {linearMip:F3}" );
+
+		// Emission on the second uv set: the mesh has the left texel (red) at uv, the right one (green) at uv2.
+		float[] Both( float u ) => new[] { u, 0.5f, u, 0.5f, u, 0.5f, u, 0.5f };
+		(float r, float g, float b, float a) Emit( bool onUv2, bool withUv2 = true )
+		{
+			Reset();
+			var f = MScene( dark: true );
+			f.Textures.Add( Tex( 2, 1, 2, 1, Pixels( new byte[] { 255, 0, 0, 255 }, new byte[] { 0, 255, 0, 255 } ), true ) );
+			var m = MaterialBuilders.Base( 1, 0, 0, 0 ).Param( "roughness", 1f ).Param( "emission", new[] { 1f, 1f, 1f, 1f } ).Param( "emission_energy", 1f ).Tex( "texture_emission", 2, true );
+			m.Code += "\t// Emission Operator: Multiply\n" + (onUv2 ? "\temission_tex = texture(texture_emission, base_uv2);\n" : "\temission_tex = texture(texture_emission, base_uv);\n");
+			var mesh = MaterialBuilders.QuadT( 10, 2 );
+			mesh.Surfaces[0].Uv = new[] { 0.25f, 0.5f, 0.25f, 0.5f, 0.25f, 0.5f, 0.25f, 0.5f };
+			if ( withUv2 ) mesh.Surfaces[0].Uv2 = Both( 0.75f ).Take( 8 ).ToArray();
+			WithMesh( f, mesh, m );
+			return Mean( Settle( f, onUv2 ? "mat-emission-uv2.png" : "mat-emission-uv1.png" ), W / 2, H / 2 );
+		}
+
+		var uv1 = Emit( false ); var uv2 = Emit( true );
+		Check( "emission reads the first uv set by default (red texel)", uv1.r > 0.5f && uv1.g < 0.1f, Fmt( uv1 ) );
+		Check( "emission_on_uv2 reads the second uv set (green texel)", uv2.g > 0.5f && uv2.r < 0.1f, Fmt( uv2 ) );
+		var noUv2 = Emit( true, false );
+		Check( "emission_on_uv2 on a mesh without uv2 still draws (the first uv set)", noUv2.r > 0.5f && noUv2.g < 0.1f, Fmt( noUv2 ) );
+	}
+
 	void Fallback()
 	{
+		// The first colour uniform of a shader whose parameters have no known name (vec4 source_color) is its colour.
+		{
+			var m = new MaterialData { Id = 1, Valid = true, Code = "shader_type spatial;\nuniform vec4 col : source_color = vec4(1.0, 0.2, 0.2, 1.0);\n" };
+			m.Params["col"] = new[] { 1f, 0.2f, 0.2f, 1f };
+			m.Hints["col"] = "source_color";
+			var fc = WithQuad( MScene(), m.Flag( "unshaded", true ) );
+			var cc = Mean( Settle( fc, "mat-fallback-col.png" ), W / 2, H / 2 );
+			Check( "other shader: a colour uniform of another name is the colour", Near( cc, 1, L( 0.2f ), L( 0.2f ), 0.04f ), $"{Fmt( cc )} expected (1, {L( 0.2f ):F3}, {L( 0.2f ):F3})" );
+			Reset();
+		}
+
 		// A shader that is not BaseMaterial3D: its colour parameter drives the surface (a hint source_color makes it sRGB).
 		MaterialData Other( string code = "shader_type spatial;\nuniform vec4 color : source_color;\n" )
 		{

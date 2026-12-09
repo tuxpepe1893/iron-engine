@@ -310,6 +310,9 @@ public struct TextureRef
 
 	/// <summary>The uniform has <c>source_color</c>: the data is sRGB (see also <see cref="TextureData.Srgb"/>).</summary>
 	public bool Srgb;
+
+	/// <summary><c>ShaderLanguage::TextureFilter</c> of the uniform: 0 nearest, 1 linear, 2 nearest mipmap, 3 linear mipmap, 4 and 5 anisotropic; -1 the project default.</summary>
+	public int Filter;
 }
 
 /// <summary><c>materials[]</c> entry (Godot shader materials, flattened to the data the renderer needs).</summary>

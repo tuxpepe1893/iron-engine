@@ -1,0 +1,47 @@
+diff --git a/thirdparty/borealis/game/core/shaders/standard.shader b/thirdparty/borealis/game/core/shaders/standard.shader
+index cf5c25c..57d6b02 100644
+--- a/thirdparty/borealis/game/core/shaders/standard.shader
++++ b/thirdparty/borealis/game/core/shaders/standard.shader
+@@ -9,6 +9,9 @@ public struct Standard : ISurface
+ 	[Sampler( Filter.Trilinear, Address.Wrap )] SamplerState g_StandardTrilinear;
+ 	// Generic materials use the native default sampler for every texture.
+ 	[Sampler( Filter.Anisotropic, Address.Wrap )] SamplerState g_StandardDefault;
++	// Iron Engine: BaseMaterial3D.texture_filter (nearest, linear, trilinear) for the colour and normal textures.
++	[Sampler( Filter.Point, Address.Wrap )] SamplerState g_StandardPoint;
++	[Sampler( Filter.Bilinear, Address.Wrap )] SamplerState g_StandardBilinear;
+ 
+ 	// Compiled texture packing: 0 complex, 1 simple, 2 generic.
+ 	[Source( "Shader: complex simple generic" ), Range( 0, 2 )] int Packing;
+@@ -27,6 +30,8 @@ public struct Standard : ISurface
+ 	[Group( "Secondary UV" ), Feature( "F_SECONDARY_UV" )] bool SecondaryUv;
+ 	[Group( "PBR" ), Feature( "F_TRANSMISSIVE_BACKFACE_NDOTL" )] bool UseBackfaceTransmission;
+ 	[Group( "Rendering" ), Feature( "F_RENDER_BACKFACES" ), TwoSided] bool RenderBackfaces;
++	// Iron Engine: the sampler of the colour and normal textures: 0 native default, 1 point, 2 bilinear, 3 trilinear
++	[Group( "Rendering" ), Feature( "F_IRON_TEXTURE_FILTER" ), Options( "Default | Point | Bilinear | Trilinear" ), Range( 0, 3 )] int IronTextureFilter;
+ 
+ 	// Complex and simple materials always enable specular.
+ 	[Source( "F_AMBIENT_OCCLUSION_TEXTURE" )] bool UseAmbientOcclusionTexture;
+@@ -159,7 +164,10 @@ public struct Standard : ISurface
+ 		float3 tint = lerp( float3( 1, 1, 1 ), i.VertexTint.rgb, ModelTintAmount ) * SrgbGammaToLinear( ColorTint );
+ 		float fade = pow( i.VertexTint.a, FadeExponent );
+ 
+-		float4 color = i.Sample( Color, uv );
++		float4 color = IronTextureFilter == 1 ? i.Sample( Color, uv, g_StandardPoint )
++			: IronTextureFilter == 2 ? i.Sample( Color, uv, g_StandardBilinear )
++			: IronTextureFilter == 3 ? i.Sample( Color, uv, g_StandardTrilinear )
++			: i.Sample( Color, uv );
+ 
+ 		o.Opacity = UseAlphaTest ? color.a * fade : fade;
+ 		if ( UseTranslucent ) o.Opacity = fade * color.a * OpacityScale;
+@@ -200,7 +208,10 @@ public struct Standard : ISurface
+ 		if ( DetailMode != 0 ) detailMask = max( i.Sample( DetailMask, UvOrSecondary( UseSecondaryUvForDetailMask, uv, i.Uv2 ) ).r, DetailBlendToFull ) * DetailBlendFactor;
+ 
+ 		// Anisotropic gloss stores U and V roughness in AnisoGloss.rg. Isotropic lighting uses their mean.
+-		float4 normal = i.Sample( Normal, uv );
++		float4 normal = IronTextureFilter == 1 ? i.Sample( Normal, uv, g_StandardPoint )
++			: IronTextureFilter == 2 ? i.Sample( Normal, uv, g_StandardBilinear )
++			: IronTextureFilter == 3 ? i.Sample( Normal, uv, g_StandardTrilinear )
++			: i.Sample( Normal, uv );
+ 		float3 normalTs = HemiOctahedron( normal.rg );
+ 		o.Roughness = pow( normal.b, RoughnessScaleFactor );
+ 		if ( UseAnisotropicGloss )

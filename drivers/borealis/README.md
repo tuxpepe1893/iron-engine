@@ -174,7 +174,13 @@ freed through `freed.textures` after the engine freed the texture (checked every
 Extension (additive, optional): `Material.textures[name]` also carries `filter` (`ShaderLanguage::TextureFilter` of the
 uniform: 0 nearest, 1 linear, 2 nearest mipmap, 3 linear mipmap, 4 nearest mipmap anisotropic, 5 linear mipmap
 anisotropic, -1/default for the project default) and `repeat` (`ShaderLanguage::TextureRepeat`: 0 disabled, 1 enabled,
-2 mirrored), the sampler state of the shader uniform.
+2 mirrored), the sampler state of the shader uniform. `Materials.cs` maps the `filter` of the albedo texture to the standard
+shader's `F_IRON_TEXTURE_FILTER` (shader patch 0012): nearest and nearest mipmap to a point sampler, linear to bilinear, linear
+mipmap to trilinear, the rest (anisotropic, project default) to the native anisotropic sampler. It applies to the colour and
+normal textures; the other textures keep their fixed samplers, and `repeat` is not read (every texture wraps).
+
+The second uv set: `ambient_occlusion` (`ao_on_uv2`) and `emission_on_uv2` turn on the standard shader's `F_SECONDARY_UV` and read
+the mesh's `uv2` (harness: emission; the occlusion path is not checked by a test). A mesh without `uv2` repeats `uv`.
 
 ### Settings
 
@@ -261,7 +267,7 @@ the layouts Borealis expects (hemi-octahedral normal + roughness, colour alpha a
   POSITION are hidden.
 
 Unsupported (silently approximated or warned once): clearcoat, rim, anisotropy, heightmap, detail, subsurface, backlight,
-refraction, specular / metallic_specular, triplanar, uv2 ambient occlusion, `shadows_disabled`, depth draw / test flags,
+refraction, specular / metallic_specular, triplanar, `shadows_disabled`, depth draw / test flags,
 sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor, linear (non source_color) textures bound as sRGB by the fallback.
 
 Lights track: the diffuse term is Lambert (shader patch 0007), so a white surface facing a Godot energy 1 light reads 1.0.
@@ -330,7 +336,7 @@ these features do not exist. `get_renderer_features()` reports every entry as `f
   culling debug (`occlusion_culling_debug`), stencil modes (`stencil`), alpha to coverage (`alpha_to_coverage`), every debug draw
   mode other than normal, wireframe, unshaded and overdraw (`debug_draw_other_modes`: they render like the normal mode).
 * Materials (`BaseMaterial3D` features approximated or ignored, each warned once): clearcoat, rim, anisotropy, heightmap, detail,
-  subsurface, backlight, refraction, specular / metallic_specular, triplanar, uv2 ambient occlusion, `shadows_disabled`, depth draw
+  subsurface, backlight, refraction, specular / metallic_specular, triplanar, `shadows_disabled`, depth draw
   and test flags, sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor.
 
 Limits of what is drawn:

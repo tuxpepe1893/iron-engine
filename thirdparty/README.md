@@ -105,6 +105,7 @@ Patches (apply in order with `git apply` from the repository root; each is also 
 - `0009-engine-shaders-search-path.patch`: `ConvertedMaterial.EngineShaders` adds the engine's core shaders folder to the Slang search path used to read a surface module, so a game or Iron surface that imports `sbox/surface/v1.slang` (`iron_vertex_color.shader`) can get a material (it failed with `cannot open file 'sbox/surface/v1.slang'`)
 - `0010-offline-vertex-defines.patch`: `OfflineShaders.CompileAll` and `CompileGameShaderAsync` take the vertex defines `SlangCompiler.CompileOfflineAsync` already supports, so Iron's build can precompile the `BOREALIS_NO_VERTEX_WAVES` variants (devices without vertex wave operations, such as lavapipe)
 - `0011-slang-load-retry-and-require.patch`: `SlangApi.Load` no longer trusts `File.Exists` (false for any `stat` error, which made the first compile of a run throw "The engine's Slang isn't at ..." and left that surface undrawn for the whole run): it loads directly, retries with pauses and says why it failed; `SlangCompiler.RequireSlang` loads it at start; `SurfaceShaders.Start` retries compiles that failed for a file or loader reason instead of keeping a null program
+- `0012-standard-texture-filter-sampler.patch`: `standard.shader` gets `F_IRON_TEXTURE_FILTER` (0 native default, 1 point, 2 bilinear, 3 trilinear) that picks the sampler of the colour and normal textures, for `BaseMaterial3D.texture_filter`
 
 
 ## brotli

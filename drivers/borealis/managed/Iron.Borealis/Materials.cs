@@ -37,6 +37,9 @@ internal sealed class MaterialInfo
 	/// <summary>Occlusion is read from the second uv set.</summary>
 	public bool AoUv2;
 
+	/// <summary>Emission is read from the second uv set (<c>emission_on_uv2</c>).</summary>
+	public bool EmissionUv2;
+
 	/// <summary>Triplanar mapping is on.</summary>
 	public bool Triplanar;
 
@@ -55,6 +58,7 @@ internal sealed class MaterialInfo
 			EmissionMultiply = code.Contains( "// Emission Operator: Multiply" ),
 			ShadowsDisabled = ShadowsRegex.IsMatch( code ),
 			AoUv2 = code.Contains( "texture_ambient_occlusion, base_uv2" ),
+			EmissionUv2 = code.Contains( "texture_emission, base_uv2" ),
 			Triplanar = code.Contains( "triplanar_texture" ),
 		};
 		if ( code.Contains( "// Billboard Mode: Enabled" ) || code.Contains( "// Billboard Mode: Particles" ) ) info.Billboard = 1;
@@ -253,6 +257,10 @@ internal sealed partial class MaterialTable : IDisposable
 		else ApplyFallback( entry );
 	}
 
+	/// <summary>The sampler of the standard shader (<c>F_IRON_TEXTURE_FILTER</c>: 0 default, 1 point, 2 bilinear, 3 trilinear) for the filter of a texture uniform.</summary>
+	static int FilterFeature( MaterialData d, string name ) =>
+		name is not null && d.Textures.TryGetValue( name, out var r ) ? r.Filter switch { 0 or 2 => 1, 1 => 2, 3 => 3, _ => 0 } : 0;
+
 	static bool Flag( MaterialData d, string name ) => d.Flags.TryGetValue( name, out var v ) && v is true;
 
 	static string FlagString( MaterialData d, string name, string fallback ) => d.Flags.TryGetValue( name, out var v ) && v is string s ? s : fallback;
@@ -339,6 +347,7 @@ internal sealed partial class MaterialTable : IDisposable
 		features["F_UNLIT"] = unshaded ? 1 : 0;
 		var cull = FlagString( d, "cull", "back" );
 		features["F_RENDER_BACKFACES"] = cull == "disabled" ? 1 : 0;
+		features["F_IRON_TEXTURE_FILTER"] = FilterFeature( d, "texture_albedo" );
 		entry.CullFront = cull == "front";
 		entry.UsesVertexColor = Flag( d, "color" );
 		Set( entry, "FogEnabled", Flag( d, "fogDisabled" ) ? 0f : 1f );
@@ -414,6 +423,14 @@ internal sealed partial class MaterialTable : IDisposable
 		// Emission.
 		ApplyEmission( entry, features );
 
+		// The second uv set, where occlusion or emission read it (the mesh streams it when it has one).
+		var uv2 = (info.AoUv2 && Source( entry, "texture_ambient_occlusion" ).Id != 0) || (info.EmissionUv2 && features["F_SELF_ILLUM"] == 1);
+		features["F_SECONDARY_UV"] = uv2 ? 1 : 0;
+		Set( entry, "UseSecondaryUvForAmbientOcclusion", info.AoUv2 ? 1f : 0f );
+		Set( entry, "UseSecondaryUvForSelfIllum", info.EmissionUv2 ? 1f : 0f );
+		Set( entry, "UseSecondaryUvForDetailTexture", 0f );
+		Set( entry, "UseSecondaryUvForDetailMask", 0f );
+
 		owner.Device.Backend.SetFeaturesOnMaterial( entry.Material, features );
 		if ( info.Triplanar ) owner.Warn( "triplanar", "triplanar texture mapping is not supported by the Borealis renderer; the uv mapping is used" );
 	}
@@ -464,7 +481,17 @@ internal sealed partial class MaterialTable : IDisposable
 		var d = entry.Data;
 		var features = new Dictionary<string, int>();
 		var color = FindColor( d, out var found );
-		if ( d.Params.Keys.FirstOrDefault( n => ColorParams.Contains( n ) ) is { } colorName && d.Hints.GetValueOrDefault( colorName ) != "source_color" && found )
+		// No parameter of a known name: the first colour uniform (a vec3 or vec4 with the source_color hint) is the colour.
+		var colorName = d.Params.Keys.FirstOrDefault( n => ColorParams.Contains( n ) );
+		if ( !found && d.Params.FirstOrDefault( p => d.HasHint( p.Key, "source_color" ) && p.Value is float[] { Length: >= 3 } ) is { Key: not null } first )
+		{
+			var c = (float[])first.Value;
+			color = new[] { c[0], c[1], c[2], c.Length > 3 ? c[3] : 1f };
+			found = true;
+			colorName = first.Key;
+		}
+
+		if ( colorName is not null && d.Hints.GetValueOrDefault( colorName ) != "source_color" && found )
 		{
 			// A colour without the source_color hint is linear; the surface takes sRGB.
 			color = new[] { Space.LinearToSrgb( color[0] ), Space.LinearToSrgb( color[1] ), Space.LinearToSrgb( color[2] ), color[3] };
@@ -482,6 +509,8 @@ internal sealed partial class MaterialTable : IDisposable
 		features["F_METALNESS_TEXTURE"] = 0;
 		features["F_UNLIT"] = Flag( d, "unshaded" ) || !d.Valid ? 1 : 0;
 		features["F_RENDER_BACKFACES"] = FlagString( d, "cull", "back" ) == "disabled" ? 1 : 0;
+		features["F_SECONDARY_UV"] = 0;
+		features["F_IRON_TEXTURE_FILTER"] = FilterFeature( d, TextureParams.FirstOrDefault( n => d.Textures.ContainsKey( n ) ) ?? d.Textures.Keys.FirstOrDefault() );
 		entry.Translucent = translucent || entry.ForceTranslucent;
 		entry.UsesVertexColor = Flag( d, "color" );
 		entry.CullFront = FlagString( d, "cull", "back" ) == "front";

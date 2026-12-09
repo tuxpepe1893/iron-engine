@@ -120,7 +120,9 @@ def check(rows):
     expect(scene_visible(rows), "the viewport shows the red box, the green sphere and the blue box")
     sky = rows[y0 + 30][x0 + 600]
     expect(sky[2] > 100 and sky[0] > 90 and max(sky) < 200, f"the viewport has sky above the horizon {sky!r}")
-    floor = rows[y1 - 20][x0 + 400]
+    # The median of a row segment: a single sample can land on a 1 px grid line of the editor (dark gray, 77).
+    segment = sorted(rows[y1 - 20][x0 + 380:x0 + 421], key=sum)
+    floor = segment[len(segment) // 2]
     expect(max(floor) - min(floor) < 30 and 100 < sum(floor) / 3 < 210, f"the floor is lit gray {floor!r}")
     shadow = count(rows, (x0 + 150, y0 + 200, x1 - 50, y1 - 200), lambda r, g, b: max(r, g, b) - min(r, g, b) < 40 and 40 < sum((r, g, b)) / 3 < 100, 2)
     expect(shadow > 300, f"the sun's shadows darken the floor ({shadow} sampled pixels)")
