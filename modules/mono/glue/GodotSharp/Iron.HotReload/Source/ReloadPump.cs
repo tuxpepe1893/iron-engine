@@ -149,6 +149,6 @@ public sealed class ReloadPump
             diagnostics.Add(new ReloadDiagnostic("error", "IRONRELOAD", result.Diagnostic ?? "The reload was rejected."));
         // BuildTime keeps its meaning: producing the artifact, excluding applying it.
         result = result with { BuildTime = stages.Watch + stages.Compile + stages.Emit };
-        return new ReloadReport(result, kind, reason, stages, changed == default ? TimeSpan.Zero : DateTime.UtcNow - changed, diagnostics, _source.Name);
+        return new ReloadReport(result, kind, reason, stages, changed == default ? TimeSpan.Zero : DateTime.UtcNow - changed, diagnostics, _source.Name) { GeneratedMetadataStale = GeneratedMetadata.AnyPossiblyStale };
     }
 }

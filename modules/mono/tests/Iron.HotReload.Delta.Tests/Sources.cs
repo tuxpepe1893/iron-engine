@@ -40,6 +40,18 @@ namespace T
     }
 }";
 
+    /// <summary>An assembly carrying the metadata NativeDependenciesGenerator writes (for a body that uses the native class Node).</summary>
+    public const string NativeUse = @"
+[assembly: System.Reflection.AssemblyMetadata(""Iron.NativeDependencies.Version"", ""1"")]
+[assembly: System.Reflection.AssemblyMetadata(""Iron.NativeDependencies.Class"", ""Node"")]
+namespace T
+{
+    public class User
+    {
+        public static string Use() { return ""Node""; }
+    }
+}";
+
     /// <summary>A closed generic type with static state that no method touches until a delta makes M read it.</summary>
     public const string GenericStatic = @"
 namespace T

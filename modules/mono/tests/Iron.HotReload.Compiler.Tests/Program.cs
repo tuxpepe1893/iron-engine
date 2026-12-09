@@ -28,6 +28,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("MSBuildEvaluation", Tests.MSBuildEvaluation),
     ("Cancellation", Tests.Cancellation),
     ("GeneratorReuse", Tests.GeneratorReuse),
+    ("GeneratedMetadataAfterDelta", Tests.GeneratedMetadataAfterDelta),
 };
 Console.WriteLine($"MetadataUpdater.IsSupported={MetadataUpdater.IsSupported}");
 var failed = 0;

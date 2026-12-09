@@ -69,6 +69,8 @@ public sealed class CompilerService : IDisposable
     public event Action<DateTime>? ChangesDetected;
 
     private int _forceStructural;
+    // Deltas committed since the generators last ran: what they produce from method bodies no longer describes the compiled code.
+    private int _deltasSinceGenerators;
 
     /// <summary>
     /// Makes the next compile a structural build that produces a complete assembly image even when only bodies changed. Hosts use it when a delta
@@ -392,6 +394,7 @@ public sealed class CompilerService : IDisposable
                     case DeltaStatus.Ok:
                         ct.ThrowIfCancellationRequested();
                         snapshot.Module.Advance(attempt.Baseline!);
+                        Interlocked.Increment(ref _deltasSinceGenerators);
                         Commit(CloneWith(snapshot, model, loaded, next, snapshot.GeneratedTrees, snapshot.Module, refStamps, snapshot.EnvKey, advance: true));
                         return Finish(clock, CompileKind.Delta, changedFiles, reevaluated, delta: attempt.Delta, diagnostics: DiagnosticInfo.From(attempt.Diagnostics));
                     case DeltaStatus.CompileErrors:
@@ -503,6 +506,7 @@ public sealed class CompilerService : IDisposable
         };
         var previous = _snapshot;
         _generators.Commit(run);
+        Interlocked.Exchange(ref _deltasSinceGenerators, 0); // the body-reading generators ran against the text that was just compiled
         Commit(next);
         previous?.Module.Dispose();
         var image = new AssemblyImage { AssemblyName = model.AssemblyName, Assembly = pe, Pdb = pdb, Mvid = module.Mvid };
@@ -527,6 +531,7 @@ public sealed class CompilerService : IDisposable
             TotalMilliseconds = clock.Total,
             Sequence = _snapshot?.Sequence ?? 0,
             ProjectReevaluated = reevaluated,
+            GeneratedMetadataStale = Volatile.Read(ref _deltasSinceGenerators) > 0,
         };
 
     private static bool SameStamps(ImmutableDictionary<string, (long, long)> a, ImmutableDictionary<string, (long, long)> b)

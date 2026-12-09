@@ -66,7 +66,9 @@ namespace GodotTools
             var manifest = new NativeDependencyManifest();
             if (File.Exists(GodotSharpDirs.ProjectCsProjPath))
             {
-                // Analyze the export configuration, including its conditional references and symbols.
+                // Analyze the export configuration, including its conditional references and symbols. This is always a full MSBuild build of the
+                // sources on disk, so the generators run: it never sees the Edit and Continue deltas a debug player applied in memory, and the
+                // Iron.NativeDependencies.* metadata read below describes the sources as they are now (see Iron.HotReload.GeneratedMetadata).
                 if (BuildManager.BuildProjectBlocking("ExportRelease"))
                 {
                     manifest = NativeDependencyManifest.Read(Path.Combine(GodotSharpDirs.ProjectBaseOutputPath,

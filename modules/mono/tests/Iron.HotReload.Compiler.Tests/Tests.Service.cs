@@ -291,4 +291,28 @@ internal static partial class Tests
         T.Check(always.Lambda.Stage("generators") - replay.Lambda.Stage("generators") > 150, "replaying saves the declaration-only generator's time");
         T.Check(replay.Lambda.Generators.Sum(g => g.GeneratedFiles) == always.Lambda.Generators.Sum(g => g.GeneratedFiles), "replay produces the same generated files");
     }
+
+    // A delta skips the generators, so what BodyReadingGenerator derived from method bodies is out of date until a structural compile runs it again.
+    public static async Task GeneratedMetadataAfterDelta()
+    {
+        using var project = new TempProject(CoreFiles(), null, new BodyReadingGenerator());
+        var cold = await project.Service.InitializeAsync();
+        T.Check(!cold.GeneratedMetadataStale, "a structural compile runs the generators: nothing is stale");
+        int Returns(CompileResult structural) => (int)new LoadedImage(structural.Image!).Assembly.GetType("GenOut.BodyInfo")!.GetField("Returns")!.GetRawConstantValue()!;
+        var before = Returns(cold);
+
+        // an edit that adds a return statement is bodies-only: a delta, and the generated constant keeps describing the old text
+        project.Write("C.cs", Core.Replace("public int Inst() { return F + Value(); }", "public int Inst() { if (F > 9) return 0; return F + Value(); }"));
+        var delta = await project.Compile("C.cs");
+        T.Equal(CompileKind.Delta, delta.Kind, "body-only edit: " + delta.Reason);
+        T.Check(delta.GeneratedMetadataStale, "a delta marks the generated metadata possibly stale");
+        T.Check(!delta.Generators.Any(g => g.Ran), "no generator ran for the delta");
+
+        // the first structural compile after deltas regenerates the body-dependent output from the text that is now compiled
+        var structural = await project.Service.RequestStructuralAsync();
+        T.Equal(CompileKind.Structural, structural.Kind, "forced structural compile: " + structural.Reason);
+        T.Check(!structural.GeneratedMetadataStale, "the structural compile clears the mark");
+        T.Check(structural.Generators.Single(g => g.Name == nameof(BodyReadingGenerator)).Ran, "the body-reading generator ran again after the delta");
+        T.Equal(before + 1, Returns(structural), "the regenerated metadata describes the edited body");
+    }
 }

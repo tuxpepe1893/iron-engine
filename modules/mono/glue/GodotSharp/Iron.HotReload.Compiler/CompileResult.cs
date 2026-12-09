@@ -42,6 +42,14 @@ public sealed class CompileResult
     /// <summary>True when this compile had to run MSBuild again (project input changed or a source file was added or removed).</summary>
     public bool ProjectReevaluated { get; init; }
 
+    /// <summary>
+    /// True while the generated output that reads method bodies (<c>Iron.NativeDependencies.*</c>, the reload fingerprints) may be out of date:
+    /// a delta was committed and no structural compile has run the generators since. A delta result is always stale; a structural result never is
+    /// (body-reading generators re-run whenever any text changed). A consumer of an image or of the loaded assembly must not trust that metadata
+    /// while this is set; see <c>Iron.HotReload.GeneratedMetadata</c> for the runtime side.
+    /// </summary>
+    public bool GeneratedMetadataStale { get; init; }
+
     public bool Succeeded => Kind != CompileKind.Failed;
 
     public double Stage(string name) => Timings.Where(t => t.Stage == name).Sum(t => t.Milliseconds);

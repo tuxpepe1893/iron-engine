@@ -73,6 +73,7 @@ internal static class Suites
             ("two methods in one delta", TwoMethods),
             ("MetadataUpdateHandlers run after the delta", Handlers),
             ("patched methods are remembered so generated fingerprints are not trusted", PatchedMethods),
+            ("a delta that starts using a native class makes the native dependency list a lower bound", NativeDependenciesAfterDelta),
             ("a strict reload refuses a live lambda whose owner a delta patched", StrictReloadAfterDelta),
             ("generation caches follow deltas: a generic static reached by a patched body is found", CachesAfterDelta),
             ("a chain of 50 deltas", Chain),
@@ -227,6 +228,24 @@ internal static class Suites
         T.Check(!DeltaPatches.IsPatched(type, "Instance"), "an unedited method stays unpatched");
         T.Applied(s.Apply("public int Instance() => Field * 2;", "public int Instance() => Field * 3;"), "plain body");
         T.Check(DeltaPatches.IsPatched(type, "Instance"), "a plain method is patched by its own name");
+    }
+
+    // A delta cannot change the assembly metadata NativeDependenciesGenerator wrote: after a body starts using another native class the recorded list
+    // is only a lower bound, and a consumer that reads the loaded assembly has to be told so.
+    private static void NativeDependenciesAfterDelta()
+    {
+        using var s = new Scenario(Sources.NativeUse);
+        var before = GeneratedMetadata.ReadNativeDependencies(s.Assembly);
+        T.Check(before.IsComplete && !before.IsLowerBound && before.Classes.SetEquals(new[] { "Node" }), "before a delta the manifest is complete: " + string.Join(",", before.Classes));
+        T.Check(!GeneratedMetadata.IsPossiblyStale(s.Assembly), "no delta, no stale metadata");
+        T.Applied(s.Apply("return \"Node\";", "return \"Sprite2D\";"), "body that now uses another native class");
+        var after = GeneratedMetadata.ReadNativeDependencies(s.Assembly);
+        T.Check(after.IsLowerBound && !after.IsComplete, "after a delta the manifest is a lower bound");
+        T.Check(after.Classes.SetEquals(new[] { "Node" }), "the recorded classes are still those of the full build: " + string.Join(",", after.Classes));
+        T.Check(GeneratedMetadata.IsPossiblyStale(s.Assembly) && GeneratedMetadata.AnyPossiblyStale, "the assembly and the process are marked");
+        var report = new ReloadReport(new ReloadResult(ReloadStatus.Applied, "g", null, TimeSpan.Zero), ReloadReport.KindDelta, null, new ReloadStages(), TimeSpan.Zero, Array.Empty<ReloadDiagnostic>(), "t")
+        { GeneratedMetadataStale = GeneratedMetadata.AnyPossiblyStale };
+        T.Check(ReloadStatusMessage.Decode(ReloadStatusMessage.Encode(report))!.GeneratedMetadataStale, "the editor is told through the status message");
     }
 
     // The same strict reload of a live lambda is applied when no delta ran (control) and refused after a real delta replaced the body of the
