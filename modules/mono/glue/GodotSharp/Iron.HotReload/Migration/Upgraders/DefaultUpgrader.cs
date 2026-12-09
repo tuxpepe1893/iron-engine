@@ -43,7 +43,8 @@ public class DefaultUpgrader : Hotload.InstanceUpgrader
             var task = tasks[i];
             try
             {
-                if (task.NewInstance != null) task.NewInstance.Created(task.State ?? new Dictionary<string, object?>());
+                if (task.NewInstance != null && ReferenceEquals(task.OldInstance, task.NewInstance)) task.NewInstance.Persisted();
+                else if (task.NewInstance != null) task.NewInstance.Created(task.State ?? new Dictionary<string, object?>());
                 else task.OldInstance?.Failed();
             }
             catch (Exception e) { Log(e); }
@@ -60,8 +61,7 @@ public class DefaultUpgrader : Hotload.InstanceUpgrader
             if (Strict)
                 throw Reject($"live type {oldType.ToSimpleString()} was removed or its replacement is ambiguous");
             Log(HotloadEntryType.Warning, $"Type was removed, so its instances are replaced with null", oldType);
-            if (oldInstance is IHotloadManaged managed)
-                _completionTasks.Push(new CompletionTask(managed, null, null));
+            NotifyRemoved(oldInstance);
             newInstance = null;
             return true;
         }
@@ -122,7 +122,16 @@ public class DefaultUpgrader : Hotload.InstanceUpgrader
     {
         ProcessObjectFields(oldInstance, newInstance);
         ValidateSuspendedStateMachine(oldInstance, newInstance);
+        ProcessManaged(oldInstance, newInstance);
+        return 1;
+    }
 
+    /// <summary>
+    /// Runs Destroyed on a replaced instance and queues Created for its replacement. Adapters that populate their own
+    /// candidates (see <see cref="MigrationContext.MigrateFields"/>) reach this too, so Godot objects behave like plain ones.
+    /// </summary>
+    internal void ProcessManaged(object oldInstance, object newInstance)
+    {
         Dictionary<string, object?>? state = null;
         if (oldInstance is IHotloadManaged oldManaged)
         {
@@ -134,7 +143,20 @@ public class DefaultUpgrader : Hotload.InstanceUpgrader
             ProcessStateObject(state);
             _completionTasks.Push(new CompletionTask(oldInstance as IHotloadManaged, newManaged, state ?? new Dictionary<string, object?>()));
         }
-        return 1;
+    }
+
+    /// <summary>An adapter kept a live instance as it is: Persisted runs once the reload committed.</summary>
+    internal void NotifyPersisted(object instance)
+    {
+        if (instance is IHotloadManaged managed)
+            _completionTasks.Push(new CompletionTask(managed, managed, null));
+    }
+
+    /// <summary>An adapter dropped an instance whose type was removed: Failed runs once the reload committed.</summary>
+    internal void NotifyRemoved(object instance)
+    {
+        if (instance is IHotloadManaged managed)
+            _completionTasks.Push(new CompletionTask(managed, null, null));
     }
 
     private void ProcessStateObject(Dictionary<string, object?>? state)

@@ -271,6 +271,15 @@ exists) is s&box's `Directory.GetThirdPartyNotices`; `Mounts.GetThirdPartyNotice
 beside resources and in drag previews, shows the selected resource's picture, and a **Third-Party Notices...** button when the
 mount has notices.
 
+## Hot reload from game code
+
+Game types take part in a reload without registering anything with the host (the persistent host registrations refuse types of a reloadable assembly):
+
+- `IHotloadManaged` (`Destroyed`, `Created`, `Persisted`, `Failed`, as in s&box) works for every object the migration touches, Godot nodes and resources included. `Destroyed` runs while the replacement is prepared (the old object must not change), the others after the reload committed. `Persisted` runs once for an object that stays as it is: a plain object that is reached, a `GodotObject` of a persistent assembly, anything a host adapter keeps.
+- A static, parameterless method marked `[BeforeReload]` runs on the engine thread before the reload pauses managed work (stop worker threads, flush state). A method marked `[ReloadFailed]` runs after a reload that already ran the before hooks and did not swap (no safe point, rejected and rolled back), to restart what the before hook stopped; it does not run when the reload faulted and the process must restart. Both are searched in the outgoing generation on every reload and never stored, so they cannot keep it alive. A hook that throws is reported and does not stop the reload. Delta saves (Edit and Continue) run no hooks.
+
+Tests: `Iron.HotReload.Tests` (hook order and failure), `Iron.HotReload.Migration.Tests` (`IHotloadManaged` through an adapter), and `run_live.py` (a `Node3D` implementing `IHotloadManaged` in a real swap).
+
 ## Hot reload and generated metadata
 
 Edit and Continue deltas (method-body edits) skip the source generators. Two generators read method bodies, so their output describes the last full build once a delta ran:

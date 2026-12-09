@@ -44,6 +44,23 @@ public sealed class ReloadSafeTypeInitializerAttribute(string typeName) : Attrib
     public string TypeName { get; } = typeName;
 }
 
+/// <summary>
+/// Marks a static, parameterless method of the reloadable game assembly that runs on the engine thread right before
+/// a reload swaps assemblies (stop worker threads, flush state). The outgoing generation is searched for it on every
+/// reload and nothing is kept, so it never holds the generation alive. Every call is followed by either a completed
+/// swap or by the <see cref="ReloadFailedAttribute"/> methods.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class BeforeReloadAttribute : Attribute { }
+
+/// <summary>
+/// Marks a static, parameterless method that runs after a reload that already ran the <see cref="BeforeReloadAttribute"/>
+/// methods did not swap (a safe point was not reached, the migration was rejected and rolled back): restart what the
+/// before hook stopped. Not called when the reload faulted and the process must restart.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class ReloadFailedAttribute : Attribute { }
+
 public sealed class ReloadRejectedException(string path, string reason) : Exception($"{path}: {reason}")
 {
     public string ReferencePath { get; } = path;
