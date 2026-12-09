@@ -100,6 +100,19 @@ Copyright: 2025, Facepunch Studios Ltd
  2026-present, David Tatikashvili and Iron Engine contributors
 License: Expat
 
+Files: modules/mono/glue/GodotSharp/Iron.Mounting/*
+ modules/mono/glue/GodotSharp/GodotSharp/Iron/Mounting/*
+ modules/mono/glue/GodotSharp/GodotPlugins/MountResourceFormatLoader.cs
+ modules/mono/editor/GodotTools/GodotTools/Mounting/*
+ modules/mono/tests/Iron.Mounting.Tests/*
+ misc/iron/mounts_tests/*
+ misc/iron/mounts_hot_reload_tests/*
+Comment: Game content mounts, ported in part from s&box (Facepunch/sbox-public): Sandbox.Mounting, and from the engine side of mounting the Directory, MountInfo, MountUtility, PrefabBuilder, SceneLoader, TextureLoader.DDS, MountAsset and EditorUtility.Mounting classes
+Copyright: 2025, Facepunch Studios Ltd
+ 2026-present, David Tatikashvili and Iron Engine contributors
+License: Expat
+
+
 Files: thirdparty/signalsmith-stretch/*
 Comment: Signalsmith Stretch
 Copyright: 2022, Geraint Luff / Signalsmith Audio Ltd.

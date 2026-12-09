@@ -1,0 +1,12 @@
+config_version=5
+_custom_features="dotnet"
+[application]
+config/name="IronMountsHotReload"
+config/features=PackedStringArray("C#", "GL Compatibility")
+run/main_scene="res://Main.tscn"
+[dotnet]
+project/assembly_name="IronMountsHotReload"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+[mounts]
+enabled=PackedStringArray("hot")

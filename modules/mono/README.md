@@ -128,15 +128,33 @@ s&box's `ResourceLoader`, renamed because Godot has a `ResourceLoader`.
 
 `mount://<ident>/<path>` works with `ResourceLoader`, `GD.Load` and in scenes. Idents and paths ignore case; use `/`.
 
+What a loader returns (`MountResourceLoader.Load`) is turned into a Godot resource by what the file is
+(`ResourceType`), so `ResourceLoader.Load("mount://...")` gives something usable in a scene:
+
 | What the loader returns | What `ResourceLoader.Load` gives |
 | --- | --- |
-| A `Resource` the mount built | That resource |
-| An `Image`, or bytes of a `ResourceType.Texture` file (PNG, JPEG, WebP, BMP, TGA) | `ImageTexture` |
-| Bytes of a `ResourceType.Sound` file (WAV, Ogg Vorbis, MP3) | `AudioStreamWAV`, `AudioStreamOggVorbis` or `AudioStreamMP3` |
+| A `Resource` the mount built (a `Mesh`, a `Material`, a `PackedScene`, ...) | That resource |
+| An `Image`, or bytes of a `ResourceType.Texture` file: PNG, JPEG, WebP, BMP, TGA, KTX (if the build has it), SVG, DDS | `ImageTexture` |
+| DDS: BC1 to BC7 (block compressed formats stay compressed, with the mip chain when the file has all of it), BGRA/RGBA/BGR/RGB565/alpha/luminance and half and full float formats | `ImageTexture` (`MountTextureLoader`, header reader `DdsFile`) |
+| Bytes of a `ResourceType.Sound` file: WAV, Ogg Vorbis, MP3 | `AudioStreamWav`, `AudioStreamOggVorbis` or `AudioStreamMP3` |
+| Bytes of a `ResourceType.Model`, `Scene` or `PrefabFile` file: GLB, self contained glTF (data URIs), Wavefront OBJ with its MTL | `PackedScene` (glTF by Godot's `GltfDocument` from memory; OBJ by `ObjModelReader`, one surface per material, `map_Kd` textures resolved next to the model) |
+| `MountModelData`: raw geometry, the surfaces with vertices, normals, UVs, colors, indices and a `MountMaterialData` each (s&box mounts do the same with `Model.Builder`) | `PackedScene` with a `MeshInstance3D` holding an `ArrayMesh` (`MountMeshBuilder.ToMesh` gives the mesh itself) |
+| A `Node` tree | `PackedScene` (the nodes are packed with `PrefabBuilder` and freed) |
+| `MountMaterialData` | `StandardMaterial3D` |
 | A `string`, or any other bytes | A plain `Resource` with the data in its metadata: `get_meta("text")` or `get_meta("bytes")`, and `get_meta("mount_path")` |
 
+`ResourceLoader.GetResourceType` says `Texture2D`, `AudioStream`, `PackedScene` (models, scenes, prefabs), `Material` or
+`Resource`. A glTF that names external `.bin` or image files cannot be read, because a mount is not a directory Godot can open:
+use a GLB or embed them. An OBJ keeps its axes (both are Y up); its triangle winding and texture v are converted to Godot's.
+
+Scenes and prefabs are made in code, as in s&box: derive `MountSceneLoader<TMount>` and return the root of the nodes from
+`BuildScene()` (`Title`, `GetThumbnail()` and `OnSceneUnloaded()` are there as in `SceneLoader<T>`), or build a prefab with
+`new PrefabBuilder().WithName("props/crate.prefab").WithMetadata("Title", "Crate").Create(root)` and return it;
+`PrefabBuilder.GetMetadata(prefab, "Title")` reads the metadata back.
+A loader runs on the thread pool, but packing a scene needs the main thread (it talks to the rendering server), so `Create` called there hands the packing to the main thread, which `ResourceLoader.Load` services while it waits.
+
 Without going through the engine: `Mounts.Exists(path)`, `Mounts.Load(path, out error)`, `Mounts.ReadAllBytes(path)`,
-`ReadAllBytesAsync`, `ReadAllText`, `Mounts.GetLoader(path)`. A path of a mount that is not enabled does not exist.
+`ReadAllBytesAsync`, `ReadAllText`, `Mounts.GetLoader(path)`, `Mounts.GetMetadata(path)` (name, title, type, flags; `MountResourceInfo`). A path of a mount that is not enabled does not exist.
 
 ### Enabling mounts and `mounts.json`
 
@@ -161,22 +179,44 @@ be parsed is logged and ignored until something is saved over it.
 ### The API
 
 `Mounts` (static, starts itself when the game assembly loads; `Mounts.Install()` starts it earlier): `Host`, `All`,
-`Get(ident)`, `IsEnabled`, `SetEnabled`, `SetPath`, `Refresh`, `Reload()`, `StateChanged`, `AddListener(IMountEvents)`,
-and the resource calls above. `MountHost` is the engine-independent core (register assemblies, settings, policy), what
+`GetInfo()` (`MountInfo`: ident, title, available, mounted, state), `Get(ident)`, `IsEnabled`, `SetEnabled` (the player's choice, saved),
+`SetMounted(ident, bool)` (for the session only, s&box's `SetMountState` without saving), `MountAsync(ident)` (enable for this run and wait
+for the index, s&box's `Directory.Mount`), `SetPath`, `Refresh`, `Reload()`, `StateChanged`, `MountsChanged`, `AddListener(IMountEvents)`,
+and the resource calls above. `MountUtility` has `IsMountPath`, `TryParse` and `FindLoader`. `MountHost` is the engine-independent core (register assemblies, settings, policy), what
 the tests drive. `BaseGameMount` members for UI: `Ident`, `Title`, `IsInstalled`, `IsMounted`, `State`, `Errors`,
 `SteamAppId`, `StoreUrl`, `CapsuleUrl`, `PortraitUrl`, `HeroUrl`, `LogoUrl`, `Resources`, `RootFolder` (a tree of
 `ResourceFolder`), `GetAll(ResourceType)`, `PrepareAsync()`.
 
 Mounts are discovered in every loaded assembly that references `Iron.Mounting`, including ones loaded later. When the
 game assembly reloads (editor, hot reload), its mounts are shut down and registered again, and the ones that were
-enabled come back enabled. The `ResourceFormatLoader` for `mount://` is `GodotPlugins.MountResourceFormatLoader`: it
+enabled come back enabled with their settings. The `ResourceFormatLoader` for `mount://` is `GodotPlugins.MountResourceFormatLoader`: it
 cannot live in `GodotSharp.dll` because Godot does not attach a script to a subclass of an engine class that is
 declared in that assembly. Iron.Mounting is shared between the engine and the game load context (as is Iron.Networking), so
-`BaseGameMount` is one type on both sides. `ResourceLoader` caches what it loaded, so disabling a mount does not evict a
-resource that is already loaded; `Mounts.Exists` reports the live state.
+`BaseGameMount` is one type on both sides.
 
-TODO: an editor dock for mounts (list the mounts with their install state, toggle them, set a path, browse the
-`RootFolder` tree). It is not built yet; `Mounts.All`, `BaseGameMount.State` and `StateChanged` are what it needs.
+`mounts.json` also reads the shapes of s&box's `config/mounts.json`, so a file can be copied over: an object by ident with
+`Enabled` and `Path`, and the older list of idents (all enabled). It is written in the shape above.
+
+### Disabled mounts and the resource cache
+
+`ResourceLoader` keeps a loaded resource by its path for as long as someone holds it. s&box destroys what a mount loaded when
+the mount is disabled, refreshed or removed; Iron does the equivalent: the resources a mount made (the `ImageTexture`, the
+`PackedScene`, the stream) are taken out of `ResourceLoader`'s cache when the mount shuts down (their `resource_path` becomes
+empty). References that are held stay valid, they are reference counted, so a scene that is running keeps working. Loading the
+path again builds a new resource when the mount is enabled and fails when it is not, and `ResourceLoader.Exists` says false.
+A mount whose game assembly is replaced by a hot reload is shut down too, so nothing of the old assembly is served from the cache.
+`MountSceneLoader` also calls `OnSceneUnloaded()` then, `PrefabBuilder.Destroy(scene)` does the eviction by hand.
+
+### The editor dock
+
+The editor has a **Mounts** dock (`GodotTools/Mounting/MountsDock.cs`, next to the MSBuild panel; the dock is where s&box's `MountAsset`
+and `EditorUtility.Mounting` live). It lists every mount found in the project and its add-ons with whether the game is installed, mounting,
+mounted or failed; **Enabled** is the player's choice (`user://mounts.json`, for every project) and **Project** adds the mount to the `mounts/enabled` project
+setting (saved with the project, so the game requires it; the missing and not installed ones are warned about at startup, as s&box does).
+**Install Path...** sets where the game is installed (`mounts.json` `path`) and **Refresh** detects the game and indexes it again. Select a mount to browse its
+resources as a folder tree, or filter by name and type; **Instantiate** (or a double click, or dragging) adds the selected scene or model
+to the edited scene as an instance of its `mount://` path, **Inspect** loads the resource into the inspector and **Copy Path** copies the path.
+Dragging carries the paths in the format the FileSystem dock uses, so the scene tree and the viewports take them where they take files.
 
 ## Tests
 
@@ -198,7 +238,9 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Hot reload deltas | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Delta.Tests`, which also applies a real delta and then a strict reload (internal switches: `--suite`, `--emit-fixture`) |
 | Networking | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
 | Mounts (engine independent: discovery, install detection, `mounts.json`, lifecycle, failures, indexing, concurrency; prints `IRON_MOUNTING_PASS`) | `dotnet run -c Release --project modules/mono/tests/Iron.Mounting.Tests` |
-| Mounts against the engine (`mount://` texture, audio and text through `ResourceLoader`, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
+| Mounts against the engine (`mount://` models (GLB, glTF, OBJ, raw geometry, nodes), scenes and prefabs, DDS (BC1, BC3, BC5, BC7, uncompressed) and the other texture formats, Ogg, MP3, WAV and text through `ResourceLoader`, cache eviction when a mount is disabled or refreshed, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
+| Mounts through the real hot reload (the game assembly that declares a mount is saved while it runs: a swap replaces the mount, keeps its settings, evicts its cached resources and lets the old load context unload; a delta keeps the mount; prints `MNT_HR_TEST_PASS`) | `python3 misc/iron/test_mounts_hot_reload.py --engine bin/<editor binary>.mono` |
+| Mounts dock initialising in a headless editor (prints `MNT_EDITOR_TEST_PASS`) | `python3 misc/iron/test_mounts_editor.py --engine bin/<editor binary>.mono` |
 | Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
 | Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |

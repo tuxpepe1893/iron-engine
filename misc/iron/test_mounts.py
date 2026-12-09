@@ -5,10 +5,14 @@ Builds the project in misc/iron/mounts_tests against the engine's GodotSharp pac
 binary headless twice on a fresh user directory:
 
 write  a mount found in the game assembly and enabled by the mounts/enabled project setting is pointed at a fixture folder
-       (a PNG, a WAV and a text file the test writes); mount://tmount/... is loaded through ResourceLoader as a Texture2D,
-       an AudioStreamWAV and a text Resource; the missing and unknown paths fail; both project settings are registered;
-       user://mounts.json holds the path and the enabled flag; disabling unloads the mount://; and a second copy of the
-       game assembly loaded in a collectible context (what hot reload does) replaces the mount.
+       (images, audio, models and text: PNG, WebP, JPEG, TGA and BMP, DDS in BC1, BC3, BC5, BC7 and uncompressed formats,
+       WAV, Ogg Vorbis and MP3, GLB, glTF and OBJ with its MTL, and a scene, a prefab, raw geometry, nodes and a material the
+       mount builds in code; mounts_fixtures.py writes them, mounts_tests/fixtures has the audio); mount://tmount/... is
+       loaded through ResourceLoader and checked (mesh surfaces and materials, texture sizes, formats and pixels, stream
+       lengths, scene nodes, prefab metadata); the missing and unknown paths fail; both project settings are registered;
+       user://mounts.json holds the path and the enabled flag; disabling unloads the mount:// (what the mount made leaves
+       ResourceLoader's cache, refreshing does the same); and a second copy of the game assembly loaded in a collectible
+       context replaces the mount. test_mounts_hot_reload.py does the last one through the real Iron.HotReload path.
 read   a new process finds the mount enabled and installed from user://mounts.json alone and loads the same resources.
 
 Prints MNT_TEST_PASS when every check passed. --runs repeats the whole thing.
@@ -23,11 +27,23 @@ import tempfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import mounts_fixtures
 from engine_defaults import default_engine
 
 HERE = Path(__file__).resolve().parent
 PROJECT_FILES = ("project.iron", "MountsTest.csproj", "Main.tscn", "MountsTest.cs", "TestMount.cs")
 LOADS = ("texture", "audio", "text", "exists", "resource-type", "missing-fails", "unknown-mount-fails")
+MODELS = (
+    "model-type", "glb-scene", "glb-surfaces", "glb-materials", "glb-texture", "gltf-embedded", "obj-surfaces", "obj-materials",
+    "obj-texture", "model-data", "model-data-normals", "model-node", "material-data",
+)
+SCENES = ("scene-built", "scene-in-tree", "scene-title", "prefab-built", "prefab-metadata")
+TEXTURES = (
+    "dds-bc1", "dds-bc1-pixel", "dds-bc3", "dds-bc3-pixel", "dds-bc5", "dds-bc5-pixel", "dds-bc7", "dds-rgba8", "dds-bgra-legacy",
+    "dds-bgr-legacy", "dds-alpha8", "tga", "bmp", "webp", "jpg",
+)
+AUDIO = ("ogg", "mp3", "audio-type")
+CONTENT = (*MODELS, *SCENES, *TEXTURES, *AUDIO)
 EXPECTED = {
     "write": (
         "setting-enabled",
@@ -37,19 +53,27 @@ EXPECTED = {
         "not-installed-yet",
         "installed-after-path",
         *LOADS,
+        *CONTENT,
         "state-ready",
         "json-written",
         "json-contents",
+        "cache-holds-path",
         "disabled-unloads",
+        "cache-evicted-on-disable",
+        "old-reference-valid",
+        "scene-unloaded-callback",
         "re-enabled",
+        "reload-new-instance",
+        "refresh-evicts",
         "assembly-file",
         "copy-is-other-assembly",
         "reload-replaced",
         "reload-still-enabled",
-        *("reload-" + name for name in LOADS),
+        "reload-evicts-old",
+        *("reload-" + name for name in (*LOADS, *CONTENT)),
         "reload-shut-down-old",
     ),
-    "read": ("discovered", "installed-from-json", *LOADS),
+    "read": ("discovered", "installed-from-json", *LOADS, *CONTENT),
 }
 
 
@@ -66,6 +90,11 @@ def run_once(engine, run_dir, timeout):
     data = run_dir / "xdg"  # the user:// folder lives under XDG_DATA_HOME, so each run starts without a mounts.json
     env = dict(os.environ, NUGET_PACKAGES=str(run_dir / "packages"), XDG_DATA_HOME=str(data))
     fixture = run_dir / "fixture"
+    # Models, DDS, TGA and BMP are written here; the PNG, WebP, JPEG, WAV and text files by the test itself, in the engine.
+    mounts_fixtures.write_all(fixture)
+    (fixture / "audio").mkdir(exist_ok=True)
+    for name in ("tone.ogg", "tone.mp3"):
+        shutil.copy2(HERE / "mounts_tests" / "fixtures" / name, fixture / "audio" / name)
     build = subprocess.run(
         ["dotnet", "build", str(project / "MountsTest.csproj"), "--nologo", "-v:q"],
         env=env,
@@ -92,14 +121,19 @@ def run_once(engine, run_dir, timeout):
 
     checks = 0
     for phase in ("write", "read"):
-        result = subprocess.run(
-            [str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(project), "--", f"--phase={phase}", f"--dir={fixture}"],
-            env=env,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            timeout=timeout,
-        )
+        try:
+            result = subprocess.run(
+                [str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(project), "--", f"--phase={phase}", f"--dir={fixture}"],
+                env=env,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=timeout,
+            )
+        except subprocess.TimeoutExpired as e:
+            partial = e.stdout.decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+            print(partial)
+            raise SystemExit(f"MNT_TEST_FAIL: the {phase} phase timed out after {timeout}s")
         lines = result.stdout.splitlines()
         ok = {line.split()[2] for line in lines if line.startswith(f"MNT_OK {phase} ")}
         for check in EXPECTED[phase]:

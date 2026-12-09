@@ -29,15 +29,8 @@ public static class MountSettingsFile
         try
         {
             using var stream = File.OpenRead(path);
-            var document = JsonSerializer.Deserialize(stream, MountJsonContext.Default.MountSettingsDocument);
-            if (document?.Mounts is null)
-                return result;
-
-            foreach (var (ident, settings) in document.Mounts)
-            {
-                if (!string.IsNullOrWhiteSpace(ident) && settings is not null)
-                    result[ident] = settings;
-            }
+            using var json = JsonDocument.Parse(stream);
+            Read(json.RootElement, result);
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -46,6 +39,69 @@ public static class MountSettingsFile
         }
 
         return result;
+    }
+
+    // Iron's own shape, { "mounts": { ident: { enabled, path } } }, and the two shapes s&box's config/mounts.json has had, so a
+    // file can be copied over: a list of idents (old, all enabled), and { ident: { "Enabled": ..., "Path": ... } }.
+    // Directory.Config.cs @ d8a8c6c.
+    private static void Read(JsonElement root, Dictionary<string, MountSettings> result)
+    {
+        switch (root.ValueKind)
+        {
+            case JsonValueKind.Array:
+                foreach (var item in root.EnumerateArray())
+                {
+                    if (item.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(item.GetString()))
+                        result[item.GetString()!] = new MountSettings { Enabled = true };
+                }
+                break;
+            case JsonValueKind.Object when root.TryGetProperty("mounts", out var mounts) && mounts.ValueKind == JsonValueKind.Object:
+                ReadEntries(mounts, result, strict: true);
+                break;
+            case JsonValueKind.Object:
+                ReadEntries(root, result, strict: false);
+                break;
+            default:
+                new MountLogger("MountingSystem").Warning("mounts.json should be an object of mount settings by ident.");
+                break;
+        }
+    }
+
+    private static void ReadEntries(JsonElement entries, Dictionary<string, MountSettings> result, bool strict)
+    {
+        foreach (var entry in entries.EnumerateObject())
+        {
+            if (string.IsNullOrWhiteSpace(entry.Name) || entry.Value.ValueKind == JsonValueKind.Null)
+                continue;
+            if (entry.Value.ValueKind != JsonValueKind.Object)
+            {
+                // Iron's shape is strict: a wrong type means the file is not what we wrote, and is left alone. A flat s&box file is
+                // an object of anything, so entries that are not settings are skipped.
+                if (strict)
+                    throw new JsonException($"The entry of mount '{entry.Name}' should be an object.");
+                continue;
+            }
+
+            var settings = new MountSettings();
+            foreach (var property in entry.Value.EnumerateObject())
+            {
+                if (property.Name.Equals("enabled", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (property.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                        settings.Enabled = property.Value.GetBoolean();
+                    else if (property.Value.ValueKind != JsonValueKind.Null)
+                        throw new JsonException($"'enabled' of mount '{entry.Name}' should be true or false.");
+                }
+                else if (property.Name.Equals("path", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (property.Value.ValueKind == JsonValueKind.String)
+                        settings.Path = property.Value.GetString();
+                    else if (property.Value.ValueKind != JsonValueKind.Null)
+                        throw new JsonException($"'path' of mount '{entry.Name}' should be a string.");
+                }
+            }
+            result[entry.Name] = settings;
+        }
     }
 
     /// <summary>

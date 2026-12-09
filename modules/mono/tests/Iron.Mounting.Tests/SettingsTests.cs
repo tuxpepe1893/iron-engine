@@ -28,6 +28,28 @@ internal static class SettingsTests
     }
 
     [MountTest]
+    public static void TheShapesOfSboxConfigFilesAreRead()
+    {
+        // s&box's config/mounts.json: a flat object by ident with PascalCase names, and before that a list of idents.
+        using var dir = new T.TempDir();
+        var flat = dir.File("flat.json", "{ \"rust\": { \"Enabled\": true, \"Path\": \"/srv/rust\" }, \"hl2\": { \"Enabled\": false }, \"junk\": 5 }");
+        var settings = MountSettingsFile.Load(flat);
+        T.Eq(true, settings["rust"].Enabled, "flat enabled");
+        T.Eq("/srv/rust", settings["rust"].Path, "flat path");
+        T.Eq(false, settings["hl2"].Enabled, "flat disabled");
+        T.Check(!settings.ContainsKey("junk"), "entries that are not objects are skipped");
+
+        var list = MountSettingsFile.Load(dir.File("list.json", "[\"rust\", \"\", \"hl2\"]"));
+        T.SequenceEq(["hl2", "rust"], list.Keys.OrderBy(k => k, StringComparer.Ordinal), "idents of the list");
+        T.Check(list.Values.All(v => v.Enabled == true), "the list enables them");
+
+        var saved = dir.File("saved.json");
+        MountSettingsFile.Save(saved, flat is null ? [] : settings);
+        T.Eq(true, MountSettingsFile.Load(saved)["rust"].Enabled, "saved in Iron's shape and read back");
+        T.Check(File.ReadAllText(saved).Contains("\"mounts\""), "written in Iron's shape");
+    }
+
+    [MountTest]
     public static void TheFileHasTheDocumentedShape()
     {
         using var dir = new T.TempDir();

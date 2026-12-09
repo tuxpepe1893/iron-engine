@@ -42,6 +42,7 @@ public static class Mounts
     /// </summary>
     public const string EnableInstalledByDefaultSetting = "mounts/enable_installed_by_default";
 
+    private static readonly MountLogger Log = new("MountingSystem");
     private static readonly object Gate = new();
     private static readonly HashSet<Assembly> Scanned = new();
     private static MountHost? _host;
@@ -188,6 +189,13 @@ public static class Mounts
         remove => Host.StateChanged -= value;
     }
 
+    /// <summary>Raised after mounts were added, replaced or removed (an assembly loaded or unloaded). May run on any thread.</summary>
+    public static event Action? MountsChanged
+    {
+        add => Host.MountsChanged += value;
+        remove => Host.MountsChanged -= value;
+    }
+
     /// <summary>Be told when mounts are enabled and disabled.</summary>
     public static void AddListener(IMountEvents listener) => Host.AddListener(listener);
 
@@ -226,11 +234,81 @@ public static class Mounts
         }
 
         var result = LoadResult(loader);
-        return MountResourceConverter.Convert(loader, result, out error);
+        var resource = MountResourceConverter.Convert(loader, result, out error);
+        // Disabling or refreshing the mount takes what it made out of ResourceLoader's cache.
+        if (resource is not null)
+            MountResourceCache.Track(loader, resource);
+        return resource;
     }
 
     /// <summary>Load a <c>mount://</c> resource as a Godot resource, or null. See <see cref="Load(string, out Error)"/>.</summary>
     public static T? Load<T>(string path) where T : Resource => Load(path, out _) as T;
+
+    /// <summary>Information about every mount found, installed or not: ident, title, installed, mounted, state.</summary>
+    public static MountInfo[] GetInfo() => Host.All.Select(mount => new MountInfo(mount)).ToArray();
+
+    /// <summary>
+    /// Metadata of a <c>mount://</c> resource: its name, title, type and flags. Null if the mount or the resource does not
+    /// exist. Indexes the mount on first use.
+    /// </summary>
+    public static MountResourceInfo? GetMetadata(string path)
+    {
+        if (!MountPaths.TryParse(path, out var ident, out var relative))
+            return null;
+
+        var mount = Host.Get(ident);
+        if (mount is null)
+        {
+            Log.Warning($"Couldn't find source \"{ident}\"");
+            return null;
+        }
+
+        var loader = mount.GetByPath(relative);
+        if (loader is null)
+        {
+            Log.Warning($"Couldn't find file \"{path}\" in {mount.Ident}");
+            return null;
+        }
+        return new MountResourceInfo(loader);
+    }
+
+    /// <summary>
+    /// Mount a game now, if it can be: enables it for this run without remembering the choice, and waits for its resources
+    /// to be indexed. Returns null if there is no such mount, it failed, or it did not index; returns the mount unmounted if
+    /// it is not installed.
+    /// </summary>
+    public static async Task<BaseGameMount?> MountAsync(string ident)
+    {
+        var mount = Host.Get(ident);
+        if (mount is null || mount.State == MountState.Failed)
+            return null;
+        if (!mount.IsInstalled)
+            return mount;
+
+        SetMounted(ident, true);
+        if (!await mount.PrepareAsync().ConfigureAwait(false) || !mount.IsMounted)
+            return null;
+        return mount;
+    }
+
+    /// <summary>
+    /// Mount or unmount a game. With <paramref name="savePreference"/> false, which is s&amp;box's default, the player's choice in
+    /// <c>mounts.json</c> is left alone: this is for tools and one-off use (see <see cref="SetEnabled"/> for the player's
+    /// choice). A mount that is installed and enabled by the settings is mounted again by the next <see cref="Reload"/>.
+    /// </summary>
+    public static void SetMounted(string ident, bool mounted, bool savePreference = false)
+    {
+        if (savePreference)
+        {
+            SetEnabled(ident, mounted);
+            return;
+        }
+
+        if (mounted)
+            Host.Mount(ident);
+        else
+            Host.Unmount(ident);
+    }
 
     /// <summary>The Godot class a <c>mount://</c> resource is, or an empty string if there is none.</summary>
     public static string GetResourceType(string path) => GetLoader(path) is { } loader ? MountResourceConverter.GetClassName(loader.Type) : "";
@@ -272,9 +350,10 @@ public static class Mounts
 
     /// <summary>
     /// Run a loader on the thread pool and wait for it. A mount's loader may await without
-    /// <c>ConfigureAwait(false)</c>, which on the main thread would wait for the main thread forever.
+    /// <c>ConfigureAwait(false)</c>, which on the main thread would wait for the main thread forever. While it waits, the main
+    /// thread runs the engine work the loader asks for (see <see cref="MountMainThread"/>).
     /// </summary>
-    private static object? LoadResult(MountResourceLoader loader) => Task.Run(() => loader.GetOrCreate()).GetAwaiter().GetResult();
+    private static object? LoadResult(MountResourceLoader loader) => MountMainThread.Wait(Task.Run(() => loader.GetOrCreate()));
 
     private static void WriteLog(MountLogLevel level, string source, string message)
     {

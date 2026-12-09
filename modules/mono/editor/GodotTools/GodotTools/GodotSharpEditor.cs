@@ -54,6 +54,8 @@ namespace GodotTools
         public GodotIdeManager GodotIdeManager { get; private set; }
 
         public MSBuildPanel MSBuildPanel { get; private set; }
+
+        public Mounting.MountsDock MountsDock { get; private set; }
 #nullable enable
 
         public bool SkipBuildBeforePlaying { get; set; } = false;
@@ -545,6 +547,10 @@ namespace GodotTools
             MSBuildPanel = new MSBuildPanel();
             AddDock(MSBuildPanel);
 
+            // Game content mounts: the mounts of the project, their install state, and a browser of their mount:// resources.
+            MountsDock = new Mounting.MountsDock(this);
+            AddDock(MountsDock);
+
             AddChild(new HotReloadAssemblyWatcher { Name = "HotReloadAssemblyWatcher" });
             AddDebuggerPlugin(new HotReloadDebuggerPlugin());
 
@@ -695,6 +701,11 @@ namespace GodotTools
 
         public override void _ExitTree()
         {
+            if (IsInstanceValid(MountsDock))
+            {
+                RemoveDock(MountsDock);
+                MountsDock.QueueFree();
+            }
             _errorDialog?.QueueFree();
             _confirmCreateSlnDialog?.QueueFree();
         }

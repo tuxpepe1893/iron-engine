@@ -48,6 +48,18 @@ public sealed class MountHost : IDisposable
     /// </summary>
     public event Action<BaseGameMount>? StateChanged;
 
+    /// <summary>
+    /// Called after mounts were added, replaced or removed, for example because an assembly loaded or unloaded (a UI that
+    /// lists the mounts refreshes itself). Runs on the thread that caused the change, outside the host's locks.
+    /// </summary>
+    public event Action? MountsChanged;
+
+    private void RaiseMountsChanged()
+    {
+        try { MountsChanged?.Invoke(); }
+        catch (Exception e) { _log.Warning(e, "A MountsChanged handler threw."); }
+    }
+
     /// <summary>Every mount's settings by ident, including mounts that are not loaded. Each mount holds on to its own entry.</summary>
     public IReadOnlyDictionary<string, MountSettings> Settings
     {
@@ -195,6 +207,7 @@ public sealed class MountHost : IDisposable
         if (wasPending || wasMounted)
             mount.MountInternal();
 
+        RaiseMountsChanged();
         return mount;
     }
 
@@ -256,6 +269,9 @@ public sealed class MountHost : IDisposable
 
         foreach (var (_, source) in declared)
             source.ShutdownInternal();
+
+        if (declared.Length > 0)
+            RaiseMountsChanged();
     }
 
     /// <summary>

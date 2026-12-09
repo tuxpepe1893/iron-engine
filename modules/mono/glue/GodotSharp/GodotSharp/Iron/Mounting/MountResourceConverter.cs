@@ -26,6 +26,8 @@ internal static class MountResourceConverter
     {
         ResourceType.Texture => "Texture2D",
         ResourceType.Sound => "AudioStream",
+        ResourceType.Model or ResourceType.Scene or ResourceType.PrefabFile => "PackedScene",
+        ResourceType.Material => "Material",
         _ => "Resource",
     };
 
@@ -47,6 +49,12 @@ internal static class MountResourceConverter
                 return GodotObject.IsInstanceValid(resource) ? resource : Fail(out error, Error.FileCantOpen);
             case string text:
                 return Wrap(loader, TextMeta, text);
+            case Node node:
+                return MountModelConverter.PackNode(loader, node, out error);
+            case MountModelData model:
+                return MountModelConverter.FromModelData(loader, model, out error);
+            case MountMaterialData material:
+                return MountMeshBuilder.ToMaterial(material, MountModelConverter.TextureResolver(loader));
         }
 
         if (!TryGetBytes(result, out var bytes))
@@ -62,6 +70,10 @@ internal static class MountResourceConverter
                 return DecodeTexture(loader, bytes, out error);
             case ResourceType.Sound:
                 return DecodeSound(loader, bytes, out error);
+            case ResourceType.Model:
+            case ResourceType.Scene:
+            case ResourceType.PrefabFile:
+                return MountModelConverter.FromBytes(loader, bytes, out error);
             case ResourceType.Text:
                 return Wrap(loader, TextMeta, new UTF8Encoding(false).GetString(bytes));
             default:
@@ -105,25 +117,10 @@ internal static class MountResourceConverter
 
     private static ImageTexture? DecodeTexture(MountResourceLoader loader, byte[] bytes, out Error error)
     {
-        var image = new Image();
-        if (bytes.Length >= 8 && bytes[0] == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G')
-            error = image.LoadPngFromBuffer(bytes);
-        else if (bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8)
-            error = image.LoadJpgFromBuffer(bytes);
-        else if (bytes.Length >= 12 && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F' && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P')
-            error = image.LoadWebpFromBuffer(bytes);
-        else if (bytes.Length >= 2 && bytes[0] == 'B' && bytes[1] == 'M')
-            error = image.LoadBmpFromBuffer(bytes);
-        else
-            error = image.LoadTgaFromBuffer(bytes); // no signature to sniff
-
-        if (error != Error.Ok || image.IsEmpty())
-        {
-            GD.PushError($"Mount resource '{loader.Path}' is not an image Godot can decode ({error}).");
-            error = error == Error.Ok ? Error.FileCorrupt : error;
-            return null;
-        }
-        return ImageTexture.CreateFromImage(image);
+        var texture = MountTextureLoader.TextureFromBytes(bytes, out error);
+        if (texture is null)
+            GD.PushError($"Mount resource '{loader.Path}' is not an image Godot can decode ({error}). Supported: PNG, JPEG, WebP, BMP, TGA, KTX, SVG and DDS (BC1-BC7 and uncompressed).");
+        return texture;
     }
 
     private static Resource? DecodeSound(MountResourceLoader loader, byte[] bytes, out Error error)
