@@ -244,6 +244,8 @@ def main():
             run_env.update(dict(item.split("=", 1) for item in args.env))
             run_env.update(extra_env or {})
             # A fresh user data dir so the shader cache is not shared with other runs.
+            run_env["XDG_DATA_HOME"] = str(work / "xdg-data")
+            shutil.rmtree(work / "xdg-data", ignore_errors=True)
             code, text = run(command, run_env, 900, cwd=export)
             return code, text, sorted(frames.glob("frame*.png"))
 
