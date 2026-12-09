@@ -111,7 +111,8 @@ internal sealed class ServiceReloadSource : IReloadSource
         {
             var first = await _service.InitializeAsync(_stop.Token).ConfigureAwait(false);
             // A generator that cannot load would produce an assembly without the Godot script glue, which swaps in as a game that
-            // silently lost its scripts. Better to give up on the in-process compiler.
+            // silently lost its scripts. Better to give up on the in-process compiler. ZHR0001 is an analyzer that exists but failed to load;
+            // ZHR0002 (file absent, no generators inside) is only reported.
             if (first.Diagnostics.FirstOrDefault(d => d.Id == "ZHR0001") is { } loadFailure) throw new InvalidOperationException(loadFailure.Message);
             // Edits made while the project was being compiled are caught by the check that follows watching.
             Handle(first);

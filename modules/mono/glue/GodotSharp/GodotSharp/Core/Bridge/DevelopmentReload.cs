@@ -46,6 +46,25 @@ public static class DevelopmentReload
             EngineDebugger.SendMessage(SharedReloadMessage.Capture + ":" + message, ReloadDebuggerWire.ToArray(fields));
     }
 
+    /// <summary>
+    /// The NuGet package root every restore of the project uses while hot reload is on: the editor's own <c>dotnet build</c> and the persistent
+    /// compiler must share it (two roots rewrite <c>obj/project.assets.json</c> in turn and move the analyzer and reference paths, which costs every
+    /// running game a structural swap). Development SDK versions are shared across builds, so a GUI launch never picks an unrelated package from the
+    /// user's global NuGet cache. Null when the engine ships no package feed (then the ambient NuGet configuration applies).
+    /// </summary>
+    public static string? SdkPackageCache(string projectPath)
+    {
+        var packages = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "GodotSharp", "Tools", "nupkgs");
+        if (!Directory.Exists(packages)) return null;
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var package in Directory.EnumerateFiles(packages, "*.nupkg").OrderBy(p => p, StringComparer.Ordinal))
+        {
+            using var stream = File.OpenRead(package);
+            hash.AppendData(SHA256.HashData(stream));
+        }
+        return Path.Combine(Path.GetDirectoryName(Path.GetFullPath(projectPath))!, ".iron", "mono", "sdk-cache", Convert.ToHexString(hash.GetHashAndReset()));
+    }
+
     public static Assembly Load(string assemblyPath, Assembly? editorApi, bool exported = false)
     {
         if (_coordinator != null) return _coordinator.EntryAssembly;
@@ -65,20 +84,7 @@ public static class DevelopmentReload
         // Live multiplayer sessions are drained (replication paused and acknowledged) before code is swapped.
         _network = new Iron.Networking.NetworkQuiesceParticipant();
         _coordinator.AddParticipant(_network);
-        // Development SDK versions are shared across builds. Never let a GUI
-        // launch pick an unrelated package from the user's global NuGet cache.
-        string? packageCache = null;
-        var packages = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "GodotSharp", "Tools", "nupkgs");
-        if (Directory.Exists(packages))
-        {
-            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            foreach (var package in Directory.EnumerateFiles(packages, "*.nupkg").OrderBy(p => p, StringComparer.Ordinal))
-            {
-                using var stream = File.OpenRead(package);
-                hash.AppendData(SHA256.HashData(stream));
-            }
-            packageCache = Path.Combine(Path.GetDirectoryName(source)!, ".iron", "mono", "sdk-cache", Convert.ToHexString(hash.GetHashAndReset()));
-        }
+        var packageCache = SdkPackageCache(source);
         // The persistent compiler (Iron.HotReload.Compiler + Roslyn) ships engine-side; without it the `dotnet build` source is used.
         ServiceReloadSourceFactory.Log = GD.Print;
         ReloadSources.Register(ReloadSources.Service, ServiceReloadSourceFactory.Create);

@@ -81,12 +81,18 @@ namespace GodotTools.Build
             return SHA256.HashData(streamA).AsSpan().SequenceEqual(SHA256.HashData(streamB));
         }
 
-        private static void ConfigureDotNetEnvironment(ProcessStartInfo startInfo)
+        private static void ConfigureDotNetEnvironment(ProcessStartInfo startInfo, BuildInfo buildInfo)
         {
-            EvictStaleEnginePackages(EditorNuGetPackagesPath.Value);
+            // With hot reload on, the persistent compiler restores the project into its own package root. Restoring into another one here
+            // would rewrite obj/project.assets.json with different analyzer and reference paths on every editor build (a needless structural swap).
+            string packagesPath = EditorNuGetPackagesPath.Value;
+            if (Godot.Bridge.DevelopmentReload.Enabled && !string.IsNullOrEmpty(buildInfo.Project) &&
+                Godot.Bridge.DevelopmentReload.SdkPackageCache(buildInfo.Project) is { } sharedPath)
+                packagesPath = sharedPath;
+            EvictStaleEnginePackages(packagesPath);
             startInfo.EnvironmentVariables["DOTNET_CLI_UI_LANGUAGE"]
                 = ((string)EditorInterface.Singleton.GetEditorLanguage()).Replace('_', '-');
-            startInfo.EnvironmentVariables["NUGET_PACKAGES"] = EditorNuGetPackagesPath.Value;
+            startInfo.EnvironmentVariables["NUGET_PACKAGES"] = packagesPath;
         }
 
         private static Process LaunchBuild(BuildInfo buildInfo, Action<string?>? stdOutHandler,
@@ -112,7 +118,7 @@ namespace GodotTools.Build
             startInfo.RedirectStandardError = true;
             startInfo.UseShellExecute = false;
             startInfo.CreateNoWindow = true;
-            ConfigureDotNetEnvironment(startInfo);
+            ConfigureDotNetEnvironment(startInfo, buildInfo);
 
             if (OperatingSystem.IsWindows())
             {
@@ -181,7 +187,7 @@ namespace GodotTools.Build
             startInfo.RedirectStandardOutput = true;
             startInfo.RedirectStandardError = true;
             startInfo.UseShellExecute = false;
-            ConfigureDotNetEnvironment(startInfo);
+            ConfigureDotNetEnvironment(startInfo, buildInfo);
 
             if (OperatingSystem.IsWindows())
             {

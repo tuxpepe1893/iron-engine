@@ -365,5 +365,66 @@ internal static partial class Tests
         T.Check(gone.Succeeded, "compiles when the analyzers vanished: " + string.Join("; ", gone.Diagnostics.Select(d => d.Message)));
         T.Equal(generated, gone.Generators.Sum(g => g.GeneratedFiles), "the generators that were loaded keep running");
         T.Check(gone.Image!.Assembly.Length > cold.Image!.Assembly.Length, "and their code is in the assembly");
+        T.Check(gone.Diagnostics.Any(d => d.Id == "ZHR0002" && d.Level == DiagnosticLevel.Warning && d.Message.Contains("not found")),
+            "the vanished analyzer is reported: " + string.Join("; ", gone.Diagnostics.Select(d => d.Message)));
+    }
+
+    /// <summary>The same analyzers restored into another package root (path-only change) must not turn a body edit into a structural compile.</summary>
+    public static async Task AnalyzersMovedIsNotStructural()
+    {
+        var source = Directory.EnumerateFiles(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "System.Text.RegularExpressions.Generator.dll", SearchOption.AllDirectories).FirstOrDefault()
+            ?? Directory.EnumerateFiles(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "..", "..", "..")), "System.Text.RegularExpressions.Generator.dll", SearchOption.AllDirectories).FirstOrDefault();
+        if (source is null) { T.Log("no regex source generator on this machine: skipped"); return; }
+        using var project = new TempProject(CoreFiles());
+        foreach (var name in new[] { "root-a", "root-b" })
+        {
+            Directory.CreateDirectory(project.Abs(name));
+            File.Copy(source, Path.Combine(project.Abs(name), Path.GetFileName(source)));
+        }
+        project.Analyzers.Add(Path.Combine(project.Abs("root-a"), Path.GetFileName(source)));
+        var cold = await project.Service.InitializeAsync();
+        T.Check(cold.Succeeded, "cold compile: " + string.Join("; ", cold.Diagnostics.Select(d => d.Message)));
+        project.Analyzers[0] = Path.Combine(project.Abs("root-b"), Path.GetFileName(source));
+        File.WriteAllText(project.ProjectPath, "<Project><!-- restored elsewhere --></Project>");
+        var moved = await project.Compile(project.ProjectPath);
+        T.Equal(CompileKind.NoChange, moved.Kind, "identical analyzers at another path change nothing");
+        T.Check(moved.ProjectReevaluated, "the project was evaluated again");
+    }
+
+    /// <summary>Analyzers that cannot be loaded (missing file, bad image, a generator that throws on construction) are reported, not silently dropped.</summary>
+    public static async Task AnalyzerLoadFailures()
+    {
+        using var project = new TempProject(CoreFiles());
+        var missing = project.Abs("nowhere/Missing.Generator.dll");
+        var bad = project.Write("analyzers/Bad.Generator.dll", "this is not an assembly");
+        var throwing = project.Abs("analyzers/Throwing.Generator.dll");
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Append(typeof(Microsoft.CodeAnalysis.Compilation).Assembly.Location)
+            .Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p));
+        var compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create("Throwing.Generator",
+            new[] { Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(
+                "using Microsoft.CodeAnalysis; [Generator] public class Boom : ISourceGenerator { public Boom() { throw new System.InvalidOperationException(\"ctor boom\"); } public void Initialize(GeneratorInitializationContext c) { } public void Execute(GeneratorExecutionContext c) { } }") },
+            references, new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        Directory.CreateDirectory(Path.GetDirectoryName(throwing)!);
+        var emitted = compilation.Emit(throwing);
+        T.Check(emitted.Success, "throwing generator fixture compiles: " + string.Join("; ", emitted.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
+        // A valid assembly without any generator (a support dll in the analyzer list) is not a load failure.
+        var support = project.Abs("analyzers/Support.dll");
+        var supportEmit = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create("Support",
+            new[] { Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText("public class Helper { }") },
+            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p)),
+            new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(support);
+        T.Check(supportEmit.Success, "support assembly fixture compiles");
+        project.Analyzers.AddRange(new[] { missing, bad, throwing, support });
+
+        var result = await project.Service.InitializeAsync();
+        T.Check(result.Succeeded, "a failed analyzer load does not fail the compile: " + string.Join("; ", result.Diagnostics.Select(d => d.Message)));
+        var warnings = result.Diagnostics.Where(d => d.Id is "ZHR0001" or "ZHR0002").ToArray();
+        T.Check(warnings.All(w => w.Level == DiagnosticLevel.Warning), "load failures are warnings");
+        T.Check(warnings.Any(w => w.FilePath == missing && w.Id == "ZHR0002"), "missing analyzer reported as not loaded (not a load failure): " + string.Join("; ", warnings.Select(w => w.Message)));
+        T.Check(warnings.Where(w => w.Id == "ZHR0001").All(w => w.FilePath != support && w.FilePath != missing), "only real load failures use ZHR0001 (the id the editor falls back on)");
+        T.Check(warnings.Any(w => w.FilePath == bad && w.Id == "ZHR0001"), "bad image reported: " + string.Join("; ", warnings.Select(w => w.Message)));
+        T.Check(warnings.Any(w => w.FilePath == throwing && w.Id == "ZHR0001"), "throwing generator reported: " + string.Join("; ", warnings.Select(w => w.Message)));
+        T.Check(warnings.Any(w => w.FilePath == throwing && w.Message.Contains("ctor boom")), "the reason of the construction failure is included: " + string.Join("; ", warnings.Select(w => w.Message)));
     }
 }
