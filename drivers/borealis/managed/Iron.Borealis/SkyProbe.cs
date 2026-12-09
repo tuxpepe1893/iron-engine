@@ -166,6 +166,10 @@ internal sealed class SkyProbe : IDisposable
 	bool added;
 	string key = "";
 
+	/// <summary>The levels of the sky as baked (ambient energy 1) and the ambient energy the uploaded cube has.</summary>
+	NVec3[][] baseLevels;
+	float uploadedScale = float.NaN;
+
 	public SkyProbe( SceneRenderer owner ) => this.owner = owner;
 
 	/// <summary>Whether the probe lights the scene this frame.</summary>
@@ -187,18 +191,26 @@ internal sealed class SkyProbe : IDisposable
 	/// <param name="rotation">The sky's rotation.</param>
 	public bool Update( string keyOf, Func<NVec3, NVec3> sample, bool reflections, float ambientScale, float tint, Rotation rotation )
 	{
-		var wanted = $"{keyOf}|{reflections}|{ambientScale:G6}";
+		var wanted = $"{keyOf}|{reflections}";
 		try
 		{
-			if ( wanted != key || cube is null )
+			// A new sky bakes; a new ambient energy only scales the irradiance level of the baked levels and uploads them again.
+			var rebake = wanted != key || baseLevels is null;
+			if ( rebake || cube is null || ambientScale != uploadedScale )
 			{
-				var levels = Bake( sample, reflections, ambientScale );
+				if ( rebake )
+				{
+					baseLevels = Bake( sample, reflections, 1f );
+					Bakes++;
+				}
+
+				var levels = WithAmbientEnergy( baseLevels, ambientScale );
 				var texture = Upload( levels );
+				uploadedScale = ambientScale;
 				var old = cube;
 				cube = texture;
 				key = wanted;
 				LastLevels = levels;
-				Bakes++;
 				if ( probe is not null ) probe.Cubemap = texture;
 				old?.Dispose();
 			}
@@ -228,6 +240,7 @@ internal sealed class SkyProbe : IDisposable
 			owner.Warn( "sky-probe", $"the sky's reflection probe could not be made: {e.Message}" );
 			Disable();
 			key = "";
+			baseLevels = null;
 			return false;
 		}
 	}
@@ -284,6 +297,17 @@ internal sealed class SkyProbe : IDisposable
 		}
 
 		return levels;
+	}
+
+	/// <summary>The levels with the ambient energy applied to the irradiance level (the last); the other levels are shared.</summary>
+	static NVec3[][] WithAmbientEnergy( NVec3[][] levels, float ambientScale )
+	{
+		if ( ambientScale == 1f ) return levels;
+		var copy = (NVec3[][])levels.Clone();
+		var last = new NVec3[levels[^1].Length];
+		for ( int i = 0; i < last.Length; i++ ) last[i] = levels[^1][i] * ambientScale;
+		copy[^1] = last;
+		return copy;
 	}
 
 	GpuTexture Upload( NVec3[][] levels )

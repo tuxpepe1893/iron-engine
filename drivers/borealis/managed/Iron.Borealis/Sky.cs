@@ -175,34 +175,37 @@ internal sealed class SkyState : IDisposable
 internal static class PanoramaAverage
 {
 	/// <summary>A 2:1 2d texture shrunk to at most 256 x 128 (nearest texels), RGB as stored; null for anything else.</summary>
-	public static (float[] Pixels, int Width, int Height) Thumbnail( TextureData t )
+	public static (float[] Pixels, int Width, int Height) Thumbnail( TextureData t ) => Thumbnail( t.Type, t.Width, t.Height, t.Format, t.Data );
+
+	/// <summary>The same from the parts of a texture (level 0 first in <paramref name="data"/>).</summary>
+	public static (float[] Pixels, int Width, int Height) Thumbnail( string type, int width, int height, string format, byte[] data )
 	{
-		if ( t.Type != "2d" || t.Width < 16 || Math.Abs( t.Width - 2 * t.Height ) > 1 ) return (null, 0, 0);
-		var half = t.Format == "rgba16f";
+		if ( type != "2d" || width < 16 || Math.Abs( width - 2 * height ) > 1 ) return (null, 0, 0);
+		var half = format == "rgba16f";
 		var bytesPerPixel = half ? 8 : 4;
-		if ( t.Data is null || t.Data.Length < t.Width * t.Height * bytesPerPixel ) return (null, 0, 0);
-		var w = Math.Min( 256, t.Width );
+		if ( data is null || data.Length < width * height * bytesPerPixel ) return (null, 0, 0);
+		var w = Math.Min( 256, width );
 		var h = Math.Max( 1, w / 2 );
 		var pixels = new float[w * h * 3];
 		for ( int y = 0; y < h; y++ )
 		{
-			var sy = Math.Min( t.Height - 1, (int)((y + 0.5f) / h * t.Height) );
+			var sy = Math.Min( height - 1, (int)((y + 0.5f) / h * height) );
 			for ( int x = 0; x < w; x++ )
 			{
-				var sx = Math.Min( t.Width - 1, (int)((x + 0.5f) / w * t.Width) );
-				var at = (sy * t.Width + sx) * bytesPerPixel;
+				var sx = Math.Min( width - 1, (int)((x + 0.5f) / w * width) );
+				var at = (sy * width + sx) * bytesPerPixel;
 				var o = (y * w + x) * 3;
 				if ( half )
 				{
-					pixels[o] = (float)BitConverter.ToHalf( t.Data, at );
-					pixels[o + 1] = (float)BitConverter.ToHalf( t.Data, at + 2 );
-					pixels[o + 2] = (float)BitConverter.ToHalf( t.Data, at + 4 );
+					pixels[o] = (float)BitConverter.ToHalf( data, at );
+					pixels[o + 1] = (float)BitConverter.ToHalf( data, at + 2 );
+					pixels[o + 2] = (float)BitConverter.ToHalf( data, at + 4 );
 				}
 				else
 				{
-					pixels[o] = t.Data[at] / 255f;
-					pixels[o + 1] = t.Data[at + 1] / 255f;
-					pixels[o + 2] = t.Data[at + 2] / 255f;
+					pixels[o] = data[at] / 255f;
+					pixels[o + 1] = data[at + 1] / 255f;
+					pixels[o + 2] = data[at + 2] / 255f;
 				}
 			}
 		}

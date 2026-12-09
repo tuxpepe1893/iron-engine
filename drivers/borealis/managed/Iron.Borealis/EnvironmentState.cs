@@ -14,9 +14,10 @@ namespace Iron.Borealis;
 /// transparent target and for the canvas and keep modes (the composite pass draws the 3D image over what the target holds), and the
 /// sky (<see cref="SkyState"/>: ProceduralSkyMaterial, PhysicalSkyMaterial, PanoramaSkyMaterial) with the sky's rotation and the
 /// energy. A sky the renderer cannot draw (a custom sky shader) shows the background colour.</item>
-/// <item>Ambient light: a flat colour. From the ambient colour times its energy, from the background colour, or, for the sky
-/// source, the mean radiance of the sky (times the background energy and the sky contribution) plus the colour for what the
-/// contribution leaves. Borealis has no diffuse sky lighting other than the flat ambient; see the README for what is left.</item>
+/// <item>Ambient light: from the ambient colour times its energy, from the background colour, or, for the sky source, the sky's
+/// irradiance from the directional sky probe (<see cref="SkyProbe"/>: a CPU-baked prefiltered cube whose diffuse level lights diffuse
+/// surfaces and whose other levels are the reflections), times the ambient energy and mixed with the flat ambient colour by the sky
+/// contribution. The flat mean radiance of the sky is the fallback when no probe can be made.</item>
 /// <item>Fog: exponential (<c>1 - exp(-density * distance)</c>, as Godot) or depth (a linear ramp from begin to end) as the view's
 /// <see cref="FogSettings"/>, distances scaled to inches; it does not touch the sky.</item>
 /// <item>Tone mapping is the composite pass's: Borealis renders linear HDR (<c>ToneMapScalar</c> 1, no auto exposure); the mapper,
@@ -196,7 +197,7 @@ internal sealed class EnvironmentState : IDisposable
 		if ( d.Kind == SkyKind.Panorama )
 		{
 			var texture = owner.Textures.Get( d.PanoramaTexture );
-			if ( texture?.Thumb is null ) return false;
+			if ( texture is null || !texture.EnsureThumb() ) return false;
 			var decode = d.PanoramaSrgb && texture.Format != "rgba16f";
 			var exposure = d.Exposure;
 			sample = dir => TextureTable_Sample( texture, dir, decode ) * exposure;
