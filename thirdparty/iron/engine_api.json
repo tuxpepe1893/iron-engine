@@ -197232,6 +197232,17 @@
 					}
 				},
 				{
+					"name": "get_requested_rendering_driver_name",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 201670096,
+					"return_value": {
+						"type": "String"
+					}
+				},
+				{
 					"name": "set_restart_on_exit",
 					"is_const": false,
 					"is_vararg": false,
