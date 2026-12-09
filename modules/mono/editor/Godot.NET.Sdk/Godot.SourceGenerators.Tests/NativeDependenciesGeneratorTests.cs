@@ -10,6 +10,8 @@ using Xunit;
 
 namespace Godot.SourceGenerators.Tests;
 
+// NativeDependenciesGenerator.TreesBound is a process-wide counter: tests that run that generator must not run in parallel.
+[Collection("NativeDependenciesGenerator")]
 public class NativeDependenciesGeneratorTests
 {
     private const string Player = """
