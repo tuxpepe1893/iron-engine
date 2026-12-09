@@ -33,6 +33,7 @@
 TEST_FORCE_LINK(test_curve_3d)
 
 #include "core/math/math_funcs.h"
+#include "core/object/undo_redo.h"
 #include "scene/resources/curve.h"
 
 namespace TestCurve3D {
@@ -330,6 +331,48 @@ TEST_CASE("[Curve3D] Handle reset and auto smooth") {
 	}
 	CHECK(curve->get_baked_length() == doctest::Approx(160.0));
 	CHECK(curve->get_baked_length() != doctest::Approx(smooth_length));
+}
+
+// The Path2D/Path3D editors delete a multi-point selection as one undo action: remove from the highest index
+// to the lowest, and on undo re-add from the lowest index to the highest. This checks that ordering restores
+// the exact curve.
+TEST_CASE("[Curve3D][UndoRedo] Deleting a point selection in one action is fully undoable") {
+	Ref<Curve3D> curve = memnew(Curve3D);
+	curve->add_point(Vector3(0, 0, 0), Vector3(1, 1, 1), Vector3(2, 2, 2));
+	curve->add_point(Vector3(10, 0, 0), Vector3(3, 3, 3), Vector3(4, 4, 4));
+	curve->add_point(Vector3(20, 5, 0), Vector3(5, 5, 5), Vector3(6, 6, 6));
+	curve->add_point(Vector3(30, 0, 0), Vector3(7, 7, 7), Vector3(8, 8, 8));
+	curve->add_point(Vector3(40, 9, 0), Vector3(9, 9, 9), Vector3(10, 10, 10));
+
+	const Vector<int> selection = { 1, 3, 4 }; // Sorted ascending.
+	UndoRedo undo_redo;
+	undo_redo.create_action("Delete Points");
+	for (int i = selection.size() - 1; i >= 0; i--) {
+		undo_redo.add_do_method(Callable(curve.ptr(), "remove_point").bind(selection[i]));
+	}
+	for (int i = 0; i < selection.size(); i++) {
+		const int idx = selection[i];
+		undo_redo.add_undo_method(Callable(curve.ptr(), "add_point").bind(curve->get_point_position(idx), curve->get_point_in(idx), curve->get_point_out(idx), idx));
+	}
+	undo_redo.commit_action();
+
+	REQUIRE(curve->get_point_count() == 2);
+	CHECK(curve->get_point_position(0) == Vector3(0, 0, 0));
+	CHECK(curve->get_point_position(1) == Vector3(20, 5, 0));
+
+	CHECK(undo_redo.undo());
+	REQUIRE(curve->get_point_count() == 5);
+	for (int i = 0; i < 5; i++) {
+		const Vector3 expected_pos[5] = { Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(20, 5, 0), Vector3(30, 0, 0), Vector3(40, 9, 0) };
+		const Vector3 expected_in[5] = { Vector3(1, 1, 1), Vector3(3, 3, 3), Vector3(5, 5, 5), Vector3(7, 7, 7), Vector3(9, 9, 9) };
+		const Vector3 expected_out[5] = { Vector3(2, 2, 2), Vector3(4, 4, 4), Vector3(6, 6, 6), Vector3(8, 8, 8), Vector3(10, 10, 10) };
+		CHECK(curve->get_point_position(i) == expected_pos[i]);
+		CHECK(curve->get_point_in(i) == expected_in[i]);
+		CHECK(curve->get_point_out(i) == expected_out[i]);
+	}
+
+	CHECK(undo_redo.redo());
+	CHECK(curve->get_point_count() == 2);
 }
 
 } // namespace TestCurve3D
