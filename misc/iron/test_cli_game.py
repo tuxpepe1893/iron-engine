@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine_defaults import default_engine  # noqa: E402
+from process_cleanup import kill_processes_for  # noqa: E402
 from test_iron_cli import Runner, assert_pipes_not_inherited, read_png  # noqa: E402
 from test_mcp_game import MAIN_SCENE, PROJECT  # noqa: E402
 
@@ -286,6 +287,8 @@ def main():
                         os.kill(pid, 9)
                     except OSError:
                         pass
+            # Also games whose pid was never recorded (a `game start` that failed or timed out).
+            kill_processes_for(directory)
 
 
 if __name__ == "__main__":

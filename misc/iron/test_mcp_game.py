@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine_defaults import default_engine  # noqa: E402
+from process_cleanup import kill_processes_for  # noqa: E402
 from test_iron_cli import assert_pipes_not_inherited, read_png  # noqa: E402
 
 MAIN_SCENE = """[gd_scene format=3]
@@ -352,6 +353,7 @@ def main():
                     session.process.kill()
                     session.process.wait()
             session.process.stdout.close()
+            kill_processes_for(directory)  # games of this project and of the worktree, if the test failed before `stop`
             errors.seek(0)
             if session.process.returncode:
                 print(errors.read())

@@ -66,6 +66,14 @@
 
 #include <functional>
 
+#ifdef UNIX_ENABLED
+#include <unistd.h>
+#endif
+#ifdef LINUXBSD_ENABLED
+#include <signal.h>
+#include <sys/prctl.h>
+#endif
+
 // Parses one bridge line. Integers stay integers across the bridge, so a frame count that went in as 3 does not come
 // back as 3.0.
 static Variant _parse_message(const String &p_line) {
@@ -144,6 +152,28 @@ Error MCPBridge::connect_to_server(const String &p_host, int p_port) {
 	}
 	authenticated = false;
 	authentication_sent = false;
+	client_was_connected = false;
+	client_quit_requested = false;
+	client_parent_pid = 0;
+#ifdef UNIX_ENABLED
+	// A game started with --mcp-bridge-port belongs to the MCP server that launched it and must not outlive it. The
+	// bridge socket closing is the main signal; this covers a server that dies without the socket being noticed (and a
+	// game whose main loop is stuck) by watching the launching process.
+	client_parent_pid = getppid();
+	if (client_parent_pid <= 1) {
+		client_parent_pid = 0; // Already orphaned (or launched by init): nothing to watch.
+	}
+#ifdef LINUXBSD_ENABLED
+	if (client_parent_pid != 0) {
+		prctl(PR_SET_PDEATHSIG, SIGKILL);
+		if (getppid() != client_parent_pid) { // The parent died between getppid() and prctl().
+			raise(SIGKILL);
+		}
+	}
+#endif
+	// macOS has no PR_SET_PDEATHSIG: the parent-pid poll in update() applies there. On Windows only the bridge socket
+	// is watched (a parent watch would need OpenProcess + WaitForSingleObject on the launching process).
+#endif
 	connection.instantiate();
 	port = p_port;
 	fprintf(stderr, "[MCP] Game process connecting to bridge at %s:%d\n", p_host.utf8().get_data(), port);
@@ -450,8 +480,16 @@ void MCPBridge::update() {
 		}
 	} else {
 		// Client (Game) side
+		_client_check_parent();
 		if (connection.is_valid()) {
 			connection->poll();
+			const StreamPeerTCP::Status client_status = connection->get_status();
+			if (client_status == StreamPeerTCP::STATUS_CONNECTED) {
+				client_was_connected = true;
+			} else if (client_status == StreamPeerTCP::STATUS_ERROR || client_status == StreamPeerTCP::STATUS_NONE) {
+				// The MCP server closed the socket (or never accepted it): nobody controls this game any more.
+				_client_request_quit(client_was_connected ? "bridge disconnected" : "bridge connection failed");
+			}
 			if (connection->get_status() == StreamPeerTCP::STATUS_CONNECTED) {
 				Ref<StreamPeerTCP> conn = connection;
 				if (!authentication_sent) {
@@ -465,6 +503,26 @@ void MCPBridge::update() {
 			}
 		}
 	}
+}
+
+void MCPBridge::_client_request_quit(const char *p_reason) {
+	if (client_quit_requested) {
+		return;
+	}
+	client_quit_requested = true;
+	fprintf(stderr, "[MCP] Game quitting: %s.\n", p_reason);
+	SceneTree *st = Object::cast_to<SceneTree>(OS::get_singleton()->get_main_loop());
+	if (st) {
+		st->quit();
+	}
+}
+
+void MCPBridge::_client_check_parent() {
+#ifdef UNIX_ENABLED
+	if (client_parent_pid != 0 && (int64_t)getppid() != client_parent_pid) {
+		_client_request_quit("the MCP server that launched it exited");
+	}
+#endif
 }
 
 // Whether two secrets are equal, without stopping at the first difference.

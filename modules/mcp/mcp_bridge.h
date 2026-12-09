@@ -69,6 +69,11 @@ private:
 	bool authenticated = false;
 	bool authentication_sent = false;
 	uint64_t connection_started = 0;
+	bool client_was_connected = false; ///< Game side (--mcp-bridge-port): the bridge socket reached CONNECTED at least once.
+	bool client_quit_requested = false;
+	int64_t client_parent_pid = 0; ///< Game side: pid of the process that launched us (0 = not watched).
+	void _client_request_quit(const char *p_reason); ///< Game side: the controlling MCP server is gone, quit the game.
+	void _client_check_parent(); ///< Game side: quit when the launching process died (reparented).
 	MCPTools *runtime_tools = nullptr;
 	HashMap<String, int> held_inputs; ///< Active trigger_action holds per input
 

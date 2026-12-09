@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from engine_defaults import default_engine
+from process_cleanup import kill_processes_for
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -333,13 +334,16 @@ def run_session(engine, project, calls, timeout=300):
     ]
     for index, (name, arguments) in enumerate(calls):
         requests.append({"id": 10 + index, "method": "tools/call", "params": {"name": name, "arguments": arguments}})
-    process = subprocess.run(
-        [str(engine), "--headless", "--mcp-server", "--path", str(project)],
-        input="".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests),
-        text=True,
-        capture_output=True,
-        timeout=timeout,
-    )
+    try:
+        process = subprocess.run(
+            [str(engine), "--headless", "--mcp-server", "--path", str(project)],
+            input="".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests),
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+        )
+    finally:
+        kill_processes_for(project)  # a game the session started must not outlive a failing test
     assert process.returncode == 0, process.stderr
     responses = {r["id"]: r for r in map(json.loads, process.stdout.splitlines())}
     tools = {tool["name"] for tool in responses[2]["result"]["tools"]}
