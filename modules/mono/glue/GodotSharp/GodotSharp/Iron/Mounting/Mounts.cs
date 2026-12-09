@@ -204,6 +204,9 @@ public static class Mounts
         return mount is { IsMounted: true } ? mount.GetByPath(relative) : null;
     }
 
+    /// <summary>True when <paramref name="path"/> is a <c>mount://</c> path.</summary>
+    public static bool IsMountPath(string? path) => MountPaths.IsMountPath(path);
+
     /// <summary>Whether a <c>mount://</c> resource exists. Indexes the mount on first use.</summary>
     public static bool Exists(string path) => GetLoader(path) is not null;
 

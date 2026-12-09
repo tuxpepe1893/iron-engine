@@ -171,7 +171,9 @@ Mounts are discovered in every loaded assembly that references `Iron.Mounting`, 
 game assembly reloads (editor, hot reload), its mounts are shut down and registered again, and the ones that were
 enabled come back enabled. The `ResourceFormatLoader` for `mount://` is `GodotPlugins.MountResourceFormatLoader`: it
 cannot live in `GodotSharp.dll` because Godot does not attach a script to a subclass of an engine class that is
-declared in that assembly.
+declared in that assembly. Iron.Mounting is shared between the engine and the game load context (as is Iron.Networking), so
+`BaseGameMount` is one type on both sides. `ResourceLoader` caches what it loaded, so disabling a mount does not evict a
+resource that is already loaded; `Mounts.Exists` reports the live state.
 
 TODO: an editor dock for mounts (list the mounts with their install state, toggle them, set a path, browse the
 `RootFolder` tree). It is not built yet; `Mounts.All`, `BaseGameMount.State` and `StateChanged` are what it needs.
@@ -196,6 +198,7 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Hot reload deltas | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Delta.Tests`, which also applies a real delta and then a strict reload (internal switches: `--suite`, `--emit-fixture`) |
 | Networking | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
 | Mounts (engine independent: discovery, install detection, `mounts.json`, lifecycle, failures, indexing, concurrency; prints `IRON_MOUNTING_PASS`) | `dotnet run -c Release --project modules/mono/tests/Iron.Mounting.Tests` |
+| Mounts against the engine (`mount://` texture, audio and text through `ResourceLoader`, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
 | Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
 | Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |

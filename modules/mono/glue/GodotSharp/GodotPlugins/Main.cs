@@ -103,6 +103,7 @@ namespace GodotPlugins
                 SharedAssemblies.Add(CoreApiAssembly.GetName());
                 SharedAssemblies.Add(DevelopmentReload.ContractAssembly.GetName());
                 SharedAssemblies.Add(DevelopmentReload.NetworkingAssembly.GetName());
+                SharedAssemblies.Add(DevelopmentReload.MountingAssembly.GetName());
                 NativeLibrary.SetDllImportResolver(CoreApiAssembly, _dllImportResolver);
 
                 if (DevelopmentReload.Enabled) HotReloadBridge.Enable();

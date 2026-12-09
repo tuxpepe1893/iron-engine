@@ -25,6 +25,10 @@ namespace GodotPlugins
         private static readonly StringName ExistsName = "_exists";
         private static readonly StringName GetResourceTypeName = "_get_resource_type";
         private static readonly StringName LoadName = "_load";
+        private static readonly StringName RecognizePathMethod = "_RecognizePath";
+        private static readonly StringName ExistsMethod = "_Exists";
+        private static readonly StringName GetResourceTypeMethod = "_GetResourceType";
+        private static readonly StringName LoadMethod = "_Load";
 
         private static MountResourceFormatLoader? _installed;
 
@@ -41,7 +45,7 @@ namespace GodotPlugins
         }
 
         /// <inheritdoc />
-        public override bool _RecognizePath(string path, StringName type) => MountPaths.IsMountPath(path);
+        public override bool _RecognizePath(string path, StringName type) => Mounts.IsMountPath(path);
 
         /// <inheritdoc />
         public override bool _Exists(string path) => Mounts.Exists(path);
@@ -60,13 +64,15 @@ namespace GodotPlugins
             return Variant.From((long)(error == Error.Ok ? Error.Failed : error));
         }
 
-        /// <summary>Tells the engine this class implements the virtual methods above (it asks with their native names).</summary>
+        /// <summary>Tells the engine this class implements the virtual methods above (it asks with their C# and native names).</summary>
         protected override bool HasGodotClassMethod(in godot_string_name method)
         {
-            return method == RecognizePathName
-                || method == ExistsName
-                || method == GetResourceTypeName
-                || method == LoadName
+            // A C# script instance is asked with the C# names (_RecognizePath); the generated dispatch asks again with the
+            // native ones (_recognize_path) before it calls the override.
+            return method == RecognizePathMethod || method == RecognizePathName
+                || method == ExistsMethod || method == ExistsName
+                || method == GetResourceTypeMethod || method == GetResourceTypeName
+                || method == LoadMethod || method == LoadName
                 || base.HasGodotClassMethod(method);
         }
 

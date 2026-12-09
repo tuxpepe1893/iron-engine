@@ -103,7 +103,7 @@ internal static class MountResourceConverter
         return resource;
     }
 
-    private static Resource? DecodeTexture(MountResourceLoader loader, byte[] bytes, out Error error)
+    private static ImageTexture? DecodeTexture(MountResourceLoader loader, byte[] bytes, out Error error)
     {
         var image = new Image();
         if (bytes.Length >= 8 && bytes[0] == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G')
