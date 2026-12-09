@@ -260,8 +260,8 @@ License: Apache-2.0
 Files: thirdparty/borealis/*
 Comment: Borealis, the C# scene renderer of s&box (Facepunch/sbox-public), with its Vulkan, Slang and Backend
  projects, a slim Sandbox.System, and the shader sources under game/core/shaders. Patched, see thirdparty/README.md.
- Third-party code inside it has its own entries below. Some shader files carry a Valve Corporation copyright header
- from their Source 2 origin; see the Valve stanza below.
+ Third-party code inside it has its own entries below. The 25 shader files that carried a Valve Corporation
+ copyright header were removed (see thirdparty/README.md).
 Copyright: 2025, Facepunch Studios Ltd
 License: Expat
 
@@ -270,39 +270,6 @@ Comment: Vulkan API bindings, hand-transcribed from the Khronos vulkan_core.h an
  (license text: thirdparty/borealis/game/thirdpartylegalnotices/licenses/vulkan-headers)
 Copyright: 2015-2023, The Khronos Group Inc.
 License: Apache-2.0
-
-Files:
-thirdparty/borealis/game/core/shaders/error.shader
- thirdparty/borealis/game/core/shaders/eyeball.shader
- thirdparty/borealis/game/core/shaders/passes/frame/copytexture.shader
- thirdparty/borealis/game/core/shaders/passes/frame/cs_compress_dxt5.shader
- thirdparty/borealis/game/core/shaders/passes/frame/downsample_depth.shader
- thirdparty/borealis/game/core/shaders/passes/frame/morph_composite.shader
- thirdparty/borealis/game/core/shaders/passes/frame/tonemap_query.shader
- thirdparty/borealis/game/core/shaders/passes/lighting/cs_volumetric_fog.shader
- thirdparty/borealis/game/core/shaders/sky.shader
- thirdparty/borealis/game/core/shaders/tools/debug/debug_show_texture.shader
- thirdparty/borealis/game/core/shaders/tools/debug/debug_wireframe_2d.shader
- thirdparty/borealis/game/core/shaders/tools/debug/debugoverlay_wireframe.shader
- thirdparty/borealis/game/core/shaders/tools/tools_2d_generic.shader
- thirdparty/borealis/game/core/shaders/tools/tools_generic.shader
- thirdparty/borealis/game/core/shaders/tools/tools_light_probe.shader
- thirdparty/borealis/game/core/shaders/tools/tools_selection_outline.shader
- thirdparty/borealis/game/core/shaders/tools/tools_selection_overlay.shader
- thirdparty/borealis/game/core/shaders/tools/tools_selection_stencil_copy.shader
- thirdparty/borealis/game/core/shaders/tools/tools_solid.shader
- thirdparty/borealis/game/core/shaders/tools/tools_textured_unlit.shader
- thirdparty/borealis/game/core/shaders/tools/tools_visualize_collision_mesh.shader
- thirdparty/borealis/game/core/shaders/tools/visualize_quad_overdraw.shader
- thirdparty/borealis/game/core/shaders/tools_shading_complexity.shader
- thirdparty/borealis/game/core/shaders/ui/ui.shader
- thirdparty/borealis/game/core/shaders/unlit.shader
-Comment: Shader files from Source 2 with a "Copyright (c) Valve Corporation" header (25 files, all under
- game/core/shaders). Upstream's repository license (MIT) is Facepunch's own copyright and does not by itself
- grant Valve's rights; upstream publishes these files in its MIT repository, and Iron redistributes them as
- upstream does. Valve's terms have not been verified independently; resolve before a release.
-Copyright: Valve Corporation
-License: Expat
 
 Files: thirdparty/borealis/engine/Sandbox.System/Utility/Hashing/*
 Comment: XXH3, from the .NET Foundation's System.IO.Hashing, based on xxHash
