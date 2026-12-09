@@ -195,7 +195,14 @@ public sealed class ReloadHub : IReloadSource
         switch (message)
         {
             case SharedReloadMessage.Resync:
-                lock (_lock) { if (_players.TryGetValue(player, out var peer)) Replay(player, peer); }
+                bool needSwap = false;
+                lock (_lock)
+                {
+                    if (_players.TryGetValue(player, out var peer)) Replay(player, peer);
+                    // Without a complete assembly to replay, only a new one can bring a game that lost track back in line.
+                    if (_base == null && !_swapRequested) { needSwap = true; _swapRequested = true; }
+                }
+                if (needSwap) _inner.RequireSwap("a game lost track of the deltas");
                 return true;
             case SharedReloadMessage.RequireSwap:
                 bool ask;
@@ -216,8 +223,8 @@ public sealed class ReloadHub : IReloadSource
 
     private void Replay(int player, IReloadPeer peer)
     {
-        if (_base is not { } baseline) return;
-        if (!Send(player, peer, SharedReloadMessage.Swap, SharedReloadMessage.EncodeUpdate(baseline.Number, baseline.Update))) return;
+        // Before the first complete generation the deltas are numbered from 1 and apply to the assembly the game started with.
+        if (_base is { } baseline && !Send(player, peer, SharedReloadMessage.Swap, SharedReloadMessage.EncodeUpdate(baseline.Number, baseline.Update))) return;
         foreach (var (number, delta) in _deltas)
             if (!Send(player, peer, SharedReloadMessage.Delta, SharedReloadMessage.EncodeUpdate(number, delta))) return;
     }
@@ -295,6 +302,7 @@ public sealed class FollowerReloadSource : IReloadSource
     private readonly Action<string>? _log;
     private readonly TimeSpan _negotiation;
     private readonly TimeSpan _swapGate;
+    private readonly Func<string, bool> _generationVisible;
     private readonly object _lock = new();
     private readonly Queue<ReloadUpdate> _queue = new();
     private IReloadSource? _own;
@@ -311,8 +319,9 @@ public sealed class FollowerReloadSource : IReloadSource
     private bool _disposed;
 
     public FollowerReloadSource(IReloadUplink uplink, Func<string> activeGeneration, Func<IReloadSource> standalone, Action<string>? log = null,
-        TimeSpan? negotiation = null, TimeSpan? swapGate = null)
+        TimeSpan? negotiation = null, TimeSpan? swapGate = null, Func<string, bool>? generationVisible = null)
     {
+        _generationVisible = generationVisible ?? Directory.Exists;
         _uplink = uplink ?? throw new ArgumentNullException(nameof(uplink));
         _activeGeneration = activeGeneration ?? throw new ArgumentNullException(nameof(activeGeneration));
         _standalone = standalone ?? throw new ArgumentNullException(nameof(standalone));
@@ -384,6 +393,7 @@ public sealed class FollowerReloadSource : IReloadSource
     {
         var decoded = SharedReloadMessage.DecodeUpdate(message, data);
         bool resync = false;
+        string? unreachable = null;
         lock (_lock)
         {
             if (_state != State.Following) return;
@@ -399,6 +409,12 @@ public sealed class FollowerReloadSource : IReloadSource
                 switch (update.Kind)
                 {
                     case ReloadUpdateKind.Swap:
+                        if (update.GenerationDirectory is { Length: > 0 } directory && !_generationVisible(directory))
+                        {
+                            // The editor is on another machine (or in another file system): its generation cannot be loaded here.
+                            unreachable = directory;
+                            break;
+                        }
                         // A complete assembly contains every edit before it.
                         _queue.Clear();
                         _queue.Enqueue(update);
@@ -425,6 +441,11 @@ public sealed class FollowerReloadSource : IReloadSource
             }
             Interlocked.Increment(ref _revision);
         }
+        if (unreachable != null)
+        {
+            GoStandalone($"the editor's generation '{unreachable}' is not visible to this process");
+            return;
+        }
         if (resync && _uplink.Connected) _uplink.Send(SharedReloadMessage.Resync, Array.Empty<object?>());
     }
 
@@ -433,14 +454,32 @@ public sealed class FollowerReloadSource : IReloadSource
         if (_own != null) return _own.TakeLatest();
         Negotiate();
         if (_own != null) return _own.TakeLatest();
+        bool giveUp = false;
         lock (_lock)
         {
             if (_gateGeneration != null)
             {
                 // Deltas after a swap were made against the swapped-in assembly: wait until it is loaded (or the swap was given up).
-                if (_activeGeneration() != _gateGeneration && System.Diagnostics.Stopwatch.GetElapsedTime(_gateSince) < _swapGate) return null;
+                if (_activeGeneration() != _gateGeneration)
+                {
+                    if (System.Diagnostics.Stopwatch.GetElapsedTime(_gateSince) < _swapGate) return null;
+                    // The swap was refused or failed: the queued deltas do not fit the assembly that is running. Only a complete one helps.
+                    var failures = _queue.Where(u => u.Kind == ReloadUpdateKind.Failed).ToArray();
+                    _queue.Clear();
+                    foreach (var failure in failures) _queue.Enqueue(failure);
+                    _awaitingBase = true;
+                    giveUp = true;
+                }
                 _gateGeneration = null;
             }
+        }
+        if (giveUp)
+        {
+            if (_helloSent && _uplink.Connected) _uplink.Send(SharedReloadMessage.RequireSwap, new object?[] { "the game did not load the editor's generation" });
+            return null;
+        }
+        lock (_lock)
+        {
             if (!_queue.TryDequeue(out var update)) return null;
             if (update.Kind == ReloadUpdateKind.Swap && update.GenerationDirectory != null)
             {

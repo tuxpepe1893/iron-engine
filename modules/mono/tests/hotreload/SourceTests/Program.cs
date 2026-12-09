@@ -19,6 +19,7 @@ try
     Tests.SharedProtocol();
     Tests.SharedLateAndMissed();
     Tests.SharedStandalone();
+    Tests.SharedNoBaseAndGate();
     Tests.Artifacts(root);
     await Tests.Watcher(root);
     await Tests.WatcherStderrNoise(root);
@@ -316,6 +317,47 @@ internal static class Tests
         Console.WriteLine("PASS late games catch up, gaps resync, long chains compact");
     }
 
+    public static void SharedNoBaseAndGate()
+    {
+        // Deltas before any complete generation: a game that attaches later applies them from number 1.
+        var inner = new FakeSource();
+        var hub = new ReloadHub(inner);
+        inner.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = RealDelta(1) }); hub.TakeLatest();
+        inner.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = RealDelta(2) }); hub.TakeLatest();
+        var late = new FollowerRig(new Loopback(), hub, 3);
+        late.Wire.Pump();
+        var got = new List<long>();
+        for (int i = 0; i < 4; i++) { var u = late.Source.TakeLatest(); if (u?.Delta is ReloadDelta d) got.Add(d.Sequence); }
+        Check(got.SequenceEqual(new long[] { 1, 2 }) && !late.Wire.ToEditor.Any(m => m.Message == SharedReloadMessage.Resync), "a game joining before any swap gets the deltas: " + string.Join(",", got));
+        inner.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = RealDelta(3) }); hub.TakeLatest();
+        late.Wire.Pump();
+        Check(late.Source.TakeLatest()?.Delta is ReloadDelta { Sequence: 3 }, "and the next delta follows");
+        // Resync with nothing complete to replay asks the compiler for an assembly (once).
+        hub.Handle(3, SharedReloadMessage.Resync, Array.Empty<object?>()); hub.Handle(3, SharedReloadMessage.Resync, Array.Empty<object?>());
+        Check(inner.SwapRequests.Count == 1, "a resync without a base asks for one complete assembly: " + inner.SwapRequests.Count);
+
+        // A swap that is never loaded: the queued deltas are dropped and a complete assembly is requested.
+        var wire = new Loopback();
+        var follower = new FollowerReloadSource(wire, () => "other", () => new FakeSource(), swapGate: TimeSpan.FromMilliseconds(30), generationVisible: _ => true);
+        follower.Start(); follower.TakeLatest();
+        follower.Receive(SharedReloadMessage.Attach, new object?[] { 1.0, "service" });
+        follower.Receive(SharedReloadMessage.Swap, SharedReloadMessage.EncodeUpdate(1, new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gens/zzz" }));
+        follower.Receive(SharedReloadMessage.Delta, SharedReloadMessage.EncodeUpdate(2, new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = RealDelta() }));
+        Check(follower.TakeLatest()?.Kind == ReloadUpdateKind.Swap, "the swap is handed out");
+        Check(follower.TakeLatest() == null, "the delta waits");
+        Thread.Sleep(80);
+        Check(follower.TakeLatest() == null, "after the gate the delta is not applied to the old assembly");
+        Check(wire.ToEditor.Any(m => m.Message == SharedReloadMessage.RequireSwap), "a complete assembly is requested");
+
+        // A generation the game cannot see (another machine): the game compiles by itself.
+        var remote = new FollowerReloadSource(new Loopback(), () => "", () => new FakeSource());
+        remote.Start(); remote.TakeLatest();
+        remote.Receive(SharedReloadMessage.Attach, new object?[] { 1.0, "service" });
+        remote.Receive(SharedReloadMessage.Swap, SharedReloadMessage.EncodeUpdate(1, new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/nonexistent/iron/gen" }));
+        Check(remote.Standalone, "a generation that is not on this machine leaves the game with its own source");
+        Console.WriteLine("PASS joining before a swap, an unloaded swap, an unreachable generation");
+    }
+
     public static void SharedStandalone()
     {
         // No editor answers: the game compiles by itself after the negotiation time.
@@ -605,7 +647,7 @@ internal sealed class FollowerRig
     public FollowerRig(Loopback wire, ReloadHub hub, int id)
     {
         Wire = wire;
-        Source = new FollowerReloadSource(wire, () => Active, () => new FakeSource());
+        Source = new FollowerReloadSource(wire, () => Active, () => new FakeSource(), generationVisible: _ => true);
         wire.OnEditor = (m, f) => { if (m == SharedReloadMessage.Hello) hub.Attach(id, wire); else hub.Handle(id, m, f); };
         wire.OnGame = (m, f) => Source.Receive(m, f);
         Source.Start();
