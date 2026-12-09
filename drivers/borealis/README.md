@@ -269,6 +269,8 @@ To be filled in by the feature tracks (the three.js list is in `drivers/three/RE
 * Cube and array textures are not uploaded (warned once); 2D (with mips) and 3D are.
 * Multimeshes and skeletons are stored but not drawn yet.
 * Triangle and strip surfaces draw; lines and points surfaces do not.
+
+* Skies are stored but not drawn yet (environment track). Multimeshes, skeletons, lines and points: see "Geometry".
 * Borealis has no shadow-only objects: a caster that is in the light's caster list but not in `visible` is drawn too if it
   lies inside the camera frustum. The engine's `visible` list already drops frustum-culled casters, so this only affects
   occlusion-culled ones.
@@ -325,6 +327,35 @@ To be filled in by the feature tracks (the three.js list is in `drivers/three/RE
 * `env = null` (the overdraw debug view) renders with a neutral background and white flat ambient as an approximation.
 * A sky material's shader compile is asynchronous like the surfaces'; `ShadersPending` covers it. The shader must call
   `Fog::ApplySky`: without a use of the fog include the pixel stage fails to compile (the fog header's macros are not defined).
+
+## Geometry
+
+`GeometryFeatures.cs` (`GeometryState`, `SceneRenderer.Geometry`), `Lines.cs`, `MaterialVariants.cs`, `shaders/iron_line.shader`,
+checked by `--geometry` (`tests/Iron.Borealis.Harness/GeometrySuite.cs`, pixel checks, 30). Hooks in the shared files, all one line each:
+`InstanceTable.Build` calls `Geometry.PostBuild`/`BuildMultiMesh`, `Move` calls `Geometry.Moved`, `Release` calls `Geometry.Release`;
+`SceneRenderer` calls `Geometry.Flush()` once per frame after the upserts and sets `RenderView.Wireframe` from `frame.debug`.
+
+* Lines, line strips and points: Borealis meshes have no line topology and a standalone shader gets no object transform, so they are
+  screen-space quads (1.5 px lines, `point_size` points, min 2 px) built on the CPU in world space and rebuilt when the instance
+  moves. `iron_line.shader` is a standalone module (not lit, fogged); the colour is the material colour times the vertex colour.
+* MultiMesh: one `MeshObject` per placement and surface (`InstancedMeshObject` is opaque-only and cannot skin); 12-float rows and
+  optional colour (the instance `Tint`); count and capacity changes are followed; `Instance.alpha` multiplies the colour alpha.
+* CPU skinning (top 4 weights, as `bridge.js` `topWeights`) and blend shapes (relative and normalized) rebuild the mesh
+  (`pooled: false`) when the skeleton or the weights change.
+* Instance alpha below 1 (and visibility-range fade, which arrives as `alpha`) uses a translucent copy of the material:
+  `MaterialTable.Entry.ForceTranslucent` makes `Apply` set `F_TRANSLUCENT`; a material track that rewrites `Apply` must keep that.
+* Wireframe debug draw: `RenderView.Wireframe`.
+* Additive API: `BorealisDevice.CompileSurface(shader, out error)` forces a surface compile (surfaces otherwise draw stand-ins).
+
+Known gaps:
+
+* Vertex colour as albedo is NOT applied. `ColorVariant` (vertex_color / iron_unlit through `IronVertex`) is written but disabled
+  (`GeometryState.VertexColorVariants = false`): through the engine the unshaded variant drew black and the lit one ignored the colour,
+  while the same shaders draw in the harness' own worlds. Not understood (the iron_unlit result depended on sun and ambient there,
+  which an unlit surface should not). The suite's check for it is named KNOWN GAP and asserts the plain fallback. The second uv set is
+  therefore not uploaded either.
+* Layer masks are not applied: the camera cull mask is not part of the frame contract (applied "if sent" once it is).
+* Skinned meshes are rebuilt on the CPU per pose change (no GPU skinning pass in the trim); alpha is ignored on lines.
 
 ## Verification status
 

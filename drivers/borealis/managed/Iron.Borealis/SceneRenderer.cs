@@ -75,6 +75,7 @@ public sealed class SceneRenderer : IDisposable
 	internal MeshTable Meshes { get; }
 	internal MultiMeshTable Others { get; }
 	internal InstanceTable Instances { get; }
+	internal GeometryState Geometry { get; }
 	internal LightState Lights { get; }
 	internal EnvironmentState Environment { get; }
 	internal BorealisDevice Device => device;
@@ -92,6 +93,7 @@ public sealed class SceneRenderer : IDisposable
 		Meshes = new MeshTable( this );
 		Others = new MultiMeshTable();
 		Instances = new InstanceTable( this );
+		Geometry = new GeometryState( this );
 		Lights = new LightState( this );
 		Environment = new EnvironmentState( this );
 	}
@@ -127,6 +129,7 @@ public sealed class SceneRenderer : IDisposable
 		foreach ( var i in frame.Instances ) Instances.Upsert( i );
 		Instances.Move( frame.MovedIds, frame.MovedTransforms );
 		Lights.SetCasters( frame.ShadowCasters );
+		Geometry.Flush();
 
 		Lights.Apply( frame, world.Lighting );
 		Environment.Apply( frame, world.Lighting );
@@ -179,6 +182,7 @@ public sealed class SceneRenderer : IDisposable
 		view.ZFar = Space.Length( camera.Far );
 		view.Viewport = new Rect( 0, 0, width, height );
 		view.Orthographic = camera.Ortho;
+		view.Wireframe = frame.Debug == FrameEnums.DebugWireframe;
 		if ( camera.Ortho )
 		{
 			view.OrthoSize = new Vector2( 2f / camera.Proj[0], 2f / camera.Proj[5] ) * Space.Inches;
@@ -252,6 +256,7 @@ public sealed class SceneRenderer : IDisposable
 		Lights.Dispose();
 		Environment.Dispose();
 		Instances.Dispose();
+		Geometry.Dispose();
 		Meshes.Dispose();
 		Materials.Dispose();
 		Textures.Dispose();

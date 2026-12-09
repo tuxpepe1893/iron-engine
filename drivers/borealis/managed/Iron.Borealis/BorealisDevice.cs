@@ -163,6 +163,19 @@ public sealed class BorealisDevice : IDisposable
 	/// </summary>
 	public GpuMaterial CreateShaderMaterial( string shaderPath ) => backend.MaterialFromShader( shaderPath );
 
+	/// <summary>
+	/// Starts compiling a surface shader (<c>shaders/x.shader</c>) now instead of at its first draw, so it is ready (or has
+	/// failed, see <paramref name="error"/>) sooner. Surfaces draw a stand-in until they are compiled.
+	/// </summary>
+	public bool CompileSurface( string shader, out string error )
+	{
+		error = null;
+		var path = backend.Surfaces.ConversionFor( shader );
+		if ( path is null ) { error = $"{shader}: not a surface shader"; return false; }
+		if ( backend.Surfaces.Compile( path ) is null ) { error = $"{shader}: compile returned nothing"; return false; }
+		return true;
+	}
+
 	/// <summary>A mesh of one triangle list with 32-bit indices. Free it with <see cref="RenderMesh.Free"/>.</summary>
 	public RenderMesh CreateMesh( ReadOnlySpan<MeshVertex> vertices, ReadOnlySpan<uint> indices, GpuMaterial material, string name, bool pooled = true )
 		=> BackendMesh.Create( backend, vertices, indices, material, name, pooled );

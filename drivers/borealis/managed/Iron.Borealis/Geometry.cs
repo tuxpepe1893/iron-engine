@@ -120,19 +120,25 @@ internal sealed class MeshTable : IDisposable
 	}
 
 	/// <summary>
-	/// Builds the Borealis mesh of one surface; null when it cannot be drawn (yet): not triangles, or no triangle.
-	/// The extension point of the geometry features.
+	/// Builds the Borealis mesh of one surface; null when it cannot be drawn (yet): not triangles, or no triangle. Lines and
+	/// points are not meshes of the table: they are built per instance (<see cref="Lines"/>).
 	/// </summary>
 	RenderMesh Build( MeshData mesh, SurfaceData s, string name, out int triangleCount )
 	{
 		triangleCount = 0;
-		if ( s.Prim != FrameEnums.PrimTriangles && s.Prim != FrameEnums.PrimTriangleStrip )
-		{
-			owner.Warn( $"prim-{s.Prim}", $"primitive type {s.Prim} (lines, points) is not drawn yet by the Borealis renderer" );
-			return null;
-		}
+		if ( s.Prim != FrameEnums.PrimTriangles && s.Prim != FrameEnums.PrimTriangleStrip ) return null;
+		return Create( owner, s, s.Pos, s.Nrm, s.Tan, name, true, out triangleCount );
+	}
 
-		var vertexCount = s.Pos.Length / 3;
+	/// <summary>
+	/// A mesh of the triangles of <paramref name="s"/> with the given (possibly deformed) positions, normals and tangents.
+	/// Surfaces with a vertex colour or a second uv set get the <see cref="IronVertex"/> layout, the others
+	/// <see cref="MeshVertex"/>. Null where there is no triangle.
+	/// </summary>
+	internal static RenderMesh Create( SceneRenderer owner, SurfaceData s, float[] pos, float[] nrm, float[] tan, string name, bool pooled, out int triangleCount )
+	{
+		triangleCount = 0;
+		var vertexCount = pos.Length / 3;
 		if ( vertexCount == 0 ) return null;
 
 		var indices = TriangleIndices( s, vertexCount );
@@ -142,19 +148,63 @@ internal sealed class MeshTable : IDisposable
 		var vertices = new MeshVertex[vertexCount];
 		for ( int v = 0; v < vertexCount; v++ )
 		{
-			vertices[v].Position = Space.Point( s.Pos, v * 3 );
-			if ( s.Nrm is { } n && n.Length >= (v + 1) * 3 ) vertices[v].Normal = Space.Direction( n, v * 3 );
+			vertices[v].Position = Space.Point( pos, v * 3 );
+			if ( nrm is not null && nrm.Length >= (v + 1) * 3 ) vertices[v].Normal = Space.Direction( nrm, v * 3 );
 			if ( s.Uv is { } uv && uv.Length >= (v + 1) * 2 ) vertices[v].Uv = new Vector2( uv[v * 2], uv[v * 2 + 1] );
-			if ( s.Tan is { } t && t.Length >= (v + 1) * 4 )
+			if ( tan is not null && tan.Length >= (v + 1) * 4 )
 			{
-				var d = Space.Direction( t, v * 4 );
-				vertices[v].Tangent = new Vector4( d.x, d.y, d.z, t[v * 4 + 3] );
+				var d = Space.Direction( tan, v * 4 );
+				vertices[v].Tangent = new Vector4( d.x, d.y, d.z, tan[v * 4 + 3] );
 			}
 		}
 
-		if ( s.Nrm is null || s.Nrm.Length < vertexCount * 3 ) SmoothNormals( vertices, indices );
+		if ( nrm is null || nrm.Length < vertexCount * 3 ) SmoothNormals( vertices, indices );
 
-		return BackendMesh.Create( owner.Device.Backend, vertices, indices, owner.Materials.Default, name );
+		if ( !GeometryState.VertexColorVariants || (s.Col is null && s.Uv2 is null) ) return BackendMesh.Create( owner.Device.Backend, vertices, indices, owner.Materials.Default, name, pooled );
+
+		// The vertex colour is read as sRGB by the surface shaders and stored linear by Godot.
+		if ( tan is null || tan.Length < vertexCount * 4 ) Tangents( vertices, indices );
+		var rich = new IronVertex[vertexCount];
+		for ( int v = 0; v < vertexCount; v++ )
+		{
+			rich[v] = new IronVertex { Position = vertices[v].Position, Normal = vertices[v].Normal, Uv = vertices[v].Uv, Tangent = vertices[v].Tangent, Color = 0xFFFFFFFF };
+			rich[v].Uv2 = s.Uv2 is { } uv2 && uv2.Length >= (v + 1) * 2 ? new Vector2( uv2[v * 2], uv2[v * 2 + 1] ) : vertices[v].Uv;
+			if ( s.Col is { } c && c.Length >= (v + 1) * 4 )
+				rich[v].Color = IronVertex.Pack( new Vector4( Space.LinearToSrgb( c[v * 4] ), Space.LinearToSrgb( c[v * 4 + 1] ), Space.LinearToSrgb( c[v * 4 + 2] ), c[v * 4 + 3] ) );
+		}
+
+		return IronVertex.Create( owner.Device.Backend, rich, indices, owner.Materials.Default, name );
+	}
+
+	/// <summary>Per-vertex tangents from the uv derivatives (what <see cref="BackendMesh.Create"/> does for <see cref="MeshVertex"/>), where the tangent is zero.</summary>
+	static void Tangents( MeshVertex[] vertices, uint[] indices )
+	{
+		var tangents = new Vector3[vertices.Length];
+		var bitangents = new Vector3[vertices.Length];
+		for ( int i = 0; i + 2 < indices.Length; i += 3 )
+		{
+			int a = (int)indices[i], b = (int)indices[i + 1], c = (int)indices[i + 2];
+			var e1 = vertices[b].Position - vertices[a].Position;
+			var e2 = vertices[c].Position - vertices[a].Position;
+			var d1 = vertices[b].Uv - vertices[a].Uv;
+			var d2 = vertices[c].Uv - vertices[a].Uv;
+			var det = d1.x * d2.y - d2.x * d1.y;
+			if ( MathF.Abs( det ) < 1e-12f ) continue;
+			var r = 1 / det;
+			var t = (e1 * d2.y - e2 * d1.y) * r;
+			var bt = (e2 * d1.x - e1 * d2.x) * r;
+			foreach ( var v in new[] { a, b, c } ) { tangents[v] += t; bitangents[v] += bt; }
+		}
+
+		for ( int v = 0; v < vertices.Length; v++ )
+		{
+			if ( vertices[v].Tangent != Vector4.Zero ) continue;
+			var n = vertices[v].Normal;
+			var t = tangents[v] - n * Vector3.Dot( n, tangents[v] );
+			if ( t.LengthSquared < 1e-12f ) { vertices[v].Tangent = new Vector4( 1, 0, 0, 1 ); continue; }
+			t = t.Normal;
+			vertices[v].Tangent = new Vector4( t.x, t.y, t.z, Vector3.Dot( Vector3.Cross( n, t ), bitangents[v] ) < 0 ? -1 : 1 );
+		}
 	}
 
 	/// <summary>
@@ -162,7 +212,7 @@ internal sealed class MeshTable : IDisposable
 	/// counter clockwise (the axes mapping keeps handedness), so the order of each triangle is reversed. Triangles with an
 	/// index outside the surface are dropped.
 	/// </summary>
-	static uint[] TriangleIndices( SurfaceData s, int vertexCount )
+	internal static uint[] TriangleIndices( SurfaceData s, int vertexCount )
 	{
 		var source = s.Idx;
 		var count = source?.Length ?? vertexCount;
@@ -194,7 +244,7 @@ internal sealed class MeshTable : IDisposable
 	}
 
 	/// <summary>Vertex normals from the faces, for meshes without them (in Borealis space, counter clockwise front).</summary>
-	static void SmoothNormals( MeshVertex[] vertices, uint[] indices )
+	internal static void SmoothNormals( MeshVertex[] vertices, uint[] indices )
 	{
 		var sums = new Vector3[vertices.Length];
 		for ( int i = 0; i + 2 < indices.Length; i += 3 )

@@ -81,7 +81,7 @@ internal sealed class MaterialInfo
 /// roughness, metalness in the colour's alpha, ...) are repacked on the CPU by <see cref="MaterialTextures"/> and cached per
 /// material, keyed by the versions of their inputs.
 /// </summary>
-internal sealed class MaterialTable : IDisposable
+internal sealed partial class MaterialTable : IDisposable
 {
 	/// <summary>Parameter names the colour is looked up under, in order (as materials.js).</summary>
 	public static readonly string[] ColorParams = { "albedo", "albedo_color", "base_color", "color", "modulate", "tint", "fill_color", "line_color", "main_color" };
@@ -124,6 +124,9 @@ internal sealed class MaterialTable : IDisposable
 
 		/// <summary>Ids of the textures the last apply read, for rebinding when one changes.</summary>
 		public readonly HashSet<int> Reads = new();
+
+		/// <summary>Draw with alpha blending whatever the material says (instances with alpha below one, see MaterialVariants.cs).</summary>
+		public bool ForceTranslucent;
 	}
 
 	readonly SceneRenderer owner;
@@ -308,9 +311,9 @@ internal sealed class MaterialTable : IDisposable
 		var translucent = !alphaClip && (Flag( d, "alpha" ) || blend != "mix");
 		if ( blend is "sub" or "mul" ) owner.Warn( $"blend-{blend}", $"blend mode {blend} is drawn as alpha blending by the Borealis renderer" );
 		features["F_ADDITIVE_BLEND"] = additive ? 1 : 0;
-		features["F_TRANSLUCENT"] = translucent || additive ? 1 : 0;
+		features["F_TRANSLUCENT"] = translucent || additive || entry.ForceTranslucent ? 1 : 0;
 		features["F_ALPHA_TEST"] = alphaClip ? 1 : 0;
-		entry.Translucent = translucent || additive;
+		entry.Translucent = translucent || additive || entry.ForceTranslucent;
 		Set( entry, "ColorTint", albedo[0], albedo[1], albedo[2] );
 		Set( entry, "OpacityScale", alpha );
 		Set( entry, "AlphaTestReference", Math.Clamp( Float( d, "alpha_scissor_threshold", 0.5f ), 0.01f, 0.99f ) );
@@ -466,14 +469,14 @@ internal sealed class MaterialTable : IDisposable
 		}
 
 		var translucent = Flag( d, "alpha" ) || FlagString( d, "blend", "mix" ) != "mix";
-		features["F_TRANSLUCENT"] = translucent ? 1 : 0;
+		features["F_TRANSLUCENT"] = translucent || entry.ForceTranslucent ? 1 : 0;
 		features["F_ADDITIVE_BLEND"] = 0;
 		features["F_ALPHA_TEST"] = 0;
 		features["F_SELF_ILLUM"] = 0;
 		features["F_METALNESS_TEXTURE"] = 0;
 		features["F_UNLIT"] = Flag( d, "unshaded" ) || !d.Valid ? 1 : 0;
 		features["F_RENDER_BACKFACES"] = FlagString( d, "cull", "back" ) == "disabled" ? 1 : 0;
-		entry.Translucent = translucent;
+		entry.Translucent = translucent || entry.ForceTranslucent;
 		entry.UsesVertexColor = Flag( d, "color" );
 		entry.CullFront = FlagString( d, "cull", "back" ) == "front";
 		Set( entry, "ColorTint", color[0], color[1], color[2] );
@@ -532,6 +535,7 @@ internal sealed class MaterialTable : IDisposable
 		entries.Clear();
 		if ( defaultEntry is not null ) Release( defaultEntry );
 		defaultEntry = null;
+		DisposeVariants();
 		foreach ( var t in flatRoughness.Values ) t.Dispose();
 		flatRoughness.Clear();
 	}
