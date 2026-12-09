@@ -51,33 +51,61 @@ namespace Godot
             // unsafe references, crashes or hangs). Let the pending finalizers finish while the engine is
             // still intact, then dispose the survivors; holding them strongly keeps the finalizer thread
             // away from them while they are disposed.
+            //
+            // Disposing can itself create wrappers (native callbacks that hand objects to managed code) or make
+            // others unreachable, so repeat until a pass finds nothing left. One object whose Dispose throws must
+            // not strand the rest: they would be finalized on the finalizer thread during native teardown.
+            for (int pass = 0; pass < MaxShutdownPasses; pass++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+
+                var godotObjects = new List<GodotObject>();
+
+                foreach (WeakReference<GodotObject> item in GodotObjectInstances.Keys)
+                {
+                    if (item.TryGetTarget(out GodotObject? self))
+                        godotObjects.Add(self);
+                }
+
+                var otherDisposables = new List<IDisposable>();
+
+                foreach (WeakReference<IDisposable> item in OtherInstances.Keys)
+                {
+                    if (item.TryGetTarget(out IDisposable? self))
+                        otherDisposables.Add(self);
+                }
+
+                if (godotObjects.Count == 0 && otherDisposables.Count == 0)
+                    break;
+
+                foreach (GodotObject self in godotObjects)
+                    DisposeDuringShutdown(self);
+
+                foreach (IDisposable self in otherDisposables)
+                    DisposeDuringShutdown(self);
+            }
+
+            // Whatever the disposals released is finalized now, while the engine is intact.
             GC.Collect();
             GC.WaitForPendingFinalizers();
 
-            var godotObjects = new List<GodotObject>();
-
-            foreach (WeakReference<GodotObject> item in GodotObjectInstances.Keys)
-            {
-                if (item.TryGetTarget(out GodotObject? self))
-                    godotObjects.Add(self);
-            }
-
-            var otherDisposables = new List<IDisposable>();
-
-            foreach (WeakReference<IDisposable> item in OtherInstances.Keys)
-            {
-                if (item.TryGetTarget(out IDisposable? self))
-                    otherDisposables.Add(self);
-            }
-
-            foreach (GodotObject self in godotObjects)
-                self.Dispose();
-
-            foreach (IDisposable self in otherDisposables)
-                self.Dispose();
-
             if (isStdoutVerbose)
                 GD.Print("Unloading: Finished disposing tracked instances.");
+        }
+
+        private const int MaxShutdownPasses = 4;
+
+        private static void DisposeDuringShutdown(IDisposable instance)
+        {
+            try
+            {
+                instance.Dispose();
+            }
+            catch (Exception e)
+            {
+                ExceptionUtils.LogException(e);
+            }
         }
 
         private static ConcurrentDictionary<WeakReference<GodotObject>, byte> GodotObjectInstances { get; } =
