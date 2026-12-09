@@ -37,6 +37,7 @@
 #include "../../worldscape_3d_assets.h"
 #include "../worldscape_3d_editor.h"
 
+#include "core/input/shortcut.h"
 #include "scene/gui/box_container.h"
 #include "scene/gui/flow_container.h"
 #include "scene/gui/margin_container.h"
@@ -190,6 +191,8 @@ class EditorDock;
 class WorldScape3DAssetDock final : public PanelContainer {
 	GDCLASS(WorldScape3DAssetDock, PanelContainer);
 	EditorDock *_editor_dock = nullptr;
+	// Registered once: update_dock() rebuilds the EditorDock, and the command palette refuses a second registration.
+	Ref<Shortcut> _dock_shortcut;
 
 	friend WorldScape3DUI;
 

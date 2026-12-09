@@ -1021,7 +1021,10 @@ void WorldScape3DAssetDock::update_dock() {
 	_editor_dock->set_layout_key("WorldScape3DAssets");
 	_editor_dock->set_icon_name("WorldScape3D");
 	// No default key: Alt+T is "Show Opened Scenes List". Bindable and in the command palette.
-	_editor_dock->set_dock_shortcut(ED_SHORTCUT_AND_COMMAND("bottom_panels/toggle_terrain_assets_bottom_panel", TTRC("Toggle Terrain Assets Bottom Panel")));
+	if (_dock_shortcut.is_null()) {
+		_dock_shortcut = ED_SHORTCUT_AND_COMMAND("bottom_panels/toggle_terrain_assets_bottom_panel", TTRC("Toggle Terrain Assets Bottom Panel"));
+	}
+	_editor_dock->set_dock_shortcut(_dock_shortcut);
 	_editor_dock->set_available_layouts(EditorDock::DOCK_LAYOUT_ALL);
 	_editor_dock->set_default_slot(static_cast<EditorDock::DockSlot>(_slot));
 	_editor_dock->add_child(this);
