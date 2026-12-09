@@ -74,6 +74,9 @@ public sealed class BorealisDevice : IDisposable
 	/// <summary>A 1x1 flat normal map (hemi-octahedral, roughness 0.5): the default normal texture.</summary>
 	public GpuTexture FlatNormalTexture => flat;
 
+	/// <summary>Live GPU buffers and textures and the bytes of GPU memory in use, for leak checks and diagnostics.</summary>
+	public (int Buffers, int Textures, long BytesInUse) ResourceStats => (gpu.Buffers.Count, gpu.Textures.Count, (long)gpu.Allocator.Used);
+
 	/// <summary>The GPU's description, for logs.</summary>
 	public string Description => gpu.Capabilities.ToString();
 

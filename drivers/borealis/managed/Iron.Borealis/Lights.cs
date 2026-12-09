@@ -14,7 +14,7 @@ internal sealed class LightState
 {
 	/// <summary>
 	/// A Godot energy 1 directional light on a white diffuse surface facing it gives radiance 1; the Borealis sun colour
-	/// that gives the same (measured by the harness, see tests "sun calibration").
+	/// that gives the same: 1, measured by the harness (FrameSuite, "sun and ambient calibration": a white floor under a sun at 45 degrees reads sin 45).
 	/// </summary>
 	public const float SunScale = 1f;
 

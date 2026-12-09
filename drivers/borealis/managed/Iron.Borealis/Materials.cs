@@ -114,6 +114,11 @@ internal sealed class MaterialTable : IDisposable
 		BindTextures( entry );
 		if ( !bound ) backend.SetTextureOnMaterial( entry.Material, "g_tColor", owner.Device.WhiteTexture );
 
+		// Without compiled materials the standard surface's other textures are ours to set (as BorealisDevice.CreateLitMaterial):
+		// a flat normal with roughness 0.5, white occlusion. Left unset the surface draws black.
+		backend.SetTextureOnMaterial( entry.Material, "g_tNormal", owner.Device.FlatNormalTexture );
+		backend.SetTextureOnMaterial( entry.Material, "g_tAmbientOcclusion", owner.Device.WhiteTexture );
+
 		backend.SetFeaturesOnMaterial( entry.Material, new Dictionary<string, int> { ["F_UNLIT"] = data.Flags.TryGetValue( "unshaded", out var u ) && u is true ? 1 : 0 } );
 	}
 

@@ -19,6 +19,7 @@ using Sandbox;
 //   --cache DIR      shader cache folder (use a fresh one to see a cold run)
 //   --png FILE       output image
 //   --validation     enable the Vulkan validation layer
+//   --frames         run the FrameData scenes (FrameSuite.cs) instead of the phase 1 scene
 //   --timeout SEC    how long to wait for shader compiles (default 600)
 const int W = 800, H = 500;
 
@@ -26,10 +27,12 @@ var positional = new List<string>();
 string cacheArg = null, pngArg = null;
 var validation = false;
 var timeout = 600;
+var framesSuite = false;
 for ( int i = 0; i < args.Length; i++ )
 {
 	switch ( args[i] )
 	{
+		case "--frames": framesSuite = true; break;
 		case "--cache": cacheArg = args[++i]; break;
 		case "--png": pngArg = args[++i]; break;
 		case "--validation": validation = true; break;
@@ -57,6 +60,15 @@ using var device = new BorealisDevice( new BorealisDeviceOptions
 	Message = m => { lock ( messages ) messages.Add( m ); },
 } );
 Console.WriteLine( $"device: {device.Description} (created in {clock.Elapsed.TotalSeconds:F2} s)" );
+
+if ( framesSuite )
+{
+	// FrameData driven scenes through SceneRenderer (FrameSuite.cs) instead of the phase 1 scene below.
+	var suite = new FrameSuite( device, new SceneRenderer( device, new RendererSettings { Validation = validation, Message = m => { lock ( messages ) messages.Add( m ); Console.WriteLine( "  message: " + m ); } } ), Path.GetDirectoryName( Path.GetFullPath( pngPath ) ), TimeSpan.FromSeconds( timeout ) );
+	var code = suite.Run();
+	if ( validation ) lock ( messages ) { Console.WriteLine( $"validation/driver messages: {messages.Count}" ); }
+	return code;
+}
 
 var world = new RenderWorld();
 world.Lighting.SunDirection = new Vector3( 0.5f, 0.35f, -0.8f ).Normal;
