@@ -17,6 +17,9 @@ public static class DevelopmentReload
 
     /// <summary>Iron.Networking holds session state the game and the engine share, so every load context uses one copy.</summary>
     public static Assembly NetworkingAssembly => typeof(Iron.Networking.Networking).Assembly;
+
+    /// <summary>Iron.Mounting's BaseGameMount is passed between the engine and the game, so every load context uses one copy.</summary>
+    public static Assembly MountingAssembly => typeof(Iron.Mounting.BaseGameMount).Assembly;
     public static bool Enabled => System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported &&
         System.Environment.GetEnvironmentVariable("IRON_CSHARP_HOT_RELOAD") == "1" &&
         (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux() || OperatingSystem.IsWindows());
@@ -37,7 +40,7 @@ public static class DevelopmentReload
             throw new FileNotFoundException("Hot reload requires the source project. Set IRON_CSHARP_PROJECT to its .csproj path.", source);
         var artifacts = Path.Combine(Path.GetDirectoryName(source)!, ".iron", "mono", "hotreload");
         var initial = GenerationArtifact.Publish(Path.GetDirectoryName(assemblyPath)!, artifacts, Path.GetFileName(assemblyPath));
-        var shared = editorApi == null ? new[] { typeof(GodotObject).Assembly, NetworkingAssembly } : new[] { typeof(GodotObject).Assembly, NetworkingAssembly, editorApi };
+        var shared = editorApi == null ? new[] { typeof(GodotObject).Assembly, NetworkingAssembly, MountingAssembly } : new[] { typeof(GodotObject).Assembly, NetworkingAssembly, MountingAssembly, editorApi };
         var generation = Generation.Load(initial, shared);
         var host = new HotReloadBridge();
         _coordinator = new ReloadCoordinator(generation, Report, shared) { Host = host };

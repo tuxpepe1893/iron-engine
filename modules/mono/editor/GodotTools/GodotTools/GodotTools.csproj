@@ -61,6 +61,10 @@
       <HintPath>$(GodotApiAssembliesDir)/Iron.HotReload.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Iron.Mounting">
+      <HintPath>$(GodotApiAssembliesDir)/Iron.Mounting.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup Condition="Exists('$(GodotApiAssembliesDir)/Iron.HotReload.Compiler.dll')">

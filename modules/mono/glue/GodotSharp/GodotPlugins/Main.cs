@@ -103,6 +103,7 @@ namespace GodotPlugins
                 SharedAssemblies.Add(CoreApiAssembly.GetName());
                 SharedAssemblies.Add(DevelopmentReload.ContractAssembly.GetName());
                 SharedAssemblies.Add(DevelopmentReload.NetworkingAssembly.GetName());
+                SharedAssemblies.Add(DevelopmentReload.MountingAssembly.GetName());
                 NativeLibrary.SetDllImportResolver(CoreApiAssembly, _dllImportResolver);
 
                 if (DevelopmentReload.Enabled) HotReloadBridge.Enable();
@@ -156,7 +157,7 @@ namespace GodotPlugins
                     var assembly = DevelopmentReload.Load(assemblyPath, _editorApiAssembly);
                     *outLoadedAssemblyPath = Marshaling.ConvertStringToNative(assemblyPath);
                     ScriptManagerBridge.LookupScriptsInAssembly(assembly);
-                    OnGameAssemblyLoaded();
+                    OnGameAssemblyLoaded(assembly);
                     return godot_bool.True;
                 }
 
@@ -166,7 +167,7 @@ namespace GodotPlugins
                 *outLoadedAssemblyPath = Marshaling.ConvertStringToNative(loadedAssemblyPath);
 
                 ScriptManagerBridge.LookupScriptsInAssembly(projectAssembly);
-                OnGameAssemblyLoaded();
+                OnGameAssemblyLoaded(projectAssembly);
 
                 return godot_bool.True;
             }
@@ -177,8 +178,20 @@ namespace GodotPlugins
             }
         }
 
-        private static void OnGameAssemblyLoaded()
+        private static void OnGameAssemblyLoaded(Assembly gameAssembly)
         {
+            try
+            {
+                // Game content mounts: serve mount:// paths to ResourceLoader and mount what is enabled. Also in the
+                // editor, so mounted resources can be used by scenes that are being edited.
+                MountResourceFormatLoader.Install();
+                Iron.Mounting.Mounts.OnGameAssemblyLoaded(gameAssembly);
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine(e);
+            }
+
             if (_editorHint)
                 return;
             try

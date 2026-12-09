@@ -58,5 +58,10 @@
     "repository": "https://github.com/Facepunch/sbox-public.git",
     "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
     "note": "Same repository as sbox-public, pinned separately for the PolygonMesh data model and the mapping tools ported into scene/resources/3d/polygon_mesh*.cpp and editor/scene/3d/mapping (engine/Sandbox.Engine/Scene/Components/Mesh, game/addons/tools/Code/Scene/Mesh and SceneView) as of 2026-12-09. Synced from ba091edd: connect vertex path (#6695), hidden-aware select all, double-click and shortest paths (#6698), the line-inside-face tolerance, OBJ export (#6959) and a work plane for the drawing tools (#6668). Skipped: Hammer map conversion (#6724), the s&box lightmapper (#6715) and the gizmo and overlay renderer changes. MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd). Ported, not vendored."
+  },
+  "sbox-public-mounting": {
+    "repository": "https://github.com/Facepunch/sbox-public.git",
+    "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
+    "note": "Same repository as sbox-public, pinned separately for the game content mounts ported into Iron.Mounting (engine/Sandbox.Mounting, plus Sandbox.System's AsyncPump, and the engine side in engine/Sandbox.Engine/Game/Mount and engine/Sandbox.Tools: Directory, MountInfo, MountUtility, PrefabBuilder, SceneLoader, TextureLoader.DDS, MountAsset, Utility.Mounting). MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd); ported files carry a header naming their s&box path at this revision. The Steam integration is not ported. Ported, not vendored."
   }
 }

@@ -1,0 +1,111 @@
+// Ported from Facepunch s&box (MIT, Copyright (c) 2025 Facepunch Studios Ltd):
+//   engine/Sandbox.Tools/Utility/Utility.Mounting.cs @ d8a8c6c (sbox-public-mounting in misc/iron/dependencies.json)
+// Adapted to Iron Engine: s&box keeps the mounts a project requires in its project config (Project.Config.Mounts); Iron keeps
+// them in the project setting mounts/enabled (a PackedStringArray of idents) and saves them with ProjectSettings.Save().
+// AddAssetsFromMount (s&box adds the mount's files to its asset system) is the MountsDock listing the mount.
+
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Iron.Mounting;
+
+namespace GodotTools.Mounting
+{
+    /// <summary>Editor level operations on mounts: the project's mounts, session mounts, refreshing.</summary>
+    internal static class EditorMounts
+    {
+        /// <summary>The mount with this ident, or null.</summary>
+        public static BaseGameMount? Get(string name) => Mounts.Get(name);
+
+        /// <summary>The idents of the mounts the project asks for (<c>mounts/enabled</c>).</summary>
+        public static string[] GetProjectMounts()
+        {
+            if (!ProjectSettings.HasSetting(Mounts.EnabledSetting))
+                return [];
+            return ProjectSettings.GetSetting(Mounts.EnabledSetting).AsStringArray()
+                .Where(ident => !string.IsNullOrWhiteSpace(ident)).Select(ident => ident.Trim()).ToArray();
+        }
+
+        /// <summary>Whether the project asks for this mount.</summary>
+        public static bool IsProjectMount(string name) =>
+            GetProjectMounts().Contains(name, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Release a game mounted temporarily for an editor operation, preserving the project's and the player's mount settings.</summary>
+        public static void UnmountForSession(string name) => Mounts.SetMounted(name, false);
+
+        /// <summary>
+        /// Look at the project's mounts and complain if one is missing or not installed. The mounts that are enabled by the
+        /// project setting are mounted by <see cref="Mounts"/> itself; this only reports.
+        /// </summary>
+        public static void CheckProjectMounts()
+        {
+            foreach (var ident in GetProjectMounts())
+            {
+                var mount = Get(ident);
+                if (mount is null)
+                {
+                    GD.PushWarning($"Mount {ident} is missing");
+                    continue;
+                }
+
+                if (!mount.IsInstalled)
+                    GD.PushWarning($"Mount {ident} is not available (not installed? set its path in the Mounts dock)");
+            }
+        }
+
+        /// <summary>
+        /// Set a mount state for the project: it is added to or removed from <c>mounts/enabled</c>, which is saved with the
+        /// project (and so is required by the game that is exported), and the mount is mounted or unmounted now. The player's
+        /// own choice in <c>user://mounts.json</c> still wins when it exists.
+        /// </summary>
+        public static void SetMounted(string name, bool state)
+        {
+            if (state)
+            {
+                // Like s&box: a mount that is not installed, or that fails to index, is not added to the project.
+                Mounts.SetMounted(name, true);
+                if (Mounts.Get(name) is not { IsMounted: true })
+                    return;
+            }
+
+            var current = GetProjectMounts().ToList();
+            var present = current.FindIndex(ident => string.Equals(ident, name, StringComparison.OrdinalIgnoreCase));
+            if (state && present < 0)
+                current.Add(name);
+            else if (!state && present >= 0)
+                current.RemoveAt(present);
+            else
+                present = -2; // unchanged
+
+            if (present != -2)
+            {
+                ProjectSettings.SetSetting(Mounts.EnabledSetting, current.ToArray());
+                var error = ProjectSettings.Save();
+                if (error != Error.Ok)
+                    GD.PushError($"Could not save the project's mounts: {error}");
+                Mounts.Reload();
+            }
+
+            if (!state)
+                Mounts.SetMounted(name, false);
+        }
+
+        /// <summary>
+        /// Flush this source to force a refresh. Unmount and re-mount, updating and getting a list of all the new files.
+        /// This is used during development to force an update of the files, so you don't have to restart the editor.
+        /// </summary>
+        public static Task Refresh(string name)
+        {
+            Mounts.Refresh(name);
+            return Task.CompletedTask;
+        }
+
+        /// <summary>The resources of a mount of one kind, or all of them: for a list the user browses.</summary>
+        public static IEnumerable<MountResourceLoader> GetResources(BaseGameMount mount, ResourceType? type = null) =>
+            type is { } t ? mount.GetAll(t) : mount.Resources;
+    }
+}

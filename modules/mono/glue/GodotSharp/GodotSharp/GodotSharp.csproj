@@ -51,6 +51,9 @@
     <ProjectReference Include="..\Iron.Networking\Iron.Networking.csproj" PrivateAssets="all" />
     <None Include="..\Iron.Networking\bin\$(Configuration)\net11.0\Iron.Networking.dll" Pack="true" PackagePath="lib/$(TargetFramework)" Visible="false" />
     <None Include="..\Iron.Networking\bin\$(Configuration)\net11.0\Iron.Networking.xml" Pack="true" PackagePath="lib/$(TargetFramework)" Visible="false" Condition="'$(GenerateDocumentationFile)' != 'false' And Exists('..\Iron.Networking\bin\$(Configuration)\net11.0\Iron.Networking.xml')" />
+    <ProjectReference Include="..\Iron.Mounting\Iron.Mounting.csproj" PrivateAssets="all" />
+    <None Include="..\Iron.Mounting\bin\$(Configuration)\net11.0\Iron.Mounting.dll" Pack="true" PackagePath="lib/$(TargetFramework)" Visible="false" />
+    <None Include="..\Iron.Mounting\bin\$(Configuration)\net11.0\Iron.Mounting.xml" Pack="true" PackagePath="lib/$(TargetFramework)" Visible="false" Condition="'$(GenerateDocumentationFile)' != 'false' And Exists('..\Iron.Mounting\bin\$(Configuration)\net11.0\Iron.Mounting.xml')" />
   </ItemGroup>
 
   <!-- The in-process incremental compiler (a separate project, present once the hot reload compiler service has landed).
@@ -161,6 +164,7 @@
     <Compile Include="Core\Vector4.cs" />
     <Compile Include="Core\Vector4I.cs" />
     <Compile Include="GlobalUsings.cs" />
+    <Compile Include="Iron\Mounting\*.cs" />
     <Compile Include="Iron\Networking\*.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

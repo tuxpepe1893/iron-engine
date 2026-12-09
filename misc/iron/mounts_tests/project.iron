@@ -1,0 +1,10 @@
+config_version=5
+[application]
+config/name="Iron Mounts Integration"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.8", "C#")
+[dotnet]
+project/assembly_name="MountsTest"
+[mounts]
+enabled=PackedStringArray("tmount")
+enable_installed_by_default=false
