@@ -9,6 +9,23 @@ import methods
 # NOTE: The multiprocessing module is not compatible with SCons due to conflict on cPickle
 
 
+def release_notices():
+    """The shared module that lists the licence and notice files every binary release carries (misc/iron/release_notices.py)."""
+    import importlib.util
+
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "misc", "iron", "release_notices.py")
+    spec = importlib.util.spec_from_file_location("iron_release_notices", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def copy_release_notices(destination, managed_licenses=None):
+    """Copy the licence and notice files into a package directory (root notices at its top, the rest in licenses/)."""
+    module = release_notices()
+    module.copy_release_notices(destination, module.ROOT, managed_licenses, require_managed=managed_licenses is not None)
+
+
 compatibility_platform_aliases = {
     "osx": "macos",
     "iphone": "ios",
@@ -294,6 +311,9 @@ def generate_bundle_apple_embedded(platform, framework_dir, framework_dir_sim, t
             ak_xcf = os.path.join(ak_sdk_path, "lib", "ios", "AccessKit.xcframework")
             if os.path.isdir(ak_xcf):
                 shutil.copytree(ak_xcf, app_dir + "/AccessKit.xcframework")
+
+    # Licenses and notices of the engine and its bundled components.
+    copy_release_notices(app_dir)
 
     # ZIP Xcode project bundle.
     zip_dir = env.Dir("#bin/" + (app_prefix + extra_suffix).replace(".", "_")).abspath

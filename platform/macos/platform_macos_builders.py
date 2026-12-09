@@ -5,7 +5,7 @@ import shutil
 import subprocess
 
 from methods import get_version_info
-from platform_methods import lipo
+from platform_methods import copy_release_notices, lipo
 
 
 def generate_bundle(target, source, env):
@@ -46,8 +46,14 @@ def generate_bundle(target, source, env):
         if target_bin != "":
             # Must match CFBundleExecutable in misc/dist/macos/editor_info_plist.template.
             shutil.copy(target_bin, app_dir + "/Contents/MacOS/Iron Engine")
+        if not os.path.isdir(app_dir + "/Contents/Resources"):
+            os.makedirs(app_dir + "/Contents/Resources")
+        managed_licenses = None
         if "mono" in env.module_version_string:
             shutil.copytree(env.Dir("#bin/GodotSharp").abspath, app_dir + "/Contents/Resources/GodotSharp")
+            managed_licenses = app_dir + "/Contents/Resources/GodotSharp/Tools/licenses"
+        # Licenses and notices of the engine, its bundled components and the redistributed managed assemblies.
+        copy_release_notices(app_dir + "/Contents/Resources", managed_licenses)
         version = get_version_info("", True)
         # The Liquid Glass icon name is only valid when the bundle carries a catalog that holds it
         # (misc/iron/sync_branding.py --rebuild-catalog on a Mac); otherwise the .icns is used.
@@ -114,6 +120,8 @@ def generate_bundle(target, source, env):
             shutil.copy(rel_target_bin, app_dir + "/Contents/MacOS/godot_macos_release.universal")
         if dbg_target_bin != "":
             shutil.copy(dbg_target_bin, app_dir + "/Contents/MacOS/godot_macos_debug.universal")
+
+        copy_release_notices(app_dir + "/Contents/Resources")
 
         # ZIP .app bundle.
         zip_dir = env.Dir(

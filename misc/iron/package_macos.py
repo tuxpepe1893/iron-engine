@@ -9,30 +9,15 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import release_notices
+
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = runpy.run_path(str(ROOT / "version.py"))
 
 
-def copy_release_notices(resources):
-    """Ship the engine inventory and component-local license/NOTICE files."""
-    for name in (
-        "LICENSE.txt",
-        "COPYRIGHT.txt",
-        "AUTHORS.md",
-        "REDOT_AUTHORS.md",
-        "THIRD_PARTY_NOTICES.md",
-    ):
-        shutil.copy2(ROOT / name, resources / name)
-    notices = resources / "licenses"
-    for source in sorted((ROOT / "thirdparty").rglob("*")):
-        if source.is_file() and (
-            source.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE", "AUTHORS"))
-            or source.name == "README.ijg"
-            or (source.is_relative_to(ROOT / "thirdparty/linuxbsd_headers") and source.suffix == ".h")
-        ):
-            destination = notices / source.relative_to(ROOT / "thirdparty")
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, destination)
+def copy_release_notices(resources, managed_licenses=None):
+    """Ship the engine inventory and component-local license/NOTICE files (see release_notices.py)."""
+    release_notices.copy_release_notices(resources, ROOT, managed_licenses, require_managed=managed_licenses is not None)
 
 
 def _populate(engine, output):
@@ -84,7 +69,7 @@ def _populate(engine, output):
     if not (resources / "Assets.car").is_file():
         raise RuntimeError("Icon Composer did not produce the app icon catalog")
     icon_plist.unlink()
-    copy_release_notices(resources)
+    copy_release_notices(resources, assemblies / "Tools/licenses")
     launchers = {
         "Iron Engine": """#!/bin/sh
 set -eu

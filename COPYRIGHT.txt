@@ -209,6 +209,52 @@ Comment: .NET runtime
 Copyright: .NET Foundation and Contributors
 License: Expat
 
+Files: bin/GodotSharp/Tools/Newtonsoft.Json.dll
+Comment: Json.NET, Newtonsoft.Json (NuGet package redistributed in bin/GodotSharp, texts in bin/GodotSharp/Tools/licenses/)
+Copyright: 2007, James Newton-King
+License: Expat
+
+Files: bin/GodotSharp/Tools/Microsoft.CodeAnalysis.dll
+ bin/GodotSharp/Tools/Microsoft.CodeAnalysis.CSharp.dll
+ bin/GodotSharp/Api/*/Microsoft.CodeAnalysis.dll
+ bin/GodotSharp/Api/*/Microsoft.CodeAnalysis.CSharp.dll
+Comment: Roslyn, Microsoft.CodeAnalysis.Common and Microsoft.CodeAnalysis.CSharp (NuGet package redistributed in bin/GodotSharp, texts in bin/GodotSharp/Tools/licenses/). The package also carries ThirdPartyNotices.rtf
+Copyright: Microsoft Corporation
+ The .NET Foundation and Contributors
+License: Expat
+
+Files: bin/GodotSharp/Api/*/System.IO.Hashing.dll
+Comment: System.IO.Hashing, from dotnet/runtime (NuGet package redistributed in bin/GodotSharp, texts in bin/GodotSharp/Tools/licenses/). The package also carries THIRD-PARTY-NOTICES.TXT
+Copyright: Microsoft Corporation
+ The .NET Foundation and Contributors
+License: Expat
+
+Files: bin/GodotSharp/Tools/Microsoft.Build.Locator.dll
+Comment: Microsoft.Build.Locator, MSBuildLocator (NuGet package redistributed in bin/GodotSharp, texts in bin/GodotSharp/Tools/licenses/)
+Copyright: Microsoft Corporation
+License: Expat
+
+Files: bin/GodotSharp/Tools/Microsoft.VisualStudio.SolutionPersistence.dll
+Comment: Microsoft.VisualStudio.SolutionPersistence, vs-solutionpersistence (NuGet package redistributed in bin/GodotSharp, texts in bin/GodotSharp/Tools/licenses/). The package also carries a NOTICE file
+Copyright: Microsoft Corporation
+License: Expat
+
+Files: bin/GodotSharp/Tools/NuGet.Frameworks.dll
+Comment: NuGet.Frameworks, NuGet.Client (NuGet package redistributed in bin/GodotSharp, texts in bin/GodotSharp/Tools/licenses/)
+Copyright: Microsoft Corporation
+License: Apache-2.0
+
+Files: bin/GodotSharp/Tools/JetBrains.Lifetimes.dll
+ bin/GodotSharp/Tools/JetBrains.RdFramework.dll
+Comment: JetBrains Rd framework (JetBrains.Lifetimes, JetBrains.RdFramework) (NuGet package redistributed in bin/GodotSharp, texts in bin/GodotSharp/Tools/licenses/). The packages also carry THIRD-PARTY-NOTICES.TXT
+Copyright: 2024, JetBrains
+License: Apache-2.0
+
+Files: bin/GodotSharp/Tools/JetBrains.Rider.PathLocator.dll
+Comment: JetBrains.Rider.PathLocator (NuGet package redistributed in bin/GodotSharp, texts in bin/GodotSharp/Tools/licenses/)
+Copyright: JetBrains
+License: Apache-2.0
+
 Files: platform/android/java/gradlew
  platform/android/java/gradlew.bat
  platform/android/java/gradle/wrapper/*
