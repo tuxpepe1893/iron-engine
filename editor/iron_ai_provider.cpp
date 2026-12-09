@@ -45,16 +45,6 @@ static String provider_binary(const String &p_provider) {
 	return "codex";
 }
 
-// Compatibility: the earlier Zen builds read ZEN_ENGINE_* environment variables; they are honored when the
-// IRON_ENGINE_* variable of the same name is not set.
-static String get_iron_environment(const String &p_name) {
-	String value = OS::get_singleton()->get_environment(p_name);
-	if (value.is_empty() && p_name.begins_with("IRON_")) {
-		value = OS::get_singleton()->get_environment("ZEN_" + p_name.trim_prefix("IRON_"));
-	}
-	return value;
-}
-
 static String provider_override(const String &p_provider) {
 	if (p_provider == "agy") {
 		return "IRON_ENGINE_AGY_CLI";
@@ -66,29 +56,17 @@ static String provider_override(const String &p_provider) {
 }
 
 String iron_ai_settings_path() {
-	String home = get_iron_environment("IRON_ENGINE_AI_HOME");
+	String home = OS::get_singleton()->get_environment("IRON_ENGINE_AI_HOME");
 	if (home.is_empty()) {
 		home = OS::get_singleton()->get_config_path().path_join("Iron Engine/ai");
 	}
 	return home.path_join("providers.json");
 }
 
-// Compatibility: location of the provider settings written by the earlier Zen builds (empty when the
-// folder is chosen through the environment).
-static String zen_ai_settings_path() {
-	if (!get_iron_environment("IRON_ENGINE_AI_HOME").is_empty()) {
-		return String();
-	}
-	return OS::get_singleton()->get_config_path().path_join("Zen Engine/ai").path_join("providers.json");
-}
-
 Dictionary iron_ai_load_settings() {
 	String path = iron_ai_settings_path();
 	Dictionary settings;
 	settings["active_provider"] = "codex";
-	if (!FileAccess::exists(path) && !zen_ai_settings_path().is_empty() && FileAccess::exists(zen_ai_settings_path())) {
-		path = zen_ai_settings_path();
-	}
 	if (FileAccess::exists(path)) {
 		Variant parsed = JSON::parse_string(FileAccess::get_file_as_string(path));
 		if (parsed.get_type() == Variant::DICTIONARY) {
@@ -129,7 +107,7 @@ String iron_ai_provider_executable(const String &p_provider, const Dictionary &p
 	if (!configured.is_empty()) {
 		return FileAccess::exists(configured) ? configured.simplify_path() : String();
 	}
-	String overridden = get_iron_environment(provider_override(p_provider));
+	String overridden = OS::get_singleton()->get_environment(provider_override(p_provider));
 	if (!overridden.is_empty()) {
 		return FileAccess::exists(overridden) ? overridden.simplify_path() : String();
 	}

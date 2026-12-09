@@ -1023,7 +1023,7 @@ void EditorNode::_notification(int p_what) {
 			// Also use this opportunity to ensure default settings are applied to new projects created from the command line
 			// using `touch project.iron`.
 			if (!cmdline_mode) {
-				// A legacy project.zen or project.godot is migrated to project.iron by the save below.
+				// A legacy project.godot is migrated to project.iron by the save below.
 				const String project_settings_path = ProjectSettings::find_project_file(ProjectSettings::get_singleton()->get_resource_path());
 				// Check the file's size in bytes as an optimization. If it's under 10 bytes, the file is assumed to be empty.
 				if (project_settings_path.is_empty() || FileAccess::get_size(project_settings_path) < 10) {

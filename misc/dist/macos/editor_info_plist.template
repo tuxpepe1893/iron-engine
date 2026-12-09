@@ -167,8 +167,6 @@ $liquid_glass_icon
 				<key>public.filename-extension</key>
 				<array>
 					<string>iron</string>
-					<!-- Compatibility: project files of the earlier Zen builds. -->
-					<string>zen</string>
 					<string>godot</string>
 				</array>
 				<key>public.mime-type</key>

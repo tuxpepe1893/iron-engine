@@ -314,8 +314,6 @@ public:
 
 	String get_safe_dir_name(const String &p_dir_name, bool p_allow_paths = false) const;
 	virtual String get_godot_dir_name() const;
-	// Compatibility: name of the folder the earlier Zen builds used for data, config, cache and user:// data.
-	String get_zen_dir_name() const;
 
 	virtual String get_data_path() const;
 	virtual String get_config_path() const;

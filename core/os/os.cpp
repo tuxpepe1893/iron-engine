@@ -262,15 +262,6 @@ String OS::get_godot_dir_name() const {
 	return String(GODOT_VERSION_SHORT_NAME).to_lower();
 }
 
-// Compatibility: the earlier Zen builds named this folder "zen" ("Zen" on macOS and Windows).
-String OS::get_zen_dir_name() const {
-#if defined(MACOS_ENABLED) || defined(WINDOWS_ENABLED)
-	return "Zen";
-#else
-	return "zen";
-#endif
-}
-
 // OS equivalent of XDG_DATA_HOME
 String OS::get_data_path() const {
 	return ".";
@@ -329,16 +320,7 @@ String OS::get_user_data_dir() const {
 }
 
 String OS::_get_default_user_data_dir(const String &p_app_name) const {
-	const String dir = get_user_data_dir(get_godot_dir_name().path_join("app_userdata").path_join(p_app_name));
-	// Compatibility: a game that saved its user:// data under the earlier Zen folder keeps using it until
-	// the new folder exists.
-	if (get_zen_dir_name() != get_godot_dir_name() && !DirAccess::dir_exists_absolute(dir)) {
-		const String zen_dir = get_user_data_dir(get_zen_dir_name().path_join("app_userdata").path_join(p_app_name));
-		if (DirAccess::dir_exists_absolute(zen_dir)) {
-			return zen_dir;
-		}
-	}
-	return dir;
+	return get_user_data_dir(get_godot_dir_name().path_join("app_userdata").path_join(p_app_name));
 }
 
 // Absolute path to res://

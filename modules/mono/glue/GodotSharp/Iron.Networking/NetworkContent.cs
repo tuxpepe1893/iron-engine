@@ -156,7 +156,7 @@ public static class NetworkFiles
     private static readonly string[] NeverDownloadExtensions =
     {
         ".dll", ".exe", ".bat", ".cmd", ".msi", ".scr", ".com", ".cpl", ".vbs", ".ps1", ".reg",
-        ".so", ".dylib", ".gdextension", ".cs", ".csproj", ".sln", ".sh", ".iron", ".zen", ".godot", ".pdb",
+        ".so", ".dylib", ".gdextension", ".cs", ".csproj", ".sln", ".sh", ".iron", ".godot", ".pdb",
         // Content that runs code or can instantiate arbitrary nodes and scripts: Panorama scripts and layouts (which
         // can hold inline scripts), scenes, resources, shaders, and packs that could carry any of them. Packs go
         // through ServerPackages, which the player must accept.

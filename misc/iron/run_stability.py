@@ -97,7 +97,7 @@ def stage_project(root, destination):
     shutil.copytree(
         source_project(root),
         destination,
-        ignore=shutil.ignore_patterns(".iron", ".godot", ".zen", "bin", "obj", "NuGet.Config"),
+        ignore=shutil.ignore_patterns(".iron", ".godot", "bin", "obj", "NuGet.Config"),
     )
 
 

@@ -807,7 +807,7 @@ ProjectList::Item ProjectList::load_project_data(const String &p_path, bool p_fa
 	const String main_scene = cf->get_value("application", "run/main_scene", "");
 
 	String icon = cf->get_value("application", "config/icon", "");
-	// Projects that Iron has not opened yet still keep their data in the folder of the engine that made them (.zen, .godot).
+	// Projects that Iron has not opened yet still keep their data in the folder of the engine that made them (.godot).
 	const String data_dir = p_path.path_join(ProjectSettings::get_data_dir_name_for_project_file(conf));
 	if (icon.begins_with("uid://")) {
 		Error err;
@@ -847,8 +847,7 @@ ProjectList::Item ProjectList::load_project_data(const String &p_path, bool p_fa
 	Ref<ConfigFile> editor_metadata;
 	editor_metadata.instantiate();
 	if (editor_metadata->load(data_dir.path_join("editor/project_metadata.cfg")) == OK) {
-		// Compatibility: projects last opened by an earlier Zen build store the key as "zen_version".
-		project_version = editor_metadata->get_value("editor_metadata", "iron_version", editor_metadata->get_value("editor_metadata", "zen_version", project_version));
+		project_version = editor_metadata->get_value("editor_metadata", "iron_version", project_version);
 	}
 
 	uint64_t last_edited = 0;

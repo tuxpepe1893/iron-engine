@@ -283,10 +283,6 @@ void EditorExport::load_config() {
 	Ref<ConfigFile> credentials;
 	credentials.instantiate();
 	err = credentials->load("res://.iron/export_credentials.cfg");
-	if (err == ERR_FILE_NOT_FOUND) {
-		// Compatibility: projects last saved by an earlier Zen build keep their credentials in "res://.zen".
-		err = credentials->load("res://." + ProjectSettings::ZEN_PROJECT_DATA_DIR_NAME_SUFFIX + "/export_credentials.cfg");
-	}
 	if (!(err == OK || err == ERR_FILE_NOT_FOUND)) {
 		return;
 	}

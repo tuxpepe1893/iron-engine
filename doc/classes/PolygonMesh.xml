@@ -295,7 +295,7 @@
 			<return type="PolygonMesh" />
 			<param index="0" name="mesh" type="Mesh" />
 			<description>
-				Creates a polygon mesh from an [ArrayMesh] saved by Iron Engine's earlier mapping tools, which keep their polygons in the [code]_iron_mapping[/code] metadata of the mesh (meshes saved by the earlier Zen builds use the name [code]_zen_mapping[/code], which is read as well). Faces, texture coordinates, per-vertex colors and materials are restored, and faces without texture coordinates get grid-aligned ones. If the metadata is missing, has an unknown version or is invalid, the mesh's triangles are imported with [method create_from_mesh] instead.
+				Creates a polygon mesh from an [ArrayMesh] saved by Iron Engine's earlier mapping tools, which keep their polygons in the [code]_iron_mapping[/code] metadata of the mesh. Faces, texture coordinates, per-vertex colors and materials are restored, and faces without texture coordinates get grid-aligned ones. If the metadata is missing, has an unknown version or is invalid, the mesh's triangles are imported with [method create_from_mesh] instead.
 				Returns an empty mesh and prints an error if [param mesh] is [code]null[/code]. [PolygonMeshInstance3D] calls this automatically for such meshes.
 			</description>
 		</method>

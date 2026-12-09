@@ -269,7 +269,7 @@ public sealed class BuildWatcher : IDisposable
     private void OnChanged(string path)
     {
         var segments = Path.GetRelativePath(Path.GetDirectoryName(_project)!, path).Split(Path.DirectorySeparatorChar);
-        if (segments.Any(s => s is "bin" or "obj" or ".git" or ".godot" or ".iron" or ".zen") ||
+        if (segments.Any(s => s is "bin" or "obj" or ".git" or ".godot" or ".iron") ||
             Path.GetFullPath(path).StartsWith(_artifacts + Path.DirectorySeparatorChar, StringComparison.Ordinal)) return;
         if (IsSource(path))
         {
