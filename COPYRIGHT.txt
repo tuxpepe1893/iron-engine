@@ -308,7 +308,6 @@ Copyright: 2016-2021, Intel Corporation
 License: Expat
 
 Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/envmap/*
- thirdparty/borealis/game/core/shaders/legacy/common/thirdparty/envmap/coeffs_8_taps.hlsl
  thirdparty/borealis/game/core/shaders/sbox/envmap_filtering.slangh
 Comment: Activision's environment map filtering coefficients and code
 Copyright: 2016, Activision Publishing, Inc.

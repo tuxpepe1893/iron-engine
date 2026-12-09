@@ -1,2 +1,0 @@
-// sheet_sampling.fxc: the include name shaders have always used, kept for them; what it declares is ours, in sbox/sheet.slangh.
-#include "sbox/sheet.slangh"
