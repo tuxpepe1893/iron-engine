@@ -174,6 +174,68 @@ internal sealed class SkyState : IDisposable
 /// <summary>The mean colour of a texture over the sphere an equirectangular panorama covers (the flat ambient of a panorama sky).</summary>
 internal static class PanoramaAverage
 {
+	/// <summary>A 2:1 2d texture shrunk to at most 256 x 128 (nearest texels), RGB as stored; null for anything else.</summary>
+	public static (float[] Pixels, int Width, int Height) Thumbnail( TextureData t ) => Thumbnail( t.Type, t.Width, t.Height, t.Format, t.Data );
+
+	/// <summary>The same from the parts of a texture (level 0 first in <paramref name="data"/>).</summary>
+	public static (float[] Pixels, int Width, int Height) Thumbnail( string type, int width, int height, string format, byte[] data )
+	{
+		if ( type != "2d" || width < 16 || Math.Abs( width - 2 * height ) > 1 ) return (null, 0, 0);
+		var half = format == "rgba16f";
+		var bytesPerPixel = half ? 8 : 4;
+		if ( data is null || data.Length < width * height * bytesPerPixel ) return (null, 0, 0);
+		var w = Math.Min( 256, width );
+		var h = Math.Max( 1, w / 2 );
+		var pixels = new float[w * h * 3];
+		for ( int y = 0; y < h; y++ )
+		{
+			var sy = Math.Min( height - 1, (int)((y + 0.5f) / h * height) );
+			for ( int x = 0; x < w; x++ )
+			{
+				var sx = Math.Min( width - 1, (int)((x + 0.5f) / w * width) );
+				var at = (sy * width + sx) * bytesPerPixel;
+				var o = (y * w + x) * 3;
+				if ( half )
+				{
+					pixels[o] = (float)BitConverter.ToHalf( data, at );
+					pixels[o + 1] = (float)BitConverter.ToHalf( data, at + 2 );
+					pixels[o + 2] = (float)BitConverter.ToHalf( data, at + 4 );
+				}
+				else
+				{
+					pixels[o] = data[at] / 255f;
+					pixels[o + 1] = data[at + 1] / 255f;
+					pixels[o + 2] = data[at + 2] / 255f;
+				}
+			}
+		}
+
+		return (pixels, w, h);
+	}
+
+	/// <summary>The panorama at a direction of the sky's space (+X forward, +Y left, +Z up), bilinear, wrapping in longitude; <paramref name="decodeSrgb"/> for 8 bit colour images.</summary>
+	public static NVec3 Sample( float[] pixels, int w, int h, NVec3 dir, bool decodeSrgb )
+	{
+		var u = MathF.Atan2( -dir.Y, dir.X ) * (0.5f / MathF.PI) + 0.5f;
+		var v = MathF.Acos( Math.Clamp( dir.Z, -1f, 1f ) ) / MathF.PI;
+		var fx = u * w - 0.5f;
+		var fy = Math.Clamp( v * h - 0.5f, 0, h - 1 );
+		var x0 = (int)MathF.Floor( fx );
+		var y0 = (int)MathF.Floor( fy );
+		var tx = fx - x0;
+		var ty = fy - y0;
+		var y1 = Math.Min( y0 + 1, h - 1 );
+		NVec3 At( int x, int y )
+		{
+			x = ((x % w) + w) % w;
+			var o = (y * w + x) * 3;
+			var c = new NVec3( pixels[o], pixels[o + 1], pixels[o + 2] );
+			return decodeSrgb ? new NVec3( Space.SrgbToLinear( c.X ), Space.SrgbToLinear( c.Y ), Space.SrgbToLinear( c.Z ) ) : c;
+		}
+
+		return NVec3.Lerp( NVec3.Lerp( At( x0, y0 ), At( x0 + 1, y0 ), tx ), NVec3.Lerp( At( x0, y1 ), At( x0 + 1, y1 ), tx ), ty );
+	}
+
 	/// <summary>
 	/// Mean of mip 0 of a 2d texture (the bytes of rgba8 decoded from sRGB, or not), each row weighted by its solid angle (sin of the polar angle), from a grid of
 	/// at most 128 by 64 samples.

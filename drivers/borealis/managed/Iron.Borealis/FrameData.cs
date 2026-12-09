@@ -24,6 +24,9 @@ public static class FrameEnums
 	/// <summary>Environment.ambient.source (RenderingServer.EnvironmentAmbientSource): BG, DISABLED, COLOR, SKY.</summary>
 	public const int AmbientBg = 0, AmbientDisabled = 1, AmbientColor = 2, AmbientSky = 3;
 
+	/// <summary>Environment.ambient.reflectionSource (RenderingServer.EnvironmentReflectionSource): BG, DISABLED, SKY.</summary>
+	public const int ReflectionBg = 0, ReflectionDisabled = 1, ReflectionSky = 2;
+
 	/// <summary>Environment.tone.mapper (RenderingServer.EnvironmentToneMapper): LINEAR, REINHARD, FILMIC, ACES, AGX.</summary>
 	public const int ToneLinear = 0, ToneReinhard = 1, ToneFilmic = 2, ToneAces = 3, ToneAgx = 4;
 
@@ -177,6 +180,9 @@ public sealed class EnvironmentData
 
 	/// <inheritdoc cref="AmbientSource"/>
 	public float AmbientEnergy = 1, AmbientSkyContribution = 1;
+
+	/// <summary>Where the reflections come from (<see cref="FrameEnums.ReflectionBg"/>: the sky when the background is the sky).</summary>
+	public int ReflectionSource;
 
 	/// <summary><c>tone</c>: applied by the composite pass, not by the renderer.</summary>
 	public int ToneMapper;

@@ -14,9 +14,10 @@ namespace Iron.Borealis;
 /// transparent target and for the canvas and keep modes (the composite pass draws the 3D image over what the target holds), and the
 /// sky (<see cref="SkyState"/>: ProceduralSkyMaterial, PhysicalSkyMaterial, PanoramaSkyMaterial) with the sky's rotation and the
 /// energy. A sky the renderer cannot draw (a custom sky shader) shows the background colour.</item>
-/// <item>Ambient light: a flat colour. From the ambient colour times its energy, from the background colour, or, for the sky
-/// source, the mean radiance of the sky (times the background energy and the sky contribution) plus the colour for what the
-/// contribution leaves. Borealis has no diffuse sky lighting other than the flat ambient; see the README for what is left.</item>
+/// <item>Ambient light: from the ambient colour times its energy, from the background colour, or, for the sky source, the sky's
+/// irradiance from the directional sky probe (<see cref="SkyProbe"/>: a CPU-baked prefiltered cube whose diffuse level lights diffuse
+/// surfaces and whose other levels are the reflections), times the ambient energy and mixed with the flat ambient colour by the sky
+/// contribution. The flat mean radiance of the sky is the fallback when no probe can be made.</item>
 /// <item>Fog: exponential (<c>1 - exp(-density * distance)</c>, as Godot) or depth (a linear ramp from begin to end) as the view's
 /// <see cref="FogSettings"/>, distances scaled to inches; it does not touch the sky.</item>
 /// <item>Tone mapping is the composite pass's: Borealis renders linear HDR (<c>ToneMapScalar</c> 1, no auto exposure); the mapper,
@@ -34,9 +35,15 @@ internal sealed class EnvironmentState : IDisposable
 	readonly SceneRenderer owner;
 	readonly List<SkySun> suns = new();
 
+	readonly SkyProbe probe;
+
+	/// <summary>The sky's reflection probe: reflections and the directional sky ambient (see <see cref="SkyProbe"/>).</summary>
+	internal SkyProbe Probe => probe;
+
 	public EnvironmentState( SceneRenderer owner )
 	{
 		this.owner = owner;
+		probe = new SkyProbe( owner );
 		Skies = new SkyState( owner );
 	}
 
@@ -89,7 +96,9 @@ internal sealed class EnvironmentState : IDisposable
 		lighting.SkyTint = Color.White;
 		lighting.SkyRotation = Rotation.Identity;
 		var transparentBackground = frame.Transparent;
+		var flatAlpha = 1f;
 
+		if ( env is null ) probe.Disable();
 		if ( env is not null )
 		{
 			ToneMapper = env.ToneMapper;
@@ -98,7 +107,8 @@ internal sealed class EnvironmentState : IDisposable
 
 			var energy = env.BgEnergy;
 			var bg = env.Bg;
-			var wantsSky = bg == FrameEnums.BgSky || env.AmbientSource == FrameEnums.AmbientSky || env.AmbientSource == FrameEnums.AmbientBg;
+			var reflectsSky = env.ReflectionSource == FrameEnums.ReflectionSky || (env.ReflectionSource == FrameEnums.ReflectionBg && bg == FrameEnums.BgSky);
+			var wantsSky = bg == FrameEnums.BgSky || env.AmbientSource == FrameEnums.AmbientSky || env.AmbientSource == FrameEnums.AmbientBg || reflectsSky;
 			var sky = wantsSky ? Skies.Get( env.Sky ) : null;
 			if ( sky is not null ) CollectSuns( frame );
 
@@ -129,30 +139,85 @@ internal sealed class EnvironmentState : IDisposable
 				SkyDrawn = true;
 			}
 
-			// Ambient light, as environment.js: ambient = mix(color * energy, sky radiance, sky contribution).
+			// Ambient light: mix(color * energy, sky irradiance * energy, sky contribution); reflections from the sky's radiance.
 			var usesSky = (env.AmbientSource == FrameEnums.AmbientSky || (env.AmbientSource == FrameEnums.AmbientBg && bg == FrameEnums.BgSky)) && sky is not null;
-			if ( usesSky )
+			var probed = false;
+			if ( sky is not null && (usesSky || reflectsSky) )
 			{
-				var mix = Math.Clamp( env.AmbientSkyContribution, 0f, 1f );
-				ambient = SkyRadiance( sky ) * (energy * mix);
-				if ( mix < 1 ) ambient += LinearColor( env.AmbientColor ) * (env.AmbientEnergy * (1 - mix));
+				// The sky's probe lights the scene: diffuse surfaces from its irradiance level (times the ambient energy; the
+				// ambient colour fills what the sky contribution leaves, through the flat ambient's alpha), reflections from the other levels.
+				var mix = usesSky ? Math.Clamp( env.AmbientSkyContribution, 0f, 1f ) : 0f;
+				var rotation = SkyRotation( env.SkyBasis, sky.Description.Kind == SkyKind.Panorama ).Inverse;
+				probed = UpdateProbe( sky, reflectsSky, usesSky ? env.AmbientEnergy : 1f, energy, rotation );
+				if ( probed && usesSky )
+				{
+					flatAlpha = 1 - mix;
+					ambient = LinearColor( env.AmbientColor ) * env.AmbientEnergy;
+				}
+				else if ( probed ) ambient = FlatAmbient( env, bg, energy );
 			}
-			else if ( env.AmbientSource == FrameEnums.AmbientColor )
+
+			if ( !probed )
 			{
-				ambient = LinearColor( env.AmbientColor ) * env.AmbientEnergy;
-			}
-			else if ( env.AmbientSource == FrameEnums.AmbientBg && (bg == FrameEnums.BgColor || bg == FrameEnums.BgClearColor) )
-			{
-				ambient = LinearColor( env.Color ) * energy;
+				if ( usesSky )
+				{
+					var mix = Math.Clamp( env.AmbientSkyContribution, 0f, 1f );
+					ambient = SkyRadiance( sky ) * (energy * mix * env.AmbientEnergy);
+					if ( mix < 1 ) ambient += LinearColor( env.AmbientColor ) * (env.AmbientEnergy * (1 - mix));
+				}
+				else ambient = FlatAmbient( env, bg, energy );
 			}
 
 			if ( env.FogEnabled ) Fog = MakeFog( env );
 		}
 
 		Ambient = ambient * AmbientScale;
-		lighting.AmbientColor = new Color( Ambient.X, Ambient.Y, Ambient.Z, 1 );
+		// With the probe the shader's diffuse ambient is (1 - alpha) * probe + alpha * (1 + alpha * (rgb - 1)): solve for the rgb
+		// that makes the flat part the colour wanted (the shader starts the flat ambient from white, not black).
+		var flat = flatAlpha < 1 && flatAlpha > 1e-3f ? NVec3.One + (Ambient - NVec3.One) / flatAlpha : Ambient;
+		lighting.AmbientColor = new Color( flat.X, flat.Y, flat.Z, flatAlpha );
 		Clear = transparentBackground ? new Color( clear[0], clear[1], clear[2], 0 ) : new Color( clear[0], clear[1], clear[2], clear[3] );
 	}
+
+
+	/// <summary>The flat ambient of a frame whose ambient does not come from the sky: colour, background colour, or none.</summary>
+	static NVec3 FlatAmbient( EnvironmentData env, int bg, float energy )
+	{
+		if ( env.AmbientSource == FrameEnums.AmbientColor ) return LinearColor( env.AmbientColor ) * env.AmbientEnergy;
+		if ( env.AmbientSource == FrameEnums.AmbientBg && (bg == FrameEnums.BgColor || bg == FrameEnums.BgClearColor) ) return LinearColor( env.Color ) * energy;
+		return NVec3.Zero;
+	}
+
+	/// <summary>Bakes (when something changed) and places the sky's probe.</summary>
+	bool UpdateProbe( SkyState.Entry sky, bool reflections, float ambientScale, float tint, Rotation rotation )
+	{
+		var d = sky.Description;
+		Func<NVec3, NVec3> sample;
+		string key;
+		if ( d.Kind == SkyKind.Panorama )
+		{
+			var texture = owner.Textures.Get( d.PanoramaTexture );
+			if ( texture is null || !texture.EnsureThumb() ) return false;
+			var decode = d.PanoramaSrgb && texture.Format != "rgba16f";
+			var exposure = d.Exposure;
+			sample = dir => TextureTable_Sample( texture, dir, decode ) * exposure;
+			key = $"pano {sky.Id}:{sky.Data.Version}:{texture.Id}:{texture.Version}";
+		}
+		else
+		{
+			// Without the discs (smaller than a texel): their corona stays.
+			var probeSuns = new List<SkySun>( suns.Count );
+			foreach ( var s in suns ) probeSuns.Add( s with { Size = 0.002f } );
+			sample = dir => SkyModel.Evaluate( d, probeSuns, new NVec3( -dir.Y, dir.Z, -dir.X ) );
+			var k = new System.Text.StringBuilder( $"sky {sky.Id}:{sky.Data.Version}:{sky.Description.CoverTexture}" );
+			foreach ( var s in suns ) k.Append( $"|{MathF.Round( s.Direction.X * 3000 )},{MathF.Round( s.Direction.Y * 3000 )},{MathF.Round( s.Direction.Z * 3000 )},{s.Color.X:G4},{s.Color.Y:G4},{s.Color.Z:G4},{s.Energy:G4}" );
+			key = k.ToString();
+		}
+
+		return probe.Update( key, sample, reflections, ambientScale, tint, rotation );
+	}
+
+	static NVec3 TextureTable_Sample( TextureTable.Entry t, NVec3 dir, bool decode ) => PanoramaAverage.Sample( t.Thumb, t.ThumbWidth, t.ThumbHeight, dir, decode );
 
 	/// <summary>The directional lights that appear in the sky (the sky mode is not "light only"), in the order of the frame.</summary>
 	void CollectSuns( FrameData frame )
@@ -253,5 +318,9 @@ internal sealed class EnvironmentState : IDisposable
 
 	static NVec3 LinearColor( float[] srgb ) => new( Space.SrgbToLinear( srgb[0] ), Space.SrgbToLinear( srgb[1] ), Space.SrgbToLinear( srgb[2] ) );
 
-	public void Dispose() => Skies.Dispose();
+	public void Dispose()
+	{
+		probe.Dispose();
+		Skies.Dispose();
+	}
 }

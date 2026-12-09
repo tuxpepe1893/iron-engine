@@ -1453,6 +1453,26 @@ public sealed partial class BackendDevice : GpuDevice, IDisposable
 			Gpu.WriteTexture( texture.Handle, desc.Data.Span );
 			texture.Layout = ImageLayout.ShaderRead;
 		}
+		else if ( !desc.Data.IsEmpty )
+		{
+			// Iron Engine: a sampled cube (not a render target) with all its pixels: for each mip, the six faces
+			// (+X, -X, +Y, -Y, +Z, -Z of the usual cube map order), each tightly packed, rows top to bottom.
+			var span = desc.Data.Span;
+			var pixel = format.BytesPerBlock();
+			var offset = 0;
+			for ( int mip = 0; mip < info.Mips; mip++ )
+			{
+				var size = pixel * Math.Max( desc.Width >> mip, 1 ) * Math.Max( desc.Height >> mip, 1 );
+				for ( int face = 0; face < 6; face++ )
+				{
+					if ( offset + size > span.Length ) throw new ArgumentException( $"Cube texture {name}: the data holds {span.Length} bytes, mip {mip} face {face} needs {offset + size}" );
+					Gpu.WriteTexture( texture.Handle, span.Slice( offset, size ), mip, face );
+					offset += size;
+				}
+			}
+
+			texture.Layout = ImageLayout.ShaderRead;
+		}
 
 		return texture;
 	}

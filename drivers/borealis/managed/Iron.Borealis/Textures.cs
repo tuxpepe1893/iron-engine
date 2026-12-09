@@ -53,6 +53,25 @@ internal sealed class TextureTable : IDisposable
 		/// bytes taken as sRGB (decoded to linear first) and as they are. The same for rgba16f.
 		/// </summary>
 		public System.Numerics.Vector3 AverageDecoded, AverageRaw;
+
+		/// <summary>
+		/// A 2:1 texture (an equirectangular panorama) shrunk to at most 256 x 128, RGB as stored (0 to 1 for rgba8, not decoded;
+		/// the half floats of rgba16f), for the CPU's sky probe; null for other textures.
+		/// </summary>
+		public float[] Thumb;
+
+		/// <summary>Size of <see cref="Thumb"/>.</summary>
+		public int ThumbWidth, ThumbHeight;
+
+		/// <summary>
+		/// <see cref="Thumb"/>, made on first use for 8 bit textures from their retained pixels (so ordinary 2:1 textures do not
+		/// keep a thumbnail); false when the texture is no panorama or its pixels were dropped.
+		/// </summary>
+		public bool EnsureThumb()
+		{
+			if ( Thumb is null && Data is not null ) (Thumb, ThumbWidth, ThumbHeight) = PanoramaAverage.Thumbnail( Type, Width, Height, Format, Data );
+			return Thumb is not null;
+		}
 	}
 
 	/// <summary>Bytes of texture data kept for repacking; over it the largest sRGB (colour) textures lose theirs first.</summary>
@@ -101,6 +120,8 @@ internal sealed class TextureTable : IDisposable
 		entry.Mips = texture is null ? 1 : Math.Max( 1, Math.Min( t.Mipmaps, MipCount( t.Width, t.Height ) ) );
 		entry.AverageDecoded = PanoramaAverage.Of( t, true );
 		entry.AverageRaw = PanoramaAverage.Of( t, false );
+		// Float panoramas keep their thumbnail now (their pixels are not retained); 8 bit ones make it when a sky asks (EnsureThumb).
+		(entry.Thumb, entry.ThumbWidth, entry.ThumbHeight) = t.Format == "rgba16f" ? PanoramaAverage.Thumbnail( t ) : (null, 0, 0);
 		entry.Texture = texture;
 		Retain( entry, t.Type == "2d" && t.Format == "rgba8" && texture is not null ? t.Data : null );
 		entries[t.Id] = entry;
