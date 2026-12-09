@@ -207,7 +207,7 @@ class ReleaseNoticesTests(unittest.TestCase):
             with self.subTest(package=entry["package"]):
                 self.assertTrue(entry["files"])
                 for assembly in entry["assemblies"]:
-                    self.assertRegex(copyright_text, rf"^( |Files: )bin/GodotSharp/[^\n]*{re.escape(assembly)}$", re.M)
+                    self.assertRegex(copyright_text, re.compile(rf"^( |Files: )bin/GodotSharp/[^\n]*{re.escape(assembly)}$", re.M))
                 for name in entry["files"]:
                     self.assertTrue((index_path.parent / f"{entry['package']}-{entry['version']}" / name).is_file())
         # Every packaged managed assembly is accounted for (raises LicenseError otherwise).
