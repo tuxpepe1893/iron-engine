@@ -72,7 +72,13 @@ ARCHIVES = {
 LIBRARIES = {
     "linux": (
         "lib",
-        ["libslang.so", "libslang-compiler.so*", "libslang-glslang-*.so", "libslang-glsl-module-*.so", "libslang-rt.so*"],
+        [
+            "libslang.so",
+            "libslang-compiler.so*",
+            "libslang-glslang-*.so",
+            "libslang-glsl-module-*.so",
+            "libslang-rt.so*",
+        ],
     ),
     "macos": (
         "lib",

@@ -2,8 +2,11 @@
 
 import os
 import os.path
+import platform
 import shlex
+import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 
 # The one place that decides which target framework C# projects need. It is written to
@@ -253,6 +256,104 @@ def build_godot_api(
     return 0
 
 
+# The Borealis 3D renderer (thirdparty/borealis + drivers/borealis/managed/Iron.Borealis) is loaded at run time from
+# <output>/GodotSharp/Borealis: its assemblies, the shader sources (game/core/shaders) and the Slang libraries Borealis
+# compiles them with, under the native folder name Borealis looks for (game/bin/<native>).
+BOREALIS_NATIVE_FOLDERS = {"linux": "linuxsteamrt64", "windows": "win64", "macos": "osxarm64"}
+BOREALIS_SLANG_LIBRARY = {"linux": "libslang.so", "windows": "slang.dll", "macos": "libslang.dylib"}
+
+
+def borealis_platform(system=None, machine=None):
+    """The (OS, install_slang.py platform folder, Borealis native folder) of the host, e.g. ("linux", "linux-x86_64", "linuxsteamrt64")."""
+    os_name = {"Linux": "linux", "Windows": "windows", "Darwin": "macos"}.get(system or platform.system())
+    arch = {"x86_64": "x86_64", "amd64": "x86_64", "arm64": "aarch64", "aarch64": "aarch64"}.get(
+        (machine or platform.machine()).lower()
+    )
+    if os_name is None or arch is None:
+        raise RuntimeError(
+            f"Borealis has no Slang release for {system or platform.system()} {machine or platform.machine()}."
+        )
+    return os_name, f"{os_name}-{arch}", BOREALIS_NATIVE_FOLDERS[os_name]
+
+
+def check_borealis_slang(repository_dir, platform_folder):
+    """Returns the folder with the downloaded Slang libraries, or None after printing how to get them."""
+    os_name = platform_folder.split("-")[0]
+    slang_dir = os.path.join(repository_dir, "thirdparty", "slang", platform_folder)
+    if not os.path.isfile(os.path.join(slang_dir, BOREALIS_SLANG_LIBRARY[os_name])):
+        print(
+            f"error: the Slang libraries for Borealis are missing: {os.path.join(slang_dir, BOREALIS_SLANG_LIBRARY[os_name])} "
+            f"does not exist.\nRun `python3 misc/scripts/install_slang.py` (from the repository root) to download them, "
+            f"then build again.",
+            file=sys.stderr,
+        )
+        return None
+    return slang_dir
+
+
+def copy_borealis_runtime(repository_dir, output_dir, build_dir, platform_folder, native_folder):
+    """Copies a built Iron.Borealis (its output folder is build_dir), the shader sources and the Slang libraries into
+    <output_dir>/GodotSharp/Borealis. Returns False (after printing why) if the Slang libraries are missing."""
+    slang_dir = check_borealis_slang(repository_dir, platform_folder)
+    if slang_dir is None:
+        return False
+
+    target = os.path.join(output_dir, "GodotSharp", "Borealis")
+    if os.path.isdir(target):
+        shutil.rmtree(target)
+    os.makedirs(target)
+
+    # Iron.Borealis and the vendored assemblies (the project references copy them next to it).
+    copied = []
+    for filename in sorted(os.listdir(build_dir)):
+        if filename.endswith((".dll", ".pdb")) or filename == "Iron.Borealis.deps.json":
+            shutil.copy2(os.path.join(build_dir, filename), os.path.join(target, filename))
+            copied.append(filename)
+    if "Iron.Borealis.dll" not in copied:
+        print(f"error: Iron.Borealis.dll was not found in {build_dir}.", file=sys.stderr)
+        return False
+
+    borealis_dir = os.path.join(repository_dir, "thirdparty", "borealis")
+    game_dir = os.path.join(target, "game")
+    shutil.copytree(os.path.join(borealis_dir, "game", "core", "shaders"), os.path.join(game_dir, "core", "shaders"))
+    # The licenses that go with the shaders and the vendored code.
+    shutil.copy2(os.path.join(borealis_dir, "LICENSE.md"), os.path.join(target, "LICENSE.md"))
+    shutil.copytree(
+        os.path.join(borealis_dir, "game", "thirdpartylegalnotices"), os.path.join(game_dir, "thirdpartylegalnotices")
+    )
+    # The Slang libraries (and their licenses), where Borealis looks: game/bin/<native>. Symlinks stay symlinks.
+    shutil.copytree(slang_dir, os.path.join(game_dir, "bin", native_folder), symlinks=True)
+    print(f"Copied Borealis ({len(copied)} assemblies, shaders, Slang) to {target}")
+    return True
+
+
+def build_borealis(msbuild_tool, module_dir, output_dir, no_documentation=False):
+    """Builds drivers/borealis/managed/Iron.Borealis (Release) and installs it into <output_dir>/GodotSharp/Borealis."""
+    repository_dir = os.path.abspath(os.path.join(module_dir, os.pardir, os.pardir))
+    _, platform_folder, native_folder = borealis_platform()
+
+    # Fail before the long build if the Slang libraries are not there.
+    if check_borealis_slang(repository_dir, platform_folder) is None:
+        return 1
+
+    project_dir = os.path.join(repository_dir, "drivers", "borealis", "managed", "Iron.Borealis")
+    args = ["/restore", "/t:Build", "/p:Configuration=Release"]
+    exit_code = run_msbuild(
+        msbuild_tool,
+        sln=os.path.join(project_dir, "Iron.Borealis.csproj"),
+        chdir_to=repository_dir,
+        msbuild_args=args,
+        no_documentation=no_documentation,
+    )
+    if exit_code != 0:
+        return exit_code
+
+    build_dir = os.path.join(project_dir, "bin", "Release", "net11.0")
+    if not copy_borealis_runtime(repository_dir, output_dir, build_dir, platform_folder, native_folder):
+        return 1
+    return 0
+
+
 def write_file_if_different(path, content):
     if os.path.isfile(path):
         with open(path, "r", encoding="utf-8") as f:
@@ -404,7 +505,8 @@ def build_all(
     if exit_code != 0:
         return exit_code
 
-    return 0
+    # Borealis, the 3D renderer: <output>/GodotSharp/Borealis
+    return build_borealis(msbuild_tool, module_dir, output_dir, no_documentation)
 
 
 def main():
