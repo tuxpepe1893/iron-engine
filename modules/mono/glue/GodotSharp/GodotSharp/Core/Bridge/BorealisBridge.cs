@@ -36,18 +36,22 @@ namespace Godot.Bridge
                 if (!File.Exists(assemblyPath))
                     return godot_bool.False;
 
-                // The vendored Borealis assemblies sit next to Iron.Borealis.dll, the default context does not probe there.
-                // GodotSharp itself was loaded by path (not by name), so it is handed out from here.
+                // Iron.Borealis must share this GodotSharp instance (its native callback table is the initialized one), so it is
+                // loaded into the context GodotSharp lives in: the default context in the editor, but the isolated context of
+                // the game assembly in an exported game, where the default context would load a second, uninitialized copy.
+                // The vendored Borealis assemblies sit next to Iron.Borealis.dll, which no context probes. GodotSharp itself
+                // was loaded by path (not by name), so it is handed out from here.
                 Assembly godotSharp = typeof(BorealisBridge).Assembly;
-                AssemblyLoadContext.Default.Resolving += (_, name) =>
+                AssemblyLoadContext context = AssemblyLoadContext.GetLoadContext(godotSharp) ?? AssemblyLoadContext.Default;
+                context.Resolving += (_, name) =>
                 {
                     if (name.Name == godotSharp.GetName().Name)
                         return godotSharp;
                     string candidate = Path.Combine(directory, name.Name + ".dll");
-                    return File.Exists(candidate) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(candidate) : null;
+                    return File.Exists(candidate) ? context.LoadFromAssemblyPath(candidate) : null;
                 };
 
-                Assembly assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(assemblyPath);
+                Assembly assembly = context.LoadFromAssemblyPath(assemblyPath);
                 Type? host = assembly.GetType("Iron.Borealis.Host");
                 System.Reflection.MethodInfo? register = host?.GetMethod("Register", BindingFlags.Public | BindingFlags.Static);
                 if (register == null)

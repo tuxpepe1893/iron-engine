@@ -378,7 +378,7 @@ def main():
         case = Case("no backend", None)
         code, output, pngs = run_case(args.engine, case, workdir, args.rendering_driver)
         expect(code == 0 and pngs, f"no backend: engine ran (exit {code})")
-        expect(output.count("no 3D renderer backend is registered") == 1, "no backend: exactly one warning")
+        expect(output.count("no 3D renderer backend is registered") == 1, "no backend: exactly one message")
         if pngs:
             _, _, rows = read_png(pngs[-1])
             colors = {rows[y][x] for y in range(0, HEIGHT, 8) for x in range(0, WIDTH, 8)}
