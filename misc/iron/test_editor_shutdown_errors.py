@@ -5,7 +5,9 @@ Case 1: `--export-release` of a runnable Android preset. The Android exporter's 
 when the export platforms are freed, which happens after EditorSettings was destroyed; it used to read
 "export/android/shutdown_adb_on_exit" then and logged "EditorSettings not instantiated yet".
 Case 2: the first `--import` in a self-contained copy of the editor (an empty `_sc_` file beside the binary), so
-the editor data folder is new, must log no ERROR line.
+the editor data folder is new, must log no ERROR line. This is only a guard for kristal-plus-plus#9 (a "Unable to
+start the timer" error seen on a macOS first import): that error could not be reproduced on Linux, so this case passes
+with or without any fix and does not prove that issue is resolved.
 """
 
 import argparse
