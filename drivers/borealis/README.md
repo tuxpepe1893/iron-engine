@@ -13,7 +13,7 @@ decision record in the repository history (`wip/borealis`) for the rationale.
 | `borealis_test_backend.*` | A fake backend returning a known image, for the doctests and `misc/iron/run_borealis_native_test.py` (see "Testing the native side"). |
 | `managed/Iron.Borealis/` | C#, namespace `Iron.Borealis`: `FrameData.cs` (model of the protocol), `FrameReader.cs` (Dictionary to `FrameData`), `SceneRenderer.cs` (engine independent), `Host.cs` (function table), `BorealisDevice.cs` (device over Borealis), `RendererSettings.cs`. |
 | `tests/` | Offscreen harness: renders PNGs on lavapipe. |
-| `modules/mono` | After GDMono starts (editor and game, not with the dummy driver or headless display server) `GDMono::_register_borealis_backend()` calls the managed entry `Godot.Bridge.BorealisBridge.Initialize(nint functionTable, godot_string* borealisDir)` (see "Loading the managed renderer"), which loads `<borealisDir>/Iron.Borealis.dll` into the default AssemblyLoadContext (so it shares GodotSharp) and calls `Iron.Borealis.Host.Register(functionTable, contentRoot, nativeDir)` by reflection; it returns 1 on success. modules/mono then calls `borealis_backend_set_paths()` and `borealis_backend_register()`. |
+| `modules/mono` | After GDMono starts (editor and game, not with the dummy driver or headless display server) `GDMono::_register_borealis_backend()` calls the managed entry `Godot.Bridge.BorealisBridge.Initialize(nint functionTable, godot_string* borealisDir)` (see "Loading the managed renderer"), which loads `<borealisDir>/Iron.Borealis.dll` into the AssemblyLoadContext GodotSharp lives in (so it shares the initialized GodotSharp: the default context in the editor, the isolated context of the game assembly in an exported game) and calls `Iron.Borealis.Host.Register(functionTable, contentRoot, nativeDir)` by reflection; it returns 1 on success. modules/mono then calls `borealis_backend_set_paths()` and `borealis_backend_register()`. |
 
 Without a registered backend 3D draws nothing and a warning is printed once.
 
@@ -197,7 +197,7 @@ driver or method is `dummy`:
    `GDMonoCache::ManagedCallbacks`, implemented by `Godot.Bridge.BorealisBridge` in GodotSharp). This is the entry the
    contract calls `GodotPlugins.InitializeBorealis`: it lives in GodotSharp rather than GodotPlugins because exported
    games start through the generated `GodotPlugins.Game.Main`, which has no GodotPlugins.dll, while both paths build the
-   same `ManagedCallbacks`. It loads `<borealisDir>/Iron.Borealis.dll` into the default AssemblyLoadContext, resolves the
+   same `ManagedCallbacks`. It loads `<borealisDir>/Iron.Borealis.dll` into the AssemblyLoadContext of GodotSharp (the default one in the editor; in an exported game the isolated context of the game assembly, where the default context would load a second, never initialized GodotSharp whose native callbacks are null and crash at the first Variant copy), resolves the
    vendored assemblies next to it, and calls `Iron.Borealis.Host.Register(functionTable, <borealisDir>/game,
    <borealisDir>/game/bin/<linuxsteamrt64|win64|osxarm64>)` by reflection.
 3. On success it calls `borealis_backend_set_paths()` (content root `<borealisDir>/game`, native dir as above, cache dir
@@ -364,6 +364,38 @@ Known gaps:
 * Layer masks are not applied: the camera cull mask is not part of the frame contract (applied "if sent" once it is).
 * Skinned meshes are rebuilt on the CPU per pose change (no GPU skinning pass in the trim); alpha is ignored on lines.
 
+## Export
+
+The .NET export plugin (`ExportPlugin.CopyBorealis`, Windows, Linux and macOS) copies the editor's `GodotSharp/Borealis` folder into
+the publish output, so it ships beside the game's assemblies:
+
+```
+game.x86_64, game.pck
+data_<Project>_linuxbsd_x86_64/          (macOS: Contents/Resources/data_...)
+  <Project>.dll, GodotSharp.dll, <runtime>...
+  Borealis/
+    Iron.Borealis.dll, Borealis*.dll, ...  the managed renderer and the vendored assemblies
+    game/                                  content root: core/ iron/ shaders, thirdpartylegalnotices
+    game/bin/linuxsteamrt64/               Slang libraries (win64, osxarm64 on the other platforms)
+```
+
+With `dotnet/embed_build_outputs` the same tree is packed in the pck (`res://.iron/mono/publish/<arch>/Borealis/...`) and extracted
+with the assemblies to `<cache>/data_<Project>_<platform>_<arch>` on the first run (Borealis needs real files), so the lookup is the same.
+At run time `GDMono::_register_borealis_backend()` looks in `<exe dir>/GodotSharp/Borealis` (editor), `<Resources>/GodotSharp/Borealis`
+(macOS), then `<data folder>/Borealis`. The shader cache is written to `user://.borealis` (never into the game folder).
+The template needs nothing special: `scons target=template_debug` (or release) with the module mono on registers the same backend; none
+of the loading code is `TOOLS_ENABLED` only. The Slang libraries copied are those of the editor's own platform, so a cross-platform export
+needs that platform's `game/bin/<native>` folder put in the editor's `GodotSharp/Borealis` first.
+
+A template without the .NET module, a game without its data folder, or a missing or unloadable `Borealis` folder does not crash: the
+game runs, and `RasterizerSceneBorealis` prints one `ERROR:` ("no 3D renderer backend is registered") at the first 3D render.
+
+`python3 misc/iron/test_borealis_export.py [--template <template_debug binary>] [--embed] [--check-missing]
+[--rendering-driver vulkan --env LIBGL_ALWAYS_SOFTWARE=1]` writes a C# project with the scene of `run_borealis_render_test.py`, exports it
+with the headless editor (private NuGet cache, needs nuget.org for the self-contained runtime pack), runs the exported game under Xvfb and asserts the same
+pixels, the export layout and no errors. It prints SKIP and exits 0 when there is no template (build one as above, or set `IRON_TEMPLATE`).
+Verified on llvmpipe/lavapipe: non-embedded, embedded, `--check-missing`, and Zink.
+
 ## Verification status
 
 Integration (all branches merged, real engine, Mesa llvmpipe + lavapipe under Xvfb, no GPU):
@@ -382,9 +414,7 @@ Integration (all branches merged, real engine, Mesa llvmpipe + lavapipe under Xv
 Found by running in the engine (the harness could not): the engine hosts .NET without an application path, so
 `AppContext.BaseDirectory` is empty (`Host.Register` sets it to the folder of Iron.Borealis.dll); GodotSharp is not resolvable by
 name from Iron.Borealis (`BorealisBridge` hands it out); material parameters arrive as `PackedFloat32Array` (`FrameReader`).
-Exported games carry the renderer: the .NET export plugin copies `GodotSharp/Borealis` into the publish output (`Borealis/` beside the
-project assemblies, where the native loader looks) for Windows, Linux and macOS exports; the Slang libraries inside it are those of the
-editor's own platform, so cross-platform exports need that platform's `game/bin/<native>` folder put there. Not run: no export was built.
+Exported games carry the renderer, see "Export" below (verified with `misc/iron/test_borealis_export.py`).
 The first frames of a run draw stand-ins while Borealis compiles shaders (about 45 s on llvmpipe, cached afterwards in the
 cache dir).
 

@@ -358,7 +358,7 @@ bool RasterizerSceneBorealis::_initialize() {
 	if (!functions) {
 		// The backend is registered once .NET started (modules/mono). Without it (no .NET, headless, the managed
 		// renderer is missing) nothing is drawn.
-		WARN_PRINT_ONCE("Borealis: no 3D renderer backend is registered (.NET unavailable or Iron.Borealis not installed), 3D is not drawn.");
+		ERR_PRINT_ONCE("Borealis: no 3D renderer backend is registered, 3D is not drawn. Either this build has no .NET module, or the Borealis folder (GodotSharp/Borealis in the editor, <data folder>/Borealis in an exported game) is missing or failed to load.");
 		return false;
 	}
 	const BorealisBackendPaths &paths = borealis_backend_get_paths();
