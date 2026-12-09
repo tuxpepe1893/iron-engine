@@ -107,12 +107,18 @@ shadow_primitives }`: calls and primitives count the main pass (triangles, lines
 shadow_objects counts objects casting a shadow once per shadow casting light. The engine copies them to
 `RenderingServer.viewport_get_render_info`.
 
+Additions of the managed core (additive, ABI unchanged): the output image has the size of `region` when the frame has one
+(else the frame size), so the compositor draws it into the region as is. Managed `RenderResult.ShadersPending` is true while
+Borealis still compiles shaders; the frame then shows stand-in surfaces, and the host keeps rendering until it clears (the
+harness waits for it).
+
 ### Settings
 
 `settings` (and the dictionary given to `initialize()`) carries the `rendering/borealis/*` project settings, keys without the
 prefix. They keep the meaning of their three.js equivalents: `shadow_filter` (0 hard, 1 PCF, 2 soft),
 `max_shadowed_directional_lights` (1 to 4), `reflection_resolution` (sky reflection size), `validation`. The native track
-defines the registered settings; extend this list when adding some.
+defines the registered settings; extend this list when adding some. `FrameReader.ReadSettings` accepts both the
+snake_case and the camelCase spelling of a key.
 
 ## Extending the contract
 
@@ -121,4 +127,18 @@ with an `abi_version` bump. Document every extension here.
 
 ## Unsupported features
 
-To be filled in by the feature tracks (the three.js list is in `drivers/three/README.md`).
+To be filled in by the feature tracks (the three.js list is in `drivers/three/README.md`). Known from the managed core:
+
+* Cube and array textures are not uploaded (warned once); 2D (with mips) and 3D are.
+* Multimeshes, skeletons and skies are stored but not drawn yet.
+* Triangle and strip surfaces draw; lines and points surfaces do not.
+* Borealis has no shadow-only objects: a caster that is in the light's caster list but not in `visible` is drawn too if it
+  lies inside the camera frustum. The engine's `visible` list already drops frustum-culled casters, so this only affects
+  occlusion-culled ones.
+* Only one sun (the first enabled directional light) and a flat ambient colour are applied; other lights are ignored.
+
+## Verification status
+
+The harness (`tests/Iron.Borealis.Harness`, `--frames` for the FrameData scenes) drives `SceneRenderer` directly and checks
+pixels. `FrameReader`, `Host` and `GodotPlugins.InitializeBorealis` need GodotSharp; they compile against it (define
+`IRON_GODOT`) but have not been run against a live engine.
