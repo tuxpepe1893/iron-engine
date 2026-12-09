@@ -4675,10 +4675,17 @@ int Main::start() {
 		if (MCPBridge::get_singleton()) {
 			Error err = MCPBridge::get_singleton()->connect_to_server("127.0.0.1", mcp_bridge_port);
 			if (err != OK) {
-				OS::get_singleton()->print("Error: MCPBridge failed to connect to server at 127.0.0.1:%d. Error code: %d\n", mcp_bridge_port, err);
+				// A game that was asked to join a bridge and cannot is useless (and nothing would ever end it): fail.
+				if (err == ERR_UNAUTHORIZED) {
+					ERR_PRINT("--mcp-bridge-port needs the secret of the MCP bridge in the IRON_ENGINE_MCP_BRIDGE_TOKEN environment variable, and it is not set; not starting.");
+				} else {
+					ERR_PRINT(vformat("--mcp-bridge-port could not connect to the MCP bridge at 127.0.0.1:%d (error %d); not starting.", mcp_bridge_port, (int)err));
+				}
+				return EXIT_FAILURE;
 			}
 		} else {
-			OS::get_singleton()->print("Error: MCPBridge singleton is null despite module being enabled.\n");
+			ERR_PRINT("--mcp-bridge-port was given but the MCP bridge is not available; not starting.");
+			return EXIT_FAILURE;
 		}
 	}
 	if (mcp_bridge_listen_port >= 0) {
