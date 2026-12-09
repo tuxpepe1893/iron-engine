@@ -319,18 +319,6 @@ Comment: 2D signed distance functions
 Copyright: 2021, Inigo Quilez
 License: Expat
 
-Files: thirdparty/borealis/game/core/shaders/passes/frame/ffx/*
-Comment: AMD FidelityFX Super Resolution 1 and the FidelityFX A-library (includes FLOAT APPROXIMATIONS by Michal Drobot).
- CAUTION: these are revision v1.20210426, whose headers still refer to AMD's "BETA SOFTWARE EVALUATION LICENSE
- AGREEMENT" (LICENSE.txt, not available). AMD's public release v1.20210629 of the same files
- (github.com/GPUOpen-Effects/FidelityFX-FSR) carries the MIT licence instead; that text is in
- thirdparty/borealis/game/thirdpartylegalnotices/licenses/fsr1-amd-mit. The beta revision is not
- confirmed to be MIT-licensed. Replace these two headers with the 20210629 release (code differs,
- so re-test the fsr1 shaders) before any release.
-Copyright: 2021, Advanced Micro Devices, Inc.
- 2014, Michal Drobot
-License: Expat
-
 Files: thirdparty/slang/*
 Comment: Slang shader compiler, Slang 2026.14.1 runtime libraries (libslang, the compiler, glslang and the
  GLSL module). Downloaded by misc/scripts/install_slang.py into this folder (ignored by git); they are not

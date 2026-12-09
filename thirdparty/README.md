@@ -86,10 +86,10 @@ Files extracted from upstream source:
   StringToken, JobDispatcher, RealTime, MathX and what they need) plus `IronStubs.cs`, which is not upstream (logger, editor
   attribute markers, Humanizer's metric formatter, `InternalsVisibleTo`)
 - `game/core/shaders/` (the whole shader source tree, without the `*.shader.meta` files, which only hold a guid the loader never reads)
-- `game/thirdpartylegalnotices/licenses/{bend-studio-screen-space-shadows,fidelityfx-sdk,intel-cmaa2,vulkan-headers,xxhash}` and, added by Iron, `{fsr1-amd-mit,glslang,meshoptimizer,zstd}` (from upstream and AMD's FSR1 release; see COPYRIGHT.txt)
+- `game/thirdpartylegalnotices/licenses/{bend-studio-screen-space-shadows,fidelityfx-sdk,intel-cmaa2,vulkan-headers,xxhash}` and, added by Iron, `{glslang,meshoptimizer,zstd}` (see COPYRIGHT.txt)
 - `LICENSE.md`
 
-The 25 shader files from Source 2 that carried a Valve Corporation copyright header (all in `game/core/shaders`) are removed (`git rm`, none is loaded by the renderer); Iron's own MIT replacements are in `drivers/borealis/shaders` (`iron_unlit.shader`, `iron_sky_panorama.shader`). The FSR1 headers in `passes/frame/ffx` are AMD's 20210426 beta revision (beta licence text, unavailable); AMD's 20210629 release is MIT. Both are open licensing items in `COPYRIGHT.txt`.
+The 25 shader files from Source 2 that carried a Valve Corporation copyright header (all in `game/core/shaders`) are removed (`git rm`, none is loaded by the renderer); Iron's own MIT replacements are in `drivers/borealis/shaders` (`iron_unlit.shader`, `iron_sky_panorama.shader`). AMD FSR1 (`passes/frame/ffx/*`, `fsr1_easu.shader`, `fsr1_rcas.shader`) is removed: its headers were AMD's beta-licensed 20210426 revision and nothing in the renderer uses it (`ShaderAliases.cs` still maps the names `fsr1_easu` and `fsr1_rcas`, which now resolve to nothing; AMD's MIT 20210629 release could be vendored again if upscaling is wanted).
 The Slang native libraries are not vendored: `misc/scripts/install_slang.py` downloads Slang 2026.14.1 into `thirdparty/slang/<platform>/`.
 
 Patches (apply in order with `git apply` from the repository root; each is also a commit):
