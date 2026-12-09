@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Godot.NativeInterop;
 
@@ -48,6 +50,14 @@ namespace Godot
 
         private WeakReference<IDisposable>? _weakReferenceToSelf;
 
+        // Instances created by the implicit string -> NodePath conversion, shared while they are alive.
+        // The dictionary only holds weak references, an entry is removed when its NodePath is disposed or finalized.
+        private static readonly ConcurrentDictionary<string, WeakReference<IDisposable>> _nodePathCache = new();
+        // The key this instance is published under in the cache, null when it is not in the cache.
+        private string? _cacheKey;
+        // The string returned by ToString(), computed on first use (a NodePath is immutable).
+        private string? _outputString;
+
         ~NodePath()
         {
             Dispose(false);
@@ -64,6 +74,11 @@ namespace Godot
 
         public void Dispose(bool disposing)
         {
+            if (_cacheKey is not null && _weakReferenceToSelf is not null)
+            {
+                _nodePathCache.TryRemove(new KeyValuePair<string, WeakReference<IDisposable>>(_cacheKey, _weakReferenceToSelf));
+            }
+
             // Always dispose `NativeValue` even if disposing is true
             NativeValue.DangerousSelfRef.Dispose();
 
@@ -129,10 +144,32 @@ namespace Godot
         }
 
         /// <summary>
-        /// Converts a string to a <see cref="NodePath"/>.
+        /// Converts a string to a <see cref="NodePath"/>.<br/>
+        /// Converting the same non-empty string again returns the same instance for as long as it is alive, so
+        /// disposing the result of a conversion invalidates the other users of that instance. Use
+        /// <c>new NodePath(string)</c> to get an instance of your own.
         /// </summary>
         /// <param name="from">The string to convert.</param>
-        public static implicit operator NodePath(string from) => new NodePath(from);
+        public static implicit operator NodePath(string from)
+        {
+            if (string.IsNullOrEmpty(from))
+                return new NodePath(from);
+
+            if (_nodePathCache.TryGetValue(from, out WeakReference<IDisposable>? cachedReference) &&
+                cachedReference.TryGetTarget(out IDisposable? cached))
+            {
+                return (NodePath)cached;
+            }
+
+            var nodePath = new NodePath(from);
+            if (nodePath._weakReferenceToSelf is not null)
+            {
+                // Replace a stale entry (its target was collected or disposed) with the new instance.
+                _nodePathCache.AddOrUpdate(from, nodePath._weakReferenceToSelf, (_, _) => nodePath._weakReferenceToSelf);
+                nodePath._cacheKey = from;
+            }
+            return nodePath;
+        }
 
         /// <summary>
         /// Converts this <see cref="NodePath"/> to a string.
@@ -150,10 +187,13 @@ namespace Godot
             if (IsEmpty)
                 return string.Empty;
 
+            if (_outputString is not null)
+                return _outputString;
+
             var src = (godot_node_path)NativeValue;
             NativeFuncs.godotsharp_node_path_as_string(out godot_string dest, src);
             using (dest)
-                return Marshaling.ConvertStringToManaged(dest);
+                return _outputString = Marshaling.ConvertStringToManaged(dest);
         }
 
         /// <summary>
@@ -275,6 +315,31 @@ namespace Godot
         }
 
         /// <summary>
+        /// Returns the slice of the <see cref="NodePath"/>, from <paramref name="begin"/> (inclusive) to
+        /// <paramref name="end"/> (exclusive), as a new <see cref="NodePath"/>.<br/>
+        /// The absolute value of <paramref name="begin"/> and <paramref name="end"/> will be clamped to the sum of
+        /// <see cref="GetNameCount"/> and <see cref="GetSubNameCount"/>, so the default value for
+        /// <paramref name="end"/> makes it slice to the end of the <see cref="NodePath"/> by default
+        /// (i.e. <c>path.Slice(1)</c> is a shorthand for
+        /// <c>path.Slice(1, path.GetNameCount() + path.GetSubNameCount())</c>).<br/>
+        /// If either <paramref name="begin"/> or <paramref name="end"/> are negative, they will be relative to the
+        /// end of the <see cref="NodePath"/> (i.e. <c>path.Slice(0, -2)</c> is shorthand for
+        /// <c>path.Slice(0, path.GetNameCount() + path.GetSubNameCount() - 2)</c>).
+        /// </summary>
+        /// <param name="begin">The index of the name or subname at which to start the slice.</param>
+        /// <param name="end">The index (exclusive) of the name or subname at which to end the slice.</param>
+        /// <returns>A slice of the <see cref="NodePath"/> bounded by <paramref name="begin"/> and <paramref name="end"/>.</returns>
+        public NodePath Slice(int begin, int end = int.MaxValue)
+        {
+            var self = (godot_node_path)NativeValue;
+
+            NativeFuncs.godotsharp_node_path_slice(self, begin, end, out godot_node_path slicedNodePath);
+
+            // The new NodePath owns the native value.
+            return CreateTakingOwnershipOfDisposableValue(slicedNodePath);
+        }
+
+        /// <summary>
         /// Returns <see langword="true"/> if the node path is absolute (as opposed to relative),
         /// which means that it starts with a slash character (<c>/</c>). Absolute node paths can
         /// be used to access the root node (<c>"/root"</c>) or autoloads (e.g. <c>"/global"</c>
@@ -312,6 +377,24 @@ namespace Godot
             var self = (godot_node_path)NativeValue;
             var otherNative = (godot_node_path)other.NativeValue;
             return NativeFuncs.godotsharp_node_path_equals(self, otherNative).ToBool();
+        }
+
+        /// <summary>
+        /// Returns <see langword="true"/> if this <see cref="NodePath"/> is equal to the node path
+        /// that <paramref name="other"/> parses to.
+        /// </summary>
+        public bool Equals([NotNullWhen(true)] string? other)
+        {
+            if (other is null)
+                return false;
+
+            // Compare native node paths, a path can simplify when it is parsed.
+            var self = (godot_node_path)NativeValue;
+            var otherNative = NativeFuncs.godotsharp_node_path_new_from_string(other);
+            using (otherNative)
+            {
+                return NativeFuncs.godotsharp_node_path_equals(self, otherNative).ToBool();
+            }
         }
 
         public override bool Equals([NotNullWhen(true)] object? obj)

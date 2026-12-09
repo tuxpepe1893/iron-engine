@@ -49,6 +49,7 @@
 #include "core/os/os.h"
 #include "core/string/string_name.h"
 #include "core/variant/variant_parser.h"
+#include "core/variant/variant_utility.h"
 
 #ifdef TOOLS_ENABLED
 #include "editor/file_system/editor_file_system.h"
@@ -1382,6 +1383,10 @@ int32_t godotsharp_node_path_get_subname_count(const NodePath *p_self) {
 	return p_self->get_subname_count();
 }
 
+void godotsharp_node_path_slice(const NodePath *p_self, int32_t p_begin, int32_t p_end, NodePath *r_result) {
+	memnew_placement(r_result, NodePath(p_self->slice(p_begin, p_end)));
+}
+
 bool godotsharp_node_path_is_absolute(const NodePath *p_self) {
 	return p_self->is_absolute();
 }
@@ -1533,6 +1538,10 @@ void godotsharp_bytes_to_var(const godot_packed_array *p_bytes, bool p_allow_obj
 
 int godotsharp_hash(const godot_variant *p_var) {
 	return reinterpret_cast<const Variant *>(p_var)->hash();
+}
+
+bool godotsharp_deep_equals(const godot_variant *p_a, const godot_variant *p_b) {
+	return VariantUtilityFunctions::deep_equals(*reinterpret_cast<const Variant *>(p_a), *reinterpret_cast<const Variant *>(p_b));
 }
 
 void godotsharp_convert(const godot_variant *p_what, int32_t p_type, godot_variant *r_ret) {
@@ -1837,12 +1846,14 @@ static const void *unmanaged_callbacks[]{
 	(void *)godotsharp_node_path_get_name_count,
 	(void *)godotsharp_node_path_get_subname,
 	(void *)godotsharp_node_path_get_subname_count,
+	(void *)godotsharp_node_path_slice,
 	(void *)godotsharp_node_path_is_absolute,
 	(void *)godotsharp_node_path_equals,
 	(void *)godotsharp_node_path_hash,
 	(void *)godotsharp_bytes_to_var,
 	(void *)godotsharp_convert,
 	(void *)godotsharp_hash,
+	(void *)godotsharp_deep_equals,
 	(void *)godotsharp_instance_from_id,
 	(void *)godotsharp_print,
 	(void *)godotsharp_print_rich,

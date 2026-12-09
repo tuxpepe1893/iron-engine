@@ -553,6 +553,9 @@ namespace Godot.NativeInterop
 
         public static partial int godotsharp_node_path_get_subname_count(in godot_node_path p_self);
 
+        public static partial void godotsharp_node_path_slice(scoped in godot_node_path p_self, int p_begin, int p_end,
+            out godot_node_path r_result);
+
         public static partial godot_bool godotsharp_node_path_is_absolute(in godot_node_path p_self);
 
         public static partial godot_bool godotsharp_node_path_equals(in godot_node_path p_self, in godot_node_path p_other);
@@ -569,6 +572,8 @@ namespace Godot.NativeInterop
             out godot_variant r_ret);
 
         internal static partial int godotsharp_hash(in godot_variant p_var);
+
+        internal static partial godot_bool godotsharp_deep_equals(in godot_variant p_a, in godot_variant p_b);
 
         internal static partial IntPtr godotsharp_instance_from_id(ulong p_instance_id);
 
