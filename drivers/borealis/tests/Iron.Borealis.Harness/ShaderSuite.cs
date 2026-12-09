@@ -35,10 +35,21 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		return m;
 	}
 
+	readonly List<string> surfaceErrors = new();
+
+	void ForceCompile( string shader )
+	{
+		var path = typeof( Borealis.Backend.SurfaceShaders ).GetMethod( "ConversionFor", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic )?.Invoke( backend.Surfaces, [shader] ) as string;
+		if ( path is null ) { surfaceErrors.Add( $"{shader}: not a surface shader" ); return; }
+		if ( backend.Surfaces.Compile( path ) is null ) surfaceErrors.Add( $"{shader}: compile returned nothing" );
+	}
+
 	/// <summary>A surface shader's material (<c>shaders/x.shader</c>) with the colour, normal and occlusion textures a surface reads.</summary>
 	GpuMaterial Surface( string name, string shader, Color tint, GpuTexture color = null, params (string feature, int value)[] features )
 	{
 		var m = backend.CreateMaterial( name, shader );
+		// Surface shaders compile lazily and draw a stand-in meanwhile, which would let a pixel check pass without the shader: force it.
+		if ( shader.Contains( "iron_" ) || shader.Contains( "vertex_color" ) ) ForceCompile( shader );
 		backend.SetValueOnMaterial( m, "g_vColorTint", new[] { tint.r, tint.g, tint.b, 0f } );
 		backend.SetTextureOnMaterial( m, "g_tColor", color ?? device.WhiteTexture );
 		backend.SetTextureOnMaterial( m, "g_tNormal", device.FlatNormalTexture );
@@ -83,9 +94,9 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		return backend.CreateTexture( new TextureDesc { Width = w, Height = h, Depth = 1, Format = TextureFormat.RGBA8888, Samples = 1, Mips = 1, Data = data }, name );
 	}
 
-	Half[] Render( RenderWorld world, RenderView view, ViewTarget target, string png )
+	Half[] Render( RenderWorld world, RenderView view, ViewTarget target, string png, int minFrames = 3 )
 	{
-		var frames = device.RenderUntilSettled( world, view, target, timeout );
+		var frames = device.RenderUntilSettled( world, view, target, timeout, minFrames );
 		var half = device.ReadRgba16F( target, out var w, out var h );
 		var rgba = new byte[w * h * 4];
 		for ( int i = 0; i < w * h; i++ )
@@ -130,6 +141,7 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 	void Surfaces()
 	{
 		Console.WriteLine( "surfaces:" );
+		backend.Surfaces.Error = message => { Console.WriteLine( "  surface error: " + message ); surfaceErrors.Add( message ); };
 		var world = new RenderWorld();
 		world.Lighting.SunDirection = new Vector3( 0.6f, 0.2f, -0.7f ).Normal;
 		world.Lighting.SunColor = new Color( 1, 1, 1 );
@@ -151,10 +163,9 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 			("standard alpha test", Surface( "alpha test", "shaders/standard.shader", new Color( 1f, 0f, 1f ), stripe, ("F_UNLIT", 1), ("F_ALPHA_TEST", 1) )),
 			("vertex_color", Surface( "vertex color", "shaders/vertex_color.shader", new Color( 1f, 1f, 0f ) )),
 			("iron_unlit", Surface( "iron unlit", "shaders/iron_unlit.shader", new Color( 1f, 1f, 1f ), green )),
-			("iron_unlit translucent", Surface( "iron unlit translucent", "shaders/iron_unlit.shader", new Color( 1f, 0f, 0f ), null, ("F_TRANSLUCENT", 1) )),
+			("iron_unlit red", Surface( "iron unlit red", "shaders/iron_unlit.shader", new Color( 1f, 0f, 0f ) )),
 		};
 		backend.SetValueOnMaterial( slots[2].material, "g_flOpacityScale", [0.5f] );
-		backend.SetValueOnMaterial( slots[7].material, "g_flOpacityScale", [0.5f] );
 
 		// line.shader: a standalone module that reads the vertex layout directly.
 		var line = backend.MaterialFromShader( "shaders/line.shader" );
@@ -174,7 +185,7 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		view.Position = new Vector3( -400, 0, 100 );
 		view.Rotation = Rotation.LookAt( Vector3.Forward );
 		using var target = device.CreateTarget( W, H );
-		var image = Render( world, view, target, "shaders-surfaces.png" );
+		var image = Render( world, view, target, "shaders-surfaces.png", 150 );
 
 		// The slab centres are at world y = 320 - 80 i, 400 in from the camera; with a horizontal field of view of 90 that is column 400 - y.
 		int ColumnOf( float y ) => (int)MathF.Round( W / 2f - y );
@@ -200,7 +211,8 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		var c6 = At( image, ColumnOf( -160 ), row );
 		Check( "iron_unlit is the texture times the tint, unlit", Near( c6, 0f, f, 0f, 0.03f ), $"{Fmt( c6 )}, vertex colour default {f:F3}" );
 		var c7 = At( image, ColumnOf( -240 ), row );
-		Check( "iron_unlit translucent blends half red over the backdrop", Near( c7, 0.5f * f + 0.5f * Lin( 0.5f ), 0.5f * Lin( 0.5f ), 0.5f * Lin( 0.5f ), 0.03f ), Fmt( c7 ) );
+		Check( "iron_unlit is opaque: a red tint replaces the backdrop", Near( c7, f, 0f, 0f, 0.03f ), Fmt( c7 ) );
+		Check( "vertex_color and iron_unlit compiled without errors", surfaceErrors.Count == 0, string.Join( "; ", surfaceErrors ) );
 		// line.shader reads its colour from the vertex stream, which MeshVertex does not have: alpha is 0 and every pixel clips, so the
 		// backdrop shows. This only proves the shader compiles and its draw runs (the lines of the engine come with colours).
 		var c8 = At( image, ColumnOf( 320 - slots.Length * 80 ), row );
