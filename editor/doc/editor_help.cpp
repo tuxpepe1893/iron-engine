@@ -2928,10 +2928,22 @@ void EditorHelp::_add_text(const String &p_bbcode) {
 	_add_text_to_rt(p_bbcode, class_desc, this, edited_class);
 }
 
+// Thread::start() assigns the thread's handle after the new thread has started running, and Thread::wait_to_finish() must not
+// run at the same time as another wait_to_finish() or as start() on the same Thread. The two documentation threads do both:
+// loader_thread starts worker_thread, which joins loader_thread, while the main thread starts and joins either of them. On a busy
+// machine the new thread could run to its join before its starter had assigned the handle, and std::thread::join() throws
+// std::system_error (EINVAL), which aborts the editor (Godot has no exceptions). So every start and join of the two goes through
+// the mutex of the Thread; a join waits for a start in progress and the second of two joins finds the Thread finished.
 void EditorHelp::_wait_for_thread(Thread &p_thread) {
+	MutexLock lock(&p_thread == &loader_thread ? loader_thread_mutex : worker_thread_mutex);
 	if (p_thread.is_started()) {
 		p_thread.wait_to_finish();
 	}
+}
+
+void EditorHelp::_start_thread(Thread &p_thread, Thread::Callback p_callback, void *p_userdata) {
+	MutexLock lock(&p_thread == &loader_thread ? loader_thread_mutex : worker_thread_mutex);
+	p_thread.start(p_callback, p_userdata);
 }
 
 void EditorHelp::_compute_doc_version_hash() {
@@ -3103,7 +3115,7 @@ void EditorHelp::load_script_doc_cache() {
 		return;
 	}
 
-	worker_thread.start(_load_script_doc_cache_thread, nullptr);
+	_start_thread(worker_thread, _load_script_doc_cache_thread, nullptr);
 }
 
 void EditorHelp::_process_postponed_docs() {
@@ -3169,12 +3181,12 @@ void EditorHelp::regenerate_script_doc_cache() {
 	_wait_for_thread(worker_thread);
 	_wait_for_thread(loader_thread);
 	_script_doc_loader_running.set();
-	loader_thread.start(_regen_script_doc_thread, EditorFileSystem::get_singleton()->get_filesystem());
+	_start_thread(loader_thread, _regen_script_doc_thread, EditorFileSystem::get_singleton()->get_filesystem());
 }
 
 // Runs on worker_thread since it writes to DocData.
 void EditorHelp::_finish_regen_script_doc_thread(void *p_udata) {
-	loader_thread.wait_to_finish();
+	_wait_for_thread(loader_thread);
 	_process_postponed_docs();
 	_script_docs_loaded.set();
 
@@ -3198,7 +3210,7 @@ void EditorHelp::_regen_script_doc_thread(void *p_udata) {
 
 	// All ResourceLoader::load() calls are done, so we can no longer deadlock with main thread.
 	// Switch to back to worker_thread from loader_thread to resynchronize access to DocData.
-	worker_thread.start(_finish_regen_script_doc_thread, nullptr);
+	_start_thread(worker_thread, _finish_regen_script_doc_thread, nullptr);
 	_script_doc_loader_running.clear();
 }
 
@@ -3277,7 +3289,7 @@ void EditorHelp::generate_doc(bool p_use_cache, bool p_use_script_cache) {
 	}
 
 	if (p_use_cache && FileAccess::exists(get_cache_full_path())) {
-		worker_thread.start(_load_doc_thread, (void *)p_use_script_cache);
+		_start_thread(worker_thread, _load_doc_thread, (void *)p_use_script_cache);
 	} else {
 		print_verbose("Regenerating editor help cache");
 		doc->generate();
@@ -3285,7 +3297,7 @@ void EditorHelp::generate_doc(bool p_use_cache, bool p_use_script_cache) {
 		DocTools compdoc;
 		compdoc.load_embedded();
 		doc->merge_from(compdoc); // Ensure all is up to date.
-		worker_thread.start(_gen_doc_thread, (void *)p_use_script_cache);
+		_start_thread(worker_thread, _gen_doc_thread, (void *)p_use_script_cache);
 	}
 }
 
