@@ -13,6 +13,7 @@ try
     Tests.PumpSwap();
     Tests.PumpDelta();
     Tests.PumpDeltaRefused();
+    Tests.PumpMetadataStale();
     Tests.PumpDeltaUnavailable();
     Tests.PumpFailureRecovery();
     Tests.PumpStaleAndSafePoint();
@@ -142,6 +143,33 @@ internal static class Tests
         Check(report.Stages.Pause == TimeSpan.Zero && report.Headline.StartsWith("Hot reloaded (delta)"), "a delta pauses nothing: " + report.Headline);
         ReloadSources.DeltaApplier = null;
         Console.WriteLine("PASS delta update bypasses the swap");
+    }
+
+    public static void PumpMetadataStale()
+    {
+        var applier = new FakeApplier();
+        ReloadSources.DeltaApplier = applier;
+        var source = new FakeSource();
+        var host = new FakeHost();
+        var pump = new ReloadPump(source, host);
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/1" });
+        pump.Tick();
+        Check(!host.Reports.Last().GeneratedMetadataStale, "a swap alone leaves the generated metadata fresh");
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = Delta(), ChangedAtUtc = DateTime.UtcNow });
+        pump.Tick();
+        Check(host.Reports.Last().Kind == "delta" && host.Reports.Last().GeneratedMetadataStale, "a delta marks the generated metadata possibly stale");
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = Delta(), ChangedAtUtc = DateTime.UtcNow });
+        pump.Tick();
+        Check(host.Reports.Last().GeneratedMetadataStale, "it stays stale across further deltas");
+        host.NextReload = new ReloadResult(ReloadStatus.Rejected, "", "refused", Ms(1));
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/2" });
+        pump.Tick();
+        Check(host.Reports.Last().GeneratedMetadataStale, "a rejected swap does not regenerate anything");
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/3" });
+        pump.Tick();
+        Check(host.Reports.Last().Result.Status == ReloadStatus.Applied && !host.Reports.Last().GeneratedMetadataStale, "an applied structural swap clears the mark");
+        ReloadSources.DeltaApplier = null;
+        Console.WriteLine("PASS generated metadata staleness follows deltas and swaps");
     }
 
     public static void PumpDeltaRefused()

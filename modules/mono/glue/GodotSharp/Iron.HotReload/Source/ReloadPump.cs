@@ -28,6 +28,8 @@ public sealed class ReloadPump
     private ReloadUpdate? _pending;
     private long _pendingSince;
     private long _revision;
+    // Deltas leave the body-reading generators' output out of date; a successful swap compiles the whole project and regenerates it.
+    private bool _metadataStale;
     // A refused delta falls back to a swap: the swap's report still accounts for the delta attempt and the original save.
     private ReloadStages _carriedStages = new();
     private DateTime _carriedChangedAt;
@@ -87,6 +89,7 @@ public sealed class ReloadPump
             result = result with { Status = ReloadStatus.Rejected, Diagnostic = "Managed work did not reach a safe point within one second." };
         var pending = _pending;
         _pending = null;
+        if (result.Status == ReloadStatus.Applied) _metadataStale = false;
         _host.Publish(Finish(result, ReloadReport.KindSwap, pending, Stopwatch.GetElapsedTime(_pendingSince)));
     }
 
@@ -117,6 +120,7 @@ public sealed class ReloadPump
             Refuse(update, timer.Elapsed, outcome.SwapReason ?? "The delta was refused.");
             return;
         }
+        _metadataStale = true;
         _host.Publish(Finish(new ReloadResult(ReloadStatus.Applied, _host.ActiveGeneration, null, TimeSpan.Zero), ReloadReport.KindDelta, update, timer.Elapsed));
     }
 
@@ -149,6 +153,6 @@ public sealed class ReloadPump
             diagnostics.Add(new ReloadDiagnostic("error", "IRONRELOAD", result.Diagnostic ?? "The reload was rejected."));
         // BuildTime keeps its meaning: producing the artifact, excluding applying it.
         result = result with { BuildTime = stages.Watch + stages.Compile + stages.Emit };
-        return new ReloadReport(result, kind, reason, stages, changed == default ? TimeSpan.Zero : DateTime.UtcNow - changed, diagnostics, _source.Name) { GeneratedMetadataStale = GeneratedMetadata.AnyPossiblyStale };
+        return new ReloadReport(result, kind, reason, stages, changed == default ? TimeSpan.Zero : DateTime.UtcNow - changed, diagnostics, _source.Name) { GeneratedMetadataStale = _metadataStale };
     }
 }
