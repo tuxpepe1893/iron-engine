@@ -11,6 +11,7 @@
 #include "simd.h"
 #include <math.h>
 #include "test_macros.h"
+#include "wagon.h"
 
 #include "box3d/box3d.h"
 #include "box3d/collision.h"
@@ -1364,7 +1365,7 @@ static int AllOps( void )
 	b3Shape_SetMeshMaterial( meshShapeId, surfMat, 0 );
 
 	// Body mutators: SetTransform, SetLinearVelocity/AngularVelocity (Vec3), SetName,
-	// damping, gravity scale, sleep threshold, SetAwake, EnableSleep, SetBullet, SetMotionLocks,
+	// damping, gravity scale, sleep threshold, SetAwake, EnableSleep, SetBullet, SetFixedRotation,
 	// SetMassData, ApplyMassFromShapes, SetType, SetTargetTransform, Disable/Enable,
 	// EnableContactRecycling, EnableHitEvents, all force/impulse/torque variants
 	b3Body_SetTransform( bodyId, (b3Pos){ 1.0f, 6.0f, 0.0f }, b3Quat_identity );
@@ -1379,7 +1380,7 @@ static int AllOps( void )
 	b3Body_SetBullet( bodyId, true );
 	b3Body_EnableContactRecycling( bodyId, false );
 	b3Body_EnableHitEvents( bodyId, true );
-	b3Body_SetMotionLocks( bodyId, (b3MotionLocks){ false, false, false, false, false, true } );
+	b3Body_SetFixedRotation( bodyId, true );
 	b3MassData massData;
 	massData.mass = 2.0f;
 	massData.center = (b3Vec3){ 0.0f, 0.0f, 0.0f };
@@ -1458,6 +1459,7 @@ static int AllOps( void )
 	revDef.base.bodyIdB = jb[1];
 	revDef.base.localFrameA.p = (b3Vec3){ 1.0f, 0.0f, 0.0f };
 	revDef.base.localFrameB.p = (b3Vec3){ -1.0f, 0.0f, 0.0f };
+	revDef.maxSpringTorque = 20.0f;
 	b3JointId revId = b3CreateRevoluteJoint( worldId, &revDef );
 	ENSURE( b3Joint_IsValid( revId ) );
 	b3RevoluteJoint_EnableLimit( revId, true );
@@ -1469,6 +1471,7 @@ static int AllOps( void )
 	b3RevoluteJoint_SetSpringHertz( revId, 2.0f );
 	b3RevoluteJoint_SetSpringDampingRatio( revId, 0.5f );
 	b3RevoluteJoint_SetTargetAngle( revId, 0.25f );
+	b3RevoluteJoint_SetMaxSpringTorque( revId, 5.0f );
 	b3Joint_SetLocalFrameA( revId, (b3Transform){ (b3Vec3){ 1.0f, 0.0f, 0.0f }, b3Quat_identity } );
 	b3Joint_SetLocalFrameB( revId,
 							(b3Transform){ (b3Vec3){ -1.0f, 0.0f, 0.0f }, b3Quat_identity } );
@@ -1598,12 +1601,21 @@ static int AllOps( void )
 	b3ParallelJoint_SetSpringDampingRatio( parallelId, 0.5f );
 	b3ParallelJoint_SetMaxTorque( parallelId, 20.0f );
 
+	b3MotionLockJointDef motionLockDef = b3DefaultMotionLockJointDef();
+	motionLockDef.base.bodyIdA = groundId;
+	motionLockDef.base.bodyIdB = jb[0];
+	motionLockDef.lockLinearZ = true;
+	motionLockDef.lockAngularXY = true;
+	b3JointId motionLockId = b3CreateMotionLockJoint( worldId, &motionLockDef );
+	b3MotionLockJoint_EnableLinearLock( motionLockId, 0, true );
+	b3MotionLockJoint_EnableAngularLock( motionLockId, false );
+	b3MotionLockJoint_EnableAngularLock( motionLockId, true );
+
 	// Dynamic mover: a rotation locked capsule driven by a mover joint and held up by a pogo joint
 	b3BodyDef moverBodyDef = b3DefaultBodyDef();
 	moverBodyDef.type = b3_dynamicBody;
 	moverBodyDef.position = (b3Pos){ -20.0f, 3.0f, 0.0f };
-	moverBodyDef.motionLocks =
-		(b3MotionLocks){ .angularX = true, .angularY = true, .angularZ = true };
+	moverBodyDef.fixedRotation = true;
 	b3BodyId moverBodyId = b3CreateBody( worldId, &moverBodyDef );
 	b3ShapeDef moverShapeDef = b3DefaultShapeDef();
 	moverShapeDef.density = 1.0f;
@@ -2800,6 +2812,135 @@ static int ContactCompatibilitySnapshotVersion( void )
 	return 0;
 }
 
+// The snapshot restores into a fresh world with no move events, so a body put to sleep before the
+// first replayed step must not use the move index it had when recording started. Issue #197.
+static int SleepAfterRestore( void )
+{
+	b3WorldDef worldDef = b3DefaultWorldDef();
+	b3WorldId worldId = b3CreateWorld( &worldDef );
+
+	b3Sphere sphere = { { 0.0f, 0.0f, 0.0f }, 0.5f };
+	b3BodyId bodyIds[16];
+	for ( int i = 0; i < 16; ++i )
+	{
+		b3BodyDef bodyDef = b3DefaultBodyDef();
+		bodyDef.type = b3_dynamicBody;
+		bodyDef.position = (b3Pos){ 2.0f * i, 10.0f, 0.0f };
+		bodyIds[i] = b3CreateBody( worldId, &bodyDef );
+		b3ShapeDef shapeDef = b3DefaultShapeDef();
+		b3CreateSphereShape( bodyIds[i], &shapeDef, &sphere );
+	}
+
+	b3World_Step( worldId, 1.0f / 60.0f, 4 );
+
+	b3Recording* rec = b3CreateRecording( 0 );
+	ENSURE( rec != NULL );
+	b3World_StartRecording( worldId, rec );
+	b3Body_SetAwake( bodyIds[15], false );
+	b3World_Step( worldId, 1.0f / 60.0f, 4 );
+	b3World_StopRecording( worldId );
+	b3DestroyWorld( worldId );
+
+	ENSURE( b3ValidateReplay( b3Recording_GetData( rec ), b3Recording_GetSize( rec ), 1 ) );
+
+	b3DestroyRecording( rec );
+	return 0;
+}
+
+// A wagon drives across two ground bodies while steering and then brakes. The tire joints are
+// created as the wheels land, moved each step, rebuilt where the ground body changes and given a
+// new brake force, so every tire joint op and its state in the keyframes is replayed.
+static int TireJointReplay( void )
+{
+	b3WorldDef worldDef = b3DefaultWorldDef();
+	worldDef.workerCount = 1;
+	b3WorldId worldId = b3CreateWorld( &worldDef );
+
+	for ( int i = 0; i < 2; ++i )
+	{
+		b3BodyDef groundDef = b3DefaultBodyDef();
+		groundDef.position = (b3Pos){ i == 0 ? -45.0f : 55.0f, -1.0f, 0.0f };
+		b3BodyId groundId = b3CreateBody( worldId, &groundDef );
+		b3ShapeDef shapeDef = b3DefaultShapeDef();
+		b3BoxHull box = b3MakeBoxHull( 50.0f, 1.0f, 50.0f );
+		b3CreateHullShape( groundId, &shapeDef, &box.base );
+	}
+
+	WagonDef wagonDef = GetDefaultWagonDef();
+	wagonDef.position = (b3Pos){ 1.0f, 0.1f, 0.0f };
+	Wagon wagon = CreateWagon( worldId, &wagonDef );
+
+	b3Recording* rec = b3CreateRecording( 0 );
+	ENSURE( rec != NULL );
+	b3World_StartRecording( worldId, rec );
+
+	float timeStep = 1.0f / 60.0f;
+	int stepCount = 300;
+	b3BodyId firstGround = b3_nullBodyId;
+	bool groundChanged = false;
+	WagonInput input = { e_wagonTrot, 0.0f, false };
+	for ( int i = 0; i < stepCount; ++i )
+	{
+		input.steer = i < 120 ? 0.1f : -0.1f;
+		if ( i >= 240 )
+		{
+			input.gait = e_wagonHalt;
+			input.brake = true;
+		}
+
+		UpdateWagon( &wagon, input, timeStep );
+		b3World_Step( worldId, timeStep, 4 );
+		UpdateWagonResults( &wagon, timeStep );
+
+		b3BodyId groundId = wagon.wheels[e_wagonRearLeft].groundId;
+		if ( B3_IS_NULL( firstGround ) )
+		{
+			firstGround = groundId;
+		}
+		groundChanged = groundChanged || ( B3_IS_NON_NULL( groundId ) && B3_ID_EQUALS( groundId, firstGround ) == false );
+	}
+
+	ENSURE( B3_IS_NON_NULL( firstGround ) );
+	ENSURE( groundChanged );
+	ENSURE( b3TireJoint_GetBrakeForce( wagon.wheels[e_wagonRearLeft].jointId ) > 0.0f );
+
+	b3World_StopRecording( worldId );
+	DestroyWagon( &wagon );
+	b3DestroyWorld( worldId );
+
+	const uint8_t* data = b3Recording_GetData( rec );
+	int size = b3Recording_GetSize( rec );
+	ENSURE( size > 0 );
+
+	ENSURE( b3ValidateReplay( data, size, 1 ) );
+	ENSURE( b3ValidateReplay( data, size, 4 ) );
+
+	// Keyframes hold the tire joints mid drive, so a seek restores them from the snapshot
+	b3RecPlayer* player = b3CreatePlayer( data, size, 1 );
+	ENSURE( player != NULL );
+	b3RecPlayer_SetKeyframePolicy( player, b3RecPlayer_GetKeyframeBudget( player ), 30 );
+	while ( b3RecPlayer_StepFrame( player ) )
+	{
+	}
+	ENSURE( b3RecPlayer_GetFrame( player ) == stepCount );
+	ENSURE( b3RecPlayer_HasDiverged( player ) == false );
+
+	int seekTargets[] = { 95, 200, 250 };
+	for ( int k = 0; k < 3; ++k )
+	{
+		b3RecPlayer_SeekFrame( player, seekTargets[k] );
+		ENSURE( b3RecPlayer_GetFrame( player ) == seekTargets[k] );
+		while ( b3RecPlayer_StepFrame( player ) )
+		{
+		}
+		ENSURE( b3RecPlayer_HasDiverged( player ) == false );
+	}
+
+	b3DestroyPlayer( player );
+	b3DestroyRecording( rec );
+	return 0;
+}
+
 int RecordingTest( void )
 {
 	RUN_SUBTEST( ContactCompatibilityRoundTrip );
@@ -2808,6 +2949,7 @@ int RecordingTest( void )
 	RUN_SUBTEST( SleepDelayRoundTrip );
 	RUN_SUBTEST( SleepDelaySnapshotCompatibility );
 	RUN_SUBTEST( FilterPolicyRoundTrip );
+	RUN_SUBTEST( SleepAfterRestore );
 	RUN_SUBTEST( GeometryHashCollision );
 	RUN_SUBTEST( ShapeNameReplay );
 	RUN_SUBTEST( SphereRoundTrip );
@@ -2827,6 +2969,7 @@ int RecordingTest( void )
 	RUN_SUBTEST( TransformedHullRoundTrip );
 	RUN_SUBTEST( GeometryMutatorReplay );
 	RUN_SUBTEST( AllOps );
+	RUN_SUBTEST( TireJointReplay );
 	RUN_SUBTEST( ReservedHeaderBytes );
 	RUN_SUBTEST( CorruptCompound );
 	return 0;

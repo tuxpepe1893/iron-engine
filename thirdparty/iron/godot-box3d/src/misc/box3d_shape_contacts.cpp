@@ -106,7 +106,7 @@ void box3d_shape_contacts(const b3ShapeProxy &p_query, const Box3DShapeImpl3D *p
 			} else if (ctx.query.type == 2) {
 				b3CollideTriangleAndCapsule(&manifold, 32, triangle, &ctx.query.capsule, &simplex);
 			} else {
-				b3CollideTriangleAndHull(&manifold, 32, triangle[0], triangle[1], triangle[2], 0, ctx.query.hull, &sat, false);
+				b3CollideTriangleAndHull(&manifold, 32, triangle[0], triangle[1], triangle[2], ctx.query.hull, &sat, false);
 			}
 			append(manifold, true, ctx.contacts, ctx.capacity);
 			return int(ctx.contacts.size()) < ctx.capacity;

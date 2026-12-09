@@ -13,11 +13,11 @@
 #include "contact.h"
 #include "core.h"
 #include "dynamic_tree.h"
-#include "parallel_for.h"
 #include "physics_world.h"
 #include "platform.h"
 #include "shape.h"
 #include "simd.h"
+#include "task.h"
 
 #include <stdbool.h>
 #include <string.h>
@@ -40,6 +40,7 @@ void b2CreateBroadPhase( b2BroadPhase* bp, const b2Capacity* capacity )
 	b2CreateDynamicTreeInternal( bp->trees + b2_dynamicBody, dynamicCapacity );
 
 	bp->movedSiblings = NULL;
+	bp->crossContext = NULL;
 }
 
 void b2DestroyBroadPhase( b2BroadPhase* bp )
@@ -55,8 +56,8 @@ void b2DestroyBroadPhase( b2BroadPhase* bp )
 	memset( bp, 0, sizeof( b2BroadPhase ) );
 }
 
-int b2BroadPhase_CreateProxy( b2BroadPhase* bp, b2BodyType proxyType, b2AABB aabb, uint64_t categoryBits, int shapeIndex,
-							  bool forcePairCreation )
+int b2BroadPhase_CreateProxy( b2BroadPhase* bp, b2BodyType proxyType, b2AABB aabb, uint64_t categoryBits,
+							  int shapeIndex, bool forcePairCreation )
 {
 	B2_ASSERT( 0 <= proxyType && proxyType < b2_bodyTypeCount );
 
@@ -207,7 +208,7 @@ static void b2FlushCandidatePairs( b2PairContext* context )
 			continue;
 		}
 
-		if ( b2ShouldShapesCollide( shapeA->filter, shapeB->filter ) == false )
+		if ( b2ShouldFiltersCollide( shapeA->filter, shapeB->filter ) == false )
 		{
 			continue;
 		}
@@ -271,7 +272,8 @@ B2_FORCE_INLINE bool b2TestPair( const b2TreeNode* a, const b2TreeNode* b )
 	return b2AABB_Overlaps( a->aabb, b->aabb );
 }
 
-static void b2CollideProxyAndSubtree( const b2TreeNode* proxy, const b2TreeNode* nodes, int pair, b2PairContext* context )
+static void b2CollideProxyAndSubtree( const b2TreeNode* proxy, const b2TreeNode* nodes, int pair,
+									  b2PairContext* context )
 {
 	uint32_t proxyMark = proxy->flagIndex & B2_MOVED_NODE;
 	b2AABBV boxv = b2LoadAABBV( &proxy->aabb );
@@ -319,7 +321,8 @@ static void b2CollideProxyAndSubtree( const b2TreeNode* proxy, const b2TreeNode*
 }
 
 B2_FORCE_INLINE void b2ExpandPair( const b2TreeNode* arrayA, const b2TreeNode* arrayB, const b2TreeNode* nodeA,
-								   const b2TreeNode* nodeB, b2IndexPair* stack, int* stackCount, b2PairContext* context )
+								   const b2TreeNode* nodeB, b2IndexPair* stack, int* stackCount,
+								   b2PairContext* context )
 {
 	bool leafA = b2IsLeaf( nodeA );
 	bool leafB = b2IsLeaf( nodeB );
@@ -509,7 +512,7 @@ static void b2FindHalfSpacePairs( b2World* world )
 				continue;
 			}
 			if ( !b2HalfSpaceAABBOverlap( plane, transform, world->fatAABBs.data[other->id] ) ||
-				 !b2ShouldShapesCollide( plane->filter, other->filter ) || !b2ShouldBodiesCollide( world, bodyA, bodyB ) )
+				 !b2ShouldFiltersCollide( plane->filter, other->filter ) || !b2ShouldBodiesCollide( world, bodyA, bodyB ) )
 				continue;
 			if ( world->customFilterFcn )
 			{
@@ -529,8 +532,10 @@ static void b2FindHalfSpacePairs( b2World* world )
 typedef struct b2CrossContext
 {
 	b2World* world;
-	const b2NodePair* seeds;
+	b2NodePair seeds[2 * B2_CROSS_SEED_COUNT];
 	int staticSeedCount;
+	int crossMoveCount;
+	int dynamicMoveCount;
 } b2CrossContext;
 
 static void b2CrossPairsTask( int startIndex, int endIndex, int workerIndex, void* context )
@@ -623,24 +628,7 @@ static void b2UpdateTreesTask( void* context )
 	b2TracyCZoneEnd( tree_task );
 }
 
-// Task that can be done in parallel with the narrow-phase
-// - rebuild the collision tree for dynamic and kinematic bodies to keep their query performance good
-static void b2EnqueueTreeUpdate( b2World* world )
-{
-	if ( world->taskCount < B2_MAX_TASKS )
-	{
-		world->userTreeTask = world->enqueueTaskFcn( &b2UpdateTreesTask, world, world->userTaskContext );
-		world->taskCount += 1;
-		world->activeTaskCount += world->userTreeTask == NULL ? 0 : 1;
-	}
-	else
-	{
-		world->userTreeTask = NULL;
-		b2UpdateTreesTask( world );
-	}
-}
-
-void b2UpdateBroadPhasePairs( b2World* world )
+bool b2BeginPairs( b2World* world )
 {
 	b2BroadPhase* bp = &world->broadPhase;
 
@@ -653,10 +641,10 @@ void b2UpdateBroadPhasePairs( b2World* world )
 
 	if ( needUpdate == false )
 	{
-		return;
+		return false;
 	}
 
-	b2TracyCZoneNC( update_pairs, "Find Pairs", b2_colorMediumSlateBlue, true );
+	b2TracyCZoneNC( update_pairs, "Find Pairs Setup", b2_colorMediumSlateBlue, true );
 
 	b2Stack* alloc = &world->stack;
 
@@ -667,41 +655,57 @@ void b2UpdateBroadPhasePairs( b2World* world )
 
 	// Generate pairs by querying the dynamic body tree against itself and against
 	// the kinematic and static trees.
-	{
-		// Get the sibling pairs of the dynamic body tree that have moved.
-		const b2DynamicTree* dynamicTree = bp->trees + b2_dynamicBody;
-		int pairCapacity = dynamicTree->nodeEnd / 2;
-		bp->movedSiblings = b2StackAlloc( alloc, pairCapacity * sizeof( int ), "moved pairs" );
-		int dynamicMoveCount = b2GatherMovedSiblings( dynamicTree, bp->movedSiblings );
 
-		// Get seeds for colliding against the static and kinematic trees.
-		b2NodePair crossSeeds[2 * B2_CROSS_SEED_COUNT];
-		int staticSeedCount = b2GatherCrossSeeds( dynamicTree, bp->trees + b2_staticBody, crossSeeds );
-		B2_ASSERT( staticSeedCount <= B2_CROSS_SEED_COUNT );
-		int kinematicSeedCount = b2GatherCrossSeeds( dynamicTree, bp->trees + b2_kinematicBody, crossSeeds + staticSeedCount );
-		B2_ASSERT( kinematicSeedCount <= B2_CROSS_SEED_COUNT );
-		int crossMoveCount = staticSeedCount + kinematicSeedCount;
+	// Get the sibling pairs of the dynamic body tree that have moved.
+	const b2DynamicTree* dynamicTree = bp->trees + b2_dynamicBody;
+	int pairCapacity = dynamicTree->nodeEnd / 2;
+	bp->movedSiblings = b2StackAlloc( alloc, pairCapacity * sizeof( int ), "moved pairs" );
+	int dynamicMoveCount = b2GatherMovedSiblings( dynamicTree, bp->movedSiblings );
 
-		// Collide the dynamic body tree against the static and kinematic trees.
-		b2CrossContext crossContext = {
-			.world = world,
-			.seeds = crossSeeds,
-			.staticSeedCount = staticSeedCount,
-		};
-		b2ParallelFor( world, &b2CrossPairsTask, crossMoveCount, 1, &crossContext );
+	b2CrossContext* crossContext = b2StackAlloc( alloc, sizeof( b2CrossContext ), "cross context" );
+	bp->crossContext = crossContext;
 
-		// Collide the dynamic body tree against itself.
-		b2ParallelFor( world, &b2SelfPairsTask, dynamicMoveCount, 64, world );
-	}
+	// Get seeds for colliding against the static and kinematic trees.
+	int staticSeedCount = b2GatherCrossSeeds( dynamicTree, bp->trees + b2_staticBody, crossContext->seeds );
+	B2_ASSERT( staticSeedCount <= B2_CROSS_SEED_COUNT );
+	int kinematicSeedCount =
+		b2GatherCrossSeeds( dynamicTree, bp->trees + b2_kinematicBody, crossContext->seeds + staticSeedCount );
+	B2_ASSERT( kinematicSeedCount <= B2_CROSS_SEED_COUNT );
 
-	b2DynamicTree_ClearMoved( bp->trees + b2_staticBody );
+	crossContext->world = world;
+	crossContext->staticSeedCount = staticSeedCount;
+	crossContext->crossMoveCount = staticSeedCount + kinematicSeedCount;
+	crossContext->dynamicMoveCount = dynamicMoveCount;
+
+	// Collide the dynamic body tree against the static and kinematic trees.
+	b2StageParallelFor( world, b2_taskPairs, &b2CrossPairsTask, crossContext->crossMoveCount, 1, crossContext );
 
 	b2TracyCZoneEnd( update_pairs );
+
+	return true;
+}
+
+void b2StageSelfPairs( b2World* world )
+{
+	// Collide the dynamic body tree against itself.
+	b2StageParallelFor( world, b2_taskPairs, &b2SelfPairsTask, world->broadPhase.crossContext->dynamicMoveCount, 64,
+						world );
+}
+
+void b2EndPairs( b2World* world )
+{
+	b2BroadPhase* bp = &world->broadPhase;
+	b2Stack* alloc = &world->stack;
+
+	b2StackFree( alloc, bp->crossContext );
+	bp->crossContext = NULL;
+
+	b2DynamicTree_ClearMoved( bp->trees + b2_staticBody );
 
 	b2TracyCZoneNC( create_contacts, "Create Contacts", b2_colorCoral, true );
 
 	// Update stale trees.
-	b2EnqueueTreeUpdate( world );
+	b2StageDeferredTask( world->stepContext, b2_taskTreeRebuild, &b2UpdateTreesTask, world );
 
 	// Pairs arrive in deterministic order but scrambled relative to body and shape order
 	// sorting them here improves solver performance.

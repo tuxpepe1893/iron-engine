@@ -61,6 +61,15 @@ Box3DSpace3D::~Box3DSpace3D() {
 	}
 }
 
+b3BodyId Box3DSpace3D::get_motion_lock_anchor() {
+	if (B3_IS_NULL(motion_lock_anchor) || !b3Body_IsValid(motion_lock_anchor)) {
+		b3BodyDef def = b3DefaultBodyDef();
+		def.type = b3_staticBody;
+		motion_lock_anchor = b3CreateBody(world_id, &def);
+	}
+	return motion_lock_anchor;
+}
+
 real_t Box3DSpace3D::get_param(PhysicsServer3D::SpaceParameter p_param) const {
 	switch (p_param) {
 		case PhysicsServer3D::SPACE_PARAM_CONTACT_RECYCLE_RADIUS:

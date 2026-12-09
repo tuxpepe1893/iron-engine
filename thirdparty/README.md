@@ -1188,7 +1188,7 @@ and `initialize.cpp`.
 ### box2d
 
 - Upstream: https://github.com/erincatto/box2d
-- Version: git (dd8bd3fb525f0f33f1079f8ca3c5770783c44a53)
+- Version: git (1b7aa84014e40caeb90cd80523d08f1473a2ebbc)
 - License: MIT
 
 Files extracted from upstream source:
@@ -1200,7 +1200,7 @@ Files extracted from upstream source:
 ### box3d
 
 - Upstream: https://github.com/erincatto/box3d
-- Version: git (336263320469e5e9febfe18697ab562488f7e97a)
+- Version: git (c49bcc63b0a4adabab43042cdcafd6cf9d5cedf3)
 - License: MIT
 
 Files extracted from upstream source:
@@ -1234,7 +1234,7 @@ Files extracted from upstream source:
 ### godot-cpp
 
 - Upstream: https://github.com/godotengine/godot-cpp
-- Version: git (1b089f20a959e67e79e32e352a57065b3058dbfd)
+- Version: git (8f5fd84de8d5f533c5f72bb438e9e5cb8b029137)
 - License: MIT
 
 Files extracted from upstream source:

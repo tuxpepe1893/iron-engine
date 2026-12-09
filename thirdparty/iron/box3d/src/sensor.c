@@ -7,13 +7,12 @@
 #include "contact.h"
 #include "ctz.h"
 #include "half_space.h"
+#include "parallel_for.h"
 #include "physics_world.h"
+#include "qsort.h"
 #include "shape.h"
 
 #include "box3d/collision.h"
-
-// for qsort
-#include "parallel_for.h"
 
 #include <stdlib.h>
 
@@ -177,19 +176,6 @@ static bool b3SensorQueryCallback( int proxyId, uint64_t userData, void* context
 	return true;
 }
 
-static int b3CompareVisitors( const void* a, const void* b )
-{
-	const b3Visitor* sa = (const b3Visitor*)a;
-	const b3Visitor* sb = (const b3Visitor*)b;
-
-	if ( sa->shapeId < sb->shapeId )
-	{
-		return -1;
-	}
-
-	return 1;
-}
-
 static void b3SensorTask( int startIndex, int endIndex, int workerIndex, void* context )
 {
 	b3TracyCZoneNC( sensor_task, "Overlap", b3_colorBrown, true );
@@ -256,7 +242,23 @@ static void b3SensorTask( int startIndex, int endIndex, int workerIndex, void* c
 		}
 
 		// Sort the overlaps to enable finding begin and end events.
-		qsort( sensor->overlaps2.data, sensor->overlaps2.count, sizeof( b3Visitor ), b3CompareVisitors );
+		{
+			b3Visitor* visitors = sensor->overlaps2.data;
+#define LESS( i, j ) ( visitors[(int)( i )].shapeId < visitors[(int)( j )].shapeId )
+#define SWAP( i, j )                                                                                                   \
+	do                                                                                                                 \
+	{                                                                                                                  \
+		b3Visitor tmp_ = visitors[(int)( i )];                                                                         \
+		visitors[(int)( i )] = visitors[(int)( j )];                                                                   \
+		visitors[(int)( j )] = tmp_;                                                                                   \
+	}                                                                                                                  \
+	while ( 0 )
+
+			QSORT( sensor->overlaps2.count, LESS, SWAP );
+
+#undef LESS
+#undef SWAP
+		}
 
 		// Remove duplicates from overlaps2 (sorted). Duplicates are possible due to the hit events appended earlier.
 		int uniqueCount = 0;
@@ -299,7 +301,7 @@ static void b3SensorTask( int startIndex, int endIndex, int workerIndex, void* c
 	b3TracyCZoneEnd( sensor_task );
 }
 
-void b3OverlapSensors( b3World* world )
+void b3BeginSensors( b3World* world )
 {
 	int sensorCount = world->sensors.count;
 	if ( sensorCount == 0 )
@@ -309,8 +311,6 @@ void b3OverlapSensors( b3World* world )
 
 	B3_ASSERT( world->workerCount > 0 );
 
-	b3TracyCZoneNC( overlap_sensors, "Sensors", b3_colorMediumPurple, true );
-
 	for ( int i = 0; i < world->workerCount; ++i )
 	{
 		b3SetBitCountAndClear( &world->sensorTaskContexts.data[i].eventBits, sensorCount );
@@ -318,9 +318,18 @@ void b3OverlapSensors( b3World* world )
 
 	// Parallel-for sensors overlaps
 	int minRange = 16;
-	b3ParallelFor( world, b3SensorTask, sensorCount, minRange, world, "sensors" );
+	b3StageParallelFor( world, b3_taskSensors, b3SensorTask, sensorCount, minRange, world );
+}
 
-	b3TracyCZoneNC( sensor_state, "Events", b3_colorLightSlateGray, true );
+void b3EndSensors( b3World* world )
+{
+	int sensorCount = world->sensors.count;
+	if ( sensorCount == 0 )
+	{
+		return;
+	}
+
+	b3TracyCZoneNC( sensor_state, "Sensor Events", b3_colorLightSlateGray, true );
 
 	b3BitSet* bitSet = &world->sensorTaskContexts.data[0].eventBits;
 	for ( int i = 1; i < world->workerCount; ++i )
@@ -429,7 +438,6 @@ void b3OverlapSensors( b3World* world )
 	}
 
 	b3TracyCZoneEnd( sensor_state );
-	b3TracyCZoneEnd( overlap_sensors );
 }
 
 void b3DestroySensor( b3World* world, b3Shape* sensorShape )

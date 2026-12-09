@@ -204,10 +204,20 @@ protected:
 
 	float _get_shape_restitution() const override { return (float)bounce; }
 
-	void _shapes_changed() override { _refresh_mass_data(); }
+	void _shapes_changed() override {
+		_refresh_mass_data();
+		_update_motion_locks();
+	}
 
 private:
+	// Godot axis locks. Box3D has no per-axis body locks: all three angular axes use b3Body_SetFixedRotation, linear
+	// axes and a single free angular axis use motion lock joints against the space's fixed anchor body.
 	void _update_motion_locks();
+
+	void _destroy_motion_lock_joints();
+
+	// Re-anchor the motion lock joints to the current pose. Called after the pose or the center of mass changes.
+	void _refresh_motion_lock_frames();
 
 	void _sync_force_integration_settings();
 
@@ -249,6 +259,14 @@ private:
 	bool axis_lock_angular_x = false;
 	bool axis_lock_angular_y = false;
 	bool axis_lock_angular_z = false;
+
+	b3JointId linear_lock_joint = b3_nullJointId;
+	b3JointId angular_lock_joint = b3_nullJointId;
+	// Bit mask of the joints' configuration: linear axes 0-2, then the free angular axis (3 + axis) when two angular
+	// axes are locked. A change recreates the joints.
+	int motion_lock_signature = 0;
+	// World axis of a single locked angular axis (no joint can lock just one), or -1.
+	int single_angular_lock_axis = -1;
 
 	Vector3 constant_force;
 	Vector3 constant_torque;

@@ -46,6 +46,9 @@ public:
 
 	b3WorldId get_world_id() const { return world_id; }
 
+	// Static body at the world origin that motion lock joints use as their fixed frame body. Created on first use.
+	b3BodyId get_motion_lock_anchor();
+
 	RID get_rid() const { return rid; }
 
 	void set_rid(const RID& p_rid) { rid = p_rid; }
@@ -184,6 +187,8 @@ private:
 	b3WorldId world_id = b3_nullWorldId;
 	Box3DPhysicsDirectSpaceState3D* direct_state = nullptr;
 	Box3DAreaImpl3D* default_area = nullptr;
+
+	b3BodyId motion_lock_anchor = b3_nullBodyId;
 
 	HashSet<Box3DBodyImpl3D*> bodies;
 	HashSet<Box3DAreaImpl3D*> areas;
