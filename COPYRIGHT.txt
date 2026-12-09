@@ -256,6 +256,65 @@ Comment: Basis Universal
 Copyright: 2019-2025, Binomial LLC.
 License: Apache-2.0
 
+Files: thirdparty/borealis/*
+Comment: Borealis, the C# scene renderer of s&box (Facepunch/sbox-public), with its Vulkan, Slang and Backend
+ projects, a slim Sandbox.System, and the shader sources under game/core/shaders. Patched, see thirdparty/README.md.
+ Third-party code inside it has its own entries below. Some shader files carry a Valve Corporation copyright header
+ from their Source 2 origin; they are distributed by upstream under its repository license.
+Copyright: 2025, Facepunch Studios Ltd
+License: Expat
+
+Files: thirdparty/borealis/engine/Sandbox.System/Utility/Hashing/*
+Comment: XXH3, from the .NET Foundation's System.IO.Hashing, based on xxHash
+Copyright: .NET Foundation and Contributors
+ 2012-2021, Yann Collet
+License: Expat
+ BSD-2-clause
+
+Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/bend_sss_gpu.slangh
+Comment: Bend Studio Screen Space Shadows
+Copyright: 2023, Sony Interactive Entertainment
+License: Apache-2.0
+
+Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/cmaa2.slangh
+Comment: Intel CMAA2 (includes Microsoft MiniEngine packing code, MIT, by James Stanard)
+Copyright: 2018, Intel Corporation
+ Microsoft
+License: Apache-2.0
+ Expat
+
+Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/xe_gtao.slangh
+ thirdparty/borealis/game/core/shaders/passes/lighting/XeGTAO.h
+Comment: Intel XeGTAO
+Copyright: 2016-2021, Intel Corporation
+License: Expat
+
+Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/envmap/*
+ thirdparty/borealis/game/core/shaders/legacy/common/thirdparty/envmap/coeffs_8_taps.hlsl
+ thirdparty/borealis/game/core/shaders/sbox/envmap_filtering.slangh
+Comment: Activision's environment map filtering coefficients and code
+Copyright: 2016, Activision Publishing, Inc.
+License: Expat
+
+Files: thirdparty/borealis/game/core/shaders/sbox/hud/sdf.slangh
+Comment: 2D signed distance functions
+Copyright: 2021, Inigo Quilez
+License: Expat
+
+Files: thirdparty/borealis/game/core/shaders/passes/frame/ffx/*
+Comment: AMD FidelityFX Super Resolution 1 and the FidelityFX A-library (includes FLOAT APPROXIMATIONS by Michal Drobot)
+Copyright: 2021, Advanced Micro Devices, Inc.
+ 2014, Michal Drobot
+License: Expat
+
+Files: thirdparty/slang/*
+Comment: Slang shader compiler, Slang 2026.14.1 runtime libraries (libslang, the compiler, glslang and the
+ GLSL module). Downloaded by misc/scripts/install_slang.py into this folder (ignored by git); they are not
+ committed to the repository, but are redistributed in editor and export builds with the licenses installed
+ beside them. Apache-2.0 WITH LLVM-exception.
+Copyright: The Slang project contributors (see the LICENSE file installed with the libraries)
+License: Apache-2.0
+
 Files: thirdparty/brotli/*
 Comment: Brotli
 Copyright: 2009, 2010, 2013-2016 by the Brotli Authors.

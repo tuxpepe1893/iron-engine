@@ -69,6 +69,38 @@ Patches:
 - `0007-unused-value.patch` ([GH-125561](https://github.com/godotengine/godot/pull/125561))
 
 
+## borealis
+
+- Upstream: https://github.com/Facepunch/sbox-public
+- Version: git (d8a8c6cefb6c5a98015e435745b914e911a53f9a, 2026)
+- License: MIT (Facepunch Studios Ltd); third-party code inside, see `COPYRIGHT.txt`
+
+Used by `drivers/borealis` as the 3D renderer. Keeps upstream-relative paths, so `ContentFiles.FindGame(thirdparty/borealis/game)` works.
+
+Files extracted from upstream source:
+
+- `engine/{Borealis,Borealis.Vulkan,Borealis.Slang,Borealis.Backend,Borealis.Source2}/` (C# sources and csproj files), without
+  `engine/Borealis/{AGENTS,CLAUDE}.md` and `engine/Borealis.Source2/Compression/VfxDictionary.zdict` (Valve's vfx Zstandard
+  dictionary, only needed to read compiled `.shader_c`)
+- `engine/Sandbox.System/`: a slim project, same assembly name, no NuGet packages. 59 upstream `.cs` files (math structs, Color,
+  StringToken, JobDispatcher, RealTime, MathX and what they need) plus `IronStubs.cs`, which is not upstream (logger, editor
+  attribute markers, Humanizer's metric formatter, `InternalsVisibleTo`)
+- `game/core/shaders/` (the whole shader source tree, without the `*.shader.meta` files, which only hold a guid the loader never reads)
+- `game/thirdpartylegalnotices/licenses/{bend-studio-screen-space-shadows,fidelityfx-sdk,intel-cmaa2,vulkan-headers,xxhash}`
+- `LICENSE.md`
+
+Shader files from Source 2 carry a Valve Corporation copyright header; they are distributed as part of upstream's MIT repository.
+The Slang native libraries are not vendored: `misc/scripts/install_slang.py` downloads Slang 2026.14.1 into `thirdparty/slang/<platform>/`.
+
+Patches (apply in order with `git apply` from the repository root; each is also a commit):
+
+- `0001-internals-visible-to-iron.patch`: `InternalsVisibleTo` for `Iron.Borealis` and `Iron.Borealis.Tests`
+- `0002-cache-root-override.patch`: `EngineFolders.CacheRoot` replaces `<game>/.source2` for the shader and pass caches
+- `0003-free-meshes.patch`: `RenderMesh.Free()`, `GpuMesh.Free()`, `BackendMesh.Free()` release a mesh's GPU buffers and page ranges
+- `0004-drop-vfx-dictionary.patch`: no embedded vfx dictionary; compiled `.shader_c` reads fail as unreadable files
+- `0005-native-folder-override.patch`: `EngineFolders.NativeFolder` names the folder Slang is loaded from
+
+
 ## brotli
 
 - Upstream: https://github.com/google/brotli
