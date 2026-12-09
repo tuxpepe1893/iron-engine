@@ -3,6 +3,7 @@
 //   engine/Sandbox.Engine/Scene/Networking/Rpc.InstanceRpc.cs (owner/host targeting, permission checks)
 // Adapted to Iron Engine: targets are (network object id, component id) and methods are found in the generated
 // NetworkTypeRegistry; filters are resolved to explicit recipient ids by the caller so the host can relay them.
+// Synced with s&box d8a8c6ce: RPC flags without a delivery mode are reliable (s&box 1ebe7ed3, #6995).
 
 namespace Iron.Networking;
 
@@ -83,8 +84,17 @@ internal sealed partial class NetworkSystem
             _transport?.Send(1, data, delivery);
     }
 
-    private static NetFlags DeliveryFlags(NetFlags flags) =>
-        (flags & NetFlags.Unreliable) != 0 && (flags & NetFlags.Reliable) == 0 ? flags & (NetFlags.Unreliable | NetFlags.SendImmediate | NetFlags.DiscardOnDelay) : NetFlags.Reliable;
+    /// <summary>
+    /// The delivery of a flags value. With neither <see cref="NetFlags.Reliable"/> nor <see cref="NetFlags.Unreliable"/>
+    /// set, a message is unreliable when it asks for <see cref="NetFlags.DiscardOnDelay"/> (which only applies to
+    /// unreliable messages) and reliable otherwise, so permission-only flags such as HostOnly stay reliable.
+    /// </summary>
+    internal static NetFlags DeliveryFlags(NetFlags flags)
+    {
+        bool reliable = (flags & NetFlags.Reliable) != 0;
+        bool unreliable = (flags & NetFlags.Unreliable) != 0 || (!reliable && (flags & NetFlags.DiscardOnDelay) != 0);
+        return unreliable && !reliable ? NetFlags.Unreliable | (flags & (NetFlags.SendImmediate | NetFlags.DiscardOnDelay)) : NetFlags.Reliable;
+    }
 
     /// <summary>Host: deliver an RPC message to its recipients (and run it here if we're one of them).</summary>
     private void RouteRpc(byte[] data, Connection caller, RecipientKind kind, List<Guid>? recipients, Guid single, NetFlags delivery)

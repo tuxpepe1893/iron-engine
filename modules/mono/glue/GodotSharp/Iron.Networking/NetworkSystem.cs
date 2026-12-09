@@ -4,6 +4,7 @@
 //   engine/Sandbox.Engine/Scene/Networking/SceneNetworkSystem.cs (OnJoined/OnLeave, listeners, snapshots)
 // Adapted to Iron Engine: one class drives a session over an INetTransport (Godot MultiplayerPeer in the engine,
 // loopback in tests) and an INetworkWorld (the Godot scene tree). Clients only talk to the host, which relays.
+// Synced with s&box d8a8c6ce: client name and user data are bounded before the host replicates them (s&box 2662db2e).
 
 using System.Security.Cryptography;
 using System.Text;
@@ -59,7 +60,10 @@ internal enum ClientPhase
 /// </summary>
 internal sealed partial class NetworkSystem : INetTransportListener, INetworkSessionState
 {
-    internal const int ProtocolVersion = 6;
+    // Wire versions: 7 - transform positions and rotations quantized (NetQuantize), delta sequence numbers and
+    // ownership versions as varints, user commands carry field flags with aim angles and mouse movement. 6 and
+    // earlier - see git history.
+    internal const int ProtocolVersion = 7;
     internal const string ConnectionsTable = "$connections";
     internal const string LobbyTable = "$lobby";
     internal static readonly int MetaComponentId = NetworkTypeRegistry.StableHash("$meta");
@@ -275,6 +279,8 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         _migration = MigrationPhase.None;
         _lossCandidates = null;
         _handoff = null;
+        _handoffMade = null;
+        _handoffDestroyed = null;
         transport?.Close();
         CleanupObjects();
         _connections.Clear();
@@ -418,14 +424,14 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
 
     private readonly NetWriter _messageWriter = new(1024);
 
-    private NetWriter Begin(MsgType type)
+    internal NetWriter Begin(MsgType type)
     {
         _messageWriter.Reset();
         _messageWriter.WriteByte((byte)type);
         return _messageWriter;
     }
 
-    private void SendTo(Connection connection, NetWriter writer, NetFlags flags) => SendTo(connection, writer.Span, flags);
+    internal void SendTo(Connection connection, NetWriter writer, NetFlags flags) => SendTo(connection, writer.Span, flags);
 
     private void SendTo(Connection connection, ReadOnlySpan<byte> data, NetFlags flags)
     {
@@ -712,6 +718,8 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
             return;
         int protocol = r.ReadVarInt();
         string name = r.ReadString() ?? "Player";
+        if (name.Length > Connection.MaxNameLength)
+            name = name[..Connection.MaxNameLength];
         string password = r.ReadString() ?? "";
         Guid previousId = r.ReadGuid();
         byte[] reconnectToken = r.ReadBytes() ?? Array.Empty<byte>();
@@ -719,7 +727,13 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         var userData = new Dictionary<string, string>();
         uint count = r.ReadVarUInt();
         for (uint i = 0; i < count; i++)
-            userData[r.ReadString() ?? ""] = r.ReadString() ?? "";
+        {
+            string key = r.ReadString() ?? "";
+            string value = r.ReadString() ?? "";
+            // The host replicates user data to every peer, so a client only gets to publish a small amount of it.
+            if (Connection.IsValidUserData(key, value) && (userData.Count < Connection.MaxUserDataEntries || userData.ContainsKey(key)))
+                userData[key] = value;
+        }
         if (protocol != ProtocolVersion)
         {
             RejectPeer(peerId, "Protocol version mismatch");

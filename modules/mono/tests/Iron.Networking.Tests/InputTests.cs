@@ -25,6 +25,21 @@ public sealed class FakeInput : INetworkInput
     public bool IsPressed(string action) => false;
 
     public bool IsReleased(string action) => false;
+
+    /// <summary>View direction per machine name.</summary>
+    public Dictionary<string, System.Numerics.Vector3> Aim { get; } = new();
+
+    /// <summary>Mouse movement per machine name, handed out once.</summary>
+    public Dictionary<string, System.Numerics.Vector2> Mouse { get; } = new();
+
+    public System.Numerics.Vector3? AimAngles => Aim.TryGetValue(Connection.Local.Name, out var aim) ? aim : null;
+
+    public System.Numerics.Vector2 TakeMouseDelta()
+    {
+        if (!Mouse.Remove(Connection.Local.Name, out var delta))
+            return default;
+        return delta;
+    }
 }
 
 internal static partial class SessionTests

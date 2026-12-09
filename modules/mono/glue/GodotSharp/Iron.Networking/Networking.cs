@@ -3,6 +3,7 @@
 // Adapted to Iron Engine: lobbies are listen servers on Godot transports (ENet/WebSocket) instead of platform
 // lobbies; Connect takes "host:port" or a ws:// URL (plus an optional "#code" invite code); lobby discovery is LAN
 // broadcast. Invites and join access live in Networking.Invite.cs.
+// Synced with s&box d8a8c6ce: default update rate 60 Hz.
 
 using System.ComponentModel;
 
@@ -55,8 +56,8 @@ public static partial class Networking
     public static NetworkObject? FindObjectOf(object component) =>
         Current is { } system && system.TryGetObjectOf(component, out var networkObject) ? networkObject : null;
 
-    /// <summary>Network ticks per second for synchronized members. Default 30.</summary>
-    public static float UpdateRate { get; set; } = 30f;
+    /// <summary>Network ticks per second for synchronized members. Default 60.</summary>
+    public static float UpdateRate { get; set; } = 60f;
 
     /// <summary>How far in the past proxies render interpolated values, in seconds. Default 0.1.</summary>
     public static double InterpolationTime { get; set; } = 0.1;

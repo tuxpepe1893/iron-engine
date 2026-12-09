@@ -36,7 +36,7 @@ internal sealed class RawPeer : INetTransportListener
         return w;
     }
 
-    public void Hello(string name, Guid previousId = default, byte[]? token = null, string password = "", string? inviteToken = null, int protocol = NetworkSystem.ProtocolVersion)
+    public void Hello(string name, Guid previousId = default, byte[]? token = null, string password = "", string? inviteToken = null, int protocol = NetworkSystem.ProtocolVersion, IReadOnlyDictionary<string, string>? userData = null)
     {
         var w = Message(MsgType.Hello);
         w.WriteVarInt(protocol);
@@ -45,7 +45,12 @@ internal sealed class RawPeer : INetTransportListener
         w.WriteGuid(previousId);
         w.WriteBytes(token ?? Array.Empty<byte>());
         w.WriteVarInt(0);
-        w.WriteVarUInt(0);
+        w.WriteVarUInt((uint)(userData?.Count ?? 0));
+        foreach (var (key, value) in userData ?? new Dictionary<string, string>())
+        {
+            w.WriteString(key);
+            w.WriteString(value);
+        }
         w.WriteString(inviteToken);
         Send(w);
     }
@@ -305,11 +310,11 @@ internal static partial class SessionTests
         NetWriter Delta(uint sequence, Guid id, ushort version)
         {
             var w = RawPeer.Message(MsgType.Delta);
-            w.WriteUInt32(sequence);
+            w.WriteVarUInt(sequence);
             w.WriteDouble(lan.Clock.Now);
             w.WriteVarUInt(1);
             w.WriteGuid(id);
-            w.WriteUInt16(version);
+            w.WriteVarUInt(version);
             w.WriteVarUInt(0);
             return w;
         }

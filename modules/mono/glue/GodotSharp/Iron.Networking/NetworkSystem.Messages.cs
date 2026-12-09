@@ -6,6 +6,7 @@
 // Adapted to Iron Engine: clients only talk to the host, which relays messages addressed to other clients (s&box's
 // Multicast through the host). Requests time out after Networking.RequestTimeout and fail when the target leaves or
 // the session ends; s&box requests wait forever.
+// Synced with s&box d8a8c6ce: a relayed message from a sender nobody announced is dropped (s&box 0cf2c221).
 
 using System.Collections.Concurrent;
 
@@ -134,7 +135,10 @@ internal sealed partial class NetworkSystem
         {
             if (to != LocalConnection.Id)
                 return;
-            sender = FindConnection(from) ?? source;
+            // Never as whoever passed it on: that is the host, and a sender nobody announced is not.
+            sender = from == source.Id ? source : FindConnection(from)!;
+            if (sender == null)
+                return;
         }
 
         var type = NetworkMessages.Find(typeId);
