@@ -6241,6 +6241,23 @@
 					"type": "Variant"
 				}
 			]
+		},
+		{
+			"name": "deep_equals",
+			"return_type": "bool",
+			"category": "general",
+			"is_vararg": false,
+			"hash": 1409423524,
+			"arguments": [
+				{
+					"name": "a",
+					"type": "Variant"
+				},
+				{
+					"name": "b",
+					"type": "Variant"
+				}
+			]
 		}
 	],
 	"builtin_classes": [
@@ -53208,6 +53225,31 @@
 					}
 				},
 				{
+					"name": "set_disabled_cursor_shape",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 217062046,
+					"arguments": [
+						{
+							"name": "shape",
+							"type": "enum::Control.CursorShape"
+						}
+					]
+				},
+				{
+					"name": "get_disabled_cursor_shape",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2359535750,
+					"return_value": {
+						"type": "enum::Control.CursorShape"
+					}
+				},
+				{
 					"name": "set_action_mode",
 					"is_const": false,
 					"is_vararg": false,
@@ -53419,6 +53461,12 @@
 					"name": "disabled",
 					"setter": "set_disabled",
 					"getter": "is_disabled"
+				},
+				{
+					"type": "int",
+					"name": "disabled_cursor_shape",
+					"setter": "set_disabled_cursor_shape",
+					"getter": "get_disabled_cursor_shape"
 				},
 				{
 					"type": "bool",
@@ -90306,6 +90354,37 @@
 					]
 				},
 				{
+					"name": "reset_point_handles",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1286410249,
+					"arguments": [
+						{
+							"name": "idx",
+							"type": "int",
+							"meta": "int32"
+						}
+					]
+				},
+				{
+					"name": "reset_all_points_handles",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3218959716
+				},
+				{
+					"name": "smooth_all_points",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3218959716
+				},
+				{
 					"name": "remove_point",
 					"is_const": false,
 					"is_vararg": false,
@@ -90784,6 +90863,37 @@
 							"meta": "int32"
 						}
 					]
+				},
+				{
+					"name": "reset_point_handles",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1286410249,
+					"arguments": [
+						{
+							"name": "idx",
+							"type": "int",
+							"meta": "int32"
+						}
+					]
+				},
+				{
+					"name": "reset_all_points_handles",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3218959716
+				},
+				{
+					"name": "smooth_all_points",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3218959716
 				},
 				{
 					"name": "remove_point",
@@ -100856,6 +100966,17 @@
 							"default_value": "0"
 						}
 					]
+				},
+				{
+					"name": "check_events",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2915620761,
+					"return_value": {
+						"type": "Array"
+					}
 				},
 				{
 					"name": "flush",
@@ -197802,6 +197923,10 @@
 						{
 							"name": "CONNECT_APPEND_SOURCE_OBJECT",
 							"value": 16
+						},
+						{
+							"name": "CONNECT_NO_EDITOR",
+							"value": 64
 						}
 					]
 				}
@@ -342561,6 +342686,17 @@
 					"hash": 2285090890,
 					"return_value": {
 						"type": "Camera3D"
+					}
+				},
+				{
+					"name": "is_camera_3d_override_enabled",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 36873697,
+					"return_value": {
+						"type": "bool"
 					}
 				},
 				{

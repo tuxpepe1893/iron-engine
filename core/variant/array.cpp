@@ -358,7 +358,7 @@ void Array::fill(const Variant &p_value) {
 void Array::erase(const Variant &p_value) {
 	ERR_FAIL_COND_MSG(_p->read_only, "Array is in read-only state.");
 	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "erase");
+	const Variant *value = _p->typed.validate_for_lookup(p_value, tmp, "erase");
 	ERR_FAIL_NULL(value);
 	_p->array.erase(*value);
 }
@@ -383,7 +383,7 @@ int Array::find(const Variant &p_value, int p_from) const {
 		return -1;
 	}
 	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "find");
+	const Variant *value = _p->typed.validate_for_lookup(p_value, tmp, "find");
 	ERR_FAIL_NULL_V(value, -1);
 
 	int ret = -1;
@@ -435,7 +435,7 @@ int Array::rfind(const Variant &p_value, int p_from) const {
 		return -1;
 	}
 	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "rfind");
+	const Variant *value = _p->typed.validate_for_lookup(p_value, tmp, "rfind");
 	ERR_FAIL_NULL_V(value, -1);
 
 	if (p_from < 0) {
@@ -496,7 +496,7 @@ int Array::count(const Variant &p_value) const {
 		return 0;
 	}
 	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "count");
+	const Variant *value = _p->typed.validate_for_lookup(p_value, tmp, "count");
 	ERR_FAIL_NULL_V(value, 0);
 
 	int amount = 0;
@@ -511,7 +511,7 @@ int Array::count(const Variant &p_value) const {
 
 bool Array::has(const Variant &p_value) const {
 	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "use 'has' with");
+	const Variant *value = _p->typed.validate_for_lookup(p_value, tmp, "use 'has' with");
 	ERR_FAIL_NULL_V(value, false);
 
 	return find(*value) != -1;
@@ -772,7 +772,7 @@ void Array::shuffle() {
 
 int Array::bsearch(const Variant &p_value, bool p_before) const {
 	Variant tmp;
-	const Variant *value = _p->typed.validate(p_value, tmp, "binary search using");
+	const Variant *value = _p->typed.validate_for_lookup(p_value, tmp, "binary search using");
 	ERR_FAIL_NULL_V(value, -1);
 	return _p->array.span().bisect<_ArrayVariantSort>(*value, p_before);
 }

@@ -1298,10 +1298,26 @@ Error Object::emit_signalp(const StringName &p_name, const Variant **p_args, int
 		DEV_ASSERT(slot_count == s->slot_map.size());
 	}
 
+#ifdef TOOLS_ENABLED
+	// Slots flagged CONNECT_NO_EDITOR are skipped (and kept, even one-shot ones) while this node is being edited.
+	bool skip_no_editor_slots = false;
+	if (Engine::get_singleton()->is_editor_hint() && is_class(SNAME("Node"))) {
+		for (uint32_t i = 0; i < slot_count; ++i) {
+			if (slot_flags[i] & CONNECT_NO_EDITOR) {
+				skip_no_editor_slots = call(SNAME("is_part_of_edited_scene"));
+				break;
+			}
+		}
+	}
+#endif
+
 	// Disconnect all one-shot connections before emitting to prevent recursion.
 	for (uint32_t i = 0; i < slot_count; ++i) {
 		bool disconnect = slot_flags[i] & CONNECT_ONE_SHOT;
 #ifdef TOOLS_ENABLED
+		if (skip_no_editor_slots && (slot_flags[i] & CONNECT_NO_EDITOR)) {
+			continue;
+		}
 		if (disconnect && (slot_flags[i] & CONNECT_PERSIST) && Engine::get_singleton()->is_editor_hint()) {
 			// This signal was connected from the editor, and is being edited. Just don't disconnect for now.
 			disconnect = false;
@@ -1324,6 +1340,12 @@ Error Object::emit_signalp(const StringName &p_name, const Variant **p_args, int
 	for (uint32_t i = 0; i < slot_count; ++i) {
 		const Callable &callable = slot_callables[i];
 		const uint32_t &flags = slot_flags[i];
+
+#ifdef TOOLS_ENABLED
+		if (skip_no_editor_slots && (flags & CONNECT_NO_EDITOR)) {
+			continue;
+		}
+#endif
 
 		if (!callable.is_valid()) {
 			// Target might have been deleted during signal callback, this is expected and OK.
@@ -2064,6 +2086,7 @@ void Object::_bind_methods() {
 	BIND_BITFIELD_FLAG(CONNECT_ONE_SHOT);
 	BIND_BITFIELD_FLAG(CONNECT_REFERENCE_COUNTED);
 	BIND_BITFIELD_FLAG(CONNECT_APPEND_SOURCE_OBJECT);
+	BIND_BITFIELD_FLAG(CONNECT_NO_EDITOR);
 }
 
 void Object::_get_property_list_inner(List<PropertyInfo> *p_list, const StringName &p_class_name) const {

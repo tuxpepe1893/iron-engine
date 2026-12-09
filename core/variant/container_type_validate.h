@@ -52,7 +52,7 @@ struct ContainerTypeValidate : ContainerType {
 
 private:
 	const Variant *_internal_convert_variant(const Variant &p_variant, Variant &r_tmp_variant, const char *p_operation, bool p_output_errors) const;
-	_FORCE_INLINE_ const Variant *_internal_validate(const Variant &p_variant, Variant &r_tmp_variant, const char *p_operation, bool p_output_errors) const {
+	_FORCE_INLINE_ const Variant *_internal_validate(const Variant &p_variant, Variant &r_tmp_variant, const char *p_operation, bool p_output_errors, bool p_allow_freed = false) const {
 		if (variant_type == Variant::NIL) {
 			return &p_variant;
 		}
@@ -65,15 +65,21 @@ private:
 		if (variant_type != Variant::OBJECT) {
 			return &p_variant;
 		}
-		return _internal_validate_object(p_variant, p_operation, p_output_errors) ? &p_variant : nullptr;
+		return _internal_validate_object(p_variant, p_operation, p_output_errors, p_allow_freed) ? &p_variant : nullptr;
 	}
-	bool _internal_validate_object(const Variant &p_variant, const char *p_operation, bool p_output_errors) const;
+	bool _internal_validate_object(const Variant &p_variant, const char *p_operation, bool p_output_errors, bool p_allow_freed = false) const;
 
 public:
 	// Returns a pointer to a Variant holding a compatible value.
 	// Modifies and uses r_tmp_variant if conversions are needed.
 	_FORCE_INLINE_ const Variant *validate(const Variant &p_variant, Variant &r_tmp_variant, const char *p_operation = "use") const {
 		return _internal_validate(p_variant, r_tmp_variant, p_operation, true);
+	}
+
+	// Same as validate(), for read-only lookups (has, find, erase, count, ...): an object that was freed is accepted,
+	// since it cannot be in the container as a live object but is still a legitimate thing to look for or remove.
+	_FORCE_INLINE_ const Variant *validate_for_lookup(const Variant &p_variant, Variant &r_tmp_variant, const char *p_operation = "use") const {
+		return _internal_validate(p_variant, r_tmp_variant, p_operation, true, true);
 	}
 
 	_FORCE_INLINE_ bool validate_object(const Variant &p_variant, const char *p_operation = "use") const {

@@ -32,8 +32,10 @@
 
 TEST_FORCE_LINK(test_node)
 
+#include "core/config/engine.h"
 #include "core/io/file_access.h"
 #include "core/io/resource_saver.h"
+#include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "scene/main/node.h"
 #include "scene/main/scene_tree.h"
@@ -937,6 +939,67 @@ TEST_CASE("[SceneTree][Node] Test the process priority") {
 	memdelete(node2);
 	memdelete(node3);
 	memdelete(node4);
+}
+
+class NoEditorReceiver : public Object {
+public:
+	int calls = 0;
+	void on_signal() { calls++; }
+};
+
+TEST_CASE("[SceneTree][Node] CONNECT_NO_EDITOR") {
+	CHECK(Object::CONNECT_NO_EDITOR == 64);
+	CHECK(ClassDB::get_integer_constant(SNAME("Object"), SNAME("CONNECT_NO_EDITOR")) == 64);
+
+	Node *scene_parent = memnew(Node);
+	Node *edited_root = memnew(Node);
+	Node *emitter = memnew(Node);
+	Node *outside = memnew(Node);
+	SceneTree::get_singleton()->get_root()->add_child(scene_parent);
+	scene_parent->add_child(edited_root);
+	edited_root->add_child(emitter);
+	SceneTree::get_singleton()->get_root()->add_child(outside);
+
+	NoEditorReceiver receiver;
+	const Callable callable = callable_mp(&receiver, &NoEditorReceiver::on_signal);
+	emitter->add_user_signal(MethodInfo("noed"));
+	outside->add_user_signal(MethodInfo("noed"));
+	emitter->connect("noed", callable, Object::CONNECT_NO_EDITOR);
+	outside->connect("noed", callable, Object::CONNECT_NO_EDITOR);
+
+	// Not in the editor: the flag has no effect.
+	emitter->emit_signal("noed");
+	CHECK(receiver.calls == 1);
+
+#ifdef TOOLS_ENABLED
+	SceneTree::get_singleton()->set_edited_scene_root(edited_root);
+	Engine::get_singleton()->set_editor_hint(true);
+
+	// Skipped for a node of the edited scene, still delivered for any other node.
+	emitter->emit_signal("noed");
+	CHECK(receiver.calls == 1);
+	outside->emit_signal("noed");
+	CHECK(receiver.calls == 2);
+
+	// A one-shot slot that was skipped must stay connected.
+	emitter->disconnect("noed", callable);
+	emitter->connect("noed", callable, Object::CONNECT_NO_EDITOR | Object::CONNECT_ONE_SHOT);
+	emitter->emit_signal("noed");
+	CHECK(receiver.calls == 2);
+	CHECK(emitter->is_connected("noed", callable));
+
+	// A connection without the flag fires everywhere.
+	emitter->disconnect("noed", callable);
+	emitter->connect("noed", callable);
+	emitter->emit_signal("noed");
+	CHECK(receiver.calls == 3);
+
+	Engine::get_singleton()->set_editor_hint(false);
+	SceneTree::get_singleton()->set_edited_scene_root(nullptr);
+#endif
+
+	memdelete(outside);
+	memdelete(scene_parent);
 }
 
 } // namespace TestNode

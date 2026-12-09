@@ -122,7 +122,7 @@ Variant &Dictionary::operator[](const Variant &p_key) {
 
 const Variant &Dictionary::operator[](const Variant &p_key) const {
 	Variant tmpk;
-	const Variant *key = _p->typed_key.validate(p_key, tmpk, "use `operator[]`");
+	const Variant *key = _p->typed_key.validate_for_lookup(p_key, tmpk, "use `operator[]`");
 
 	if (unlikely(!key)) {
 		if (unlikely(!_p->typed_fallback)) {
@@ -140,7 +140,7 @@ const Variant &Dictionary::operator[](const Variant &p_key) const {
 
 const Variant *Dictionary::getptr(const Variant &p_key) const {
 	Variant tmpk;
-	const Variant *key = _p->typed_key.validate(p_key, tmpk, "getptr");
+	const Variant *key = _p->typed_key.validate_for_lookup(p_key, tmpk, "getptr");
 	ERR_FAIL_NULL_V(key, nullptr);
 
 	return _p->variant_map.getptr(*key);
@@ -163,7 +163,7 @@ Variant *Dictionary::getptr(const Variant &p_key) {
 
 Variant Dictionary::get_valid(const Variant &p_key) const {
 	Variant tmpk;
-	const Variant *key = _p->typed_key.validate(p_key, tmpk, "get_valid");
+	const Variant *key = _p->typed_key.validate_for_lookup(p_key, tmpk, "get_valid");
 	ERR_FAIL_NULL_V(key, Variant());
 
 	HashMap<Variant, Variant, HashMapHasherDefault, StringLikeVariantComparator>::ConstIterator E(_p->variant_map.find(*key));
@@ -176,7 +176,7 @@ Variant Dictionary::get_valid(const Variant &p_key) const {
 
 Variant Dictionary::get(const Variant &p_key, const Variant &p_default) const {
 	Variant tmpk;
-	const Variant *key = _p->typed_key.validate(p_key, tmpk, "get");
+	const Variant *key = _p->typed_key.validate_for_lookup(p_key, tmpk, "get");
 	ERR_FAIL_NULL_V(key, p_default);
 
 	const Variant *result = _p->variant_map.getptr(*key);
@@ -227,7 +227,7 @@ bool Dictionary::is_empty() const {
 
 bool Dictionary::has(const Variant &p_key) const {
 	Variant tmpk;
-	const Variant *key = _p->typed_key.validate(p_key, tmpk, "use 'has'");
+	const Variant *key = _p->typed_key.validate_for_lookup(p_key, tmpk, "use 'has'");
 	ERR_FAIL_NULL_V(key, false);
 	return _p->variant_map.has(*key);
 }
@@ -235,7 +235,7 @@ bool Dictionary::has(const Variant &p_key) const {
 bool Dictionary::has_all(const Array &p_keys) const {
 	for (int i = 0; i < p_keys.size(); i++) {
 		Variant tmpk;
-		const Variant *key = _p->typed_key.validate(p_keys[i], tmpk, "use 'has_all'");
+		const Variant *key = _p->typed_key.validate_for_lookup(p_keys[i], tmpk, "use 'has_all'");
 		ERR_FAIL_NULL_V(key, false);
 
 		if (!_p->variant_map.has(*key)) {
@@ -247,7 +247,7 @@ bool Dictionary::has_all(const Array &p_keys) const {
 
 Variant Dictionary::find_key(const Variant &p_value) const {
 	Variant tmpv;
-	const Variant *value = _p->typed_value.validate(p_value, tmpv, "find_key");
+	const Variant *value = _p->typed_value.validate_for_lookup(p_value, tmpv, "find_key");
 	ERR_FAIL_NULL_V(value, Variant());
 
 	for (const KeyValue<Variant, Variant> &E : _p->variant_map) {
@@ -260,7 +260,7 @@ Variant Dictionary::find_key(const Variant &p_value) const {
 
 bool Dictionary::erase(const Variant &p_key) {
 	Variant tmpk;
-	const Variant *key = _p->typed_key.validate(p_key, tmpk, "erase");
+	const Variant *key = _p->typed_key.validate_for_lookup(p_key, tmpk, "erase");
 	ERR_FAIL_NULL_V(key, false);
 
 	ERR_FAIL_COND_V_MSG(_p->read_only, false, "Dictionary is in read-only state.");
@@ -587,7 +587,7 @@ const Variant *Dictionary::next(const Variant *p_key) const {
 		return nullptr;
 	}
 	Variant tmpk;
-	const Variant *key = _p->typed_key.validate(*p_key, tmpk, "next");
+	const Variant *key = _p->typed_key.validate_for_lookup(*p_key, tmpk, "next");
 	ERR_FAIL_NULL_V(key, nullptr);
 
 	HashMap<Variant, Variant, HashMapHasherDefault, StringLikeVariantComparator>::Iterator E = _p->variant_map.find(*key);
