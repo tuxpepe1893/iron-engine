@@ -100,6 +100,7 @@ private:
 	bool restart_on_exit = false;
 	List<String> restart_commandline;
 
+	String _requested_rendering_driver_name;
 	String _current_rendering_driver_name;
 	RenderingSource _current_rendering_driver_name_source = RENDERING_SOURCE_DEFAULT;
 	String _current_rendering_method;
@@ -153,12 +154,15 @@ public:
 		_current_rendering_driver_name = p_driver_name;
 		_current_rendering_driver_name_source = p_source;
 	}
+	// Set once, where main chooses the driver (command line or project setting); never changed by a later fallback.
+	void set_requested_rendering_driver_name(const String &p_driver_name) { _requested_rendering_driver_name = p_driver_name; }
 	void set_current_rendering_method(const String &p_name, RenderingSource p_source) {
 		_current_rendering_method = p_name;
 		_current_rendering_method_source = p_source;
 	}
 	void set_gles_over_gl(bool p_enabled) { _is_gles_over_gl = p_enabled; }
 
+	String get_requested_rendering_driver_name() const { return _requested_rendering_driver_name; }
 	String get_current_rendering_driver_name() const { return _current_rendering_driver_name; }
 	String get_current_rendering_method() const { return _current_rendering_method; }
 	RenderingSource get_current_rendering_driver_name_source() const { return _current_rendering_driver_name_source; }

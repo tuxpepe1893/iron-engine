@@ -242,15 +242,10 @@ bool IronCLIUtil::display_available() {
 #endif
 }
 
-Dictionary IronCLIUtil::rendering_info(const String &p_requested_driver) {
+Dictionary IronCLIUtil::rendering_info() {
 	OS *os = OS::get_singleton();
 	Dictionary out;
-	// The engine does not keep the command-line driver once it falls back, so the parent passes it down.
-	String requested = p_requested_driver;
-	if (requested.is_empty()) {
-		requested = GLOBAL_GET("rendering/gl_compatibility/driver");
-	}
-	requested = requested.to_lower();
+	const String requested = os->get_requested_rendering_driver_name();
 	const String driver = os->get_current_rendering_driver_name();
 	out["requested_driver"] = requested;
 	out["driver"] = driver;

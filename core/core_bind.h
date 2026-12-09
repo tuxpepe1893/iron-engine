@@ -242,6 +242,7 @@ public:
 	Vector<String> get_cmdline_user_args();
 
 	Vector<String> get_video_adapter_driver_info() const;
+	String get_requested_rendering_driver_name() const;
 
 	String get_locale() const;
 	Vector<String> get_preferred_locales() const;

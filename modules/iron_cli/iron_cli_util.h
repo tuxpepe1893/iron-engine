@@ -81,11 +81,11 @@ Array list_to_array(const List<String> &p_list);
 bool display_available();
 
 // Runs in a process that owns a renderer. Returns {requested_driver, driver, fell_back, backend, adapter, vendor,
-// api_version}. requested_driver is p_requested_driver (the --rendering-driver the parent started this process with;
-// the engine forgets it once it falls back), else the project setting; fell_back is
+// api_version}. requested_driver is OS::get_requested_rendering_driver_name (the --rendering-driver or the project
+// setting, kept across a fallback); fell_back is
 // true when the engine switched to another driver (the engine prints a warning for it, see
 // add_rendering_fallback_warnings). backend is RenderingServer.get_video_adapter_backend, for example "Vulkan (Zink)".
-Dictionary rendering_info(const String &p_requested_driver);
+Dictionary rendering_info();
 // Parent side of a render child. When r_result reports a fallback (fell_back), adds a summary and the engine's own
 // warnings about the rendering driver found in p_child_output (stdout and stderr of the child) to
 // r_result["warnings"] (created when missing, entries are strings) and stores the reason as r_result["fallback_reason"].
