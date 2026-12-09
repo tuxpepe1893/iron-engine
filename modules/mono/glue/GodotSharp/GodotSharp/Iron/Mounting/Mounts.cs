@@ -237,7 +237,7 @@ public static class Mounts
             return null;
 
         var mount = Host.Get(ident);
-        return mount is { IsMounted: true } ? mount.GetByPath(relative) : null;
+        return mount?.ReadConsistent(m => m.IsMounted ? m.GetByPath(relative) : null);
     }
 
     /// <summary>True when <paramref name="path"/> is a <c>mount://</c> path.</summary>
