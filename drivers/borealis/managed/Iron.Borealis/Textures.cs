@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Borealis;
 using Borealis.Backend;
 using Borealis.Gpu;
@@ -34,12 +35,32 @@ internal sealed class TextureTable : IDisposable
 
 		/// <summary>Size of mip 0.</summary>
 		public int Width, Height, Layers;
+
+		/// <summary>"rgba8" or "rgba16f".</summary>
+		public string Format;
+
+		/// <summary>Mip levels uploaded.</summary>
+		public int Mips = 1;
+
+		/// <summary>
+		/// The uploaded bytes (all mips) of a 2d rgba8 texture, kept on the CPU for the material conversions that repack
+		/// channels (<see cref="MaterialTextures"/>); null once dropped over the budget (<see cref="RetainBudget"/>) or for other kinds.
+		/// </summary>
+		public byte[] Data;
 	}
+
+	/// <summary>Bytes of texture data kept for repacking; over it the largest sRGB (colour) textures lose theirs first.</summary>
+	public long RetainBudget = 512L << 20;
+	long retained;
 
 	readonly SceneRenderer owner;
 	readonly Dictionary<int, Entry> entries = new();
 
-	public TextureTable( SceneRenderer owner ) => this.owner = owner;
+	public TextureTable( SceneRenderer owner )
+	{
+		this.owner = owner;
+		RetainBudget = owner.Settings.TextureRetainBytes;
+	}
 
 	/// <summary>Number of textures held.</summary>
 	public int Count => entries.Count;
@@ -70,7 +91,10 @@ internal sealed class TextureTable : IDisposable
 		entry.Width = t.Width;
 		entry.Height = t.Height;
 		entry.Layers = t.Layers;
+		entry.Format = t.Format;
+		entry.Mips = texture is null ? 1 : Math.Max( 1, Math.Min( t.Mipmaps, MipCount( t.Width, t.Height ) ) );
 		entry.Texture = texture;
+		Retain( entry, t.Type == "2d" && t.Format == "rgba8" && texture is not null ? t.Data : null );
 		entries[t.Id] = entry;
 
 		// What names the texture binds the new one before the old one goes.
@@ -82,8 +106,60 @@ internal sealed class TextureTable : IDisposable
 	public void Free( int id )
 	{
 		if ( !entries.Remove( id, out var entry ) ) return;
+		Retain( entry, null );
 		owner.Materials.TextureChanged( id );
 		entry.Texture?.Dispose();
+	}
+
+	/// <summary>Replaces the data kept for an entry and enforces <see cref="RetainBudget"/>.</summary>
+	void Retain( Entry entry, byte[] data )
+	{
+		retained -= entry.Data?.LongLength ?? 0;
+		entry.Data = data;
+		retained += data?.LongLength ?? 0;
+		if ( retained <= RetainBudget ) return;
+
+		// Colour (sRGB) textures are the big ones and the least often repacked: they go first, largest first.
+		foreach ( var pass in new[] { true, false } )
+		{
+			while ( retained > RetainBudget )
+			{
+				Entry biggest = null;
+				foreach ( var e in entries.Values.Append( entry ) )
+				{
+					if ( e.Data is null || e.Srgb != pass || (biggest is not null && e.Data.Length <= biggest.Data.Length) ) continue;
+					biggest = e;
+				}
+
+				if ( biggest is null ) break;
+				retained -= biggest.Data.LongLength;
+				biggest.Data = null;
+				owner.Warn( $"retain-{biggest.Id}", $"the pixels of texture {biggest.Id} were dropped over the {RetainBudget >> 20} MB repacking budget; materials that repack it (metallic, roughness, normal scale) use their other inputs only" );
+			}
+		}
+	}
+
+	/// <summary>
+	/// A texture from <paramref name="chain"/>: <paramref name="mips"/> levels of RGBA8 (or RGBA16F), mip 0 first, tightly
+	/// packed. Made by the material conversions.
+	/// </summary>
+	public GpuTexture CreateFromChain( string name, int width, int height, int mips, byte[] chain, bool half = false )
+	{
+		var bytesPerPixel = half ? 8 : 4;
+		var format = half ? TextureFormat.RGBA16161616F : TextureFormat.RGBA8888;
+		var first = width * height * bytesPerPixel;
+		var texture = owner.Device.Backend.CreateTexture( new TextureDesc { Width = width, Height = height, Depth = 1, Format = format, Samples = 1, Mips = mips, Data = chain.AsMemory( 0, first ) }, name );
+		var handle = ((BackendTexture)texture).Handle;
+		var offset = first;
+		for ( int mip = 1; mip < mips; mip++ )
+		{
+			var size = Math.Max( width >> mip, 1 ) * Math.Max( height >> mip, 1 ) * bytesPerPixel;
+			if ( offset + size > chain.Length ) break;
+			owner.Device.Gpu.WriteTexture( handle, chain.AsSpan( offset, size ), mip );
+			offset += size;
+		}
+
+		return texture;
 	}
 
 	GpuTexture Upload( TextureData t )
@@ -142,5 +218,6 @@ internal sealed class TextureTable : IDisposable
 	{
 		foreach ( var e in entries.Values ) e.Texture?.Dispose();
 		entries.Clear();
+		retained = 0;
 	}
 }

@@ -223,6 +223,11 @@ the pump sent, shutdown).
   without a backend nothing is drawn and one warning is printed. The compositor region is covered by the unit test of
   `compute_mapping` only, not end to end.
 
+Additive setting of the materials track: `texture_retain_bytes` (`RendererSettings.TextureRetainBytes`, default 512 MB).
+Materials repack Godot textures on the CPU (normal + roughness, albedo + metalness, channel extraction, emission), so the
+RGBA8 pixels of textures that materials read are kept. Over the budget the largest sRGB textures go first, then the rest,
+with a warning; a material whose texture lost its pixels draws that texture as bound without repacking.
+
 ## Extending the contract
 
 Only additively: new optional dictionary keys (readers must tolerate their absence), new fields at the end of structs only
@@ -231,6 +236,31 @@ with an `abi_version` bump. Document every extension here.
 Extensions so far: `borealis_backend_set_paths()` / `borealis_backend_get_paths()` (`BorealisBackendPaths`, where the
 backend finds its content), `filter` and `repeat` in `Material.textures[name]`, the wire types table, the region and
 output size rules above.
+
+## Materials (BaseMaterial3D)
+
+`Materials.cs` parses the Godot shader code of a StandardMaterial3D / ORMMaterial3D (`MaterialInfo`) and maps it onto the
+Iron-owned standard surface (`shaders/standard.shader` features and fields); `MaterialTextures.cs` repacks the textures into
+the layouts Borealis expects (hemi-octahedral normal + roughness, colour alpha as metalness, ...). Mapping:
+
+* albedo colour / texture, `uv1_scale` / `uv1_offset`, `unshaded` (F_UNLIT), `fog_disabled`, metallic, roughness (+ channel
+  texture), normal map (+ scale; green flipped for Borealis, tangents computed when the mesh has none), emission (+ energy,
+  add or multiply), ambient occlusion (+ light affect), ORM textures.
+* alpha blend (F_TRANSLUCENT), alpha scissor (F_ALPHA_TEST), additive (F_TRANSLUCENT + F_ADDITIVE_BLEND), cull disabled
+  (F_RENDER_BACKFACES), cull front (mesh with reversed winding).
+* `next_pass` chains (up to 8) and the instance overlay are extra mesh objects drawn after the surface (render order =
+  material priority + pass index); they cast no shadows. The instance material override replaces the surface material.
+* Other shaders (gizmos, grids, selection): first colour parameter, first texture parameter, unshaded; shaders that write
+  POSITION are hidden.
+
+Unsupported (silently approximated or warned once): clearcoat, rim, anisotropy, heightmap, detail, subsurface, backlight,
+refraction, specular / metallic_specular, triplanar, uv2 ambient occlusion, `shadows_disabled`, depth draw / test flags,
+sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor, billboard (drawn unrotated), vertex colours as
+albedo (the albedo is drawn alone: Borealis' surface shaders read the COLOR stream only from model data and a mesh with its
+own vertex layout draws it as white; a patch to thirdparty/borealis would be needed), vertex colours on translucent
+materials, linear (non source_color) textures bound as sRGB by the fallback.
+
+Calibration note for the lights track: a white lit diffuse surface under the harness sun reads about 0.81, not 1.0.
 
 ## Unsupported features
 

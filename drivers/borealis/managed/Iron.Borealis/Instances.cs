@@ -55,6 +55,9 @@ internal sealed class InstanceTable : IDisposable
 
 		/// <summary>Triangles of the surface.</summary>
 		public int Triangles;
+
+		/// <summary>A next pass or overlay drawn over the surface's own material: not counted, casts no shadow.</summary>
+		public bool Extra;
 	}
 
 	readonly SceneRenderer owner;
@@ -219,13 +222,20 @@ internal sealed class InstanceTable : IDisposable
 			var geometry = mesh.Surfaces[s];
 			if ( geometry is null ) continue;
 			var id = d.Override > 0 ? d.Override : s < d.Mats.Length && d.Mats[s] > 0 ? d.Mats[s] : mesh.Materials[s];
-			var obj = new MeshObject( geometry, inst.Transform )
+			// The surface's material, its next passes, then the instance's overlay and its passes (as bridge.js).
+			var pass = 0;
+			foreach ( var material in owner.Materials.Passes( id, d.Overlay ) )
 			{
-				MaterialOverride = owner.Materials.Resolve( id ),
-				Tint = d.Alpha < 1 ? new Color( 1, 1, 1, Math.Clamp( d.Alpha, 0, 1 ) ) : Color.White,
-				CastShadows = inst.Casts,
-			};
-			inst.Parts.Add( new Part { Object = obj, Surface = s, Triangles = mesh.Triangles[s] } );
+				var obj = new MeshObject( material.CullFront ? owner.Meshes.FlippedSurface( mesh, s ) ?? geometry : geometry, inst.Transform )
+				{
+					MaterialOverride = material.Material,
+					Tint = d.Alpha < 1 ? new Color( 1, 1, 1, Math.Clamp( d.Alpha, 0, 1 ) ) : Color.White,
+					CastShadows = inst.Casts && pass == 0,
+					RenderOrder = material.Priority + pass,
+				};
+				inst.Parts.Add( new Part { Object = obj, Surface = s, Triangles = mesh.Triangles[s], Extra = pass > 0 } );
+				pass++;
+			}
 		}
 
 		if ( wasInWorld ) Enter( inst );
@@ -259,7 +269,7 @@ internal sealed class InstanceTable : IDisposable
 			{
 				drawCalls++;
 				primitives += part.Triangles;
-				if ( inst.Casts ) shadowCasters++;
+				if ( inst.Casts && !part.Extra ) shadowCasters++;
 			}
 		}
 
@@ -268,7 +278,7 @@ internal sealed class InstanceTable : IDisposable
 			if ( !instances.TryGetValue( id, out var inst ) || inst.Mark == frame ) continue;
 			inst.Mark = frame;
 			Place( inst, true );
-			if ( inst.InWorld ) foreach ( var part in inst.Parts ) shadowCasters++;
+			if ( inst.InWorld ) foreach ( var part in inst.Parts ) if ( !part.Extra ) shadowCasters++;
 		}
 
 		// What was in the world last frame and is neither visible nor a caster leaves it.
@@ -287,7 +297,7 @@ internal sealed class InstanceTable : IDisposable
 		if ( inst.Casts != casts )
 		{
 			inst.Casts = casts;
-			foreach ( var part in inst.Parts ) part.Object.CastShadows = casts;
+			foreach ( var part in inst.Parts ) part.Object.CastShadows = casts && !part.Extra;
 		}
 
 		if ( inst.Rebuild ) Build( inst );
