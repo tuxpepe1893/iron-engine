@@ -12,7 +12,7 @@ its scons options keep the historical name `mono`.
 | `mono_gd/gd_mono.cpp` | Starts the runtime. Editor and desktop builds find `hostfxr` (see below), initialize it with the `GodotPlugins.runtimeconfig.json` and get the `GodotPlugins` entry points. On Android it initializes CoreCLR directly from `libcoreclr.so` with `coreclr_initialize`. `gd_mono_cache.*` caches managed method pointers. |
 | `editor/hostfxr_resolver.cpp` | Locates `hostfxr`: `DOTNET_ROOT` (and `DOTNET_ROOT_<ARCH>`), `/etc/dotnet/install_location`, the default install directories, then the `dotnet` executable on `PATH` (`gd_mono.cpp`). |
 | `csharp_script.cpp`, `managed_callable.cpp`, `signal_awaiter_utils.cpp`, `glue/runtime_interop.cpp` | The `CSharpScript` language, managed callables and the native side of the interop. |
-| `glue/GodotSharp/` | The managed API: `GodotSharp` (generated bindings are written to `GodotSharp/Generated` by the engine), `GodotSharpEditor`, `GodotPlugins` (assembly load contexts and entry points), `Iron.HotReload*` and `Iron.Networking` (also packed into GodotSharp, with the Godot integration in `GodotSharp/Iron/Networking`). |
+| `glue/GodotSharp/` | The managed API: `GodotSharp` (generated bindings are written to `GodotSharp/Generated` by the engine), `GodotSharpEditor`, `GodotPlugins` (assembly load contexts and entry points), `Iron.HotReload*`, `Iron.Networking` and `Iron.Mounting` (also packed into GodotSharp, with the Godot integration in `GodotSharp/Iron/Networking` and `GodotSharp/Iron/Mounting`). |
 | `editor/Godot.NET.Sdk/` | The `Godot.NET.Sdk` MSBuild SDK (`Sdk/Sdk.props`, `Sdk.targets`, `Android.props`, `iOS.props`, `iOS.targets`), the `Godot.SourceGenerators` and the `Godot.SourceGenerators.Tests` project. The generators are incremental generators built against Microsoft.CodeAnalysis 4.3.1, so they need a C# compiler of version 4.3 or newer (the .NET 11 SDK ships one). |
 | `editor/GodotTools/` | The editor plugin: build panel, solution and project handling, IDE integration and the export plugin (`GodotTools/Export/ExportPlugin.cs`, which runs `dotnet publish`). |
 | `build_scripts/build_assemblies.py` | Builds and packs all managed assemblies and copies them to `bin/GodotSharp`. |
@@ -69,6 +69,113 @@ are core API on every platform, so the API hash is the same everywhere; the `Box
 builds with physics enabled) and return `false` or `0` without them. The 3D renderer is queried through `RenderingServer`
 (`GetRendererFeatures`, `ViewportGetRenderInfo`) and the `rendering/three/*` project settings, see `drivers/three/README.md`.
 
+## Mounts
+
+Mounts make the content of games the player owns usable in your game, the way s&box does it: a mount finds a game on
+disk and exposes its files as resources under `mount://<ident>/<path>`. The library is `Iron.Mounting` (engine
+independent, ported from s&box's `Sandbox.Mounting`, see `THIRD_PARTY_NOTICES.md`); the Godot integration is
+`Mounts` in `GodotSharp/Iron/Mounting`. There is no Steam: a mount finds its game through the path in `mounts.json`
+or an optional `IInstallLocator`, and `SteamAppId` is data only (store link, art URLs).
+
+### Writing a mount
+
+Subclass `BaseGameMount` in the game assembly or an add-on assembly that references `Iron.Mounting` (they are found
+automatically; the class needs a public parameterless constructor):
+
+```csharp
+using Iron.Mounting;
+
+public sealed class RustMount : BaseGameMount
+{
+    private MountFileSystem? _files;
+
+    public override string Ident => "rust";                  // lowercase, unique: mount://rust/...
+    public override string Title => "Rust";
+    public override long? SteamAppId => 252490;              // data only, optional
+
+    protected override void Initialize(InitializeContext context)
+    {
+        // Runs when the mount is found, in parallel with other mounts. Detect the game; do not index yet.
+        _files = context.GetFileSystem(SteamAppId!.Value);   // from mounts.json "path" or the IInstallLocator
+        IsInstalled = _files is not null;
+    }
+
+    protected override async Task Mount(MountContext context)
+    {
+        // Runs on first use of the mount, possibly on a worker thread. Register every resource, then report success.
+        foreach (var file in _files!.FindFile("textures", "*.png", recursive: true))
+            context.Add(ResourceType.Texture, file, new FileLoader(_files, file));
+        IsMounted = true;
+    }
+
+    protected override void Shutdown() => _files = null;     // when disabled, refreshed or after a failed Mount
+}
+
+internal sealed class FileLoader(MountFileSystem files, string path) : MountResourceLoader
+{
+    protected override object? Load() => files.ReadAllBytes(path);   // bytes, an Image, or a Godot Resource
+}
+```
+
+`Initialize` detects the game and sets `IsInstalled`. Enabling a mount is cheap: its `Mount` runs on first use
+(`Resources`, `GetByPath`, `GetAll`, `RootFolder`, `PrepareAsync()`), and every caller waits for that one indexing.
+If `Mount` throws or returns without setting `IsMounted = true`, the mount ends in `MountState.Failed` (`State`,
+`Errors` say why), `Shutdown` runs, and enabling it again retries. `MountResourceLoader.ResolveChild` lets a resource
+offer resources derived from it (the clips of a model) without listing them while mounting. `MountResourceLoader` is
+s&box's `ResourceLoader`, renamed because Godot has a `ResourceLoader`.
+
+### Paths and resources
+
+`mount://<ident>/<path>` works with `ResourceLoader`, `GD.Load` and in scenes. Idents and paths ignore case; use `/`.
+
+| What the loader returns | What `ResourceLoader.Load` gives |
+| --- | --- |
+| A `Resource` the mount built | That resource |
+| An `Image`, or bytes of a `ResourceType.Texture` file (PNG, JPEG, WebP, BMP, TGA) | `ImageTexture` |
+| Bytes of a `ResourceType.Sound` file (WAV, Ogg Vorbis, MP3) | `AudioStreamWAV`, `AudioStreamOggVorbis` or `AudioStreamMP3` |
+| A `string`, or any other bytes | A plain `Resource` with the data in its metadata: `get_meta("text")` or `get_meta("bytes")`, and `get_meta("mount_path")` |
+
+Without going through the engine: `Mounts.Exists(path)`, `Mounts.Load(path, out error)`, `Mounts.ReadAllBytes(path)`,
+`ReadAllBytesAsync`, `ReadAllText`, `Mounts.GetLoader(path)`. A path of a mount that is not enabled does not exist.
+
+### Enabling mounts and `mounts.json`
+
+A mount is mounted when it is installed and enabled. Enabled means, in order: the player's choice in
+`user://mounts.json`, then the project setting `mounts/enabled` (a `PackedStringArray` of idents), then
+`mounts/enable_installed_by_default` (`bool`, off by default; on makes every installed mount enabled, as in s&box).
+
+```json
+{
+  "mounts": {
+    "rust": { "enabled": true, "path": "/games/rust" },
+    "hl2": { "enabled": false }
+  }
+}
+```
+
+`enabled` is absent when the player has not chosen. `path` is the install directory given to the mount through
+`InitializeContext.GetFileSystem()`; it wins over any `IInstallLocator`. Entries of mounts that are not loaded are kept.
+`Mounts.SetEnabled(ident, bool)` and `Mounts.SetPath(ident, path)` apply a choice and save the file; a file that cannot
+be parsed is logged and ignored until something is saved over it.
+
+### The API
+
+`Mounts` (static, starts itself when the game assembly loads; `Mounts.Install()` starts it earlier): `Host`, `All`,
+`Get(ident)`, `IsEnabled`, `SetEnabled`, `SetPath`, `Refresh`, `Reload()`, `StateChanged`, `AddListener(IMountEvents)`,
+and the resource calls above. `MountHost` is the engine-independent core (register assemblies, settings, policy), what
+the tests drive. `BaseGameMount` members for UI: `Ident`, `Title`, `IsInstalled`, `IsMounted`, `State`, `Errors`,
+`SteamAppId`, `StoreUrl`, `CapsuleUrl`, `PortraitUrl`, `HeroUrl`, `LogoUrl`, `Resources`, `RootFolder` (a tree of
+`ResourceFolder`), `GetAll(ResourceType)`, `PrepareAsync()`.
+
+Mounts are discovered in every loaded assembly that references `Iron.Mounting`, including ones loaded later. When the
+game assembly reloads (editor, hot reload), its mounts are shut down and registered again, and the ones that were
+enabled come back enabled. The `ResourceFormatLoader` for `mount://` is `GodotPlugins.MountResourceFormatLoader`: it
+cannot live in `GodotSharp.dll` because Godot does not attach a script to a subclass of an engine class that is
+declared in that assembly.
+
+TODO: an editor dock for mounts (list the mounts with their install state, toggle them, set a path, browse the
+`RootFolder` tree). It is not built yet; `Mounts.All`, `BaseGameMount.State` and `StateChanged` are what it needs.
+
 ## Tests
 
 Install the .NET 11 SDK first. Run the harnesses from the repository root. The Python runners take
@@ -88,6 +195,7 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Hot reload compiler | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Compiler.Tests [name filter]`. The `RealProject` suite is skipped unless `IRON_COMPILER_TEST_PROJECT` points at a restored `.csproj`. |
 | Hot reload deltas | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Delta.Tests`, which also applies a real delta and then a strict reload (internal switches: `--suite`, `--emit-fixture`) |
 | Networking | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
+| Mounts (engine independent: discovery, install detection, `mounts.json`, lifecycle, failures, indexing, concurrency; prints `IRON_MOUNTING_PASS`) | `dotnet run -c Release --project modules/mono/tests/Iron.Mounting.Tests` |
 | Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
 | Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |
