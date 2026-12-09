@@ -138,6 +138,61 @@ internal static class InstallTests
     }
 
     [MountTest]
+    public static void LookupsStraddlingRefreshesNeverAnswerNothing()
+    {
+        // Issue 254, the narrow window: a query that started just before a refresh must not read the half-torn-down mount.
+        using var dir = new T.TempDir();
+        Fixture.Populate(dir);
+        var host = Fixture.HostFor(dir, typeof(FakeMount));
+        host.Mount("fake");
+        var mount = (FakeMount)host.Get("fake")!;
+        T.Check(mount.Exists("readme.txt"), "found before");
+
+        var stop = false;
+        var bad = 0;
+        var reads = 0;
+        var readers = Enumerable.Range(0, 3).Select(_ => Task.Run(() =>
+        {
+            // The sequence Mounts.GetLoader runs: the enabled state, then the entry.
+            while (!Volatile.Read(ref stop))
+                if (!mount.ReadConsistent(m => m.IsMounted && m.Exists("readme.txt")))
+                    Interlocked.Increment(ref bad);
+                else
+                    Interlocked.Increment(ref reads);
+        })).ToArray();
+        // Keep refreshing until the readers have really run alongside them, and for at least a second.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var refreshes = 0;
+        while (refreshes < 2000 || clock.ElapsedMilliseconds < 1000 || Volatile.Read(ref reads) < 20_000)
+        {
+            host.Refresh("fake");
+            refreshes++;
+            if (clock.ElapsedMilliseconds > 60_000) break;
+        }
+        Volatile.Write(ref stop, true);
+        Task.WaitAll(readers);
+        T.Eq(0, bad, $"false answers during refreshes ({reads} good reads, {refreshes} refreshes)");
+        T.Check(reads >= 20_000, "the readers ran alongside the refreshes");
+    }
+
+    [MountTest]
+    public static void RefreshNotifiesSubscribersAndShutsOldLoadersDown()
+    {
+        using var dir = new T.TempDir();
+        Fixture.Populate(dir);
+        var host = Fixture.HostFor(dir, typeof(FakeMount));
+        host.Mount("fake");
+        var mount = (FakeMount)host.Get("fake")!;
+        var events = 0;
+        host.StateChanged += m => { if (ReferenceEquals(m, mount)) Interlocked.Increment(ref events); };
+        var before = mount.Resources.ToArray();
+        host.Refresh("fake");
+        T.Check(events >= 1, "a refresh raises a state event");
+        T.Check(before.All(l => l.IsShutdown), "the old loaders were shut down");
+        T.Check(mount.IsMounted && mount.Exists("readme.txt"), "still found after");
+    }
+
+    [MountTest]
     public static void RefreshPicksUpChangedFiles()
     {
         using var dir = new T.TempDir();

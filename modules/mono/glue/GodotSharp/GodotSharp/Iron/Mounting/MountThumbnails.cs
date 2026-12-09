@@ -206,11 +206,11 @@ internal static class MountThumbnails
         // A disabled mount's thumbnails go: the loaders they belong to are gone.
         Mounts.StateChanged += mount =>
         {
-            if (mount.IsMounted)
-                return;
+            // Also on a refresh, which leaves the mount enabled but shuts its old loaders down.
+            var disabled = !mount.IsMounted;
             lock (Entries)
             {
-                foreach (var key in Entries.Where(pair => ReferenceEquals(pair.Value.Loader.Mount, mount) || pair.Value.Loader.IsShutdown).Select(pair => pair.Key).ToArray())
+                foreach (var key in Entries.Where(pair => pair.Value.Loader.IsShutdown || (disabled && ReferenceEquals(pair.Value.Loader.Mount, mount))).Select(pair => pair.Key).ToArray())
                     Entries.Remove(key);
             }
         };

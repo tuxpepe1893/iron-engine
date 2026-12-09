@@ -243,11 +243,35 @@ public abstract class BaseGameMount
     // that lands between the shutdown and the new index would find nothing in a mount that is enabled before and after.
     private int _refreshing;
 
+    // Counts refresh starts and ends: odd while a refresh is in progress. Lets a query that straddles one notice it.
+    private int _refreshVersion;
+
     /// <summary>Wait while a refresh is in progress on another thread, so the caller sees the mount before or after it, never in between.</summary>
     internal void WaitForRefresh()
     {
         if (Volatile.Read(ref _refreshing) == 0) return;
         lock (_resourcesLock) { }
+    }
+
+    /// <summary>
+    /// Run a lookup so that it sees the mount entirely before or entirely after any refresh: if one began or ended while
+    /// <paramref name="query"/> ran, its answer is discarded and it runs again. The thread doing the refresh runs it as is.
+    /// </summary>
+    internal T ReadConsistent<T>(Func<BaseGameMount, T> query)
+    {
+        while (true)
+        {
+            var version = Volatile.Read(ref _refreshVersion);
+            if ((version & 1) != 0)
+            {
+                if (_resourcesLock.IsHeldByCurrentThread) return query(this);
+                lock (_resourcesLock) { }
+                continue;
+            }
+
+            var result = query(this);
+            if (version == Volatile.Read(ref _refreshVersion)) return result;
+        }
     }
 
     /// <summary>
@@ -262,12 +286,13 @@ public abstract class BaseGameMount
     private readonly Lock _eventLock = new();
     private bool _notifiedMounted;
 
-    private void NotifyStateChanged()
+    // force: a refresh replaced the loaders without the enabled state ever being seen to change, but subscribers still need to hear of it.
+    private void NotifyStateChanged(bool force = false)
     {
         lock (_eventLock)
         {
             var mounted = IsMounted;
-            if (mounted == _notifiedMounted)
+            if (mounted == _notifiedMounted && !force)
                 return;
             _notifiedMounted = mounted;
             _host?.RaiseStateChanged(this);
@@ -431,7 +456,7 @@ public abstract class BaseGameMount
         return entries;
     }
 
-    private void FinishShutdown(MountResourceLoader[] entries)
+    private void FinishShutdown(MountResourceLoader[] entries, bool force = false)
     {
         // Loader teardown may wait for other resource queries; never hold the mount gate here.
         foreach (var entry in entries)
@@ -439,7 +464,7 @@ public abstract class BaseGameMount
             try { entry?.ShutdownInternal(); }
             catch (Exception e) { Log.Warning(e, $"Couldn't shut down resource '{entry?.Path}'."); }
         }
-        NotifyStateChanged();
+        NotifyStateChanged(force);
     }
 
     /// <summary>
@@ -466,11 +491,11 @@ public abstract class BaseGameMount
     /// </summary>
     public IReadOnlyCollection<MountResourceLoader> Resources
     {
-        get
+        get => ReadConsistent(mount =>
         {
-            EnsureResources();
-            lock (_entriesLock) return _entries.Values.ToArray();
-        }
+            mount.EnsureResources();
+            lock (mount._entriesLock) return mount._entries.Values.ToArray();
+        });
     }
 
     /// <summary>
@@ -478,6 +503,9 @@ public abstract class BaseGameMount
     /// the mount, or the full <c>mount://ident/path</c>. Lookups ignore case.
     /// </summary>
     public MountResourceLoader? GetByPath(string path)
+        => ReadConsistent(mount => mount.GetByPathCore(path));
+
+    private MountResourceLoader? GetByPathCore(string path)
     {
         if (string.IsNullOrEmpty(path) || path.Length > MaxPathLength)
             return default;
@@ -676,27 +704,36 @@ public abstract class BaseGameMount
 
         // Shutdown, detection and enabling happen under the resource lock, with queries waiting for the end of it. The
         // loaders' teardown does not: it may wait for queries (see FinishShutdown).
+        // Initialize is user code and runs under the lock: it must not wait for another thread that queries this mount.
         MountResourceLoader[]? old = null;
         var enabled = false;
-        lock (_resourcesLock)
+        try
         {
-            if (IsMounted)
+            lock (_resourcesLock)
             {
-                Volatile.Write(ref _refreshing, 1);
-                try
+                if (IsMounted)
                 {
-                    old = ShutdownResources();
-                    InitializeInternal(host);
-                    enabled = MountCore();
-                }
-                finally
-                {
-                    Volatile.Write(ref _refreshing, 0);
+                    Volatile.Write(ref _refreshing, 1);
+                    Interlocked.Increment(ref _refreshVersion);
+                    try
+                    {
+                        old = ShutdownResources();
+                        InitializeInternal(host);
+                        enabled = MountCore();
+                    }
+                    finally
+                    {
+                        Interlocked.Increment(ref _refreshVersion);
+                        Volatile.Write(ref _refreshing, 0);
+                    }
                 }
             }
         }
-
-        if (old is not null) FinishShutdown(old);
-        else if (enabled) NotifyStateChanged();
+        finally
+        {
+            // Even when Initialize threw: the old loaders still have to be torn down, and subscribers told.
+            if (old is not null) FinishShutdown(old, force: true);
+            else if (enabled) NotifyStateChanged();
+        }
     }
 }
