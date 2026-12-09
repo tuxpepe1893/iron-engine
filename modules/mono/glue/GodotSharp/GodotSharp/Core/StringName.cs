@@ -19,6 +19,9 @@ namespace Godot
 
         private WeakReference<IDisposable>? _weakReferenceToSelf;
 
+        // The string returned by ToString(), computed on first use (a StringName is immutable).
+        private string? _outputString;
+
         ~StringName()
         {
             Dispose(false);
@@ -71,6 +74,8 @@ namespace Godot
             {
                 NativeValue = (godot_string_name.movable)NativeFuncs.godotsharp_string_name_new_from_string(name);
                 _weakReferenceToSelf = DisposablesTracker.RegisterDisposable(this);
+                // A StringName never changes or simplifies, so the string it was made from is what ToString() returns.
+                _outputString = name;
             }
         }
 
@@ -96,10 +101,13 @@ namespace Godot
             if (IsEmpty)
                 return string.Empty;
 
+            if (_outputString is not null)
+                return _outputString;
+
             var src = (godot_string_name)NativeValue;
             NativeFuncs.godotsharp_string_name_as_string(out godot_string dest, src);
             using (dest)
-                return Marshaling.ConvertStringToManaged(dest);
+                return _outputString = Marshaling.ConvertStringToManaged(dest);
         }
 
         /// <summary>

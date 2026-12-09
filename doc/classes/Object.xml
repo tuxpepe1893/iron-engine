@@ -825,5 +825,8 @@
 		<constant name="CONNECT_APPEND_SOURCE_OBJECT" value="16" enum="ConnectFlags" is_bitfield="true">
 			On signal emission, the source object is automatically appended after the original arguments of the signal, regardless of the connected [Callable]'s unbinds which affect only the original arguments of the signal (see [method Callable.unbind], [method Callable.get_unbound_arguments_count]).
 		</constant>
+		<constant name="CONNECT_NO_EDITOR" value="64" enum="ConnectFlags" is_bitfield="true">
+			The connection is skipped when the signal is emitted by a [Node] that is part of the scene currently opened in the editor (see [method Node.is_part_of_edited_scene]). This only has an effect in editor builds, while [method Engine.is_editor_hint] is [code]true[/code]; in exported projects and when running the game the connection behaves normally. Connections created from the editor's Signals dock set this flag, so that signals emitted by nodes of the edited scene (for example by an [AnimationPlayer]) do not trigger gameplay code while editing.
+		</constant>
 	</constants>
 </class>

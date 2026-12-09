@@ -103,6 +103,19 @@
 				Deletes the point [param idx] from the curve. Sends an error to the console if [param idx] is out of bounds.
 			</description>
 		</method>
+		<method name="reset_all_points_handles">
+			<return type="void" />
+			<description>
+				Applies to ENTIRE curve. Opposite of [method smooth_all_points], sets all handle values to 0.  Every point will be an immediate "turn" with no smoothing.
+			</description>
+		</method>
+		<method name="reset_point_handles">
+			<return type="void" />
+			<param index="0" name="idx" type="int" />
+			<description>
+				Sets the [code]in[/code] and [code]out[/code] handles of the point [param idx] to [code]Vector3(0, 0, 0)[/code]. If [param idx] is out of bounds, the function sends an error to the console.
+			</description>
+		</method>
 		<method name="sample" qualifiers="const">
 			<return type="Vector3" />
 			<param index="0" name="idx" type="int" />
@@ -177,6 +190,13 @@
 			<description>
 				Sets the tilt angle in radians for the point [param idx]. If the index is out of bounds, the function sends an error to the console.
 				The tilt controls the rotation along the look-at axis an object traveling the path would have. In the case of a curve controlling a [PathFollow3D], this tilt is an offset over the natural tilt the [PathFollow3D] calculates.
+			</description>
+		</method>
+		<method name="smooth_all_points">
+			<return type="void" />
+			<description>
+				Applies to ENTIRE curve. Automatically interpolates a smooth transition between ALL curve points.
+				This will OVERRIDE any existing handles. Each point gets handles of one quarter of the chord between its neighbors (wrapping around if the curve is closed, the end points of an open curve use their single neighbor). Note that this differs from [method Curve2D.smooth_all_points], which uses one sixth of the chord and leaves the end points without handles. Needs at least 3 points.
 			</description>
 		</method>
 		<method name="tessellate" qualifiers="const">

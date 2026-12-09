@@ -361,6 +361,7 @@ public:
 		CONNECT_REFERENCE_COUNTED = 8,
 		CONNECT_APPEND_SOURCE_OBJECT = 16,
 		CONNECT_INHERITED = 32, // Used in editor builds.
+		CONNECT_NO_EDITOR = 64, // The slot is skipped when the emitting node is part of the scene being edited in the editor.
 	};
 
 	// Store on each object a bitfield to quickly test whether it is derived from some "key" classes

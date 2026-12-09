@@ -59,6 +59,38 @@ TEST_CASE("[Math] C++ macros") {
 	CHECK(SIGN(Math::NaN) == 0.0);
 }
 
+TEST_CASE_TEMPLATE("[Math] sin_cos matches sin and cos", T, float, double) {
+	// sin_cos() is a faster way to get both values, it must agree with sin() and cos() (to the last bit or two).
+	const T tolerance = std::is_same_v<T, float> ? T(2e-7) : T(4e-16);
+	double max_difference = 0.0;
+	for (int i = -2000; i <= 2000; i++) {
+		const T angle = T(i) * T(0.0123456789);
+		T s = 0, c = 0;
+		Math::sin_cos(angle, s, c);
+		const T expected_sin = Math::sin(angle);
+		const T expected_cos = Math::cos(angle);
+		max_difference = MAX(max_difference, MAX(Math::abs(double(s) - double(expected_sin)), Math::abs(double(c) - double(expected_cos))));
+		REQUIRE_MESSAGE(Math::abs(s - expected_sin) <= tolerance, "sin_cos sine differs at ", i);
+		REQUIRE_MESSAGE(Math::abs(c - expected_cos) <= tolerance, "sin_cos cosine differs at ", i);
+	}
+	MESSAGE("Largest difference between sin_cos and sin/cos: ", max_difference);
+
+	// Special values.
+	T s = 1, c = 0;
+	Math::sin_cos(T(0), s, c);
+	CHECK(s == T(0));
+	CHECK(c == T(1));
+	Math::sin_cos(T(Math::PI * 0.5), s, c);
+	CHECK(s == doctest::Approx(1.0));
+	CHECK(c == doctest::Approx(0.0).epsilon(1e-6).scale(1.0));
+
+	// The results can be stored in a different type.
+	double ds = 0, dc = 0;
+	Math::sin_cos(T(1.0), ds, dc);
+	CHECK(ds == doctest::Approx(std::sin(1.0)));
+	CHECK(dc == doctest::Approx(std::cos(1.0)));
+}
+
 TEST_CASE("[Math] Power of two functions") {
 	static_assert(Math::next_power_of_2((uint32_t)0) == 0);
 	static_assert(Math::next_power_of_2((uint32_t)1) == 1);

@@ -48,6 +48,9 @@ namespace Godot
 
         private WeakReference<IDisposable>? _weakReferenceToSelf;
 
+        // The string returned by ToString(), computed on first use (a NodePath is immutable).
+        private string? _outputString;
+
         ~NodePath()
         {
             Dispose(false);
@@ -150,10 +153,13 @@ namespace Godot
             if (IsEmpty)
                 return string.Empty;
 
+            if (_outputString is not null)
+                return _outputString;
+
             var src = (godot_node_path)NativeValue;
             NativeFuncs.godotsharp_node_path_as_string(out godot_string dest, src);
             using (dest)
-                return Marshaling.ConvertStringToManaged(dest);
+                return _outputString = Marshaling.ConvertStringToManaged(dest);
         }
 
         /// <summary>
@@ -272,6 +278,31 @@ namespace Godot
         {
             var self = (godot_node_path)NativeValue;
             return NativeFuncs.godotsharp_node_path_get_subname_count(self);
+        }
+
+        /// <summary>
+        /// Returns the slice of the <see cref="NodePath"/>, from <paramref name="begin"/> (inclusive) to
+        /// <paramref name="end"/> (exclusive), as a new <see cref="NodePath"/>.<br/>
+        /// The absolute value of <paramref name="begin"/> and <paramref name="end"/> will be clamped to the sum of
+        /// <see cref="GetNameCount"/> and <see cref="GetSubNameCount"/>, so the default value for
+        /// <paramref name="end"/> makes it slice to the end of the <see cref="NodePath"/> by default
+        /// (i.e. <c>path.Slice(1)</c> is a shorthand for
+        /// <c>path.Slice(1, path.GetNameCount() + path.GetSubNameCount())</c>).<br/>
+        /// If either <paramref name="begin"/> or <paramref name="end"/> are negative, they will be relative to the
+        /// end of the <see cref="NodePath"/> (i.e. <c>path.Slice(0, -2)</c> is shorthand for
+        /// <c>path.Slice(0, path.GetNameCount() + path.GetSubNameCount() - 2)</c>).
+        /// </summary>
+        /// <param name="begin">The index of the name or subname at which to start the slice.</param>
+        /// <param name="end">The index (exclusive) of the name or subname at which to end the slice.</param>
+        /// <returns>A slice of the <see cref="NodePath"/> bounded by <paramref name="begin"/> and <paramref name="end"/>.</returns>
+        public NodePath Slice(int begin, int end = int.MaxValue)
+        {
+            var self = (godot_node_path)NativeValue;
+
+            NativeFuncs.godotsharp_node_path_slice(self, begin, end, out godot_node_path slicedNodePath);
+
+            // The new NodePath owns the native value.
+            return CreateTakingOwnershipOfDisposableValue(slicedNodePath);
         }
 
         /// <summary>

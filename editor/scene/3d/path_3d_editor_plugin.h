@@ -5,6 +5,8 @@
 /*                             GODOT ENGINE                               */
 /*                        https://godotengine.org                         */
 /**************************************************************************/
+/* Copyright (c) 2024-present Redot Engine contributors                   */
+/*                                          (see REDOT_AUTHORS.md)        */
 /* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
 /* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
 /*                                                                        */
@@ -34,6 +36,8 @@
 #include "editor/scene/3d/node_3d_editor_gizmos.h"
 #include "scene/3d/camera_3d.h"
 #include "scene/3d/path_3d.h"
+#include "scene/gui/separator.h"
+#include "scene/resources/style_box_line.h"
 
 class HBoxContainer;
 class MenuButton;
@@ -85,6 +89,7 @@ class Path3DGizmoPlugin : public EditorNode3DGizmoPlugin {
 	// Locking basis is meant to ensure a predictable behavior during translation of the curve points in "local space transform mode".
 	// Without the locking, the gizmo/point, in "local space transform mode", wouldn't follow a straight path and would curve and twitch in an unpredictable way.
 	HashMap<int, Basis> transformation_locked_basis;
+	HashMap<int, Vector3> transformation_locked_origins; // Global drag origins, for the axis locks.
 
 protected:
 	Ref<EditorNode3DGizmo> create_gizmo(Node3D *p_spatial) override;
@@ -122,6 +127,17 @@ class Path3DEditorPlugin : public EditorPlugin {
 	Button *curve_edit_tilt = nullptr;
 	Button *curve_del = nullptr;
 	Button *curve_closed = nullptr;
+
+	Ref<StyleBoxLine> separator_line_style;
+	VSeparator *axis_separator_left = nullptr;
+	Button *axis_lock_x = nullptr;
+	Button *axis_lock_y = nullptr;
+	Button *axis_lock_z = nullptr;
+	VSeparator *axis_separator_right = nullptr;
+	Button *curve_smooth = nullptr;
+	Button *curve_reset_handles = nullptr;
+	VSeparator *separator_clear_points = nullptr;
+
 	Button *curve_clear_points = nullptr;
 	MenuButton *handle_menu = nullptr;
 
@@ -152,6 +168,11 @@ class Path3DEditorPlugin : public EditorPlugin {
 
 	void _create_curve();
 	void _confirm_clear_points();
+	void _apply_axis_locks(const Vector3 &p_reference_global, Vector3 &r_global_point) const;
+	void _update_axis_lock_icons();
+	void _smooth_all_points();
+	void _reset_all_points_handles();
+	void _delete_selected_points();
 	void _clear_points();
 	void _clear_curve_points();
 	void _restore_curve_points(const PackedVector3Array &p_points);

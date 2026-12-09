@@ -84,6 +84,33 @@ TEST_CASE("[LocalVector] Push Back char.") {
 	CHECK(vector[7] == 0);
 }
 
+TEST_CASE("[LocalVector] Push Back char.") {
+	// Regression test: memnew_placement() on a `char *` must construct into the given memory (Redot #1417, godot#112033).
+	LocalVector<char> vector;
+	vector.push_back('a');
+	vector.push_back('b');
+	vector.push_back('c');
+	vector.insert(1, 'x');
+
+	CHECK(vector.size() == 4);
+	CHECK(vector[0] == 'a');
+	CHECK(vector[1] == 'x');
+	CHECK(vector[2] == 'b');
+	CHECK(vector[3] == 'c');
+
+	vector.resize_initialized(8);
+	CHECK(vector[3] == 'c');
+	CHECK(vector[4] == 0);
+	CHECK(vector[7] == 0);
+
+	// Direct placement into a char buffer.
+	alignas(int) char buffer[sizeof(int)] = {};
+	char *dest = buffer;
+	int *constructed = memnew_placement(dest, int(0x01020304));
+	CHECK(static_cast<void *>(constructed) == static_cast<void *>(buffer));
+	CHECK(*reinterpret_cast<int *>(buffer) == 0x01020304);
+}
+
 TEST_CASE("[LocalVector] Find, has.") {
 	LocalVector<int> vector;
 	vector.push_back(3);

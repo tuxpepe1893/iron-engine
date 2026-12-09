@@ -4845,6 +4845,15 @@ void Viewport::_camera_3d_make_next_current(Camera3D *p_exclude) {
 	}
 }
 
+bool Viewport::is_camera_3d_override_enabled() const {
+	ERR_READ_THREAD_GUARD_V(false);
+#if DEBUG_ENABLED
+	return camera_3d_override.is_enabled();
+#else
+	return false;
+#endif // DEBUG_ENABLED
+}
+
 #if DEBUG_ENABLED
 void Viewport::enable_camera_3d_override(bool p_enable) {
 	ERR_MAIN_THREAD_GUARD;
@@ -4854,11 +4863,6 @@ void Viewport::enable_camera_3d_override(bool p_enable) {
 	} else {
 		camera_3d_override.disable(camera_3d);
 	}
-}
-
-bool Viewport::is_camera_3d_override_enabled() const {
-	ERR_READ_THREAD_GUARD_V(false);
-	return camera_3d_override.is_enabled();
 }
 
 Camera3D *Viewport::get_overridden_camera_3d() const {
@@ -5365,6 +5369,7 @@ void Viewport::_bind_methods() {
 
 	ClassDB::bind_method(D_METHOD("get_audio_listener_3d"), &Viewport::get_audio_listener_3d);
 	ClassDB::bind_method(D_METHOD("get_camera_3d"), &Viewport::get_camera_3d);
+	ClassDB::bind_method(D_METHOD("is_camera_3d_override_enabled"), &Viewport::is_camera_3d_override_enabled);
 	ClassDB::bind_method(D_METHOD("set_as_audio_listener_3d", "enable"), &Viewport::set_as_audio_listener_3d);
 	ClassDB::bind_method(D_METHOD("is_audio_listener_3d"), &Viewport::is_audio_listener_3d);
 

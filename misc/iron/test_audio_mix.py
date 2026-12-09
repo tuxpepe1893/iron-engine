@@ -10,6 +10,7 @@ calls AudioServer.audio_server_process every 4096 frames in real time) and asser
   * nothing playing -> the capture is silent, but frames are being mixed,
   * an AudioStreamPlayer at 0 dB -> RMS 0.5 / sqrt(2) on both channels, -6 dB -> half of that, -80 dB -> silence,
   * stop() -> silence,
+  * a fresh AudioEffectStereoEnhance with a delay on a silent bus -> exactly zero output (zeroed delay buffer),
   * AudioStreamPlayer2D left of the AudioListener2D -> louder on the left channel, right of it -> louder on the
     right, on the listener -> equal levels.
 
@@ -148,6 +149,13 @@ public partial class AudioProbe : Node
             await Wait(0.5);
 
             await Measure("idle", 0.4);
+
+            // A new stereo enhance instance must start with a zeroed delay buffer: silence in, silence out. The right
+            // channel is delayed by TimePullout, so that part of its output comes straight from the buffer.
+            AudioServer.AddBusEffect(_sub, new AudioEffectStereoEnhance { TimePulloutMs = 40.0f }, 0);
+            await Measure("stereo_enhance_idle", 0.5);
+            AudioServer.RemoveBusEffect(_sub, 0);
+            await Wait(0.3);
 
             var player = new AudioStreamPlayer { Stream = _stream, Bus = "Sub" };
             AddChild(player);
@@ -338,6 +346,7 @@ def main():
                 level(n)[2] > 10000
                 for n in (
                     "idle",
+                    "stereo_enhance_idle",
                     "player_0db",
                     "player_minus6db",
                     "player_minus80db",
@@ -350,6 +359,14 @@ def main():
             ),
         )
         quiet("idle")
+        # Zero: the first mixed buffer of a fresh effect instance must not contain uninitialized memory. This
+        # catches the bug only when the allocator hands out dirty memory, so a pass is evidence, not proof (the
+        # deterministic check is the doctest "[AudioEffectStereoEnhance]" in tests/servers).
+        sl, sr, sframes = level("stereo_enhance_idle")
+        record(
+            f"stereo_enhance_idle: RMS {sl:.6f}/{sr:.6f} is 0 (to the 5 printed decimals) over {sframes} frames",
+            sframes > 10000 and sl < 1e-5 and sr < 1e-5,
+        )
         near("player_0db", full, 0.02)
         near("player_minus6db", full / 2.0, 0.01)
         quiet("player_minus80db")

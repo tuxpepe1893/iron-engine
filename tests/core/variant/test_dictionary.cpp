@@ -33,6 +33,7 @@
 TEST_FORCE_LINK(test_dictionary)
 
 #include "core/object/ref_counted.h"
+#include "tests/test_tools.h"
 #include "core/variant/typed_dictionary.h"
 
 namespace TestDictionary {
@@ -749,5 +750,41 @@ TEST_CASE("[Dictionary] RefCounted value init") {
 	CHECK_EQ(tdict[0.0], Variant(a));
 	CHECK_EQ(tdict[5.0], Variant(b));
 }
+
+#ifdef DEBUG_ENABLED
+TEST_CASE("[Dictionary] Typed object keys and values accept freed objects in lookups") {
+	Object *freed = memnew(Object);
+	const Variant freed_variant = freed;
+
+	Dictionary dict;
+	dict.set_typed(Variant::OBJECT, "Object", Variant(), Variant::OBJECT, "Object", Variant());
+	dict[freed_variant] = freed_variant;
+	memdelete(freed);
+
+	ErrorDetector ed;
+	CHECK(dict.has(freed_variant));
+	CHECK(dict.has_all(Array({ freed_variant })));
+	CHECK(dict.get(freed_variant, Variant()) == freed_variant);
+	CHECK(dict.find_key(freed_variant) == freed_variant);
+	CHECK(const_cast<const Dictionary &>(dict).getptr(freed_variant) != nullptr);
+	CHECK_FALSE(ed.has_error);
+
+	CHECK(dict.erase(freed_variant));
+	CHECK_FALSE(ed.has_error);
+	CHECK(dict.is_empty());
+
+	// Never present, still a valid question.
+	CHECK_FALSE(dict.has(freed_variant));
+	CHECK_FALSE(dict.erase(freed_variant));
+	CHECK_FALSE(ed.has_error);
+
+	// Inserting with a freed key is still rejected.
+	ERR_PRINT_OFF;
+	dict.set(freed_variant, Variant());
+	ERR_PRINT_ON;
+	CHECK(ed.has_error);
+	CHECK(dict.is_empty());
+}
+#endif // DEBUG_ENABLED
 
 } // namespace TestDictionary

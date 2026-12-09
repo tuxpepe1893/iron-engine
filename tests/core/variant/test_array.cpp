@@ -790,4 +790,55 @@ TEST_CASE("[Array] Test typed arrays") {
 	CHECK_EQ(arr3.get_typed_class_name(), "Node");
 }
 
+#ifdef DEBUG_ENABLED
+TEST_CASE("[Array] Typed object arrays accept freed objects in lookups") {
+	Object *kept = memnew(Object);
+	Object *freed = memnew(Object);
+	const Variant kept_variant = kept;
+	const Variant freed_variant = freed;
+
+	Array arr;
+	arr.set_typed(Variant::OBJECT, "Object", Variant());
+	arr.push_back(kept_variant);
+	arr.push_back(freed_variant);
+	arr.push_back(freed_variant);
+	memdelete(freed);
+
+	ErrorDetector ed;
+	CHECK(arr.has(freed_variant));
+	CHECK_FALSE(ed.has_error);
+	CHECK(arr.find(freed_variant) == 1);
+	CHECK(arr.rfind(freed_variant) == 2);
+	CHECK(arr.count(freed_variant) == 2);
+	CHECK_FALSE(ed.has_error);
+	CHECK(arr.find(kept_variant) == 0);
+
+	// The freed object can be removed from the array.
+	arr.erase(freed_variant);
+	CHECK_FALSE(ed.has_error);
+	CHECK(arr.size() == 2);
+	arr.erase(freed_variant);
+	CHECK(arr.size() == 1);
+
+	// Lookups for something that was never in the array are fine too.
+	Object *never_added = memnew(Object);
+	const Variant never_added_variant = never_added;
+	memdelete(never_added);
+	CHECK_FALSE(arr.has(never_added_variant));
+	CHECK(arr.find(never_added_variant) == -1);
+	CHECK(arr.count(never_added_variant) == 0);
+	CHECK_FALSE(ed.has_error);
+
+	// Writing a freed object is still an error.
+	ed.clear();
+	ERR_PRINT_OFF;
+	arr.push_back(never_added_variant);
+	ERR_PRINT_ON;
+	CHECK(ed.has_error);
+	CHECK(arr.size() == 1);
+
+	memdelete(kept);
+}
+#endif // DEBUG_ENABLED
+
 } // namespace TestArray

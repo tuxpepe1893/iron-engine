@@ -5,6 +5,8 @@
 /*                             GODOT ENGINE                               */
 /*                        https://godotengine.org                         */
 /**************************************************************************/
+/* Copyright (c) 2024-present Redot Engine contributors                   */
+/*                                          (see REDOT_AUTHORS.md)        */
 /* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
 /* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
 /*                                                                        */
@@ -42,8 +44,10 @@
 #include "editor/scene/3d/node_3d_editor_viewport.h"
 #include "editor/settings/editor_settings.h"
 #include "scene/debugger/view_3d_controller.h"
+#include "scene/gui/control.h"
 #include "scene/gui/dialogs.h"
 #include "scene/gui/menu_button.h"
+#include "scene/gui/separator.h"
 #include "scene/main/scene_tree.h"
 #include "scene/resources/curve.h"
 
@@ -140,9 +144,18 @@ void Path3DGizmo::set_handle(int p_id, bool p_secondary, Camera3D *p_camera, con
 			ray_params.to = ray_from + ray_dir * p_camera->get_far();
 			PS3DT::RayResult result;
 			if (ss->intersect_ray(ray_params, result)) {
-				Vector3 local = gi.xform(result.position);
-				c->set_point_position(idx, local);
-				return;
+				// Constrain the collider hit the same way as the plane path.
+				Vector3 snapped = result.position;
+				Path3DEditorPlugin::singleton->_apply_axis_locks(gt.xform(original), snapped);
+
+				// If honoring the lock pulled the point off the surface, treat it as a miss
+				// and fall through to the plane intersection below.
+				const float snap_tolerance = Node3DEditor::get_singleton()->is_snap_enabled() ? Node3DEditor::get_singleton()->get_translate_snap() : 0.25f;
+				if (snapped.distance_to(result.position) <= snap_tolerance) {
+					Vector3 local = gi.xform(snapped);
+					c->set_point_position(idx, local);
+					return;
+				}
 			}
 			// Will continue and do the plane intersect_ray if doesn't hit anything.
 		}
@@ -152,6 +165,7 @@ void Path3DGizmo::set_handle(int p_id, bool p_secondary, Camera3D *p_camera, con
 				inters.snapf(snap);
 			}
 
+			Path3DEditorPlugin::singleton->_apply_axis_locks(gt.xform(original), inters);
 			Vector3 local = gi.xform(inters);
 			c->set_point_position(idx, local);
 		}
@@ -607,6 +621,23 @@ EditorPlugin::AfterGUIInput Path3DEditorPlugin::forward_3d_gui_input(Camera3D *p
 
 	static const int click_dist = 10; //should make global
 
+	Ref<InputEventKey> k = p_event;
+	if (k.is_valid() && k->is_pressed() && curve_edit->is_pressed() &&
+			(k->get_keycode() == Key::BACKSPACE || k->get_keycode() == Key::KEY_DELETE)) {
+		// Only consume the key if some points are selected.
+		for (Ref<Node3DGizmo> g : path->get_gizmos()) {
+			Ref<EditorNode3DGizmo> gz = g;
+			if (gz.is_valid()) {
+				if (!gz->get_subgizmo_selection().is_empty()) {
+					_delete_selected_points();
+					p_camera->get_viewport()->set_input_as_handled();
+					return EditorPlugin::AFTER_GUI_INPUT_STOP;
+				}
+				break;
+			}
+		}
+	}
+
 	Ref<InputEventMouseButton> mb = p_event;
 
 	if (mb.is_valid()) {
@@ -729,6 +760,9 @@ EditorPlugin::AfterGUIInput Path3DEditorPlugin::forward_3d_gui_input(Camera3D *p
 
 				Vector3 inters;
 				if (p.intersects_ray(ray_from, ray_dir, &inters)) {
+					if (c->get_point_count() > 0) {
+						_apply_axis_locks(gt.xform(c->get_point_position(c->get_point_count() - 1)), inters);
+					}
 					ur->create_action(TTR("Add Point to Curve"));
 					ur->add_do_method(c.ptr(), "add_point", it.xform(inters), Vector3(), Vector3(), -1);
 					ur->add_undo_method(c.ptr(), "remove_point", c->get_point_count());
@@ -928,6 +962,95 @@ void Path3DEditorPlugin::_restore_curve_points(const PackedVector3Array &p_point
 	}
 }
 
+void Path3DEditorPlugin::_apply_axis_locks(const Vector3 &p_reference_global, Vector3 &r_global_point) const {
+	if (axis_lock_x->is_pressed()) {
+		r_global_point.x = p_reference_global.x;
+	}
+	if (axis_lock_y->is_pressed()) {
+		r_global_point.y = p_reference_global.y;
+	}
+	if (axis_lock_z->is_pressed()) {
+		r_global_point.z = p_reference_global.z;
+	}
+}
+
+void Path3DEditorPlugin::_update_axis_lock_icons() {
+	const StringName axis_names[3] = { SNAME("X_Letter"), SNAME("Y_Letter"), SNAME("Z_Letter") };
+	const StringName lock_names[3] = { SNAME("X_Letter_Locked"), SNAME("Y_Letter_Locked"), SNAME("Z_Letter_Locked") };
+	Button *buttons[3] = { axis_lock_x, axis_lock_y, axis_lock_z };
+
+	// These icons use a separate SVG for their toggled state, so the pressed tint is disabled.
+	for (int i = 0; i < 3; i++) {
+		buttons[i]->add_theme_color_override(SNAME("icon_pressed_color"), Color(1, 1, 1));
+		buttons[i]->set_button_icon(topmenu_bar->get_editor_theme_icon(buttons[i]->is_pressed() ? lock_names[i] : axis_names[i]));
+	}
+}
+
+void Path3DEditorPlugin::_smooth_all_points() {
+	ERR_FAIL_NULL(path);
+	Ref<Curve3D> c = path->get_curve();
+	ERR_FAIL_COND(c.is_null());
+	if (c->get_point_count() < 3) {
+		return;
+	}
+	EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
+	ur->create_action(TTR("Smooth All Points"), UndoRedo::MERGE_DISABLE, c.ptr());
+	ur->add_do_method(c.ptr(), "smooth_all_points");
+	ur->add_undo_method(c.ptr(), "_set_data", c->call("_get_data"));
+	ur->commit_action();
+}
+
+void Path3DEditorPlugin::_reset_all_points_handles() {
+	ERR_FAIL_NULL(path);
+	Ref<Curve3D> c = path->get_curve();
+	ERR_FAIL_COND(c.is_null());
+	if (c->get_point_count() == 0) {
+		return;
+	}
+	EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
+	ur->create_action(TTR("Reset All Handles"), UndoRedo::MERGE_DISABLE, c.ptr());
+	ur->add_do_method(c.ptr(), "reset_all_points_handles");
+	ur->add_undo_method(c.ptr(), "_set_data", c->call("_get_data"));
+	ur->commit_action();
+}
+
+void Path3DEditorPlugin::_delete_selected_points() {
+	ERR_FAIL_NULL(path);
+	Ref<Curve3D> c = path->get_curve();
+	ERR_FAIL_COND(c.is_null());
+
+	Ref<EditorNode3DGizmo> gizmo;
+	for (Ref<Node3DGizmo> g : path->get_gizmos()) {
+		gizmo = g;
+		if (gizmo.is_valid()) {
+			break;
+		}
+	}
+	ERR_FAIL_COND(gizmo.is_null());
+
+	Vector<int> selection = gizmo->get_subgizmo_selection();
+	selection.sort();
+	if (selection.is_empty()) {
+		return;
+	}
+
+	EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
+	ur->create_action(TTR("Remove Path Points"), UndoRedo::MERGE_DISABLE, c.ptr());
+	// Do: remove the highest index first so lower indices stay valid.
+	for (int i = selection.size() - 1; i >= 0; i--) {
+		ur->add_do_method(c.ptr(), "remove_point", selection[i]);
+	}
+	// Undo: re-add the lowest index first.
+	for (int i = 0; i < selection.size(); i++) {
+		const int idx = selection[i];
+		ERR_CONTINUE(idx < 0 || idx >= c->get_point_count());
+		ur->add_undo_method(c.ptr(), "add_point", c->get_point_position(idx), c->get_point_in(idx), c->get_point_out(idx), idx);
+		ur->add_undo_method(c.ptr(), "set_point_tilt", idx, c->get_point_tilt(idx));
+	}
+	ur->commit_action();
+	Node3DEditor::get_singleton()->clear_subgizmo_selection(path);
+}
+
 void Path3DEditorPlugin::_update_theme() {
 	curve_edit->set_button_icon(topmenu_bar->get_editor_theme_icon(SNAME("CurveEdit")));
 	curve_edit_curve->set_button_icon(topmenu_bar->get_editor_theme_icon(SNAME("CurveCurve")));
@@ -936,6 +1059,10 @@ void Path3DEditorPlugin::_update_theme() {
 	curve_del->set_button_icon(topmenu_bar->get_editor_theme_icon(SNAME("CurveDelete")));
 	curve_closed->set_button_icon(topmenu_bar->get_editor_theme_icon(SNAME("CurveClose")));
 	curve_clear_points->set_button_icon(topmenu_bar->get_editor_theme_icon(SNAME("Clear")));
+	curve_smooth->set_button_icon(topmenu_bar->get_editor_theme_icon(SNAME("CurveInOut")));
+	curve_reset_handles->set_button_icon(topmenu_bar->get_editor_theme_icon(SNAME("CurveLinear")));
+	separator_line_style->set_color(axis_separator_left->get_theme_color("accent_color", "Editor"));
+	_update_axis_lock_icons();
 	create_curve_button->set_button_icon(topmenu_bar->get_editor_theme_icon(SNAME("Curve3D")));
 }
 
@@ -986,6 +1113,9 @@ void Path3DEditorPlugin::_notification(int p_what) {
 						}
 					}
 					if (hit_something) {
+						if (c->get_point_count() > 0) {
+							_apply_axis_locks(gt.xform(c->get_point_position(c->get_point_count() - 1)), inters);
+						}
 						ur->create_action(TTR("Add Point to Curve"));
 						ur->add_do_method(c.ptr(), "add_point", it.xform(inters), Vector3(), Vector3(), -1);
 						ur->add_undo_method(c.ptr(), "remove_point", c->get_point_count());
@@ -1084,6 +1214,52 @@ Path3DEditorPlugin::Path3DEditorPlugin() {
 	curve_closed->set_tooltip_text(TTR("Close Curve"));
 	toolbar->add_child(curve_closed);
 	curve_closed->connect(SceneStringName(pressed), callable_mp(this, &Path3DEditorPlugin::_toggle_closed_curve));
+
+	separator_line_style.instantiate();
+	separator_line_style->set_thickness(2);
+	separator_line_style->set_vertical(true);
+
+	axis_separator_left = memnew(VSeparator);
+	axis_separator_left->add_theme_style_override("separator", separator_line_style);
+	toolbar->add_child(axis_separator_left);
+
+	const char *axis_names[3] = { "X", "Y", "Z" };
+	Button **axis_buttons[3] = { &axis_lock_x, &axis_lock_y, &axis_lock_z };
+	for (int i = 0; i < 3; i++) {
+		Button *b = memnew(Button);
+		b->set_theme_type_variation(SceneStringName(FlatButton));
+		b->set_toggle_mode(true);
+		b->set_focus_mode(Control::FOCUS_ACCESSIBILITY);
+		b->set_tooltip_text(vformat(TTR("Lock %s Axis"), axis_names[i]) + "\n" + vformat(TTR("New points and dragged points keep the previous %s coordinate (global space)."), axis_names[i]));
+		b->set_accessibility_name(vformat(TTR("Lock %s Axis"), axis_names[i]));
+		b->connect(SceneStringName(toggled), callable_mp(this, &Path3DEditorPlugin::_update_axis_lock_icons).unbind(1));
+		toolbar->add_child(b);
+		*axis_buttons[i] = b;
+	}
+
+	axis_separator_right = memnew(VSeparator);
+	axis_separator_right->add_theme_style_override("separator", separator_line_style);
+	toolbar->add_child(axis_separator_right);
+
+	curve_smooth = memnew(Button);
+	curve_smooth->set_theme_type_variation(SceneStringName(FlatButton));
+	curve_smooth->set_focus_mode(Control::FOCUS_ACCESSIBILITY);
+	curve_smooth->set_tooltip_text(TTR("Smooth All Points"));
+	curve_smooth->set_accessibility_name(TTRC("Smooth All Points"));
+	curve_smooth->connect(SceneStringName(pressed), callable_mp(this, &Path3DEditorPlugin::_smooth_all_points));
+	toolbar->add_child(curve_smooth);
+
+	curve_reset_handles = memnew(Button);
+	curve_reset_handles->set_theme_type_variation(SceneStringName(FlatButton));
+	curve_reset_handles->set_focus_mode(Control::FOCUS_ACCESSIBILITY);
+	curve_reset_handles->set_tooltip_text(TTR("Reset All Handles"));
+	curve_reset_handles->set_accessibility_name(TTRC("Reset All Handles"));
+	curve_reset_handles->connect(SceneStringName(pressed), callable_mp(this, &Path3DEditorPlugin::_reset_all_points_handles));
+	toolbar->add_child(curve_reset_handles);
+
+	separator_clear_points = memnew(VSeparator);
+	separator_clear_points->add_theme_style_override("separator", separator_line_style);
+	toolbar->add_child(separator_clear_points);
 
 	curve_clear_points = memnew(Button);
 	curve_clear_points->set_theme_type_variation(SceneStringName(FlatButton));
@@ -1270,8 +1446,23 @@ void Path3DGizmoPlugin::set_subgizmo_transform(const EditorNode3DGizmo *p_gizmo,
 	ERR_FAIL_COND(curve.is_null());
 	ERR_FAIL_INDEX(p_id, curve->get_point_count());
 
+	const Transform3D gt = path->get_global_transform();
+
 	if (!transformation_locked_basis.has(p_id)) {
 		transformation_locked_basis[p_id] = Basis(curve->get_point_baked_posture(p_id, true));
+	}
+	if (!transformation_locked_origins.has(p_id)) {
+		// The first call happens before the point has moved, so the current position is the drag origin.
+		transformation_locked_origins[p_id] = gt.xform(curve->get_point_position(p_id));
+	}
+
+	Path3DEditorPlugin *editor = Path3DEditorPlugin::singleton;
+	if (editor) {
+		// Axis locks act on global coordinates, regardless of the Path3D's own rotation.
+		Vector3 locked_global = gt.xform(p_transform.origin);
+		editor->_apply_axis_locks(transformation_locked_origins[p_id], locked_global);
+		curve->set_point_position(p_id, gt.affine_inverse().xform(locked_global));
+		return;
 	}
 	curve->set_point_position(p_id, p_transform.origin);
 }
@@ -1283,6 +1474,7 @@ void Path3DGizmoPlugin::commit_subgizmos(const EditorNode3DGizmo *p_gizmo, const
 	ERR_FAIL_COND(curve.is_null());
 
 	transformation_locked_basis.clear();
+	transformation_locked_origins.clear();
 
 	if (p_cancel) {
 		for (int i = 0; i < p_ids.size(); ++i) {

@@ -76,6 +76,21 @@ namespace Godot
         }
 
         /// <summary>
+        /// Performs a deep recursive equality check between two <see cref="Variant"/> values.
+        /// Arrays are equal when their sizes match and all elements are recursively equal, dictionaries when they
+        /// have the same keys with recursively equal values, and objects when both are <see langword="null"/>,
+        /// the same instance or have the same properties with recursively equal values. All other types use the
+        /// normal <c>==</c> comparison. Circular references are handled.
+        /// </summary>
+        /// <param name="a">The first value.</param>
+        /// <param name="b">The second value.</param>
+        /// <returns><see langword="true"/> if the values are deeply equal.</returns>
+        public static bool DeepEquals(Variant a, Variant b)
+        {
+            return NativeFuncs.godotsharp_deep_equals((godot_variant)a.NativeVar, (godot_variant)b.NativeVar).ToBool();
+        }
+
+        /// <summary>
         /// Loads a resource from the filesystem located at <paramref name="path"/>.
         /// The resource is loaded on the method call (unless it's referenced already
         /// elsewhere, e.g. in another script or in the scene), which might cause slight delay,

@@ -876,9 +876,10 @@ public:
 
 	Camera3D *get_camera_3d() const;
 
+	bool is_camera_3d_override_enabled() const; // Always false in builds without DEBUG_ENABLED.
+
 #if DEBUG_ENABLED
 	void enable_camera_3d_override(bool p_enable);
-	bool is_camera_3d_override_enabled() const;
 	Camera3D *get_overridden_camera_3d() const;
 	Camera3D *get_override_camera_3d() const;
 #endif // DEBUG_ENABLED

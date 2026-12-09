@@ -193,4 +193,34 @@ TEST_CASE("[SceneTree][Button] is_hovered()") {
 	memdelete(button);
 }
 
+TEST_CASE("[SceneTree][Button] Disabled cursor shape") {
+	Button *button = memnew(Button);
+	SceneTree::get_singleton()->get_root()->add_child(button);
+	button->set_default_cursor_shape(Control::CURSOR_POINTING_HAND);
+
+	CHECK(button->get_disabled_cursor_shape() == Control::CURSOR_ARROW);
+	CHECK(button->get_cursor_shape() == Control::CURSOR_POINTING_HAND);
+
+	button->set_disabled_cursor_shape(Control::CURSOR_FORBIDDEN);
+	CHECK(button->get_disabled_cursor_shape() == Control::CURSOR_FORBIDDEN);
+	// The enabled button keeps reporting its default cursor shape.
+	CHECK(button->get_cursor_shape() == Control::CURSOR_POINTING_HAND);
+
+	button->set_disabled(true);
+	CHECK(button->get_cursor_shape() == Control::CURSOR_FORBIDDEN);
+	button->set_disabled(false);
+	CHECK(button->get_cursor_shape() == Control::CURSOR_POINTING_HAND);
+
+	// Through the property system.
+	button->set("disabled_cursor_shape", Control::CURSOR_HELP);
+	CHECK(button->get_disabled_cursor_shape() == Control::CURSOR_HELP);
+
+	ERR_PRINT_OFF;
+	button->set_disabled_cursor_shape(Control::CURSOR_MAX);
+	ERR_PRINT_ON;
+	CHECK(button->get_disabled_cursor_shape() == Control::CURSOR_HELP);
+
+	memdelete(button);
+}
+
 } // namespace TestButton
