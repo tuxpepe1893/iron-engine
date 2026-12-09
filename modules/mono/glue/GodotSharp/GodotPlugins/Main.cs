@@ -133,6 +133,49 @@ namespace GodotPlugins
             }
         }
 
+        /// <summary>
+        /// Loads the managed Borealis renderer (drivers/borealis/managed/Iron.Borealis) from <paramref name="borealisDir"/>
+        /// into the default load context, so it shares GodotSharp with the engine, and has it fill the native function
+        /// table <paramref name="functionTable"/> (BorealisBackendFunctions, drivers/borealis/borealis_backend.h) by calling
+        /// <c>Iron.Borealis.Host.Register(functionTable, contentRoot, nativeDir)</c>. The folder holds Iron.Borealis.dll
+        /// and the assemblies it needs, and a <c>game</c> folder with Borealis' shaders (the Slang libraries are
+        /// found in <c>game/bin/&lt;platform&gt;</c>). Returns true on success.
+        /// </summary>
+        [UnmanagedCallersOnly]
+        // ReSharper disable once UnusedMember.Local
+        private static unsafe godot_bool InitializeBorealis(IntPtr functionTable, godot_string* borealisDir)
+        {
+            try
+            {
+                string dir = Path.GetFullPath(Marshaling.ConvertStringToManaged(*borealisDir));
+                string path = Path.Combine(dir, "Iron.Borealis.dll");
+                if (!File.Exists(path))
+                    throw new FileNotFoundException("The Borealis renderer is not installed.", path);
+
+                // Its dependencies (Borealis.dll and the others) sit next to it.
+                var context = AssemblyLoadContext.Default;
+                context.Resolving += (_, name) =>
+                {
+                    string candidate = Path.Combine(dir, name.Name + ".dll");
+                    return File.Exists(candidate) ? context.LoadFromAssemblyPath(candidate) : null;
+                };
+
+                var assembly = context.LoadFromAssemblyPath(path);
+                var method = assembly.GetType("Iron.Borealis.Host")?
+                    .GetMethod("Register", BindingFlags.Static | BindingFlags.Public);
+                if (method == null)
+                    throw new MissingMethodException("Iron.Borealis.Host", "Register");
+
+                method.Invoke(null, new object[] { functionTable, Path.Combine(dir, "game"), "" });
+                return godot_bool.True;
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine(e);
+                return godot_bool.False;
+            }
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         private struct PluginsCallbacks
         {
