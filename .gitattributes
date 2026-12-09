@@ -22,3 +22,7 @@ misc/msvs/* eol=crlf
 *.png binary
 *.ttf binary
 *.tza binary
+
+# Vendored Borealis: upstream keeps its content (shaders) in CRLF "for consistent content hashes"; do the same.
+thirdparty/borealis/game/** text=auto eol=crlf
+thirdparty/borealis/engine/**/*.csproj eol=lf

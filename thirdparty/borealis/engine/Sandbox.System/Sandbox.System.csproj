@@ -1,0 +1,95 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    IRON ENGINE: a slim Sandbox.System. Upstream's engine/Sandbox.System is the whole s&box base library and needs six
+    NuGet packages; Borealis uses 22 of its types (math structs, Color, StringToken, JobDispatcher, RealTime, MathX).
+    This project keeps the same assembly name and compiles only those upstream files and what they need, byte for byte
+    from the pinned revision, plus IronStubs.cs (the only file here that is not upstream). No package references.
+    See thirdparty/README.md.
+  -->
+
+  <PropertyGroup>
+    <VersionPrefix>1.0.1</VersionPrefix>
+    <TargetFramework>net11.0</TargetFramework>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AssemblyName>Sandbox.System</AssemblyName>
+    <PackageId>Sandbox.System</PackageId>
+    <NoWarn>1701;1702;1591</NoWarn>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+    <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="IronStubs.cs" />
+    <Compile Include="Attributes\Hotload.cs" />
+    <Compile Include="Attributes\Range.cs" />
+    <Compile Include="Extend\NumberExtensions.cs" />
+    <Compile Include="Extend\RandomExtension.cs" />
+    <Compile Include="Extend\StringExtensions.cs" />
+    <Compile Include="GlobalNamespace.cs" />
+    <Compile Include="Graphics\Color.Json.cs" />
+    <Compile Include="Graphics\Color.Rgba16.cs" />
+    <Compile Include="Graphics\Color.cs" />
+    <Compile Include="Graphics\Color32.Json.cs" />
+    <Compile Include="Graphics\Color32.cs" />
+    <Compile Include="Graphics\ColorHsv.cs" />
+    <Compile Include="Graphics\TextFlag.cs" />
+    <Compile Include="Math\Angles.Json.cs" />
+    <Compile Include="Math\Angles.cs" />
+    <Compile Include="Math\BBox.cs" />
+    <Compile Include="Math\Interpolation\IInterpolator.cs" />
+    <Compile Include="Math\Length.cs" />
+    <Compile Include="Math\Line.cs" />
+    <Compile Include="Math\Margin.cs" />
+    <Compile Include="Math\Matrix.cs" />
+    <Compile Include="Math\Matrix3x4.cs" />
+    <Compile Include="Math\Plane.cs" />
+    <Compile Include="Math\RangedFloat.Json.cs" />
+    <Compile Include="Math\RangedFloat.cs" />
+    <Compile Include="Math\Ray.cs" />
+    <Compile Include="Math\Rect.cs" />
+    <Compile Include="Math\RectInt.cs" />
+    <Compile Include="Math\Rotation.Json.cs" />
+    <Compile Include="Math\Rotation.cs" />
+    <Compile Include="Math\SpringDamper.cs" />
+    <Compile Include="Math\Transform.cs" />
+    <Compile Include="Math\Vector2.Json.cs" />
+    <Compile Include="Math\Vector2.Static.cs" />
+    <Compile Include="Math\Vector2.cs" />
+    <Compile Include="Math\Vector2Int.Json.cs" />
+    <Compile Include="Math\Vector2Int.cs" />
+    <Compile Include="Math\Vector3.Json.cs" />
+    <Compile Include="Math\Vector3.Static.cs" />
+    <Compile Include="Math\Vector3.Utility.cs" />
+    <Compile Include="Math\Vector3.cs" />
+    <Compile Include="Math\Vector3Int.Json.cs" />
+    <Compile Include="Math\Vector3Int.cs" />
+    <Compile Include="Math\Vector4.Json.cs" />
+    <Compile Include="Math\Vector4.cs" />
+    <Compile Include="Rand.cs" />
+    <Compile Include="Time\RealTime.cs" />
+    <Compile Include="UI\Calc\Calc.Parse.cs" />
+    <Compile Include="UI\Calc\Calc.Tokenize.cs" />
+    <Compile Include="UI\Calc\Calc.cs" />
+    <Compile Include="UI\RotationDegrees.cs" />
+    <Compile Include="Utility\FastTimer.cs" />
+    <Compile Include="Utility\FloatingPointMode.cs" />
+    <Compile Include="Utility\Hashing\XxHash3.cs" />
+    <Compile Include="Utility\Hashing\XxHashShared.cs" />
+    <Compile Include="Utility\JobDispatcher.cs" />
+    <Compile Include="Utility\MathX.cs" />
+    <Compile Include="Utility\Parse.cs" />
+    <Compile Include="Utility\StringToken.cs" />
+  </ItemGroup>
+
+</Project>
