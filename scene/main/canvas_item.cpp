@@ -874,7 +874,9 @@ void CanvasItem::draw_ellipse_arc(const Vector2 &p_center, real_t p_major, real_
 	const real_t delta_angle = CLAMP(p_end_angle - p_start_angle, -Math::TAU, Math::TAU);
 	for (int i = 0; i < p_point_count; i++) {
 		real_t theta = (i / (p_point_count - 1.0f)) * delta_angle + p_start_angle;
-		points_ptr[i] = p_center + Vector2(p_major * Math::cos(theta), p_minor * Math::sin(theta));
+		real_t sc_sin, sc_cos;
+		Math::sin_cos(theta, sc_sin, sc_cos);
+		points_ptr[i] = p_center + Vector2(p_major * sc_cos, p_minor * sc_sin);
 	}
 
 	draw_polyline(points, p_color, p_width, p_antialiased);
@@ -955,8 +957,10 @@ void CanvasItem::draw_ellipse(const Point2 &p_pos, real_t p_major, real_t p_mino
 
 		for (int i = 0; i < circle_segments; i++) {
 			float angle = i * circle_point_step;
-			points_ptr[i].x = Math::cos(angle) * p_major;
-			points_ptr[i].y = Math::sin(angle) * p_minor;
+			real_t sc_sin, sc_cos;
+			Math::sin_cos(angle, sc_sin, sc_cos);
+			points_ptr[i].x = sc_cos * p_major;
+			points_ptr[i].y = sc_sin * p_minor;
 			points_ptr[i] += p_pos;
 		}
 		points_ptr[circle_segments] = points_ptr[0];

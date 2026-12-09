@@ -1496,8 +1496,10 @@ void RendererCanvasCull::canvas_item_add_ellipse(RID p_item, const Point2 &p_pos
 
 		for (int i = 0; i < ellipse_segments + 1; i++) {
 			float angle = i * ellipse_point_step;
-			points_ptr[i].x = Math::cos(angle) * major;
-			points_ptr[i].y = Math::sin(angle) * minor;
+			real_t sc_sin, sc_cos;
+			Math::sin_cos(angle, sc_sin, sc_cos);
+			points_ptr[i].x = sc_cos * major;
+			points_ptr[i].y = sc_sin * minor;
 			points_ptr[i] += p_pos;
 		}
 
@@ -1543,8 +1545,8 @@ void RendererCanvasCull::canvas_item_add_ellipse(RID p_item, const Point2 &p_pos
 
 		for (int i = 0; i < ellipse_segments + 1; i++) {
 			const float angle = i * ellipse_point_step;
-			const float c = Math::cos(angle);
-			const float s = Math::sin(angle);
+			float s, c;
+			Math::sin_cos(angle, s, c);
 
 			points_ptr[i * 2].x = c * major;
 			points_ptr[i * 2].y = s * minor;

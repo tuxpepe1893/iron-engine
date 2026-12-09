@@ -531,4 +531,21 @@ TEST_CASE("[Vector3] Finite number checks") {
 	}
 }
 
+TEST_CASE("[Vector3] slerp keeps the angle of angle_to()") {
+	// slerp() computes the angle from the cross product it already has; it must still equal angle_to().
+	const Vector3 a = Vector3(1, 2, 3).normalized();
+	const Vector3 b = Vector3(-2, 1, 0.5).normalized();
+	const real_t angle = a.angle_to(b);
+	for (int i = 0; i <= 8; i++) {
+		const real_t weight = i / 8.0;
+		const Vector3 result = a.slerp(b, weight);
+		CHECK(result.length() == doctest::Approx(1.0));
+		CHECK(a.angle_to(result) == doctest::Approx(angle * weight).epsilon(1e-4).scale(1.0));
+	}
+	CHECK(a.slerp(b, 0.0).is_equal_approx(a));
+	CHECK(a.slerp(b, 1.0).is_equal_approx(b));
+	// Lengths interpolate linearly.
+	CHECK((a * 2.0).slerp(b * 4.0, 0.5).length() == doctest::Approx(3.0));
+}
+
 } // namespace TestVector3
