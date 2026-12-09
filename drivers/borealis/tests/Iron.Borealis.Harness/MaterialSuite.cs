@@ -30,7 +30,8 @@ sealed partial class FrameSuite
 			("alpha blend, additive, alpha scissor", Transparency),
 			("cull mode", CullMode),
 			("next pass and overlay", Passes),
-			("vertex colours (unsupported)", VertexColors),
+			("vertex colours (mean colour)", VertexColors),
+			("billboards", Billboards),
 			("other shaders fall back", Fallback),
 			("texture replaced, retention budget", TextureLifecycle),
 		};
@@ -467,14 +468,37 @@ sealed partial class FrameSuite
 
 	void VertexColors()
 	{
-		// Vertex colours are not drawn (see README, Materials: Borealis' surface shaders read the COLOR stream only from model
-		// data, and a mesh with its own vertex layout draws it as white). The colour flag draws the albedo alone.
+		// Vertex colours are not drawn per vertex (see README, Known gaps): the surface is drawn with the mean of its vertex
+		// colours, flat. This quad is red on the left and blue on the right, so the mean is (0.5, 0, 0.5) everywhere.
 		var q = MaterialBuilders.QuadT( 10, 2 );
 		q.Surfaces[0].Col = new[] { 1f, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1 };
 		var m = MaterialBuilders.Base( 1, 1, 1, 1 ).Flag( "color", true ).Flag( "unshaded", true );
 		var r = Settle( WithMesh( MScene(), q, m ), "mat-vertex-color.png" );
 		var left = At( r, -0.8f, 0 ); var right = At( r, 0.8f, 0 );
-		Check( "vertex colours are ignored: the albedo is drawn alone (documented limitation)", MathF.Abs( left.r - right.r ) < 0.05f && MathF.Abs( left.b - right.b ) < 0.05f && left.r > 0.5f && left.g > 0.5f, $"left {Fmt( left )}, right {Fmt( right )}" );
+		Check( "vertex colours as albedo: the mean vertex colour tints the surface, flat (a gradient is a documented limitation)", MathF.Abs( left.r - right.r ) < 0.05f && MathF.Abs( left.b - right.b ) < 0.05f && MathF.Abs( left.r - 0.5f ) < 0.06f && left.g < 0.05f && MathF.Abs( left.b - 0.5f ) < 0.06f, $"left {Fmt( left )}, right {Fmt( right )}" );
+	}
+
+	void Billboards()
+	{
+		// A quad turned 75 degrees about Y is a sliver from the camera, unless its material is a billboard, which faces the camera.
+		var clear = new[] { 0.2f, 0.3f, 0.4f, 1f };
+		bool Covered( RenderResult image ) => At( image, 0.8f, 0 ) is var c && c.r > 0.5f && c.g > 0.5f && c.b > 0.5f;
+		bool CoveredAt( string marker, float yaw, out RenderResult image )
+		{
+			var m = MaterialBuilders.Base( 1, 1, 1, 1 ).Flag( "unshaded", true );
+			m.Code += marker;
+			var f = MScene( clear: clear );
+			f.Materials.Add( m );
+			f.Meshes.Add( MaterialBuilders.QuadT( 10, 2 ) );
+			f.Instances.Add( FrameBuilders.Instance( 1, 10, FrameBuilders.Xform( 0, 0, 0, yaw ), 1 ) );
+			f.Visible = new[] { 1 };
+			image = Settle( f, marker.Length == 0 ? "mat-billboard-off.png" : "mat-billboard.png" );
+			return Covered( image );
+		}
+
+		Check( "a quad turned 75 degrees is a sliver: its side is not covered", !CoveredAt( "", 75, out var plain ), Fmt( At( plain, 0.8f, 0 ) ) );
+		Check( "billboard mode Enabled: the same quad faces the camera and covers its side", CoveredAt( "\t// Billboard Mode: Enabled\n", 75, out var enabled ), Fmt( At( enabled, 0.8f, 0 ) ) );
+		Check( "billboard mode Y-Billboard keeps the object's up and faces the camera about it", CoveredAt( "\t// Billboard Mode: Y-Billboard\n", 75, out var fixedY ), Fmt( At( fixedY, 0.8f, 0 ) ) );
 	}
 
 	void Fallback()

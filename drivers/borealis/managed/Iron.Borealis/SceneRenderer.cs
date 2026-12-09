@@ -140,19 +140,20 @@ public sealed class SceneRenderer : IDisposable
 		var width = Math.Max( 1, region is { Length: >= 4 } ? region[2] : frame.Width );
 		var height = Math.Max( 1, region is { Length: >= 4 } ? region[3] : frame.Height );
 		SetView( frame, width, height );
+		if ( frame.Camera.World is { Length: >= 16 } cameraWorld ) Instances.ApplyBillboards( cameraWorld );
 
 		var target = TargetFor( width, height );
 		device.Render( world, view, target );
 
 		var bytes = width * height * 8;
-		if ( pixels.Length != bytes ) pixels = GC.AllocateUninitializedArray<byte>( bytes, pinned: true );
-		device.ReadRgba16F( target, pixels, out _, out _ );
+		if ( pixels.Length < bytes ) pixels = GC.AllocateUninitializedArray<byte>( bytes, pinned: true );
+		device.ReadRgba16F( target, pixels.AsSpan( 0, bytes ), out _, out _ );
 
 		return new RenderResult
 		{
 			Width = width,
 			Height = height,
-			Pixels = pixels,
+			Pixels = pixels.AsMemory( 0, bytes ),
 			RowPitch = width * 8,
 			BottomUp = false,
 			ShadersPending = device.HasPendingShaderWork,

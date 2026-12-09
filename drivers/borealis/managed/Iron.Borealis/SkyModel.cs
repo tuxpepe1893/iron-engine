@@ -94,7 +94,10 @@ public sealed class SkyDescription
 		if ( m.Textures.TryGetValue( "source_panorama", out var pano ) && pano.Id > 0 )
 		{
 			d.PanoramaTexture = pano.Id;
-			d.PanoramaSrgb = pano.Srgb;
+			// The shader of PanoramaSkyMaterial declares source_panorama with source_color and hint_default_black. The shader
+			// language keeps one hint per uniform, so the wire flag is unreliable; 8-bit panoramas are sRGB (rgba16f ones are not,
+			// see SkyState.Bind).
+			d.PanoramaSrgb = true;
 		}
 
 		return d;
@@ -203,21 +206,29 @@ public static class SkyModel
 	static NVec3 Pow( NVec3 v, float e ) => new( MathF.Pow( MathF.Max( v.X, 0 ), e ), MathF.Pow( MathF.Max( v.Y, 0 ), e ), MathF.Pow( MathF.Max( v.Z, 0 ), e ) );
 
 	/// <summary>
-	/// The mean radiance of the sky over the whole sphere, which is what the flat ambient light of a sky is: <paramref name="samples"/>
+	/// The mean radiance of the sky, weighted towards the upper hemisphere, which is what the flat ambient light of a sky is: <paramref name="samples"/>
 	/// directions of a Fibonacci spiral.
 	/// </summary>
+	/// <summary>The share of the sphere average in <see cref="Average"/>; the rest is the cosine weighted upper hemisphere.</summary>
+	const float UniformWeight = 0.25f;
+
 	public static NVec3 Average( SkyDescription sky, IReadOnlyList<SkySun> suns, int samples = 2048 )
 	{
 		var sum = NVec3.Zero;
+		var total = 0f;
 		var golden = MathF.PI * (3 - MathF.Sqrt( 5 ));
 		for ( int i = 0; i < samples; i++ )
 		{
 			var y = 1 - 2 * (i + 0.5f) / samples;
 			var r = MathF.Sqrt( MathF.Max( 0, 1 - y * y ) );
 			var phi = golden * i;
-			sum += Evaluate( sky, suns, new NVec3( MathF.Cos( phi ) * r, y, MathF.Sin( phi ) * r ) );
+			// Up-facing surfaces (floors, the tops of things) see the upper hemisphere, cosine weighted, in Godot's directional
+			// sky ambient; a flat ambient cannot tell the directions apart, so the sky above counts more than the sky below.
+			var w = UniformWeight + MathF.Max( 0, y );
+			sum += Evaluate( sky, suns, new NVec3( MathF.Cos( phi ) * r, y, MathF.Sin( phi ) * r ) ) * w;
+			total += w;
 		}
 
-		return sum / samples;
+		return sum / total;
 	}
 }

@@ -69,7 +69,7 @@ var clock = Stopwatch.StartNew();
 using var device = new BorealisDevice( new BorealisDeviceOptions
 {
 	ContentDir = contentDir, SlangDir = slangDir, CacheDir = cacheDir, Validation = validation, ExtraContentDirs = [Path.Combine( root, "drivers", "borealis" )],
-	Message = m => { lock ( messages ) messages.Add( m ); },
+	Message = m => { lock ( messages ) messages.Add( m ); if ( m.StartsWith( "surface:" ) ) Console.WriteLine( "  " + m ); },
 } );
 Console.WriteLine( $"device: {device.Description} (created in {clock.Elapsed.TotalSeconds:F2} s)" );
 

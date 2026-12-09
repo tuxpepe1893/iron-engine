@@ -60,10 +60,10 @@ internal sealed class GeometryState : IDisposable
 	public int Count => states.Count;
 
 	/// <summary>
-	/// Whether surfaces with a vertex colour draw with the vertex_color / iron_unlit surface shaders. OFF: through the engine
-	/// those draw black (unlit) or ignore the colour (lit) although the same material draws correctly in the harness' own
-	/// worlds, and the cause is not found (see README, "Known gaps"). With it off a vertex colour is not applied and the
-	/// material draws as the plain one.
+	/// Whether surfaces with a vertex colour draw with the vertex_color / iron_unlit surface shaders. OFF: those surfaces draw
+	/// black (whatever their shader computes, even a constant) when the mesh has a colour attribute, with the same shaders drawing
+	/// right on meshes without one, and no shader or pipeline error is reported; the cause is not found (see README, "Known
+	/// gaps"). With it off a mesh's vertex colour is approximated by its mean (<see cref="MaterialTable.TintedVariant"/>).
 	/// </summary>
 	internal const bool VertexColorVariants = false;
 
@@ -82,6 +82,18 @@ internal sealed class GeometryState : IDisposable
 		return !(d.Code.Contains( "StandardMaterial3D" ) || d.Code.Contains( "automatically converted from Godot" ));
 	}
 
+	/// <summary>The mean linear vertex colour of a surface; null when it is white (nothing to tint).</summary>
+	static float[] MeanColor( SurfaceData s )
+	{
+		var c = s.Col;
+		var count = c.Length / 4;
+		if ( count == 0 ) return null;
+		float r = 0, g = 0, b = 0;
+		for ( int i = 0; i < count; i++ ) { r += c[i * 4]; g += c[i * 4 + 1]; b += c[i * 4 + 2]; }
+		var mean = new[] { r / count, g / count, b / count };
+		return mean[0] > 0.99f && mean[1] > 0.99f && mean[2] > 0.99f ? null : mean;
+	}
+
 	static int MaterialId( InstanceData d, MeshTable.Entry mesh, int surface )
 		=> d.Override > 0 ? d.Override : surface < d.Mats.Length && d.Mats[surface] > 0 ? d.Mats[surface] : mesh.Materials[surface];
 
@@ -90,6 +102,7 @@ internal sealed class GeometryState : IDisposable
 	{
 		var data = owner.Materials.Get( materialId )?.Data;
 		if ( VertexColorVariants && surface.Col is not null && UsesVertexColor( data ) ) return owner.Materials.ColorVariant( materialId, Flag( data, "unshaded" ) );
+		if ( surface.Col is not null && UsesVertexColor( data ) && MeanColor( surface ) is { } tint ) return owner.Materials.TintedVariant( materialId, tint, translucent || alpha < 1 );
 		if ( translucent || alpha < 1 ) return owner.Materials.TranslucentVariant( materialId );
 		return null;
 	}

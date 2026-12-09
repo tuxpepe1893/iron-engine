@@ -489,6 +489,16 @@ sealed class EnvironmentSuite
 
 		Check( "panorama bands by yaw: u grows to the right, seam straight ahead, sRGB decoded", failures.Count == failuresBefore && seen.All( s => s.EndsWith( "ok" ) ), string.Join( " ", seen ) );
 
+		// The engine reports the panorama without the source_color flag (the shader language keeps one hint per uniform and
+		// PanoramaSkyMaterial's declares hint_default_black as well): an 8-bit panorama is sRGB all the same.
+		var unflagged = new TextureData { Id = 702, Version = 1, Type = "2d", Width = pw, Height = ph, Format = "rgba8", Srgb = false, Mipmaps = 1, Data = bytes };
+		var unflaggedMaterial = new MaterialData { Id = 15, Valid = true, Code = "shader_type sky; uniform sampler2D source_panorama : source_color, hint_default_black;" };
+		unflaggedMaterial.Textures["source_panorama"] = new TextureRef { Id = 702, Srgb = false };
+		var unflaggedFrame = SkyFrame( 6.5f * 45, 0, SkyEnv( 19 ), new SkyData { Id = 19, Version = 1, Material = unflaggedMaterial } );
+		unflaggedFrame.Textures.Add( unflagged );
+		var grey = Mean( Settle( unflaggedFrame ), W / 2, H / 2 );
+		Check( "a panorama reported without the sRGB flag is decoded as sRGB (128 reads linear 0.216, not 0.5)", Close( grey, Band( 6 ), 0, 0.02f ), $"{Fmt( grey )} expected {Fmt( Band( 6 ) )}" );
+
 		// Elevation: the bands are vertical, so looking up or down does not change the colour of the band in the middle.
 		var tilted = Mean( Settle( SkyFrame( 22.5f, 40, SkyEnv( 8 ), sky ) ), W / 2, H / 2 );
 		Check( "elevated view of band 0 is still band 0", Close( tilted, Band( 0 ), 0, 0.03f ), Fmt( tilted ) );
@@ -681,12 +691,14 @@ sealed class EnvironmentSuite
 			Check( "exponential fog density 0.2, fog energy 0.5", Close( px, expected, 0.03f, 0.03f ), $"{Fmt( px )} expected {Fmt( expected )}" );
 		}
 
-		// Depth fog: a linear ramp from begin (5 m) to end (25 m).
+		// Depth fog: a linear ramp from begin (5 m) to end (25 m) along the view axis (the camera looks down a little: the depth of a
+		// floor point is its offset projected on the view direction (0, -2, -10) / sqrt(104)).
+		float ViewDepth( float ground ) => (4 + 10 * ground) / MathF.Sqrt( 104 );
 		var depth = Settle( Scene( Env( true, FrameEnums.FogDepth, begin: 5, end: 25 ) ), "env-fog-depth.png" );
 		foreach ( var ground in new[] { 4f, 8f, 14f, 21f, 40f } )
 		{
 			var (x, y) = At( ground );
-			var opacity = Math.Clamp( (Distance( ground ) - 5) / 20, 0f, 1f );
+			var opacity = Math.Clamp( (ViewDepth( ground ) - 5) / 20, 0f, 1f );
 			var expected = Blend( opacity, fogColor );
 			var px = Mean( depth, (int)x, (int)y, 1 );
 			Check( $"depth fog 5 to 25 m at ground distance {ground} m (opacity {opacity:F2})", Close( px, expected, 0.03f, 0.04f ), $"{Fmt( px )} expected {Fmt( expected )}" );

@@ -297,13 +297,12 @@ sealed class GeometrySuite
 		f.Visible = new[] { 1, 2 };
 		var a = Pix( camera, f.Camera.Proj, -1.5f, 0, 0 );
 		var b = Pix( camera, f.Camera.Proj, 1.5f, 0, 0 );
-		// KNOWN GAP: a vertex colour is not applied (GeometryState.VertexColorVariants is off: the vertex_color and iron_unlit
-		// surfaces drew black / ignored the colour through the engine, cause unfound). What is checked is the fallback: both
-		// meshes draw as their plain material, and the mesh with a colour and a uv2 set is accepted without a warning.
+		// A vertex colour is approximated by the mean colour of the surface (GeometryState.VertexColorVariants is off). The quad
+		// has one colour, so the approximation is exact: linear (0.25, 0.5, 1) on an unshaded material.
 		var r = Settle( f, "geometry-vertex-colors.png" );
 		var c1 = Px( r, (int)a[0], (int)a[1] );
 		var c2 = Px( r, (int)b[0], (int)b[1] );
-		Check( "KNOWN GAP: vertex colour as albedo is not applied, the unshaded material draws plain", Near( c1, 1, 1, 1, 0.03f ), $"{Fmt( c1 )} (a vertex colour of (0.25, 0.5, 1) is not shown)" );
+		Check( "vertex colour as albedo: a mesh of one colour shows it (linear 0.25, 0.5, 1, unshaded)", Near( c1, 0.25f, 0.5f, 1f, 0.03f ), Fmt( c1 ) );
 		Check( "a material without the flag draws plain", Near( c2, 1, 1, 1, 0.03f ), Fmt( c2 ) );
 	}
 

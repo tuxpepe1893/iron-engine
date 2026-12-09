@@ -125,6 +125,9 @@ internal sealed partial class MaterialTable : IDisposable
 		/// <summary>Ids of the textures the last apply read, for rebinding when one changes.</summary>
 		public readonly HashSet<int> Reads = new();
 
+		/// <summary>The mean vertex colour (linear rgb) of the surface the material is drawn on, multiplied into the albedo colour (see MaterialVariants.cs).</summary>
+		public float[] VertexTint;
+
 		/// <summary>Draw with alpha blending whatever the material says (instances with alpha below one, see MaterialVariants.cs).</summary>
 		public bool ForceTranslucent;
 
@@ -307,6 +310,7 @@ internal sealed partial class MaterialTable : IDisposable
 
 		// Colour and transparency.
 		var albedo = Vec( d, "albedo" ) is { Length: >= 3 } a ? a : new[] { 1f, 1f, 1f, 1f };
+		albedo = ApplyVertexTint( entry, albedo );
 		var alpha = albedo.Length > 3 ? albedo[3] : 1f;
 		var blend = FlagString( d, "blend", "mix" );
 		var alphaClip = Flag( d, "alphaClip" );
@@ -336,7 +340,7 @@ internal sealed partial class MaterialTable : IDisposable
 		features["F_RENDER_BACKFACES"] = cull == "disabled" ? 1 : 0;
 		entry.CullFront = cull == "front";
 		entry.UsesVertexColor = Flag( d, "color" );
-		if ( entry.UsesVertexColor ) owner.Warn( "vertex-color", "vertex colours as albedo are not supported (the albedo is drawn alone)" );
+		if ( entry.UsesVertexColor ) owner.Warn( "vertex-color", "vertex colours as albedo are approximated by the mean vertex colour of each surface (a gradient is drawn flat)" );
 		Set( entry, "FogEnabled", Flag( d, "fogDisabled" ) ? 0f : 1f );
 
 		// Metalness: a scalar, or a texture (the colour's alpha for opaque materials, its own green for the others).
@@ -411,7 +415,6 @@ internal sealed partial class MaterialTable : IDisposable
 		ApplyEmission( entry, features );
 
 		owner.Device.Backend.SetFeaturesOnMaterial( entry.Material, features );
-		if ( info.Billboard != 0 ) owner.Warn( "billboard", "billboard materials are not supported (the surface is drawn without facing the camera)" );
 		if ( info.Triplanar ) owner.Warn( "triplanar", "triplanar texture mapping is not supported by the Borealis renderer; the uv mapping is used" );
 	}
 
@@ -455,6 +458,15 @@ internal sealed partial class MaterialTable : IDisposable
 		SetTexture( entry, "SelfIllumMask", mask );
 	}
 
+	/// <summary>An sRGB colour times the entry's mean vertex colour (linear), as sRGB.</summary>
+	static float[] ApplyVertexTint( Entry entry, float[] srgb )
+	{
+		if ( entry.VertexTint is not { } t ) return srgb;
+		var result = (float[])srgb.Clone();
+		for ( int i = 0; i < 3; i++ ) result[i] = Space.LinearToSrgb( Space.SrgbToLinear( srgb[i] ) * t[i] );
+		return result;
+	}
+
 	/// <summary>Shaders that are not BaseMaterial3D: their colour, first texture and unshaded flag.</summary>
 	void ApplyFallback( Entry entry )
 	{
@@ -471,6 +483,7 @@ internal sealed partial class MaterialTable : IDisposable
 			color = d.Valid ? new[] { 1f, 1f, 1f, 1f } : new[] { 0.9f, 0.9f, 0.9f, 1f };
 		}
 
+		color = ApplyVertexTint( entry, color );
 		var translucent = Flag( d, "alpha" ) || FlagString( d, "blend", "mix" ) != "mix";
 		features["F_TRANSLUCENT"] = translucent || entry.ForceTranslucent ? 1 : 0;
 		features["F_ADDITIVE_BLEND"] = 0;

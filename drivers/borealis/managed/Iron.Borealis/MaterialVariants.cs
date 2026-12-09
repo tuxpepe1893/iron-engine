@@ -23,6 +23,7 @@ internal sealed partial class MaterialTable
 
 	readonly Dictionary<int, Variant> translucentVariants = new();
 	readonly Dictionary<(int, bool), Variant> colorVariants = new();
+	readonly Dictionary<(int, int, bool), Variant> tintedVariants = new();
 
 	/// <summary>The data of a material the table does not hold: the white default.</summary>
 	static readonly MaterialData EmptyData = new() { Id = 0, Valid = true, Code = "" };
@@ -43,6 +44,30 @@ internal sealed partial class MaterialTable
 		var entry = new Entry { Id = id, Data = data, ForceTranslucent = true };
 		Apply( entry );
 		translucentVariants[id] = new Variant { Data = data, Material = entry.Material, Entry = entry };
+		return entry.Material;
+	}
+
+	/// <summary>
+	/// The material of <paramref name="id"/> with its colour multiplied by <paramref name="tint"/>, the mean vertex colour of a
+	/// surface (linear rgb), drawn translucent when <paramref name="translucent"/>. The stand-in for vertex colours as albedo (see
+	/// <see cref="GeometryState.VertexColorVariants"/>): right for a mesh of one colour, the mean of the gradient otherwise. Meshes
+	/// whose means agree to 1/64 share a material.
+	/// </summary>
+	public GpuMaterial TintedVariant( int id, float[] tint, bool translucent )
+	{
+		var data = Get( id )?.Data ?? EmptyData;
+		var q = Math.Clamp( (int)MathF.Round( tint[0] * 63 ), 0, 63 ) << 12 | Math.Clamp( (int)MathF.Round( tint[1] * 63 ), 0, 63 ) << 6 | Math.Clamp( (int)MathF.Round( tint[2] * 63 ), 0, 63 );
+		var key = (id, q, translucent);
+		if ( tintedVariants.TryGetValue( key, out var v ) )
+		{
+			if ( ReferenceEquals( v.Data, data ) ) return v.Material;
+			v.Material?.Dispose();
+		}
+
+		var quantized = new[] { (q >> 12 & 63) / 63f, (q >> 6 & 63) / 63f, (q & 63) / 63f };
+		var entry = new Entry { Id = id, Data = data, ForceTranslucent = translucent, VertexTint = quantized };
+		Apply( entry );
+		tintedVariants[key] = new Variant { Data = data, Material = entry.Material, Entry = entry };
 		return entry.Material;
 	}
 
@@ -97,6 +122,8 @@ internal sealed partial class MaterialTable
 	{
 		foreach ( var v in translucentVariants.Values ) v.Material?.Dispose();
 		foreach ( var v in colorVariants.Values ) v.Material?.Dispose();
+		foreach ( var v in tintedVariants.Values ) v.Material?.Dispose();
+		tintedVariants.Clear();
 		translucentVariants.Clear();
 		colorVariants.Clear();
 	}

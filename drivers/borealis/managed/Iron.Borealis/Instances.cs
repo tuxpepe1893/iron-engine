@@ -59,6 +59,10 @@ internal sealed class InstanceTable : IDisposable
 		/// <summary>Triangles of the surface.</summary>
 		public int Triangles;
 
+		/// <summary>The material's billboard mode (0 none, 1 enabled, 2 Y-billboard) and whether it keeps the scale.</summary>
+		public int Billboard;
+		public bool KeepScale;
+
 		/// <summary>A next pass or overlay drawn over the surface's own material: not counted, casts no shadow.</summary>
 		public bool Extra;
 	}
@@ -241,7 +245,7 @@ internal sealed class InstanceTable : IDisposable
 					CastShadows = inst.Casts && pass == 0,
 					RenderOrder = material.Priority + pass,
 				};
-				inst.Parts.Add( new Part { Object = obj, Surface = s, Triangles = mesh.Triangles[s], Extra = pass > 0 } );
+				inst.Parts.Add( new Part { Object = obj, Surface = s, Triangles = mesh.Triangles[s], Extra = pass > 0, Billboard = material.Info?.Billboard ?? 0, KeepScale = material.Info?.KeepScale ?? false } );
 				pass++;
 			}
 		}
@@ -299,6 +303,49 @@ internal sealed class InstanceTable : IDisposable
 			inst.InWorld = false;
 			inWorld.RemoveAt( i );
 		}
+	}
+
+	/// <summary>
+	/// Turns the objects of billboard materials to the camera (<paramref name="camera"/>: Godot's camera transform, 16 floats), as
+	/// the shader BaseMaterial3D generates does: the basis becomes the camera's (Y-billboard: the camera's right, the object's up and
+	/// their cross product), the origin stays, and the object's scale is dropped unless the material keeps it.
+	/// </summary>
+	public void ApplyBillboards( float[] camera )
+	{
+		foreach ( var inst in inWorld )
+		{
+			if ( inst.Data.MultiMesh > 0 || inst.Godot is null ) continue;
+			foreach ( var part in inst.Parts )
+			{
+				if ( part.Billboard == 0 || part.Object.Mesh is null || owner.Geometry.IsWorldSpace( inst, part ) ) continue;
+				part.Object.Transform = Space.Transform( BillboardMatrix( inst.Godot, camera, part.Billboard, part.KeepScale ) );
+			}
+		}
+	}
+
+	/// <summary>The model matrix (Godot space, column-major) of a billboard, see <see cref="ApplyBillboards"/>.</summary>
+	internal static float[] BillboardMatrix( float[] model, float[] camera, int mode, bool keepScale )
+	{
+		static float Len( float[] m, int at ) => MathF.Sqrt( m[at] * m[at] + m[at + 1] * m[at + 1] + m[at + 2] * m[at + 2] );
+		var r = new float[16];
+		r[12] = model[12]; r[13] = model[13]; r[14] = model[14]; r[15] = 1;
+		float sx = keepScale ? Len( model, 0 ) : 1, sy = keepScale ? Len( model, 4 ) : 1, sz = keepScale ? Len( model, 8 ) : 1;
+		if ( mode == 1 )
+		{
+			for ( int i = 0; i < 3; i++ ) { r[i] = camera[i] * sx; r[4 + i] = camera[4 + i] * sy; r[8 + i] = camera[8 + i] * sz; }
+			return r;
+		}
+
+		// Y-billboard: x = the camera's right, y = the model's y, z = right x y, normalised.
+		var right = new System.Numerics.Vector3( camera[0], camera[1], camera[2] );
+		var up = new System.Numerics.Vector3( model[4], model[5], model[6] );
+		var z = System.Numerics.Vector3.Cross( right, up );
+		z = z.LengthSquared() > 1e-12f ? System.Numerics.Vector3.Normalize( z ) : new System.Numerics.Vector3( camera[8], camera[9], camera[10] );
+		r[0] = right.X * sx; r[1] = right.Y * sx; r[2] = right.Z * sx;
+		// Without keep scale the object's own y column stays (it carries the scale there too).
+		r[4] = up.X; r[5] = up.Y; r[6] = up.Z;
+		r[8] = z.X * sz; r[9] = z.Y * sz; r[10] = z.Z * sz;
+		return r;
 	}
 
 	void Place( Instance inst, bool casts )

@@ -222,6 +222,8 @@ internal sealed class EnvironmentState : IDisposable
 		if ( env.FogMode == FrameEnums.FogDepth )
 		{
 			fog.Mode = FogMode.Distance;
+			// Depth fog ramps along the view axis, as the three.js reference (and Godot's linear fog) does.
+			fog.DistanceMetric = FogDistanceMetric.ViewDepth;
 			fog.StartDistance = Space.Length( env.FogBegin );
 			fog.EndDistance = Space.Length( MathF.Max( env.FogEnd, env.FogBegin + 0.001f ) );
 		}

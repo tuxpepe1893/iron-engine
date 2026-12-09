@@ -255,9 +255,8 @@ the layouts Borealis expects (hemi-octahedral normal + roughness, colour alpha a
 
 Unsupported (silently approximated or warned once): clearcoat, rim, anisotropy, heightmap, detail, subsurface, backlight,
 refraction, specular / metallic_specular, triplanar, uv2 ambient occlusion, `shadows_disabled`, depth draw / test flags,
-sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor, billboard (drawn unrotated), vertex colours as
-albedo (the albedo is drawn alone: Borealis' surface shaders read the COLOR stream only from model data and a mesh with its
-own vertex layout draws it as white; a patch to thirdparty/borealis would be needed), vertex colours on translucent
+sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor, vertex colours as
+albedo (approximated by the mean vertex colour of each surface, see Known gaps), vertex colours on translucent
 materials, linear (non source_color) textures bound as sRGB by the fallback.
 
 Calibration note for the lights track: a white lit diffuse surface under the harness sun reads about 0.81, not 1.0.
@@ -349,11 +348,19 @@ checked by `--geometry` (`tests/Iron.Borealis.Harness/GeometrySuite.cs`, pixel c
 
 Known gaps:
 
-* Vertex colour as albedo is NOT applied. `ColorVariant` (vertex_color / iron_unlit through `IronVertex`) is written but disabled
-  (`GeometryState.VertexColorVariants = false`): through the engine the unshaded variant drew black and the lit one ignored the colour,
-  while the same shaders draw in the harness' own worlds. Not understood (the iron_unlit result depended on sun and ambient there,
-  which an unlit surface should not). The suite's check for it is named KNOWN GAP and asserts the plain fallback. The second uv set is
-  therefore not uploaded either.
+* Vertex colour as albedo is approximated, not per vertex. A surface of a mesh with a colour attribute draws with its material's
+  colour times the mean vertex colour (`MaterialTable.TintedVariant`): exact for a mesh of one colour, a flat mean for a gradient.
+  The per-vertex path (`ColorVariant`: vertex_color / iron_unlit through `IronVertex`) is written but disabled
+  (`GeometryState.VertexColorVariants = false`). With it on, those two shaders draw black on a mesh that has a colour attribute, even
+  when the shader writes a constant, while they draw right on meshes without one and standard.shader draws the same mesh right; no
+  shader or pipeline error is reported (`BorealisDevice` now routes `Surfaces.Error` to the message callback), and a pooled
+  (GPU-driven page) copy of the custom layout drew black as well. Not understood; the lead is the surface vertex stage with mesh
+  varyings (`SurfaceMeshVaryings` COLOR0 next to the engine's `vSurfaceColor` COLOR0 in `SlangCompiler`). The second uv set is
+  not uploaded either. Per-instance colours (MultiMesh, instance tint) are real and unaffected.
+* Billboards (Enabled, Y-Billboard, keep scale) turn per frame on the CPU (`InstanceTable.ApplyBillboards`, Godot's matrix);
+  a billboard instance with a deformed (skinned or blend shape) mesh is not turned.
+* The sky ambient is one flat colour: the mean sky radiance weighted towards the upper hemisphere (`SkyModel.Average`), so a
+  floor under a blue sky is tinted less than Godot's directional irradiance would.
 * Layer masks are not applied: the camera cull mask is not part of the frame contract (applied "if sent" once it is).
 * Skinned meshes are rebuilt on the CPU per pose change (no GPU skinning pass in the trim); alpha is ignored on lines.
 
@@ -375,6 +382,9 @@ Integration (all branches merged, real engine, Mesa llvmpipe + lavapipe under Xv
 Found by running in the engine (the harness could not): the engine hosts .NET without an application path, so
 `AppContext.BaseDirectory` is empty (`Host.Register` sets it to the folder of Iron.Borealis.dll); GodotSharp is not resolvable by
 name from Iron.Borealis (`BorealisBridge` hands it out); material parameters arrive as `PackedFloat32Array` (`FrameReader`).
+Exported games carry the renderer: the .NET export plugin copies `GodotSharp/Borealis` into the publish output (`Borealis/` beside the
+project assemblies, where the native loader looks) for Windows, Linux and macOS exports; the Slang libraries inside it are those of the
+editor's own platform, so cross-platform exports need that platform's `game/bin/<native>` folder put there. Not run: no export was built.
 The first frames of a run draw stand-ins while Borealis compiles shaders (about 45 s on llvmpipe, cached afterwards in the
 cache dir).
 
