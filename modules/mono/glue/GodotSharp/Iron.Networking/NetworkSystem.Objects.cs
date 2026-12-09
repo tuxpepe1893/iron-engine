@@ -6,6 +6,7 @@
 //   engine/Sandbox.Engine/Scene/Networking/NetworkObject.cs (DoOrphanedAction)
 // Adapted to Iron Engine: objects are engine objects resolved through INetworkWorld; ownership messages are
 // protocol messages validated by the host and relayed, applying the same rules on every peer.
+// Synced with s&box d8a8c6ce: objects destroyed during a handoff are not re-created from the older snapshot (s&box c199a7bc).
 
 namespace Iron.Networking;
 
@@ -52,6 +53,8 @@ internal sealed partial class NetworkSystem
     private void Register(NetworkObject networkObject)
     {
         _tombstones.Remove(networkObject.Id);
+        _handoffDestroyed?.Remove(networkObject.Id);
+        _handoffMade?.Add(networkObject.Id);
         _objects[networkObject.Id] = networkObject;
         _byRoot[networkObject.Root] = networkObject;
         networkObject.Registered = true;
@@ -62,7 +65,14 @@ internal sealed partial class NetworkSystem
     {
         networkObject.Registered = false;
         if (_objects.Remove(networkObject.Id))
+        {
             AddTombstone(networkObject.Id);
+            if (_handoffMade != null)
+            {
+                _handoffMade.Remove(networkObject.Id);
+                _handoffDestroyed!.Add(networkObject.Id);
+            }
+        }
         _byRoot.Remove(networkObject.Root);
         foreach (var component in networkObject.Components)
             _byComponent.Remove(component.Instance);
@@ -339,6 +349,12 @@ internal sealed partial class NetworkSystem
         }
         else
         {
+            // Destroyed here since the host began handing off: the handoff snapshot is older than that.
+            if (_handoffDestroyed?.Contains(id) == true)
+            {
+                SkipCreateTail(r);
+                return;
+            }
             object? parentRoot = null;
             if (scenePath == null && parentObjectId != Guid.Empty)
             {

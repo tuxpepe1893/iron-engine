@@ -25,6 +25,21 @@ public sealed class FakeInput : INetworkInput
     public bool IsPressed(string action) => false;
 
     public bool IsReleased(string action) => false;
+
+    /// <summary>View direction per machine name.</summary>
+    public Dictionary<string, System.Numerics.Vector3> Aim { get; } = new();
+
+    /// <summary>Mouse movement per machine name, handed out once.</summary>
+    public Dictionary<string, System.Numerics.Vector2> Mouse { get; } = new();
+
+    public System.Numerics.Vector3? AimAngles => Aim.TryGetValue(Connection.Local.Name, out var aim) ? aim : null;
+
+    public System.Numerics.Vector2 TakeMouseDelta()
+    {
+        if (!Mouse.Remove(Connection.Local.Name, out var delta))
+            return default;
+        return delta;
+    }
 }
 
 internal static partial class SessionTests
@@ -111,6 +126,14 @@ internal static partial class SessionTests
             state.Apply(new UserCommand(uint.MaxValue - 1, 0));
             state.Apply(new UserCommand(1, 0));
             Check(state.Actions == 3 && state.Last.CommandNumber == 1, "commands are ordered with wrap-around and duplicates dropped");
+
+            // Mouse movement from several commands between two host frames adds up; a duplicate adds nothing; taking clears.
+            var mouse = new InputState();
+            mouse.Apply(new UserCommand(1, 0) { MouseDelta = new System.Numerics.Vector2(1, 2), MouseWheel = new System.Numerics.Vector2(0, 1) });
+            mouse.Apply(new UserCommand(2, 0) { MouseDelta = new System.Numerics.Vector2(3, -1) });
+            mouse.Apply(new UserCommand(2, 0) { MouseDelta = new System.Numerics.Vector2(3, -1) });
+            Check(mouse.PendingMouseDelta == new System.Numerics.Vector2(4, 1) && mouse.PendingMouseWheel == new System.Numerics.Vector2(0, 1), "mouse movement of several commands accumulates and duplicates add none");
+            Check(mouse.TakeMouseDelta() == new System.Numerics.Vector2(4, 1) && mouse.TakeMouseDelta() == default, "taking mouse movement clears it");
 
             bool threw = false;
             try

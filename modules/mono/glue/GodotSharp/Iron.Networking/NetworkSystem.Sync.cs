@@ -4,6 +4,7 @@
 //   engine/Sandbox.Engine/Scene/Networking/InterpolatedSyncVar.cs (query at now - interpolation time)
 // Adapted to Iron Engine: one unreliable packet stream per connection, split at a fixed payload size instead of
 // s&box clusters; the host keeps a mirror of every object's state and relays client-authored values.
+// Synced with s&box d8a8c6ce: varint sequence numbers and ownership versions in delta headers (s&box 527afc92).
 
 namespace Iron.Networking;
 
@@ -103,7 +104,7 @@ internal sealed partial class NetworkSystem
                 if (blockEntries == 0)
                     return;
                 packet.WriteGuid(networkObject.Id);
-                packet.WriteUInt16(networkObject.Local.Version);
+                packet.WriteVarUInt(networkObject.Local.Version);
                 packet.WriteVarUInt((uint)blockEntries);
                 packet.WriteRaw(block.Span);
                 block.Reset();
@@ -116,7 +117,7 @@ internal sealed partial class NetworkSystem
                 if (objectCount > 0 && sent != null)
                 {
                     var w = Begin(MsgType.Delta);
-                    w.WriteUInt32(sequence);
+                    w.WriteVarUInt(sequence);
                     w.WriteDouble(now);
                     w.WriteVarUInt((uint)objectCount);
                     w.WriteRaw(packet.Span);
@@ -190,7 +191,7 @@ internal sealed partial class NetworkSystem
 
     private void OnDeltaAck(NetReader r, Connection source)
     {
-        uint sequence = r.ReadUInt32();
+        uint sequence = r.ReadVarUInt();
         if (!_sentPackets.TryGetValue(source.Id, out var byId) || !byId.Remove(sequence, out var packet))
             return;
         foreach (var value in packet.Values)
@@ -207,7 +208,7 @@ internal sealed partial class NetworkSystem
 
     private void OnDelta(NetReader r, Connection source)
     {
-        uint sequence = r.ReadUInt32();
+        uint sequence = r.ReadVarUInt();
         double senderTime = r.ReadDouble();
         uint objectCount = r.ReadVarUInt();
         double now = World.Now;
@@ -224,7 +225,10 @@ internal sealed partial class NetworkSystem
         for (uint i = 0; i < objectCount; i++)
         {
             Guid id = r.ReadGuid();
-            ushort version = r.ReadUInt16();
+            uint wideVersion = r.ReadVarUInt();
+            if (wideVersion > ushort.MaxValue)
+                throw new NetReadException("ownership version out of range");
+            ushort version = (ushort)wideVersion;
             uint entries = r.ReadVarUInt();
             _objects.TryGetValue(id, out var networkObject);
             if (networkObject == null ? !_tombstones.ContainsKey(id) : (short)(version - networkObject.Local.Version) > 0)
@@ -267,7 +271,7 @@ internal sealed partial class NetworkSystem
         if (ack)
         {
             var w = Begin(MsgType.DeltaAck);
-            w.WriteUInt32(sequence);
+            w.WriteVarUInt(sequence);
             SendTo(source, w, NetFlags.Unreliable);
         }
     }

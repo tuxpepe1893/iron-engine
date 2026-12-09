@@ -6,6 +6,7 @@
 // successor opens a new listen server on the port it advertised when it joined, and the others reconnect to it
 // with their previous connection id so ownership survives. Unlike s&box, a host that crashes or times out is replaced
 // too: see NetworkSystem.HostLoss.cs.
+// Synced with s&box d8a8c6ce: what the successor makes or destroys during a handoff is kept (s&box c199a7bc).
 
 namespace Iron.Networking;
 
@@ -189,6 +190,9 @@ internal sealed partial class NetworkSystem
         if (successorId == LocalConnection.Id)
         {
             _migration = MigrationPhase.WaitingForHandoff;
+            // The handoff snapshot is the leaving host's view from before whatever we make or destroy from here on.
+            _handoffMade = new HashSet<Guid>();
+            _handoffDestroyed = new HashSet<Guid>();
             return;
         }
         _migration = MigrationPhase.WaitingForNewHost;
@@ -253,6 +257,10 @@ internal sealed partial class NetworkSystem
     // ---------------------------------------------------------------- successor
 
     private HandoffState? _handoff;
+
+    /// <summary>Objects made and destroyed here since the leaving host announced us as its successor, null when not tracking.</summary>
+    private HashSet<Guid>? _handoffMade;
+    private HashSet<Guid>? _handoffDestroyed;
 
     private sealed class HandoffState
     {
@@ -376,10 +384,13 @@ internal sealed partial class NetworkSystem
                 Phase = ClientPhase.Active;
                 ApplyHandoffCreate(reader, hostSource);
             }
+            // What the snapshot lacks is gone, except what we made after it was taken.
             foreach (var networkObject in _objects.Values.ToList())
-                if (!seen.Contains(networkObject.Id))
+                if (!seen.Contains(networkObject.Id) && _handoffMade?.Contains(networkObject.Id) != true)
                     DestroyLocal(networkObject);
         }
+        _handoffMade = null;
+        _handoffDestroyed = null;
 
         foreach (var networkObject in _objects.Values)
         {

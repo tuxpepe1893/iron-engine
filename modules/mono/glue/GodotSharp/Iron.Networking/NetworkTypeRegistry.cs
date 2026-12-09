@@ -53,6 +53,8 @@ public sealed class SyncMember<TOwner, TValue> : SyncMemberInfo where TOwner : c
 {
     private readonly Func<TOwner, TValue> _get;
     private readonly Action<TOwner, TValue> _set;
+    private readonly Action<NetWriter, TValue>? _write;
+    private readonly Func<NetReader, TValue>? _read;
 
     /// <summary>Create a member from accessors.</summary>
     public SyncMember(string name, int hash, SyncFlags flags, Func<TOwner, TValue> get, Action<TOwner, TValue> set)
@@ -62,14 +64,33 @@ public sealed class SyncMember<TOwner, TValue> : SyncMemberInfo where TOwner : c
         _set = set;
     }
 
+    /// <summary>
+    /// Create a member that encodes its value with <paramref name="write"/> and <paramref name="read"/> instead of the
+    /// serializer registered for <typeparamref name="TValue"/> (see <see cref="NetQuantize"/>). The reader holds exactly
+    /// the bytes of one value.
+    /// </summary>
+    public SyncMember(string name, int hash, SyncFlags flags, Func<TOwner, TValue> get, Action<TOwner, TValue> set, Action<NetWriter, TValue> write, Func<NetReader, TValue> read)
+        : this(name, hash, flags, get, set)
+    {
+        _write = write;
+        _read = read;
+    }
+
     /// <inheritdoc />
-    public override void Write(object component, NetWriter writer) => NetSerializer<TValue>.Write(writer, _get((TOwner)component));
+    public override void Write(object component, NetWriter writer)
+    {
+        var value = _get((TOwner)component);
+        if (_write != null)
+            _write(writer, value);
+        else
+            NetSerializer<TValue>.Write(writer, value);
+    }
 
     /// <inheritdoc />
     public override void Read(object component, NetReader reader)
     {
         var owner = (TOwner)component;
-        var value = NetSerializer<TValue>.Read(reader);
+        var value = _read != null ? _read(reader) : NetSerializer<TValue>.Read(reader);
         // Synchronized collections update in place so references held by game code stay valid.
         if (value is INetCollection incoming && _get(owner) is INetCollection current)
         {
@@ -84,7 +105,7 @@ public sealed class SyncMember<TOwner, TValue> : SyncMemberInfo where TOwner : c
         if ((Flags & SyncFlags.Interpolate) == 0)
             return null;
         var interpolator = NetInterpolators.Get<TValue>();
-        return interpolator == null ? null : new SyncInterpolationState<TOwner, TValue>(interpolator, _set);
+        return interpolator == null ? null : new SyncInterpolationState<TOwner, TValue>(interpolator, _set, _read);
     }
 }
 
