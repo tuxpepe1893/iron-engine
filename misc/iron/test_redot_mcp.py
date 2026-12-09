@@ -267,6 +267,8 @@ def main():
         }
         prompt = responses[extra + 7]["result"]["messages"][0]["content"]["text"]
         assert "git worktree" in prompt and "Co-authored-by" in prompt and "merge" in prompt, prompt
+        # A project in a repository subdirectory: the worktree is a checkout of the whole repository (#243).
+        assert "git rev-parse --show-toplevel" in prompt and "<worktree>/<that path>" in prompt, prompt
         assert responses[extra + 8]["error"]["code"] == -32602, responses[extra + 8]
         assert "Mode7Sprite2D" in (project / "Test.tscn").read_text()
         assert (project / "Existing.cs").read_text() == "// Preserve existing C# source.\n"

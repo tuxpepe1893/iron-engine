@@ -44,8 +44,10 @@
 #include "core/object/class_db.h"
 #include "core/object/object.h"
 #include "core/object/ref_counted.h"
+#include "core/os/os.h"
 #include "core/string/ustring.h"
 #include "core/templates/hash_set.h"
+#include "editor/project_manager/project_scaffold.h"
 #include "scene/main/canvas_layer.h"
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
@@ -903,6 +905,43 @@ TEST_CASE("[SceneTree][IronCLI] ui commands drive Panorama through the reflectio
 	DirAccess::remove_absolute(layout);
 	DirAccess::remove_absolute(bad);
 	DirAccess::remove_absolute(broken);
+}
+
+TEST_CASE("[IronCLI] NuGet.Config ignored by a .gitignore above the project folder counts as ignored") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String repo = TestUtils::get_temp_path("iron-cli-nuget-ignore-" + itos(OS::get_singleton()->get_ticks_usec()));
+	const String project = repo.path_join("games/nested");
+	DirAccess::make_dir_recursive_absolute(project);
+	List<String> args;
+	args.push_back("-C");
+	args.push_back(repo);
+	args.push_back("init");
+	args.push_back("-q");
+	String out;
+	int exit_code = -1;
+	OS::get_singleton()->execute(IronProjectScaffold::find_git(), args, &out, &exit_code, true);
+	REQUIRE(exit_code == 0);
+
+	// Nothing ignores it yet.
+	CHECK_FALSE(IronCLIUtil::gitignore_ignores_nuget_config(project));
+	// The repository root's .gitignore, not the project's own (#242).
+	{
+		Ref<FileAccess> f = FileAccess::open(repo.path_join(".gitignore"), FileAccess::WRITE);
+		f->store_string("NuGet.Config\n");
+	}
+	CHECK(IronCLIUtil::gitignore_ignores_nuget_config(project));
+	// Without git, the project folder's own .gitignore is the fallback.
+	IronProjectScaffold::set_git_override("-");
+	CHECK_FALSE(IronCLIUtil::gitignore_ignores_nuget_config(project));
+	{
+		Ref<FileAccess> f = FileAccess::open(project.path_join(".gitignore"), FileAccess::WRITE);
+		f->store_string("/NuGet.Config\n");
+	}
+	CHECK(IronCLIUtil::gitignore_ignores_nuget_config(project));
+	IronProjectScaffold::set_git_override(String());
 }
 
 } // namespace TestIronCLI

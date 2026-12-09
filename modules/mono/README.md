@@ -44,8 +44,8 @@ The editor and `iron build` remove such a stale copy themselves: before they res
 each `.nupkg` in the feed restore will use with the cached one and remove the cached id and version
 when they differ (the editor only once per session). `iron build` takes the feeds from the project's
 `NuGet.Config` and says in `notes` when it does not list the engine feed. It also writes the missing
-`NuGet.Config` of a fresh clone or git worktree of a project that ignores it in `.gitignore` (every
-project made by Iron): MSBuild resolves `Godot.NET.Sdk` only from the sources of a `NuGet.Config`.
+`NuGet.Config` of a fresh clone or git worktree of a project that git ignores (`git check-ignore`, so a `.gitignore` higher up in
+the repository counts; without git the project's own `.gitignore`; every project made by Iron): MSBuild resolves `Godot.NET.Sdk` only from the sources of a `NuGet.Config`.
 Other projects get the engine feed through `-p:RestoreAdditionalProjectSources` and no new file.
 
 ## Platforms

@@ -293,6 +293,61 @@ TEST_CASE("[ProjectScaffold] Makes the initial commit with a co-author when an i
 	CHECK(git_output(dir, { "rev-list", "--count", "HEAD" }) == "1");
 }
 
+TEST_CASE("[ProjectScaffold] AGENTS.md of a project inside a repository puts the worktree at the repository root") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String repo = fresh_dir("nested").path_join("big repo");
+	IsolatedGit isolated(repo + "-config", true);
+	DirAccess::make_dir_recursive_absolute(repo.path_join("games/iron"));
+	git_output(repo, { "init", "-q", "-b", "main" });
+	const String dir = repo.path_join("games/iron");
+
+	IronProjectScaffold::Options options;
+	options.git_init = false; // No repository of its own: the project belongs to the one above it.
+	options.co_author = "Test Model 1 <noreply@example.invalid>";
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, options);
+	CHECK_FALSE(r.git_initialized);
+	CHECK_FALSE(DirAccess::exists(dir.path_join(".git")));
+
+	const String agents = FileAccess::get_file_as_string(dir.path_join("AGENTS.md"));
+	// The worktree is a checkout of the whole repository, next to the repository root; the project is inside it.
+	CHECK(agents.contains("git worktree add \"../../../big repo-worktrees/<topic>\" -b <topic>"));
+	CHECK(agents.contains("iron --project \"../../../big repo-worktrees/<topic>/games/iron\" <command>"));
+	CHECK(agents.contains("git worktree remove \"../../../big repo-worktrees/<topic>\""));
+	CHECK(agents.contains("cp NuGet.Config \"../../../big repo-worktrees/<topic>/games/iron/\""));
+	CHECK_FALSE(agents.contains("../iron-worktrees"));
+	CHECK_FALSE(agents.contains("{{"));
+
+	// The commands work as written (from the project folder, quotes removed): the project is where AGENTS.md says.
+	{
+		Ref<FileAccess> f = FileAccess::open(repo.path_join("README.md"), FileAccess::WRITE);
+		f->store_string("repo\n");
+	}
+	git_output(repo, { "add", "-A" });
+	git_output(repo, { "commit", "-q", "-m", "init" });
+	const String worktree = repo.path_join("../big repo-worktrees/topic").simplify_path();
+	git_output(dir, { "worktree", "add", String("../../../big repo-worktrees/topic"), "-b", "topic" });
+	CHECK(FileAccess::exists(worktree.path_join("games/iron/AGENTS.md")));
+}
+
+TEST_CASE("[ProjectScaffold] A project that gets its own repository keeps the sibling worktree paths") {
+	if (IronProjectScaffold::find_git().is_empty()) {
+		MESSAGE("git is not installed: skipped.");
+		return;
+	}
+	const String repo = fresh_dir("own-in-repo").path_join("outer");
+	IsolatedGit isolated(repo + "-config", true);
+	DirAccess::make_dir_recursive_absolute(repo.path_join("inner"));
+	git_output(repo, { "init", "-q", "-b", "main" });
+	IronProjectScaffold::Options options; // git_init: the project is its own repository.
+	IronProjectScaffold::Result r = IronProjectScaffold::apply(repo.path_join("inner"), options);
+	CHECK(r.git_initialized);
+	const String agents = FileAccess::get_file_as_string(repo.path_join("inner/AGENTS.md"));
+	CHECK(agents.contains("git worktree add \"../inner-worktrees/<topic>\" -b <topic>"));
+}
+
 TEST_CASE("[ProjectScaffold] Warns and keeps the files staged when no git identity is configured") {
 	if (IronProjectScaffold::find_git().is_empty()) {
 		MESSAGE("git is not installed: skipped.");

@@ -64,7 +64,9 @@ Vector<String> nuget_config_local_sources(const String &p_config_path);
 // the feeds restore will really use: the project's NuGet.Config sources, else the engine feed. Returns the removed
 // "<id> <version>" entries.
 Array evict_stale_nuget_packages(const Vector<String> &p_feeds);
-// True when the project's .gitignore ignores NuGet.Config (a project made by Iron: the file holds a machine specific path).
+// True when git ignores NuGet.Config in the project folder (a project made by Iron: the file holds a machine specific
+// path). Asks `git check-ignore`, so a .gitignore higher up in the repository counts; without git, or outside a
+// repository, only the project folder's own .gitignore is read.
 bool gitignore_ignores_nuget_config(const String &p_project_dir);
 // The target framework of new C# projects and the SDK major version it needs. Keep in sync with
 // MINIMUM_TARGET_FRAMEWORK in modules/mono/build_scripts/build_assemblies.py (the C# side reads it from there).
