@@ -237,13 +237,17 @@ is the same for a listed resource. The source, in order: the loader's `IThumbnai
 disk cache, then generation. Textures are decoded and fitted onto a transparent square; models, scenes and prefabs are rendered
 by a `SubViewport` with its own `World3D` (camera framed on the bounds, one light). That needs a display server that can draw:
 in a headless editor `MountUtility.CanPreview` is false for them, nothing is rendered and the dock shows the resource type
-icon. Textures and shipped thumbnails work headless. Generation runs two at a time.
+icon. Textures and shipped thumbnails work headless. Generation runs two at a time. `misc/iron/test_mounts_render.py` draws them with a real renderer under `xvfb-run`.
 
 A mount ships thumbnails in `BaseGameMount.ThumbsFileSystem`, by default `res://mounts/<ident>/thumbs/<resource path>.png`
 (`ProjectFileSystem` is `res://mounts/<ident>`); a mount can set either in `Initialize`. The disk cache is
 `<editor cache dir>/mounts/thumbs` (`MountUtility.ThumbnailCacheDirectory`, set by the editor; unset means memory only), keyed by
 a hash of mount ident, path, content version and the generator version. The content version is the loader's or the mount's
-`ContentVersion` when given, else a digest of the loaded content, so a changed file is a new entry.
+`ContentVersion` when given, else a digest of the loaded content (bytes, text, model data and material data), so a changed file is a
+new entry. Content with no data to hash (a node tree, a scene, a loaded engine object) has no version: such a thumbnail is made
+again in each run and is not kept on disk, unless the mount or loader sets `ContentVersion`. The cache keeps at most 4096 files,
+the least recently used go first. A thumbnail that failed is tried again by a request after 30 seconds; drawing a model waits at most
+10 seconds per step for the editor to draw, then gives up (an editor that does not draw, such as a minimized window, makes none).
 `MountUtility.GenerateThumbs(ident, directory, types...)` and `GenerateThumb(path, directory)` write the PNGs for a mount to
 ship; `ClearThumbnailCache()` empties both caches. The editor registers an `EditorResourcePreviewGenerator` for loaded
 `mount://` resources; it does not generate from a path (the editor caches those by file modification time, which a `mount://`
@@ -277,6 +281,7 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Mounts against the engine (`mount://` models (GLB, glTF, OBJ, raw geometry, nodes), scenes and prefabs, DDS (BC1, BC3, BC5, BC7, uncompressed) and the other texture formats, Ogg, MP3, WAV and text through `ResourceLoader`, thumbnails (shipped, generated, cached on disk, model fallback) and notices, cache eviction when a mount is disabled or refreshed, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
 | Mounts through the real hot reload (the game assembly that declares a mount is saved while it runs: a swap replaces the mount, keeps its settings, evicts its cached resources and lets the old load context unload; a delta keeps the mount; prints `MNT_HR_TEST_PASS`) | `python3 misc/iron/test_mounts_hot_reload.py --engine bin/<editor binary>.mono` |
 | Mounts dock initialising in a headless editor, including thumbnails, notices and drag previews; fails on any `ERROR:` line or leak warning in the output (prints `MNT_EDITOR_TEST_PASS`) | `python3 misc/iron/test_mounts_editor.py --engine bin/<editor binary>.mono` |
+| Thumbnails drawn by a real renderer under `xvfb-run` (models, bad textures, disabling a mount mid-draw; fails on any `ERROR:` line or leak warning; skipped without `xvfb-run`; prints `MNT_RENDER_TEST_PASS`) | `python3 misc/iron/test_mounts_render.py --engine bin/<editor binary>.mono` |
 | Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
 | Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |

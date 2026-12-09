@@ -62,7 +62,17 @@ internal static class MountThumbnails
         public MountThumbnailSource Source;
         public long LastUsed;
         public bool Done;
+        public long FailedAt;
     }
+
+    /// <summary>How long a thumbnail that could not be made stays a failure before the next request tries again.</summary>
+    private const long RetryAfterMs = 30_000;
+
+    /// <summary>The most thumbnails kept in the disk cache of all mounts; the least recently used go first.</summary>
+    private const int MaxDiskEntries = 4096;
+    private const int PruneEvery = 64;
+    private const double RenderTimeoutSeconds = 10;
+    private static int _writes;
 
     public static string? CacheDirectory { get; set; }
 
@@ -157,6 +167,13 @@ internal static class MountThumbnails
                 existing.LastUsed = ++_tick;
                 if (existing.Done && existing.Source != MountThumbnailSource.None)
                     Interlocked.Increment(ref _memoryHits);
+                else if (existing.Done && existing.Source == MountThumbnailSource.None && System.Environment.TickCount64 - existing.FailedAt >= RetryAfterMs)
+                {
+                    // A failure is remembered for a while (a corrupt file would be decoded again on every redraw), then tried again
+                    // into the same texture, which callers may be holding.
+                    existing.Done = false;
+                    existing.Completion = Task.Run(() => ProduceAsync(existing));
+                }
                 return existing;
             }
 
@@ -241,6 +258,7 @@ internal static class MountThumbnails
         }
         finally
         {
+            entry.FailedAt = System.Environment.TickCount64;
             entry.Done = true;
         }
 
@@ -286,22 +304,28 @@ internal static class MountThumbnails
             return (null, MountThumbnailSource.None);
 
         await Slots.WaitAsync().ConfigureAwait(false);
+        object? result = null;
         try
         {
             // Without a version from the mount, the version is a hash of what the loader returns (which is loaded anyway).
+            // Results that have no data to hash (a built node tree, an engine object) have no version: such a thumbnail is
+            // made again each run and not kept on disk, as a changed file could not be told from an unchanged one.
             var version = loader.ContentVersion ?? mount.ContentVersion;
-            object? result = null;
             if (version is null)
             {
                 result = await loader.GetOrCreate().ConfigureAwait(false);
-                version = MountDigest.Of(result) ?? "";
+                version = MountDigest.Of(result);
             }
 
-            var key = MountDigest.Key(mount.Ident, loader.RelativePath.ToLowerInvariant(), version, GeneratorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (ReadDisk(mount.Ident, key) is { } cached)
+            string? key = null;
+            if (version is not null)
             {
-                Interlocked.Increment(ref _diskHits);
-                return (cached, MountThumbnailSource.Cache);
+                key = MountDigest.Key(mount.Ident, loader.RelativePath.ToLowerInvariant(), version, GeneratorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                if (ReadDisk(mount.Ident, key) is { } cached)
+                {
+                    Interlocked.Increment(ref _diskHits);
+                    return (cached, MountThumbnailSource.Cache);
+                }
             }
 
             result ??= await loader.GetOrCreate().ConfigureAwait(false);
@@ -316,12 +340,17 @@ internal static class MountThumbnails
             }
 
             Interlocked.Increment(ref _generated);
-            WriteDisk(mount.Ident, key, image);
+            if (key is not null)
+                WriteDisk(mount.Ident, key, image);
             return (image, MountThumbnailSource.Generated);
         }
         finally
         {
             Slots.Release();
+            // A node tree the loader built is turned into a scene and freed by loading it. When that did not happen (the mount
+            // was disabled in between, the render failed) nobody owns the tree: free it here.
+            if (result is Node tree)
+                await OnMain(() => { if (GodotObject.IsInstanceValid(tree) && !tree.IsInsideTree()) tree.Free(); return true; }).ConfigureAwait(false);
         }
     }
 
@@ -409,6 +438,7 @@ internal static class MountThumbnails
             }
             if (image.GetFormat() != Image.Format.Rgba8)
                 image.Convert(Image.Format.Rgba8);
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow); // least recently used goes first when pruning
             return image;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -427,10 +457,29 @@ internal static class MountThumbnails
             var temp = path + "." + System.Environment.CurrentManagedThreadId + ".tmp";
             File.WriteAllBytes(temp, image.SavePngToBuffer());
             File.Move(temp, path, overwrite: true);
+            if (Interlocked.Increment(ref _writes) % PruneEvery == 1)
+                PruneDisk();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Log.Warning(e, "Couldn't write the thumbnail cache.");
+        }
+    }
+
+    /// <summary>Keep the disk cache to <see cref="MaxDiskEntries"/> files: entries of old content versions and of mounts that are no more go.</summary>
+    private static void PruneDisk()
+    {
+        try
+        {
+            if (CacheDirectory is not { Length: > 0 } dir || !Directory.Exists(dir))
+                return;
+            var files = new DirectoryInfo(dir).EnumerateFiles("*.png", SearchOption.AllDirectories).ToList();
+            foreach (var file in files.OrderByDescending(f => f.LastWriteTimeUtc).Skip(MaxDiskEntries))
+                file.Delete();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(e, "Couldn't prune the thumbnail cache.");
         }
     }
 
@@ -447,8 +496,14 @@ internal static class MountThumbnails
 
     private static async Task<Image?> RenderSceneAsync(PackedScene scene)
     {
-        if (Engine.GetMainLoop() is not SceneTree tree || scene.Instantiate() is not Node3D model)
+        if (Engine.GetMainLoop() is not SceneTree tree)
             return null;
+        var instance = scene.Instantiate();
+        if (instance is not Node3D model)
+        {
+            instance?.Free(); // a 2D scene or a plain node: nothing to draw
+            return null;
+        }
 
         var viewport = new SubViewport
         {
@@ -491,9 +546,14 @@ internal static class MountThumbnails
             });
 
             // The viewport draws on the frame after the one that adds it.
-            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-            await tree.ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);
-            await tree.ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);
+            // An editor that does not draw (a minimized window) never emits FramePostDraw: give up instead of holding the slot.
+            if (!await WaitAsync(tree, tree, SceneTree.SignalName.ProcessFrame)
+                || !await WaitAsync(tree, RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw)
+                || !await WaitAsync(tree, RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw))
+            {
+                Log.Warning("The editor did not draw in time; no thumbnail of a model was made.");
+                return null;
+            }
             var image = viewport.GetTexture()?.GetImage();
             return image is { } drawn && !drawn.IsEmpty() ? drawn : null;
         }
@@ -502,6 +562,23 @@ internal static class MountThumbnails
             viewport.GetParent()?.RemoveChild(viewport);
             viewport.Free();
         }
+    }
+
+    /// <summary>Wait for a signal of the main thread, at most <see cref="RenderTimeoutSeconds"/>. False when it timed out.</summary>
+    private static async Task<bool> WaitAsync(SceneTree tree, GodotObject source, StringName signal)
+    {
+        var done = new TaskCompletionSource<bool>();
+        var onSignal = Callable.From(() => { done.TrySetResult(true); });
+        source.Connect(signal, onSignal, (uint)GodotObject.ConnectFlags.OneShot);
+        var timer = tree.CreateTimer(RenderTimeoutSeconds, processAlways: true, processInPhysics: false, ignoreTimeScale: true);
+        var onTimeout = Callable.From(() => { done.TrySetResult(false); });
+        timer.Connect(SceneTreeTimer.SignalName.Timeout, onTimeout, (uint)GodotObject.ConnectFlags.OneShot);
+        var signaled = await done.Task;
+        if (GodotObject.IsInstanceValid(source) && source.IsConnected(signal, onSignal))
+            source.Disconnect(signal, onSignal);
+        if (timer.IsConnected(SceneTreeTimer.SignalName.Timeout, onTimeout))
+            timer.Disconnect(SceneTreeTimer.SignalName.Timeout, onTimeout);
+        return signaled;
     }
 
     private static Aabb? Bounds(Node root)
