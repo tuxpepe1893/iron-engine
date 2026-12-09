@@ -90,18 +90,31 @@ public static class Space
 
 	/// <summary>
 	/// Godot's projection (column-major, OpenGL clip space: y up, depth -1 to 1, view space in metres) as the engine
-	/// projection <see cref="Borealis.RenderView.Projection"/> takes: view space in inches, depth 0 to 1. Borealis' view
+	/// projection <see cref="Borealis.RenderView.Projection"/> takes: view space in inches (a perspective w is the depth in inches), depth 0 to 1. Borealis' view
 	/// space has the axes of Godot's (+x right, +y up, looking down -z).
 	/// </summary>
 	public static Matrix Projection( ReadOnlySpan<float> p )
 	{
-		// P[row][col] = p[col * 4 + row]; depth row: z' = (z_clip + w) / 2. The columns of x, y and z scale by 1 / Inches.
-		const float s = 1f / Inches;
+		// P[row][col] = p[col * 4 + row]; depth row: z' = (z_clip + w) / 2.
+		if ( p[15] != 0 )
+		{
+			// Orthographic (w stays 1): the columns of x, y and z scale by 1 / Inches.
+			const float s = 1f / Inches;
+			return new Matrix(
+				p[0] * s, p[4] * s, p[8] * s, p[12],
+				p[1] * s, p[5] * s, p[9] * s, p[13],
+				0.5f * (p[2] + p[3]) * s, 0.5f * (p[6] + p[7]) * s, 0.5f * (p[10] + p[11]) * s, 0.5f * (p[14] + p[15]),
+				p[3] * s, p[7] * s, p[11] * s, p[15] );
+		}
+
+		// Perspective: the clip coordinates are Inches times Godot's of the same point, so w is the view depth in inches
+		// (what Borealis' light clusters and depth reads take it for) and the normalised coordinates are the same.
+		const float k = Inches;
 		return new Matrix(
-			p[0] * s, p[4] * s, p[8] * s, p[12],
-			p[1] * s, p[5] * s, p[9] * s, p[13],
-			0.5f * (p[2] + p[3]) * s, 0.5f * (p[6] + p[7]) * s, 0.5f * (p[10] + p[11]) * s, 0.5f * (p[14] + p[15]),
-			p[3] * s, p[7] * s, p[11] * s, p[15] );
+			p[0], p[4], p[8], p[12] * k,
+			p[1], p[5], p[9], p[13] * k,
+			0.5f * (p[2] + p[3]), 0.5f * (p[6] + p[7]), 0.5f * (p[10] + p[11]), 0.5f * (p[14] + p[15]) * k,
+			p[3], p[7], p[11], p[15] * k );
 	}
 
 	/// <summary>sRGB to linear (one channel).</summary>
