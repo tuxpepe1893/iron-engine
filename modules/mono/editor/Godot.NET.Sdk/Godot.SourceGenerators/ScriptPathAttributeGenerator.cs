@@ -11,9 +11,9 @@ using Microsoft.CodeAnalysis.Text;
 namespace Godot.SourceGenerators
 {
     [Generator]
-    public class ScriptPathAttributeGenerator : ISourceGenerator
+    public class ScriptPathAttributeGenerator : IIncrementalGenerator
     {
-        public void Execute(GeneratorExecutionContext context)
+        private static void Execute(GeneratorContext context)
         {
             if (context.IsGodotSourceGeneratorDisabled("ScriptPathAttribute"))
                 return;
@@ -76,7 +76,7 @@ namespace Godot.SourceGenerators
         }
 
         private static void VisitGodotScriptClass(
-            GeneratorExecutionContext context,
+            GeneratorContext context,
             string godotProjectDir,
             HashSet<string> usedPaths,
             INamedTypeSymbol symbol,
@@ -153,7 +153,7 @@ namespace Godot.SourceGenerators
             context.AddSource(uniqueHint, SourceText.From(source.ToString(), Encoding.UTF8));
         }
 
-        private static void AddScriptTypesAssemblyAttr(GeneratorExecutionContext context,
+        private static void AddScriptTypesAssemblyAttr(GeneratorContext context,
             Dictionary<INamedTypeSymbol, IEnumerable<ClassDeclarationSyntax>> godotClasses)
         {
             var sourceBuilder = new StringBuilder();
@@ -185,9 +185,8 @@ namespace Godot.SourceGenerators
                 SourceText.From(sourceBuilder.ToString(), Encoding.UTF8));
         }
 
-        public void Initialize(GeneratorInitializationContext context)
-        {
-        }
+        public void Initialize(IncrementalGeneratorInitializationContext context) =>
+            GeneratorContext.Register(context, Execute);
 
         // Roslyn and MSBuild may use different aliases for the same Unix project
         // (notably /tmp and /private/tmp on macOS). Normalize both before computing
@@ -257,6 +256,9 @@ namespace Godot.SourceGenerators
             dir.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) ? dir : dir + Path.DirectorySeparatorChar;
 
         // Directories that are symlinks, under the project (not following them, skipping build and VCS folders).
+        // Reading the file system is intended here: script paths are made relative to the project directory, and a
+        // symlinked folder inside it must resolve to the same res:// path (RS1035 bans file IO in analyzers).
+#pragma warning disable RS1035
         private static IEnumerable<string> SymlinkedDirectories(string root, int depth = 4)
         {
             if (depth <= 0)
@@ -293,6 +295,7 @@ namespace Godot.SourceGenerators
                     yield return link;
             }
         }
+#pragma warning restore RS1035
 
         private static string Relative(string path, string dir)
         {

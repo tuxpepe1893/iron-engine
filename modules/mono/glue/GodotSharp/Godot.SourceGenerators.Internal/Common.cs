@@ -1,12 +1,13 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Godot.SourceGenerators;
 
 namespace Godot.SourceGenerators.Internal;
 
 internal static class Common
 {
     public static void ReportNonPartialUnmanagedCallbacksClass(
-        GeneratorExecutionContext context,
+        GeneratorContext context,
         ClassDeclarationSyntax cds, INamedTypeSymbol symbol
     )
     {
@@ -30,7 +31,7 @@ internal static class Common
     }
 
     public static void ReportNonPartialUnmanagedCallbacksOuterClass(
-        GeneratorExecutionContext context,
+        GeneratorContext context,
         TypeDeclarationSyntax outerTypeDeclSyntax
     )
     {

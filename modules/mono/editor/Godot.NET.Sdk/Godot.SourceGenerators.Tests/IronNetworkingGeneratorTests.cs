@@ -17,7 +17,7 @@ public class IronNetworkingGeneratorTests
             .Append(MetadataReference.CreateFromFile(typeof(Iron.Networking.SyncAttribute).Assembly.Location));
         var compilation = CSharpCompilation.Create("Test", new[] { CSharpSyntaxTree.ParseText(source, path: "Game.cs") }, references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new IronNetworkingGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new IronNetworkingGenerator().AsSourceGenerator());
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
         var generated = output.SyntaxTrees.Where(t => t.FilePath.EndsWith("IronNetworking.generated.cs")).Select(t => t.ToString()).SingleOrDefault() ?? "";
         return (output, generated);

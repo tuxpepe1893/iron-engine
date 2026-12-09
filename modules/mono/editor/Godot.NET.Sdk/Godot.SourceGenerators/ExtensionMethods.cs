@@ -12,7 +12,7 @@ namespace Godot.SourceGenerators
     internal static class ExtensionMethods
     {
         public static bool TryGetGlobalAnalyzerProperty(
-            this GeneratorExecutionContext context, string property, out string? value
+            this GeneratorContext context, string property, out string? value
         ) => context.AnalyzerConfigOptions.GlobalOptions
             .TryGetValue("build_property." + property, out value);
 
@@ -23,17 +23,17 @@ namespace Godot.SourceGenerators
         public static bool ReferencesGodotSharp(this Compilation compilation)
             => compilation.GetTypeByMetadataName(GodotClasses.GodotObject) != null;
 
-        public static bool AreGodotSourceGeneratorsDisabled(this GeneratorExecutionContext context)
+        public static bool AreGodotSourceGeneratorsDisabled(this GeneratorContext context)
             => context.TryGetGlobalAnalyzerProperty("GodotSourceGenerators", out string? toggle) &&
                toggle != null &&
                toggle.Equals("disabled", StringComparison.OrdinalIgnoreCase);
 
-        public static bool IsGodotToolsProject(this GeneratorExecutionContext context)
+        public static bool IsGodotToolsProject(this GeneratorContext context)
             => context.TryGetGlobalAnalyzerProperty("IsGodotToolsProject", out string? toggle) &&
                toggle != null &&
                toggle.Equals("true", StringComparison.OrdinalIgnoreCase);
 
-        public static bool IsGodotSourceGeneratorDisabled(this GeneratorExecutionContext context, string generatorName) =>
+        public static bool IsGodotSourceGeneratorDisabled(this GeneratorContext context, string generatorName) =>
             AreGodotSourceGeneratorsDisabled(context) ||
             IsListed(context, "GodotDisabledSourceGeneratorsList", generatorName) ||
             IsListed(context, "GodotDisabledSourceGenerators", generatorName);
@@ -47,7 +47,7 @@ namespace Godot.SourceGenerators
             list.Split(GeneratorListSeparators, StringSplitOptions.RemoveEmptyEntries)
                 .Any(name => name.Trim().Equals(generatorName, StringComparison.Ordinal));
 
-        private static bool IsListed(GeneratorExecutionContext context, string property, string generatorName) =>
+        private static bool IsListed(GeneratorContext context, string property, string generatorName) =>
             context.TryGetGlobalAnalyzerProperty(property, out string? list) && IsGeneratorListed(list, generatorName);
 
         public static bool InheritsFrom(this ITypeSymbol? symbol, string assemblyName, string typeFullName)

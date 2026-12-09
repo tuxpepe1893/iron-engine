@@ -29,7 +29,7 @@ public class ReloadMetadataGeneratorTests
             new[] { user, CSharpSyntaxTree.ParseText(Attributes, path: "Attributes.cs") },
             new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ReloadMetadataGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ReloadMetadataGenerator().AsSourceGenerator());
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
         var generated = output.SyntaxTrees.Where(t => t.FilePath.EndsWith("IronReloadDefaults.g.cs")).Select(t => t.ToString()).SingleOrDefault() ?? "";
         return (output, generated, user);

@@ -9,7 +9,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using System.Threading;
 using Microsoft.CodeAnalysis;
@@ -27,7 +26,7 @@ namespace Godot.SourceGenerators;
 /// Iron networking runtime and intercepts every call to an RPC method so it is sent over the network.
 /// </summary>
 [Generator]
-public sealed class IronNetworkingGenerator : ISourceGenerator
+public sealed class IronNetworkingGenerator : IIncrementalGenerator
 {
     internal const string GeneratorName = "IronNetworking";
     private const string Ns = "global::Iron.Networking.";
@@ -58,11 +57,23 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes);
 
     /// <inheritdoc />
-    public void Initialize(GeneratorInitializationContext context) =>
-        context.RegisterForSyntaxNotifications(() => new Receiver());
+    public void Initialize(IncrementalGeneratorInitializationContext context) =>
+        GeneratorContext.Register(context, Execute);
 
-    private sealed class Receiver : ISyntaxReceiver
+    // Collects the syntax the generator looks at, visiting the nodes of every tree in the order of the compilation.
+    private sealed class Receiver
     {
+        public static Receiver Collect(Compilation compilation)
+        {
+            var receiver = new Receiver();
+            foreach (var tree in compilation.SyntaxTrees)
+            {
+                foreach (var node in tree.GetRoot().DescendantNodesAndSelf())
+                    receiver.OnVisitSyntaxNode(node);
+            }
+            return receiver;
+        }
+
         public readonly List<MemberDeclarationSyntax> Members = new();
         public readonly List<InvocationExpressionSyntax> Invocations = new();
         public readonly List<IdentifierNameSyntax> MethodGroups = new();
@@ -133,11 +144,11 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
         public bool FactoryOnly;
     }
 
-    /// <inheritdoc />
-    public void Execute(GeneratorExecutionContext context)
+    private static void Execute(GeneratorContext context)
     {
-        if (context.IsGodotSourceGeneratorDisabled(GeneratorName) || context.SyntaxReceiver is not Receiver receiver)
+        if (context.IsGodotSourceGeneratorDisabled(GeneratorName))
             return;
+        var receiver = Receiver.Collect(context.Compilation);
         var compilation = context.Compilation;
         var syncAttribute = compilation.GetTypeByMetadataName("Iron.Networking.SyncAttribute");
         var rpcAttribute = compilation.GetTypeByMetadataName("Iron.Networking.NetworkRpcAttribute");
@@ -401,19 +412,16 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
     private static bool HasDuplicateNames(List<ITypeParameterSymbol> parameters) =>
         parameters.Select(p => p.Name).Distinct().Count() != parameters.Count;
 
-    // RefKind.RefReadOnlyParameter (C# 12 'ref readonly' parameters) is newer than the Roslyn this builds against.
-    private const int RefReadOnlyParameter = 4;
-
     /// <summary>Parameters passed by value or by readonly reference (in, ref readonly) can be sent.</summary>
     private static bool IsSendable(IParameterSymbol parameter) =>
-        parameter.RefKind is RefKind.None or RefKind.In || (int)parameter.RefKind == RefReadOnlyParameter;
+        parameter.RefKind is RefKind.None or RefKind.In or RefKind.RefReadOnlyParameter;
 
     private static string RefPrefix(IParameterSymbol parameter) =>
-        parameter.RefKind == RefKind.In ? "in " : (int)parameter.RefKind == RefReadOnlyParameter ? "ref readonly " : "";
+        parameter.RefKind == RefKind.In ? "in " : parameter.RefKind == RefKind.RefReadOnlyParameter ? "ref readonly " : "";
 
     private static string ArgumentPrefix(IParameterSymbol parameter) => parameter.RefKind == RefKind.None ? "" : "in ";
 
-    private static bool ValidateRpc(GeneratorExecutionContext context, IMethodSymbol method, SyntaxNode declaration)
+    private static bool ValidateRpc(GeneratorContext context, IMethodSymbol method, SyntaxNode declaration)
     {
         string? problem = null;
         if (!method.ReturnsVoid)
@@ -436,7 +444,7 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
         return false;
     }
 
-    private static SyncInfo? ValidateSync(GeneratorExecutionContext context, ISymbol symbol, AttributeData data, SyntaxNode declaration)
+    private static SyncInfo? ValidateSync(GeneratorContext context, ISymbol symbol, AttributeData data, SyntaxNode declaration)
     {
         string? problem = null;
         var info = new SyncInfo { Member = symbol, Flags = SyncFlags(data) };
@@ -486,53 +494,14 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
                definition.Parameters.All(p => IsAccessibleFromAssembly(p.Type));
     }
 
-    private static System.Reflection.MethodInfo? _getInterceptableLocation;
-    private static bool _probedInterceptableLocation;
-
-    /// <summary>
-    /// The [InterceptsLocation] attribute text for a call. Uses the opaque, path-independent location format when the
-    /// running compiler provides it (Roslyn 4.12+), and the older file/line/column form otherwise.
-    /// </summary>
+    /// <summary>The [InterceptsLocation] attribute text for a call: the opaque, path-independent location of the compiler.</summary>
     private static string? InterceptsLocation(SemanticModel model, InvocationExpressionSyntax invocation, CancellationToken token)
     {
-        if (!_probedInterceptableLocation)
-        {
-            _getInterceptableLocation = typeof(Microsoft.CodeAnalysis.CSharp.CSharpExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .FirstOrDefault(m => m.Name == "GetInterceptableLocation" && m.GetParameters().Length == 3 &&
-                                     m.GetParameters()[1].ParameterType == typeof(InvocationExpressionSyntax));
-            _probedInterceptableLocation = true;
-        }
-        if (_getInterceptableLocation is { } getLocation)
-        {
-            try
-            {
-                var location = getLocation.Invoke(null, new object[] { model, invocation, token });
-                if (location != null &&
-                    location.GetType().GetProperty("Version")?.GetValue(location) is int version &&
-                    location.GetType().GetProperty("Data")?.GetValue(location) is string data)
-                {
-                    return "global::System.Runtime.CompilerServices.InterceptsLocationAttribute(" + version + ", " +
-                           SymbolDisplay.FormatLiteral(data, true) + ")";
-                }
-            }
-            catch (TargetInvocationException)
-            {
-            }
-        }
-
-        SyntaxToken nameToken = invocation.Expression switch
-        {
-            MemberAccessExpressionSyntax access => access.Name.Identifier,
-            MemberBindingExpressionSyntax binding => binding.Name.Identifier,
-            SimpleNameSyntax name => name.Identifier,
-            _ => default,
-        };
-        if (nameToken == default)
+        var location = model.GetInterceptableLocation(invocation, token);
+        if (location == null)
             return null;
-        var span = nameToken.GetLocation().GetLineSpan();
-        return "global::System.Runtime.CompilerServices.InterceptsLocationAttribute(" +
-               SymbolDisplay.FormatLiteral(invocation.SyntaxTree.FilePath, true) + ", " +
-               (span.StartLinePosition.Line + 1) + ", " + (span.StartLinePosition.Character + 1) + ")";
+        return "global::System.Runtime.CompilerServices.InterceptsLocationAttribute(" + location.Version + ", " +
+               SymbolDisplay.FormatLiteral(location.Data, true) + ")";
     }
 
     private static string T(ITypeSymbol type) => type.ToDisplayString(TypeFormat);
@@ -862,7 +831,6 @@ public sealed class IronNetworkingGenerator : ISourceGenerator
         sb.AppendLine("    [global::System.AttributeUsage(global::System.AttributeTargets.Method, AllowMultiple = true)]");
         sb.AppendLine("    file sealed class InterceptsLocationAttribute : global::System.Attribute");
         sb.AppendLine("    {");
-        sb.AppendLine("        public InterceptsLocationAttribute(string filePath, int line, int character) { }");
         sb.AppendLine("        public InterceptsLocationAttribute(int version, string data) { }");
         sb.AppendLine("    }");
         sb.AppendLine("}");

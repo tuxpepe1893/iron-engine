@@ -34,7 +34,7 @@ public class DisabledSourceGeneratorsTests
             new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location), MetadataReference.CreateFromFile(Constants.GodotSharpAssembly.Location) },
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         var options = new OptionsProvider(properties.ToDictionary(p => "build_property." + p.Key, p => p.Value));
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new[] { new ScriptPathAttributeGenerator() }, optionsProvider: options);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new[] { new ScriptPathAttributeGenerator().AsSourceGenerator() }, optionsProvider: options);
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out _, out var diagnostics);
         return diagnostics;
     }
