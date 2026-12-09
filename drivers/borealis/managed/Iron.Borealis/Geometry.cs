@@ -160,7 +160,7 @@ internal sealed class MeshTable : IDisposable
 
 		if ( nrm is null || nrm.Length < vertexCount * 3 ) SmoothNormals( vertices, indices );
 
-		if ( !GeometryState.VertexColorVariants || (s.Col is null && s.Uv2 is null) ) return BackendMesh.Create( owner.Device.Backend, vertices, indices, owner.Materials.Default, name, pooled );
+		if ( s.Col is null && s.Uv2 is null ) return BackendMesh.Create( owner.Device.Backend, vertices, indices, owner.Materials.Default, name, pooled );
 
 		// The vertex colour is read as sRGB by the surface shaders and stored linear by Godot.
 		if ( tan is null || tan.Length < vertexCount * 4 ) ComputeTangents( vertices, indices );

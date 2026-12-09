@@ -37,9 +37,11 @@ sealed class GeometrySuite
 		{
 			("lines, strips and points", LinesAndPoints),
 			("vertex colours and second uv", VertexColors),
+			("vertex colour gradient", VertexGradient),
 			("multimesh", MultiMesh),
 			("skinned strip", Skinning),
 			("blend shape", BlendShape),
+			("billboard of a deformed mesh", BillboardDeformed),
 			("instance alpha", Alpha),
 			("wireframe", Wireframe),
 			("churn", Churn),
@@ -297,13 +299,58 @@ sealed class GeometrySuite
 		f.Visible = new[] { 1, 2 };
 		var a = Pix( camera, f.Camera.Proj, -1.5f, 0, 0 );
 		var b = Pix( camera, f.Camera.Proj, 1.5f, 0, 0 );
-		// A vertex colour is approximated by the mean colour of the surface (GeometryState.VertexColorVariants is off). The quad
-		// has one colour, so the approximation is exact: linear (0.25, 0.5, 1) on an unshaded material.
+		// A quad of one colour: linear (0.25, 0.5, 1) on an unshaded material.
 		var r = Settle( f, "geometry-vertex-colors.png" );
 		var c1 = Px( r, (int)a[0], (int)a[1] );
 		var c2 = Px( r, (int)b[0], (int)b[1] );
 		Check( "vertex colour as albedo: a mesh of one colour shows it (linear 0.25, 0.5, 1, unshaded)", Near( c1, 0.25f, 0.5f, 1f, 0.03f ), Fmt( c1 ) );
 		Check( "a material without the flag draws plain", Near( c2, 1, 1, 1, 0.03f ), Fmt( c2 ) );
+	}
+
+	/// <summary>A quad whose left vertices are red and right vertices blue (linear), its colours set from the vertex positions.</summary>
+	static MeshData GradientQuad( int id, int material )
+	{
+		var q = FrameBuilders.Quad( id, 2, 2, material );
+		var s = q.Surfaces[0];
+		s.Col = new float[s.Pos.Length / 3 * 4];
+		for ( int v = 0; v < s.Pos.Length / 3; v++ )
+		{
+			var right = s.Pos[v * 3] > 0;
+			s.Col[v * 4] = right ? 0 : 1; s.Col[v * 4 + 1] = 0; s.Col[v * 4 + 2] = right ? 1 : 0; s.Col[v * 4 + 3] = 1;
+		}
+
+		return q;
+	}
+
+	void VertexGradient()
+	{
+		var camera = FrameBuilders.LookAt( (0, 0, 6), (0, 0, 0) );
+		var f = Front( camera );
+		var unlit = FrameBuilders.Material( 1, 1, 1, 1, unshaded: true );
+		unlit.Flags["color"] = true;
+		var lit = FrameBuilders.Material( 2, 1, 1, 1 );
+		lit.Flags["color"] = true;
+		f.Materials.Add( unlit );
+		f.Materials.Add( lit );
+		f.Meshes.Add( GradientQuad( 10, 1 ) );
+		f.Meshes.Add( GradientQuad( 11, 2 ) );
+		f.Instances.Add( FrameBuilders.Instance( 1, 10, FrameBuilders.Xform( -1.5f, 1.2f, 0 ) ) );
+		f.Instances.Add( FrameBuilders.Instance( 2, 11, FrameBuilders.Xform( 1.5f, -1.2f, 0 ) ) );
+		f.Lights.Add( MaterialBuilders.SunDir( 1, 0, 0, -1, 2 ) );
+		f.Visible = new[] { 1, 2 };
+		var r = Settle( f, "geometry-vertex-gradient.png" );
+		foreach ( var (name, x, y) in new[] { ("unshaded", -1.5f, 1.2f), ("lit", 1.5f, -1.2f) } )
+		{
+			var l = Pix( camera, f.Camera.Proj, x - 0.8f, y, 0 );
+			var m = Pix( camera, f.Camera.Proj, x, y, 0 );
+			var rr = Pix( camera, f.Camera.Proj, x + 0.8f, y, 0 );
+			var cl = Px( r, (int)l[0], (int)l[1] );
+			var cm = Px( r, (int)m[0], (int)m[1] );
+			var cr = Px( r, (int)rr[0], (int)rr[1] );
+			Check( $"vertex colour gradient ({name}): red towards the left edge, blue towards the right", cl.r > 3 * cl.b && cl.r > 0.05f && cr.b > 3 * cr.r && cr.b > 0.05f, $"{Fmt( cl )} / {Fmt( cr )}" );
+			Check( $"vertex colour gradient ({name}): the middle is a mix of both, not the mean everywhere", cm.r > 0.02f && cm.b > 0.02f && cl.r > 1.5f * cm.r && cr.b > 1.5f * cm.b, $"{Fmt( cl )} / {Fmt( cm )} / {Fmt( cr )}" );
+			Check( $"vertex colour gradient ({name}): no green", cl.g < 0.03f && cm.g < 0.03f && cr.g < 0.03f, $"{cl.g:F3} {cm.g:F3} {cr.g:F3}" );
+		}
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
@@ -452,6 +499,40 @@ sealed class GeometrySuite
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
+
+	/// <summary>
+	/// A billboard instance whose mesh is deformed (skinned or blend shaped) is drawn from a copy of the mesh with the
+	/// deformation applied; the billboard still has to turn to the camera.
+	/// </summary>
+	void BillboardDeformed()
+	{
+		var camera = FrameBuilders.LookAt( (0, 1, 6), (0, 1, 0) );
+		var color = (L( 0.2f ), L( 0.9f ), L( 0.3f ));
+		foreach ( var (name, yaw, mode) in new[] { ("sliver without billboard mode", 75f, ""), ("billboard mode Enabled", 75f, "\t// Billboard Mode: Enabled\n") } )
+		{
+			var f = Front( camera );
+			var m = MaterialBuilders.Base( 1, 0.2f, 0.9f, 0.3f ).Flag( "unshaded", true );
+			m.Code += mode;
+			f.Materials.Add( m );
+			var mesh = Strip( 10, 1 );
+			var surface = mesh.Surfaces[0];
+			surface.Bones = null; surface.Weights = null;
+			var shape = (float[])surface.Pos.Clone();
+			for ( int v = 4; v < 6; v++ ) shape[v * 3] += 1;
+			surface.Morph = new List<MorphData> { new() { Pos = shape } };
+			f.Meshes.Add( mesh );
+			var inst = FrameBuilders.Instance( 1, 10, FrameBuilders.Xform( 0, 0, 0, yaw ), 1 );
+			inst.BlendWeights = new[] { 0.5f };
+			f.Instances.Add( inst );
+			f.Visible = new[] { 1 };
+			var r = Settle( f, mode.Length == 0 ? "geometry-billboard-deformed-off.png" : "geometry-billboard-deformed.png" );
+			var inside = Pix( camera, f.Camera.Proj, 0.45f, 1.9f, 0 );
+			var inPixel = Px( r, (int)inside[0], (int)inside[1] );
+			var drawn = Near( inPixel, color.Item1, color.Item2, color.Item3, 0.05f );
+			if ( mode.Length == 0 ) Check( $"deformed mesh, {name}: the strip turned 75 degrees does not cover the pixel", !drawn, Fmt( inPixel ) );
+			else Check( $"deformed mesh, {name}: the blend shaped strip faces the camera (top row moved to the right)", drawn, Fmt( inPixel ) );
+		}
+	}
 
 	void BlendShape()
 	{

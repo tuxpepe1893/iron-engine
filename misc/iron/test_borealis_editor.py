@@ -135,7 +135,13 @@ def check(rows):
         count(rows, VIEWPORT, lambda r, g, b: b > 200 and r < 120 and g < 160 and b > g + 60, 1),
     )
     expect(all(a > 40 for a in arrows), f"the transform gizmo draws its red, green and blue arrows ({arrows})")
-    gizmo = count(rows, (x1 - 90, y0, x1, y0 + 100), lambda r, g, b: max(r, g, b) - min(r, g, b) > 120, 1)
+    # The viewport's right edge depends on the docks' widths (Inspector, Mounts), so find it on a floor row: the first dark dock pixel.
+    edge = x1
+    for x in range(x0 + 100, x1):
+        if all(sum(rows[y1 - 140][x + i]) / 3 < 60 for i in range(3)):
+            edge = x
+            break
+    gizmo = count(rows, (edge - 90, y0, edge, y0 + 100), lambda r, g, b: max(r, g, b) - min(r, g, b) > 120, 1)
     expect(gizmo > 100, f"the orientation gizmo is drawn in the corner ({gizmo} saturated pixels)")
     return failures
 

@@ -255,9 +255,7 @@ the layouts Borealis expects (hemi-octahedral normal + roughness, colour alpha a
 
 Unsupported (silently approximated or warned once): clearcoat, rim, anisotropy, heightmap, detail, subsurface, backlight,
 refraction, specular / metallic_specular, triplanar, uv2 ambient occlusion, `shadows_disabled`, depth draw / test flags,
-sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor, vertex colours as
-albedo (approximated by the mean vertex colour of each surface, see Known gaps), vertex colours on translucent
-materials, linear (non source_color) textures bound as sRGB by the fallback.
+sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor, linear (non source_color) textures bound as sRGB by the fallback.
 
 Calibration note for the lights track: a white lit diffuse surface under the harness sun reads about 0.81, not 1.0.
 
@@ -345,20 +343,18 @@ checked by `--geometry` (`tests/Iron.Borealis.Harness/GeometrySuite.cs`, pixel c
   `MaterialTable.Entry.ForceTranslucent` makes `Apply` set `F_TRANSLUCENT`; a material track that rewrites `Apply` must keep that.
 * Wireframe debug draw: `RenderView.Wireframe`.
 * Additive API: `BorealisDevice.CompileSurface(shader, out error)` forces a surface compile (surfaces otherwise draw stand-ins).
+* `BorealisDevice.CreateSurfaceMaterial(name, shaderPath)` makes a material of a game surface shader. Do not call `CreateMaterial(name, "shaders/x.shader")` on a `BackendDevice`: its `(string, Color)` overload hides the base `(string, string)` one, the path is taken as a colour string, and the result is a standard material (this is why vertex colours drew black before: not a shader or layout bug).
 
 Known gaps:
 
-* Vertex colour as albedo is approximated, not per vertex. A surface of a mesh with a colour attribute draws with its material's
-  colour times the mean vertex colour (`MaterialTable.TintedVariant`): exact for a mesh of one colour, a flat mean for a gradient.
-  The per-vertex path (`ColorVariant`: vertex_color / iron_unlit through `IronVertex`) is written but disabled
-  (`GeometryState.VertexColorVariants = false`). With it on, those two shaders draw black on a mesh that has a colour attribute, even
-  when the shader writes a constant, while they draw right on meshes without one and standard.shader draws the same mesh right; no
-  shader or pipeline error is reported (`BorealisDevice` now routes `Surfaces.Error` to the message callback), and a pooled
-  (GPU-driven page) copy of the custom layout drew black as well. Not understood; the lead is the surface vertex stage with mesh
-  varyings (`SurfaceMeshVaryings` COLOR0 next to the engine's `vSurfaceColor` COLOR0 in `SlangCompiler`). The second uv set is
-  not uploaded either. Per-instance colours (MultiMesh, instance tint) are real and unaffected.
-* Billboards (Enabled, Y-Billboard, keep scale) turn per frame on the CPU (`InstanceTable.ApplyBillboards`, Godot's matrix);
-  a billboard instance with a deformed (skinned or blend shape) mesh is not turned.
+* Billboards (Enabled, Y-Billboard, keep scale) turn per frame on the CPU (`InstanceTable.ApplyBillboards`, Godot's matrix),
+  deformed (skinned or blend shape) meshes included (harness: "billboard of a deformed mesh"). The shadow is a second, shadow-only
+  object (`InstanceTable.Part.Shadow`, `GameLayers = false`) that faces the primary shadow light (`LightState.ShadowLight`: the
+  first shadowing sun, else the first shadowing light) instead of the camera, as in Godot, where the billboard vertex code turns the
+  object to whichever camera renders the pass (a shadow map is rendered with the light as camera). With several shadowing lights
+  the one chosen is used for all of them. That quad cuts the drawn quad (they face different ways), which would shadow part of
+  the billboard itself (a dark diagonal on parity scene mat_billboard), so the shadow object is moved behind the drawn one along
+  the light by its bounding radius; the shadow on the ground slides by that much. Godot's own handling of this is unverified.
 * The sky ambient is one flat colour: the mean sky radiance weighted towards the upper hemisphere (`SkyModel.Average`), so a
   floor under a blue sky is tinted less than Godot's directional irradiance would.
 * Layer masks are not applied: the camera cull mask is not part of the frame contract (applied "if sent" once it is).
@@ -403,8 +399,9 @@ reference renders (no GPU path was available to render the three.js side), real 
 ## Shaders
 
 Iron's own shaders are in `drivers/borealis/shaders` (MIT, Iron contributors), found by `BorealisDevice` as an extra content
-root (`ExtraContentDirs`, and `<game>/iron/shaders` in built games): `iron_unlit.shader` (an opaque unshaded surface; translucent
-unshaded draws use `standard.shader` with `F_UNLIT` and `F_TRANSLUCENT`, because alpha blending did not apply to a game surface)
+root (`ExtraContentDirs`, and `<game>/iron/shaders` in built games): `iron_vertex_color.shader` (the twin of a material whose albedo
+is the mesh's vertex colour: lit or unshaded, opaque or translucent, cull and alpha scissor as the material says; it derives from the
+standard surface and adds the colour from `Varyings`)
 `iron_sky_panorama.shader` (equirectangular or cube sky) and `iron_sky_godot.shader` (Godot's procedural and physical skies). The vendored shader tree is trimmed to what the harness suites open
 (see "Licence trim" in `thirdparty/README.md`); the renderer therefore has no glass, foliage, fur, skin, eye, terrain, water, sprite,
 post-processing, SSR, GTAO, anti-aliasing or FSR1 shaders, no skinning or meshlet compute passes, and no error or copy-texture shader.

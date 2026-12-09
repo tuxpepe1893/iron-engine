@@ -21,7 +21,7 @@ public sealed class BorealisDeviceOptions
 
 	/// <summary>
 	/// Further content folders, searched after <see cref="ContentDir"/>'s <c>core</c>: each holds a <c>shaders</c> folder, as
-	/// <c>core</c> does. Iron's own shaders (iron_unlit, iron_sky_panorama) live in drivers/borealis/shaders, so the folder to
+	/// <c>core</c> does. Iron's own shaders (iron_vertex_color, iron_sky_panorama) live in drivers/borealis/shaders, so the folder to
 	/// name is drivers/borealis. Where the editor install puts them, <c>&lt;ContentDir&gt;/iron/shaders</c>, the folder is added
 	/// without being named.
 	/// </summary>
@@ -164,6 +164,15 @@ public sealed class BorealisDevice : IDisposable
 	/// <c>shaders/atmosphere_sky.shader</c>, which draws the procedural sky when set as <c>SceneLighting.SkyMaterial</c>).
 	/// </summary>
 	public GpuMaterial CreateShaderMaterial( string shaderPath ) => backend.MaterialFromShader( shaderPath );
+
+	/// <summary>
+	/// A material of the surface shader <paramref name="shaderPath"/> (<c>shaders/iron_vertex_color.shader</c>) with its defaults, values and
+	/// textures set on it afterwards. Always call this and not <c>Backend.CreateMaterial( name, shader )</c>: <see cref="BackendDevice"/>
+	/// declares <c>CreateMaterial( string, Color )</c>, so C# overload resolution ignores the base class's (string, string) overload
+	/// (an override is not a declaration of the derived type) and converts the shader path to a <see cref="Color"/>: a white standard
+	/// material, silently.
+	/// </summary>
+	public GpuMaterial CreateSurfaceMaterial( string name, string shaderPath ) => ((GpuDevice)backend).CreateMaterial( name, shaderPath );
 
 	/// <summary>
 	/// Starts compiling a surface shader (<c>shaders/x.shader</c>) now instead of at its first draw, so it is ready (or has

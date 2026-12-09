@@ -93,6 +93,12 @@ internal sealed class LightState
 	/// <summary>Union of the caster lists.</summary>
 	public HashSet<int> Casters => casterUnion;
 
+	/// <summary>
+	/// The light whose point of view billboard shadows take (the first shadow casting directional light, else the first shadow casting
+	/// light): Godot draws a shadow map with the light as the camera, so a billboard's vertex shader turns it to the light.
+	/// </summary>
+	public LightData ShadowLight { get; private set; }
+
 	/// <summary>A shadow casting light has no caster list: every visible instance casts.</summary>
 	public bool CastAll { get; private set; }
 
@@ -157,9 +163,11 @@ internal sealed class LightState
 		ApplyShadowSettings( frame, host?.Shadows, settings );
 
 		directional.Clear();
+		ShadowLight = null;
 		foreach ( var light in frame.Lights )
 		{
 			if ( light.Shadow && !casterLists.ContainsKey( light.Id ) ) CastAll = true;
+			if ( light.Shadow && light.Energy > 0 && (ShadowLight is null || light.Type == FrameEnums.LightDirectional && ShadowLight.Type != FrameEnums.LightDirectional) ) ShadowLight = light;
 			if ( light.Type == FrameEnums.LightDirectional && light.Energy > 0 )
 			{
 				if ( light.SkyMode != FrameEnums.SkyLightOnly ) AddSkySun( light );

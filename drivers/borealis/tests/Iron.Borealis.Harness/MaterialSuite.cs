@@ -30,8 +30,9 @@ sealed partial class FrameSuite
 			("alpha blend, additive, alpha scissor", Transparency),
 			("cull mode", CullMode),
 			("next pass and overlay", Passes),
-			("vertex colours (mean colour)", VertexColors),
+			("vertex colours (per vertex)", VertexColors),
 			("billboards", Billboards),
+			("billboard shadows", BillboardShadows),
 			("other shaders fall back", Fallback),
 			("texture replaced, retention budget", TextureLifecycle),
 		};
@@ -468,14 +469,48 @@ sealed partial class FrameSuite
 
 	void VertexColors()
 	{
-		// Vertex colours are not drawn per vertex (see README, Known gaps): the surface is drawn with the mean of its vertex
-		// colours, flat. This quad is red on the left and blue on the right, so the mean is (0.5, 0, 0.5) everywhere.
+		// Vertex colours are drawn per vertex: this quad is red on the left and blue on the right, so the left reads red, the
+		// right blue and the middle a mix (a flat mean would make all three the same purple).
 		var q = MaterialBuilders.QuadT( 10, 2 );
 		q.Surfaces[0].Col = new[] { 1f, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1 };
 		var m = MaterialBuilders.Base( 1, 1, 1, 1 ).Flag( "color", true ).Flag( "unshaded", true );
 		var r = Settle( WithMesh( MScene(), q, m ), "mat-vertex-color.png" );
-		var left = At( r, -0.8f, 0 ); var right = At( r, 0.8f, 0 );
-		Check( "vertex colours as albedo: the mean vertex colour tints the surface, flat (a gradient is a documented limitation)", MathF.Abs( left.r - right.r ) < 0.05f && MathF.Abs( left.b - right.b ) < 0.05f && MathF.Abs( left.r - 0.5f ) < 0.06f && left.g < 0.05f && MathF.Abs( left.b - 0.5f ) < 0.06f, $"left {Fmt( left )}, right {Fmt( right )}" );
+		var left = At( r, -0.8f, 0 ); var mid = At( r, 0, 0 ); var right = At( r, 0.8f, 0 );
+		Check( "vertex colours as albedo: red on the left, blue on the right, a mix in the middle (a gradient, not the mean)", left.r > 3 * left.b && left.r > 0.05f && right.b > 3 * right.r && right.b > 0.05f && mid.r > 0.02f && mid.b > 0.02f && left.r > 1.5f * mid.r && right.b > 1.5f * mid.b && left.g < 0.03f && mid.g < 0.03f && right.g < 0.03f, $"left {Fmt( left )}, middle {Fmt( mid )}, right {Fmt( right )}" );
+	}
+
+	void BillboardShadows()
+	{
+		// Godot draws a shadow map with the light as the camera, so a billboard's shadow is the quad facing the LIGHT, not the
+		// view camera. A sun straight down turns the quad flat: its shadow on the floor is the whole 2 x 2 square. A quad that
+		// faced the (tilted) view camera would shadow a thin line only.
+		var camera = FrameBuilders.LookAt( (0, 6, 6), (0, 0, 0) );
+		var proj = FrameBuilders.Perspective( 40, (float)W / H, 0.1f, 100 );
+		var f = FrameBuilders.Frame( W, H, camera, proj, clear: new[] { 0f, 0, 0, 1 } );
+		var quad = MaterialBuilders.Base( 1, 1, 1, 1 ).Flag( "unshaded", true );
+		quad.Code += "\t// Billboard Mode: Enabled\n";
+		f.Materials.Add( quad );
+		f.Materials.Add( FrameBuilders.Material( 2, 1, 1, 1 ) );
+		f.Meshes.Add( MaterialBuilders.QuadT( 10, 2 ) );
+		f.Meshes.Add( FrameBuilders.Box( 11, 30, 0.1f, 30 ) );
+		f.Instances.Add( FrameBuilders.Instance( 1, 10, FrameBuilders.Xform( 0, 2, 0 ), 1 ) );
+		f.Instances.Add( FrameBuilders.Instance( 2, 11, FrameBuilders.Xform( 0, -0.05f, 0 ), 2 ) );
+		f.Visible = new[] { 1, 2 };
+		f.Lights.Add( MaterialBuilders.SunDir( 1, 0, -1, 0 ) );
+		f.Lights[0].Shadow = true;
+		f.Env = new EnvironmentData { Bg = FrameEnums.BgColor, Color = new[] { 0f, 0, 0, 1 } };
+		f.Env.AmbientSource = FrameEnums.AmbientDisabled;
+		var r = Settle( f, "mat-billboard-shadow.png" );
+		float Luma( (float r, float g, float b, float a) c ) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+		float Floor( float x, float z )
+		{
+			var (px, py, _) = FrameBuilders.ToPixel( camera, proj, W, H, x, 0, z );
+			return Luma( Mean( r, (int)px, (int)py, 1 ) );
+		}
+
+		var lit = Floor( 3, 3 );
+		var corner = Floor( 0.7f, 0.7f ); var back = Floor( -0.7f, -0.7f );
+		Check( "billboard shadow: faces the light, so the floor under both corners of the square is shadowed", lit > 0.2f && corner < 0.5f * lit && back < 0.5f * lit, $"lit {lit:F3}, corners {corner:F3} / {back:F3}" );
 	}
 
 	void Billboards()
