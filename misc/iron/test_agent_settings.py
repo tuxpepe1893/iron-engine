@@ -49,7 +49,7 @@ def main():
             stderr=subprocess.STDOUT,
         )
         if build.returncode:
-            raise RuntimeError(build.stdout)
+            raise RuntimeError(f"dotnet build exited with {build.returncode}:\n{build.stdout}")
 
         if args.installed:
             env["IRON_AGENT_SETTINGS_INSTALLED"] = "1"
@@ -97,7 +97,7 @@ else:
             timeout=60,
         )
         if imported.returncode:
-            raise RuntimeError(imported.stdout)
+            raise RuntimeError(f"editor --import exited with {imported.returncode}:\n{imported.stdout}")
         result = subprocess.run(
             [str(engine), "--headless", "--editor", "--max-fps", "60", "--path", str(project)],
             env=env,
@@ -108,7 +108,7 @@ else:
         )
         print(result.stdout)
         if result.returncode or "AGENT_SETTINGS_PASS:" not in result.stdout or "ERROR:" in result.stdout:
-            raise RuntimeError("Host AI provider settings smoke failed")
+            raise RuntimeError(f"Host AI provider settings smoke failed (editor exited with {result.returncode})")
 
 
 if __name__ == "__main__":

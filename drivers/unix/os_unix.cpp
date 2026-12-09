@@ -74,6 +74,7 @@
 
 #include <dlfcn.h>
 #include <poll.h>
+#include <pthread.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -118,6 +119,57 @@ static void _setup_clock() {
 	ERR_FAIL_COND_MSG(clock_gettime(GODOT_CLOCK, &tv_now) != 0, "OS CLOCK IS NOT WORKING!");
 	_clock_start = ((uint64_t)tv_now.tv_nsec / 1000L) + (uint64_t)tv_now.tv_sec * 1000000L;
 }
+#endif
+
+#ifndef __EMSCRIPTEN__
+// A fork() child keeps the parent's signal handlers until it calls exec().
+// CoreCLR installs SIGINT/SIGTERM/SIGQUIT/SIGHUP handlers that relay the signal
+// through a pipe shared with the parent, so a signal sent to a freshly spawned
+// child (for example a cancel right after starting an AI provider CLI) would
+// make the parent process act as if it had received the signal itself and
+// terminate. Block these signals across fork(), and let the child reset them to
+// their default action before it unblocks them (a pending signal then kills the
+// child, as intended). The mask is restored in the parent on scope exit.
+class ForkSignalGuard {
+	sigset_t old_mask;
+	bool restored = false;
+
+	static void _fill(sigset_t &r_set) {
+		sigemptyset(&r_set);
+		sigaddset(&r_set, SIGINT);
+		sigaddset(&r_set, SIGTERM);
+		sigaddset(&r_set, SIGQUIT);
+		sigaddset(&r_set, SIGHUP);
+	}
+
+public:
+	ForkSignalGuard() {
+		sigset_t blocked;
+		_fill(blocked);
+		pthread_sigmask(SIG_BLOCK, &blocked, &old_mask);
+	}
+	~ForkSignalGuard() { restore(); }
+
+	void restore() {
+		if (restored) {
+			return;
+		}
+		restored = true;
+		pthread_sigmask(SIG_SETMASK, &old_mask, nullptr);
+	}
+
+	// Async-signal-safe: call in the child right after fork() returned 0.
+	void reset_in_child() {
+		const int signals[] = { SIGINT, SIGTERM, SIGQUIT, SIGHUP };
+		for (int signal_number : signals) {
+			struct sigaction action;
+			memset(&action, 0, sizeof(action));
+			action.sa_handler = SIG_DFL;
+			sigaction(signal_number, &action, nullptr);
+		}
+		pthread_sigmask(SIG_SETMASK, &old_mask, nullptr);
+	}
+};
 #endif
 
 struct sigaction old_action;
@@ -715,6 +767,7 @@ Dictionary OS_Unix::execute_with_pipe(const String &p_path, const List<String> &
 	}
 
 	// Create process.
+	ForkSignalGuard fork_signal_guard;
 	pid_t pid = fork();
 	if (pid < 0) {
 		CLEAN_PIPES
@@ -722,6 +775,7 @@ Dictionary OS_Unix::execute_with_pipe(const String &p_path, const List<String> &
 	}
 
 	if (pid == 0) {
+		fork_signal_guard.reset_in_child();
 		// The new process
 		// Create a new session-ID so parent won't wait for it.
 		// This ensures the process won't go zombie at the end.
@@ -888,10 +942,12 @@ Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, St
 		return OK;
 	}
 
+	ForkSignalGuard fork_signal_guard;
 	pid_t pid = fork();
 	ERR_FAIL_COND_V(pid < 0, ERR_CANT_FORK);
 
 	if (pid == 0) {
+		fork_signal_guard.reset_in_child();
 		// The child process
 		Vector<CharString> cs;
 		cs.push_back(p_path.utf8());
@@ -911,6 +967,8 @@ Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, St
 		raise(SIGKILL);
 	}
 
+	fork_signal_guard.restore();
+
 	int status = 0;
 	const int result = _wait_for_pid_completion(pid, &status, 0);
 	if (r_exitcode) {
@@ -926,10 +984,12 @@ Error OS_Unix::create_process(const String &p_path, const List<String> &p_argume
 	// Actual virtual call goes to OS_Web.
 	ERR_FAIL_V(ERR_BUG);
 #else
+	ForkSignalGuard fork_signal_guard;
 	pid_t pid = fork();
 	ERR_FAIL_COND_V(pid < 0, ERR_CANT_FORK);
 
 	if (pid == 0) {
+		fork_signal_guard.reset_in_child();
 		// The new process
 		// Create a new session-ID so parent won't wait for it.
 		// This ensures the process won't go zombie at the end.

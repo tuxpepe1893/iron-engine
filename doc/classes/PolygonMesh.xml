@@ -691,7 +691,7 @@
 		<method name="get_collision_faces" qualifiers="const">
 			<return type="PackedVector3Array" />
 			<description>
-				Returns the triangulated faces as a triangle list, three positions per triangle, in the format used by [member ConcavePolygonShape3D.data].
+				Returns the triangulated faces as a triangle list, three positions per triangle, in the format used by [method ConcavePolygonShape3D.set_faces].
 			</description>
 		</method>
 		<method name="get_edge_faces" qualifiers="const">
@@ -804,7 +804,7 @@
 		<method name="get_lightmap_size_hint" qualifiers="const">
 			<return type="Vector2i" />
 			<description>
-				Returns the lightmap size, in texels, that suits the stored UV2. Baked meshes pass it on through [method ArrayMesh.set_lightmap_size_hint]. Returns [code]Vector2i(0, 0)[/code] when there is no UV2.
+				Returns the lightmap size, in texels, that suits the stored UV2. Baked meshes pass it on through [member Mesh.lightmap_size_hint]. Returns [code]Vector2i(0, 0)[/code] when there is no UV2.
 			</description>
 		</method>
 		<method name="get_loop_cut_points" qualifiers="const">
