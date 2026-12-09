@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Iron.HotReload", "Iron.HotR
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Iron.Networking", "Iron.Networking\Iron.Networking.csproj", "{14F16095-1A71-41A8-ABDF-FE059D4CCBAD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Iron.Mounting", "Iron.Mounting\Iron.Mounting.csproj", "{4751C472-2B5C-4AC0-A446-676602CC8A1D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +99,18 @@ Global
 		{14F16095-1A71-41A8-ABDF-FE059D4CCBAD}.Release|x64.Build.0 = Release|Any CPU
 		{14F16095-1A71-41A8-ABDF-FE059D4CCBAD}.Release|x86.ActiveCfg = Release|Any CPU
 		{14F16095-1A71-41A8-ABDF-FE059D4CCBAD}.Release|x86.Build.0 = Release|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Debug|x64.Build.0 = Debug|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Debug|x86.Build.0 = Debug|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Release|x64.ActiveCfg = Release|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Release|x64.Build.0 = Release|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Release|x86.ActiveCfg = Release|Any CPU
+		{4751C472-2B5C-4AC0-A446-676602CC8A1D}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

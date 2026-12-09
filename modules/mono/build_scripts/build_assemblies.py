@@ -151,6 +151,9 @@ def build_godot_api(
         "Iron.Networking.dll",
         "Iron.Networking.pdb",
         "Iron.Networking.xml",
+        "Iron.Mounting.dll",
+        "Iron.Mounting.pdb",
+        "Iron.Mounting.xml",
     ]
 
     if no_documentation:
