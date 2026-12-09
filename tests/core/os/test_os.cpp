@@ -38,6 +38,11 @@ TEST_FORCE_LINK(test_os)
 #include "tests/test_tools.h"
 #include "tests/test_utils.h"
 
+#ifndef WINDOWS_ENABLED
+#include <csignal>
+#include <unistd.h>
+#endif
+
 namespace TestOS {
 
 TEST_CASE("[OS] Environment variables") {
@@ -316,6 +321,54 @@ TEST_CASE("[OS] Killing a process keeps its exit state for later queries") {
 	CHECK_MESSAGE(exit_code != -1, "The exit state of the killed child is cached.");
 	// Not signalled again: the pid is reaped and may be reused.
 	CHECK(OS::get_singleton()->kill(pid) == ERR_INVALID_PARAMETER);
+}
+
+// A signal aimed at a freshly started child can arrive before the child has called exec(), while it
+// still runs the engine's image. The managed runtime's SIGINT handler forwards the signal to the pid
+// it recorded at startup (the parent), so the parent used to die from a SIGINT sent to its child.
+static pid_t fork_signal_test_parent = 0;
+static volatile sig_atomic_t fork_signal_forwarded = 0;
+
+static void fork_signal_test_forwarding_handler(int) {
+	// Like the runtime's handler: re-raise on the parent. Runs in the child if the handler leaks into it.
+	::kill(fork_signal_test_parent, SIGUSR2);
+}
+
+static void fork_signal_test_count_handler(int) {
+	fork_signal_forwarded = fork_signal_forwarded + 1;
+}
+
+TEST_CASE("[OS] A signal sent to a new child does not run the engine's signal handlers in it") {
+	fork_signal_test_parent = getpid();
+	fork_signal_forwarded = 0;
+	struct sigaction forwarding = {};
+	forwarding.sa_handler = fork_signal_test_forwarding_handler;
+	struct sigaction counting = {};
+	counting.sa_handler = fork_signal_test_count_handler;
+	struct sigaction previous_int;
+	struct sigaction previous_usr2;
+	sigaction(SIGINT, &forwarding, &previous_int);
+	sigaction(SIGUSR2, &counting, &previous_usr2);
+
+	List<String> args;
+	args.push_back("-c");
+	args.push_back("exec sleep 30");
+	for (int i = 0; i < 300; i++) {
+		Dictionary pipes = OS::get_singleton()->execute_with_pipe("/bin/sh", args, false);
+		REQUIRE(!pipes.is_empty());
+		const int64_t pid = pipes["pid"];
+		::kill(pid, SIGINT);
+		for (int wait = 0; wait < 50 && OS::get_singleton()->is_process_running(pid); wait++) {
+			OS::get_singleton()->delay_usec(2000);
+		}
+		if (OS::get_singleton()->is_process_running(pid)) {
+			OS::get_singleton()->kill(pid);
+		}
+	}
+
+	sigaction(SIGINT, &previous_int, nullptr);
+	sigaction(SIGUSR2, &previous_usr2, nullptr);
+	CHECK_MESSAGE(fork_signal_forwarded == 0, "The child must not run the parent's SIGINT handler.");
 }
 #endif // !WINDOWS_ENABLED
 

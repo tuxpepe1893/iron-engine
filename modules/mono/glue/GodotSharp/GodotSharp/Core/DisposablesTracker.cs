@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Godot.NativeInterop;
 
@@ -44,17 +45,36 @@ namespace Godot
             // like StringName, NodePath, Godot.Collections.Array/Dictionary, etc.
             // The Godot Object Dispose() method may need any of the later instances.
 
+            // Wrappers that became unreachable since the last collection have a cleared weak reference but
+            // may still wait for their finalizer, which releases the unsafe reference they hold on the native
+            // object. Left alone, the finalizer thread runs concurrently with the native shutdown (leaked
+            // unsafe references, crashes or hangs). Let the pending finalizers finish while the engine is
+            // still intact, then dispose the survivors; holding them strongly keeps the finalizer thread
+            // away from them while they are disposed.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+
+            var godotObjects = new List<GodotObject>();
+
             foreach (WeakReference<GodotObject> item in GodotObjectInstances.Keys)
             {
                 if (item.TryGetTarget(out GodotObject? self))
-                    self.Dispose();
+                    godotObjects.Add(self);
             }
+
+            var otherDisposables = new List<IDisposable>();
 
             foreach (WeakReference<IDisposable> item in OtherInstances.Keys)
             {
                 if (item.TryGetTarget(out IDisposable? self))
-                    self.Dispose();
+                    otherDisposables.Add(self);
             }
+
+            foreach (GodotObject self in godotObjects)
+                self.Dispose();
+
+            foreach (IDisposable self in otherDisposables)
+                self.Dispose();
 
             if (isStdoutVerbose)
                 GD.Print("Unloading: Finished disposing tracked instances.");
