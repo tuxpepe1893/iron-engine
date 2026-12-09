@@ -1209,7 +1209,7 @@
 			<return type="void" />
 			<param index="0" name="quality" type="int" enum="RenderingServer.ShadowQuality" />
 			<description>
-				Sets the filter [param quality] for directional light shadows in 3D. See also [member ProjectSettings.rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality]. This parameter is global and cannot be set on a per-viewport basis.
+				Sets the filter [param quality] for directional light shadows in 3D. See also [code]rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality[/code]. This parameter is global and cannot be set on a per-viewport basis.
 			</description>
 		</method>
 		<method name="environment_bake_panorama">
@@ -1235,7 +1235,7 @@
 			<return type="void" />
 			<param index="0" name="enable" type="bool" />
 			<description>
-				If [param enable] is [code]true[/code], enables bicubic upscaling for glow which improves quality at the cost of performance. Equivalent to [member ProjectSettings.rendering/environment/glow/upscale_mode].
+				If [param enable] is [code]true[/code], enables bicubic upscaling for glow which improves quality at the cost of performance. Equivalent to [code]rendering/environment/glow/upscale_mode[/code].
 				[b]Note:[/b] Glow is Not supported by Iron Engine's renderer (see [code]drivers/three/README.md[/code] in the Iron Engine repository), so this setting has no effect.
 			</description>
 		</method>
@@ -1372,21 +1372,21 @@
 			<return type="void" />
 			<param index="0" name="frames" type="int" enum="RenderingServer.EnvironmentSDFGIFramesToConverge" />
 			<description>
-				Sets the number of frames to use for converging signed distance field global illumination. Equivalent to [member ProjectSettings.rendering/global_illumination/sdfgi/frames_to_converge].
+				Sets the number of frames to use for converging signed distance field global illumination. Equivalent to [code]rendering/global_illumination/sdfgi/frames_to_converge[/code].
 			</description>
 		</method>
 		<method name="environment_set_sdfgi_frames_to_update_light">
 			<return type="void" />
 			<param index="0" name="frames" type="int" enum="RenderingServer.EnvironmentSDFGIFramesToUpdateLight" />
 			<description>
-				Sets the update speed for dynamic lights' indirect lighting when computing signed distance field global illumination. Equivalent to [member ProjectSettings.rendering/global_illumination/sdfgi/frames_to_update_lights].
+				Sets the update speed for dynamic lights' indirect lighting when computing signed distance field global illumination. Equivalent to [code]rendering/global_illumination/sdfgi/frames_to_update_lights[/code].
 			</description>
 		</method>
 		<method name="environment_set_sdfgi_ray_count">
 			<return type="void" />
 			<param index="0" name="ray_count" type="int" enum="RenderingServer.EnvironmentSDFGIRayCount" />
 			<description>
-				Sets the number of rays to throw per frame when computing signed distance field global illumination. Equivalent to [member ProjectSettings.rendering/global_illumination/sdfgi/probe_ray_count].
+				Sets the number of rays to throw per frame when computing signed distance field global illumination. Equivalent to [code]rendering/global_illumination/sdfgi/probe_ray_count[/code].
 			</description>
 		</method>
 		<method name="environment_set_sky">
@@ -1684,7 +1684,7 @@
 			<return type="void" />
 			<param index="0" name="half_resolution" type="bool" />
 			<description>
-				If [param half_resolution] is [code]true[/code], renders [VoxelGI] and SDFGI ([member Environment.sdfgi_enabled]) buffers at halved resolution on each axis (e.g. 960×540 when the viewport size is 1920×1080). This improves performance significantly when VoxelGI or SDFGI is enabled, at the cost of artifacts that may be visible on polygon edges. The loss in quality becomes less noticeable as the viewport resolution increases. [LightmapGI] rendering is not affected by this setting. Equivalent to [member ProjectSettings.rendering/global_illumination/gi/use_half_resolution].
+				If [param half_resolution] is [code]true[/code], renders [VoxelGI] and SDFGI ([member Environment.sdfgi_enabled]) buffers at halved resolution on each axis (e.g. 960×540 when the viewport size is 1920×1080). This improves performance significantly when VoxelGI or SDFGI is enabled, at the cost of artifacts that may be visible on polygon edges. The loss in quality becomes less noticeable as the viewport resolution increases. [LightmapGI] rendering is not affected by this setting. Equivalent to [code]rendering/global_illumination/gi/use_half_resolution[/code].
 			</description>
 		</method>
 		<method name="global_shader_parameter_add">
@@ -2104,7 +2104,7 @@
 			<param index="0" name="light" type="RID" />
 			<param index="1" name="enable" type="bool" />
 			<description>
-				If [code]true[/code], allows screen-space contact shadows for this light. Only used when [member ProjectSettings.rendering/lights_and_shadows/contact_shadow/enabled] is enabled. Equivalent to [member Light3D.shadow_contact_shadows_allow].
+				If [code]true[/code], allows screen-space contact shadows for this light. Only used when [code]rendering/lights_and_shadows/contact_shadow/enabled[/code] is enabled. Equivalent to [member Light3D.shadow_contact_shadows_allow].
 			</description>
 		</method>
 		<method name="light_set_bake_mode">
@@ -2266,7 +2266,7 @@
 			<return type="void" />
 			<param index="0" name="speed" type="float" />
 			<description>
-				The framerate-independent update speed when representing dynamic object lighting from [LightmapProbe]s. Higher values make dynamic object lighting update faster. Higher values can prevent fast-moving objects from having "outdated" indirect lighting displayed on them, at the cost of possible flickering when an object moves from a bright area to a shaded area. See also [member ProjectSettings.rendering/lightmapping/probe_capture/update_speed].
+				The framerate-independent update speed when representing dynamic object lighting from [LightmapProbe]s. Higher values make dynamic object lighting update faster. Higher values can prevent fast-moving objects from having "outdated" indirect lighting displayed on them, at the cost of possible flickering when an object moves from a bright area to a shaded area. See also [code]rendering/lightmapping/probe_capture/update_speed[/code].
 			</description>
 		</method>
 		<method name="lightmap_set_probe_interior">
@@ -2648,7 +2648,7 @@
 			<param index="4" name="custom_data_format" type="bool" default="false" />
 			<param index="5" name="use_indirect" type="bool" default="false" />
 			<description>
-				Sets up the multimesh using the specified data. The number of instances is set by [param instances]. The format of the instance transforms is set by [param transform_format], which should be set according to whether the multimesh is meant to be rendered in 2D or 3D. If [param color_format] is [code]true[/code], each instance will have a color associated with it. If [param custom_data_format] is [code]true[/code], each instance will have a custom data vector associated with it. If [param use_indirect] is [code]true[/code], an indirect command buffer will be created for this multimesh, allowing the instance count to be modified directly on the GPU. See also [method multimesh_get_command_buffer_rd_rid].
+				Sets up the multimesh using the specified data. The number of instances is set by [param instances]. The format of the instance transforms is set by [param transform_format], which should be set according to whether the multimesh is meant to be rendered in 2D or 3D. If [param color_format] is [code]true[/code], each instance will have a color associated with it. If [param custom_data_format] is [code]true[/code], each instance will have a custom data vector associated with it. If [param use_indirect] is [code]true[/code], an indirect command buffer will be created for this multimesh, allowing the instance count to be modified directly on the GPU.
 			</description>
 		</method>
 		<method name="multimesh_create">
@@ -3289,7 +3289,7 @@
 			<return type="void" />
 			<param index="0" name="quality" type="int" enum="RenderingServer.ShadowQuality" />
 			<description>
-				Sets the filter quality for omni and spot light shadows in 3D. See also [member ProjectSettings.rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality]. This parameter is global and cannot be set on a per-viewport basis.
+				Sets the filter quality for omni and spot light shadows in 3D. See also [code]rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality[/code]. This parameter is global and cannot be set on a per-viewport basis.
 			</description>
 		</method>
 		<method name="reflection_probe_create">
@@ -3482,7 +3482,7 @@
 			<param index="1" name="amount" type="float" />
 			<param index="2" name="limit" type="float" />
 			<description>
-				Sets the screen-space roughness limiter parameters, such as whether it should be enabled and its thresholds. Equivalent to [member ProjectSettings.rendering/anti_aliasing/screen_space_roughness_limiter/enabled], [member ProjectSettings.rendering/anti_aliasing/screen_space_roughness_limiter/amount] and [member ProjectSettings.rendering/anti_aliasing/screen_space_roughness_limiter/limit].
+				Sets the screen-space roughness limiter parameters, such as whether it should be enabled and its thresholds. Equivalent to [code]rendering/anti_aliasing/screen_space_roughness_limiter/enabled[/code], [code]rendering/anti_aliasing/screen_space_roughness_limiter/amount[/code] and [code]rendering/anti_aliasing/screen_space_roughness_limiter/limit[/code].
 			</description>
 		</method>
 		<method name="set_boot_image" deprecated="Use [method set_boot_image_with_stretch] instead.">
@@ -3700,7 +3700,7 @@
 			<return type="void" />
 			<param index="0" name="quality" type="int" enum="RenderingServer.SubSurfaceScatteringQuality" />
 			<description>
-				Sets [member ProjectSettings.rendering/environment/subsurface_scattering/subsurface_scattering_quality] to use when rendering materials that have subsurface scattering enabled.
+				Sets [code]rendering/environment/subsurface_scattering/subsurface_scattering_quality[/code] to use when rendering materials that have subsurface scattering enabled.
 			</description>
 		</method>
 		<method name="sub_surface_scattering_set_scale">
@@ -3708,7 +3708,7 @@
 			<param index="0" name="scale" type="float" />
 			<param index="1" name="depth_scale" type="float" />
 			<description>
-				Sets the [member ProjectSettings.rendering/environment/subsurface_scattering/subsurface_scattering_scale] and [member ProjectSettings.rendering/environment/subsurface_scattering/subsurface_scattering_depth_scale] to use when rendering materials that have subsurface scattering enabled.
+				Sets the [code]rendering/environment/subsurface_scattering/subsurface_scattering_scale[/code] and [code]rendering/environment/subsurface_scattering/subsurface_scattering_depth_scale[/code] to use when rendering materials that have subsurface scattering enabled.
 			</description>
 		</method>
 		<method name="texture_2d_create">
@@ -4056,7 +4056,7 @@
 			<param index="1" name="anisotropic_filtering_level" type="int" enum="RenderingServer.ViewportAnisotropicFiltering" />
 			<description>
 				Sets the maximum number of samples to take when using anisotropic filtering on textures (as a power of two). A higher sample count will result in sharper textures at oblique angles, but is more expensive to compute. A value of [code]0[/code] forcibly disables anisotropic filtering, even on materials where it is enabled.
-				The anisotropic filtering level also affects decals and light projectors if they are configured to use anisotropic filtering. See [member ProjectSettings.rendering/textures/decals/filter] and [member ProjectSettings.rendering/textures/light_projectors/filter].
+				The anisotropic filtering level also affects decals and light projectors if they are configured to use anisotropic filtering. See [code]rendering/textures/decals/filter[/code] and [code]rendering/textures/light_projectors/filter[/code].
 				[b]Note:[/b] In 3D, for this setting to have an effect, set [member BaseMaterial3D.texture_filter] to [constant BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC] or [constant BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC] on materials.
 				[b]Note:[/b] In 2D, for this setting to have an effect, set [member CanvasItem.texture_filter] to [constant CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC] or [constant CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC] on the [CanvasItem] node displaying the texture (or in [CanvasTexture]). However, anisotropic filtering is rarely useful in 2D, so only enable it for textures in 2D if it makes a meaningful visual difference.
 			</description>
@@ -4265,7 +4265,7 @@
 			<param index="0" name="viewport" type="RID" />
 			<param index="1" name="mode" type="int" enum="RenderingServer.ViewportScreenSpaceAA" />
 			<description>
-				Sets the viewport's screen-space antialiasing mode. Equivalent to [member ProjectSettings.rendering/anti_aliasing/quality/screen_space_aa] or [member Viewport.screen_space_aa].
+				Sets the viewport's screen-space antialiasing mode. Equivalent to [code]rendering/anti_aliasing/quality/screen_space_aa[/code] or [member Viewport.screen_space_aa].
 			</description>
 		</method>
 		<method name="viewport_set_sdf_oversize_and_scale">
@@ -4308,7 +4308,7 @@
 			<param index="0" name="viewport" type="RID" />
 			<param index="1" name="mipmap_bias" type="float" />
 			<description>
-				Affects the final texture sharpness by reading from a lower or higher mipmap (also called "texture LOD bias"). Negative values make mipmapped textures sharper but grainier when viewed at a distance, while positive values make mipmapped textures blurrier (even when up close). To get sharper textures at a distance without introducing too much graininess, set this between [code]-0.75[/code] and [code]0.0[/code]. Enabling temporal antialiasing ([member ProjectSettings.rendering/anti_aliasing/quality/use_taa]) can help reduce the graininess visible when using negative mipmap bias.
+				Affects the final texture sharpness by reading from a lower or higher mipmap (also called "texture LOD bias"). Negative values make mipmapped textures sharper but grainier when viewed at a distance, while positive values make mipmapped textures blurrier (even when up close). To get sharper textures at a distance without introducing too much graininess, set this between [code]-0.75[/code] and [code]0.0[/code]. Enabling temporal antialiasing ([code]rendering/anti_aliasing/quality/use_taa[/code]) can help reduce the graininess visible when using negative mipmap bias.
 				[b]Note:[/b] When the 3D scaling mode is set to FSR 1.0, this value is used to adjust the automatic mipmap bias which is calculated internally based on the scale factor. The formula for this is [code]-log2(1.0 / scale) + mipmap_bias[/code].
 				[b]Note:[/b] This method has no effect in Iron Engine's renderer: [param mipmap_bias] is always treated as if it was set to [code]0.0[/code].
 			</description>
@@ -4359,7 +4359,7 @@
 			<param index="0" name="viewport" type="RID" />
 			<param index="1" name="enable" type="bool" />
 			<description>
-				If [code]true[/code], use temporal antialiasing. Equivalent to [member ProjectSettings.rendering/anti_aliasing/quality/use_taa] or [member Viewport.use_taa].
+				If [code]true[/code], use temporal antialiasing. Equivalent to [code]rendering/anti_aliasing/quality/use_taa[/code] or [member Viewport.use_taa].
 			</description>
 		</method>
 		<method name="viewport_set_use_xr">
@@ -4375,7 +4375,7 @@
 			<param index="0" name="viewport" type="RID" />
 			<param index="1" name="mode" type="int" enum="RenderingServer.ViewportVRSMode" />
 			<description>
-				Sets the Variable Rate Shading (VRS) mode for the viewport. If the GPU does not support VRS, this property is ignored. Equivalent to [member ProjectSettings.rendering/vrs/mode].
+				Sets the Variable Rate Shading (VRS) mode for the viewport. If the GPU does not support VRS, this property is ignored. Equivalent to [code]rendering/vrs/mode[/code].
 			</description>
 		</method>
 		<method name="viewport_set_vrs_texture">
@@ -4383,7 +4383,7 @@
 			<param index="0" name="viewport" type="RID" />
 			<param index="1" name="texture" type="RID" />
 			<description>
-				The texture to use when the VRS mode is set to [constant RenderingServer.VIEWPORT_VRS_TEXTURE]. Equivalent to [member ProjectSettings.rendering/vrs/texture].
+				The texture to use when the VRS mode is set to [constant RenderingServer.VIEWPORT_VRS_TEXTURE]. Equivalent to [code]rendering/vrs/texture[/code].
 			</description>
 		</method>
 		<method name="viewport_set_vrs_update_mode">
@@ -4545,7 +4545,7 @@
 			<return type="void" />
 			<param index="0" name="quality" type="int" enum="RenderingServer.VoxelGIQuality" />
 			<description>
-				Sets the [member ProjectSettings.rendering/global_illumination/voxel_gi/quality] value to use when rendering. This parameter is global and cannot be set on a per-VoxelGI basis.
+				Sets the [code]rendering/global_illumination/voxel_gi/quality[/code] value to use when rendering. This parameter is global and cannot be set on a per-VoxelGI basis.
 			</description>
 		</method>
 		<method name="voxel_gi_set_use_two_bounces">
@@ -4992,7 +4992,7 @@
 			Light is taken into account in static baking ([VoxelGI], [LightmapGI], SDFGI ([member Environment.sdfgi_enabled])). The light can be moved around or modified, but its global illumination will not update in real-time. This is suitable for subtle changes (such as flickering torches), but generally not large changes such as toggling a light on and off.
 		</constant>
 		<constant name="LIGHT_BAKE_DYNAMIC" value="2" enum="LightBakeMode">
-			Light is taken into account in dynamic baking ([VoxelGI] and SDFGI ([member Environment.sdfgi_enabled]) only). The light can be moved around or modified with global illumination updating in real-time. The light's global illumination appearance will be slightly different compared to [constant LIGHT_BAKE_STATIC]. This has a greater performance cost compared to [constant LIGHT_BAKE_STATIC]. When using SDFGI, the update speed of dynamic lights is affected by [member ProjectSettings.rendering/global_illumination/sdfgi/frames_to_update_lights].
+			Light is taken into account in dynamic baking ([VoxelGI] and SDFGI ([member Environment.sdfgi_enabled]) only). The light can be moved around or modified with global illumination updating in real-time. The light's global illumination appearance will be slightly different compared to [constant LIGHT_BAKE_STATIC]. This has a greater performance cost compared to [constant LIGHT_BAKE_STATIC]. When using SDFGI, the update speed of dynamic lights is affected by [code]rendering/global_illumination/sdfgi/frames_to_update_lights[/code].
 		</constant>
 		<constant name="LIGHT_OMNI_SHADOW_DUAL_PARABOLOID" value="0" enum="LightOmniShadowMode">
 			Use a dual paraboloid shadow map for omni lights.
@@ -5504,13 +5504,13 @@
 			Automatically selects the appropriate process mode based on your sky shader. If your shader uses [code]TIME[/code] or [code]POSITION[/code], this will use [constant SKY_MODE_REALTIME]. If your shader uses any of the [code]LIGHT_*[/code] variables or any custom uniforms, this uses [constant SKY_MODE_INCREMENTAL]. Otherwise, this defaults to [constant SKY_MODE_QUALITY].
 		</constant>
 		<constant name="SKY_MODE_QUALITY" value="1" enum="SkyMode">
-			Uses high quality importance sampling to process the radiance map. In general, this results in much higher quality than [constant SKY_MODE_REALTIME] but takes much longer to generate. This should not be used if you plan on changing the sky at runtime. If you are finding that the reflection is not blurry enough and is showing sparkles or fireflies, try increasing [member ProjectSettings.rendering/reflections/sky_reflections/ggx_samples].
+			Uses high quality importance sampling to process the radiance map. In general, this results in much higher quality than [constant SKY_MODE_REALTIME] but takes much longer to generate. This should not be used if you plan on changing the sky at runtime. If you are finding that the reflection is not blurry enough and is showing sparkles or fireflies, try increasing [code]rendering/reflections/sky_reflections/ggx_samples[/code].
 		</constant>
 		<constant name="SKY_MODE_INCREMENTAL" value="2" enum="SkyMode">
-			Uses the same high quality importance sampling to process the radiance map as [constant SKY_MODE_QUALITY], but updates over several frames. The number of frames is determined by [member ProjectSettings.rendering/reflections/sky_reflections/roughness_layers]. Use this when you need highest quality radiance maps, but have a sky that updates slowly.
+			Uses the same high quality importance sampling to process the radiance map as [constant SKY_MODE_QUALITY], but updates over several frames. The number of frames is determined by [code]rendering/reflections/sky_reflections/roughness_layers[/code]. Use this when you need highest quality radiance maps, but have a sky that updates slowly.
 		</constant>
 		<constant name="SKY_MODE_REALTIME" value="3" enum="SkyMode">
-			Uses the fast filtering algorithm to process the radiance map. In general this results in lower quality, but substantially faster run times. If you need better quality, but still need to update the sky every frame, consider turning on [member ProjectSettings.rendering/reflections/sky_reflections/fast_filter_high_quality].
+			Uses the fast filtering algorithm to process the radiance map. In general this results in lower quality, but substantially faster run times. If you need better quality, but still need to update the sky every frame, consider turning on [code]rendering/reflections/sky_reflections/fast_filter_high_quality[/code].
 			[b]Note:[/b] The fast filtering algorithm is limited to 256×256 cubemaps, so [method sky_set_radiance_size] must be set to [code]256[/code]. Otherwise, a warning is printed and the overridden radiance size is ignored.
 		</constant>
 		<constant name="ENV_BG_CLEAR_COLOR" value="0" enum="EnvironmentBG">

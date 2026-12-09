@@ -215,7 +215,7 @@
 			If [code]true[/code], the object receives no shadow that would otherwise be cast onto it.
 		</member>
 		<member name="disable_specular_occlusion" type="bool" setter="set_flag" getter="get_flag" default="false">
-			If [code]true[/code], disables specular occlusion even if [member ProjectSettings.rendering/reflections/specular_occlusion/enabled] is [code]false[/code].
+			If [code]true[/code], disables specular occlusion even if [code]rendering/reflections/specular_occlusion/enabled[/code] is [code]false[/code].
 		</member>
 		<member name="dispersion_amount" type="float" setter="set_dispersion_amount" getter="get_dispersion_amount" default="0.0">
 			Strength of the chromatic dispersion. It scales how far apart the red, green and blue channels of the transmitted background are refracted. Used only when [member dispersion_enabled], [member volume_enabled] and [member transmission_enabled] are all [code]true[/code].
@@ -480,14 +480,14 @@
 			The stencil reference value (0-255). Typically a power of 2.
 		</member>
 		<member name="subsurf_scatter_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
-			If [code]true[/code], subsurface scattering is enabled. Emulates light that penetrates an object's surface, is scattered, and then emerges. Subsurface scattering quality is controlled by [member ProjectSettings.rendering/environment/subsurface_scattering/subsurface_scattering_quality].
+			If [code]true[/code], subsurface scattering is enabled. Emulates light that penetrates an object's surface, is scattered, and then emerges. Subsurface scattering quality is controlled by [code]rendering/environment/subsurface_scattering/subsurface_scattering_quality[/code].
 			[b]Note:[/b] Subsurface scattering is not supported on viewports that have a transparent background (where [member Viewport.transparent_bg] is [code]true[/code]).
 		</member>
 		<member name="subsurf_scatter_skin_mode" type="bool" setter="set_flag" getter="get_flag" default="false">
 			If [code]true[/code], subsurface scattering will use a special mode optimized for the color and density of human skin, such as boosting the intensity of the red channel in subsurface scattering.
 		</member>
 		<member name="subsurf_scatter_strength" type="float" setter="set_subsurface_scattering_strength" getter="get_subsurface_scattering_strength" default="0.0">
-			The strength of the subsurface scattering effect. The depth of the effect is also controlled by [member ProjectSettings.rendering/environment/subsurface_scattering/subsurface_scattering_scale], which is set globally.
+			The strength of the subsurface scattering effect. The depth of the effect is also controlled by [code]rendering/environment/subsurface_scattering/subsurface_scattering_scale[/code], which is set globally.
 		</member>
 		<member name="subsurf_scatter_texture" type="Texture2D" setter="set_texture" getter="get_texture">
 			Texture used to control the subsurface scattering strength. Stored in the red texture channel. Multiplied by [member subsurf_scatter_strength].

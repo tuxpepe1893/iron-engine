@@ -39,7 +39,9 @@ TEST_FORCE_LINK(test_os)
 #include "tests/test_utils.h"
 
 #ifndef WINDOWS_ENABLED
+#include <pthread.h>
 #include <csignal>
+#include <cstring>
 #include <unistd.h>
 #endif
 
@@ -369,6 +371,52 @@ TEST_CASE("[OS] A signal sent to a new child does not run the engine's signal ha
 	sigaction(SIGINT, &previous_int, nullptr);
 	sigaction(SIGUSR2, &previous_usr2, nullptr);
 	CHECK_MESSAGE(fork_signal_forwarded == 0, "The child must not run the parent's SIGINT handler.");
+}
+
+static void _test_noop_signal_handler(int) {}
+
+TEST_CASE("[OS] Execute keeps ignored signals ignored and leaves the parent signal mask alone") {
+	List<String> args;
+	args.push_back("-c");
+	args.push_back("kill -HUP $$; exit 7");
+	int exit_code = -1;
+
+	struct sigaction ignore_action;
+	memset(&ignore_action, 0, sizeof(ignore_action));
+	ignore_action.sa_handler = SIG_IGN;
+	struct sigaction old_hup;
+	sigaction(SIGHUP, &ignore_action, &old_hup);
+
+	// SIGHUP was ignored by the engine (nohup), so the spawned shell must survive its own SIGHUP.
+	CHECK(OS::get_singleton()->execute("/bin/sh", args, nullptr, &exit_code) == OK);
+	CHECK(exit_code == 7);
+
+	// A caught signal is reset to its default action in the child: the shell dies from SIGINT.
+	struct sigaction catch_action;
+	memset(&catch_action, 0, sizeof(catch_action));
+	catch_action.sa_handler = _test_noop_signal_handler;
+	struct sigaction old_int;
+	sigaction(SIGINT, &catch_action, &old_int);
+	List<String> int_args;
+	int_args.push_back("-c");
+	int_args.push_back("kill -INT $$; exit 7");
+	exit_code = -1;
+	CHECK(OS::get_singleton()->execute("/bin/sh", int_args, nullptr, &exit_code) == OK);
+	CHECK(exit_code != 7);
+
+	// The parent keeps its handlers and none of the guarded signals stays blocked.
+	struct sigaction current;
+	sigaction(SIGINT, nullptr, &current);
+	CHECK(current.sa_handler == _test_noop_signal_handler);
+	sigset_t mask;
+	pthread_sigmask(SIG_BLOCK, nullptr, &mask);
+	CHECK(sigismember(&mask, SIGINT) == 0);
+	CHECK(sigismember(&mask, SIGTERM) == 0);
+	CHECK(sigismember(&mask, SIGQUIT) == 0);
+	CHECK(sigismember(&mask, SIGHUP) == 0);
+
+	sigaction(SIGHUP, &old_hup, nullptr);
+	sigaction(SIGINT, &old_int, nullptr);
 }
 #endif // !WINDOWS_ENABLED
 

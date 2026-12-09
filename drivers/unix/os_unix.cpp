@@ -960,6 +960,8 @@ Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, St
 		raise(SIGKILL);
 	}
 
+	fork_signals.restore();
+
 	int status = 0;
 	const int result = _wait_for_pid_completion(pid, &status, 0);
 	if (r_exitcode) {

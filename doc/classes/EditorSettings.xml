@@ -894,7 +894,7 @@
 		</member>
 		<member name="filesystem/tools/oidn/oidn_denoise_path" type="String" setter="" getter="">
 			The path to the directory containing the Open Image Denoise (OIDN) executable, used optionally for denoising lightmaps. It can be downloaded from [url=https://www.openimagedenoise.org/downloads.html]openimagedenoise.org[/url].
-			To enable this feature for your specific project, use [member ProjectSettings.rendering/lightmapping/denoising/denoiser].
+			To enable this feature for your specific project, use [code]rendering/lightmapping/denoising/denoiser[/code].
 		</member>
 		<member name="input/buffering/agile_event_flushing" type="bool" setter="" getter="">
 			If [code]true[/code], input events will be flushed just before every idle and physics frame.
