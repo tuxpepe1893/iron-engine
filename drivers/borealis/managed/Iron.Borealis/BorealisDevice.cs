@@ -20,6 +20,14 @@ public sealed class BorealisDeviceOptions
 	public string ContentDir { get; init; }
 
 	/// <summary>
+	/// Further content folders, searched after <see cref="ContentDir"/>'s <c>core</c>: each holds a <c>shaders</c> folder, as
+	/// <c>core</c> does. Iron's own shaders (iron_unlit, iron_sky_panorama) live in drivers/borealis/shaders, so the folder to
+	/// name is drivers/borealis. Where the editor install puts them, <c>&lt;ContentDir&gt;/iron/shaders</c>, the folder is added
+	/// without being named.
+	/// </summary>
+	public string[] ExtraContentDirs { get; init; }
+
+	/// <summary>
 	/// The folder holding the Slang libraries (thirdparty/slang/&lt;platform&gt;, from misc/scripts/install_slang.py). Null
 	/// uses <c>&lt;ContentDir&gt;/bin/&lt;native&gt;</c> (linuxsteamrt64, win64, osxarm64), where the editor install puts them.
 	/// </summary>
@@ -116,7 +124,10 @@ public sealed class BorealisDevice : IDisposable
 			} );
 			gpu.PipelinesOnBuilders = false;
 
-			backend = new BackendDevice( gpu, ContentFiles.FindGame( contentDir ) );
+			var content = ContentFiles.FindGame( contentDir );
+			content.Add( Path.Combine( contentDir, "iron" ) );
+			foreach ( var extra in options.ExtraContentDirs ?? [] ) content.Add( extra );
+			backend = new BackendDevice( gpu, content );
 			RenderHost.Current = new BackendRenderHost( backend );
 			system = new RenderSystem { ParallelRecording = false };
 
