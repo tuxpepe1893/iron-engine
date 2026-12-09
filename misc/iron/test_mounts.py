@@ -73,6 +73,7 @@ EXPECTED = {
         "old-reference-valid",
         "scene-unloaded-callback",
         "re-enabled",
+        "exists-agrees-while-indexing",
         "reload-new-instance",
         "refresh-evicts",
         "assembly-file",

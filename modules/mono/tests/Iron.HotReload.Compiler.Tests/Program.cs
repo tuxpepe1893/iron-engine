@@ -30,6 +30,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("GeneratorReuse", Tests.GeneratorReuse),
     ("GeneratedMetadataAfterDelta", Tests.GeneratedMetadataAfterDelta),
     ("AnalyzersMoved", Tests.AnalyzersMoved),
+    ("AnalyzersMovedIsNotStructural", Tests.AnalyzersMovedIsNotStructural),
+    ("AnalyzerLoadFailures", Tests.AnalyzerLoadFailures),
 };
 Console.WriteLine($"MetadataUpdater.IsSupported={MetadataUpdater.IsSupported}");
 var failed = 0;

@@ -15,6 +15,7 @@ Prints HRS_TEST_PASS.
 """
 
 import argparse
+import hashlib
 import os
 import queue
 import re
@@ -116,6 +117,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--engine", type=Path, default=default_engine())
     parser.add_argument("--instances", type=int, default=2, help="games the editor runs at once")
+    parser.add_argument("--separate-roots", action="store_true", help="negative control: restore before the first Play into another NuGet root; the run must then show the extra swap")
     parser.add_argument("--keep", action="store_true")
     args = parser.parse_args()
     engine = args.engine.resolve()
@@ -146,6 +148,14 @@ def stage(engine, work):
     return project, sources
 
 
+def sdk_cache(engine, project):
+    """The package root the editor's builds and the compiler share (DevelopmentReload.SdkPackageCache): SHA-256 over the SHA-256 of every engine nupkg."""
+    total = hashlib.sha256()
+    for package in sorted((engine.parent / "GodotSharp/Tools/nupkgs").glob("*.nupkg"), key=lambda p: str(p)):
+        total.update(hashlib.sha256(package.read_bytes()).digest())
+    return project / ".iron/mono/sdk-cache" / total.hexdigest().upper()
+
+
 def run(args, engine, work):
     project, sources = stage(engine, work)
     env = dict(
@@ -156,6 +166,10 @@ def run(args, engine, work):
         XDG_DATA_HOME=str(work / "xdg"),
         NUGET_PACKAGES=str(work / "packages"),
     )
+    if not args.separate_roots:
+        # A build before the first Play (the editor's own, or one from a terminal) restores into the root the compiler uses. With
+        # --separate-roots it restores into another one (the old behaviour: the first Play then costs every game an extra structural swap).
+        env["NUGET_PACKAGES"] = str(sdk_cache(engine, project))
     build = subprocess.run(["dotnet", "build", str(project / "IronHotShared.csproj"), "--nologo", "-v:q"], cwd=ROOT, env=env, capture_output=True, text=True)
     if build.returncode:
         print(build.stdout + build.stderr)
@@ -214,6 +228,17 @@ def editor_phase(args, editor, project, sources, games):
 
     def snapshot():
         return {p: list(k) for p, k in editor.compiles().items()}
+
+    # The editor's compiler builds the baseline once; nothing else (a restore into another NuGet root, moved analyzers) may add a structural swap
+    # before the first save (issue #261).
+    settled = snapshot().get(pid, [])
+    swaps = [k for k in settled if k == "Structural"]
+    if args.separate_roots:
+        if len(swaps) < 2:
+            failures.append(f"separate roots: expected the extra structural compile of the old behaviour, got {settled}")
+    elif len(swaps) != 1:
+        failures.append(f"before the first save the editor compiled {settled}: expected one structural baseline compile and no extra swap")
+    print(f"HRS_STEP first-play: editor compiled {settled} before the first save")
 
     steps = [("body", 2, 0, False), ("field", 3, 1, False), ("error", 4, 1, True), ("fix", 5, 1, False)]
     version, fields = 1, 0
