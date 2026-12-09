@@ -238,7 +238,11 @@ internal static partial class SessionTests
             bool sawMouse = lan.PumpUntil(() => host.Run(() => alice.MouseDelta) == new Vector2(4, -3), 1);
             Check(sawMouse, "the host sees the client's mouse movement");
             lan.Pump(0.2);
-            Check(host.Run(() => alice.MouseDelta) == Vector2.Zero, "mouse movement is handed out once, so later commands carry none");
+            Check(host.Run(() => alice.MouseDelta) == new Vector2(4, -3), "reading mouse movement does not consume it");
+            Check(host.Run(() => alice.TakeMouseDelta()) == new Vector2(4, -3), "taking returns the accumulated movement");
+            input.Mouse.Remove("alice");
+            lan.Pump(0.2);
+            Check(host.Run(() => alice.MouseDelta) == Vector2.Zero, "taking clears it, so later commands without movement add none");
             var aim = host.Run(() => alice.AimAngles);
             Check(aim is { } v && MathF.Abs(v.X - 15) < 1e-3f && MathF.Abs(v.Y - 90) < 1e-3f, $"the host sees the client's aim: {aim}");
             Check(a.Run(() => Connection.Local.AimAngles) is { } local && MathF.Abs(local.Y - 90) < 1e-3f, "the local connection reads the local view direction");

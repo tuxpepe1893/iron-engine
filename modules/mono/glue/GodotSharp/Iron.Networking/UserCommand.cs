@@ -181,6 +181,29 @@ internal sealed class InputState
         Actions = command.Actions;
         Last = command;
         _any = true;
+        // Mouse movement is accumulated per command, so keep what the host has not read yet instead of only the latest.
+        PendingMouseDelta += command.MouseDelta;
+        PendingMouseWheel += command.MouseWheel;
+    }
+
+    /// <summary>Mouse movement from accepted commands that has not been taken yet.</summary>
+    public Vector2 PendingMouseDelta { get; private set; }
+
+    /// <summary>Mouse wheel movement from accepted commands that has not been taken yet.</summary>
+    public Vector2 PendingMouseWheel { get; private set; }
+
+    public Vector2 TakeMouseDelta()
+    {
+        var value = PendingMouseDelta;
+        PendingMouseDelta = default;
+        return value;
+    }
+
+    public Vector2 TakeMouseWheel()
+    {
+        var value = PendingMouseWheel;
+        PendingMouseWheel = default;
+        return value;
     }
 
     public void BeginFrame(bool fixedStep)
@@ -201,6 +224,8 @@ internal sealed class InputState
         _fixed = default;
         Actions = 0;
         Last = default;
+        PendingMouseDelta = default;
+        PendingMouseWheel = default;
         _any = false;
     }
 }

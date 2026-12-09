@@ -260,11 +260,20 @@ public sealed class Connection
     /// </summary>
     public System.Numerics.Vector3? AimAngles => IsLocal ? NetworkBackend.Input?.AimAngles : Input.Last.AimAngles;
 
-    /// <summary>Mouse movement accumulated for the latest command of this connection (host only; zero for the local connection).</summary>
-    public System.Numerics.Vector2 MouseDelta => IsLocal ? default : Input.Last.MouseDelta;
+    /// <summary>
+    /// Mouse movement received from this connection and not yet taken (host only; zero for the local connection).
+    /// Commands add up until <see cref="TakeMouseDelta"/> reads and clears it, so no movement is lost or counted twice.
+    /// </summary>
+    public System.Numerics.Vector2 MouseDelta => IsLocal ? default : Input.PendingMouseDelta;
 
-    /// <summary>Mouse wheel movement accumulated for the latest command of this connection (host only; zero for the local connection).</summary>
-    public System.Numerics.Vector2 MouseWheel => IsLocal ? default : Input.Last.MouseWheel;
+    /// <summary>Mouse wheel movement received from this connection and not yet taken (host only; zero for the local connection).</summary>
+    public System.Numerics.Vector2 MouseWheel => IsLocal ? default : Input.PendingMouseWheel;
+
+    /// <summary>Returns <see cref="MouseDelta"/> and clears it. Call once per host frame.</summary>
+    public System.Numerics.Vector2 TakeMouseDelta() => IsLocal ? default : Input.TakeMouseDelta();
+
+    /// <summary>Returns <see cref="MouseWheel"/> and clears it. Call once per host frame.</summary>
+    public System.Numerics.Vector2 TakeMouseWheel() => IsLocal ? default : Input.TakeMouseWheel();
 
     private bool Bit(string action, ulong bits)
     {

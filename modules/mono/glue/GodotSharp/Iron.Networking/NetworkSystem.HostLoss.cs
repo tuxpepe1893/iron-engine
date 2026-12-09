@@ -76,6 +76,8 @@ internal sealed partial class NetworkSystem
             return false;
         World.Log($"Lost the host {lost}; successors in order: {string.Join(", ", candidates.Select(id => FindConnection(id)?.ToString() ?? id.ToString()))}", true);
         _lossCandidates = candidates;
+        _handoffMade = null;
+        _handoffDestroyed = null;
         _lossCandidateIndex = 0;
         _previousHostForResync = lost;
         StartLossCandidate();
@@ -175,6 +177,9 @@ internal sealed partial class NetworkSystem
         _migration = MigrationPhase.None;
         _kickReason = null;
         _lossCandidates = null;
+        // No handoff will come: stop tracking what we make or destroy against it.
+        _handoffMade = null;
+        _handoffDestroyed = null;
         _previousHostForResync ??= HostConnection;
         _migrationStarted = World.Now;
         BeginHostAfterLoss();

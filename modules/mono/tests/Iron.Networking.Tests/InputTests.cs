@@ -127,6 +127,14 @@ internal static partial class SessionTests
             state.Apply(new UserCommand(1, 0));
             Check(state.Actions == 3 && state.Last.CommandNumber == 1, "commands are ordered with wrap-around and duplicates dropped");
 
+            // Mouse movement from several commands between two host frames adds up; a duplicate adds nothing; taking clears.
+            var mouse = new InputState();
+            mouse.Apply(new UserCommand(1, 0) { MouseDelta = new System.Numerics.Vector2(1, 2), MouseWheel = new System.Numerics.Vector2(0, 1) });
+            mouse.Apply(new UserCommand(2, 0) { MouseDelta = new System.Numerics.Vector2(3, -1) });
+            mouse.Apply(new UserCommand(2, 0) { MouseDelta = new System.Numerics.Vector2(3, -1) });
+            Check(mouse.PendingMouseDelta == new System.Numerics.Vector2(4, 1) && mouse.PendingMouseWheel == new System.Numerics.Vector2(0, 1), "mouse movement of several commands accumulates and duplicates add none");
+            Check(mouse.TakeMouseDelta() == new System.Numerics.Vector2(4, 1) && mouse.TakeMouseDelta() == default, "taking mouse movement clears it");
+
             bool threw = false;
             try
             {
