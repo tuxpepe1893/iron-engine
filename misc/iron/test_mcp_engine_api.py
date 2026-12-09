@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from engine_defaults import default_engine
+from process_cleanup import kill_processes_for
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -251,6 +252,7 @@ def main():
                     process.kill()
                     process.wait()
             process.stdout.close()
+            kill_processes_for(project)  # the game the session ran, if the test failed before `stop`
             errors.seek(0)
             if process.returncode:
                 print(errors.read())
