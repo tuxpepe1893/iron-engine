@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,29 @@ from xml.sax.saxutils import escape
 from engine_defaults import default_engine
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def describe_status(returncode):
+    if returncode < 0:
+        try:
+            return f"killed by {signal.Signals(-returncode).name} ({returncode})"
+        except ValueError:
+            return f"killed by signal {-returncode}"
+    return f"exit code {returncode}"
+
+
+def dotnet_build(project, stage, env):
+    """Builds the temporary project; the failing stage, its status and its full output are reported."""
+    build = subprocess.run(
+        ["dotnet", "build", str(project / "IronAIContextSmoke.csproj")],
+        env=env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    if build.returncode or "0 Error(s)" not in build.stdout:
+        print(build.stdout, flush=True)
+        raise RuntimeError(f"AI context smoke: dotnet build ({stage}) failed: {describe_status(build.returncode)}")
 
 
 def main():
@@ -55,16 +79,13 @@ def main():
         (project / "NuGet.Config").write_text(
             f'<configuration><packageSources><clear/><add key="Iron" value="{feed}"/><add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n'
         )
-        build = subprocess.run(
-            ["dotnet", "build", str(project / "IronAIContextSmoke.csproj")],
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
-        if build.returncode:
-            raise RuntimeError(build.stdout)
         binary = engine
         env = dict(os.environ)
+        # Godot.* packages are restored from this engine's own feed under a fixed version. A shared
+        # global package folder would hand back (or be rewritten by) the packages of another engine build
+        # or a concurrent run, so each run restores into its own folder.
+        env["NUGET_PACKAGES"] = str(root / "nuget-packages")
+        dotnet_build(project, "before the engine runs", env)
         settings_home = root / "ai-settings"
         settings_home.mkdir()
         settings = {"active_provider": args.provider}
@@ -186,7 +207,8 @@ else:
 
         imported = run_engine(["--headless", "--editor", "--import", "--path", str(project)], 180, "import")
         if imported.returncode:
-            raise RuntimeError(imported.stdout)
+            print(imported.stdout, flush=True)
+            raise RuntimeError(f"AI context smoke: --import failed: {describe_status(imported.returncode)}")
         result = run_engine(
             ["--headless", "--editor", "--max-fps", "60", "--path", str(project), "fixture.tscn"],
             1250 if args.live else 90,
@@ -198,16 +220,9 @@ else:
             or "IRON_AI_CONTEXT_PASS:" not in result.stdout
             or "Unicode parsing error" in result.stdout
         ):
-            raise RuntimeError("AI context smoke failed")
+            raise RuntimeError(f"AI context smoke: editor run failed: {describe_status(result.returncode)}")
         if not args.live:
-            rebuilt = subprocess.run(
-                ["dotnet", "build", str(project / "IronAIContextSmoke.csproj")],
-                text=True,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-            )
-            if rebuilt.returncode or "0 Error(s)" not in rebuilt.stdout:
-                raise RuntimeError(rebuilt.stdout)
+            dotnet_build(project, "after the engine ran", env)
 
 
 if __name__ == "__main__":
