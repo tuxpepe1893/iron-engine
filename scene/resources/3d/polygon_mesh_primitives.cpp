@@ -989,16 +989,12 @@ Ref<PolygonMesh> PolygonMesh::create_from_mesh(const Ref<Mesh> &p_mesh, bool p_m
 // Its faces already use clockwise front-face winding. Without usable meta the triangles are
 // imported with create_from_mesh.
 bool PolygonMesh::has_legacy_mapping_meta(const Ref<Mesh> &p_mesh) {
-	return p_mesh.is_valid() && (p_mesh->has_meta("_iron_mapping") || p_mesh->has_meta("_zen_mapping"));
+	return p_mesh.is_valid() && p_mesh->has_meta("_iron_mapping");
 }
 
 Dictionary PolygonMesh::get_legacy_mapping_meta(const Ref<Mesh> &p_mesh) {
 	ERR_FAIL_COND_V(p_mesh.is_null(), Dictionary());
-	if (p_mesh->has_meta("_iron_mapping")) {
-		return p_mesh->get_meta("_iron_mapping");
-	}
-	// Compatibility: meshes saved by the Zen builds.
-	return p_mesh->get_meta("_zen_mapping", Dictionary());
+	return p_mesh->get_meta("_iron_mapping", Dictionary());
 }
 
 Ref<PolygonMesh> PolygonMesh::create_from_legacy_mapping_mesh(const Ref<Mesh> &p_mesh) {

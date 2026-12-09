@@ -237,7 +237,6 @@ static void write_text_file(const String &p_path, const String &p_text) {
 
 TEST_CASE("[ProjectSettings] Project file names") {
 	CHECK(ProjectSettings::is_project_file_name("project.iron"));
-	CHECK(ProjectSettings::is_project_file_name("project.zen"));
 	CHECK(ProjectSettings::is_project_file_name("project.godot"));
 	CHECK_FALSE(ProjectSettings::is_project_file_name("project.binary"));
 	CHECK_EQ(ProjectSettings::PROJECT_DATA_DIR_NAME_SUFFIX, "iron");
@@ -255,34 +254,13 @@ TEST_CASE("[ProjectSettings] find_project_file prefers project.iron over a legac
 	write_text_file(dir.path_join("project.godot"), "config_version=5\n");
 	CHECK_EQ(ProjectSettings::find_project_file(dir), dir.path_join("project.godot"));
 
-	// A project.zen of the earlier Zen builds wins over a project.godot.
-	write_text_file(dir.path_join("project.zen"), "config_version=5\n");
-	CHECK_EQ(ProjectSettings::find_project_file(dir), dir.path_join("project.zen"));
-
 	write_text_file(dir.path_join("project.iron"), "config_version=5\n");
 	CHECK_EQ(ProjectSettings::find_project_file(dir), dir.path_join("project.iron"));
-	da->remove(dir.path_join("project.zen"));
 }
 
 TEST_CASE("[ProjectSettings] Legacy projects keep their data in the folder of the engine that made them") {
 	CHECK_EQ(ProjectSettings::get_data_dir_name_for_project_file("/p/project.iron"), ".iron");
-	CHECK_EQ(ProjectSettings::get_data_dir_name_for_project_file("/p/project.zen"), ".zen");
 	CHECK_EQ(ProjectSettings::get_data_dir_name_for_project_file("/p/project.godot"), ".godot");
-}
-
-TEST_CASE("[ProjectSettings] A project.zen loads when project.iron is missing") {
-	const String dir = TestUtils::get_temp_path("zen_project_load");
-	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
-	da->make_dir_recursive(dir);
-	da->remove(dir.path_join("project.iron"));
-	da->remove(dir.path_join("project.godot"));
-	write_text_file(dir.path_join("project.zen"), "config_version=5\n\n[application]\n\nconfig/name=\"Zen Project\"\n");
-
-	ProjectSettings *settings = memnew(ProjectSettings(dir.path_join("unused.cfg")));
-	const Error err = TestProjectSettingsInternalsAccessor::load_settings_text_or_binary(settings, dir.path_join("project.iron"), dir.path_join("project.binary"));
-	CHECK_EQ(err, OK);
-	CHECK_EQ(String(settings->get("application/config/name")), "Zen Project");
-	memdelete(settings);
 }
 
 TEST_CASE("[ProjectSettings] A legacy project.godot loads when project.iron is missing") {

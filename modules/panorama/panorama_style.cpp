@@ -1035,11 +1035,6 @@ bool panorama_is_known_property(const StringName &p_property) {
 	return _property_id(p_property) >= 0;
 }
 
-bool panorama_is_inherited_property(const StringName &p_property) {
-	int id = _property_id(p_property);
-	return id >= 0 && property_table[id].inherited;
-}
-
 bool panorama_is_animatable(const StringName &p_property) {
 	int id = _property_id(p_property);
 	return id >= 0 && id < P_LONGHAND_COUNT && property_table[id].animatable;

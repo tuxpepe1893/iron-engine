@@ -55,31 +55,25 @@ public:
 	typedef HashMap<String, Variant> CustomMap;
 	// This constant is used to make the ".iron" folder and paths like "res://.iron/editor".
 	static inline const String PROJECT_DATA_DIR_NAME_SUFFIX = "iron";
-	// Iron projects store their settings in "project.iron". Projects made by the earlier Zen builds use
-	// "project.zen" and Godot and Redot projects use "project.godot"; Iron still opens both and saves them as
-	// "project.iron" (compatibility fallback, see get_legacy_project_file_names()).
+	// Iron projects store their settings in "project.iron". Godot and Redot projects use "project.godot";
+	// Iron still opens them and saves them as "project.iron" (compatibility fallback, see get_legacy_project_file_names()).
 	static inline const String PROJECT_FILE_NAME = "project.iron";
-	static inline const String ZEN_PROJECT_FILE_NAME = "project.zen";
 	static inline const String LEGACY_PROJECT_FILE_NAME = "project.godot";
 	static inline const String PROJECT_FILE_EXTENSION = "iron";
-	static inline const String ZEN_PROJECT_FILE_EXTENSION = "zen";
 	static inline const String LEGACY_PROJECT_FILE_EXTENSION = "godot";
-	// Data folder name suffix of the earlier Zen builds (".zen").
-	static inline const String ZEN_PROJECT_DATA_DIR_NAME_SUFFIX = "zen";
 	// Project file names of previous engine generations, newest first.
 	static Vector<String> get_legacy_project_file_names() {
 		Vector<String> names;
-		names.push_back(ZEN_PROJECT_FILE_NAME);
 		names.push_back(LEGACY_PROJECT_FILE_NAME);
 		return names;
 	}
-	static bool is_legacy_project_file_name(const String &p_file_name) { return p_file_name == ZEN_PROJECT_FILE_NAME || p_file_name == LEGACY_PROJECT_FILE_NAME; }
+	static bool is_legacy_project_file_name(const String &p_file_name) { return p_file_name == LEGACY_PROJECT_FILE_NAME; }
 	static bool is_project_file_name(const String &p_file_name) { return p_file_name == PROJECT_FILE_NAME || is_legacy_project_file_name(p_file_name); }
-	// Returns the path of the project file in p_dir: "project.iron", else a legacy "project.zen" or
+	// Returns the path of the project file in p_dir: "project.iron", else a legacy
 	// "project.godot", else an empty String when the folder holds no project.
 	static String find_project_file(const String &p_dir);
 	// Returns the data folder ("res://.iron") that belongs to the project file p_project_file when that
-	// project has not been opened by Iron yet: legacy projects keep their cache in ".zen" or ".godot".
+	// project has not been opened by Iron yet: legacy projects keep their cache in ".godot".
 	static String get_data_dir_name_for_project_file(const String &p_project_file);
 	static inline const String EDITOR_SETTING_OVERRIDE_PREFIX = PNAME("editor_overrides") + String("/");
 

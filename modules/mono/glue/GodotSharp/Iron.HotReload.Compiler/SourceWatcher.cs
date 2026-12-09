@@ -11,7 +11,7 @@ namespace Iron.HotReload.Compiler;
 /// </summary>
 public sealed class SourceWatcher : IDisposable
 {
-    public static readonly string[] DefaultIgnoredDirectories = { "obj", "bin", ".iron", ".zen" /* data folder of the earlier Zen builds */, ".godot", ".git", ".vs", ".idea", ".vscode", "node_modules" };
+    public static readonly string[] DefaultIgnoredDirectories = { "obj", "bin", ".iron", ".godot", ".git", ".vs", ".idea", ".vscode", "node_modules" };
 
     private readonly List<FileSystemWatcher> _watchers = new();
     private readonly List<(string Real, string Given)> _roots = new();

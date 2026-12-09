@@ -34,7 +34,7 @@
 
 #include "worldscape_3d_ui.h"
 
-#include "brushes/ring1.h"
+#include "brushes/ring1.gen.h"
 #include "worldscape_3d_asset_dock.h"
 #include "worldscape_3d_operations.h"
 

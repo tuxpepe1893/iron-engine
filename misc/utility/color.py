@@ -28,26 +28,6 @@ def is_stderr_color() -> bool:
     return _stderr_override
 
 
-def force_stdout_color(value: bool) -> None:
-    """
-    Explicitly set `stdout` support for ANSI escape codes.
-    If environment overrides exist, does nothing.
-    """
-    if not NO_COLOR or not CLICOLOR_FORCE:
-        global _stdout_override
-        _stdout_override = value
-
-
-def force_stderr_color(value: bool) -> None:
-    """
-    Explicitly set `stderr` support for ANSI escape codes.
-    If environment overrides exist, does nothing.
-    """
-    if not NO_COLOR or not CLICOLOR_FORCE:
-        global _stderr_override
-        _stderr_override = value
-
-
 class Ansi(Enum):
     """
     Enum class for adding ANSI codepoints directly into strings. Automatically converts values to

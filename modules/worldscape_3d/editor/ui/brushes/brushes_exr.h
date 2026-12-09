@@ -35,63 +35,63 @@
 // Terrain3D Godot plugin: Copyright © 2025 Cory Petkovsek, Roope Palmroos, and Contributors.
 
 // Acrylic
-#include "acrylic1.h"
+#include "acrylic1.gen.h"
 
 // Circles
-#include "circle0.h"
-#include "circle1.h"
-#include "circle2.h"
-#include "circle3.h"
-#include "circle4.h"
+#include "circle0.gen.h"
+#include "circle1.gen.h"
+#include "circle2.gen.h"
+#include "circle3.gen.h"
+#include "circle4.gen.h"
 
 // Hills
-#include "hill1.h"
-#include "hill2.h"
+#include "hill1.gen.h"
+#include "hill2.gen.h"
 
 // Mountains
-#include "mountain1.h"
-#include "mountain2.h"
-#include "mountain3.h"
-#include "mountain4.h"
+#include "mountain1.gen.h"
+#include "mountain2.gen.h"
+#include "mountain3.gen.h"
+#include "mountain4.gen.h"
 
 // Peaks
-#include "peak1.h"
-#include "peak2.h"
-#include "peak3.h"
+#include "peak1.gen.h"
+#include "peak2.gen.h"
+#include "peak3.gen.h"
 
 // Rings
-#include "ring1.h"
+#include "ring1.gen.h"
 
 // Smoke
-#include "smoke.h"
+#include "smoke.gen.h"
 
 // Squares
-#include "square1.h"
-#include "square2.h"
-#include "square3.h"
-#include "square4.h"
-#include "square5.h"
+#include "square1.gen.h"
+#include "square2.gen.h"
+#include "square3.gen.h"
+#include "square4.gen.h"
+#include "square5.gen.h"
 
 // Stones
-#include "stones.h"
+#include "stones.gen.h"
 
 // Terrain
-#include "terrain1.h"
-#include "terrain2.h"
-#include "terrain3.h"
-#include "terrain4.h"
-#include "terrain5.h"
-#include "terrain6.h"
+#include "terrain1.gen.h"
+#include "terrain2.gen.h"
+#include "terrain3.gen.h"
+#include "terrain4.gen.h"
+#include "terrain5.gen.h"
+#include "terrain6.gen.h"
 
 // Textures
-#include "texture1.h"
-#include "texture2.h"
-#include "texture3.h"
-#include "texture4.h"
-#include "texture5.h"
+#include "texture1.gen.h"
+#include "texture2.gen.h"
+#include "texture3.gen.h"
+#include "texture4.gen.h"
+#include "texture5.gen.h"
 
 // Vegetation
-#include "vegetation1.h"
+#include "vegetation1.gen.h"
 
 #include <array>
 #include <span>

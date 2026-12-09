@@ -201,21 +201,6 @@ run `dotnet nuget locals global-packages --clear`. A project still on an older
 target framework gets error GODOT0001 from the SDK, and the editor upgrades it
 when the project is opened.
 
-## Upgrading from Zen Engine
-
-Iron Engine used to be called Zen Engine. Existing data keeps working:
-
-- Projects keep opening. Iron looks for `project.iron`, then for the `project.zen` of
-  Zen projects and the `project.godot` of Godot and Redot projects, and saves the
-  project as `project.iron`. The project cache moves from `.zen/` to `.iron/` and is
-  rebuilt; the per-project editor layout and metadata are carried over.
-- The editor data, config and cache folders (`zen`, or `Zen` on macOS and Windows)
-  are renamed to `iron` (`Iron`) on the first start. A game keeps using its old
-  `user://` folder until a new one exists.
-- The Zen AI provider settings and the `ZEN_ENGINE_*` environment variables are still read.
-- The C# namespaces and assemblies `Zen.*` are now `Iron.*`, and the
-  `zen_version` entry of `Engine.get_version_info()` is `iron_version`.
-
 ## Contributing
 
 Contributions are welcome through pull requests. Fork the repository, make

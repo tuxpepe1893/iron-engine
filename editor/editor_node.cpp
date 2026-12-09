@@ -110,7 +110,6 @@
 #include "editor/import/resource_importer_image.h"
 #include "editor/import/resource_importer_imagefont.h"
 #include "editor/import/resource_importer_layered_texture.h"
-#include "editor/import/resource_importer_streamed_texture.h"
 #include "editor/import/resource_importer_svg.h"
 #include "editor/import/resource_importer_texture.h"
 #include "editor/import/resource_importer_texture_atlas.h"
@@ -558,7 +557,6 @@ void EditorNode::_update_from_settings() {
 	}
 
 	ResourceImporterTexture::get_singleton()->update_imports();
-	ResourceImporterStreamedTexture::get_singleton()->update_imports();
 
 	_update_translations();
 
@@ -907,8 +905,7 @@ void EditorNode::_notification(int p_what) {
 			editor_selection->update();
 
 			ResourceImporterTexture::get_singleton()->update_imports();
-			ResourceImporterStreamedTexture::get_singleton()->update_imports();
-
+		
 			if (requested_first_scan) {
 				requested_first_scan = false;
 
@@ -1026,7 +1023,7 @@ void EditorNode::_notification(int p_what) {
 			// Also use this opportunity to ensure default settings are applied to new projects created from the command line
 			// using `touch project.iron`.
 			if (!cmdline_mode) {
-				// A legacy project.zen or project.godot is migrated to project.iron by the save below.
+				// A legacy project.godot is migrated to project.iron by the save below.
 				const String project_settings_path = ProjectSettings::find_project_file(ProjectSettings::get_singleton()->get_resource_path());
 				// Check the file's size in bytes as an optimization. If it's under 10 bytes, the file is assumed to be empty.
 				if (project_settings_path.is_empty() || FileAccess::get_size(project_settings_path) < 10) {
@@ -8452,10 +8449,6 @@ EditorNode::EditorNode() {
 		Ref<ResourceImporterTexture> import_texture;
 		import_texture.instantiate(true);
 		ResourceFormatImporter::get_singleton()->add_importer(import_texture);
-
-		Ref<ResourceImporterStreamedTexture> import_streamed_texture;
-		import_streamed_texture.instantiate(true);
-		ResourceFormatImporter::get_singleton()->add_importer(import_streamed_texture);
 
 		Ref<ResourceImporterLayeredTexture> import_cubemap;
 		import_cubemap.instantiate();

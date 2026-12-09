@@ -63,7 +63,7 @@ String ProjectSettings::find_project_file(const String &p_dir) {
 	if (FileAccess::exists(project_file)) {
 		return project_file;
 	}
-	// Compatibility: projects made by the earlier Zen builds ("project.zen") or by Godot/Redot ("project.godot").
+	// Compatibility: projects made by Godot/Redot ("project.godot").
 	for (const String &legacy_name : get_legacy_project_file_names()) {
 		const String legacy_project_file = p_dir.path_join(legacy_name);
 		if (FileAccess::exists(legacy_project_file)) {
@@ -77,9 +77,6 @@ String ProjectSettings::get_data_dir_name_for_project_file(const String &p_proje
 	// Compatibility: a project that still has a legacy project file was not opened by Iron yet, so its cache
 	// lives in the data folder of the engine that made it.
 	const String file_name = p_project_file.get_file();
-	if (file_name == ZEN_PROJECT_FILE_NAME) {
-		return "." + ZEN_PROJECT_DATA_DIR_NAME_SUFFIX;
-	}
 	if (file_name == LEGACY_PROJECT_FILE_NAME) {
 		return ".godot";
 	}
@@ -1042,7 +1039,7 @@ Error ProjectSettings::_load_settings_text_or_binary(const String &p_text_path, 
 	// Fallback to text-based project.iron file if binary was not found.
 	err = _load_settings_text(p_text_path);
 	if (err == ERR_FILE_NOT_FOUND && p_text_path.get_file() == PROJECT_FILE_NAME) {
-		// Compatibility: Zen projects keep their settings in project.zen, Godot and Redot projects in project.godot.
+		// Compatibility: Godot and Redot projects keep their settings in project.godot.
 		for (const String &legacy_name : get_legacy_project_file_names()) {
 			err = _load_settings_text(p_text_path.get_base_dir().path_join(legacy_name));
 			if (err != ERR_FILE_NOT_FOUND) {
@@ -1359,7 +1356,7 @@ Error ProjectSettings::save_custom(const String &p_path, const CustomMap &p_cust
 		save_features += f;
 	}
 
-	if (p_path.ends_with(".iron") || p_path.ends_with(".zen") || p_path.ends_with(".godot") || p_path.ends_with("override.cfg")) {
+	if (p_path.ends_with(".iron") || p_path.ends_with(".godot") || p_path.ends_with("override.cfg")) {
 		return _save_settings_text(p_path, save_props, p_custom, save_features);
 	} else if (p_path.ends_with(".binary")) {
 		return _save_settings_binary(p_path, save_props, p_custom, save_features);

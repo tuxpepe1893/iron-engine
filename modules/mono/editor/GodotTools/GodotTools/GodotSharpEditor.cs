@@ -213,7 +213,7 @@ namespace GodotTools
         [UsedImplicitly]
         public Error OpenInExternalEditor(Script script, int line, int col)
         {
-            var editorId = _editorSettings.GetSetting(Settings.ExternalEditor).As<ExternalEditorId>();
+            var editorId = GetExternalEditorSetting();
 
             switch (editorId)
             {
@@ -321,28 +321,11 @@ namespace GodotTools
 
                     break;
                 }
-                case ExternalEditorId.VisualStudioForMac:
-                    goto case ExternalEditorId.MonoDevelop;
                 case ExternalEditorId.Rider:
                 case ExternalEditorId.Fleet:
                 {
                     string scriptPath = ProjectSettings.GlobalizePath(script.ResourcePath);
                     return RiderPathManager.OpenFile(editorId, GodotSharpDirs.ProjectSlnPath, scriptPath, line + 1, col);
-                }
-                case ExternalEditorId.MonoDevelop:
-                {
-                    string scriptPath = ProjectSettings.GlobalizePath(script.ResourcePath);
-
-                    GodotIdeManager.LaunchIdeAsync().ContinueWith(launchTask =>
-                    {
-                        var editorPick = launchTask.Result;
-                        if (line >= 0)
-                            editorPick?.SendOpenFile(scriptPath, line + 1, col);
-                        else
-                            editorPick?.SendOpenFile(scriptPath);
-                    });
-
-                    break;
                 }
                 case ExternalEditorId.VsCode:
                 {
@@ -460,7 +443,14 @@ namespace GodotTools
         [UsedImplicitly]
         public bool OverridesExternalEditor()
         {
-            return _editorSettings.GetSetting(Settings.ExternalEditor).As<ExternalEditorId>() != ExternalEditorId.None;
+            return GetExternalEditorSetting() != ExternalEditorId.None;
+        }
+
+        // Settings saved with a removed editor (Visual Studio for Mac, MonoDevelop) are treated as disabled.
+        private ExternalEditorId GetExternalEditorSetting()
+        {
+            var editorId = _editorSettings.GetSetting(Settings.ExternalEditor).As<ExternalEditorId>();
+            return Enum.IsDefined(editorId) ? editorId : ExternalEditorId.None;
         }
 
         public override bool _Build()
@@ -601,7 +591,6 @@ namespace GodotTools
             if (OS.IsWindows)
             {
                 settingsHintStr += $",Visual Studio:{(int)ExternalEditorId.VisualStudio}" +
-                                   $",MonoDevelop:{(int)ExternalEditorId.MonoDevelop}" +
                                    $",Visual Studio Code and VSCodium:{(int)ExternalEditorId.VsCode}" +
                                    $",JetBrains Rider:{(int)ExternalEditorId.Rider}" +
                                    $",JetBrains Fleet:{(int)ExternalEditorId.Fleet}" +
@@ -609,17 +598,14 @@ namespace GodotTools
             }
             else if (OS.IsMacOS)
             {
-                settingsHintStr += $",Visual Studio:{(int)ExternalEditorId.VisualStudioForMac}" +
-                                   $",MonoDevelop:{(int)ExternalEditorId.MonoDevelop}" +
-                                   $",Visual Studio Code and VSCodium:{(int)ExternalEditorId.VsCode}" +
+                settingsHintStr += $",Visual Studio Code and VSCodium:{(int)ExternalEditorId.VsCode}" +
                                    $",JetBrains Rider:{(int)ExternalEditorId.Rider}" +
                                    $",JetBrains Fleet:{(int)ExternalEditorId.Fleet}" +
                                    $",Custom:{(int)ExternalEditorId.CustomEditor}";
             }
             else if (OS.IsUnixLike)
             {
-                settingsHintStr += $",MonoDevelop:{(int)ExternalEditorId.MonoDevelop}" +
-                                   $",Visual Studio Code and VSCodium:{(int)ExternalEditorId.VsCode}" +
+                settingsHintStr += $",Visual Studio Code and VSCodium:{(int)ExternalEditorId.VsCode}" +
                                    $",JetBrains Rider:{(int)ExternalEditorId.Rider}" +
                                    $",JetBrains Fleet:{(int)ExternalEditorId.Fleet}" +
                                    $",Custom:{(int)ExternalEditorId.CustomEditor}";
@@ -715,7 +701,7 @@ namespace GodotTools
 
             if (changedSettings.Contains(Settings.ExternalEditor) && !changedSettings.Contains(RiderPathManager.EditorPathSettingName))
             {
-                var editor = _editorSettings.GetSetting(Settings.ExternalEditor).As<ExternalEditorId>();
+                var editor = GetExternalEditorSetting();
                 if (editor != ExternalEditorId.Fleet && editor != ExternalEditorId.Rider)
                 {
                     return;

@@ -92520,28 +92520,28 @@
 					"getter": "get_size"
 				},
 				{
-					"type": "Texture2D,-AnimatedTexture,-AtlasTexture,-CameraTexture,-CanvasTexture,-MeshTexture,-ViewportTexture,-StreamedTexture2D",
+					"type": "Texture2D,-AnimatedTexture,-AtlasTexture,-CameraTexture,-CanvasTexture,-MeshTexture,-ViewportTexture",
 					"name": "texture_albedo",
 					"setter": "set_texture",
 					"getter": "get_texture",
 					"index": 0
 				},
 				{
-					"type": "Texture2D,-AnimatedTexture,-AtlasTexture,-CameraTexture,-CanvasTexture,-MeshTexture,-ViewportTexture,-StreamedTexture2D",
+					"type": "Texture2D,-AnimatedTexture,-AtlasTexture,-CameraTexture,-CanvasTexture,-MeshTexture,-ViewportTexture",
 					"name": "texture_normal",
 					"setter": "set_texture",
 					"getter": "get_texture",
 					"index": 1
 				},
 				{
-					"type": "Texture2D,-AnimatedTexture,-AtlasTexture,-CameraTexture,-CanvasTexture,-MeshTexture,-ViewportTexture,-StreamedTexture2D",
+					"type": "Texture2D,-AnimatedTexture,-AtlasTexture,-CameraTexture,-CanvasTexture,-MeshTexture,-ViewportTexture",
 					"name": "texture_orm",
 					"setter": "set_texture",
 					"getter": "get_texture",
 					"index": 2
 				},
 				{
-					"type": "Texture2D,-AnimatedTexture,-AtlasTexture,-CameraTexture,-CanvasTexture,-MeshTexture,-ViewportTexture,-StreamedTexture2D",
+					"type": "Texture2D,-AnimatedTexture,-AtlasTexture,-CameraTexture,-CanvasTexture,-MeshTexture,-ViewportTexture",
 					"name": "texture_emission",
 					"setter": "set_texture",
 					"getter": "get_texture",
@@ -101707,32 +101707,28 @@
 							"value": 14
 						},
 						{
-							"name": "BUILD_OPTION_TEXT_SERVER_FALLBACK",
+							"name": "BUILD_OPTION_TEXT_SERVER_ADVANCED",
 							"value": 15
 						},
 						{
-							"name": "BUILD_OPTION_TEXT_SERVER_ADVANCED",
+							"name": "BUILD_OPTION_DYNAMIC_FONTS",
 							"value": 16
 						},
 						{
-							"name": "BUILD_OPTION_DYNAMIC_FONTS",
+							"name": "BUILD_OPTION_WOFF2_FONTS",
 							"value": 17
 						},
 						{
-							"name": "BUILD_OPTION_WOFF2_FONTS",
+							"name": "BUILD_OPTION_GRAPHITE_FONTS",
 							"value": 18
 						},
 						{
-							"name": "BUILD_OPTION_GRAPHITE_FONTS",
+							"name": "BUILD_OPTION_MSDFGEN",
 							"value": 19
 						},
 						{
-							"name": "BUILD_OPTION_MSDFGEN",
-							"value": 20
-						},
-						{
 							"name": "BUILD_OPTION_MAX",
-							"value": 21
+							"value": 20
 						}
 					]
 				},
@@ -295589,51 +295585,6 @@
 					"return_value": {
 						"type": "String"
 					}
-				}
-			]
-		},
-		{
-			"name": "StreamedTexture2D",
-			"is_refcounted": true,
-			"is_instantiable": true,
-			"inherits": "Texture2D",
-			"api_type": "core",
-			"methods": [
-				{
-					"name": "load",
-					"is_const": false,
-					"is_vararg": false,
-					"is_static": false,
-					"is_virtual": false,
-					"hash": 166001499,
-					"return_value": {
-						"type": "enum::Error"
-					},
-					"arguments": [
-						{
-							"name": "path",
-							"type": "String"
-						}
-					]
-				},
-				{
-					"name": "get_load_path",
-					"is_const": true,
-					"is_vararg": false,
-					"is_static": false,
-					"is_virtual": false,
-					"hash": 201670096,
-					"return_value": {
-						"type": "String"
-					}
-				}
-			],
-			"properties": [
-				{
-					"type": "String",
-					"name": "load_path",
-					"setter": "load",
-					"getter": "get_load_path"
 				}
 			]
 		},

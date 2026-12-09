@@ -290,13 +290,9 @@ bool has(const IronCLI::Invocation &p_inv, const String &p_name);
 } // namespace IronCLIArgs
 
 namespace IronCLIGame {
-// Sends one command to the running game of the loaded project over the game bridge (see `iron game start`): connects to
-// the listener recorded in <project>/.iron/game.json, authenticates with its token, sends p_action and waits for the
-// reply (r_response, the bridge's JSON object). Returns false and fills r (not_found when no game runs, unavailable when
-// the bridge is not compiled in or does not answer, timeout, ...) when the command could not be delivered.
-bool send(const String &p_action, const Dictionary &p_args, double p_timeout_sec, Dictionary &r_response, IronCLI::Result &r);
-// Attaches this process's bridge to the running game until disconnect(); the MCP engine_api tool with context=game then
-// reaches it. Fails like send().
+// Attaches this process's bridge to the running game of the loaded project (see `iron game start`) until disconnect();
+// the MCP engine_api tool with context=game then reaches it. Returns false and fills r (not_found when no game runs,
+// unavailable when the bridge is not compiled in or does not answer, ...) when it could not connect.
 bool connect(IronCLI::Result &r);
 void disconnect();
 } // namespace IronCLIGame

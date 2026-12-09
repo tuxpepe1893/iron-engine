@@ -103,6 +103,7 @@ Files extracted from upstream source:
 
 - `CPP/Clipper2Lib/` folder
 - `LICENSE`
+- Files not needed by Iron were removed: `src/clipper.triangulation.cpp` (not built, see `core/SCsub`)
 
 Patches:
 
@@ -306,6 +307,7 @@ Files extracted from upstream source:
 - `src/` folder, minus the `dlg` and `tools` subfolders
   * These files can be removed: `.cin`, `.dat`, `.diff`, `.hin`, `.mk`, `.rc`, `README*`
   * In `src/gzip/`, keep only `ftgzip.c`
+- Files not needed by Iron were removed: `src/gxvalid/gxvfgen.c` (a stand-alone generator program, not a library source)
 - `include/` folder, minus the `dlg` subfolder
 - `LICENSE.TXT` and `docs/FTL.TXT`
 
@@ -415,6 +417,8 @@ Files extracted from upstream source:
 - From the `src` folder, recursively:
   - All the `.cc`, `.h`, `.hh` files
   - Except `main.cc`, `harfbuzz*.cc`, `harfrust.cc`, `failing-alloc.c`, `test*.cc`, `hb-gpu*.*`, `hb-wasm*.*`, `hb-harfrust.cc`, `wasm/*`, `ms-use/*`, `rust/*`
+- Files not needed by Iron were removed: `src/hb-coretext.cc`, `src/hb-directwrite-font.cc`, `src/hb-directwrite-shape.cc`
+  (the CoreText and DirectWrite backends are not built, see `modules/text_server_adv/SCsub`)
 
 
 ## icu4c
@@ -559,6 +563,8 @@ Patches:
 Files extracted from upstream source:
 
 - All `.c` and `.h` files in `lib/`, except `arm/` and `c64x/` folders
+- Files not needed by Iron were removed: `apiwrapper.c`, `decapiwrapper.c`, `encapiwrapper.c`,
+  `encoder_disabled.c` (not listed in `modules/theora/SCsub`)
 - `include/theora/` minus `Makefile.am`
 - `COPYING` and `LICENSE`
 
@@ -610,6 +616,8 @@ File extracted from upstream source:
 
 - `src/` and `include/`, except from `CMakeLists.txt`, `cross_section.h`
 - `AUTHORS`, `LICENSE`
+- Files not needed by Iron were removed: `src/cross_section/cross_section.cpp`, `src/cross_section/cross_section_boolean2.cpp`
+  (they need the removed `cross_section.h` and are not built, see `modules/csg/SCsub`)
 
 Patches:
 

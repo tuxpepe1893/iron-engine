@@ -528,8 +528,7 @@ public:
 	static Ref<PolygonMesh> create_from_mesh(const Ref<Mesh> &p_mesh, bool p_merge_coplanar = true);
 	// Load data written by the earlier mapping tools (ArrayMesh meta "_iron_mapping").
 	static Ref<PolygonMesh> create_from_legacy_mapping_mesh(const Ref<Mesh> &p_mesh);
-	// The data of the earlier mapping tools is kept in the "_iron_mapping" meta of an ArrayMesh. Meshes saved by
-	// the Zen builds store it as "_zen_mapping"; both names are accepted (compatibility).
+	// The data of the earlier mapping tools is kept in the "_iron_mapping" meta of an ArrayMesh.
 	static bool has_legacy_mapping_meta(const Ref<Mesh> &p_mesh);
 	static Dictionary get_legacy_mapping_meta(const Ref<Mesh> &p_mesh);
 

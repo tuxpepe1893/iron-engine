@@ -2,10 +2,6 @@ def is_desktop(platform):
     return platform in ["windows", "macos", "linuxbsd"]
 
 
-def is_unix_like(platform):
-    return platform in ["macos", "linuxbsd", "android", "ios"]
-
-
 def module_supports_tools_on(platform):
     return is_desktop(platform)
 

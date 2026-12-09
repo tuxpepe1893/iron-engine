@@ -101,25 +101,22 @@
 		<constant name="BUILD_OPTION_PHYSICS_3D" value="14" enum="BuildOption">
 			3D physics.
 		</constant>
-		<constant name="BUILD_OPTION_TEXT_SERVER_FALLBACK" value="15" enum="BuildOption">
-			The fallback text server, which does not support complex text layout.
-		</constant>
-		<constant name="BUILD_OPTION_TEXT_SERVER_ADVANCED" value="16" enum="BuildOption">
+		<constant name="BUILD_OPTION_TEXT_SERVER_ADVANCED" value="15" enum="BuildOption">
 			The advanced text server, which supports complex text layout and right-to-left languages.
 		</constant>
-		<constant name="BUILD_OPTION_DYNAMIC_FONTS" value="17" enum="BuildOption">
+		<constant name="BUILD_OPTION_DYNAMIC_FONTS" value="16" enum="BuildOption">
 			Dynamic (TrueType and OpenType) font support through FreeType.
 		</constant>
-		<constant name="BUILD_OPTION_WOFF2_FONTS" value="18" enum="BuildOption">
+		<constant name="BUILD_OPTION_WOFF2_FONTS" value="17" enum="BuildOption">
 			WOFF2 font support.
 		</constant>
-		<constant name="BUILD_OPTION_GRAPHITE_FONTS" value="19" enum="BuildOption">
+		<constant name="BUILD_OPTION_GRAPHITE_FONTS" value="18" enum="BuildOption">
 			Graphite font shaping support.
 		</constant>
-		<constant name="BUILD_OPTION_MSDFGEN" value="20" enum="BuildOption">
+		<constant name="BUILD_OPTION_MSDFGEN" value="19" enum="BuildOption">
 			Multi-channel signed distance field font generation.
 		</constant>
-		<constant name="BUILD_OPTION_MAX" value="21" enum="BuildOption">
+		<constant name="BUILD_OPTION_MAX" value="20" enum="BuildOption">
 			Represents the size of the build option enum.
 		</constant>
 		<constant name="BUILD_OPTION_CATEGORY_GENERAL" value="0" enum="BuildOptionCategory">

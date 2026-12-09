@@ -135,46 +135,6 @@ void EditorPaths::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_project_settings_dir"), &EditorPaths::get_project_settings_dir);
 }
 
-// Compatibility: the earlier Zen builds kept their editor data, config and cache in folders named "zen"
-// ("Zen" on macOS and Windows). Moves such a folder to its Iron name once, when the new folder does not exist.
-static void _migrate_zen_dir(const String &p_base_path, const String &p_new_name) {
-	if (p_base_path.is_empty()) {
-		return;
-	}
-	const String zen_name = OS::get_singleton()->get_zen_dir_name();
-	if (zen_name == p_new_name) {
-		return;
-	}
-	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
-	const String new_dir = p_base_path.path_join(p_new_name);
-	const String zen_dir = p_base_path.path_join(zen_name);
-	if (da->dir_exists(new_dir) || !da->dir_exists(zen_dir)) {
-		return;
-	}
-	Error err = da->rename(zen_dir, new_dir);
-	if (err != OK) {
-		WARN_PRINT(vformat("Could not move the data folder of the earlier Zen editor from \"%s\" to \"%s\" (error %d).", zen_dir, new_dir, err));
-	}
-}
-
-// Compatibility: carries the per-project editor state (layout, metadata, favorites) of a project that was last
-// opened by a Zen build from "res://.zen/editor" over into the new data folder.
-static void _migrate_zen_project_editor_state(const String &p_project_settings_dir) {
-	const String zen_dir = "res://." + ProjectSettings::ZEN_PROJECT_DATA_DIR_NAME_SUFFIX + "/editor";
-	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_RESOURCES);
-	if (!da->dir_exists(zen_dir)) {
-		return;
-	}
-	static const char *files[] = { "editor_layout.cfg", "project_metadata.cfg", "favorites", "favorites.Node", "favorite_properties", "recent_dirs" };
-	for (const char *file : files) {
-		const String from = zen_dir.path_join(file);
-		const String to = p_project_settings_dir.path_join(file);
-		if (da->file_exists(from) && !da->file_exists(to)) {
-			da->copy(from, to);
-		}
-	}
-}
-
 EditorPaths::EditorPaths() {
 	ERR_FAIL_COND(singleton != nullptr);
 	singleton = this;
@@ -228,11 +188,6 @@ EditorPaths::EditorPaths() {
 		config_dir = config_path.path_join(OS::get_singleton()->get_godot_dir_name());
 		// Can be different from above paths, otherwise a subfolder of data_dir.
 		cache_path = OS::get_singleton()->get_cache_path();
-		_migrate_zen_dir(data_path, OS::get_singleton()->get_godot_dir_name());
-		_migrate_zen_dir(config_path, OS::get_singleton()->get_godot_dir_name());
-		if (cache_path != data_path) {
-			_migrate_zen_dir(cache_path, OS::get_singleton()->get_godot_dir_name());
-		}
 		if (cache_path == data_path) {
 			cache_dir = data_dir.path_join("cache");
 		} else {
@@ -338,7 +293,6 @@ EditorPaths::EditorPaths() {
 		// Editor metadata dir.
 		if (!dir_res->dir_exists("editor")) {
 			dir_res->make_dir("editor");
-			_migrate_zen_project_editor_state(get_project_settings_dir());
 		}
 		// Imported assets dir.
 		String imported_files_path = ProjectSettings::get_singleton()->get_imported_files_path();

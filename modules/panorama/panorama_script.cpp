@@ -1640,7 +1640,6 @@ static const char *prelude_js = R"JS(
 		node: (path) => N.ironNode(String(path)),
 		connect: (target, signal, fn) => N.ironConnect(typeof target === 'string' ? target : target, String(signal), fn),
 	};
-	g.Zen = g.Iron; // Compatibility: layouts written for the Zen builds call the bridge "Zen".
 
 	const P = N.panelProto;
 	Object.defineProperty(P, 'style', {

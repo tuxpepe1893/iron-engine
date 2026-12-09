@@ -277,9 +277,8 @@ TEST_CASE("[SceneTree][PolygonMeshInstance3D] Packed scenes store the polygon me
 }
 
 TEST_CASE("[SceneTree][PolygonMeshInstance3D] Legacy mapping meshes migrate on load") {
-	// Earlier mapping tools stored the editable data as "_iron_mapping" meta on an ArrayMesh; the Zen builds
-	// named it "_zen_mapping", which is still read.
-	for (const char *meta_name : { "_iron_mapping", "_zen_mapping" }) {
+	// Earlier mapping tools stored the editable data as "_iron_mapping" meta on an ArrayMesh.
+	for (const char *meta_name : { "_iron_mapping" }) {
 		Ref<ArrayMesh> legacy = make_box()->bake_mesh();
 		Dictionary meta;
 		meta["version"] = 1;

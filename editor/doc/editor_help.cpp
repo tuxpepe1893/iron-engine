@@ -2483,18 +2483,6 @@ static void _add_text_to_rt(const String &p_bbcode, RichTextLabel *p_rt, const C
 	// Iron's class reference always presents C# examples.
 	bbcode = bbcode.replace("[csharp", "[codeblock lang=csharp"); // Tag can have extra arguments.
 	bbcode = bbcode.replace("[/csharp]", "[/codeblock]");
-	for (int pos = bbcode.find("[gdscript"); pos != -1; pos = bbcode.find("[gdscript")) {
-		int end_pos = bbcode.find("[/gdscript]");
-		if (end_pos == -1) {
-			WARN_PRINT("Unclosed legacy script example block or parse fail in code (search for tag errors)");
-			break;
-		}
-		bbcode = bbcode.left(pos) + bbcode.substr(end_pos + 11);
-		while (bbcode[pos] == '\n') {
-			bbcode = bbcode.left(pos) + bbcode.substr(pos + 1);
-		}
-	}
-
 	// Remove codeblocks (they would be printed otherwise).
 	bbcode = bbcode.replace("[codeblocks]\n", "");
 	bbcode = bbcode.replace("\n[/codeblocks]", "");
@@ -4518,14 +4506,6 @@ String EditorHelpBit::get_as_plain_text(const String &p_symbol, const String &p_
 
 	if (bbcode.is_empty()) {
 		return String();
-	}
-
-	for (int script_pos = bbcode.find("[gdscript"); script_pos != -1; script_pos = bbcode.find("[gdscript")) {
-		int script_end = bbcode.find("[/gdscript]", script_pos);
-		if (script_end == -1) {
-			break;
-		}
-		bbcode = bbcode.left(script_pos) + bbcode.substr(script_end + 11);
 	}
 
 	DocTools *doc = EditorHelp::get_doc_data();
