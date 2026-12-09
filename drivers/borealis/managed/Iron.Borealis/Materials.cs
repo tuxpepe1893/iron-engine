@@ -16,7 +16,7 @@ namespace Iron.Borealis;
 /// A material keeps one Borealis material for its whole life: parameters change in place, so users of the id need not
 /// rebuild (a track that must swap the Borealis material calls <see cref="InstanceTable.MaterialReplaced"/>).
 /// </summary>
-internal sealed class MaterialTable : IDisposable
+internal sealed partial class MaterialTable : IDisposable
 {
 	/// <summary>Parameter names the colour is looked up under, in order (as materials.js).</summary>
 	public static readonly string[] ColorParams = { "albedo", "albedo_color", "base_color", "color", "modulate", "tint", "fill_color", "line_color", "main_color" };
@@ -38,6 +38,9 @@ internal sealed class MaterialTable : IDisposable
 
 		/// <summary>Uniform name to the texture id it is bound to, for the rebinding when a texture is replaced.</summary>
 		public readonly Dictionary<string, int> Bindings = new();
+
+		/// <summary>Draw with alpha blending whatever the material says (instances with alpha below one, see MaterialVariants.cs).</summary>
+		public bool ForceTranslucent;
 	}
 
 	readonly SceneRenderer owner;
@@ -119,7 +122,7 @@ internal sealed class MaterialTable : IDisposable
 		backend.SetTextureOnMaterial( entry.Material, "g_tNormal", owner.Device.FlatNormalTexture );
 		backend.SetTextureOnMaterial( entry.Material, "g_tAmbientOcclusion", owner.Device.WhiteTexture );
 
-		backend.SetFeaturesOnMaterial( entry.Material, new Dictionary<string, int> { ["F_UNLIT"] = data.Flags.TryGetValue( "unshaded", out var u ) && u is true ? 1 : 0 } );
+		backend.SetFeaturesOnMaterial( entry.Material, new Dictionary<string, int> { ["F_UNLIT"] = data.Flags.TryGetValue( "unshaded", out var u ) && u is true ? 1 : 0, ["F_TRANSLUCENT"] = entry.ForceTranslucent ? 1 : 0 } );
 	}
 
 	void BindTextures( Entry entry )
@@ -167,6 +170,7 @@ internal sealed class MaterialTable : IDisposable
 	{
 		foreach ( var e in entries.Values ) e.Material?.Dispose();
 		entries.Clear();
+		DisposeVariants();
 		defaultMaterial?.Dispose();
 		defaultMaterial = null;
 	}

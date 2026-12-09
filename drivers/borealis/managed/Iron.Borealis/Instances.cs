@@ -24,6 +24,9 @@ internal sealed class InstanceTable : IDisposable
 		/// <summary>World transform, Borealis space.</summary>
 		public Transform Transform;
 
+		/// <summary>World transform as sent (Godot space, 16 floats), kept current by <see cref="Move"/>.</summary>
+		public float[] Godot;
+
 		/// <summary>Objects of the instance, one per surface drawn.</summary>
 		public readonly List<Part> Parts = new();
 
@@ -90,6 +93,7 @@ internal sealed class InstanceTable : IDisposable
 
 		inst.Data = d;
 		inst.Transform = Space.Transform( d.Xform );
+		inst.Godot = d.Xform;
 		inst.Rebuild = true;
 		Link( inst );
 	}
@@ -101,7 +105,9 @@ internal sealed class InstanceTable : IDisposable
 		{
 			if ( !instances.TryGetValue( ids[i], out var inst ) ) continue;
 			inst.Transform = Space.Transform( transforms, i * 16 );
-			foreach ( var part in inst.Parts ) part.Object.Transform = inst.Transform;
+			inst.Godot = transforms.AsSpan( i * 16, 16 ).ToArray();
+			if ( inst.Data.MultiMesh <= 0 ) foreach ( var part in inst.Parts ) if ( part.Object.Mesh is not null && !owner.Geometry.IsWorldSpace( inst, part ) ) part.Object.Transform = inst.Transform;
+			owner.Geometry.Moved( inst );
 		}
 	}
 
@@ -189,6 +195,7 @@ internal sealed class InstanceTable : IDisposable
 			inst.InWorld = false;
 		}
 
+		owner.Geometry.Release( inst );
 		inst.Parts.Clear();
 	}
 
@@ -207,7 +214,8 @@ internal sealed class InstanceTable : IDisposable
 		var d = inst.Data;
 		if ( d.MultiMesh > 0 )
 		{
-			owner.Warn( "multimesh", "multimeshes are not drawn yet by the Borealis renderer" );
+			owner.Geometry.BuildMultiMesh( inst );
+			if ( wasInWorld ) Enter( inst );
 			return;
 		}
 
@@ -228,6 +236,7 @@ internal sealed class InstanceTable : IDisposable
 			inst.Parts.Add( new Part { Object = obj, Surface = s, Triangles = mesh.Triangles[s] } );
 		}
 
+		owner.Geometry.PostBuild( inst );
 		if ( wasInWorld ) Enter( inst );
 	}
 
