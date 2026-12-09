@@ -42,6 +42,13 @@ public static class Mounts
     /// </summary>
     public const string EnableInstalledByDefaultSetting = "mounts/enable_installed_by_default";
 
+    /// <summary>
+    /// The project folder with one subfolder per mount ident: <c>res://mounts/{ident}/thumbs/</c> holds thumbnails a mount ships and
+    /// <c>res://mounts/{ident}/ThirdPartyNotices.txt</c> its third-party notices (the <c>Mounts/{ident}/</c> folders of an s&amp;box project).
+    /// It only exists where the project is a folder, as in the editor.
+    /// </summary>
+    public const string ProjectDirectory = "res://mounts";
+
     private static readonly MountLogger Log = new("MountingSystem");
     private static readonly object Gate = new();
     private static readonly HashSet<Assembly> Scanned = new();
@@ -79,6 +86,7 @@ public static class Mounts
             host = new MountHost();
             DefineProjectSettings();
             ReadProjectSettings(host);
+            host.ProjectDirectory = ProjectSettings.GlobalizePath(ProjectDirectory);
             host.SettingsPath = ProjectSettings.GlobalizePath(SettingsFilePath);
             host.LoadSettings();
             _host = host;
@@ -166,6 +174,26 @@ public static class Mounts
     /// <c>user://mounts.json</c>. It works for idents that are not loaded yet.
     /// </summary>
     public static void SetEnabled(string ident, bool enabled) => Host.SetEnabled(ident, enabled);
+
+    /// <summary>
+    /// The third-party notices a mount declares: the licences of the code and data it includes, from <see cref="BaseGameMount.ThirdPartyNotices"/>
+    /// (by default the <c>ThirdPartyNotices.txt</c> in the mount's folder of <see cref="ProjectDirectory"/>). Null if it has none or there is no such mount.
+    /// </summary>
+    public static string? GetThirdPartyNotices(string ident) => Host.Get(ident) is { } mount ? GetThirdPartyNotices(mount) : null;
+
+    /// <inheritdoc cref="GetThirdPartyNotices(string)" />
+    public static string? GetThirdPartyNotices(BaseGameMount mount)
+    {
+        try
+        {
+            return mount.ThirdPartyNotices is { Length: > 0 } notices ? notices : null;
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, $"Couldn't read the third-party notices of '{mount.Ident}'.");
+            return null;
+        }
+    }
 
     /// <summary>Tell a mount where its game is installed, for games that cannot be found any other way. Saved to <c>user://mounts.json</c>.</summary>
     public static void SetPath(string ident, string? path) => Host.SetPath(ident, path);

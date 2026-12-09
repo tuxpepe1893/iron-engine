@@ -39,6 +39,15 @@ public sealed class MountHost : IDisposable
     /// </summary>
     public bool EnableInstalledByDefault { get; set; }
 
+    /// <summary>
+    /// A folder with one subfolder per mount ident, as the <c>Mounts/{ident}/</c> folders of an s&amp;box project:
+    /// <c>{ident}/thumbs/</c> holds thumbnails the mount ships (<see cref="BaseGameMount.ThumbsFileSystem"/>) and
+    /// <c>{ident}/ThirdPartyNotices.txt</c> the licence notices of the mount's third-party code and data
+    /// (<see cref="BaseGameMount.ThirdPartyNotices"/>). The Godot integration points this at <c>res://mounts</c>.
+    /// Read when a mount is initialized. Null for none.
+    /// </summary>
+    public string? ProjectDirectory { get; set; }
+
     /// <summary>The file <see cref="LoadSettings()"/> and <see cref="SaveSettings()"/> use. Null for none.</summary>
     public string? SettingsPath { get; set; }
 

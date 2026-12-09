@@ -54,6 +54,12 @@ public abstract class MountResourceLoader
     /// <summary>The filename of the asset, without extension.</summary>
     public string Name { get; private set; } = "";
 
+    /// <summary>
+    /// A string that changes when this resource's data changes (a file's size and date, a hash). Thumbnails generated for the
+    /// resource are cached on disk by it, together with <see cref="BaseGameMount.ContentVersion"/>. Null if the loader cannot say.
+    /// </summary>
+    public virtual string? ContentVersion => null;
+
     /// <summary>General tags. Anything you want to do that doesn't fit into the flags.</summary>
     public HashSet<string> Tags => LazyInitializer.EnsureInitialized(ref _tags, static () => new HashSet<string>(StringComparer.OrdinalIgnoreCase))!;
     private HashSet<string>? _tags;

@@ -142,6 +142,54 @@ public abstract class BaseGameMount
         Log.Warning(message);
     }
 
+    /// <summary>The name of the file in <see cref="ProjectFileSystem"/> that holds the third-party notices.</summary>
+    public const string ThirdPartyNoticesFileName = "ThirdPartyNotices.txt";
+
+    /// <summary>
+    /// The folder this mount keeps its own files in, <c>{MountHost.ProjectDirectory}/{ident}</c> (s&amp;box: the mount's
+    /// <c>Mounts/{ident}/</c> project folder). Null if there is none. Set before <see cref="Initialize"/>; a mount can
+    /// point it somewhere else there.
+    /// </summary>
+    public MountFileSystem? ProjectFileSystem { get; protected set; }
+
+    /// <summary>
+    /// Thumbnails this mount ships, laid out by resource path: <c>{relative path}.png</c> is the thumbnail of the resource at
+    /// that path (the layout s&amp;box's <c>mount_generatethumbs</c> writes). By default the <c>thumbs</c> folder of
+    /// <see cref="ProjectFileSystem"/>, if it exists. Set before <see cref="Initialize"/>; a mount can point it somewhere else there.
+    /// A shipped thumbnail wins over one that is generated.
+    /// </summary>
+    public MountFileSystem? ThumbsFileSystem { get; protected set; }
+
+    /// <summary>
+    /// The third-party notices of this mount: the licences of the code and data it includes or reads. By default the text of
+    /// <c>ThirdPartyNotices.txt</c> in <see cref="ProjectFileSystem"/>, or null if there is none (s&amp;box:
+    /// <c>Directory.GetThirdPartyNotices</c>). A mount can override this to declare its notices in code.
+    /// </summary>
+    public virtual string? ThirdPartyNotices =>
+        ProjectFileSystem is { } fs && fs.FileExists(ThirdPartyNoticesFileName) ? fs.ReadAllText(ThirdPartyNoticesFileName) : null;
+
+    /// <summary>
+    /// A string that changes when the game's files change (a version, a build id, a file's date). Thumbnails generated for this
+    /// mount are cached on disk by it. Null if the mount cannot say; the thumbnail cache then keys by the resource's content.
+    /// </summary>
+    public virtual string? ContentVersion => null;
+
+    /// <summary>
+    /// The thumbnail this mount ships for a resource, as PNG bytes, or null if it ships none.
+    /// </summary>
+    /// <param name="relativePath">The path of the resource inside the mount.</param>
+    public byte[]? ReadShippedThumbnail(string relativePath)
+    {
+        var fs = ThumbsFileSystem;
+        var file = MountPaths.Normalize(relativePath) + ".png";
+        if (fs is null || !fs.FileExists(file))
+            return null;
+        return fs.ReadAllBytes(file);
+    }
+
+    /// <summary>Whether this mount ships a thumbnail for the resource. See <see cref="ReadShippedThumbnail"/>.</summary>
+    public bool HasShippedThumbnail(string relativePath) => ThumbsFileSystem is { } fs && fs.FileExists(MountPaths.Normalize(relativePath) + ".png");
+
     internal void InitializeInternal(MountHost system)
     {
         Interlocked.Increment(ref _generation);
@@ -149,6 +197,17 @@ public abstract class BaseGameMount
         _host = system;
         IsInstalled = false;
         lock (_errors) _errors.Clear();
+        ProjectFileSystem = null;
+        ThumbsFileSystem = null;
+        if (system.ProjectDirectory is { Length: > 0 } root && Ident.IndexOfAny(['/', '\\', ':']) < 0 && Ident is not ("." or ".."))
+        {
+            var project = new MountFileSystem(System.IO.Path.Combine(root, Ident));
+            if (project.Exists)
+            {
+                ProjectFileSystem = project;
+                ThumbsFileSystem = project.GetSubSystem("thumbs");
+            }
+        }
         Initialize(new InitializeContext(system, this));
     }
 

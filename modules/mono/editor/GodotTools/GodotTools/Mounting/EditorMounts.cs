@@ -18,6 +18,39 @@ namespace GodotTools.Mounting
     /// <summary>Editor level operations on mounts: the project's mounts, session mounts, refreshing.</summary>
     internal static class EditorMounts
     {
+        private static MountPreviewGenerator? _previewGenerator;
+
+        /// <summary>The generator the editor's <c>EditorResourcePreview</c> asks for <c>mount://</c> previews, or null before <see cref="ConfigureThumbnails"/>.</summary>
+        public static EditorResourcePreviewGenerator? PreviewGenerator => _previewGenerator;
+
+        /// <summary>
+        /// Keep generated mount thumbnails in the editor's cache folder (<c>{cache}/mounts/thumbs</c>) and let
+        /// <c>EditorResourcePreview</c> draw <c>mount://</c> resources.
+        /// </summary>
+        public static void ConfigureThumbnails()
+        {
+            var cache = EditorInterface.Singleton.GetEditorPaths().GetCacheDir();
+            if (!string.IsNullOrEmpty(cache))
+                MountUtility.ThumbnailCacheDirectory = System.IO.Path.Combine(cache, "mounts", "thumbs");
+
+            if (_previewGenerator is null)
+            {
+                _previewGenerator = new MountPreviewGenerator();
+                EditorInterface.Singleton.GetResourcePreviewer().AddPreviewGenerator(_previewGenerator);
+            }
+        }
+
+        /// <summary>Undo <see cref="ConfigureThumbnails"/> when the editor plugin goes away.</summary>
+        public static void ReleaseThumbnails()
+        {
+            if (_previewGenerator is not null)
+            {
+                if (GodotObject.IsInstanceValid(EditorInterface.Singleton))
+                    EditorInterface.Singleton.GetResourcePreviewer().RemovePreviewGenerator(_previewGenerator);
+                _previewGenerator = null;
+            }
+        }
+
         /// <summary>The mount with this ident, or null.</summary>
         public static BaseGameMount? Get(string name) => Mounts.Get(name);
 

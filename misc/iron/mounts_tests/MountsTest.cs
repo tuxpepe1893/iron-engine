@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Runtime.Loader;
 using System.Text.Json;
 using Godot;
@@ -68,10 +69,16 @@ public partial class MountsTest : Node
             if (arg.StartsWith("--phase=")) _phase = arg["--phase=".Length..];
             if (arg.StartsWith("--dir=")) _dir = arg["--dir=".Length..];
         }
+        _ = Run();
+    }
+
+    private async Task Run()
+    {
         try
         {
             if (_phase == "write") Write();
             else Read();
+            await CheckThumbnails();
         }
         catch (Exception e)
         {
@@ -85,6 +92,158 @@ public partial class MountsTest : Node
         }
         Print($"MNT_DONE {_phase}");
         GetTree().Quit(0);
+    }
+
+    // ----- thumbnails and notices -----
+
+    private static Color Center(Image image) => image.GetPixel(Iron.Mounting.MountUtility.ThumbnailSize / 2, Iron.Mounting.MountUtility.ThumbnailSize / 2);
+
+    private async Task<(Texture2D? Texture, MountThumbnailSource Source)> Preview(string relative)
+    {
+        var path = "mount://tmount/" + relative;
+        var texture = await MountUtility.GetPreviewTextureAsync(path);
+        return (texture, MountUtility.GetPreviewSource(path));
+    }
+
+    private static bool IsFitted(Texture2D? texture, out Image? image)
+    {
+        image = texture?.GetImage();
+        return image is { } i && i.GetWidth() == MountUtility.ThumbnailSize && i.GetHeight() == MountUtility.ThumbnailSize && i.GetFormat() == Image.Format.Rgba8;
+    }
+
+    private async Task CheckThumbnails()
+    {
+        // Notices: the file the project ships in mounts/tmount, through the mount and through the Mounts API.
+        var notices = Mounts.GetThirdPartyNotices("tmount");
+        Check("notices", notices is { } && notices.Contains("Libfoo") && notices == Mounts.Get("tmount")!.ThirdPartyNotices && Mounts.GetThirdPartyNotices("nomount") is null, notices ?? "<none>");
+
+        var cache = ProjectSettings.GlobalizePath("user://thumb_cache");
+        MountUtility.ThumbnailCacheDirectory = cache;
+        MountUtility.ClearThumbnailCache();
+        MountUtility.ResetThumbnailStats();
+        if (DisplayServer.GetName() == "headless")
+            Check("thumb-headless-cannot-render", !MountUtility.CanRenderPreviews, "a headless run has no renderer");
+        else
+            Check("thumb-headless-cannot-render", true);
+
+        // A thumbnail the mount ships is used for a model, even without a renderer. It is 64x32, so it is fitted: 256x128, centered.
+        var (shippedModel, shippedSource) = await Preview("models/quad.model");
+        Check("thumb-shipped-model", IsFitted(shippedModel, out var image) && shippedSource == MountThumbnailSource.Shipped && Center(image!).B > 0.9f && Center(image!).R < 0.1f
+            && image!.GetPixel(128, 10).A == 0 && image.GetPixel(128, 100).A > 0.9f, $"{shippedModel?.GetImage()?.GetFormat()} {shippedSource} {(shippedModel is null ? "" : Center(shippedModel.GetImage()))}");
+
+        // It wins over generating one from the texture.
+        var (shippedTexture, shippedTextureSource) = await Preview("tex/pic.png");
+        Check("thumb-shipped-wins", IsFitted(shippedTexture, out image) && shippedTextureSource == MountThumbnailSource.Shipped && Center(image!).G > 0.9f && Center(image!).R < 0.1f, $"{shippedTextureSource}");
+        Check("thumb-shipped-api", Mounts.Get("tmount")!.HasShippedThumbnail("tex/pic.png") && !Mounts.Get("tmount")!.HasShippedThumbnail("tex/pic.tga"));
+
+        // A texture without one is scaled down: 4x2 becomes 256x128, centered on transparency; the first pixel (10, 20, 30) is everywhere.
+        var before = MountUtility.GetThumbnailStats();
+        var (tga, tgaSource) = await Preview("tex/pic.tga");
+        var generated = MountUtility.GetThumbnailStats();
+        Check("thumb-texture-generated", IsFitted(tga, out image) && tgaSource is MountThumbnailSource.Generated or MountThumbnailSource.Cache && Near(Center(image!).R, 10 / 255f, 0.03f) && Near(Center(image!).B, 30 / 255f, 0.03f)
+            && image!.GetPixel(128, 10).A == 0 && image.GetPixel(128, 100).A > 0.9f && image.GetPixel(2, 128).A > 0.9f && image.GetPixel(253, 128).A > 0.9f, $"{tgaSource} {(tga is null ? "" : Center(tga.GetImage()))}");
+        if (_phase == "write")
+            Check("thumb-texture-source-write", tgaSource == MountThumbnailSource.Generated && generated.Generated == before.Generated + 1, $"{tgaSource} {before} {generated}");
+        else
+            Check("thumb-disk-cache-across-processes", tgaSource == MountThumbnailSource.Cache && generated.DiskHits == before.DiskHits + 1 && generated.Generated == before.Generated, $"{tgaSource} {before} {generated}");
+
+        // A compressed texture is decompressed first.
+        var (dds, ddsSource) = await Preview("tex/bc1.dds");
+        Check("thumb-dds", IsFitted(dds, out image) && ddsSource is MountThumbnailSource.Generated or MountThumbnailSource.Cache && Center(image!).R > 0.9f && Center(image!).G < 0.1f && image!.GetPixel(2, 2).A > 0.9f, $"{ddsSource}");
+
+        // Asking again returns the same texture from memory: nothing is generated or read again.
+        var held = MountUtility.GetPreviewTexture("mount://tmount/tex/pic.tga");
+        var hitsBefore = MountUtility.GetThumbnailStats();
+        var again = MountUtility.GetPreviewTexture("mount://tmount/tex/pic.tga");
+        var again2 = await MountUtility.GetPreviewTextureAsync("mount://tmount/tex/pic.tga");
+        var hitsAfter = MountUtility.GetThumbnailStats();
+        Check("thumb-memory-hit", held is not null && ReferenceEquals(held, tga) && ReferenceEquals(again, held) && ReferenceEquals(again2, held)
+            && hitsAfter.MemoryHits == hitsBefore.MemoryHits + 2 && hitsAfter.Generated == hitsBefore.Generated && hitsAfter.DiskHits == hitsBefore.DiskHits, $"{hitsBefore} {hitsAfter}");
+        Check("thumb-peek", ReferenceEquals(MountUtility.PeekPreviewTexture("mount://tmount/tex/pic.tga"), held) && MountUtility.PeekPreviewTexture("mount://tmount/tex/pic.bmp") is null);
+
+        // Without the memory cache the disk cache answers: the PNG is there, keyed by mount, path and content.
+        var files = Directory.Exists(Path.Combine(cache, "tmount")) ? Directory.GetFiles(Path.Combine(cache, "tmount"), "*.png") : [];
+        Check("thumb-disk-cache-written", files.Length >= 2, string.Join(",", files));
+        MountUtility.ClearThumbnailCache();
+        var diskBefore = MountUtility.GetThumbnailStats();
+        var (fromDisk, diskSource) = await Preview("tex/pic.tga");
+        var diskAfter = MountUtility.GetThumbnailStats();
+        Check("thumb-disk-hit", IsFitted(fromDisk, out image) && diskSource == MountThumbnailSource.Cache && diskAfter.DiskHits == diskBefore.DiskHits + 1 && diskAfter.Generated == diskBefore.Generated && !ReferenceEquals(fromDisk, held)
+            && Near(Center(image!).R, 10 / 255f, 0.03f), $"{diskSource} {diskBefore} {diskAfter}");
+
+        // A changed file is a new version: the old thumbnail is not used.
+        var changing = Path.Combine(_dir, "tex", "changing.png");
+        var red = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
+        red.Fill(new Color(1, 0, 0));
+        File.WriteAllBytes(changing, red.SavePngToBuffer());
+        Mounts.Refresh("tmount");
+        var (first, _) = await Preview("tex/changing.png");
+        var firstRed = Center(first!.GetImage()).R > 0.9f;
+        var green = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
+        green.Fill(new Color(0, 1, 0));
+        File.WriteAllBytes(changing, green.SavePngToBuffer());
+        Mounts.Refresh("tmount");
+        var (second, secondSource) = await Preview("tex/changing.png");
+        Check("thumb-new-version", firstRed && second is not null && (_phase == "write" ? secondSource == MountThumbnailSource.Generated : secondSource == MountThumbnailSource.Cache) && Center(second.GetImage()).G > 0.9f && Center(second.GetImage()).R < 0.1f, $"{firstRed} {secondSource}");
+
+        // The texture is returned at once and filled in when it is ready, in place; PreviewReady says when.
+        var ready = new TaskCompletionSource<string>();
+        void OnReady(string path) { if (path.EndsWith("tex/pic.bmp")) ready.TrySetResult(path); }
+        MountUtility.PreviewReady += OnReady;
+        var placeholder = MountUtility.GetPreviewTexture("mount://tmount/tex/pic.bmp");
+        var placeholderImage = placeholder?.GetImage();
+        var wasBlank = placeholderImage is { } p && p.GetWidth() == 256 && p.GetPixel(128, 128).A == 0;
+        await ready.Task;
+        MountUtility.PreviewReady -= OnReady;
+        Check("thumb-placeholder-updated-in-place", placeholder is not null && wasBlank && ReferenceEquals(MountUtility.PeekPreviewTexture("mount://tmount/tex/pic.bmp"), placeholder) && Near(Center(placeholder.GetImage()).R, 10 / 255f, 0.03f),
+            $"{wasBlank}");
+
+        // The thumbnail of a MountResourceInfo.
+        Check("thumb-info-extension", Mounts.GetMetadata("mount://tmount/tex/pic.tga") is { } info && ReferenceEquals(info.GetThumbnail(), MountUtility.GetPreviewTexture("mount://tmount/tex/pic.tga")));
+
+        // A loader's own thumbnail (the scene builds a 32x32 yellow one).
+        var (own, ownSource) = await Preview("scenes/level.scene");
+        Check("thumb-provider", IsFitted(own, out image) && ownSource == MountThumbnailSource.Provider && Center(image!).R > 0.9f && Center(image!).G > 0.9f && Center(image!).B < 0.1f, $"{ownSource}");
+
+        // A model without a shipped thumbnail needs a renderer: without one (headless) there is none, and a UI shows its type icon.
+        // With a renderer (run without --headless) it is drawn offscreen instead: a 256x256 picture with something in it.
+        var model = Mounts.GetLoader("mount://tmount/models/two_triangles.glb")!;
+        if (MountUtility.CanRenderPreviews)
+        {
+            var (drawn, drawnSource) = await Preview("models/two_triangles.glb");
+            var opaque = 0;
+            if (IsFitted(drawn, out image))
+                for (var y = 0; y < 256; y += 8)
+                    for (var x = 0; x < 256; x += 8)
+                        if (image!.GetPixel(x, y).A > 0.5f)
+                            opaque++;
+            Check("thumb-model-generated", drawnSource == MountThumbnailSource.Generated && opaque > 4, $"{drawnSource} {opaque}");
+            Check("thumb-model-fallback", true);
+        }
+        else
+        {
+            Check("thumb-model-fallback", !MountUtility.CanPreview(model) && MountUtility.GetPreviewTexture(model) is null && await MountUtility.GetPreviewTextureAsync(model.Path) is null && MountUtility.GetPreviewSource(model.Path) == MountThumbnailSource.None);
+        }
+        Check("thumb-sound-none", MountUtility.GetPreviewTexture("mount://tmount/audio/tone.ogg") is null && MountUtility.GetPreviewTexture("mount://tmount/nope.png") is null && MountUtility.GetPreviewTexture("mount://nomount/x.png") is null);
+
+        // GenerateThumbs writes the layout a mount ships: {path}.png, 256x256, generated even where one is shipped already.
+        var output = Path.Combine(Path.GetTempPath(), "iron-mounts-thumbs-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var written = await MountUtility.GenerateThumbs("tmount", output, ResourceType.Texture);
+            var picFile = Path.Combine(output, "tex", "pic.png.png");
+            var tgaFile = Path.Combine(output, "tex", "pic.tga.png");
+            var picImage = File.Exists(picFile) ? Image.LoadFromFile(picFile) : null;
+            Check("thumb-generate-files", written >= 12 && File.Exists(tgaFile) && picImage is { } && picImage.GetWidth() == 256 && picImage.GetHeight() == 256 && picImage.GetPixel(128, 128).R > 0.9f && picImage.GetPixel(128, 128).G < 0.1f,
+                $"{written} written, {picFile} {File.Exists(picFile)}");
+            var one = await MountUtility.GenerateThumb("mount://tmount/tex/pic.bmp", output);
+            Check("thumb-generate-one", one && File.Exists(Path.Combine(output, "tex", "pic.bmp.png")) && !await MountUtility.GenerateThumb("mount://tmount/nope.png", output));
+        }
+        finally
+        {
+            if (Directory.Exists(output))
+                Directory.Delete(output, recursive: true);
+        }
     }
 
 

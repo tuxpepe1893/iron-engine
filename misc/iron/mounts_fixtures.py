@@ -9,6 +9,7 @@ BC5 has red 255 and green 128, the uncompressed images have a known first pixel.
 
 import base64
 import json
+import re
 import struct
 import zlib
 from pathlib import Path
@@ -288,3 +289,32 @@ def write_all(directory):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
     return sorted(files)
+
+
+def stage_mount_files(project):
+    """What a project ships for the test mount in res://mounts/tmount: thumbnails (a blue 64x32 one for the model quad.model, a
+    green 16x16 one for the texture tex/pic.png, which could also be generated) and the third-party notices."""
+    folder = Path(project) / "mounts" / "tmount"
+    (folder / "thumbs" / "models").mkdir(parents=True)
+    (folder / "thumbs" / "tex").mkdir(parents=True)
+    (folder / "thumbs" / "models" / "quad.model.png").write_bytes(png(64, 32, (0, 0, 255, 255)))
+    (folder / "thumbs" / "tex" / "pic.png.png").write_bytes(png(16, 16, (0, 255, 0, 255)))
+    (folder / "ThirdPartyNotices.txt").write_text("Libfoo 1.2, MIT licence.\nLibbar 3.4, BSD 3-Clause.\n")
+
+
+# What the engine prints at exit when something was not freed: RID allocations that were leaked, ObjectDB instances that were
+# leaked, resources still in use, and the text server's font and shaped text RIDs.
+LEAK_PATTERN = re.compile(r"leaked|resources still in use|RID allocations|ObjectDB instances|text server.*(leak|not freed)", re.IGNORECASE)
+
+
+def problems(lines, ignore=()):
+    """The lines of an engine run's output that are an error, a failed error report ("While attempting to print an error") or an
+    exit-time leak report, except those that contain a string of `ignore` (errors a test provokes on purpose)."""
+    found = []
+    for line in lines:
+        if line.startswith(("MNT_OK", "MNT_EDITOR_OK")):
+            continue
+        bad = line.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:", "Unhandled exception")) or "While attempting to print an error" in line or LEAK_PATTERN.search(line)
+        if bad and not any(text in line for text in ignore):
+            found.append(line)
+    return found

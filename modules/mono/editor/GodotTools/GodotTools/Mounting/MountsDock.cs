@@ -41,6 +41,20 @@ namespace GodotTools.Mounting
         private Button _inspectButton = null!;
         private Button _copyButton = null!;
         private FileDialog _pathDialog = null!;
+        private Label _details = null!;
+        private Button _noticesButton = null!;
+        private AcceptDialog _noticesDialog = null!;
+        private TextEdit _noticesText = null!;
+        private TextureRect _preview = null!;
+        private string? _selectedNotices;
+        // The items of the resource list by mount:// path, to put a thumbnail on an item when it is ready. Cleared with the list.
+        private readonly Dictionary<string, TreeItem> _items = new(StringComparer.OrdinalIgnoreCase);
+        private int _thumbGeneration;
+        private int _thumbBudget;
+        // How many thumbnails one listing asks for: each loads and scales a resource, so a mount with thousands of files
+        // shows type icons for the rest. Folders get their own budget when they open.
+        private const int ThumbnailsPerListing = 100;
+        private const int ThumbnailIconSize = 32;
         private string? _selectedIdent;
         private bool _refreshQueued;
         private int _generation;
@@ -109,6 +123,17 @@ namespace GodotTools.Mounting
             _refreshButton = new Button { Text = "Refresh".TTR(), TooltipText = "Detect the game and index its files again.".TTR(), Disabled = true };
             _refreshButton.Pressed += RefreshSelectedMount;
             mountButtons.AddChild(_refreshButton);
+            _noticesButton = new Button { Text = "Third-Party Notices...".TTR(), TooltipText = "The licences of the code and data this mount includes, if it declares any.".TTR(), Disabled = true };
+            _noticesButton.Pressed += () => ShowThirdPartyNotices();
+            mountButtons.AddChild(_noticesButton);
+
+            _details = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            top.AddChild(_details);
+
+            _noticesDialog = new AcceptDialog { Title = "Third-Party Notices".TTR() };
+            _noticesText = new TextEdit { Editable = false, CustomMinimumSize = new Vector2(480, 320), SizeFlagsVertical = SizeFlags.ExpandFill };
+            _noticesDialog.AddChild(_noticesText);
+            AddChild(_noticesDialog);
 
             _pathDialog = new FileDialog
             {
@@ -150,6 +175,14 @@ namespace GodotTools.Mounting
 
             var resourceButtons = new HBoxContainer();
             bottom.AddChild(resourceButtons);
+            _preview = new TextureRect
+            {
+                CustomMinimumSize = new Vector2(48, 48),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                TooltipText = "A preview of the selected resource.".TTR(),
+            };
+            resourceButtons.AddChild(_preview);
             _instantiateButton = new Button { Text = "Instantiate".TTR(), TooltipText = "Add the selected scene or model to the edited scene. You can also drag it into the scene.".TTR(), Disabled = true };
             _instantiateButton.Pressed += () => InstantiateSelected();
             resourceButtons.AddChild(_instantiateButton);
@@ -246,6 +279,21 @@ namespace GodotTools.Mounting
             var mount = SelectedMountObject();
             _pathButton.Disabled = mount is null;
             _refreshButton.Disabled = mount is null;
+            _selectedNotices = mount is null ? null : Mounts.GetThirdPartyNotices(mount);
+            _noticesButton.Disabled = _selectedNotices is null;
+            _details.Text = mount is null ? "" : string.Format("{0}: {1}. Third-party notices: {2}.".TTR(), mount.Ident, Describe(mount), (_selectedNotices is null ? "none declared" : "available").TTR());
+        }
+
+        /// <summary>Show the third-party notices of the selected mount in a dialog. Returns the text, or an empty string if it declares none.</summary>
+        public string ShowThirdPartyNotices()
+        {
+            if (_selectedNotices is null)
+                return "";
+            _noticesText.Text = _selectedNotices;
+            _noticesDialog.Title = string.Format("Third-Party Notices: {0}".TTR(), SelectedMountObject()?.Title ?? _selectedIdent ?? "");
+            if (IsInsideTree())
+                _noticesDialog.PopupCentered();
+            return _selectedNotices;
         }
 
         private BaseGameMount? SelectedMountObject() => _selectedIdent is null ? null : Mounts.Get(_selectedIdent);
@@ -303,9 +351,17 @@ namespace GodotTools.Mounting
 
         // ----- resources -----
 
-        private void RebuildResources()
+        private void ClearResources()
         {
             _resourcesTree.Clear();
+            _items.Clear();
+            _thumbGeneration++;
+            _thumbBudget = ThumbnailsPerListing;
+        }
+
+        private void RebuildResources()
+        {
+            ClearResources();
             SetSelectedResource("");
             var mount = SelectedMountObject();
             if (mount is null)
@@ -346,7 +402,7 @@ namespace GodotTools.Mounting
 
         private void FillResources(BaseGameMount mount)
         {
-            _resourcesTree.Clear();
+            ClearResources();
             var root = _resourcesTree.CreateItem();
             var filter = _filter.Text.Trim();
             var type = CurrentTypeFilter();
@@ -411,6 +467,7 @@ namespace GodotTools.Mounting
                 return;
 
             first.Free();
+            _thumbBudget = ThumbnailsPerListing;
             var mount = SelectedMountObject();
             var folder = mount?.RootFolder is { } rootFolder ? FindFolder(rootFolder, tag["folder:".Length..]) : null;
             if (folder is not null)
@@ -437,7 +494,62 @@ namespace GodotTools.Mounting
             item.SetIcon(0, GetTypeIcon(loader.Type));
             item.SetTooltipText(0, $"{loader.Path}\n{loader.Type}");
             item.SetMetadata(0, loader.Path);
+            _items[loader.Path] = item;
+            RequestThumbnail(item, loader);
         }
+
+        // A thumbnail replaces the type icon when it is ready. Where there is none (no renderer in a headless editor, a sound, a
+        // text file) the type icon stays: that is the fallback.
+        private void RequestThumbnail(TreeItem item, MountResourceLoader loader)
+        {
+            if (_thumbBudget <= 0 || !MountUtility.CanPreview(loader))
+                return;
+            _thumbBudget--;
+            if (MountUtility.PeekPreviewTexture(loader.Path) is { } ready)
+            {
+                ApplyThumbnail(item, ready);
+                return;
+            }
+            _ = LoadThumbnailAsync(loader.Path, _thumbGeneration);
+        }
+
+        private async Task LoadThumbnailAsync(string path, int generation)
+        {
+            Texture2D? texture;
+            try
+            {
+                texture = await MountUtility.GetPreviewTextureAsync(path).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                GD.PushWarning($"No thumbnail for {path}: {e.Message}");
+                return;
+            }
+            if (texture is null)
+                return;
+            Callable.From(() =>
+            {
+                if (generation != _thumbGeneration || !IsInstanceValid(this) || !IsInstanceValid(texture))
+                    return;
+                if (_items.TryGetValue(path, out var item))
+                    ApplyThumbnail(item, texture);
+                if (string.Equals(SelectedResourcePath, path, StringComparison.OrdinalIgnoreCase))
+                    _preview.Texture = texture;
+            }).CallDeferred();
+        }
+
+        private void ApplyThumbnail(TreeItem item, Texture2D texture)
+        {
+            item.SetIcon(0, texture);
+            item.SetIconMaxWidth(0, (int)(ThumbnailIconSize * EditorInterface.Singleton.GetEditorScale()));
+        }
+
+        /// <summary>What the list row of a resource shows: "thumbnail", "type" (the icon of its kind: the fallback) or "missing" if it is not listed.</summary>
+        public string GetResourceIconKind(string path) =>
+            !_items.TryGetValue(path, out var item) ? "missing" : MountUtility.PeekPreviewTexture(path) is { } texture && item.GetIcon(0) == texture ? "thumbnail" : "type";
+
+        /// <summary>The preview the dock shows beside the buttons for the selected resource, or null.</summary>
+        public Texture2D? GetSelectedPreview() => _preview.Texture;
 
         private Texture2D? GetTypeIcon(ResourceType type)
         {
@@ -465,6 +577,14 @@ namespace GodotTools.Mounting
         private void SetSelectedResource(string path)
         {
             SelectedResourcePath = path;
+            _preview.Texture = null;
+            if (path.Length > 0 && MountUtility.FindLoader(path) is { } selected && MountUtility.CanPreview(selected))
+            {
+                if (MountUtility.PeekPreviewTexture(path) is { } ready)
+                    _preview.Texture = ready;
+                else
+                    _ = LoadThumbnailAsync(path, _thumbGeneration);
+            }
             var any = path.Length > 0;
             _instantiateButton.Disabled = !any || !CanInstantiate(path);
             _inspectButton.Disabled = !any;
@@ -642,7 +762,7 @@ namespace GodotTools.Mounting
 
             // Godot only takes a preview while a drag is running; the tests ask for the data without one.
             if (_resourcesTree.GetViewport()?.GuiIsDragging() == true)
-                _resourcesTree.SetDragPreview(new Label { Text = paths.Length == 1 ? System.IO.Path.GetFileName(paths[0]) : $"{paths.Length} resources" });
+                _resourcesTree.SetDragPreview(BuildDragPreview(paths));
             return new Godot.Collections.Dictionary
             {
                 ["type"] = "files",
@@ -650,6 +770,57 @@ namespace GodotTools.Mounting
                 ["from"] = _resourcesTree,
             };
         }
+
+        /// <summary>The control that follows the mouse in a drag: the first resource's thumbnail if it is ready, and its name.</summary>
+        private static Control BuildDragPreview(string[] paths)
+        {
+            var label = new Label { Text = paths.Length == 1 ? System.IO.Path.GetFileName(paths[0]) : $"{paths.Length} resources" };
+            var row = new HBoxContainer();
+            if (MountUtility.PeekPreviewTexture(paths[0]) is { } thumbnail)
+            {
+                row.AddChild(new TextureRect
+                {
+                    Texture = thumbnail,
+                    CustomMinimumSize = new Vector2(48, 48),
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                });
+            }
+            row.AddChild(label);
+            return row;
+        }
+
+        /// <summary>The drag preview a drag of the selected resources would show, for tests. The caller frees it.</summary>
+        public Control? GetDragPreviewForTest()
+        {
+            var paths = GetSelectedResourcePaths();
+            return paths.Length == 0 ? null : BuildDragPreview(paths);
+        }
+
+        /// <summary>
+        /// What the preview generator the editor registered gives for a resource, as <c>EditorResourcePreview</c> would ask it (on its own
+        /// thread, never the main one). For tests: a headless editor does not run the previewer, so the generator is called directly.
+        /// Null if it does not handle the resource.
+        /// </summary>
+        public Texture2D? GeneratePreviewForTest(Resource resource)
+        {
+            var generator = EditorMounts.PreviewGenerator;
+            if (generator is null || !generator._Handles(resource.GetClass()))
+                return null;
+            return generator._Generate(resource, new Vector2I(64, 64), new Godot.Collections.Dictionary());
+        }
+
+        /// <summary>The details line under the mount list: ident, state and whether notices are declared.</summary>
+        public string GetDetails() => _details.Text;
+
+        /// <summary>The selected mount's third-party notices, or an empty string if it declares none.</summary>
+        public string GetThirdPartyNotices() => _selectedNotices ?? "";
+
+        /// <summary>Whether the Third-Party Notices button is enabled.</summary>
+        public bool CanShowNotices() => !_noticesButton.Disabled;
+
+        /// <summary>The text the notices dialog shows.</summary>
+        public string GetNoticesDialogText() => _noticesText.Text;
 
         /// <summary>The drag data a drag of the selected resources carries, for tests.</summary>
         public Godot.Collections.Dictionary GetDragDataForTest() => GetResourceDragData().AsGodotDictionary();

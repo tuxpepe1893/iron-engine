@@ -540,6 +540,7 @@ namespace GodotTools
             // Game content mounts: the mounts of the project, their install state, and a browser of their mount:// resources.
             MountsDock = new Mounting.MountsDock(this);
             AddDock(MountsDock);
+            Mounting.EditorMounts.ConfigureThumbnails();
 
             AddChild(new HotReloadAssemblyWatcher { Name = "HotReloadAssemblyWatcher" });
             AddDebuggerPlugin(new HotReloadDebuggerPlugin());
@@ -687,6 +688,7 @@ namespace GodotTools
 
         public override void _ExitTree()
         {
+            Mounting.EditorMounts.ReleaseThumbnails();
             if (IsInstanceValid(MountsDock))
             {
                 RemoveDock(MountsDock);

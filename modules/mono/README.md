@@ -228,6 +228,32 @@ resources as a folder tree, or filter by name and type; **Instantiate** (or a do
 to the edited scene as an instance of its `mount://` path, **Inspect** loads the resource into the inspector and **Copy Path** copies the path.
 Dragging carries the paths in the format the FileSystem dock uses, so the scene tree and the viewports take them where they take files.
 
+### Thumbnails and third-party notices
+
+`MountUtility.GetPreviewTexture(path)` (or `GetPreviewTexture(loader)`) returns a 256x256 RGBA8 `ImageTexture` at once: a transparent
+placeholder that is updated in place when the picture is ready (`MountUtility.PreviewReady` fires; `GetPreviewTextureAsync`
+awaits it, `PeekPreviewTexture` never starts work, `GetPreviewSource` says where it came from). `MountResourceInfo.GetThumbnail()`
+is the same for a listed resource. The source, in order: the loader's `IThumbnailProvider`, a thumbnail the mount ships, the
+disk cache, then generation. Textures are decoded and fitted onto a transparent square; models, scenes and prefabs are rendered
+by a `SubViewport` with its own `World3D` (camera framed on the bounds, one light). That needs a display server that can draw:
+in a headless editor `MountUtility.CanPreview` is false for them, nothing is rendered and the dock shows the resource type
+icon. Textures and shipped thumbnails work headless. Generation runs two at a time.
+
+A mount ships thumbnails in `BaseGameMount.ThumbsFileSystem`, by default `res://mounts/<ident>/thumbs/<resource path>.png`
+(`ProjectFileSystem` is `res://mounts/<ident>`); a mount can set either in `Initialize`. The disk cache is
+`<editor cache dir>/mounts/thumbs` (`MountUtility.ThumbnailCacheDirectory`, set by the editor; unset means memory only), keyed by
+a hash of mount ident, path, content version and the generator version. The content version is the loader's or the mount's
+`ContentVersion` when given, else a digest of the loaded content, so a changed file is a new entry.
+`MountUtility.GenerateThumbs(ident, directory, types...)` and `GenerateThumb(path, directory)` write the PNGs for a mount to
+ship; `ClearThumbnailCache()` empties both caches. The editor registers an `EditorResourcePreviewGenerator` for loaded
+`mount://` resources; it does not generate from a path (the editor caches those by file modification time, which a `mount://`
+path does not have). The editor's preview thread does not run in a headless editor.
+
+`BaseGameMount.ThirdPartyNotices` (virtual; by default the text of `res://mounts/<ident>/ThirdPartyNotices.txt` when the file
+exists) is s&box's `Directory.GetThirdPartyNotices`; `Mounts.GetThirdPartyNotices(ident)` returns it. The dock lists thumbnails
+beside resources and in drag previews, shows the selected resource's picture, and a **Third-Party Notices...** button when the
+mount has notices.
+
 ## Tests
 
 Install the .NET 11 SDK first. Run the harnesses from the repository root. The Python runners take
@@ -247,10 +273,10 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Hot reload compiler | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Compiler.Tests [name filter]`. The `RealProject` suite is skipped unless `IRON_COMPILER_TEST_PROJECT` points at a restored `.csproj`. |
 | Hot reload deltas | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Delta.Tests`, which also applies a real delta and then a strict reload (internal switches: `--suite`, `--emit-fixture`) |
 | Networking | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
-| Mounts (engine independent: discovery, install detection, `mounts.json`, lifecycle, failures, indexing, concurrency; prints `IRON_MOUNTING_PASS`) | `dotnet run -c Release --project modules/mono/tests/Iron.Mounting.Tests` |
-| Mounts against the engine (`mount://` models (GLB, glTF, OBJ, raw geometry, nodes), scenes and prefabs, DDS (BC1, BC3, BC5, BC7, uncompressed) and the other texture formats, Ogg, MP3, WAV and text through `ResourceLoader`, cache eviction when a mount is disabled or refreshed, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
+| Mounts (engine independent: discovery, install detection, `mounts.json`, lifecycle, failures, indexing, concurrency, thumbnail folders, notices, content versions; prints `IRON_MOUNTING_PASS`) | `dotnet run -c Release --project modules/mono/tests/Iron.Mounting.Tests` |
+| Mounts against the engine (`mount://` models (GLB, glTF, OBJ, raw geometry, nodes), scenes and prefabs, DDS (BC1, BC3, BC5, BC7, uncompressed) and the other texture formats, Ogg, MP3, WAV and text through `ResourceLoader`, thumbnails (shipped, generated, cached on disk, model fallback) and notices, cache eviction when a mount is disabled or refreshed, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
 | Mounts through the real hot reload (the game assembly that declares a mount is saved while it runs: a swap replaces the mount, keeps its settings, evicts its cached resources and lets the old load context unload; a delta keeps the mount; prints `MNT_HR_TEST_PASS`) | `python3 misc/iron/test_mounts_hot_reload.py --engine bin/<editor binary>.mono` |
-| Mounts dock initialising in a headless editor (prints `MNT_EDITOR_TEST_PASS`) | `python3 misc/iron/test_mounts_editor.py --engine bin/<editor binary>.mono` |
+| Mounts dock initialising in a headless editor, including thumbnails, notices and drag previews; fails on any `ERROR:` line or leak warning in the output (prints `MNT_EDITOR_TEST_PASS`) | `python3 misc/iron/test_mounts_editor.py --engine bin/<editor binary>.mono` |
 | Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
 | Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |

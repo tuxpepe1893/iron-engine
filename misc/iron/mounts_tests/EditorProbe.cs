@@ -71,6 +71,71 @@ public partial class EditorProbe : Node
         GetTree().Quit(_failed ? 1 : 0);
     }
 
+    private async Task WaitFor(Func<bool> condition, int frames = 120)
+    {
+        for (var i = 0; i < frames && !condition(); i++)
+        {
+            await Frames(1);
+            await Task.Delay(25);
+        }
+    }
+
+    private async Task CheckThumbnails(Node dock)
+    {
+        // The notices of the mount, declared in res://mounts/tmount/ThirdPartyNotices.txt, in the dock's details and a dialog.
+        var notices = dock.Call("GetThirdPartyNotices").AsString();
+        Check("dock-notices", (bool)dock.Call("CanShowNotices") && notices.Contains("Libfoo") && dock.Call("GetDetails").AsString().Contains("Third-party notices: available") && notices == Mounts.GetThirdPartyNotices("tmount"),
+            $"'{dock.Call("GetDetails")}' '{notices}'");
+        Check("dock-notices-dialog", dock.Call("ShowThirdPartyNotices").AsString() == notices && dock.Call("GetNoticesDialogText").AsString() == notices);
+
+        // The resource list shows a thumbnail instead of the type icon where there is one. The project ships one for quad.model (a
+        // model, which a headless editor cannot draw); the texture's is generated.
+        const string quad = "mount://tmount/models/quad.model";
+        const string tga = "mount://tmount/tex/pic.tga";
+        const string glb = "mount://tmount/models/two_triangles.glb";
+        dock.Call("SetFilter", "pic.tga");
+        await WaitFor(() => dock.Call("GetResourceIconKind", tga).AsString() == "thumbnail");
+        Check("dock-thumbnail-generated", dock.Call("GetResourceIconKind", tga).AsString() == "thumbnail" && MountUtility.GetPreviewSource(tga) is MountThumbnailSource.Generated or MountThumbnailSource.Cache, $"{dock.Call("GetResourceIconKind", tga)} {MountUtility.GetPreviewSource(tga)}");
+        dock.Call("SetFilter", "model");
+        await WaitFor(() => dock.Call("GetResourceIconKind", quad).AsString() == "thumbnail");
+        Check("dock-thumbnail-shipped", dock.Call("GetResourceIconKind", quad).AsString() == "thumbnail" && MountUtility.GetPreviewSource(quad) == MountThumbnailSource.Shipped, $"{dock.Call("GetResourceIconKind", quad)} {MountUtility.GetPreviewSource(quad)}");
+
+        // Without a renderer a model has no thumbnail: the row keeps its type icon.
+        dock.Call("SetFilter", "two_triangles.glb");
+        await Frames(10);
+        await Task.Delay(300);
+        await Frames(10);
+        Check("dock-model-fallback-icon", dock.Call("GetResourceIconKind", glb).AsString() == "type" && !MountUtility.CanRenderPreviews && MountUtility.GetPreviewTexture(glb) is null, $"{dock.Call("GetResourceIconKind", glb)}");
+
+        // Selecting a resource shows its preview next to the buttons, and a drag carries it.
+        dock.Call("SelectResource", quad);
+        await WaitFor(() => dock.Call("GetSelectedPreview").AsGodotObject() is Texture2D);
+        var preview = dock.Call("GetSelectedPreview").AsGodotObject() as Texture2D;
+        Check("dock-selected-preview", preview is not null && preview.GetWidth() == MountUtility.ThumbnailSize && ReferenceEquals(preview, MountUtility.PeekPreviewTexture(quad)));
+        var drag = dock.Call("GetDragPreviewForTest").As<Control>();
+        var withThumbnail = drag is not null && drag.GetChildren().OfType<TextureRect>().Any(r => ReferenceEquals(r.Texture, preview)) && drag.GetChildren().OfType<Label>().Any(l => l.Text == "quad.model");
+        drag?.Free();
+        dock.Call("SelectResource", glb);
+        var plain = dock.Call("GetDragPreviewForTest").As<Control>();
+        var withoutThumbnail = plain is not null && !plain.GetChildren().OfType<TextureRect>().Any();
+        plain?.Free();
+        Check("dock-drag-preview", withThumbnail && withoutThumbnail, $"{withThumbnail} {withoutThumbnail}");
+
+        // The generator the editor gave EditorResourcePreview draws a loaded mount:// texture (what the inspector's resource pickers ask for).
+        // A headless editor does not run the previewer thread, so the generator is called as the previewer does: off the main thread.
+        var loaded = ResourceLoader.Load(tga);
+        var viaGenerator = await Task.Run(() => dock.Call("GeneratePreviewForTest", loaded).AsGodotObject() as Texture2D);
+        var notMount = await Task.Run(() => dock.Call("GeneratePreviewForTest", new ImageTexture()).AsGodotObject());
+        Check("editor-resource-preview", viaGenerator is { } drawn && drawn.GetWidth() == MountUtility.ThumbnailSize && ReferenceEquals(drawn, MountUtility.PeekPreviewTexture(tga)) && notMount is null,
+            $"{viaGenerator} {notMount}");
+
+        // The generated thumbnails are kept in the editor's cache folder.
+        var cache = MountUtility.ThumbnailCacheDirectory ?? "";
+        var editorCache = EditorInterface.Singleton.GetEditorPaths().GetCacheDir();
+        Check("thumbnail-cache-in-editor-cache", cache.StartsWith(editorCache) && Directory.Exists(Path.Combine(cache, "tmount")) && Directory.GetFiles(Path.Combine(cache, "tmount"), "*.png").Length > 0, cache);
+        dock.Call("SetFilter", "");
+    }
+
     private async Task RunChecks()
     {
         var dock = FindDock(EditorInterface.Singleton.GetBaseControl());
@@ -128,6 +193,8 @@ public partial class EditorProbe : Node
         await Frames(10);
         Check("filter", (int)dock.Call("GetResourceCount") == 4, $"{dock.Call("GetResourceCount")} (bc1, bc3, bc5, bc7)");
         dock.Call("SetFilter", "");
+
+        await CheckThumbnails(dock);
 
         // The Project checkbox: the mounts/enabled project setting, saved with the project.
         var projectFile = ProjectSettings.GlobalizePath("res://project.iron");

@@ -77,6 +77,13 @@ public sealed class TestMount : BaseGameMount
         }
 
         protected override void OnSceneUnloaded() => ScenesUnloaded++;
+
+        protected override Texture2D? GetThumbnail()
+        {
+            var image = Image.CreateEmpty(32, 32, false, Image.Format.Rgba8);
+            image.Fill(new Color(1, 1, 0));
+            return ImageTexture.CreateFromImage(image);
+        }
     }
 
     /// <summary>A prefab packed with PrefabBuilder, with metadata.</summary>
