@@ -35,6 +35,9 @@ public static class FrameEnums
 
 	/// <summary>Frame.debug: RenderingServer.VIEWPORT_DEBUG_DRAW_*; 4 is wireframe, 1 unshaded, 2 lighting, 3 overdraw.</summary>
 	public const int DebugWireframe = 4;
+
+	/// <summary>Frame.debug: surfaces shown unshaded (no lights).</summary>
+	public const int DebugUnshaded = 1;
 }
 
 /// <summary>The frame: one rendered viewport. Resources are upserts: sent when they change, kept until freed.</summary>

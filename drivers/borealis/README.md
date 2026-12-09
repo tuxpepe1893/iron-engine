@@ -135,7 +135,31 @@ To be filled in by the feature tracks (the three.js list is in `drivers/three/RE
 * Borealis has no shadow-only objects: a caster that is in the light's caster list but not in `visible` is drawn too if it
   lies inside the camera frustum. The engine's `visible` list already drops frustum-culled casters, so this only affects
   occlusion-culled ones.
-* Only one sun (the first enabled directional light) and a flat ambient colour are applied; other lights are ignored.
+* Lights (`Lights.cs`, see "Lights" below): negative-energy and area lights are skipped; omni attenuation is clamped to 1..2; the
+  spot attenuation exponent is not modelled (the cone is Godot's with exponent 1); shadow normal bias and light size (soft
+  shadow radius) have no Borealis equivalent; more than 9 directional lights are not lit. Per light caster lists are merged into
+  one per object `CastShadows` (an object casts for every shadow casting light if any list names it).
+
+## Lights
+
+`Lights.cs` ports `drivers/three/js/lights.js`. Units and mapping (measured by the harness, `LightSuite.cs`, against Godot's formulas):
+
+* Colour is the sRGB light colour in linear times energy. A Godot energy 1 light gives radiance 1 on a white diffuse surface
+  facing it: for suns and for omni/spot lights at one metre (`SunScale`, `LocalScale` = 1).
+* Falloff: Godot's `(1 - (d/range)^4)^2 / d^attenuation` is mapped to Borealis' `1/(a d + b d^2) - bias` with a, b blending 1/d and
+  1/d^2 so that both are 1 at one metre; the bias ends the light exactly at the range (it is darker than Godot's window at the
+  middle of the range; measured within about 10 percent of Godot up to a third of the range). Range and distances are in inches.
+* Spots: `ConeOuter` = spot angle, inner cone on the axis: Borealis' linear cosine ramp is then Godot's `1 - rim` (exponent 1).
+* Directional: the first light that casts shadows is the sun (3 cascades up to the largest of `shadowMaxDistance` and the camera far plane, map size from
+  `directionalShadowSize`); the others are `ExtraSuns` (at most 8, one orthographic map each; shadows for the first
+  `max_shadowed_directional_lights - 1` of them). `skyMode` sky-only suns do not light; light-only suns are not given to the sky
+  (`LightState.Suns` is the list the environment track reads for the procedural sky).
+* Shadow parameters: `shadow_filter` 0/1/2 maps to Borealis filter 1/2/3; `shadowBlur` 1 (default) is hardness 0.5; `shadowBias` above
+  Godot's default 0.1 adds 0.0005 per unit as a depth compare offset (about 5 or more loses the shadow of a floor
+  caster); `shadowOpacity` below 1 splits the light into a shadowed share and an unshadowed share (an extra sun or a second light).
+* The unshaded debug draw mode (`frame.debug` 1) skips every light and shows albedo (white ambient, applied after the environment).
+* `Space.Projection` now gives a perspective clip `w` equal to the view depth in inches (Borealis' light clusters and depth
+  reads depend on it; before this, lights whose radius did not reach the camera were culled).
 
 ## Verification status
 

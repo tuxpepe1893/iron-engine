@@ -12,7 +12,7 @@ using Iron.Borealis;
 /// FrameData driven scenes through <see cref="SceneRenderer"/>: floor, boxes and a camera, with checks on real pixels
 /// (position and colour of what is drawn, mapping of the axes, upsert/free churn, resize). Run with <c>--frames</c>.
 /// </summary>
-sealed class FrameSuite
+sealed partial class FrameSuite
 {
 	const int W = 320, H = 240;
 	readonly SceneRenderer renderer;
@@ -48,12 +48,20 @@ sealed class FrameSuite
 			("textures", Textures),
 			("sun and ambient calibration", Calibration),
 			("sun shadows and caster lists", Shadows),
+			("positional lights", PositionalLights),
+			("spot lights", SpotLights),
+			("local light shadows", LocalShadows),
+			("directional lights", DirectionalLights),
+			("sun shadow parameters", ShadowParameters),
+			("unshaded debug and light lifetime", UnshadedAndLifetime),
 			("moved, visible, freed", MovedVisibleFreed),
 			("region, size and ortho", RegionSizeOrtho),
 			("churn", Churn),
 		};
+		var only = Environment.GetEnvironmentVariable( "BOREALIS_FRAMES_ONLY" );
 		foreach ( var (name, body) in tests )
 		{
+			if ( only is { Length: > 0 } && !only.Split( ',' ).Any( o => name.Contains( o, StringComparison.OrdinalIgnoreCase ) ) ) continue;
 			Console.WriteLine( $"== {name}" );
 			var clock = Stopwatch.StartNew();
 			try { body(); }
@@ -150,15 +158,16 @@ sealed class FrameSuite
 	void FreeAll( params FrameData[] frames )
 	{
 		var freed = new FreedData();
-		var instances = new List<int>(); var meshes = new List<int>(); var materials = new List<int>(); var textures = new List<int>();
+		var lights = new List<int>(); var instances = new List<int>(); var meshes = new List<int>(); var materials = new List<int>(); var textures = new List<int>();
 		foreach ( var f in frames )
 		{
+			lights.AddRange( f.Lights.Select( i => i.Id ) );
 			instances.AddRange( f.Instances.Select( i => i.Id ) );
 			meshes.AddRange( f.Meshes.Select( i => i.Id ) );
 			materials.AddRange( f.Materials.Select( i => i.Id ) );
 			textures.AddRange( f.Textures.Select( i => i.Id ) );
 		}
-		freed.Instances = instances.ToArray(); freed.Meshes = meshes.ToArray(); freed.Materials = materials.ToArray(); freed.Textures = textures.ToArray();
+		freed.Lights = lights.ToArray(); freed.Instances = instances.ToArray(); freed.Meshes = meshes.ToArray(); freed.Materials = materials.ToArray(); freed.Textures = textures.ToArray();
 		renderer.Free( freed );
 	}
 

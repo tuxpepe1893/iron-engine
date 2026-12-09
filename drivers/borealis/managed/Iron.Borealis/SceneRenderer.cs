@@ -121,6 +121,7 @@ public sealed class SceneRenderer : IDisposable
 
 		Lights.Apply( frame, world.Lighting );
 		Environment.Apply( frame, world.Lighting );
+		Lights.ApplyDebug( frame, world.Lighting );
 		Instances.Update( frame.Visible, Lights.Casters, Lights.CastAll, out var calls, out var primitives, out var casters );
 
 		var region = frame.Region;
@@ -228,6 +229,7 @@ public sealed class SceneRenderer : IDisposable
 	{
 		if ( disposed ) return;
 		disposed = true;
+		Lights.Dispose();
 		Instances.Dispose();
 		Meshes.Dispose();
 		Materials.Dispose();
