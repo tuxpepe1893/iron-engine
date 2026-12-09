@@ -39,8 +39,13 @@ public sealed class GodotNetworkWorld : INetworkWorld, INetworkContent
 
     private static SyncMemberInfo[] Members3D(SyncFlags flags) => new SyncMemberInfo[]
     {
-        new SyncMember<Node3D, Vector3>("position", NetworkTypeRegistry.StableHash("$transform.position"), flags, n => n.Position, (n, v) => n.Position = v),
-        new SyncMember<Node3D, Quaternion>("quaternion", NetworkTypeRegistry.StableHash("$transform.rotation"), flags, n => n.Quaternion, (n, v) => n.Quaternion = v),
+        // Positions in millimetre steps and rotations as their three smallest components, see NetQuantize.
+        new SyncMember<Node3D, Vector3>("position", NetworkTypeRegistry.StableHash("$transform.position"), flags, n => n.Position, (n, v) => n.Position = v,
+            (w, v) => NetQuantize.WritePosition(w, v.X, v.Y, v.Z),
+            r => { NetQuantize.ReadPosition(r, out float x, out float y, out float z); return new Vector3(x, y, z); }),
+        new SyncMember<Node3D, Quaternion>("quaternion", NetworkTypeRegistry.StableHash("$transform.rotation"), flags, n => n.Quaternion, (n, v) => n.Quaternion = v,
+            (w, q) => NetQuantize.WriteRotation(w, q.X, q.Y, q.Z, q.W),
+            r => { NetQuantize.ReadRotation(r, out float x, out float y, out float z, out float w); return new Quaternion(x, y, z, w); }),
         new SyncMember<Node3D, Vector3>("scale", NetworkTypeRegistry.StableHash("$transform.scale"), flags, n => n.Scale, (n, v) => n.Scale = v),
     };
 

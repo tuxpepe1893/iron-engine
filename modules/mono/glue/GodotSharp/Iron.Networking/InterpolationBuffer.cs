@@ -187,16 +187,18 @@ internal sealed class SyncInterpolationState<TOwner, TValue> : ISyncInterpolatio
 {
     private readonly InterpolationBuffer<TValue> _buffer;
     private readonly Action<TOwner, TValue> _set;
+    private readonly Func<NetReader, TValue>? _read;
 
-    public SyncInterpolationState(IInterpolator<TValue> interpolator, Action<TOwner, TValue> set)
+    public SyncInterpolationState(IInterpolator<TValue> interpolator, Action<TOwner, TValue> set, Func<NetReader, TValue>? read = null)
     {
         _buffer = new InterpolationBuffer<TValue>(interpolator);
         _set = set;
+        _read = read;
     }
 
     public void Push(NetReader reader, double time, double sendInterval, double now, double interpolationTime)
     {
-        var value = NetSerializer<TValue>.Read(reader);
+        var value = _read != null ? _read(reader) : NetSerializer<TValue>.Read(reader);
         // After a pause, hold the old value until one update before this one instead of jumping to it.
         if (!_buffer.IsEmpty && time - _buffer.Last.Time > sendInterval * 2 + 0.1)
             _buffer.Add(_buffer.Last.State, time - sendInterval);
