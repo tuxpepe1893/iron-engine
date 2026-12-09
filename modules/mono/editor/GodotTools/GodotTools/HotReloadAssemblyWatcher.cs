@@ -54,6 +54,10 @@ namespace GodotTools
             if (HotReloadOwnsReloads)
                 return;
 
+            // A window focus event can arrive while the editor shuts down, after this node left the tree.
+            if (_watchTimer == null || !_watchTimer.IsInsideTree())
+                return;
+
             _watchTimer.Stop();
             _watchTimer.Start();
         }
