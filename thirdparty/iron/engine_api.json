@@ -45094,6 +45094,180 @@
 			"api_type": "core"
 		},
 		{
+			"name": "AudioEffectNoiseGate",
+			"is_refcounted": true,
+			"is_instantiable": true,
+			"inherits": "AudioEffect",
+			"api_type": "core",
+			"methods": [
+				{
+					"name": "set_threshold_db",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "threshold_db",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_threshold_db",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_attack_ms",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "attack_ms",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_attack_ms",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_release_ms",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "release_ms",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_release_ms",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_attenuation_db",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "attenuation_db",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_attenuation_db",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_invert",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2586408642,
+					"arguments": [
+						{
+							"name": "invert",
+							"type": "bool"
+						}
+					]
+				},
+				{
+					"name": "is_invert",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 36873697,
+					"return_value": {
+						"type": "bool"
+					}
+				}
+			],
+			"properties": [
+				{
+					"type": "float",
+					"name": "threshold_db",
+					"setter": "set_threshold_db",
+					"getter": "get_threshold_db"
+				},
+				{
+					"type": "float",
+					"name": "attack_ms",
+					"setter": "set_attack_ms",
+					"getter": "get_attack_ms"
+				},
+				{
+					"type": "float",
+					"name": "release_ms",
+					"setter": "set_release_ms",
+					"getter": "get_release_ms"
+				},
+				{
+					"type": "float",
+					"name": "attenuation_db",
+					"setter": "set_attenuation_db",
+					"getter": "get_attenuation_db"
+				},
+				{
+					"type": "bool",
+					"name": "invert",
+					"setter": "set_invert",
+					"getter": "is_invert"
+				}
+			]
+		},
+		{
 			"name": "AudioEffectNotchFilter",
 			"is_refcounted": true,
 			"is_instantiable": true,
@@ -172507,6 +172681,28 @@
 					"return_value": {
 						"type": "Material"
 					}
+				},
+				{
+					"name": "mode7_transform_point",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1341432038,
+					"return_value": {
+						"type": "Variant"
+					},
+					"arguments": [
+						{
+							"name": "point",
+							"type": "Vector2"
+						},
+						{
+							"name": "visible_area_only",
+							"type": "bool",
+							"default_value": "false"
+						}
+					]
 				}
 			],
 			"properties": [
@@ -210395,6 +210591,34 @@
 				},
 				{
 					"name": "set_broadcast_enabled",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2586408642,
+					"arguments": [
+						{
+							"name": "enabled",
+							"type": "bool"
+						}
+					]
+				},
+				{
+					"name": "set_reuse_address",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2586408642,
+					"arguments": [
+						{
+							"name": "enabled",
+							"type": "bool"
+						}
+					]
+				},
+				{
+					"name": "set_reuse_port",
 					"is_const": false,
 					"is_vararg": false,
 					"is_static": false,
