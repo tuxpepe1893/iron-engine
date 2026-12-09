@@ -47,6 +47,7 @@ sealed class FrameSuite
 			("culling and winding", CullingAndWinding),
 			("textures", Textures),
 			("sun and ambient calibration", Calibration),
+			("sun shadows and caster lists", Shadows),
 			("moved, visible, freed", MovedVisibleFreed),
 			("region, size and ortho", RegionSizeOrtho),
 			("churn", Churn),
@@ -355,6 +356,62 @@ sealed class FrameSuite
 		FreeAll( Scene( false, false ) );
 	}
 
+	/// <summary>
+	/// A box floating above a floor under a shadowing sun: its shadow is where the light direction puts it; an empty caster list
+	/// of the light removes it; an instance that is not visible but is in the list still casts.
+	/// </summary>
+	void Shadows()
+	{
+		// The sun shines along -Y and -Z at 45 degrees, so the shadow of a box centred at (0, 2, 0) is centred at (0, 0, -2).
+		var camera = FrameBuilders.LookAt( (0, 9, -8), (0, 0, -2) );
+		var proj = FrameBuilders.Perspective( 40, (float)W / H, 0.1f, 100 );
+		FrameData Scene( bool boxVisible )
+		{
+			var f = FrameBuilders.Frame( W, H, camera, proj, clear: new[] { 0f, 0, 0, 1 } );
+			f.Materials.Add( FrameBuilders.Material( 1, 1, 1, 1 ) );
+			f.Materials.Add( FrameBuilders.Material( 2, 0.8f, 0.1f, 0.1f ) );
+			f.Meshes.Add( FrameBuilders.Box( 10, 30, 0.1f, 30 ) );
+			f.Meshes.Add( FrameBuilders.Box( 11, 1.5f, 1.5f, 1.5f ) );
+			f.Instances.Add( FrameBuilders.Instance( 1, 10, FrameBuilders.Xform( 0, -0.05f, 0 ), 1 ) );
+			f.Instances.Add( FrameBuilders.Instance( 2, 11, FrameBuilders.Xform( 0, 2, 0 ), 2 ) );
+			f.Visible = boxVisible ? new[] { 1, 2 } : new[] { 1 };
+			f.Lights.Add( FrameBuilders.Sun( 5, 45, 1, shadow: true ) );
+			f.Env = new EnvironmentData { Bg = FrameEnums.BgColor, Color = new[] { 0f, 0, 0, 1 } };
+			return f;
+		}
+
+		var (sx, sy, _) = FrameBuilders.ToPixel( camera, proj, W, H, 0, 0, -2 );
+		var (lx, ly, _) = FrameBuilders.ToPixel( camera, proj, W, H, 4, 0, -2 );
+		var (ox, oy, _) = FrameBuilders.ToPixel( camera, proj, W, H, 0, 0, 3 );
+		float Luma( (float r, float g, float b, float a) c ) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+
+		var f = Scene( true );
+		var r = Settle( f, "shadow.png" );
+		var shadow = Luma( Mean( r, (int)sx, (int)sy, 2 ) );
+		var lit = Luma( Mean( r, (int)lx, (int)ly, 2 ) );
+		var litNear = Luma( Mean( r, (int)ox, (int)oy, 2 ) );
+		Check( "the box's shadow lies where the sun puts it, darker than the lit floor", shadow < 0.5f * lit && lit > 0.2f, $"shadow {shadow:F3} at ({sx:F0}, {sy:F0}), lit {lit:F3} at ({lx:F0}, {ly:F0}), lit {litNear:F3} at ({ox:F0}, {oy:F0})" );
+		Check( "stats count the shadow casters", r.Stats.ShadowObjects == 2 && r.Stats.Calls == 2, $"{r.Stats.Calls} calls, {r.Stats.ShadowObjects} shadow objects" );
+
+		// An empty caster list for the light: nothing casts.
+		var none = FrameBuilders.Bare( f );
+		none.ShadowCasters[5] = Array.Empty<int>();
+		r = Settle( none );
+		var noShadow = Luma( Mean( r, (int)sx, (int)sy, 2 ) );
+		Check( "an empty caster list of the light removes the shadow", noShadow > 0.8f * lit, $"{noShadow:F3} against lit {lit:F3}" );
+
+		// The box is in the list but not in visible: it still casts. (Borealis has no shadow-only objects, so a caster
+		// that is inside the camera frustum is drawn too; the engine's visible list already excludes frustum-culled
+		// casters, so only occlusion-culled ones are affected. Documented in the README.)
+		var outside = FrameBuilders.Bare( f );
+		outside.Visible = new[] { 1 };
+		outside.ShadowCasters[5] = new[] { 2 };
+		r = Settle( outside );
+		var cast = Luma( Mean( r, (int)sx, (int)sy, 2 ) );
+		Check( "a caster that is not visible still casts its shadow", cast < 0.5f * lit, $"{cast:F3} against lit {lit:F3}" );
+		FreeAll( f );
+	}
+
 	/// <summary>Instances move with <c>moved</c>, leave with <c>visible</c>, and are gone once freed.</summary>
 	void MovedVisibleFreed()
 	{
@@ -520,7 +577,7 @@ sealed class FrameSuite
 		Check( "200 create/free cycles: the tables are as before", counts1 == counts0 && counts1.Instances == baseline.Instances && counts1.Meshes == baseline.Meshes && counts1.Materials == baseline.Materials && counts1.Textures == baseline.Textures, $"before {baseline}, after warm up {counts0}, after {counts1}" );
 		Check( "200 create/free cycles: GPU buffers stable", Math.Abs( buffers1 - buffers0 ) <= 4, $"{buffers0} -> {buffers1} live buffers" );
 		Check( "200 create/free cycles: GPU textures stable", Math.Abs( textures1 - textures0 ) <= 4, $"{textures0} -> {textures1} live textures" );
-		Check( "200 create/free cycles: GPU memory in use stable", Math.Abs( used1 - used0 ) <= (4L << 20), $"{used0 >> 10} KiB -> {used1 >> 10} KiB in use" );
+		Check( "200 create/free cycles: GPU memory in use stable", used1 - used0 <= (4L << 20), $"{used0 >> 10} KiB -> {used1 >> 10} KiB in use (growth is a leak; a drop is the allocator releasing the warm-up high-water mark)" );
 		Check( "200 create/free cycles: managed memory stable", managed1 - managed0 <= (16L << 20), $"{managed0 >> 10} KiB -> {managed1 >> 10} KiB" );
 	}
 }
