@@ -48,7 +48,8 @@ public sealed class ReloadSafeTypeInitializerAttribute(string typeName) : Attrib
 /// Marks a static, parameterless method of the reloadable game assembly that runs on the engine thread right before
 /// a reload swaps assemblies (stop worker threads, flush state). The outgoing generation is searched for it on every
 /// reload and nothing is kept, so it never holds the generation alive. Every call is followed by either a completed
-/// swap or by the <see cref="ReloadFailedAttribute"/> methods.
+/// swap or by the <see cref="ReloadFailedAttribute"/> methods. A reload that waits for a safe point is retried, so
+/// the before/failed pair can run several times: both must be safe to repeat.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class BeforeReloadAttribute : Attribute { }
