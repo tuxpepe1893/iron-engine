@@ -47,6 +47,7 @@
 #include "servers/audio/effects/audio_effect_eq.h"
 #include "servers/audio/effects/audio_effect_filter.h"
 #include "servers/audio/effects/audio_effect_hard_limiter.h"
+#include "servers/audio/effects/audio_effect_noise_gate.h"
 #include "servers/audio/effects/audio_effect_panner.h"
 #include "servers/audio/effects/audio_effect_phaser.h"
 #include "servers/audio/effects/audio_effect_pitch_shift.h"
@@ -206,6 +207,7 @@ void register_server_types() {
 		GDREGISTER_ABSTRACT_CLASS(AudioEffectSpectrumAnalyzerInstance);
 
 		GDREGISTER_CLASS(AudioEffectCapture);
+		GDREGISTER_CLASS(AudioEffectNoiseGate);
 
 #ifndef DISABLE_DEPRECATED
 		GDREGISTER_CLASS(AudioEffectLimiter);

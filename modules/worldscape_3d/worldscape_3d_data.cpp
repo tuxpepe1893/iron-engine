@@ -1313,7 +1313,6 @@ void WorldScape3DData::_bind_methods() {
 void WorldScape3DData::select_data_directory() {
 	EditorFileDialog *file_dialog = memnew(EditorFileDialog);
 	file_dialog->set_filters({ "*.res" });
-	file_dialog->set_file_mode(EditorFileDialog::FILE_MODE_SAVE_FILE);
 	file_dialog->set_access(EditorFileDialog::ACCESS_RESOURCES);
 	file_dialog->set_file_mode(EditorFileDialog::FILE_MODE_OPEN_DIR);
 	file_dialog->set_ok_button_text("Open");
@@ -1342,6 +1341,5 @@ void WorldScape3DData::on_data_dir_selected(const String &path, EditorFileDialog
 void WorldScape3DData::on_data_dir_dialog_closed(EditorFileDialog *dialog) {
 	dialog->hide();
 	dialog->queue_free();
-	call_deferred("select_data_directory");
 }
 #endif

@@ -43,5 +43,10 @@
     "repository": "https://github.com/Facepunch/sbox-public.git",
     "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
     "note": "Same repository as sbox-public, pinned separately for the hot reload code ported into Iron.HotReload (Sandbox.Hotload object-graph migration, the Sandbox.Compiling incremental compiler and the ILHotload change classification). MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd); ported files carry a header naming their s&box path at this revision. Iron applies the fixes that fit its copy-based migration (delegate rebinding, type-confusion checks, positional record defaults); the s&box sandbox access rules, archive and disk caches and the in-place upgrade bookkeeping are not ported. Ported, not vendored."
+  },
+  "redot": {
+    "repository": "https://github.com/Redot-Engine/redot-engine.git",
+    "revision": "9ad6bae577754f583e730331817a16d9b98cd039",
+    "note": "Redot master 2026-12-04 (26.4 alpha, Godot-4.5.2 based). Source of the Redot-only features Iron carries (ImageFrames, Mode7Sprite2D, ResourceImporter*Frames, worldscape_3d, uid_viewer, MCP); ported by per-file 3-way merge, not merged or vendored. Previous overlay base 9f38e24b66 (2026-10-28). Not ported: editor dock rework / EditorCore / EditorShell (#1475, #1599) and the worldscape asset-dock and channel-packer changes and the EditorCore parts of the data-dir dialog that depend on it; GDScript changes."
   }
 }
