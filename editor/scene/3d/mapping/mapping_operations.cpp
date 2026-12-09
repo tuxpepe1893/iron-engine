@@ -98,6 +98,8 @@ void MappingEditorPlugin::run_operation(int p_op) {
 		run_texture_operation(op);
 	} else if ((op >= OP_OBJECT_MERGE && op <= OP_OBJECT_BAKE_STATIC) || op == OP_FACE_EXTRACT) {
 		run_object_operation(op);
+	} else if (op >= OP_PIVOT_PREVIOUS && op <= OP_PIVOT_WORLD_ORIGIN) {
+		run_pivot_operation(op);
 	} else if (op == OP_CLIP_APPLY) {
 		apply_clip();
 	} else if (op == OP_CLIP_CYCLE_KEEP) {
@@ -1117,15 +1119,19 @@ void MappingEditorPlugin::run_object_operation(Operation p_op) {
 			ur->commit_action(false);
 		} break;
 		case OP_OBJECT_CENTER_ORIGIN:
+		case OP_OBJECT_SET_ORIGIN_TO_PIVOT:
 		case OP_OBJECT_BAKE_SCALE: {
-			ur->create_action(p_op == OP_OBJECT_CENTER_ORIGIN ? TTR("Center Mapping Origin") : TTR("Bake Mapping Scale"), UndoRedo::MERGE_DISABLE, nodes[0]);
+			Vector3 pivot_world = get_pivot_position();
+			ur->create_action(p_op == OP_OBJECT_CENTER_ORIGIN ? TTR("Center Mapping Origin") : p_op == OP_OBJECT_SET_ORIGIN_TO_PIVOT ? TTR("Set Mapping Origin To Pivot")
+																																	: TTR("Bake Mapping Scale"),
+					UndoRedo::MERGE_DISABLE, nodes[0]);
 			for (PolygonMeshInstance3D *n : nodes) {
 				Ref<PolygonMesh> mesh = n->get_polygon_mesh();
 				Array before = mesh_state(mesh);
 				Transform3D old_xform = n->get_transform();
 				Transform3D new_xform = old_xform;
-				if (p_op == OP_OBJECT_CENTER_ORIGIN) {
-					Vector3 c = mesh->get_aabb().get_center();
+				if (p_op != OP_OBJECT_BAKE_SCALE) {
+					Vector3 c = p_op == OP_OBJECT_CENTER_ORIGIN ? mesh->get_aabb().get_center() : n->get_global_transform().affine_inverse().xform(pivot_world);
 					mesh->apply_transform(Transform3D(Basis(), -c), true);
 					new_xform.origin = old_xform.xform(c);
 				} else {

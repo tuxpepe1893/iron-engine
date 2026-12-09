@@ -363,6 +363,9 @@ void MappingEditorPlugin::poll_selection_record() {
 	}
 	if (node->get_instance_id() != selection_record.node || tool != selection_record.tool || node->get_polygon_mesh()->get_topology_version() != selection_record.mesh_version) {
 		// Another node, another tool or a mesh edit: the ids before and after are not comparable.
+		if (node->get_instance_id() != selection_record.node || tool != selection_record.tool) {
+			reset_pivot();
+		}
 		sync_selection_record();
 		return;
 	}
@@ -375,6 +378,7 @@ void MappingEditorPlugin::poll_selection_record() {
 	if (a == b) {
 		return;
 	}
+	reset_pivot();
 	EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
 	ur->create_action(TTR("Select Mapping Elements"), UndoRedo::MERGE_DISABLE, node, false, false);
 	ur->add_do_method(this, "_set_element_selection", node, int(tool), ids);
@@ -401,6 +405,7 @@ void MappingEditorPlugin::_set_element_selection(Object *p_node, int p_tool, con
 	}
 	Node3DEditor::get_singleton()->clear_subgizmo_selection(node);
 	set_selection_ids(node, ids);
+	reset_pivot();
 	selection_restoring = false;
 	sync_selection_record();
 }
@@ -452,7 +457,7 @@ void MappingEditorPlugin::restore_state(const Ref<PolygonMesh> &p_mesh, const Ar
 	p_mesh->set_data(p_state[1]);
 }
 
-void MappingEditorPlugin::commit_mesh_change(PolygonMeshInstance3D *p_node, const Array &p_before, const String &p_name) {
+void MappingEditorPlugin::commit_mesh_change(PolygonMeshInstance3D *p_node, const Array &p_before, const String &p_name, const Pivot *p_pivot_before) {
 	ERR_FAIL_NULL(p_node);
 	Ref<PolygonMesh> mesh = p_node->get_polygon_mesh();
 	ERR_FAIL_COND(mesh.is_null());
@@ -463,6 +468,12 @@ void MappingEditorPlugin::commit_mesh_change(PolygonMeshInstance3D *p_node, cons
 	ur->add_do_method(mesh.ptr(), "set_data", after[1]);
 	ur->add_undo_method(mesh.ptr(), "set_materials", p_before[0]);
 	ur->add_undo_method(mesh.ptr(), "set_data", p_before[1]);
+	if (p_pivot_before) {
+		// An installed pivot that moved with the elements undoes with them.
+		ur->add_do_method(this, "_set_pivot", pivot.installed, pivot.position, pivot.index);
+		ur->add_undo_method(this, "_set_pivot", p_pivot_before->installed, p_pivot_before->position, p_pivot_before->index);
+		Node3DEditor::get_singleton()->update_transform_gizmo();
+	}
 	// The change is already applied; record it without executing it again.
 	ur->commit_action(false);
 	p_node->update_gizmos();
@@ -750,6 +761,9 @@ void MappingEditorPlugin::set_tool(Tool p_tool) {
 		// Re-pressing keeps the tool.
 	}
 	Tool old = tool;
+	if (old != p_tool) {
+		reset_pivot();
+	}
 	// Convert the selection between element modes (s&box SelectionTool.ConvertSelection).
 	PolygonMeshInstance3D *node = get_edited();
 	Vector<int> faces, vertices;
@@ -828,6 +842,7 @@ void MappingEditorPlugin::selection_changed() {
 	if (!is_mapping_enabled()) {
 		return;
 	}
+	reset_pivot();
 	PolygonMeshInstance3D *node = get_edited();
 	EditorSelection *selection = EditorNode::get_singleton()->get_editor_selection();
 	if (modal.is_editing_mesh() && node && node->get_instance_id() != modal_node) {
@@ -910,6 +925,7 @@ void MappingEditorPlugin::update_status() {
 	}
 	status->set_text(text);
 	update_brush_limit_label();
+	update_pivot_fields();
 	if (op_buttons.has(OP_OBJECT_CONVERT)) {
 		op_buttons[OP_OBJECT_CONVERT]->set_disabled(!get_convertible());
 	}
@@ -1102,6 +1118,9 @@ void MappingEditorPlugin::clear() {
 	clip_ready = false;
 	lasso = Lasso();
 	drag = DragState();
+	pivot = Pivot();
+	pivot_drag = PivotDrag();
+	mode_drag = ModeDrag();
 	hidden_faces.clear();
 	for (HashMap<ObjectID, StoredSelection> &stored : previous_selections) {
 		stored.clear();
@@ -1135,6 +1154,8 @@ void MappingEditorPlugin::_notification(int p_what) {
 void MappingEditorPlugin::_bind_methods() {
 	// Target of the selection undo steps.
 	ClassDB::bind_method(D_METHOD("_set_element_selection", "node", "tool", "ids"), &MappingEditorPlugin::_set_element_selection);
+	// Target of the pivot undo steps.
+	ClassDB::bind_method(D_METHOD("_set_pivot", "installed", "position", "index"), &MappingEditorPlugin::_set_pivot);
 }
 
 // ---------------------------------------------------------------------------
@@ -1214,6 +1235,12 @@ static const MappingShortcut mapping_shortcuts[] = {
 	{ "mapping/merge_meshes", TTRC("Merge Meshes"), MappingEditorPlugin::OP_OBJECT_MERGE, T(TOOL_OBJECT) },
 	{ "mapping/separate", TTRC("Separate Islands"), MappingEditorPlugin::OP_OBJECT_SEPARATE, T(TOOL_OBJECT) },
 	{ "mapping/center_origin", TTRC("Center Origin"), MappingEditorPlugin::OP_OBJECT_CENTER_ORIGIN, T(TOOL_OBJECT) },
+	{ "mapping/set_origin_to_pivot", TTRC("Set Origin To Pivot"), MappingEditorPlugin::OP_OBJECT_SET_ORIGIN_TO_PIVOT, T(TOOL_OBJECT) },
+	{ "mapping/pivot_previous", TTRC("Previous Pivot"), MappingEditorPlugin::OP_PIVOT_PREVIOUS, T_ELEMENTS | T(TOOL_OBJECT) },
+	{ "mapping/pivot_next", TTRC("Next Pivot"), MappingEditorPlugin::OP_PIVOT_NEXT, T_ELEMENTS | T(TOOL_OBJECT) },
+	{ "mapping/pivot_clear", TTRC("Clear Pivot"), MappingEditorPlugin::OP_PIVOT_CLEAR, T_ELEMENTS | T(TOOL_OBJECT) },
+	{ "mapping/pivot_center", TTRC("Center Pivot"), MappingEditorPlugin::OP_PIVOT_CENTER, T_ELEMENTS | T(TOOL_OBJECT) },
+	{ "mapping/pivot_world_origin", TTRC("Pivot To World Origin"), MappingEditorPlugin::OP_PIVOT_WORLD_ORIGIN, T_ELEMENTS | T(TOOL_OBJECT) },
 	{ "mapping/flip_horizontal", TTRC("Mirror X"), MappingEditorPlugin::OP_OBJECT_MIRROR_X, T(TOOL_OBJECT) },
 	{ "mapping/workplane_set", TTRC("Set Work Plane From Face"), MappingEditorPlugin::OP_WORKPLANE_FROM_FACE, T_ELEMENTS | T(TOOL_BLOCK) },
 	{ "mapping/workplane_reset", TTRC("Reset Work Plane"), MappingEditorPlugin::OP_WORKPLANE_RESET, T_ELEMENTS | T(TOOL_BLOCK) },
@@ -1223,6 +1250,16 @@ static const MappingShortcut mapping_shortcuts[] = {
 	{ "mapping/paint_fill", TTRC("Fill Vertex Paint"), MappingEditorPlugin::OP_PAINT_FILL, T(TOOL_PAINT) },
 	{ "mapping/paint_invert", TTRC("Invert Vertex Paint"), MappingEditorPlugin::OP_PAINT_INVERT, T(TOOL_PAINT) },
 	{ "mapping/paint_reset", TTRC("Reset Vertex Paint"), MappingEditorPlugin::OP_PAINT_RESET, T(TOOL_PAINT) },
+};
+
+static const struct {
+	const char *path;
+	const char *name;
+	MappingEditorPlugin::MoveMode mode;
+} move_shortcuts[] = {
+	{ "mapping/move_pivot", TTRC("Pivot Mode"), MappingEditorPlugin::MOVE_PIVOT },
+	{ "mapping/move_resize", TTRC("Resize Mode"), MappingEditorPlugin::MOVE_RESIZE },
+	{ "mapping/move_shear", TTRC("Shear Mode"), MappingEditorPlugin::MOVE_SHEAR },
 };
 
 static const struct {
@@ -1293,6 +1330,14 @@ EditorPlugin::AfterGUIInput MappingEditorPlugin::forward_3d_gui_input(Camera3D *
 					return AFTER_GUI_INPUT_STOP;
 				}
 			}
+			if (is_element_mode()) {
+				for (const auto &ms : move_shortcuts) {
+					if (ED_IS_SHORTCUT(ms.path, key)) {
+						set_move_mode(ms.mode);
+						return AFTER_GUI_INPUT_STOP;
+					}
+				}
+			}
 			if (ED_IS_SHORTCUT("mapping/grid_smaller", key)) {
 				set_grid_step(get_grid_step() * 0.5);
 				return AFTER_GUI_INPUT_STOP;
@@ -1343,19 +1388,15 @@ EditorPlugin::AfterGUIInput MappingEditorPlugin::forward_3d_gui_input(Camera3D *
 					r[i] = SIGN(v[i]);
 					return r;
 				};
-				Vector3 world = (axis(right) * dir.x + axis(up) * dir.y) * get_grid_step();
-				Vector3 local = node->get_global_transform().basis.inverse().xform(world);
-				Ref<PolygonMesh> mesh = node->get_polygon_mesh();
-				Array before = mesh_state(mesh);
-				for (int v : get_selected_vertices()) {
-					mesh->vertices[v] += local;
-				}
-				mesh->changed();
-				commit_mesh_change(node, before, TTR("Nudge Mapping Selection"));
+				translate_selection((axis(right) * dir.x + axis(up) * dir.y) * get_grid_step(), TTR("Nudge Mapping Selection"));
 				return AFTER_GUI_INPUT_STOP;
 			}
 		}
 		if (key->get_keycode() == Key::ESCAPE) {
+			if (mode_drag.active) {
+				finish_mode_drag(true);
+				return AFTER_GUI_INPUT_STOP;
+			}
 			if (tool_drag.active || clip_ready || brushing || pending_block.active) {
 				tool_drag.active = false;
 				clip_ready = false;
@@ -1398,6 +1439,13 @@ EditorPlugin::AfterGUIInput MappingEditorPlugin::forward_3d_gui_input(Camera3D *
 			}
 			update_overlays();
 			return AFTER_GUI_INPUT_STOP;
+		}
+	}
+
+	if (!modal.is_active() && is_element_mode()) {
+		AfterGUIInput r = move_mode_input(p_camera, p_event);
+		if (r != AFTER_GUI_INPUT_PASS) {
+			return r;
 		}
 	}
 
@@ -1494,6 +1542,7 @@ void MappingEditorPlugin::forward_3d_force_draw_over_viewport(Control *p_overlay
 	draw_work_plane(p_overlay, camera);
 	draw_elements(p_overlay, camera);
 	draw_selection_bounds(p_overlay, camera);
+	draw_move_modes(p_overlay, camera);
 	draw_tools(p_overlay, camera);
 	draw_lasso(p_overlay, camera);
 	draw_modal(p_overlay, camera);
@@ -1804,6 +1853,7 @@ void MappingEditorPlugin::_build_ui() {
 	grid_label = memnew(Label);
 	grid_label->set_tooltip_text(TTR("Snap grid step. Press [ and ] to halve or double it."));
 	panel->add_child(grid_label);
+	vertex_snapping = _check(panel, TTR("Vertex Snapping"), TTR("Dragged elements snap to the closest vertex under the cursor (green ring), also when resizing."), false);
 	texture_lock = _check(panel, TTR("Texture Lock"), TTR("When on, textures move with the geometry you transform.\nWhen off, textures stay fixed in place (world aligned)."), true);
 
 	// Modal tools (bevel, bridge, edge cut, drawing): their settings, Apply and Cancel.
@@ -1868,6 +1918,12 @@ void MappingEditorPlugin::_build_ui() {
 	add_op_button(s, OP_OBJECT_CONVERT, TTR("Convert to Polygon Mesh"), TTR("Replace the selected MeshInstance3D with an editable PolygonMeshInstance3D.\nScenes made with the earlier mapping tools convert without loss."));
 	add_op_button(s, OP_OBJECT_MERGE, TTR("Merge Meshes"), TTR("Combine the selected mapping meshes into the first one."), "mapping/merge_meshes");
 	add_op_button(s, OP_OBJECT_SEPARATE, TTR("Separate Islands"), TTR("Split disconnected parts into separate nodes."), "mapping/separate");
+	add_op_button(s, OP_OBJECT_SET_ORIGIN_TO_PIVOT, TTR("Set Origin To Pivot"), TTR("Move the node origins to the pivot without moving the geometry. Step the pivot with the buttons below, or set it with the Pivot mode in an element tool."), "mapping/set_origin_to_pivot");
+	add_op_button(s, OP_PIVOT_PREVIOUS, TTR("Previous Pivot"), TTR("Step the pivot back through the center and corners of the selection."), "mapping/pivot_previous");
+	add_op_button(s, OP_PIVOT_NEXT, TTR("Next Pivot"), TTR("Step the pivot on through the center and corners of the selection."), "mapping/pivot_next");
+	add_op_button(s, OP_PIVOT_CLEAR, TTR("Clear Pivot"), TTR("Put the pivot back on the selection."), "mapping/pivot_clear");
+	add_op_button(s, OP_PIVOT_CENTER, TTR("Center Pivot"), TTR("Put the pivot on the center of the selection's bounds."), "mapping/pivot_center");
+	add_op_button(s, OP_PIVOT_WORLD_ORIGIN, TTR("Pivot To World Origin"), TTR("Put the pivot on the world origin."), "mapping/pivot_world_origin");
 	add_op_button(s, OP_OBJECT_FLIP, TTR("Flip All Faces"), TTR("Turn the selected meshes inside out."));
 	add_op_button(s, OP_OBJECT_MIRROR_X, TTR("Mirror X"), TTR("Mirror the geometry across the local X axis."), "mapping/flip_horizontal");
 	add_op_button(s, OP_OBJECT_MIRROR_Y, TTR("Mirror Y"), TTR("Mirror the geometry across the local Y axis."));
@@ -1915,6 +1971,47 @@ void MappingEditorPlugin::_build_ui() {
 	selection_section->hide();
 	s = selection_section;
 	_header(s, TTR("Selection"));
+	move_mode_row = memnew(HBoxContainer);
+	s->add_child(move_mode_row);
+	static const char *move_names[MOVE_MAX] = { TTRC("Transform"), TTRC("Pivot"), TTRC("Resize"), TTRC("Shear") };
+	static const char *move_tips[MOVE_MAX] = {
+		TTRC("Move, rotate and scale the selection with the gizmo (W, E, R)."),
+		TTRC("Move the point the selection turns and scales about. Hold Space and click to put it on a vertex or the grid."),
+		TTRC("Drag a face of the box around the selection to resize it about the opposite face."),
+		TTRC("Drag a bar at the end of an arrow to slide the selection along it, further the further along the arrow."),
+	};
+	static const char *move_paths[MOVE_MAX] = { nullptr, "mapping/move_pivot", "mapping/move_resize", "mapping/move_shear" };
+	for (int i = 0; i < MOVE_MAX; i++) {
+		Button *b = memnew(Button);
+		b->set_toggle_mode(true);
+		b->set_text(TTR(move_names[i]));
+		b->set_tooltip_text(TTR(move_tips[i]));
+		b->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+		b->set_clip_text(true);
+		if (move_paths[i]) {
+			b->set_shortcut(ED_GET_SHORTCUT(move_paths[i]));
+			b->set_shortcut_in_tooltip(true);
+			b->set_process_shortcut_input(false);
+		}
+		b->connect(SceneStringName(pressed), callable_mp(this, &MappingEditorPlugin::_move_mode_pressed).bind(i));
+		move_mode_row->add_child(b);
+		move_mode_buttons[i] = b;
+	}
+	move_mode_buttons[MOVE_TRANSFORM]->set_pressed_no_signal(true);
+	pivot_space = _options(s, TTR("Position In"), { TTR("Global"), TTR("Local") });
+	pivot_space->set_tooltip_text(TTR("Show the position of the selection in world space, or relative to the pivot."));
+	pivot_space->connect(SceneStringName(item_selected), callable_mp(this, &MappingEditorPlugin::update_pivot_fields).unbind(1));
+	static const char *axis_names[3] = { TTRC("Position X"), TTRC("Position Y"), TTRC("Position Z") };
+	for (int i = 0; i < 3; i++) {
+		pivot_position[i] = _spin(s, TTR(axis_names[i]), TTR("Moves the selection so its center is here."), 0, -100000, 100000, 0.01);
+		pivot_position[i]->connect(SceneStringName(value_changed), callable_mp(this, &MappingEditorPlugin::_pivot_position_changed));
+	}
+	_header(s, TTR("Pivot"));
+	add_op_button(s, OP_PIVOT_PREVIOUS, TTR("Previous Pivot"), TTR("Step the pivot back through the center, corners and face centers of the selection."), "mapping/pivot_previous");
+	add_op_button(s, OP_PIVOT_NEXT, TTR("Next Pivot"), TTR("Step the pivot on through the center, corners and face centers of the selection."), "mapping/pivot_next");
+	add_op_button(s, OP_PIVOT_CLEAR, TTR("Clear Pivot"), TTR("Put the pivot back on the selection."), "mapping/pivot_clear");
+	add_op_button(s, OP_PIVOT_CENTER, TTR("Center Pivot"), TTR("Put the pivot on the center of the selection's bounds."), "mapping/pivot_center");
+	add_op_button(s, OP_PIVOT_WORLD_ORIGIN, TTR("Pivot To World Origin"), TTR("Put the pivot on the world origin."), "mapping/pivot_world_origin");
 	add_op_button(s, OP_SELECT_ALL, TTR("Select All"), TTR("Select every element."), "mapping/select_all");
 	add_op_button(s, OP_SELECT_INVERT, TTR("Invert"), TTR("Invert the element selection."), "mapping/invert_selection");
 	add_op_button(s, OP_SELECT_GROW, TTR("Grow"), TTR("Add neighboring elements."), "mapping/grow_selection");
@@ -2270,6 +2367,17 @@ MappingEditorPlugin::MappingEditorPlugin() {
 	ED_SHORTCUT("mapping/merge_meshes", TTRC("Merge Meshes"), Key::M);
 	ED_SHORTCUT("mapping/separate", TTRC("Separate Islands"), KeyModifierMask::ALT | Key::N);
 	ED_SHORTCUT("mapping/center_origin", TTRC("Center Origin"), Key::END);
+	ED_SHORTCUT("mapping/set_origin_to_pivot", TTRC("Set Origin To Pivot"), KeyModifierMask::CMD_OR_CTRL | Key::D);
+	// s&box: T pivot, Shift+Y resize. Both take the keys the 3D editor uses for local space and the
+	// XZ lock while mapping is on.
+	ED_SHORTCUT("mapping/move_pivot", TTRC("Pivot Mode"), Key::T);
+	ED_SHORTCUT("mapping/move_resize", TTRC("Resize Mode"), KeyModifierMask::SHIFT | Key::Y);
+	ED_SHORTCUT("mapping/move_shear", TTRC("Shear Mode"), KeyModifierMask::SHIFT | Key::U);
+	ED_SHORTCUT("mapping/pivot_previous", TTRC("Previous Pivot"), KeyModifierMask::SHIFT | Key::BRACKETLEFT);
+	ED_SHORTCUT("mapping/pivot_next", TTRC("Next Pivot"), KeyModifierMask::SHIFT | Key::BRACKETRIGHT);
+	ED_SHORTCUT("mapping/pivot_clear", TTRC("Clear Pivot"), Key::HOME);
+	ED_SHORTCUT("mapping/pivot_center", TTRC("Center Pivot"), KeyModifierMask::CMD_OR_CTRL | Key::HOME);
+	ED_SHORTCUT("mapping/pivot_world_origin", TTRC("Pivot To World Origin"), KeyModifierMask::CMD_OR_CTRL | Key::END);
 	ED_SHORTCUT("mapping/flip_horizontal", TTRC("Mirror X"), KeyModifierMask::CMD_OR_CTRL | Key::L);
 	ED_SHORTCUT_ARRAY("mapping/clip_apply", TTRC("Apply Clip"), { int32_t(Key::ENTER), int32_t(Key::KP_ENTER), int32_t(Key::SPACE) });
 	ED_SHORTCUT("mapping/clip_cycle", TTRC("Cycle Clip Mode"), KeyModifierMask::SHIFT | Key::X);

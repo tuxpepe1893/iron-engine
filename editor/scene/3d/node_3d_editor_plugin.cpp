@@ -150,6 +150,7 @@ void Node3DEditor::update_transform_gizmo() {
 	Basis gizmo_basis;
 
 	Node3DEditorSelectedItem *se = selected ? editor_selection->get_node_editor_data<Node3DEditorSelectedItem>(selected) : nullptr;
+	bool subgizmo_visible = true;
 
 	if (se && se->gizmo.is_valid()) {
 		for (const KeyValue<int, Transform3D> &E : se->subgizmos) {
@@ -162,6 +163,11 @@ void Node3DEditor::update_transform_gizmo() {
 				gizmo_basis = xf.basis;
 			}
 			count++;
+		}
+		if (count > 0 && se->gizmo->get_plugin().is_valid()) {
+			gizmo_center /= count;
+			se->gizmo->get_plugin()->adjust_transform_gizmo(se->gizmo.ptr(), gizmo_center, subgizmo_visible);
+			gizmo_center *= count;
 		}
 	} else {
 		const List<Node *> &selection = editor_selection->get_top_selected_node_list();
@@ -192,7 +198,7 @@ void Node3DEditor::update_transform_gizmo() {
 		}
 	}
 
-	gizmo.visible = count > 0;
+	gizmo.visible = count > 0 && subgizmo_visible;
 	gizmo.transform.origin = (count > 0) ? gizmo_center / count : Vector3();
 	gizmo.transform.basis = gizmo_basis;
 

@@ -800,12 +800,12 @@ void MappingEditorPlugin::rotate_selection(Camera3D *p_camera, const Vector2 &p_
 			bounds = first ? b : bounds.merge(b);
 			first = false;
 		}
-		Vector3 pivot = snap(bounds.get_center());
+		Vector3 center = pivot.installed ? pivot.position : snap(bounds.get_center());
 		Node *owner = EditorInterface::get_singleton()->get_edited_scene_root();
 		ur->create_action(p_duplicate ? TTR("Rotate Duplicate Mapping Meshes") : TTR("Rotate Mapping Meshes"), UndoRedo::MERGE_DISABLE, nodes[0]);
 		Vector<Node *> copies;
 		for (PolygonMeshInstance3D *n : nodes) {
-			Transform3D global = MappingModalTool::rotate_about(n->get_global_transform(), pivot, axis, degrees);
+			Transform3D global = MappingModalTool::rotate_about(n->get_global_transform(), center, axis, degrees);
 			Node3D *parent = Object::cast_to<Node3D>(n->get_parent());
 			Transform3D local = parent ? parent->get_global_transform().affine_inverse() * global : global;
 			if (p_duplicate) {
@@ -846,11 +846,7 @@ void MappingEditorPlugin::rotate_selection(Camera3D *p_camera, const Vector2 &p_
 	Array before = mesh_state(mesh);
 	Transform3D t = node->get_global_transform();
 	Transform3D inv = t.affine_inverse();
-	Vector3 center;
-	for (int v : verts) {
-		center += t.xform(mesh->vertices[v]);
-	}
-	center /= verts.size();
+	Vector3 center = get_pivot_position();
 	Vector<int> faces = get_selected_faces();
 	if (p_duplicate && (tool == TOOL_FACE || tool == TOOL_TEXTURE) && !faces.is_empty()) {
 		// Rotate a copy of the faces, leaving the originals.
@@ -879,35 +875,7 @@ void MappingEditorPlugin::draw_selection_bounds(Control *p_overlay, Camera3D *p_
 		return;
 	}
 	AABB box;
-	bool any = false;
-	auto add = [&](const Vector3 &p_point) {
-		if (any) {
-			box.expand_to(p_point);
-		} else {
-			box = AABB(p_point, Vector3());
-			any = true;
-		}
-	};
-	if (is_element_mode()) {
-		PolygonMeshInstance3D *node = get_edited();
-		if (node && node->get_polygon_mesh().is_valid() && !get_selection_ids().is_empty()) {
-			Transform3D xform = node->get_global_transform();
-			Ref<PolygonMesh> mesh = node->get_polygon_mesh();
-			for (int v : get_selected_vertices()) {
-				add(xform.xform(mesh->get_vertex_position(v)));
-			}
-		}
-	} else {
-		for (PolygonMeshInstance3D *node : get_selected_meshes()) {
-			if (node->get_polygon_mesh().is_null() || node->get_polygon_mesh()->get_vertex_count() == 0) {
-				continue;
-			}
-			AABB world = node->get_global_transform().xform(node->get_polygon_mesh()->get_aabb());
-			add(world.position);
-			add(world.position + world.size);
-		}
-	}
-	if (!any) {
+	if (!get_selection_bounds(box)) {
 		return;
 	}
 	Color color(1.0, 0.85, 0.3, 0.8);

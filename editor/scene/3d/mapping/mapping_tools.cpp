@@ -118,16 +118,7 @@ static bool _handle_axis_offset(Camera3D *p_camera, const Vector2 &p_pos, const 
 	Vector3 center = MappingModalTool::get_box_face_center(p_box, p_face);
 	Vector3 axis;
 	axis[p_face / 2] = 1;
-	Vector3 from = p_camera->project_ray_origin(p_pos);
-	Vector3 dir = p_camera->project_ray_normal(p_pos);
-	real_t b = axis.dot(dir);
-	real_t denom = 1.0 - b * b;
-	if (denom < 1e-4) {
-		return false; // Looking straight along the axis.
-	}
-	Vector3 w = center - from;
-	*r_offset = (b * dir.dot(w) - axis.dot(w)) / denom;
-	return true;
+	return MappingMoveModes::axis_offset(p_camera->project_ray_origin(p_pos), p_camera->project_ray_normal(p_pos), center, axis, *r_offset);
 }
 
 EditorPlugin::AfterGUIInput MappingEditorPlugin::block_input(Camera3D *p_camera, const Ref<InputEvent> &p_event) {

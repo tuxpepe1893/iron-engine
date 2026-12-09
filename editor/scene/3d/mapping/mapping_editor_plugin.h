@@ -16,6 +16,7 @@
 
 #include "editor/plugins/editor_plugin.h"
 #include "editor/scene/3d/mapping/mapping_modal_tool.h"
+#include "editor/scene/3d/mapping/mapping_move_modes.h"
 #include "editor/scene/3d/mapping/mapping_selection.h"
 #include "editor/scene/3d/node_3d_editor_gizmos.h"
 #include "scene/3d/polygon_mesh_instance_3d.h"
@@ -55,6 +56,7 @@ public:
 	Transform3D get_subgizmo_transform(const EditorNode3DGizmo *p_gizmo, int p_id) const override;
 	void set_subgizmo_transform(const EditorNode3DGizmo *p_gizmo, int p_id, Transform3D p_transform) override;
 	void commit_subgizmos(const EditorNode3DGizmo *p_gizmo, const Vector<int> &p_ids, const Vector<Transform3D> &p_restore, bool p_cancel = false) override;
+	void adjust_transform_gizmo(const EditorNode3DGizmo *p_gizmo, Vector3 &r_center, bool &r_visible) const override;
 
 	MappingGizmoPlugin(MappingEditorPlugin *p_editor);
 };
@@ -174,6 +176,7 @@ public:
 		OP_OBJECT_MIRROR_Y,
 		OP_OBJECT_MIRROR_Z,
 		OP_OBJECT_CENTER_ORIGIN,
+		OP_OBJECT_SET_ORIGIN_TO_PIVOT,
 		OP_OBJECT_BAKE_SCALE,
 		OP_OBJECT_CLEANUP,
 		OP_OBJECT_UNION,
@@ -186,6 +189,11 @@ public:
 		OP_OBJECT_LIGHTMAP_UV2,
 		OP_OBJECT_CLEAR_LIGHTMAP_UV2,
 		OP_OBJECT_EXPORT_OBJ,
+		OP_PIVOT_PREVIOUS,
+		OP_PIVOT_NEXT,
+		OP_PIVOT_CLEAR,
+		OP_PIVOT_CENTER,
+		OP_PIVOT_WORLD_ORIGIN,
 		// Work plane (s&box scene work plane: scene.workplane, scene.workplane-reset).
 		OP_WORKPLANE_FROM_FACE,
 		OP_WORKPLANE_RESET,
@@ -200,6 +208,16 @@ public:
 	};
 
 	// Which meshes and elements the brushes may change (s&box PaintLimitMode / DisplaceLimitMode).
+	// What dragging in the viewport does to the selected elements: the transform gizmo, moving the
+	// gizmo's pivot, box handles that resize the selection, or handles that shear it (s&box MoveMode).
+	enum MoveMode {
+		MOVE_TRANSFORM,
+		MOVE_PIVOT,
+		MOVE_RESIZE,
+		MOVE_SHEAR,
+		MOVE_MAX,
+	};
+
 	enum BrushLimit {
 		BRUSH_LIMIT_EVERYTHING, // Any mapping mesh under the cursor.
 		BRUSH_LIMIT_OBJECTS, // The selected mapping meshes.
@@ -231,6 +249,11 @@ private:
 	Label *status = nullptr;
 	Label *grid_label = nullptr;
 	CheckBox *texture_lock = nullptr;
+	CheckBox *vertex_snapping = nullptr;
+	HBoxContainer *move_mode_row = nullptr;
+	Button *move_mode_buttons[MOVE_MAX] = {};
+	OptionButton *pivot_space = nullptr;
+	SpinBox *pivot_position[3] = {};
 	CheckBox *treat_as_one = nullptr;
 	// Selection options (s&box MeshTool.Toolbar).
 	CheckBox *select_through = nullptr;
@@ -330,6 +353,17 @@ private:
 	ObjectID last_edited;
 
 	// Element editing state for the gizmo drag (MappingGizmoPlugin).
+	// The point rotating and scaling turn about, and the shear handles sit on (s&box SelectionPivot).
+	// Until it is installed by hand the gizmo sits on the selection. Once installed it is a world
+	// position that follows translations of the selection and stays put when the selection turns or
+	// scales. It is dropped when the selection changes.
+	struct Pivot {
+		bool installed = false;
+		Vector3 position;
+		int index = 0; // Which of MappingMoveModes::pivot_positions() Previous and Next last chose.
+	} pivot;
+	MoveMode move_mode = MOVE_TRANSFORM;
+
 	struct DragState {
 		bool active = false;
 		ObjectID node;
@@ -338,7 +372,39 @@ private:
 		HashMap<int, Transform3D> start_xforms;
 		HashMap<int, PolygonMesh::TextureParameters> start_texture;
 		bool extruded = false;
+		Vector3 gizmo_origin; // World position of the transform gizmo when the drag began.
+		Pivot pivot_before;
+		HashSet<int> moved_vertices;
 	} drag;
+	struct PivotDrag {
+		bool active = false;
+		Pivot before;
+		Vector3 start; // Where the gizmo was when the drag began.
+	} pivot_drag;
+	// A resize or shear drag in progress: the selection is transformed from its start state.
+	struct ModeDrag {
+		bool active = false;
+		ObjectID node;
+		ObjectID camera;
+		Array before;
+		LocalVector<Vector3> start_positions;
+		Vector<int> vertices;
+		HashMap<int, PolygonMesh::TextureParameters> start_texture;
+		Basis basis; // Axes of the box or shear handles, world space.
+		AABB box; // The selection in the space of basis, at the start.
+		HashSet<int> moved_vertices;
+		int handle = -1; // Resize: the face dragged (see MappingModalTool::resize_box). Shear: constraint axis * 3 + shear axis.
+		Vector3 grab_point; // World position of the handle when it was grabbed.
+		Vector3 axis; // World direction the handle slides along.
+		real_t grab_offset = 0; // Where the mouse ray was along the axis when the handle was grabbed.
+		real_t amount = 0; // Resize: the new size along the axis. Shear: how far the handle has moved.
+		bool changed = false;
+	} mode_drag;
+	bool pivot_picking = false; // Space is held in the pivot mode.
+	bool snap_target_valid = false;
+	Vector3 snap_target; // World position of the vertex a drag snaps to.
+	bool pivot_pick_valid = false;
+	Vector3 pivot_pick; // World position the pivot would take while Space is held.
 	// Element ids under the current gizmo drag, with the vertices each one moves.
 	Vector<int> element_vertices(const Ref<PolygonMesh> &p_mesh, int p_id) const;
 	Transform3D element_transform(const Ref<PolygonMesh> &p_mesh, int p_id) const;
@@ -483,7 +549,7 @@ private:
 	// Undo helpers.
 	static Array mesh_state(const Ref<PolygonMesh> &p_mesh);
 	static void restore_state(const Ref<PolygonMesh> &p_mesh, const Array &p_state);
-	void commit_mesh_change(PolygonMeshInstance3D *p_node, const Array &p_before, const String &p_name);
+	void commit_mesh_change(PolygonMeshInstance3D *p_node, const Array &p_before, const String &p_name, const Pivot *p_pivot_before = nullptr);
 	void commit_mesh_changes(const Vector<PolygonMeshInstance3D *> &p_nodes, const Vector<Array> &p_before, const String &p_name);
 
 	// Picking (screen space, node local results).
@@ -573,6 +639,37 @@ private:
 	void draw_modal(Control *p_overlay, Camera3D *p_camera);
 	// Alt+arrows: rotate the selection, Alt+Shift+arrows: rotate a copy (s&box NudgeRotation).
 	void rotate_selection(Camera3D *p_camera, const Vector2 &p_direction, bool p_duplicate);
+
+	// Move modes, pivot and vertex snapping (mapping_moves.cpp).
+	void set_move_mode(MoveMode p_mode);
+	void _move_mode_pressed(int p_mode);
+	bool get_selection_bounds(AABB &r_box) const; // World space, of the selected elements or meshes.
+	Vector3 get_pivot_position() const; // The installed pivot, else the center of the selection.
+	void set_pivot(const Pivot &p_pivot);
+	void _set_pivot(bool p_installed, const Vector3 &p_position, int p_index);
+	void reset_pivot();
+	void commit_pivot(const Pivot &p_before, const String &p_name);
+	void run_pivot_operation(Operation p_op);
+	void translate_selection(const Vector3 &p_world_delta, const String &p_name);
+	void update_pivot_fields();
+	void _pivot_position_changed(double p_value);
+	bool find_snap_vertex(Camera3D *p_camera, const Vector2 &p_pos, const HashSet<int> &p_excluded, Vector3 *r_vertex) const;
+	// The transform gizmo is dragged while the pivot mode is on: move the pivot instead of the elements.
+	void drag_pivot(PolygonMeshInstance3D *p_node, int p_id, const Transform3D &p_transform);
+	void commit_pivot_drag(bool p_cancel);
+	// A translation of the elements dragged with the transform gizmo, snapped to a vertex under the cursor when vertex snapping is on.
+	Vector3 snap_translation(const Vector3 &p_world_delta);
+	HashMap<int, PolygonMesh::TextureParameters> get_start_texture(const Ref<PolygonMesh> &p_mesh, const Vector<int> &p_vertices) const;
+	void restore_unlocked_textures(const Ref<PolygonMesh> &p_mesh, const HashMap<int, PolygonMesh::TextureParameters> &p_start) const;
+	Basis get_mode_basis() const;
+	AfterGUIInput move_mode_input(Camera3D *p_camera, const Ref<InputEvent> &p_event);
+	AfterGUIInput pivot_input(Camera3D *p_camera, const Ref<InputEvent> &p_event);
+	bool pick_pivot_target(Camera3D *p_camera, const Vector2 &p_pos, Vector3 *r_target) const;
+	AABB get_basis_bounds(const Basis &p_basis) const; // The selected elements in the space of p_basis.
+	void begin_mode_drag(Camera3D *p_camera, int p_handle, const Vector2 &p_pos);
+	void update_mode_drag(Camera3D *p_camera, const Vector2 &p_pos);
+	void finish_mode_drag(bool p_cancel);
+	void draw_move_modes(Control *p_overlay, Camera3D *p_camera);
 
 protected:
 	static void _bind_methods();
