@@ -5,6 +5,7 @@
 //   - Mounting is synchronous (the s&box MountInternal returned a completed task); indexing is still lazy.
 //   - The project file system and thumbnail folder (Register/Unregister) belong to the s&box editor and are gone.
 //   - The compiled-resource "_c" suffix handling in GetByPath is gone: Iron paths are the paths the mount registered.
+//   - MountContext is a class, so Mount can be async, and it stops working when Mount returns.
 //   - MountState is public so a UI can tell Failed from Disabled, and problems are kept in Errors.
 //   - Logger is MountLogger, ResourceLoader is MountResourceLoader.
 
@@ -169,7 +170,7 @@ public abstract class BaseGameMount
             _state = MountState.Pending;
         }
 
-        _host?.RaiseStateChanged(this);
+        NotifyStateChanged();
         return true;
     }
 
@@ -179,6 +180,23 @@ public abstract class BaseGameMount
     /// Await all child work; do not wait for engine frames or dispatch to a blocked engine queue.
     /// </summary>
     protected abstract Task Mount(MountContext context);
+
+    // Notifications are delivered in the order of the enabled state, even when threads race: each one reports
+    // the state at the time it is delivered, and a change that was already reported is skipped.
+    private readonly Lock _eventLock = new();
+    private bool _notifiedMounted;
+
+    private void NotifyStateChanged()
+    {
+        lock (_eventLock)
+        {
+            var mounted = IsMounted;
+            if (mounted == _notifiedMounted)
+                return;
+            _notifiedMounted = mounted;
+            _host?.RaiseStateChanged(this);
+        }
+    }
 
     private volatile MountState _state;
     private bool _mountSucceeded;
@@ -252,9 +270,10 @@ public abstract class BaseGameMount
             // The mount and its awaited child work can look up entries already registered.
             // Other callers, including shutdown, wait until the entire index is published.
             _insideMount.Value = true;
+            var context = new MountContext(this);
             try
             {
-                AsyncPump.RunSynchronously(() => Mount(new MountContext(this)));
+                AsyncPump.RunSynchronously(() => Mount(context));
                 if (_state == MountState.Loading)
                 {
                     if (_mountSucceeded)
@@ -277,6 +296,7 @@ public abstract class BaseGameMount
             }
             finally
             {
+                context.Close();
                 if (failedEntries is not null) _state = MountState.Failed;
                 _insideMount.Value = false;
             }
@@ -342,7 +362,7 @@ public abstract class BaseGameMount
             try { entry?.ShutdownInternal(); }
             catch (Exception e) { Log.Warning(e, $"Couldn't shut down resource '{entry?.Path}'."); }
         }
-        _host?.RaiseStateChanged(this);
+        NotifyStateChanged();
     }
 
     /// <summary>
@@ -353,7 +373,7 @@ public abstract class BaseGameMount
     {
     }
 
-    // Guards the entries: registration, shutdown and publishing resolved children all take it
+    // Entries are keyed by path inside the mount (RelativePath). Guards the entries: registration, shutdown and publishing resolved children all take it
     private readonly Lock _entriesLock = new();
     private bool _acceptingEntries;
     private readonly Dictionary<string, MountResourceLoader> _entries = new(StringComparer.OrdinalIgnoreCase);
@@ -467,11 +487,11 @@ public abstract class BaseGameMount
 
         lock (_entriesLock)
         {
-            if (_entries.TryGetValue(child.Path, out published))
+            if (_entries.TryGetValue(child.RelativePath, out published))
             {
                 // Someone else published it first, ours is discarded below
             }
-            else if (_state == MountState.Ready && _entries.TryGetValue(child.Parent!.Path, out var parent) && ReferenceEquals(parent, child.Parent))
+            else if (_state == MountState.Ready && _entries.TryGetValue(child.Parent!.RelativePath, out var parent) && ReferenceEquals(parent, child.Parent))
             {
                 AddEntry(child);
                 return child;
@@ -515,7 +535,7 @@ public abstract class BaseGameMount
                 // Mounting is over, this loader would outlive the mount
                 removed = [entry];
             }
-            else if (_entries.TryGetValue(entry.Path, out var replaced))
+            else if (_entries.TryGetValue(entry.RelativePath, out var replaced))
             {
                 if (ReferenceEquals(replaced, entry))
                     return;
@@ -540,7 +560,7 @@ public abstract class BaseGameMount
 
     private void AddEntry(MountResourceLoader entry)
     {
-        _entries[entry.Path] = entry;
+        _entries[entry.RelativePath] = entry;
         if (!_entriesByType.TryGetValue(entry.Type, out var list))
             _entriesByType[entry.Type] = list = new List<MountResourceLoader>();
         list.Add(entry);
@@ -551,7 +571,7 @@ public abstract class BaseGameMount
     /// </summary>
     private void RemoveEntryAndChildren(MountResourceLoader entry, List<MountResourceLoader> removed)
     {
-        _entries.Remove(entry.Path);
+        _entries.Remove(entry.RelativePath);
         if (_entriesByType.TryGetValue(entry.Type, out var list))
             list.Remove(entry);
         removed.Add(entry);

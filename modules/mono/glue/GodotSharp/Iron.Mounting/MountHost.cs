@@ -160,8 +160,8 @@ public sealed class MountHost : IDisposable
         {
             if (_sources.TryGetValue(mount.Ident, out var existing))
             {
-                // A reloaded copy of the assembly that declared it takes its place; anything else is a clash.
-                if (existing.GetType().Assembly.GetName().Name == targetType.Assembly.GetName().Name && existing.GetType() != targetType)
+                // A reloaded copy of the assembly that declared it (same name, another load) takes its place; anything else is a clash.
+                if (existing.GetType().Assembly != targetType.Assembly && existing.GetType().Assembly.GetName().Name == targetType.Assembly.GetName().Name)
                 {
                     replaced = existing;
                     _sources.Remove(mount.Ident);

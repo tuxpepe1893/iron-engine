@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <!--
+    The tests compile against the Iron.Mounting project and nothing else. Do not add a reference to a Godot.NET.Sdk
+    project or to the GodotSharp package: the package ships its own copy of Iron.Mounting.dll, and the tests would run
+    that one instead of the sources under test.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../../glue/GodotSharp/Iron.Mounting/Iron.Mounting.csproj" />
+  </ItemGroup>
+</Project>
