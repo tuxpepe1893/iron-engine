@@ -38,6 +38,28 @@ class ReleaseNoticesTests(unittest.TestCase):
                 source.write_text('#include "license.gen.h"\n')
                 subprocess.run([compiler, "-std=c++17", "-fsyntax-only", str(source)], check=True)
 
+    def test_every_copyright_entry_reaches_the_about_dialog(self):
+        # make_license_header only keeps paragraphs that carry a Comment (the project name).
+        paragraphs = (ROOT / "COPYRIGHT.txt").read_text(encoding="utf-8").split("\n\n")
+        missing = [
+            p.splitlines()[0]
+            for p in paragraphs
+            if re.search(r"^Files:", p, re.M) and not re.search(r"^Comment:", p, re.M)
+        ]
+        self.assertEqual([], missing)
+
+    def test_nuget_packages_ship_the_license_file(self):
+        for csproj in sorted((ROOT / "modules/mono").rglob("*.csproj")):
+            text = csproj.read_text(encoding="utf-8")
+            if "<GeneratePackageOnBuild>true" in text or "<PackageLicense" in text:
+                with self.subTest(project=csproj.name):
+                    self.assertIn("<PackageLicenseFile>LICENSE.txt</PackageLicenseFile>", text)
+
+    def test_windows_installer_ships_nested_notices(self):
+        iss = (ROOT / "misc/dist/windows/iron.iss").read_text(encoding="utf-8")
+        for prefix in ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE", "AUTHORS", "PATENTS"):
+            self.assertRegex(iss, rf"thirdparty\\{prefix}\*[^\n]*recursesubdirs")
+
     def test_package_retains_nested_component_notices_byte_for_byte(self):
         with tempfile.TemporaryDirectory() as temporary:
             resources = Path(temporary)
