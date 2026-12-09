@@ -11,7 +11,7 @@
     <Company />
     <PackageTags>godot</PackageTags>
     <RepositoryUrl>https://github.com/tuxpepe1893/iron-engine/tree/main/modules/mono/editor/GodotTools/GodotTools.IdeMessaging</RepositoryUrl>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
     <Copyright>Copyright (c) 2026-present David Tatikashvili and Iron Engine contributors, (c) 2024-present Redot Engine contributors, (c) 2014-present Godot Engine contributors, (c) 2007-2014 Juan Linietsky, Ariel Manzur</Copyright>
     <Description>
 This library enables communication with the Iron Engine editor (the version with .NET support).

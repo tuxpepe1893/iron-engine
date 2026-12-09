@@ -231,6 +231,7 @@ Copyright: 2024, CozyCubeGames
 License: Expat
 
 Files: servers/audio/effects/audio_effect_pitch_shift.cpp
+Comment: Pitch shift effect (based on smbPitchShift by Stephan M. Bernsee)
 Copyright: 2014-present Godot Engine contributors
  2007-2014 Juan Linietsky, Ariel Manzur
  1999-2015 Stephan M. Bernsee <s.bernsee [AT] zynaptiq [DOT] com>

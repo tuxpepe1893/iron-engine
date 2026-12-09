@@ -5,9 +5,13 @@
     <_HasSymbolsNuGetPackage Condition=" '$(_HasSymbolsNuGetPackage)' == '' And '$(PackageId)' != '' And '$(IncludeSymbols.ToLower())' == 'true' And '$(SymbolPackageFormat)' == 'snupkg' ">true</_HasSymbolsNuGetPackage>
     <_HasSymbolsNuGetPackage Condition=" '$(_HasSymbolsNuGetPackage)' == '' ">false</_HasSymbolsNuGetPackage>
   </PropertyGroup>
-  <ItemGroup Condition=" '$(PackageLicenseExpression)' == 'MIT' ">
+  <!-- The full MIT text (PackageLicenseFile) and the notice inventory travel inside every package. -->
+  <ItemGroup Condition=" '$(PackageLicenseFile)' == 'LICENSE.txt' ">
     <None Include="$(MSBuildThisFileDirectory)../../LICENSE.txt" Pack="true" PackagePath="/" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)../../COPYRIGHT.txt" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../../THIRD_PARTY_NOTICES.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../../AUTHORS.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../../REDOT_AUTHORS.md" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
   <Target Name="CopyNupkgToSConsOutputDir" AfterTargets="Pack"
     Condition=" '$(_HasNuGetPackage)' == 'true' ">

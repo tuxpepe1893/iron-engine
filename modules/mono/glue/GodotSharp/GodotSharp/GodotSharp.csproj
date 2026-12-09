@@ -24,7 +24,7 @@
     <PackageVersion>$(PackageVersion_GodotSharp)</PackageVersion>
     <RepositoryUrl>https://github.com/tuxpepe1893/iron-engine/tree/main/modules/mono/glue/GodotSharp/GodotSharp</RepositoryUrl>
     <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
     <Copyright>Copyright (c) 2026-present David Tatikashvili and Iron Engine contributors, (c) 2024-present Redot Engine contributors, (c) 2014-present Godot Engine contributors, (c) 2007-2014 Juan Linietsky, Ariel Manzur, (c) 2025 Facepunch Studios Ltd (code ported from s&amp;box)</Copyright>
 
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>

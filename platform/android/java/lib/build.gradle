@@ -20,6 +20,18 @@ dependencies {
 
 def pathToRootDir = "../../../../"
 
+// Package the engine's own license and notice files into the AAR (as Java resources, which the
+// consuming APK merges under META-INF/iron-engine/).
+def copyIronNotices = tasks.register('copyIronNotices', Copy) {
+    destinationDir = layout.buildDirectory.dir('generated/iron-notices').get().asFile
+    into('META-INF/iron-engine') {
+        from(file(pathToRootDir)) {
+            include 'LICENSE.txt', 'COPYRIGHT.txt', 'AUTHORS.md', 'REDOT_AUTHORS.md', 'THIRD_PARTY_NOTICES.md'
+        }
+        from(file(pathToRootDir + 'thirdparty/LICENSE.godot-redot.txt'))
+    }
+}
+
 android {
     compileSdkVersion versions.compileSdk
     buildToolsVersion versions.buildTools
@@ -74,6 +86,7 @@ android {
     }
 
     sourceSets {
+        main.resources.srcDir(copyIronNotices)
         debug.jniLibs.srcDirs = ['libs/debug']
         release.jniLibs.srcDirs = ['libs/release']
 
