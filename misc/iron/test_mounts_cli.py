@@ -148,13 +148,12 @@ def main():
             print("MNT_CLI_TEST: no xvfb-run, the thumbnails are not drawn")
         else:
             thumbs = run_dir / "thumbs"
-            # The first model drawn with an empty shader cache can take longer than the 10 s the thumbnail renderer waits for a frame (a
-            # known weakness, see the report of this change); a first run fills the cache so the checks below measure the command.
-            iron("mounts", "thumbs", "climount", "--out", str(run_dir / "warm-up"), "--rendering-driver", "opengl3", prefix=("xvfb-run", "-a"))
             code, out = iron("mounts", "thumbs", "climount", "--out", str(thumbs), "--rendering-driver", "opengl3", prefix=("xvfb-run", "-a"))
             check(code == 0 and (out.get("result") or {}).get("thumbs", {}).get("written") == 1, f"mounts thumbs: {out}")
             png = thumbs / "m/box.model.png"
             check(png.is_file() and png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", "the model's thumbnail is a PNG in the output folder")
+            code, out = iron("mounts", "thumbs", "dropin", "--out", str(run_dir / "none"), "--rendering-driver", "opengl3", prefix=("xvfb-run", "-a"))
+            check(code == 1 and not out["ok"] and "No thumbnail" in out["error"]["message"], f"thumbs of a mount with nothing to draw fails instead of reporting 0: {code} {out}")
             code, out = iron("mounts", "thumbs", "climount", "--out", str(thumbs))
             check(code == 5 and out["error"]["code"] == "unavailable", f"without a display it says so: {code} {out}")
     finally:

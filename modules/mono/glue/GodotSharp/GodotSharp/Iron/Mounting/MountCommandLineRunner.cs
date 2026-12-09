@@ -46,7 +46,11 @@ internal static class MountCommandLineRunner
             try
             {
                 if (await Mounts.MountAsync(ident) is { IsMounted: true })
+                {
                     written = await MountUtility.GenerateThumbs(ident, directory);
+                    if (written == 0)
+                        throw new InvalidOperationException($"No thumbnail of '{ident}' was written: it has no model, scene or prefab, or the renderer did not draw in time");
+                }
                 else
                     throw new InvalidOperationException($"The mount '{ident}' is not installed or did not mount");
             }

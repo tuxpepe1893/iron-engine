@@ -66,7 +66,7 @@ public sealed class MountCommandLine
     private static IEnumerable<string> Split(string value) => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     /// <summary>
-    /// Mount and unmount what the flags ask for. Returns what could not be done: an unknown ident, or a game that is not installed.
+    /// Mount and unmount what the flags ask for. Returns what could not be done: an unknown ident, or a game that is not installed. <c>--unmount</c> with <c>--mounts-save</c> accepts an ident that is not loaded, so the saved choice of a removed mount can be changed; <c>--mount</c> does not, a mistyped ident would be saved.
     /// </summary>
     public List<string> Apply(MountHost host)
     {
@@ -85,10 +85,10 @@ public sealed class MountCommandLine
 
         foreach (var ident in Unmount)
         {
-            if (host.Get(ident) is null)
+            if (Save)
+                host.SetEnabled(ident, false); // also for a mount that is not loaded (a removed drop-in): its saved flag is cleared
+            else if (host.Get(ident) is null)
                 problems.Add($"There is no mount '{ident}'");
-            else if (Save)
-                host.SetEnabled(ident, false);
             else
                 host.Unmount(ident);
         }

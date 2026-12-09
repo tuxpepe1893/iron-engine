@@ -71,7 +71,7 @@ internal static class MountThumbnails
     /// <summary>The most thumbnails kept in the disk cache of all mounts; the least recently used go first.</summary>
     private const int MaxDiskEntries = 4096;
     private const int PruneEvery = 64;
-    private const double RenderTimeoutSeconds = 10;
+    private const double RenderTimeoutSeconds = 60; // the first model with an empty shader cache can take 10 s or more under software GL
     private static int _writes;
 
     public static string? CacheDirectory { get; set; }

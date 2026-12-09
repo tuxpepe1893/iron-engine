@@ -232,7 +232,7 @@ mounts/rust-extras/thumbs/...        content of the mount: thumbs/ and ThirdPart
 `user://mounts` in the user data folder. At startup every assembly in them that references `Iron.Mounting` is loaded in a load
 context of its own (`MountHost.LoadDropIns`; other files are dependencies and are found beside it, anything the process has loaded
 already, such as Iron.Mounting, is shared) and its mounts follow the rules of the built-in ones: the same idents, `mounts.json`,
-`mounts/enabled` and `enable_installed_by_default`. A mount finds its folder as `ProjectFileSystem`. A drop-in assembly stays
+`mounts/enabled` and `enable_installed_by_default`. A mount finds its folder as `ProjectFileSystem`. If two packages hold an assembly of the same name (the same package in two of the folders, or two mods with one assembly name), the first in folder order is loaded and the other is skipped with an error in the log. A drop-in assembly stays
 loaded until the process ends and a package added later is picked up by the next start.
 
 ### Command line
@@ -307,7 +307,7 @@ a hash of mount ident, path, content version and the generator version. The cont
 new entry. Content with no data to hash (a node tree, a scene, a loaded engine object) has no version: such a thumbnail is made
 again in each run and is not kept on disk, unless the mount or loader sets `ContentVersion`. The cache keeps at most 4096 files,
 the least recently used go first. A thumbnail that failed is tried again by a request after 30 seconds; drawing a model waits at most
-10 seconds per step for the editor to draw, then gives up (an editor that does not draw, such as a minimized window, makes none).
+60 seconds per step for the editor to draw, then gives up (an editor that does not draw, such as a minimized window, makes none).
 `MountUtility.GenerateThumbs(ident, directory, types...)` and `GenerateThumb(path, directory)` write the PNGs for a mount to
 ship; `ClearThumbnailCache()` empties both caches. The editor registers an `EditorResourcePreviewGenerator` for loaded
 `mount://` resources; it does not generate from a path (the editor caches those by file modification time, which a `mount://`

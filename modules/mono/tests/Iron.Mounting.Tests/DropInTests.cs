@@ -64,6 +64,18 @@ internal static class DropInTests
     }
 
     [MountTest]
+    public static void TwoPackagesWithOneAssemblyNameLoadOnlyTheFirst()
+    {
+        using var dir = new T.TempDir();
+        Package(dir.Path, "a", installed: true);
+        Package(dir.Path, "b", installed: false);
+
+        var host = new MountHost();
+        T.Eq(1, host.LoadDropIns(dir.Path).Count, "the second package is skipped");
+        T.Eq(0, host.LoadDropIns(dir.Path).Count, "so is the same package found again");
+    }
+
+    [MountTest]
     public static void AMissingDropInFolderLoadsNothing()
     {
         var host = new MountHost();
@@ -101,6 +113,11 @@ internal static class DropInTests
         MountCommandLine.Parse(["--mount=fake", "--mounts-save"]).Apply(host);
         T.Check(host.Get("fake")!.IsMounted && host.GetSettings("fake").Enabled == true, "--mounts-save remembers the choice");
         T.Check(File.ReadAllText(host.SettingsPath!).Contains("\"enabled\": true"), "in mounts.json");
+
+        T.Check(MountCommandLine.Parse(["--unmount=gone", "--mounts-save"]).Apply(host).Count == 0, "--unmount with --mounts-save accepts a mount that is not loaded");
+        T.Check(host.GetSettings("gone").Enabled == false, "and remembers it");
+        T.Eq(1, MountCommandLine.Parse(["--mount=gone2", "--mounts-save"]).Apply(host).Count, "--mount of an unknown ident is still a problem");
+        problems = MountCommandLine.Parse(["--mount=missing", "--mount=nope"]).Apply(host);
 
         var line = MountCommandLine.Report(host, problems);
         T.Check(line.StartsWith(MountCommandLine.ReportPrefix), "the report line");

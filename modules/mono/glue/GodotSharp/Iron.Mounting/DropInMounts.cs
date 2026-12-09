@@ -40,13 +40,15 @@ internal sealed class DropInLoadContext : AssemblyLoadContext
 
 public sealed partial class MountHost
 {
+    private readonly Dictionary<string, string> _dropInAssemblies = new(StringComparer.Ordinal);
+
     /// <summary>
     /// Load the mount assemblies of a drop-in folder, <c>{mountsDirectory}/{name}/*.dll</c>: every subfolder is one mount package,
     /// with the assembly that declares the mount, its dependencies, and its content (<c>thumbs/</c> and <c>ThirdPartyNotices.txt</c>
     /// are the mount's <see cref="BaseGameMount.ProjectFileSystem"/>, ahead of <see cref="ProjectDirectory"/>). Only assemblies that
     /// reference Iron.Mounting are loaded; the rest are dependencies, found when they are needed. Returns the assemblies loaded; register
     /// their mounts like those of any other assembly (<see cref="RegisterTypes"/>), which applies the same rules as for the game's own.
-    /// A folder that cannot be read, or an assembly that cannot be loaded, is logged and skipped. Loaded assemblies stay loaded.
+    /// A folder that cannot be read, an assembly that cannot be loaded, or one whose name another drop-in assembly has (the first, in folder order, wins) is logged and skipped. Loaded assemblies stay loaded.
     /// </summary>
     public IReadOnlyList<Assembly> LoadDropIns(string mountsDirectory)
     {
@@ -63,6 +65,14 @@ public sealed partial class MountHost
                 {
                     if (!ReferencesMounting(file))
                         continue;
+
+                    // MountHost.Register takes a same-named assembly for a reloaded copy and replaces the mount: two packages would silently do that.
+                    var name = AssemblyName.GetAssemblyName(file).Name!;
+                    if (!_dropInAssemblies.TryAdd(name, file))
+                    {
+                        _log.Error($"Skipped the mount assembly '{file}': '{name}' was already loaded from '{_dropInAssemblies[name]}'.");
+                        continue;
+                    }
 
                     context ??= new DropInLoadContext(folder);
                     loaded.Add(context.LoadFromAssemblyPath(file));
