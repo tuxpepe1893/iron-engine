@@ -51,9 +51,12 @@ internal sealed class LightState
 
 	/// <summary>
 	/// The Borealis colour of a positional light of Godot energy 1 and attenuation 1 or 2: radiance 1 on a white diffuse
-	/// surface facing it, one metre away (harness, "positional lights").
+	/// surface facing it, one metre away (harness, "positional lights"). 1.2 since the materials track: the standard surface
+	/// with roughness 1 (Godot's default) reads 0.81 of a Lambert white under a point light (and the falloff bias takes 5 % at
+	/// one metre), where the flat roughness 0.5 surface of the lights track also had a specular peak that hid it. Measured:
+	/// at 1 m under the light 0.92, at 2.2 m 1.19 of Godot's value, the spot profile within 0.03 + 20 %.
 	/// </summary>
-	public const float LocalScale = 1f;
+	public const float LocalScale = 1.2f;
 
 	/// <summary>Borealis shadow bias per unit of Godot shadow bias above its default (<see cref="DefaultGodotBias"/>).</summary>
 	const float BiasScale = 0.0005f;

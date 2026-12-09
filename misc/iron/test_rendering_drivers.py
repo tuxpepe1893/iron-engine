@@ -6,7 +6,7 @@ Zink on top of a Vulkan driver. This script runs the engine under Xvfb with the 
 LIBGL_ALWAYS_SOFTWARE=1 is set by the script, the engine never sets it) and verifies:
 
   a. `--rendering-driver vulkan` renders the known scene and the log names the Zink backend.
-  b. The pixel checks of run_three_render_test.py pass on vulkan and on opengl3.
+  b. The pixel checks of run_borealis_render_test.py pass on vulkan and on opengl3.
   c. vulkan falls back to opengl3 with a warning (and no EGL error) when Vulkan is unusable (VK_DRIVER_FILES=/nonexistent,
      or no LIBGL_ALWAYS_SOFTWARE so that Mesa silently picks swrast) and the scene still renders.
   d. `--rendering-driver metal` is rejected on Linux.
@@ -38,7 +38,7 @@ from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import run_three_render_test as three  # noqa: E402
+import run_borealis_render_test as three  # noqa: E402
 
 SOFTWARE = {"LIBGL_ALWAYS_SOFTWARE": "1"}
 ZINK_TEXT = "Vulkan (Zink)"
@@ -266,8 +266,14 @@ def main():
                 "egl_manager.cpp" not in output,
                 output[-3000:],
             )
-            ok = code == 0 and frame is not None and not three.check(frame)
-            record(f"c. {label}: the scene still renders", ok, f"exit {code}\n{output[-3000:]}")
+            if env.get("VK_DRIVER_FILES") == "/nonexistent":
+                # Borealis draws 3D with its own Vulkan device, which this variable removes too: the engine keeps running
+                # (2D and the clear color) and says why 3D is not drawn.
+                ok = code == 0 and frame is not None and "Could not initialize the Borealis renderer" in output
+                record(f"c. {label}: the engine runs on and reports that Borealis cannot draw 3D", ok, f"exit {code}\n{output[-3000:]}")
+            else:
+                ok = code == 0 and frame is not None and not three.check(frame)
+                record(f"c. {label}: the scene still renders", ok, f"exit {code}\n{output[-3000:]}")
             shutil.rmtree(Path(tmp) / "fallback")
             shutil.rmtree(Path(tmp) / "fallback_frames")
 
