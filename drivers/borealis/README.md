@@ -249,3 +249,14 @@ To be filled in by the feature tracks (the three.js list is in `drivers/three/RE
 The harness (`tests/Iron.Borealis.Harness`, `--frames` for the FrameData scenes) drives `SceneRenderer` directly and checks
 pixels. `FrameReader`, `Host` and `GodotPlugins.InitializeBorealis` need GodotSharp; they compile against it (define
 `IRON_GODOT`) but have not been run against a live engine.
+
+## Shaders
+
+Iron's own shaders are in `drivers/borealis/shaders` (MIT, Iron contributors), found by `BorealisDevice` as an extra content
+root (`ExtraContentDirs`, and `<game>/iron/shaders` in built games): `iron_unlit.shader` (an opaque unshaded surface; translucent
+unshaded draws use `standard.shader` with `F_UNLIT` and `F_TRANSLUCENT`, because alpha blending did not apply to a game surface)
+and `iron_sky_panorama.shader` (equirectangular or cube sky). The vendored shader tree is trimmed to what the harness suites open
+(see "Licence trim" in `thirdparty/README.md`); the renderer therefore has no glass, foliage, fur, skin, eye, terrain, water, sprite,
+post-processing, SSR, GTAO, anti-aliasing or FSR1 shaders, no skinning or meshlet compute passes, and no error or copy-texture shader.
+Game surfaces use the game vocabulary (`[Feature]` alone, `[ShaderFlagOf]`, `[Blend]`, `[TwoSided]`, `[AlphaTest]`), not the legacy
+`[Feature("F_X")]` of the core shaders. Surface shaders compile lazily and draw stand-ins meanwhile: the shader suite forces the compile and fails on any surface error.

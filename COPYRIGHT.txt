@@ -260,8 +260,8 @@ License: Apache-2.0
 Files: thirdparty/borealis/*
 Comment: Borealis, the C# scene renderer of s&box (Facepunch/sbox-public), with its Vulkan, Slang and Backend
  projects, a slim Sandbox.System, and the shader sources under game/core/shaders. Patched, see thirdparty/README.md.
- Third-party code inside it has its own entries below. Some shader files carry a Valve Corporation copyright header
- from their Source 2 origin; see the Valve stanza below.
+ Third-party code inside it has its own entries below. The 25 shader files that carried a Valve Corporation
+ copyright header were removed (see thirdparty/README.md).
 Copyright: 2025, Facepunch Studios Ltd
 License: Expat
 
@@ -270,51 +270,6 @@ Comment: Vulkan API bindings, hand-transcribed from the Khronos vulkan_core.h an
  (license text: thirdparty/borealis/game/thirdpartylegalnotices/licenses/vulkan-headers)
 Copyright: 2015-2023, The Khronos Group Inc.
 License: Apache-2.0
-
-Files: thirdparty/borealis/engine/Sandbox.System/Extend/NumberExtensions.cs
- thirdparty/borealis/engine/Sandbox.System/Extend/RandomExtension.cs
- thirdparty/borealis/engine/Sandbox.System/Math/BBox.cs
-Comment: Contain short snippets taken from Stack Overflow answers (a Mathematical-modulus answer,
- https://stackoverflow.com/questions/2691025, and https://stackoverflow.com/a/218600) and a design
- inspired by https://gist.github.com/cmf028/81e8d3907035640ee0e3fdd69ada543f (gist licence not stated;
- inspiration only, as the file comment says). The Stack Overflow snippets are licensed by their authors under
- CC BY-SA (version depends on the post date, 3.0 for posts before 2018-05-02); they are a few lines each.
- Inherited from upstream; to be replaced by clean-room code before a release that cannot carry CC BY-SA.
-Copyright: Stack Overflow contributors
-License: CC-BY-SA-3.0
-
-Files:
-thirdparty/borealis/game/core/shaders/error.shader
- thirdparty/borealis/game/core/shaders/eyeball.shader
- thirdparty/borealis/game/core/shaders/passes/frame/copytexture.shader
- thirdparty/borealis/game/core/shaders/passes/frame/cs_compress_dxt5.shader
- thirdparty/borealis/game/core/shaders/passes/frame/downsample_depth.shader
- thirdparty/borealis/game/core/shaders/passes/frame/morph_composite.shader
- thirdparty/borealis/game/core/shaders/passes/frame/tonemap_query.shader
- thirdparty/borealis/game/core/shaders/passes/lighting/cs_volumetric_fog.shader
- thirdparty/borealis/game/core/shaders/sky.shader
- thirdparty/borealis/game/core/shaders/tools/debug/debug_show_texture.shader
- thirdparty/borealis/game/core/shaders/tools/debug/debug_wireframe_2d.shader
- thirdparty/borealis/game/core/shaders/tools/debug/debugoverlay_wireframe.shader
- thirdparty/borealis/game/core/shaders/tools/tools_2d_generic.shader
- thirdparty/borealis/game/core/shaders/tools/tools_generic.shader
- thirdparty/borealis/game/core/shaders/tools/tools_light_probe.shader
- thirdparty/borealis/game/core/shaders/tools/tools_selection_outline.shader
- thirdparty/borealis/game/core/shaders/tools/tools_selection_overlay.shader
- thirdparty/borealis/game/core/shaders/tools/tools_selection_stencil_copy.shader
- thirdparty/borealis/game/core/shaders/tools/tools_solid.shader
- thirdparty/borealis/game/core/shaders/tools/tools_textured_unlit.shader
- thirdparty/borealis/game/core/shaders/tools/tools_visualize_collision_mesh.shader
- thirdparty/borealis/game/core/shaders/tools/visualize_quad_overdraw.shader
- thirdparty/borealis/game/core/shaders/tools_shading_complexity.shader
- thirdparty/borealis/game/core/shaders/ui/ui.shader
- thirdparty/borealis/game/core/shaders/unlit.shader
-Comment: Shader files from Source 2 with a "Copyright (c) Valve Corporation" header (25 files, all under
- game/core/shaders). Upstream's repository license (MIT) is Facepunch's own copyright and does not by itself
- grant Valve's rights; upstream publishes these files in its MIT repository, and Iron redistributes them as
- upstream does. Valve's terms have not been verified independently; resolve before a release.
-Copyright: Valve Corporation
-License: Expat
 
 Files: thirdparty/borealis/engine/Sandbox.System/Utility/Hashing/*
 Comment: XXH3, from the .NET Foundation's System.IO.Hashing, based on xxHash
@@ -334,46 +289,10 @@ Copyright: Meta Platforms, Inc. and affiliates
 License: BSD-3-clause
  Expat
 
-Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/bend_sss_gpu.slangh
-Comment: Bend Studio Screen Space Shadows
-Copyright: 2023, Sony Interactive Entertainment
-License: Apache-2.0
-
-Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/cmaa2.slangh
-Comment: Intel CMAA2 (includes Microsoft MiniEngine packing code, MIT, by James Stanard)
-Copyright: 2018, Intel Corporation
- Microsoft
-License: Apache-2.0
- Expat
-
-Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/xe_gtao.slangh
- thirdparty/borealis/game/core/shaders/passes/lighting/XeGTAO.h
-Comment: Intel XeGTAO
-Copyright: 2016-2021, Intel Corporation
-License: Expat
-
 Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/envmap/*
- thirdparty/borealis/game/core/shaders/legacy/common/thirdparty/envmap/coeffs_8_taps.hlsl
  thirdparty/borealis/game/core/shaders/sbox/envmap_filtering.slangh
 Comment: Activision's environment map filtering coefficients and code
 Copyright: 2016, Activision Publishing, Inc.
-License: Expat
-
-Files: thirdparty/borealis/game/core/shaders/sbox/hud/sdf.slangh
-Comment: 2D signed distance functions
-Copyright: 2021, Inigo Quilez
-License: Expat
-
-Files: thirdparty/borealis/game/core/shaders/passes/frame/ffx/*
-Comment: AMD FidelityFX Super Resolution 1 and the FidelityFX A-library (includes FLOAT APPROXIMATIONS by Michal Drobot).
- CAUTION: these are revision v1.20210426, whose headers still refer to AMD's "BETA SOFTWARE EVALUATION LICENSE
- AGREEMENT" (LICENSE.txt, not available). AMD's public release v1.20210629 of the same files
- (github.com/GPUOpen-Effects/FidelityFX-FSR) carries the MIT licence instead; that text is in
- thirdparty/borealis/game/thirdpartylegalnotices/licenses/fsr1-amd-mit. The beta revision is not
- confirmed to be MIT-licensed. Replace these two headers with the 20210629 release (code differs,
- so re-test the fsr1 shaders) before any release.
-Copyright: 2021, Advanced Micro Devices, Inc.
- 2014, Michal Drobot
 License: Expat
 
 Files: thirdparty/slang/*
@@ -4263,8 +4182,3 @@ License: GPL-3.0
  the library.  If this is what you want to do, use the GNU Lesser General
  Public License instead of this License.  But first, please read
  <https://www.gnu.org/licenses/why-not-lgpl.html>.
-
-License: CC-BY-SA-3.0
- Creative Commons Attribution-ShareAlike 3.0 Unported. The full legal code is at
- https://creativecommons.org/licenses/by-sa/3.0/legalcode (not reproduced here; the affected
- files are three short snippets in thirdparty/borealis/engine/Sandbox.System, see their stanza).

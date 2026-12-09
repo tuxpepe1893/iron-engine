@@ -126,7 +126,7 @@ sealed class FrameSuite
 		File.WriteAllBytes( path, Png( rgba, r.Width, r.Height ) );
 	}
 
-	static byte[] Png( byte[] rgba, int w, int h )
+	internal static byte[] Png( byte[] rgba, int w, int h )
 	{
 		var raw = new MemoryStream();
 		for ( int y = 0; y < h; y++ ) { raw.WriteByte( 0 ); raw.Write( rgba, y * w * 4, w * 4 ); }

@@ -19,6 +19,7 @@ using Sandbox;
 //   --cache DIR      shader cache folder (use a fresh one to see a cold run)
 //   --png FILE       output image
 //   --validation     enable the Vulkan validation layer
+//   --shaders        run the shader suite (ShaderSuite.cs): every shader the renderer draws with
 //   --frames         run the FrameData scenes (FrameSuite.cs) instead of the phase 1 scene
 //   --timeout SEC    how long to wait for shader compiles (default 600)
 const int W = 800, H = 500;
@@ -28,11 +29,13 @@ string cacheArg = null, pngArg = null;
 var validation = false;
 var timeout = 600;
 var framesSuite = false;
+var shadersSuite = false;
 for ( int i = 0; i < args.Length; i++ )
 {
 	switch ( args[i] )
 	{
 		case "--frames": framesSuite = true; break;
+		case "--shaders": shadersSuite = true; break;
 		case "--cache": cacheArg = args[++i]; break;
 		case "--png": pngArg = args[++i]; break;
 		case "--validation": validation = true; break;
@@ -56,10 +59,17 @@ var messages = new List<string>();
 var clock = Stopwatch.StartNew();
 using var device = new BorealisDevice( new BorealisDeviceOptions
 {
-	ContentDir = contentDir, SlangDir = slangDir, CacheDir = cacheDir, Validation = validation,
+	ContentDir = contentDir, SlangDir = slangDir, CacheDir = cacheDir, Validation = validation, ExtraContentDirs = [Path.Combine( root, "drivers", "borealis" )],
 	Message = m => { lock ( messages ) messages.Add( m ); },
 } );
 Console.WriteLine( $"device: {device.Description} (created in {clock.Elapsed.TotalSeconds:F2} s)" );
+
+if ( shadersSuite )
+{
+	var code = new ShaderSuite( device, Path.GetDirectoryName( Path.GetFullPath( pngPath ) ), TimeSpan.FromSeconds( timeout ) ).Run();
+	lock ( messages ) { Console.WriteLine( $"driver messages: {messages.Count}" + string.Concat( messages.Take( 5 ).Select( m => "\n      " + m ) ) ); }
+	return code;
+}
 
 if ( framesSuite )
 {

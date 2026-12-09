@@ -118,13 +118,13 @@ public static partial class SandboxSystemExtensions
 	/// </summary>
 	public static float Gaussian( this Random self, float mean = 0f, float stdDev = 1f )
 	{
-		// From https://stackoverflow.com/a/218600
+		// Box-Muller: a point of the plane whose distance from the origin is Rayleigh distributed (from a uniform draw by inverting
+		// its distribution) and whose direction is uniform has independent standard normal coordinates; take one of them.
+		// 1 - NextSingle() is in (0, 1], so the logarithm is finite.
+		var radius = MathF.Sqrt( -2f * MathF.Log( 1f - self.NextSingle() ) );
+		var angle = MathF.Tau * self.NextSingle();
 
-		var u1 = 1f - self.NextSingle();
-		var u2 = 1f - self.NextSingle();
-		var randStdNormal = MathF.Sqrt( -2.0f * MathF.Log( u1 ) ) * MathF.Sin( 2.0f * MathF.PI * u2 );
-
-		return mean + stdDev * randStdNormal;
+		return mean + stdDev * radius * MathF.Cos( angle );
 	}
 
 	/// <summary>

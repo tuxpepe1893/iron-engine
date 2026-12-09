@@ -1,2 +1,0 @@
-// ffd.fxc: the include name shaders have always used, kept for them; what it declares is ours, in sbox/ffd.slangh.
-#include "sbox/ffd.slangh"

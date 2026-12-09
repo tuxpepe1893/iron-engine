@@ -85,11 +85,11 @@ Files extracted from upstream source:
 - `engine/Sandbox.System/`: a slim project, same assembly name, no NuGet packages. 59 upstream `.cs` files (math structs, Color,
   StringToken, JobDispatcher, RealTime, MathX and what they need) plus `IronStubs.cs`, which is not upstream (logger, editor
   attribute markers, Humanizer's metric formatter, `InternalsVisibleTo`)
-- `game/core/shaders/` (the whole shader source tree, without the `*.shader.meta` files, which only hold a guid the loader never reads)
-- `game/thirdpartylegalnotices/licenses/{bend-studio-screen-space-shadows,fidelityfx-sdk,intel-cmaa2,vulkan-headers,xxhash}` and, added by Iron, `{fsr1-amd-mit,glslang,meshoptimizer,zstd}` (from upstream and AMD's FSR1 release; see COPYRIGHT.txt)
+- `game/core/shaders/`, trimmed to the 110 files the renderer opens (the `*.shader.meta` files only hold a guid the loader never reads). See "Licence trim" below.
+- `game/thirdpartylegalnotices/licenses/{fidelityfx-sdk,vulkan-headers,xxhash}` and, added by Iron, `{glslang,meshoptimizer,zstd}` (see COPYRIGHT.txt)
 - `LICENSE.md`
 
-25 shader files from Source 2 carry a Valve Corporation copyright header (all in `game/core/shaders`, listed in `COPYRIGHT.txt`); upstream distributes them in its MIT repository, but Valve's terms are not verified and must be resolved before a release. The FSR1 headers in `passes/frame/ffx` are AMD's 20210426 beta revision (beta licence text, unavailable); AMD's 20210629 release is MIT. Both are open licensing items in `COPYRIGHT.txt`.
+The 25 shader files from Source 2 that carried a Valve Corporation copyright header (all in `game/core/shaders`) are removed (`git rm`, none is loaded by the renderer); Iron's own MIT replacements are in `drivers/borealis/shaders` (`iron_unlit.shader`, `iron_sky_panorama.shader`). AMD FSR1 (`passes/frame/ffx/*`, `fsr1_easu.shader`, `fsr1_rcas.shader`) is removed: its headers were AMD's beta-licensed 20210426 revision and nothing in the renderer uses it (`ShaderAliases.cs` still maps the names `fsr1_easu` and `fsr1_rcas`, which now resolve to nothing; AMD's MIT 20210629 release could be vendored again if upscaling is wanted).
 The Slang native libraries are not vendored: `misc/scripts/install_slang.py` downloads Slang 2026.14.1 into `thirdparty/slang/<platform>/`.
 
 Patches (apply in order with `git apply` from the repository root; each is also a commit):
@@ -99,6 +99,7 @@ Patches (apply in order with `git apply` from the repository root; each is also 
 - `0003-free-meshes.patch`: `RenderMesh.Free()`, `GpuMesh.Free()`, `BackendMesh.Free()` release a mesh's GPU buffers and page ranges
 - `0004-drop-vfx-dictionary.patch`: no embedded vfx dictionary; compiled `.shader_c` reads fail as unreadable files
 - `0005-native-folder-override.patch`: `EngineFolders.NativeFolder` names the folder Slang is loaded from
+- `0006-clean-room-sandbox-system-snippets.patch`: `UnsignedMod`, `Random.Gaussian` and `BBox.Transform` rewritten from scratch; upstream's versions were taken from (or modelled on) Stack Overflow answers and a gist, whose licence (CC BY-SA, none) Iron cannot carry
 
 
 ## brotli
@@ -1299,3 +1300,24 @@ Files extracted from upstream source:
 
 - `lib/{common/,compress/,decompress/,zstd.h,zstd_errors.h}`
 - `LICENSE`
+
+## Licence trim (shaders)
+
+Before the open-source release the vendored shader tree was cut from 416 files (2,230,690 bytes) to 110 files (784,823 bytes),
+and `thirdparty/borealis` from 870 files (8,561,764 bytes) to 562 files (7,097,404 bytes; the patch 0006 files are included).
+What was removed, each in its own commit:
+
+- the 25 files with a Valve Corporation copyright header;
+- AMD FSR1 (`passes/frame/ffx`, `fsr1_easu`, `fsr1_rcas`, the beta-licensed headers) and its licence text;
+- `game/core/shaders/legacy` (Source 2 `.fxc` and `.hlsl`), except `vr_common_features.fxc` and `vr_shared_standard_vs_code.fxc`, which the standard surface compiles;
+- third-party shader code: XeGTAO, Intel CMAA2, Bend Studio screen space shadows and Inigo Quilez's 2D SDFs, with their licence texts;
+- every other shader file that no harness run opens: glass, foliage, fur, skin, eyeball, terrain, water, sprite, particles' lighting, post-processing (bloom, DoF, uber), the meshlet and instance culling variants, skinning, motion vectors, SSR, DDGI, the debug and tools shaders, and the unused `sbox/*.slangh` includes.
+
+How the keep list was measured: `strace -f -e trace=file` over cold-cache runs of the three suites of
+`drivers/borealis/tests/Iron.Borealis.Harness` (phase 1, `--frames`, `--shaders`), keeping every file under `thirdparty/borealis`
+or `drivers/borealis/shaders` that a run opened. The runs cover the standard surface (lit, unlit, translucent, additive, alpha
+tested), `vertex_color`, `line`, `atmosphere_sky`, Iron's `iron_unlit` and `iron_sky_panorama`, the depth, shadow (spot, point,
+extra sun), GPU-driven cull, Hi-Z, clustered light culling and env map filtering passes, fog, wireframe (`tools_view`) and an orthographic view.
+`BackendDevice.CheckRecords` hashes `sbox/records.slangh` and `sbox/record_offsets.slangh` (and the generated header), which are kept, so it needed no patch.
+A shader this list does not cover fails to load at run time (a stand-in or an error), never silently. Restore a removed file from
+git history (the commits named above) when a later stage needs it, and add a harness check that opens it.

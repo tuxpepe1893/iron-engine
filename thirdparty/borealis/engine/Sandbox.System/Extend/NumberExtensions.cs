@@ -137,8 +137,9 @@ public static partial class SandboxSystemExtensions
 	/// </summary>
 	public static int UnsignedMod( this int a, int b )
 	{
-		// pasted from https://stackoverflow.com/questions/2691025/mathematical-modulus-in-c-sharp
-		return (Math.Abs( a * b ) + a) % b;
+		// C#'s remainder takes the dividend's sign: a negative one is a step too far below zero, so add the divisor's magnitude back.
+		var remainder = a % b;
+		return remainder < 0 ? remainder + Math.Abs( b ) : remainder;
 	}
 
 	/// <summary>

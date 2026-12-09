@@ -1,0 +1,91 @@
+diff --git a/thirdparty/borealis/engine/Sandbox.System/Extend/NumberExtensions.cs b/thirdparty/borealis/engine/Sandbox.System/Extend/NumberExtensions.cs
+index 996e14f..5c8911d 100644
+--- a/thirdparty/borealis/engine/Sandbox.System/Extend/NumberExtensions.cs
++++ b/thirdparty/borealis/engine/Sandbox.System/Extend/NumberExtensions.cs
+@@ -137,8 +137,9 @@ public static partial class SandboxSystemExtensions
+ 	/// </summary>
+ 	public static int UnsignedMod( this int a, int b )
+ 	{
+-		// pasted from https://stackoverflow.com/questions/2691025/mathematical-modulus-in-c-sharp
+-		return (Math.Abs( a * b ) + a) % b;
++		// C#'s remainder takes the dividend's sign: a negative one is a step too far below zero, so add the divisor's magnitude back.
++		var remainder = a % b;
++		return remainder < 0 ? remainder + Math.Abs( b ) : remainder;
+ 	}
+ 
+ 	/// <summary>
+diff --git a/thirdparty/borealis/engine/Sandbox.System/Extend/RandomExtension.cs b/thirdparty/borealis/engine/Sandbox.System/Extend/RandomExtension.cs
+index d5c70eb..1bde288 100644
+--- a/thirdparty/borealis/engine/Sandbox.System/Extend/RandomExtension.cs
++++ b/thirdparty/borealis/engine/Sandbox.System/Extend/RandomExtension.cs
+@@ -118,13 +118,13 @@ public static partial class SandboxSystemExtensions
+ 	/// </summary>
+ 	public static float Gaussian( this Random self, float mean = 0f, float stdDev = 1f )
+ 	{
+-		// From https://stackoverflow.com/a/218600
++		// Box-Muller: a point of the plane whose distance from the origin is Rayleigh distributed (from a uniform draw by inverting
++		// its distribution) and whose direction is uniform has independent standard normal coordinates; take one of them.
++		// 1 - NextSingle() is in (0, 1], so the logarithm is finite.
++		var radius = MathF.Sqrt( -2f * MathF.Log( 1f - self.NextSingle() ) );
++		var angle = MathF.Tau * self.NextSingle();
+ 
+-		var u1 = 1f - self.NextSingle();
+-		var u2 = 1f - self.NextSingle();
+-		var randStdNormal = MathF.Sqrt( -2.0f * MathF.Log( u1 ) ) * MathF.Sin( 2.0f * MathF.PI * u2 );
+-
+-		return mean + stdDev * randStdNormal;
++		return mean + stdDev * radius * MathF.Cos( angle );
+ 	}
+ 
+ 	/// <summary>
+diff --git a/thirdparty/borealis/engine/Sandbox.System/Math/BBox.cs b/thirdparty/borealis/engine/Sandbox.System/Math/BBox.cs
+index e965758..389339c 100644
+--- a/thirdparty/borealis/engine/Sandbox.System/Math/BBox.cs
++++ b/thirdparty/borealis/engine/Sandbox.System/Math/BBox.cs
+@@ -126,34 +126,18 @@ public struct BBox : System.IEquatable<BBox>
+ 	/// </summary>
+ 	public readonly BBox Transform( in Transform transform )
+ 	{
+-		// Inspired by https://gist.github.com/cmf028/81e8d3907035640ee0e3fdd69ada543f (Solution3)
+-		Vector3 center = Center;
+-		Vector3 extents = Extents;
+-
+-		// Transform center with the full transform
+-		Vector3 transformedCenter = transform.PointToWorld( center );
+-
+-		// Get rotation matrix components and take absolute values
+-		// We need the absolute value of each rotation component multiplied by scale
+-		Rotation rotation = transform.Rotation;
+-		Vector3 scale = transform.Scale;
+-
+-		// Axis transformation
+-		Vector3 absX = (rotation.Forward * scale.x).Abs();
+-		Vector3 absY = (rotation.Right * scale.y).Abs();
+-		Vector3 absZ = (rotation.Up * scale.z).Abs();
+-
+-		// Apply absolute rotation+scale to extents (using dot product)
+-		Vector3 transformedExtents = new Vector3(
+-			absX.x * extents.x + absY.x * extents.y + absZ.x * extents.z,
+-			absX.y * extents.x + absY.y * extents.y + absZ.y * extents.z,
+-			absX.z * extents.x + absY.z * extents.y + absZ.z * extents.z
+-		);
+-
+-		return new BBox(
+-			transformedCenter - transformedExtents,
+-			transformedCenter + transformedExtents
+-		);
++		// The image of a box under a rotation and scale is a box around the transformed centre. Each local axis maps to a world
++		// vector (the rotation's axis times the scale); its absolute components, times the local half size along that axis, add up
++		// to the half size of the world box.
++		var center = transform.PointToWorld( Center );
++		var half = Extents;
++		var rotation = transform.Rotation;
++		var scale = transform.Scale;
++		var reach = (rotation.Forward * scale.x).Abs() * half.x
++			+ (rotation.Right * scale.y).Abs() * half.y
++			+ (rotation.Up * scale.z).Abs() * half.z;
++
++		return new BBox( center - reach, center + reach );
+ 	}
+ 
+ 	/// <summary>
