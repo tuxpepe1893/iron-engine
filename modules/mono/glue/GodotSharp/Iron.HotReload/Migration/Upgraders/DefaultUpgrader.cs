@@ -192,7 +192,7 @@ public class DefaultUpgrader : Hotload.InstanceUpgrader
         for (; type != null; type = type.BaseType) yield return type;
     }
 
-    private (FieldInfo? SrcField, FieldInfo DstField)[] GetFieldsToProcess(Type? oldType, Type newType, bool canSkip)
+    internal (FieldInfo? SrcField, FieldInfo DstField)[] GetFieldsToProcess(Type? oldType, Type newType, bool canSkip)
     {
         var key = (oldType, newType, canSkip);
         if (_fieldCache.TryGetValue(key, out var cached)) return cached;

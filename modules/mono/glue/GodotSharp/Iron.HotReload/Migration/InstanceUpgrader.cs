@@ -138,7 +138,15 @@ public sealed partial class Hotload
             return true;
         }
 
-        public bool TryUpgradeInstance(object oldInstance, object newInstance) => OnTryUpgradeInstance(oldInstance, newInstance, true);
+        public bool TryUpgradeInstance(object oldInstance, object newInstance)
+        {
+            // The new instance was created elsewhere (a readonly static's initializer, say), so upgraders can only
+            // treat it as the upgraded form of the old instance if it has exactly the type that replaces the old one.
+            if (newInstance.GetType() != GetNewType(oldInstance.GetType()))
+                return false;
+
+            return OnTryUpgradeInstance(oldInstance, newInstance, true);
+        }
 
         protected void ScheduleProcessInstance(object oldInstance, object newInstance) => _hotload.ScheduleInstanceTask(this, oldInstance, newInstance);
         protected void ScheduleLateProcessInstance(object oldInstance, object newInstance) => _hotload.ScheduleLateInstanceTask(this, oldInstance, newInstance);

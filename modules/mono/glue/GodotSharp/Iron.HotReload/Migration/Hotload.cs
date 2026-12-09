@@ -316,7 +316,16 @@ public sealed partial class Hotload
             madeSubstitution |= arg != args[i];
             args[i] = arg;
         }
-        return madeSubstitution ? newDef.MakeGenericType(args) : oldType;
+        if (!madeSubstitution) return oldType;
+        try
+        {
+            return newDef.MakeGenericType(args);
+        }
+        catch (ArgumentException)
+        {
+            // A tighter constraint can remove this constructed type while its definition survives.
+            return null;
+        }
     }
 
     private void ReportSwappedOutAssemblyReference(Type type, Assembly oldAsm)
@@ -544,6 +553,7 @@ public sealed partial class Hotload
         }
         // A static that was cleared at runtime stays cleared: the new initializer must not bring the object back.
         if (current == null) return newField.IsInitOnly ? null : (newField, null);
+        if (UpgraderGroup.IsRuntimeContinuation(current)) return null;
 
         EnsureStarted();
         var outer = CurrentPath;

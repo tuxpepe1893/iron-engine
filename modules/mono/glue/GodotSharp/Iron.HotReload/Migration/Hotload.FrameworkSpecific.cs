@@ -76,6 +76,52 @@ public sealed partial class Hotload
         }
     }
 
+    /// <summary>
+    /// The instructions of a method body with their field and method operands resolved, or null if the body can't be read.
+    /// Unresolvable operands are left null, so callers that must be conservative should treat the whole body as unknown.
+    /// </summary>
+    internal static List<(OpCode Op, FieldInfo? Field, MethodBase? Call)>? ReadMemberOperands(MethodBase method)
+    {
+        byte[]? il;
+        try { il = method.GetMethodBody()?.GetILAsByteArray(); }
+        catch (Exception) { return null; }
+        if (il == null) return null;
+        var typeArgs = method.DeclaringType!.IsGenericType ? method.DeclaringType.GetGenericArguments() : null;
+        var methodArgs = method.IsGenericMethodDefinition ? method.GetGenericArguments() : null;
+        var result = new List<(OpCode, FieldInfo?, MethodBase?)>();
+        for (var offset = 0; offset < il.Length;)
+        {
+            ushort code = il[offset++];
+            if (code == 0xfe && offset < il.Length) code = (ushort)(0xfe00 | il[offset++]);
+            if (!OpCodeTable.TryGetValue(code, out var opcode)) return null;
+            FieldInfo? field = null;
+            MethodBase? call = null;
+            try
+            {
+                if (opcode.OperandType == OperandType.InlineField) field = method.Module.ResolveField(BitConverter.ToInt32(il, offset), typeArgs, methodArgs);
+                else if (opcode.OperandType == OperandType.InlineMethod) call = method.Module.ResolveMethod(BitConverter.ToInt32(il, offset), typeArgs, methodArgs);
+                else if (opcode.OperandType == OperandType.InlineTok)
+                {
+                    var member = method.Module.ResolveMember(BitConverter.ToInt32(il, offset), typeArgs, methodArgs);
+                    field = member as FieldInfo;
+                    call = member as MethodBase;
+                }
+            }
+            catch (Exception) { return null; }
+            result.Add((opcode, field, call));
+            offset += opcode.OperandType switch
+            {
+                OperandType.InlineNone => 0,
+                OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+                OperandType.InlineVar => 2,
+                OperandType.InlineI8 or OperandType.InlineR => 8,
+                OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(il, offset),
+                _ => 4,
+            };
+        }
+        return result;
+    }
+
     internal int GetScopeMethodOrdinal(MethodBase scopeMethod)
     {
         if (ScopeMethodOrdinals.TryGetValue(scopeMethod, out var ordinal)) return ordinal;

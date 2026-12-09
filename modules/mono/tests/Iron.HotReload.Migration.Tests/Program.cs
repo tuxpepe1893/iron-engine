@@ -42,5 +42,6 @@ internal static partial class Cases
         Containers();
         Async();
         Misc();
+        Hardening();
     }
 }

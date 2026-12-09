@@ -417,8 +417,22 @@ namespace Iron.HotReload
             return GetUpgradersForType(type).Length > 0;
         }
 
+        /// <summary>
+        /// .NET 11 runtime-async keeps a suspended method's state in a <c>System.Runtime.CompilerServices.Continuation</c>.
+        /// The runtime generates their subclasses, whose <see cref="object.GetType"/> throws, so they can't be walked.
+        /// </summary>
+        private static readonly Type RuntimeContinuationType = typeof(object).Assembly.GetType("System.Runtime.CompilerServices.Continuation");
+
+        internal static bool IsRuntimeContinuation(object instance) => RuntimeContinuationType?.IsInstanceOfType(instance) == true;
+
         public bool TryCreateNewInstance(object oldInstance, out object newInstance)
         {
+            if (IsRuntimeContinuation(oldInstance))
+            {
+                newInstance = oldInstance;
+                return true;
+            }
+
             foreach (var instanceUpgrader in GetUpgradersForType(oldInstance.GetType()))
             {
                 if (instanceUpgrader.TryCreateNewInstance(oldInstance, out newInstance))
@@ -433,6 +447,8 @@ namespace Iron.HotReload
 
         public bool TryUpgradeInstance(object oldInstance, object newInstance)
         {
+            if (IsRuntimeContinuation(oldInstance)) return ReferenceEquals(oldInstance, newInstance);
+
             foreach (var instanceUpgrader in GetUpgradersForType(oldInstance.GetType()))
             {
                 if (instanceUpgrader.TryUpgradeInstance(oldInstance, newInstance))
