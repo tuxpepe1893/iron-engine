@@ -17,6 +17,7 @@ misc/msvs/* eol=crlf
 # The above only works properly for Git 2.10+, so for older versions
 # we need to manually list the binary files we don't want modified.
 *.icns binary
+*.exr binary
 *.ico binary
 *.jar binary
 *.png binary

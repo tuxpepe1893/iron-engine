@@ -15,3 +15,13 @@ if env.editor_build:
     env_worldscape3d.add_source_files(env.modules_sources, "editor/*.cpp")
     env_worldscape3d.add_source_files(env.modules_sources, "editor/menu/*.cpp")
     env_worldscape3d.add_source_files(env.modules_sources, "editor/ui/*.cpp")
+
+    # Terrain brush images are stored as binary .exr files and embedded as C arrays at build time.
+    import worldscape_3d_builders
+
+    for brush in sorted(Glob("editor/ui/brushes/*.exr"), key=str):
+        env_worldscape3d.CommandNoCache(
+            str(brush)[: -len(".exr")] + ".gen.h",
+            brush,
+            env.Run(worldscape_3d_builders.make_brush_header),
+        )

@@ -64,6 +64,13 @@ Copyright: 2023-2026, Cory Petkovsek, Roope Palmroos, and Contributors
  2026-present, David Tatikashvili and Iron Engine contributors
 License: Expat
 
+Files: modules/worldscape_3d/editor/ui/brushes/*.exr
+Comment: Terrain brush images, unmodified copies of the files in
+ project/addons/terrain_3d/brushes of https://github.com/TokisanGames/Terrain3D
+ (embedded as C arrays at build time)
+Copyright: 2023-2026, Cory Petkovsek, Roope Palmroos, and Contributors
+License: Expat
+
 Files: editor/scene/3d/mapping/*
  scene/3d/polygon_mesh_instance_3d.*
  scene/resources/3d/polygon_mesh*
