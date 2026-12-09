@@ -361,6 +361,10 @@ namespace GodotTools.Export
 
                     var manifest = new StringBuilder();
 
+                    // The 3D renderer (Borealis) loads from <assemblies folder>/Borealis, next to the project's assemblies.
+                    if (platform is OS.Platforms.Windows or OS.Platforms.LinuxBSD or OS.Platforms.MacOS)
+                        CopyBorealis(publishOutputDir);
+
                     // Add to the exported project shared object list or packed resources.
                     RecursePublishContents(publishOutputDir,
                         filterDir: dir =>
@@ -525,6 +529,33 @@ namespace GodotTools.Export
                 AddAppleEmbeddedPlatformEmbeddedFramework(xcFrameworkPath);
             }
             _managedPublishComplete = true;
+        }
+
+        /// <summary>
+        /// Copies the editor's 3D renderer (GodotSharp/Borealis: Iron.Borealis and the Borealis assemblies, the shaders under
+        /// game/ and the Slang libraries under game/bin) into the publish output, so the export carries it. The native side
+        /// finds it as &lt;assemblies folder&gt;/Borealis. Without it an exported game draws no 3D.
+        /// </summary>
+        private void CopyBorealis(string publishOutputDir)
+        {
+            string source = Path.Combine(Path.GetDirectoryName(GodotSharpDirs.DataEditorToolsDir)!, "Borealis");
+
+            if (!System.IO.File.Exists(Path.Combine(source, "Iron.Borealis.dll")))
+            {
+                GetExportPlatform().AddMessage(EditorExportPlatform.ExportMessageType.Warning, "Export .NET Project",
+                    $"The 3D renderer was not found at '{source}': the exported game will not draw 3D.");
+                return;
+            }
+
+            string target = Path.Combine(publishOutputDir, "Borealis");
+
+            foreach (string dir in System.IO.Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories))
+                System.IO.Directory.CreateDirectory(Path.Combine(target, Path.GetRelativePath(source, dir)));
+
+            System.IO.Directory.CreateDirectory(target);
+
+            foreach (string file in System.IO.Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+                System.IO.File.Copy(file, Path.Combine(target, Path.GetRelativePath(source, file)), overwrite: true);
         }
 
         private static void RecursePublishContents(string path, Func<string, bool> filterDir,

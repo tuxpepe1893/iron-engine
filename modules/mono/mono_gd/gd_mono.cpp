@@ -55,7 +55,6 @@
 #include "core/os/thread.h"
 #include "servers/display/display_server.h"
 
-#ifdef UNIX_ENABLED
 #ifdef GLES3_ENABLED
 #include "drivers/borealis/borealis_backend.h"
 #endif
@@ -63,6 +62,7 @@
 #include "editor/file_system/editor_paths.h"
 #endif
 
+#ifdef UNIX_ENABLED
 #include <dlfcn.h>
 #endif
 
