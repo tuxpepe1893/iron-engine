@@ -64,6 +64,19 @@ public sealed class ReloadMetadataGenerator : ISourceGenerator
                     continue;
                 Add(symbol.ContainingType, "<" + symbol.Name + ">k__BackingField", symbol.Type, property.Initializer?.Value, model, output, seen);
             }
+            // A positional record property is initialized from its primary constructor parameter. Without a default
+            // value the parameter is always passed in, so an instance that predates it starts with default(T), like
+            // a field assigned in a constructor. A default value is the property's initializer.
+            foreach (var parameter in tree.GetRoot().DescendantNodes().OfType<ParameterSyntax>())
+            {
+                if (parameter.Parent?.Parent is not RecordDeclarationSyntax record || record.ParameterList != parameter.Parent ||
+                    model.GetDeclaredSymbol(record) is not INamedTypeSymbol recordType) continue;
+                // A positional parameter only creates a property when the record doesn't inherit or declare one by that name.
+                var property = recordType.GetMembers(parameter.Identifier.Text).OfType<IPropertySymbol>()
+                    .FirstOrDefault(p => !p.IsStatic && p.DeclaringSyntaxReferences.Any(r => r.GetSyntax() == parameter));
+                if (property == null) continue;
+                Add(recordType, "<" + property.Name + ">k__BackingField", property.Type, parameter.Default?.Value, model, output, seen);
+            }
         }
         foreach (var type in types.Values)
         {
