@@ -99,6 +99,7 @@ Patches (apply in order with `git apply` from the repository root; each is also 
 - `0003-free-meshes.patch`: `RenderMesh.Free()`, `GpuMesh.Free()`, `BackendMesh.Free()` release a mesh's GPU buffers and page ranges
 - `0004-drop-vfx-dictionary.patch`: no embedded vfx dictionary; compiled `.shader_c` reads fail as unreadable files
 - `0005-native-folder-override.patch`: `EngineFolders.NativeFolder` names the folder Slang is loaded from
+- `0006-clean-room-sandbox-system-snippets.patch`: `UnsignedMod`, `Random.Gaussian` and `BBox.Transform` rewritten from scratch; upstream's versions were taken from (or modelled on) Stack Overflow answers and a gist, whose licence (CC BY-SA, none) Iron cannot carry
 
 
 ## brotli

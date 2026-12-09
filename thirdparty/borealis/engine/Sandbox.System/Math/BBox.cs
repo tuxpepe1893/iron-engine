@@ -126,34 +126,18 @@ public struct BBox : System.IEquatable<BBox>
 	/// </summary>
 	public readonly BBox Transform( in Transform transform )
 	{
-		// Inspired by https://gist.github.com/cmf028/81e8d3907035640ee0e3fdd69ada543f (Solution3)
-		Vector3 center = Center;
-		Vector3 extents = Extents;
+		// The image of a box under a rotation and scale is a box around the transformed centre. Each local axis maps to a world
+		// vector (the rotation's axis times the scale); its absolute components, times the local half size along that axis, add up
+		// to the half size of the world box.
+		var center = transform.PointToWorld( Center );
+		var half = Extents;
+		var rotation = transform.Rotation;
+		var scale = transform.Scale;
+		var reach = (rotation.Forward * scale.x).Abs() * half.x
+			+ (rotation.Right * scale.y).Abs() * half.y
+			+ (rotation.Up * scale.z).Abs() * half.z;
 
-		// Transform center with the full transform
-		Vector3 transformedCenter = transform.PointToWorld( center );
-
-		// Get rotation matrix components and take absolute values
-		// We need the absolute value of each rotation component multiplied by scale
-		Rotation rotation = transform.Rotation;
-		Vector3 scale = transform.Scale;
-
-		// Axis transformation
-		Vector3 absX = (rotation.Forward * scale.x).Abs();
-		Vector3 absY = (rotation.Right * scale.y).Abs();
-		Vector3 absZ = (rotation.Up * scale.z).Abs();
-
-		// Apply absolute rotation+scale to extents (using dot product)
-		Vector3 transformedExtents = new Vector3(
-			absX.x * extents.x + absY.x * extents.y + absZ.x * extents.z,
-			absX.y * extents.x + absY.y * extents.y + absZ.y * extents.z,
-			absX.z * extents.x + absY.z * extents.y + absZ.z * extents.z
-		);
-
-		return new BBox(
-			transformedCenter - transformedExtents,
-			transformedCenter + transformedExtents
-		);
+		return new BBox( center - reach, center + reach );
 	}
 
 	/// <summary>
