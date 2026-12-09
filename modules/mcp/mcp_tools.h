@@ -49,6 +49,7 @@
 #include "modules/modules_enabled.gen.h" // For MODULE_PANORAMA_ENABLED.
 
 class Node;
+class Script;
 
 class MCPTools : public Object {
 	GDCLASS(MCPTools, Object)
@@ -99,6 +100,11 @@ protected:
 public:
 	MCPTools();
 	~MCPTools();
+
+	/// Checks that p_script can be attached to p_object; false and a message in r_error when it cannot. A C# script
+	/// whose class is not loaded (the project assembly is not built) has no base type and gets a "run `iron build`" message.
+	/// Shared by the MCP setter and the CLI's property setter.
+	static bool check_script_attachable(const Object *p_object, const Ref<Script> &p_script, String &r_error);
 
 	/// Get all tool definitions (built-in tools, then tools added with MCPServer.register_tool)
 	static Array get_tool_definitions();

@@ -229,7 +229,7 @@ MCPTools::ToolResult MCPTools::tool_iron_cli(const Dictionary &p_args) {
 			result.set_error(child_error, "invalid_value");
 			return result;
 		}
-		if (!project.is_empty() && IronCLI::to_global_path(project).simplify_path().trim_suffix("/") != IronCLI::get_project_dir().simplify_path().trim_suffix("/")) {
+		if (!project.is_empty() && !IronCLI::is_same_directory(IronCLI::to_global_path(project), IronCLI::get_project_dir())) {
 			// The child engine is not embedded, so it would not refuse what the in-process path refuses: do it here.
 			IronCLI::GlobalOptions globals;
 			IronCLI::Invocation inv;

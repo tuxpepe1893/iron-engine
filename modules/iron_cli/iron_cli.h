@@ -263,6 +263,8 @@ public:
 	static String to_res_path(const String &p_path); // Accepts res://, absolute and project-relative paths.
 	static String to_global_path(const String &p_path);
 	static bool is_inside_project(const String &p_path);
+	// True when both paths name the same directory: symlinks and differently spelled paths are resolved first.
+	static bool is_same_directory(const String &p_a, const String &p_b);
 };
 
 // Registration entry points for the command groups (one per source file).

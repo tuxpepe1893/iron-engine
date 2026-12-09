@@ -53,12 +53,13 @@ renderer/rendering_method="gl_compatibility"
 
 
 class Session:
-    def __init__(self, engine, project, errors):
+    def __init__(self, engine, project, errors, env=None):
         self.process = subprocess.Popen(
             [str(engine), "--headless", "--audio-driver", "Dummy", "--mcp-server", "--path", str(project)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=errors,
+            env=env,
             text=True,
             bufsize=1,
         )
@@ -128,6 +129,42 @@ def png_info(data, directory, name):
     return width, height, colors
 
 
+def check_without_display(engine):
+    """#168 in a headless CI: no DISPLAY, so the game is headless and every capture fails with an actionable message."""
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-nodisplay-") as directory, tempfile.TemporaryFile(mode="w+") as errors:
+        project = Path(directory) / "project"
+        project.mkdir()
+        (project / "project.iron").write_text(PROJECT)
+        (project / "main.tscn").write_text(MAIN_SCENE)
+        session = Session(engine, project, errors, env)
+        try:
+            session.rpc(
+                "initialize",
+                {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}},
+            )
+            session.process.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+            session.process.stdin.flush()
+            started = session.json("project_config", {"action": "run"})
+            assert started["render"] == "headless" and "--headless" in started["command_line"], started
+            session.wait_connected()
+            failed = session.game("capture", fail=True)
+            assert failed["structuredContent"]["error"]["code"] == "unavailable", failed
+            assert "render=background" in failed["content"][0]["text"] and "xvfb-run" in failed["content"][0]["text"], failed
+            layout = {"context": "game", "timeout": 30}
+            session.tool("ui_action", {"action": "load_layout", "path": "panorama://menu_kit/main_menu.html", **layout})
+            ui = session.tool("ui_action", {"action": "capture", **layout}, fail=True)
+            assert "[unavailable]" in ui["content"][0]["text"] and "render=background" in ui["content"][0]["text"], ui
+            assert session.text("project_config", {"action": "stop"}) == "Stopped"
+            session.process.stdin.close()
+            assert session.process.wait(timeout=30) == 0
+        finally:
+            session.selector.close()
+            if session.process.poll() is None:
+                session.process.kill()
+    print("IRON_MCP_GAME_PASS: no display: auto runs headless, capture fails with a hint")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
@@ -138,7 +175,9 @@ def main():
     )
     args = parser.parse_args()
     if not os.environ.get("DISPLAY"):
-        print("SKIP: no DISPLAY; run under xvfb-run to exercise the rendered game")
+        # CI without a display: `auto` must fall back to headless and capture must say how to get a rendering game.
+        check_without_display(args.engine.resolve())
+        print("SKIP: no DISPLAY; run under xvfb-run to exercise the rendered game (PNG capture)")
         sys.exit(0)
     with tempfile.TemporaryDirectory(prefix="iron-mcp-game-") as directory, tempfile.TemporaryFile(mode="w+") as errors:
         project = Path(directory) / "project"
@@ -165,6 +204,19 @@ def main():
             assert started["pid"] > 0 and started["port"] > 0, started
             assert started["log"].endswith("mcp_game.log"), started
             assert "--background" in started["command_line"] and "--headless" not in started["command_line"], started
+            # -- the Panorama capture of the game renders too
+            session.wait_connected()
+            session.tool(
+                "ui_action",
+                {"action": "load_layout", "path": "panorama://menu_kit/main_menu.html", "context": "game", "timeout": 30},
+            )
+            session.game("wait_frames", frames=10, timeout=30)
+            ui_shot = session.tool("ui_action", {"action": "capture", "context": "game", "timeout": 30})
+            ui_image = next(c for c in ui_shot["content"] if c["type"] == "image")
+            ui_png = base64.b64decode(ui_image["data"])
+            assert ui_image["mimeType"] == "image/png" and ui_png[:8] == b"\x89PNG\r\n\x1a\n", ui_shot
+            ui_w, ui_h, ui_colors = png_info(ui_png, directory, "ui_capture.png")
+            assert ui_w > 0 and ui_h > 0 and len(ui_colors) >= 2, (ui_w, ui_h, ui_colors)
             # -- the game must not inherit the server's stdout pipe (#220): a client reading it to EOF would wait for the game
             if sys.platform.startswith("linux"):
                 assert_pipes_not_inherited(

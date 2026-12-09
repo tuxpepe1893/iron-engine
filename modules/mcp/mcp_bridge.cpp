@@ -987,7 +987,7 @@ Dictionary MCPBridge::_process_command(const Dictionary &p_cmd) {
 			return resp;
 		}
 		if (DisplayServer::get_singleton() && DisplayServer::get_singleton()->get_name() == "headless") {
-			resp["error"] = "Cannot capture a headless game: start it with project_config run render=background (or window)";
+			resp["error"] = "Cannot capture a headless game: start it with project_config run render=background (or window); that needs a display (e.g. under xvfb-run)";
 			resp["code"] = "unavailable";
 			return resp;
 		}
