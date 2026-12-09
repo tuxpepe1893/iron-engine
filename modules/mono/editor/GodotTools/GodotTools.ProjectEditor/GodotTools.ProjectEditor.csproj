@@ -5,12 +5,17 @@
     <TargetFramework>net11.0</TargetFramework>
     <LangVersion>15</LangVersion>
     <Nullable>enable</Nullable>
+    <!-- NuGet.Frameworks ships with the editor on purpose: ProjectUtils parses target frameworks before MSBuildLocator has
+         registered the SDK, and 8.0.1 is the exact version of the .NET 11 SDK's own copy. Microsoft.Build stays compile-only. -->
+    <DisableMSBuildAssemblyCopyCheck>true</DisableMSBuildAssemblyCopyCheck>
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Kept at 15.1.548 on purpose: the 18.x reference assemblies flow into GodotTools through this project reference and break its
+         build (CS0234, "Internal" resolves to a namespace from the newer Microsoft.Build assemblies instead of GodotTools.Internals.Internal). -->
     <PackageReference Include="Microsoft.Build" Version="15.1.548" ExcludeAssets="runtime" />
-    <PackageReference Include="Microsoft.Build.Locator" Version="1.6.10" />
-    <PackageReference Include="NuGet.Frameworks" Version="6.12.1" />
+    <PackageReference Include="Microsoft.Build.Locator" Version="1.11.2" />
+    <PackageReference Include="NuGet.Frameworks" Version="8.0.1" />
   </ItemGroup>
 
   <ItemGroup>

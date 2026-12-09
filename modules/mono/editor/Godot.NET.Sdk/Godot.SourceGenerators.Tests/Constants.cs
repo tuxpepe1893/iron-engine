@@ -11,7 +11,7 @@ public static class Constants
     // Can't find what needs updating to be able to access ReferenceAssemblies.Net.Net110, so we're making our own one.
     public static ReferenceAssemblies Net110 => new ReferenceAssemblies(
         "net11.0",
-        new PackageIdentity("Microsoft.NETCore.App.Ref", "11.0.0"),
+        new PackageIdentity("Microsoft.NETCore.App.Ref", "11.0.1"),
         Path.Combine("ref", "net11.0")
     );
 
