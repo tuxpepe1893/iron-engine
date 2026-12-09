@@ -96,6 +96,26 @@ internal sealed class AppMount : DirectoryMount
     protected override long? AppId => Id;
 }
 
+/// <summary>Blocks in <see cref="Initialize"/> from the second call on while <see cref="Gate"/> is set (a refresh stopped halfway).</summary>
+internal sealed class GatedMount : DirectoryMount
+{
+    public static volatile ManualResetEventSlim? Gate;
+    public static readonly ManualResetEventSlim Entered = new(false);
+
+    public override string Ident => "gated";
+    public override string Title => "Gated Game";
+
+    protected override void Initialize(InitializeContext context)
+    {
+        base.Initialize(context);
+        if (Gate is { } gate)
+        {
+            Entered.Set();
+            gate.Wait();
+        }
+    }
+}
+
 /// <summary>Indexes with awaited child work that looks up other resources of the mount from other threads.</summary>
 internal sealed class SlowMount : DirectoryMount
 {

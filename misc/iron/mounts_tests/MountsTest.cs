@@ -535,6 +535,22 @@ public partial class MountsTest : Node
         Check("scene-unloaded-callback", TestMount.ScenesUnloaded == unloadedBefore + 1, $"{TestMount.ScenesUnloaded} vs {unloadedBefore}");
         Mounts.SetEnabled("tmount", true);
         Check("re-enabled", ResourceLoader.Exists(picPath));
+
+        // ResourceLoader.Exists must agree with Mounts.Exists at every moment, including right after the mount is
+        // enabled while it is still indexing on another thread (issue 254).
+        var disagreements = new List<string>();
+        for (var i = 0; i < 300 && disagreements.Count == 0; i++)
+        {
+            Mounts.SetEnabled("tmount", false);
+            Mounts.SetEnabled("tmount", true);
+            var other = (i % 2 == 0) ? System.Threading.Tasks.Task.Run(() => Mounts.Exists(picPath)) : null;
+            var viaLoader = ResourceLoader.Exists(picPath);
+            var viaMounts = Mounts.Exists(picPath);
+            if (viaLoader != viaMounts || !viaLoader)
+                disagreements.Add($"iteration {i}: ResourceLoader.Exists={viaLoader} Mounts.Exists={viaMounts}");
+            other?.Wait();
+        }
+        Check("exists-agrees-while-indexing", disagreements.Count == 0, string.Join("; ", disagreements));
         var again = ResourceLoader.Load(picPath) as Texture2D;
         Check("reload-new-instance", again is { } && !ReferenceEquals(again, held) && again.ResourcePath == picPath && again.GetWidth() == 8, "a load after enabling again builds a new resource");
         Mounts.Refresh("tmount");

@@ -237,6 +237,7 @@ public static class Mounts
             return null;
 
         var mount = Host.Get(ident);
+        mount?.WaitForRefresh();
         return mount is { IsMounted: true } ? mount.GetByPath(relative) : null;
     }
 

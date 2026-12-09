@@ -221,16 +221,33 @@ public abstract class BaseGameMount
     /// <summary>Enable this mount. Returns false if it is not installed. Indexing happens on first use.</summary>
     internal bool MountInternal()
     {
+        if (!MountCore()) return false;
+        NotifyStateChanged();
+        return true;
+    }
+
+    /// <summary>Enable without notifying. Takes <c>_resourcesLock</c>, which the caller may already hold.</summary>
+    private bool MountCore()
+    {
         lock (_resourcesLock)
         {
             if (!IsInstalled) return false;
             if (IsMounted) return true;
             Interlocked.Increment(ref _generation);
             _state = MountState.Pending;
+            return true;
         }
+    }
 
-        NotifyStateChanged();
-        return true;
+    // Non-zero while a refresh takes the mount down and brings it up again. Queries wait for it: without that, a lookup
+    // that lands between the shutdown and the new index would find nothing in a mount that is enabled before and after.
+    private int _refreshing;
+
+    /// <summary>Wait while a refresh is in progress on another thread, so the caller sees the mount before or after it, never in between.</summary>
+    internal void WaitForRefresh()
+    {
+        if (Volatile.Read(ref _refreshing) == 0) return;
+        lock (_resourcesLock) { }
     }
 
     /// <summary>
@@ -313,6 +330,7 @@ public abstract class BaseGameMount
 
     internal void EnsureResources(int? generation = null)
     {
+        WaitForRefresh();
         if (_state is MountState.Ready or MountState.Disabled or MountState.Failed) return;
         if (_state == MountState.Loading && _insideMount.Value) return;
 
@@ -656,8 +674,29 @@ public abstract class BaseGameMount
             return;
         }
 
-        ShutdownInternal();
-        InitializeInternal(host);
-        MountInternal();
+        // Shutdown, detection and enabling happen under the resource lock, with queries waiting for the end of it. The
+        // loaders' teardown does not: it may wait for queries (see FinishShutdown).
+        MountResourceLoader[]? old = null;
+        var enabled = false;
+        lock (_resourcesLock)
+        {
+            if (IsMounted)
+            {
+                Volatile.Write(ref _refreshing, 1);
+                try
+                {
+                    old = ShutdownResources();
+                    InitializeInternal(host);
+                    enabled = MountCore();
+                }
+                finally
+                {
+                    Volatile.Write(ref _refreshing, 0);
+                }
+            }
+        }
+
+        if (old is not null) FinishShutdown(old);
+        else if (enabled) NotifyStateChanged();
     }
 }

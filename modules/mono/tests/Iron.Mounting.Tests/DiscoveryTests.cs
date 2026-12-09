@@ -15,7 +15,7 @@ internal static class DiscoveryTests
         T.Check(found.Any(t => t.IsNestedPrivate), "private nested mounts are found too");
         var names = found.Where(t => !t.IsNested).Select(t => t.Name).ToArray();
         T.SequenceEq(
-            ["AppMount", "DuplicateMount", "EmptyIdentMount", "FakeMount", "FlakyMount", "LeakyMount", "MissingMount", "NumberedMount", "SilentMount", "SlowMount", "ThrowingMount"],
+            ["AppMount", "DuplicateMount", "EmptyIdentMount", "FakeMount", "FlakyMount", "GatedMount", "LeakyMount", "MissingMount", "NumberedMount", "SilentMount", "SlowMount", "ThrowingMount"],
             names.OrderBy(n => n, StringComparer.Ordinal), "discovered mount types");
         T.Check(!names.Contains("AbstractMount"), "abstract mounts are skipped");
         T.Check(!names.Contains("NoDefaultConstructorMount"), "mounts without a parameterless constructor are skipped");
@@ -34,7 +34,7 @@ internal static class DiscoveryTests
         host.RegisterTypes(TestAssembly);
 
         T.SequenceEq(
-            ["app", "duplicate-unused", "empty-ident-disabled", "fake", "flaky", "leaky", "missing", "numbered", "silent", "slow", "throwing"],
+            ["app", "duplicate-unused", "empty-ident-disabled", "fake", "flaky", "gated", "leaky", "missing", "numbered", "silent", "slow", "throwing"],
             host.All.Where(m => !m.GetType().IsNested).Select(m => m.Ident).OrderBy(i => i, StringComparer.Ordinal), "registered idents");
         foreach (var mount in host.All.OfType<DirectoryMount>().Where(m => !m.GetType().IsNested))
         {
