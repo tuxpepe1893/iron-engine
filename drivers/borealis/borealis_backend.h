@@ -82,6 +82,17 @@ struct BorealisBackendFunctions {
 	void (*shutdown)();
 };
 
+// Where the backend finds its content. Set by modules/mono before borealis_backend_register(); passed to initialize().
+// (Additive extension of the contract: the folders are not known to drivers/.)
+struct BorealisBackendPaths {
+	String content_root; // Borealis' "game" folder.
+	String native_dir; // The folder with the Slang libraries.
+	String cache_dir; // Writable folder for shader and pipeline caches.
+};
+
+void borealis_backend_set_paths(const BorealisBackendPaths &p_paths);
+const BorealisBackendPaths &borealis_backend_get_paths();
+
 // Registers the backend (modules/mono, after the managed side is loaded). The struct is copied.
 void borealis_backend_register(const BorealisBackendFunctions *p_functions);
 

@@ -2525,6 +2525,18 @@
 			In some cases, debanding may introduce a slightly noticeable dithering pattern. It's recommended to enable debanding only when actually needed since the dithering pattern will make lossless-compressed screenshots larger.
 			[b]Note:[/b] This property is only read when the project starts and configures [method RenderingServer.material_set_use_debanding] and [member Viewport.use_debanding] of the root [Viewport]. When [member rendering/viewport/hdr_2d] is disabled, you should additionally set the [member Viewport.use_debanding] of other viewports in your project. To set debanding at run-time, set [member Viewport.use_debanding].
 		</member>
+		<member name="rendering/borealis/max_shadowed_directional_lights" type="int" setter="" getter="" default="2">
+			The number of directional lights that cast shadows, from [code]1[/code] to [code]4[/code]. The other directional lights are drawn without shadows. Read when the renderer starts, so changing it needs a restart.
+		</member>
+		<member name="rendering/borealis/reflection_resolution" type="int" setter="" getter="" default="256">
+			The size in pixels of the reflection cube map that the Borealis renderer generates from the sky, from [code]256[/code] to [code]2048[/code]. The value is rounded down to a power of two. Read when the renderer starts, so changing it needs a restart.
+		</member>
+		<member name="rendering/borealis/shadow_filter" type="int" setter="" getter="" default="1">
+			The shadow map filtering of the Borealis renderer: [code]0[/code] is Hard (no filtering), [code]1[/code] is PCF and [code]2[/code] is Soft. Read when the renderer starts, so changing it needs a restart.
+		</member>
+		<member name="rendering/borealis/validation" type="bool" setter="" getter="" default="false">
+			If [code]true[/code], the Borealis renderer enables the Vulkan validation layer when it is installed. Messages of the layer are printed to the console. This slows rendering down and is meant for debugging the renderer. Read when the renderer starts, so changing it needs a restart.
+		</member>
 		<member name="rendering/driver/threads/thread_model" type="int" setter="" getter="" default="1" experimental="This setting has several known bugs which can lead to crashing, especially when using particles or resizing the window. Not recommended for use in production at this stage.">
 			The thread model to use for rendering. Rendering on a thread may improve performance, but synchronizing to the main thread can cause a bit more jitter.
 		</member>
@@ -2749,15 +2761,6 @@
 		</member>
 		<member name="rendering/textures/webp_compression/lossless_compression_factor" type="float" setter="" getter="" default="25">
 			The default compression factor for lossless WebP. Decompression speed is mostly unaffected by the compression factor. Supported values are 0 to 100.
-		</member>
-		<member name="rendering/three/max_shadowed_directional_lights" type="int" setter="" getter="" default="2">
-			The number of directional lights that cast shadows, from [code]1[/code] to [code]4[/code]. The other directional lights are drawn without shadows. Read when the renderer starts, so changing it needs a restart.
-		</member>
-		<member name="rendering/three/pmrem_resolution" type="int" setter="" getter="" default="256">
-			The size in pixels of the reflection cube map that the three.js renderer generates from the sky, from [code]256[/code] to [code]2048[/code]. The value is rounded down to a power of two. Read when the renderer starts, so changing it needs a restart.
-		</member>
-		<member name="rendering/three/shadow_filter" type="int" setter="" getter="" default="1">
-			The shadow map filtering of the three.js renderer: [code]0[/code] is Basic (hard shadows), [code]1[/code] is PCF and [code]2[/code] is VSM. VSM is not supported by omni lights, which fall back with a warning. Read when the renderer starts, so changing it needs a restart.
 		</member>
 		<member name="rendering/viewport/hdr_2d" type="bool" setter="" getter="" default="false">
 			If [code]true[/code], enables [member Viewport.use_hdr_2d] on the root Viewport. 2D rendering will use a high dynamic range (HDR) [code]RGBA16[/code] format framebuffer. Additionally, 2D rendering will be performed on linear values and will be converted using the appropriate transfer function immediately before blitting to the screen.

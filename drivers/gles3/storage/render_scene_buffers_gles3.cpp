@@ -163,7 +163,7 @@ void RenderSceneBuffersGLES3::configure(const RenderSceneBuffersConfiguration *p
 		WARN_PRINT_ONCE("The Compatibility rendering method only supports bilinear and nearest-neighbor scaling. Falling back to bilinear scaling.");
 		scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_BILINEAR;
 	}
-	// Nearest/bilinear scaling decision is handled in `RasterizerSceneThree::render_scene()`.
+	// Nearest/bilinear scaling decision is handled in `RasterizerSceneBorealis::render_scene()`.
 
 	// Check if we support MSAA.
 	if (msaa3d.mode != RSE::VIEWPORT_MSAA_DISABLED && internal_size.x == 0 && internal_size.y == 0) {
@@ -249,7 +249,7 @@ void RenderSceneBuffersGLES3::_check_render_buffers() {
 #ifndef IOS_ENABLED
 		if (emulate_multiview) {
 			// Attach the first layer now so the FBO is complete.
-			// Layer per eye is attached in RasterizerSceneThree::render_scene().
+			// Layer per eye is attached in RasterizerSceneBorealis::render_scene().
 			glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, internal3d.color, 0, 0);
 			glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, internal3d.depth, 0, 0);
 		} else if (use_multiview) {

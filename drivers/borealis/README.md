@@ -9,10 +9,11 @@ decision record in the repository history (`wip/borealis`) for the rationale.
 | Path | What |
 |---|---|
 | `borealis_backend.h/.cpp` | The native/managed contract: `BorealisBackendFunctions`, `borealis_backend_register()`, `borealis_backend_get()`. No engine includes except `core/variant/variant.h`. |
-| `scene/` | `RasterizerSceneBorealis` (data pump: builds the frame Dictionary, calls the backend) and `borealis_composite.*` (uploads the RGBA16F output and draws it into the render target with Godot's tone mapper). |
+| `scene/` | `RasterizerSceneBorealis` (data pump: builds the frame Dictionary, calls the backend), `borealis_composite.*` + `borealis_composite.glsl` (uploads the RGBA16F output and draws it into the render target with Godot's tone mapper) and `borealis_texture_data.*` (texture pixels in the wire format). |
+| `borealis_test_backend.*` | A fake backend returning a known image, for the doctests and `misc/iron/run_borealis_native_test.py` (see "Testing the native side"). |
 | `managed/Iron.Borealis/` | C#, namespace `Iron.Borealis`: `FrameData.cs` (model of the protocol), `FrameReader.cs` (Dictionary to `FrameData`), `SceneRenderer.cs` (engine independent), `Host.cs` (function table), `BorealisDevice.cs` (device over Borealis), `RendererSettings.cs`. |
 | `tests/` | Offscreen harness: renders PNGs on lavapipe. |
-| `modules/mono` | After GDMono starts (editor and game, not with the dummy driver or headless display server) it calls `GodotPlugins.InitializeBorealis(nint functionTable, godot_string* borealisDir)`, which loads `<borealisDir>/Iron.Borealis.dll` into the default AssemblyLoadContext (so it shares GodotSharp) and calls `Iron.Borealis.Host.Register(functionTable, contentRoot, nativeDir)` by reflection; it returns 1 on success. modules/mono then calls `borealis_backend_register()`. |
+| `modules/mono` | After GDMono starts (editor and game, not with the dummy driver or headless display server) `GDMono::_register_borealis_backend()` calls the managed entry `Godot.Bridge.BorealisBridge.Initialize(nint functionTable, godot_string* borealisDir)` (see "Loading the managed renderer"), which loads `<borealisDir>/Iron.Borealis.dll` into the default AssemblyLoadContext (so it shares GodotSharp) and calls `Iron.Borealis.Host.Register(functionTable, contentRoot, nativeDir)` by reflection; it returns 1 on success. modules/mono then calls `borealis_backend_set_paths()` and `borealis_backend_register()`. |
 
 Without a registered backend 3D draws nothing and a warning is printed once.
 
@@ -100,6 +101,29 @@ Texture = { id, version, type: "2d" | "cube" | "array" | "3d", width, height, la
 * `srgb` says the rgba8 bytes are sRGB encoded. `Material.textures` entries are `{ id, srgb }` (`srgb` mirrors the uniform's
   `source_color` hint); the id refers to a texture of this or an earlier frame.
 
+### Output and compositing
+
+The native side draws the image into the render target: `BorealisComposite::draw()` (`scene/borealis_composite.*`,
+shader `scene/borealis_composite.glsl`).
+
+* Size: the image has the size of `region` when the frame has one, else the size of `size`. An image of the size of the
+  whole target is also accepted when a region is given: only the region part is used. Other sizes are scaled (linear
+  filter), equal sizes copy 1:1 (nearest).
+* Orientation: the compositor flips the image when `(!flipY) != bottom_up`. Row 0 of an upright image is its top; the
+  render target of a window or viewport has row 0 at the top (the engine renders upside down, `flipY` true); an
+  overridden color texture (XR) is not upside down (`flipY` false).
+* Tone mapping: the mapper (linear, reinhard, filmic, ACES, AgX), exposure and white of the frame's environment (none:
+  linear, exposure 1), then the sRGB transfer function (not when the render target is HDR, `rendering/viewport/hdr_2d`, or
+  an overridden XR texture), then the environment adjustments (brightness, contrast, saturation) on the clamped tone mapped color before the
+  encoding (the stored brightness is already converted by the environment storage). Reinhard (extended, white squared),
+  filmic and ACES follow Godot's tonemap shader, with the white of `environment_get_white()`. AgX is NOT this fork's
+  allenwp curve (its shader source is not in the tree): it is the polynomial approximation as in three.js, without white
+  normalization. The camera attributes exposure is not applied.
+* Background `BG_CANVAS` and `BG_KEEP`: what is in the render target is kept (copied to the intermediate buffer first) and
+  the image is blended over it with its alpha, so the renderer has to output alpha 0 where nothing was drawn.
+* Everything else replaces the target's pixels (alpha included, for transparent viewports).
+* MSAA and 3D scaling are resolved by the engine after the compositing, like before.
+
 ### Output
 
 `render()` fills `BorealisRenderOutput` (above) and `BorealisRenderStats { calls, primitives, shadow_objects, shadow_calls,
@@ -112,18 +136,101 @@ Additions of the managed core (additive, ABI unchanged): the output image has th
 Borealis still compiles shaders; the frame then shows stand-in surfaces, and the host keeps rendering until it clears (the
 harness waits for it).
 
+### Wire types (what the engine sends)
+
+The Dictionary uses these Variant types, so the managed reader needs no knowledge of Godot math types:
+
+| Value | Wire type |
+|---|---|
+| `size` `[w, h]`, `region` `[x, y, w, h]` (absent or `null` for none) | `PackedInt32Array` |
+| Matrices (`camera.world`, `camera.proj`, `instance.xform`, `light.xform`, `moved.xforms`) | `PackedFloat32Array`, 16 floats, column-major; a `Transform3D` is expanded to 4x4 (fourth column 0, 0, 0, 1) |
+| `env.skyBasis` | `PackedFloat32Array`, 9 floats, column-major |
+| Colors (`clear`, `env.color`, `ambient.color`, `fog.color`, `light.color`), also `Material.params` of type color | `PackedFloat32Array`, `[r, g, b, a]`, the engine's sRGB space |
+| `Material.params` of type Vector2/3/4 and Vector2i/3i/4i | `PackedFloat32Array` (the integer vectors converted to floats); bool, int and float stay scalars |
+| Surface arrays `pos`, `nrm`, `col`, `uv`, `uv2`, `aabb` and `morph` `pos`/`nrm` | flat `PackedFloat32Array` (3, 3, 4, 2, 2, `[x, y, z, sx, sy, sz]` floats per entry); `tan` (4 floats per vertex) and `weights` already are `PackedFloat32Array`; `bones` and `idx` are `PackedInt32Array` |
+| `Texture.data` | `PackedByteArray` |
+| `time` | `float` |
+
+Surfaces that cannot be drawn (no vertices, 2D vertices) are `null` entries of `Mesh.surfaces`, so surface indices match
+the instances' `mats`.
+
+### Textures, the engine side
+
+`RasterizerSceneBorealis` reads the pixels of a texture from the GLES3 storage the first time a material or sky uses it
+(`texture_2d_get`, `texture_2d_layer_get` per layer or cube face, `texture_3d_get`) and converts them with
+`borealis_pack_images()`: compressed images are decompressed, float formats become `rgba16f`, everything else `rgba8`. A
+texture is sent again when `GLES3::Texture::version` changes (set data, replace); viewport textures (render targets)
+change without notice and are copied again every 30 frames. Proxy textures resolve to the texture behind them. The texture
+`srgb` flag is true once a material samples it with the `source_color` hint. Texture ids come from their own pool and are
+freed through `freed.textures` after the engine freed the texture (checked every 120 renders).
+
+Extension (additive, optional): `Material.textures[name]` also carries `filter` (`ShaderLanguage::TextureFilter` of the
+uniform: 0 nearest, 1 linear, 2 nearest mipmap, 3 linear mipmap, 4 nearest mipmap anisotropic, 5 linear mipmap
+anisotropic, -1/default for the project default) and `repeat` (`ShaderLanguage::TextureRepeat`: 0 disabled, 1 enabled,
+2 mirrored), the sampler state of the shader uniform.
+
 ### Settings
 
 `settings` (and the dictionary given to `initialize()`) carries the `rendering/borealis/*` project settings, keys without the
-prefix. They keep the meaning of their three.js equivalents: `shadow_filter` (0 hard, 1 PCF, 2 soft),
-`max_shadowed_directional_lights` (1 to 4), `reflection_resolution` (sky reflection size), `validation`. The native track
-defines the registered settings; extend this list when adding some. `FrameReader.ReadSettings` accepts both the
-snake_case and the camelCase spelling of a key.
+prefix, all restart-required and registered in `servers/rendering/rendering_server.cpp` (documented in
+`doc/classes/ProjectSettings.xml`; they replace `rendering/three/*`):
+
+| Key | Type, default | Meaning |
+|---|---|---|
+| `shadow_filter` | int 0 to 2, 1 | 0 hard, 1 PCF, 2 soft (three.js: Basic, PCF, VSM) |
+| `max_shadowed_directional_lights` | int 1 to 4, 2 | Directional lights that cast shadows |
+| `reflection_resolution` | int 256 to 2048, 256 | Size of the reflection cube generated from the sky (three.js: `pmrem_resolution`) |
+| `validation` | bool, false | Vulkan validation layer when installed |
+
+`FrameReader.ReadSettings` accepts both the snake_case and the camelCase spelling of a key. Keys are sent as `settings` in every frame and to `initialize()`. Extend this list when adding some.
+
+## Loading the managed renderer
+
+drivers/ cannot call into .NET. modules/mono does it in `GDMono::initialize()` right after GodotPlugins started
+(`_register_borealis_backend()`), for the editor and exported games, unless the display server is headless or the rendering
+driver or method is `dummy`:
+
+1. It looks for `Iron.Borealis.dll` in `<editor dir>/GodotSharp/Borealis` (where `build_assemblies.py` installs it), then
+   `<Resources>/GodotSharp/Borealis` on macOS, then `<data folder of the exported game>/Borealis`. None found: nothing is
+   registered (3D draws nothing, one warning at the first 3D render).
+2. It calls the managed callback `BorealisBridge_Initialize(functionTable, borealisDir)` (a new entry of
+   `GDMonoCache::ManagedCallbacks`, implemented by `Godot.Bridge.BorealisBridge` in GodotSharp). This is the entry the
+   contract calls `GodotPlugins.InitializeBorealis`: it lives in GodotSharp rather than GodotPlugins because exported
+   games start through the generated `GodotPlugins.Game.Main`, which has no GodotPlugins.dll, while both paths build the
+   same `ManagedCallbacks`. It loads `<borealisDir>/Iron.Borealis.dll` into the default AssemblyLoadContext, resolves the
+   vendored assemblies next to it, and calls `Iron.Borealis.Host.Register(functionTable, <borealisDir>/game,
+   <borealisDir>/game/bin/<linuxsteamrt64|win64|osxarm64>)` by reflection.
+3. On success it calls `borealis_backend_set_paths()` (content root `<borealisDir>/game`, native dir as above, cache dir
+   `<editor cache dir>/borealis` in the editor and `<user data dir>/.borealis` in games) and `borealis_backend_register()`.
+
+`initialize()` of the backend is called lazily by the rasterizer at the first 3D render (GL context current, rendering
+thread), `shutdown()` when the rasterizer is finalized. `RenderingServer.get_renderer_features()` reports `borealis`
+(compatibility renderer active) and `borealis_backend` (a backend is registered), and reports the 3D features as
+supported only when a backend is registered.
+
+## Testing the native side
+
+`BorealisTestBackend` (`borealis_test_backend.*`) is a backend that renders no scene but returns a known image: a gradient
+(R up to 2.0 in linear values, G from the top row to the bottom, B 0.25), the same stored bottom-up, or a constant color.
+In debug builds the rasterizer registers it when no backend is registered and `IRON_BOREALIS_TEST_BACKEND` is set to
+`gradient`, `gradient_bottom_up` or `constant:R,G,B`. It prints `BOREALIS_TEST` lines (initialize, one per frame with what
+the pump sent, shutdown).
+
+* `bin/<editor> --headless --test --test-case="*Borealis*"`: backend registry, texture packing, test backend, compositor
+  geometry (region, flip). (`tests/servers/rendering/test_borealis_native.cpp`)
+* `python3 misc/iron/run_borealis_native_test.py`: runs a project under Xvfb with the test backend and compares the
+  captured pixels with the tone mappers, exposure, white, adjustments and orientation computed in Python; also checks that
+  without a backend nothing is drawn and one warning is printed. The compositor region is covered by the unit test of
+  `compute_mapping` only, not end to end.
 
 ## Extending the contract
 
 Only additively: new optional dictionary keys (readers must tolerate their absence), new fields at the end of structs only
 with an `abi_version` bump. Document every extension here.
+
+Extensions so far: `borealis_backend_set_paths()` / `borealis_backend_get_paths()` (`BorealisBackendPaths`, where the
+backend finds its content), `filter` and `repeat` in `Material.textures[name]`, the wire types table, the region and
+output size rules above.
 
 ## Unsupported features
 

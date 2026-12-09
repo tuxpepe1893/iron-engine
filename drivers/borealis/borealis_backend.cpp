@@ -25,23 +25,38 @@
 /* IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY   */
 /* CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,   */
 /* TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE      */
+/* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
+/**************************************************************************/
 
 #include "borealis_backend.h"
 
+#include <atomic>
+
+// Written once by modules/mono (main thread) after .NET started, read by the rendering thread: the flag publishes the struct.
 static BorealisBackendFunctions registered_functions;
-static bool registered = false;
+static std::atomic<bool> registered{ false };
+
+static BorealisBackendPaths backend_paths;
+
+void borealis_backend_set_paths(const BorealisBackendPaths &p_paths) {
+	backend_paths = p_paths;
+}
+
+const BorealisBackendPaths &borealis_backend_get_paths() {
+	return backend_paths;
+}
 
 void borealis_backend_register(const BorealisBackendFunctions *p_functions) {
+	registered.store(false, std::memory_order_release);
 	if (!p_functions) {
-		registered = false;
 		return;
 	}
 	registered_functions = *p_functions;
-	registered = true;
+	registered.store(true, std::memory_order_release);
 }
 
 const BorealisBackendFunctions *borealis_backend_get() {
-	if (!registered || registered_functions.abi_version != BOREALIS_BACKEND_ABI_VERSION) {
+	if (!registered.load(std::memory_order_acquire) || registered_functions.abi_version != BOREALIS_BACKEND_ABI_VERSION) {
 		return nullptr;
 	}
 	return &registered_functions;

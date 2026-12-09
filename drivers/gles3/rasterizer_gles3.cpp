@@ -208,7 +208,6 @@ void RasterizerGLES3::finalize() {
 	// Has to be a separate call due to TextureStorage & MaterialStorage needing to interact for TexBlit Shaders
 	texture_storage->_tex_blit_shader_free();
 	memdelete(scene);
-	memdelete(three_runtime);
 	memdelete(canvas);
 	memdelete(gi);
 	memdelete(fog);
@@ -379,8 +378,7 @@ RasterizerGLES3::RasterizerGLES3() {
 	gi = memnew(GLES3::GI);
 	fog = memnew(GLES3::Fog);
 	canvas = memnew(RasterizerCanvasGLES3());
-	three_runtime = memnew(ThreeRuntime);
-	scene = memnew(RasterizerSceneThree());
+	scene = memnew(RasterizerSceneBorealis());
 	// Has to be a separate call due to TextureStorage & MaterialStorage needing to interact for TexBlit Shaders
 	texture_storage->_tex_blit_shader_initialize();
 
