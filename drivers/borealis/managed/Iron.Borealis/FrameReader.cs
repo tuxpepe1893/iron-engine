@@ -278,7 +278,7 @@ public static class FrameReader
 		Variant.Type.Int => v.AsInt32(),
 		Variant.Type.Float => (float)v.AsDouble(),
 		Variant.Type.Vector2I or Variant.Type.Vector3I or Variant.Type.Vector4I or Variant.Type.Rect2I => Ints( v ),
-		Variant.Type.Vector2 or Variant.Type.Vector3 or Variant.Type.Vector4 or Variant.Type.Color => Floats( v ),
+		Variant.Type.Vector2 or Variant.Type.Vector3 or Variant.Type.Vector4 or Variant.Type.Color or Variant.Type.PackedFloat32Array or Variant.Type.PackedFloat64Array => Floats( v ),
 		_ => null,
 	};
 

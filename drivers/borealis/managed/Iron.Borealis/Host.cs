@@ -56,6 +56,10 @@ public static unsafe class Host
 	/// <param name="nativeDir">The folder with the Slang libraries (empty: <c>&lt;contentRoot&gt;/bin/&lt;native&gt;</c>).</param>
 	public static void Register( nint functionTable, string contentRoot, string nativeDir )
 	{
+		// The engine hosts the runtime without an application path, so AppContext.BaseDirectory is empty; Borealis probes
+		// below it for its native libraries (meshoptimizer, Vulkan, Slang), so point it at the folder of this assembly.
+		if ( string.IsNullOrEmpty( AppContext.BaseDirectory ) && System.IO.Path.GetDirectoryName( typeof( Host ).Assembly.Location ) is { Length: > 0 } home )
+			AppContext.SetData( "APP_CONTEXT_BASE_DIRECTORY", home + System.IO.Path.DirectorySeparatorChar );
 		defaultContentRoot = contentRoot ?? "";
 		defaultNativeDir = nativeDir ?? "";
 		// struct { uint32 abi_version; (padding) initialize; render; free_resources; shutdown; }

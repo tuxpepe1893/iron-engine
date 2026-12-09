@@ -37,8 +37,12 @@ namespace Godot.Bridge
                     return godot_bool.False;
 
                 // The vendored Borealis assemblies sit next to Iron.Borealis.dll, the default context does not probe there.
+                // GodotSharp itself was loaded by path (not by name), so it is handed out from here.
+                Assembly godotSharp = typeof(BorealisBridge).Assembly;
                 AssemblyLoadContext.Default.Resolving += (_, name) =>
                 {
+                    if (name.Name == godotSharp.GetName().Name)
+                        return godotSharp;
                     string candidate = Path.Combine(directory, name.Name + ".dll");
                     return File.Exists(candidate) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(candidate) : null;
                 };
