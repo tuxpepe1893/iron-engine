@@ -920,7 +920,10 @@ void WaylandEmbedder::socket_error(int p_socket, uint32_t p_object_id, uint32_t 
 	struct pollfd pollfd = {};
 	pollfd.fd = p_socket;
 
-	int ret = poll(&pollfd, 1, 1'000);
+	int ret;
+	do {
+		ret = poll(&pollfd, 1, 1'000);
+	} while (ret < 0 && errno == EINTR); // A signal is not an error: wait again.
 	if (ret == 0) {
 		ERR_PRINT("Client timeout while disconnecting.");
 	}
@@ -932,7 +935,11 @@ void WaylandEmbedder::socket_error(int p_socket, uint32_t p_object_id, uint32_t 
 }
 
 void WaylandEmbedder::poll_sockets() {
-	if (poll(pollfds.ptr(), pollfds.size(), -1) == -1) {
+	int ret;
+	do {
+		ret = poll(pollfds.ptr(), pollfds.size(), -1);
+	} while (ret == -1 && errno == EINTR); // A signal is not an error: wait again.
+	if (ret == -1) {
 		CRASH_NOW_MSG(vformat("poll() failed, errno %d.", errno));
 	}
 

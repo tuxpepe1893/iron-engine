@@ -555,6 +555,11 @@ Error NetSocketUnix::poll(PollType p_type, int p_timeout) const {
 
 	int ret = ::poll(&pfd, 1, p_timeout);
 
+	if (ret < 0 && errno == EINTR) {
+		// A signal interrupted the wait: not an error, nothing is ready yet.
+		return ERR_BUSY;
+	}
+
 	if (ret < 0 || pfd.revents & POLLERR) {
 		_get_socket_error();
 		print_verbose("Error when polling socket.");
