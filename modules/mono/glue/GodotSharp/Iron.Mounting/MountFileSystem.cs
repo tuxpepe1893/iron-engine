@@ -24,6 +24,12 @@ public sealed class MountFileSystem
     /// <summary>The name of the root directory, for log messages. It does not reveal where it is.</summary>
     public string Name => Path.GetFileName(_root);
 
+    /// <summary>The full path of the root. Only the Godot integration needs it, to write files next to the mount's own data.</summary>
+    internal string RootPath => _root;
+
+    /// <summary>A view of the directory <paramref name="directory"/> below the root, or null if it does not exist or leaves the root.</summary>
+    public MountFileSystem? GetSubSystem(string directory) => Resolve(directory) is { } full && Directory.Exists(full) ? new MountFileSystem(full) : null;
+
     /// <summary>Whether the root directory exists.</summary>
     public bool Exists => Directory.Exists(_root);
 

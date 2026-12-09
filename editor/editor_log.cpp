@@ -405,6 +405,13 @@ void EditorLog::_add_log_line(LogMessage &p_message, bool p_replace_previous) {
 		return;
 	}
 
+	if (theme_cache.error_icon.is_null() || theme_cache.warning_icon.is_null()) {
+		// A message printed while the editor is starting up (a plugin's push_warning in _ready, for one) arrives after the log
+		// entered the tree but before the deferred _update_theme() filled the theme cache. The message is already in `messages`,
+		// and _rebuild_log() runs right after the theme update, so it is shown then. Drawing it now would add a null icon.
+		return;
+	}
+
 	if (unlikely(log->is_updating())) {
 		// The new message arrived during log RTL text processing/redraw (invalid BiDi control characters / font error), ignore it to avoid RTL data corruption.
 		return;

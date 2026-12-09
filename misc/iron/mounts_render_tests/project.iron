@@ -1,0 +1,7 @@
+config_version=5
+[application]
+config/name="Iron Mounts Integration"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.8", "C#")
+[dotnet]
+project/assembly_name="RenderProbe"

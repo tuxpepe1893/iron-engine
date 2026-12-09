@@ -89,7 +89,9 @@ public static class MountMeshBuilder
     /// <summary>A <see cref="MeshInstance3D"/> showing <see cref="ToMesh"/>, named after the model.</summary>
     public static MeshInstance3D ToNode(MountModelData data, Func<string, Texture2D?>? resolveTexture = null)
     {
-        var node = new MeshInstance3D { Mesh = ToMesh(data, resolveTexture) };
+        // The mesh first: data that cannot be drawn throws, and the node would be left behind.
+        var mesh = ToMesh(data, resolveTexture);
+        var node = new MeshInstance3D { Mesh = mesh };
         node.Name = string.IsNullOrEmpty(data.Name) ? "Model" : data.Name;
         return node;
     }

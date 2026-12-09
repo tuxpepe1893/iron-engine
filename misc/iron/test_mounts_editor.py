@@ -6,6 +6,15 @@ EditorProbe.tscn in `--headless --editor`. The probe finds the "Mounts" dock, po
 folder, browses it, selects and drags a resource, instantiates it into the edited scene, filters, and flips the
 Project and Enabled toggles. It prints MNT_EDITOR_OK lines; this script requires all of them.
 
+The project also ships thumbnails and third-party notices for the mount (res://mounts/tmount): the probe checks that the dock
+shows a shipped thumbnail, a generated texture thumbnail and the type icon where a model cannot be drawn (the editor is headless),
+the selected resource's preview, the drag preview, the notices, and that EditorResourcePreview draws a mount:// texture.
+
+The test fails on any line of the engine's output, from the import and from the probe (which quits the tree, so the exit is in it),
+that is an ERROR, a failed error report ("While attempting to print an error") or a leak report (RIDs, ObjectDB instances, text
+server). That is the regression check of issue 253: the dock's warning about a project mount that is not installed arrived before
+the editor log had its icons and made the log add a null image, and nothing failed on it.
+
 Prints MNT_EDITOR_TEST_PASS on success.
 """
 
@@ -28,6 +37,8 @@ EXPECTED = (
     "dock-browses-resources", "select-resource", "drag-data", "edited-scene", "instantiate", "select-texture",
     "uninstalled-not-saved", "texture-not-instantiated", "filter", "project-disabled", "project-enabled", "player-disabled",
     "disabled-empty-browser", "player-enabled",
+    "dock-notices", "dock-notices-dialog", "dock-thumbnail-shipped", "dock-thumbnail-generated", "dock-model-fallback-icon", "dock-selected-preview",
+    "dock-drag-preview", "editor-resource-preview", "thumbnail-cache-in-editor-cache",
 )
 
 
@@ -36,11 +47,13 @@ def run_once(engine, run_dir, timeout):
     project.mkdir()
     for name in PROJECT_FILES:
         shutil.copy2(HERE / "mounts_tests" / name, project / name)
+    mounts_fixtures.stage_mount_files(project)
     feed = escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
     (project / "NuGet.Config").write_text(
         f'<configuration><packageSources><clear/><add key="Iron" value="{feed}"/><add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n'
     )
-    env = dict(os.environ, NUGET_PACKAGES=str(run_dir / "packages"), XDG_DATA_HOME=str(run_dir / "xdg"))
+    # The editor's user data and cache folders are the run's own, so every run is a first open.
+    env = dict(os.environ, NUGET_PACKAGES=str(run_dir / "packages"), XDG_DATA_HOME=str(run_dir / "xdg"), XDG_CACHE_HOME=str(run_dir / "cache"))
     fixture = run_dir / "fixture"
     mounts_fixtures.write_all(fixture)
     (fixture / "audio").mkdir(exist_ok=True)
@@ -56,22 +69,24 @@ def run_once(engine, run_dir, timeout):
         return result
 
     run(["dotnet", "build", str(project / "MountsTest.csproj"), "--nologo", "-v:q"], "building the test project")
-    run([str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--import", "--path", str(project)], "importing the test project")
+    imported = run([str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--import", "--path", str(project)], "importing the test project")
     result = run(
-        [str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--quit-after", "1800", "--path", str(project), "res://EditorProbe.tscn"],
+        [str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--quit-after", "60000", "--path", str(project), "res://EditorProbe.tscn"],
         "probe",
     )
     lines = result.stdout.splitlines()
     failures = [line for line in lines if line.startswith("MNT_EDITOR_FAIL")]
     ok = {line.split()[1] for line in lines if line.startswith("MNT_EDITOR_OK ")}
     failures += [f"missing {name}" for name in EXPECTED if name not in ok]
-    failures += [line for line in lines if line.startswith(("SCRIPT ERROR:", "Unhandled exception")) or "ERROR:" in line and "Mount" in line]
+    # Any error or leak, in the first open (the import) as well as in the probe. A mount that is not installed is a warning, not an error.
+    failures += [f"import: {line}" for line in mounts_fixtures.problems(imported.stdout.splitlines())]
+    failures += mounts_fixtures.problems(lines)
     if "MNT_EDITOR_DONE" not in lines:
         failures.append("the probe did not finish")
     if result.returncode:
         failures.append(f"exit code {result.returncode}")
     for line in lines:
-        if line.startswith("MNT_EDITOR") or "ERROR" in line:
+        if line.startswith("MNT_EDITOR") or "ERROR" in line or mounts_fixtures.LEAK_PATTERN.search(line):
             print(line)
     return len(EXPECTED), failures
 

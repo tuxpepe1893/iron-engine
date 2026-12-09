@@ -44,6 +44,13 @@ TEXTURES = (
 )
 AUDIO = ("ogg", "mp3", "audio-type")
 CONTENT = (*MODELS, *SCENES, *TEXTURES, *AUDIO)
+# Thumbnails (a shipped one, generated and cached ones, the headless fallback for a model) and the notices a mount ships.
+THUMBNAILS = (
+    "notices", "thumb-headless-cannot-render", "thumb-shipped-model", "thumb-shipped-wins", "thumb-shipped-api", "thumb-texture-generated",
+    "thumb-dds", "thumb-memory-hit", "thumb-peek", "thumb-disk-cache-written", "thumb-disk-hit", "thumb-new-version",
+    "thumb-placeholder-updated-in-place", "thumb-info-extension", "thumb-provider", "thumb-model-fallback", "thumb-sound-none",
+    "thumb-generate-files", "thumb-generate-one",
+)
 EXPECTED = {
     "write": (
         "setting-enabled",
@@ -75,8 +82,10 @@ EXPECTED = {
         "reload-evicts-old",
         *("reload-" + name for name in (*LOADS, *CONTENT)),
         "reload-shut-down-old",
+        *THUMBNAILS,
+        "thumb-texture-source-write",
     ),
-    "read": ("discovered", "installed-from-json", *LOADS, *CONTENT),
+    "read": ("discovered", "installed-from-json", *LOADS, *CONTENT, *THUMBNAILS, "thumb-disk-cache-across-processes"),
 }
 
 
@@ -86,6 +95,7 @@ def run_once(engine, run_dir, timeout):
     project.mkdir()
     for name in PROJECT_FILES:
         shutil.copy2(HERE / "mounts_tests" / name, project / name)
+    mounts_fixtures.stage_mount_files(project)
     feed = escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
     (project / "NuGet.Config").write_text(
         f'<configuration><packageSources><clear/><add key="Iron" value="{feed}"/><add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n'
@@ -146,11 +156,7 @@ def run_once(engine, run_dir, timeout):
         failures += [line for line in lines if line.startswith("MNT_FAIL")]
         # The two paths the test asks for on purpose (missing-fails, unknown-mount-fails) make the engine log an error.
         expected_errors = ("mount://tmount/nope.png", "mount://nomount/x.png", "mount://tmount/slow/slow.bin")
-        failures += [
-            f"{phase}: {line}"
-            for line in lines
-            if line.startswith(("ERROR:", "SCRIPT ERROR:", "Unhandled exception")) and not any(e in line for e in expected_errors)
-        ]
+        failures += [f"{phase}: {line}" for line in mounts_fixtures.problems(lines, ignore=expected_errors)]
         if f"MNT_DONE {phase}" not in lines:
             failures.append(f"{phase}: did not finish")
         if result.returncode:

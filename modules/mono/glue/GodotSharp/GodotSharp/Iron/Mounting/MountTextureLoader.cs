@@ -23,6 +23,13 @@ public static class MountTextureLoader
     /// </summary>
     public static Image? FromBytes(byte[] bytes, out Error error)
     {
+        // Nothing to sniff, and the decoders print an error for each way an empty buffer fails.
+        if (bytes.Length == 0)
+        {
+            error = Error.FileCorrupt;
+            return null;
+        }
+
         var image = new Image();
         try
         {
@@ -44,6 +51,8 @@ public static class MountTextureLoader
                 error = image.LoadKtxFromBuffer(bytes);
             else if (LooksLikeSvg(bytes))
                 error = image.LoadSvgFromBuffer(bytes);
+            else if (bytes.Length < 18)
+                error = Error.FileCorrupt; // shorter than a TGA header: not an image
             else
                 error = image.LoadTgaFromBuffer(bytes); // no signature to sniff
         }
