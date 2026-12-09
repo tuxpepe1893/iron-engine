@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Hotload.InstanceTask.cs @ 28ee824.
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Hotload.InstanceTask.cs @ d8a8c6ce.
 // Adapted for Iron Engine: reference paths are owned by one migration (no static caches that could retain a
 // collectible assembly), may be rooted at a named root such as "static Foo.Bar", and are depth-limited.
 

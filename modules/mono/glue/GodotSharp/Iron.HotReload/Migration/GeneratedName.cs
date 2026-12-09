@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/FrameworkSpecific.cs @ 28ee824 (GeneratedNameKind and
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/FrameworkSpecific.cs @ d8a8c6ce (GeneratedNameKind and
 // GeneratedName: the parser for Roslyn's compiler-generated member names).
 
 using System.Text.RegularExpressions;

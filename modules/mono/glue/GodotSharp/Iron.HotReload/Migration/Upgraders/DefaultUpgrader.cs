@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/DefaultUpgrader.cs @ 28ee824.
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/DefaultUpgrader.cs @ d8a8c6ce.
 // Adapted for Iron Engine: candidates are always detached copies (never the old instance), IHotloadManaged
 // callbacks are deferred until the reload committed, strict mode rejects data loss, and newly added fields get
 // their values from the generated ReloadFieldDefault metadata or the constructor initializer.
@@ -192,7 +192,7 @@ public class DefaultUpgrader : Hotload.InstanceUpgrader
         for (; type != null; type = type.BaseType) yield return type;
     }
 
-    private (FieldInfo? SrcField, FieldInfo DstField)[] GetFieldsToProcess(Type? oldType, Type newType, bool canSkip)
+    internal (FieldInfo? SrcField, FieldInfo DstField)[] GetFieldsToProcess(Type? oldType, Type newType, bool canSkip)
     {
         var key = (oldType, newType, canSkip);
         if (_fieldCache.TryGetValue(key, out var cached)) return cached;
@@ -312,6 +312,9 @@ public class DefaultUpgrader : Hotload.InstanceUpgrader
                 object? newValue;
                 if (srcField == null)
                 {
+                    // An existing instance already has a value for this field. Only initialize fields on a new instance.
+                    if (ReferenceEquals(oldInst, newInst)) continue;
+
                     if (dstField.GetCustomAttribute<InitializedByAttribute>() is { } initializedBy)
                     {
                         if (initializedBy.MethodName is null) continue;

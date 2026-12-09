@@ -46,6 +46,28 @@ public class ReloadMetadataGeneratorTests
         Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
     }
 
+    [Fact]
+    public void PositionalRecordParametersGetDescriptors()
+    {
+        // Ported from s&box's AddedRecordParameterDefault, AddedRecordStructParameterDefault and AddedRecordParameterWithoutDefault.
+        var (output, generated, _) = Run("""
+            public record Inner(int A, int B = 2, string C = "c");
+            public record struct Pair(int A, int B = 3);
+            public record Derived(int A, int D = 4) : Inner(A);
+            public record Explicit(int X) { public int X { get; init; } = 9; }
+            """);
+        Assert.Contains("\"Inner\", \"<B>k__BackingField\", (int)2", generated);
+        Assert.Contains("\"Inner\", \"<C>k__BackingField\", (string)\"c\"", generated);
+        Assert.Contains("\"Inner\", \"<A>k__BackingField\", null", generated);
+        Assert.Contains("\"Pair\", \"<B>k__BackingField\", (int)3", generated);
+        Assert.Contains("\"Derived\", \"<D>k__BackingField\", (int)4", generated);
+        // A parameter that only forwards to an inherited property, or whose property the record declares itself, adds no field.
+        Assert.DoesNotContain("\"Derived\", \"<A>k__BackingField\"", generated);
+        Assert.Contains("\"Explicit\", \"<X>k__BackingField\", (int)9", generated);
+        Assert.DoesNotContain("\"Explicit\", \"<X>k__BackingField\", null", generated);
+        Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
+    }
+
     [Theory]
     [InlineData("public class Broken { int x = \"s\"; }")]
     [InlineData("public class Broken { string s = 5; }")]

@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/CachedUpgrader.cs @ 28ee824.
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/CachedUpgrader.cs @ d8a8c6ce.
 // Adapted for Iron Engine: one reference-keyed table that outlives the migration (hosts read it after the commit).
 
 namespace Iron.HotReload;

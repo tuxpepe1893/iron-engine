@@ -41,7 +41,7 @@
   },
   "sbox-public-hotload": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
-    "revision": "28ee8249131622d4dfd60be0ffe606ccbed57f14",
-    "note": "Same repository as sbox-public, pinned separately for the hot reload code ported into Iron.HotReload (Sandbox.Hotload object-graph migration, the Sandbox.Compiling incremental compiler and the ILHotload change classification). MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd); ported files carry a header naming their s&box path at this revision. Ported, not vendored."
+    "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
+    "note": "Same repository as sbox-public, pinned separately for the hot reload code ported into Iron.HotReload (Sandbox.Hotload object-graph migration, the Sandbox.Compiling incremental compiler and the ILHotload change classification). MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd); ported files carry a header naming their s&box path at this revision. Iron applies the fixes that fit its copy-based migration (delegate rebinding, type-confusion checks, positional record defaults); the s&box sandbox access rules, archive and disk caches and the in-place upgrade bookkeeping are not ported. Ported, not vendored."
   }
 }

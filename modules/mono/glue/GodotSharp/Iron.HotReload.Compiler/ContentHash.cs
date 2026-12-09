@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd, MIT License.
-// Adapted from Facepunch/sbox-public engine/Sandbox.System/Extend/StringExtensions.cs (FastHash64) @ 28ee8249131622d4dfd60be0ffe606ccbed57f14.
+// Adapted from Facepunch/sbox-public engine/Sandbox.System/Extend/StringExtensions.cs (FastHash64) @ d8a8c6cefb6c5a98015e435745b914e911a53f9a.
 // Iron Engine additions Copyright (c) Iron Engine contributors, MIT License.
 
 using System.IO.Hashing;
