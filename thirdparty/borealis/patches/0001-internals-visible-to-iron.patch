@@ -1,0 +1,33 @@
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/Assembly.cs b/thirdparty/borealis/engine/Borealis.Backend/Assembly.cs
+index f2eb775..0494823 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/Assembly.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/Assembly.cs
+@@ -9,3 +9,6 @@ using System.Runtime.CompilerServices;
+ [assembly: InternalsVisibleTo( "Sandbox.Engine" )]
+ [assembly: InternalsVisibleTo( "Sandbox.Rendering" )]
+ [assembly: InternalsVisibleTo( "Sandbox.Test.Integration" )]
++// Iron Engine: the scene renderer and its tests (drivers/borealis) need skinning from raw data, custom vertex layouts and mesh disposal.
++[assembly: InternalsVisibleTo( "Iron.Borealis" )]
++[assembly: InternalsVisibleTo( "Iron.Borealis.Tests" )]
+diff --git a/thirdparty/borealis/engine/Borealis.Vulkan/Assembly.cs b/thirdparty/borealis/engine/Borealis.Vulkan/Assembly.cs
+index 655f784..389477a 100644
+--- a/thirdparty/borealis/engine/Borealis.Vulkan/Assembly.cs
++++ b/thirdparty/borealis/engine/Borealis.Vulkan/Assembly.cs
+@@ -4,3 +4,6 @@ global using System.Collections.Generic;
+ using System.Runtime.CompilerServices;
+ 
+ [assembly: InternalsVisibleTo( "Borealis.Vulkan.Test" )]
++// Iron Engine: the scene renderer and its tests (drivers/borealis) need skinning from raw data, custom vertex layouts and mesh disposal.
++[assembly: InternalsVisibleTo( "Iron.Borealis" )]
++[assembly: InternalsVisibleTo( "Iron.Borealis.Tests" )]
+diff --git a/thirdparty/borealis/engine/Borealis/Assembly.cs b/thirdparty/borealis/engine/Borealis/Assembly.cs
+index 9f14f3b..4b00d5e 100644
+--- a/thirdparty/borealis/engine/Borealis/Assembly.cs
++++ b/thirdparty/borealis/engine/Borealis/Assembly.cs
+@@ -20,3 +20,6 @@ using System.Runtime.CompilerServices;
+ [assembly: InternalsVisibleTo( "Sandbox.Rendering" )]
+ [assembly: InternalsVisibleTo( "borealislab" )]
+ [assembly: InternalsVisibleTo( "Benchmark" )]
++// Iron Engine: the scene renderer and its tests (drivers/borealis) need skinning from raw data, custom vertex layouts and mesh disposal.
++[assembly: InternalsVisibleTo( "Iron.Borealis" )]
++[assembly: InternalsVisibleTo( "Iron.Borealis.Tests" )]

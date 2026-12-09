@@ -43,8 +43,7 @@
 #include "drivers/gles3/storage/particles_storage.h"
 #include "drivers/gles3/storage/texture_storage.h"
 #include "drivers/gles3/storage/utilities.h"
-#include "drivers/three/runtime/three_runtime.h"
-#include "drivers/three/scene/rasterizer_scene_three.h"
+#include "drivers/borealis/scene/rasterizer_scene_borealis.h"
 #include "servers/rendering/renderer_compositor.h"
 
 class RasterizerGLES3 : public RendererCompositor {
@@ -71,8 +70,7 @@ protected:
 	GLES3::Fog *fog = nullptr;
 	GLES3::CopyEffects *copy_effects = nullptr;
 	RasterizerCanvasGLES3 *canvas = nullptr;
-	ThreeRuntime *three_runtime = nullptr;
-	RasterizerSceneThree *scene = nullptr;
+	RasterizerSceneBorealis *scene = nullptr;
 	static RasterizerGLES3 *singleton;
 
 	void _blit_render_target_to_screen(DisplayServerEnums::WindowID p_screen, const RenderingServerTypes::BlitToScreen &p_blit, bool p_first = true);

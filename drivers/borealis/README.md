@@ -1,0 +1,412 @@
+# Borealis 3D renderer
+
+Iron's 3D renderer: Facepunch's Borealis (GPU driven Vulkan renderer from s&box, vendored in `thirdparty/borealis`) driven
+from C#. It replaces the three.js renderer. The engine side is a data pump; everything else is managed code. See the design
+decision record in the repository history (`wip/borealis`) for the rationale.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `borealis_backend.h/.cpp` | The native/managed contract: `BorealisBackendFunctions`, `borealis_backend_register()`, `borealis_backend_get()`. No engine includes except `core/variant/variant.h`. |
+| `scene/` | `RasterizerSceneBorealis` (data pump: builds the frame Dictionary, calls the backend), `borealis_composite.*` + `borealis_composite.glsl` (uploads the RGBA16F output and draws it into the render target with Godot's tone mapper) and `borealis_texture_data.*` (texture pixels in the wire format). |
+| `borealis_test_backend.*` | A fake backend returning a known image, for the doctests and `misc/iron/run_borealis_native_test.py` (see "Testing the native side"). |
+| `managed/Iron.Borealis/` | C#, namespace `Iron.Borealis`: `FrameData.cs` (model of the protocol), `FrameReader.cs` (Dictionary to `FrameData`), `SceneRenderer.cs` (engine independent), `Host.cs` (function table), `BorealisDevice.cs` (device over Borealis), `RendererSettings.cs`. |
+| `tests/` | Offscreen harness: renders PNGs on lavapipe. |
+| `modules/mono` | After GDMono starts (editor and game, not with the dummy driver or headless display server) `GDMono::_register_borealis_backend()` calls the managed entry `Godot.Bridge.BorealisBridge.Initialize(nint functionTable, godot_string* borealisDir)` (see "Loading the managed renderer"), which loads `<borealisDir>/Iron.Borealis.dll` into the default AssemblyLoadContext (so it shares GodotSharp) and calls `Iron.Borealis.Host.Register(functionTable, contentRoot, nativeDir)` by reflection; it returns 1 on success. modules/mono then calls `borealis_backend_set_paths()` and `borealis_backend_register()`. |
+
+Without a registered backend 3D draws nothing and a warning is printed once.
+
+`Iron.Borealis.csproj` references GodotSharp from `bin/GodotSharp/Api/Release/GodotSharp.dll` (or `-p:GodotSharpDll=`).
+Without it `FrameReader.cs` and `Host.cs` are excluded so the engine independent part still builds (`IRON_GODOT` define).
+
+## Threading and ownership
+
+* Every backend call happens on the rendering thread, never concurrently. `Variant` pointers are valid only during the call
+  (managed code must copy: `Godot.Variant.CreateCopyingBorrowed`).
+* `BorealisRenderOutput.pixels` belongs to the backend and stays valid until the next `render()` or `shutdown()`; the engine
+  uploads it immediately. Format 0 = RGBA16F, linear, scene referred (no tone mapping, no output encoding). Flag bit 0 =
+  rows are bottom-up. Row pitch is in bytes.
+* Resources (meshes, materials, textures, ...) are upserts keyed by ids chosen by the engine; the managed side owns the GPU
+  objects and frees them when an id appears in `freed`. `free_resources()` (optional) lets the engine free outside a render.
+* Initialization: `initialize(content_root, native_dir, cache_dir, settings)` returns false when no Vulkan device or Slang
+  is available; the engine then behaves as without a backend.
+
+## Coordinates and units
+
+Godot is Y-up, -Z forward, metres. Borealis is Z-up, X-forward, inches. The frame is in Godot space; `SceneRenderer`
+maps every position and transform with `sbox.x = -godot.z`, `sbox.y = -godot.x`, `sbox.z = godot.y` and scale 39.3701.
+Lengths (light ranges, fog distances, shadow distances, near/far) are scaled the same. The camera projection is passed
+explicitly (`RenderView.Projection`), built from Godot's so framing matches. Matrices on the wire are column-major, 16
+floats (Godot `Transform3D` expanded to 4x4); colors are `[r, g, b(, a)]` in the engine's sRGB space unless noted.
+
+## Frame protocol
+
+Descended from `drivers/three/js/bridge.js`. Conventions: ids are positive integers chosen by the engine (0 or -1: none).
+Resources are upserts: sent when they change, kept until freed. The managed model with per field docs is `FrameData.cs`.
+
+```
+frame = {
+  size: [w, h],                   Size of the render target in pixels.
+  region: [x, y, w, h] | null,    Sub rectangle to render into, else the whole target.
+  camera: { world: mat, proj: mat, ortho: bool, near, far },   Godot projection (OpenGL clip space, y up).
+  transparent: bool,              Transparent background: clear alpha 0, no sky.
+  clear: [r, g, b, a],            Clear color of the render target.
+  flipY: bool,                    The engine renders upside down for its targets (the compositor applies it).
+  env: Environment | null,
+  visible: Int32Array,            Ids of the instances to draw.
+  lights: [Light],
+  directionalShadowSize: int,
+  settings: { ... },              rendering/borealis/* project settings, constant for the run.
+  shadowCasters: { "<lightId>": Int32Array },   Casters of a light (only when they changed).
+  skies: [{ id, version, material: Material }],
+  textures: [Texture],            NEW, see below.
+  time, debug,                    debug is the viewport debug draw mode (4 = wireframe).
+  meshes: [Mesh], materials: [Material], multimeshes: [MultiMesh], skeletons: [Skeleton], instances: [Instance],
+  moved: { ids: Int32Array, xforms: Float32Array },   New transforms of instances, 16 floats each.
+  freed: { instances, meshes, materials, multimeshes, skeletons, skies, lights, textures: Int32Array }
+}
+
+Mesh        = { id, bsRelative: bool, surfaces: [{ prim, pos, nrm?, tan?, col?, uv?, uv2?, bones?, weights?, idx?,
+                aabb: [x, y, z, sx, sy, sz], mat: id, morph?: [{ pos, nrm? }] }] }
+              prim is RenderingServer.PrimitiveType; arrays are Float32Array (Int32Array for bones and idx).
+              Blend shapes are full shapes (not deltas); bsRelative tells how the engine combines them.
+Material    = { id, valid, code, priority, next: id, flags: { blend, depthDraw, depthTest, cull, unshaded, alpha,
+                alphaClip, color, pointSize, usesPosition, wireframe, screenTexture, ... }, params: { name: value },
+                hints: { name: "source_color" }, textures: { name: { id, srgb } } }          (textures changed)
+MultiMesh   = { id, mesh: id, count, capacity, stride, hasColor, colorOffset, data: Float32Array }
+Skeleton    = { id, bones: Float32Array }       12 floats per bone: the rows of a 3x4 matrix.
+Instance    = { id, mesh: id, mm: id, mats: Int32Array, override: id, overlay: id, skel: id, alpha, layers,
+                xform: mat, bw: Float32Array }
+Light       = { id, type: 0 directional | 1 omni | 2 spot, xform: mat, color, energy, range, attenuation,
+                spotAngle, spotAttenuation, size, shadow: bool, shadowOpacity, shadowBias, shadowNormalBias,
+                shadowBlur, shadowMaxDistance, skyMode }
+Environment = { bg, color, bgEnergy, sky: id, skyBasis: mat3, ambient: { source, color, energy, skyContribution },
+                tone: { mapper, exposure, white }, fog: { enabled, mode, color, energy, density, begin, end } }
+```
+
+### Textures (changed from three.js)
+
+three.js shared GL texture handles. Borealis owns its textures, so the engine copies pixels from the GLES3 storage:
+
+```
+Texture = { id, version, type: "2d" | "cube" | "array" | "3d", width, height, layers,
+            format: "rgba8" | "rgba16f", srgb: bool, mipmaps: int, data: PackedByteArray }
+```
+
+* Sent in `frame.textures` when a texture is first used by a material (or sky) or its `version` changes; a re-upload
+  replaces the previous content under the same id. Freed ids arrive in `freed.textures`.
+* `data` holds all mips of all layers/faces tightly packed: for each layer (cube: faces +X,-X,+Y,-Y,+Z,-Z; 3d: depth
+  slices count as layers), mip 0 then smaller mips, rows top to bottom; 4 (rgba8) or 8 (rgba16f) bytes per pixel.
+* `srgb` says the rgba8 bytes are sRGB encoded. `Material.textures` entries are `{ id, srgb }` (`srgb` mirrors the uniform's
+  `source_color` hint); the id refers to a texture of this or an earlier frame.
+
+### Output and compositing
+
+The native side draws the image into the render target: `BorealisComposite::draw()` (`scene/borealis_composite.*`,
+shader `scene/borealis_composite.glsl`).
+
+* Size: the image has the size of `region` when the frame has one, else the size of `size`. An image of the size of the
+  whole target is also accepted when a region is given: only the region part is used. Other sizes are scaled (linear
+  filter), equal sizes copy 1:1 (nearest).
+* Orientation: the compositor flips the image when `(!flipY) != bottom_up`. Row 0 of an upright image is its top; the
+  render target of a window or viewport has row 0 at the top (the engine renders upside down, `flipY` true); an
+  overridden color texture (XR) is not upside down (`flipY` false).
+* Tone mapping: the mapper (linear, reinhard, filmic, ACES, AgX), exposure and white of the frame's environment (none:
+  linear, exposure 1), then the sRGB transfer function (not when the render target is HDR, `rendering/viewport/hdr_2d`, or
+  an overridden XR texture), then the environment adjustments (brightness, contrast, saturation) on the clamped tone mapped color before the
+  encoding (the stored brightness is already converted by the environment storage). Reinhard (extended, white squared),
+  filmic and ACES follow Godot's tonemap shader, with the white of `environment_get_white()`. AgX is NOT this fork's
+  allenwp curve (its shader source is not in the tree): it is the polynomial approximation as in three.js, without white
+  normalization. The camera attributes exposure is not applied.
+* Background `BG_CANVAS` and `BG_KEEP`: what is in the render target is kept (copied to the intermediate buffer first) and
+  the image is blended over it with its alpha, so the renderer has to output alpha 0 where nothing was drawn.
+* Everything else replaces the target's pixels (alpha included, for transparent viewports).
+* MSAA and 3D scaling are resolved by the engine after the compositing, like before.
+
+### Output
+
+`render()` fills `BorealisRenderOutput` (above) and `BorealisRenderStats { calls, primitives, shadow_objects, shadow_calls,
+shadow_primitives }`: calls and primitives count the main pass (triangles, lines, points); shadow passes are counted apart;
+shadow_objects counts objects casting a shadow once per shadow casting light. The engine copies them to
+`RenderingServer.viewport_get_render_info`.
+
+Additions of the managed core (additive, ABI unchanged): the output image has the size of `region` when the frame has one
+(else the frame size), so the compositor draws it into the region as is. Managed `RenderResult.ShadersPending` is true while
+Borealis still compiles shaders; the frame then shows stand-in surfaces, and the host keeps rendering until it clears (the
+harness waits for it).
+
+### Wire types (what the engine sends)
+
+The Dictionary uses these Variant types, so the managed reader needs no knowledge of Godot math types:
+
+| Value | Wire type |
+|---|---|
+| `size` `[w, h]`, `region` `[x, y, w, h]` (absent or `null` for none) | `PackedInt32Array` |
+| Matrices (`camera.world`, `camera.proj`, `instance.xform`, `light.xform`, `moved.xforms`) | `PackedFloat32Array`, 16 floats, column-major; a `Transform3D` is expanded to 4x4 (fourth column 0, 0, 0, 1) |
+| `env.skyBasis` | `PackedFloat32Array`, 9 floats, column-major |
+| Colors (`clear`, `env.color`, `ambient.color`, `fog.color`, `light.color`), also `Material.params` of type color | `PackedFloat32Array`, `[r, g, b, a]`, the engine's sRGB space |
+| `Material.params` of type Vector2/3/4 and Vector2i/3i/4i | `PackedFloat32Array` (the integer vectors converted to floats); bool, int and float stay scalars |
+| Surface arrays `pos`, `nrm`, `col`, `uv`, `uv2`, `aabb` and `morph` `pos`/`nrm` | flat `PackedFloat32Array` (3, 3, 4, 2, 2, `[x, y, z, sx, sy, sz]` floats per entry); `tan` (4 floats per vertex) and `weights` already are `PackedFloat32Array`; `bones` and `idx` are `PackedInt32Array` |
+| `Texture.data` | `PackedByteArray` |
+| `time` | `float` |
+
+Surfaces that cannot be drawn (no vertices, 2D vertices) are `null` entries of `Mesh.surfaces`, so surface indices match
+the instances' `mats`.
+
+### Textures, the engine side
+
+`RasterizerSceneBorealis` reads the pixels of a texture from the GLES3 storage the first time a material or sky uses it
+(`texture_2d_get`, `texture_2d_layer_get` per layer or cube face, `texture_3d_get`) and converts them with
+`borealis_pack_images()`: compressed images are decompressed, float formats become `rgba16f`, everything else `rgba8`. A
+texture is sent again when `GLES3::Texture::version` changes (set data, replace); viewport textures (render targets)
+change without notice and are copied again every 30 frames. Proxy textures resolve to the texture behind them. The texture
+`srgb` flag is true once a material samples it with the `source_color` hint. Texture ids come from their own pool and are
+freed through `freed.textures` after the engine freed the texture (checked every 120 renders).
+
+Extension (additive, optional): `Material.textures[name]` also carries `filter` (`ShaderLanguage::TextureFilter` of the
+uniform: 0 nearest, 1 linear, 2 nearest mipmap, 3 linear mipmap, 4 nearest mipmap anisotropic, 5 linear mipmap
+anisotropic, -1/default for the project default) and `repeat` (`ShaderLanguage::TextureRepeat`: 0 disabled, 1 enabled,
+2 mirrored), the sampler state of the shader uniform.
+
+### Settings
+
+`settings` (and the dictionary given to `initialize()`) carries the `rendering/borealis/*` project settings, keys without the
+prefix, all restart-required and registered in `servers/rendering/rendering_server.cpp` (documented in
+`doc/classes/ProjectSettings.xml`; they replace `rendering/three/*`):
+
+| Key | Type, default | Meaning |
+|---|---|---|
+| `shadow_filter` | int 0 to 2, 1 | 0 hard, 1 PCF, 2 soft (three.js: Basic, PCF, VSM) |
+| `max_shadowed_directional_lights` | int 1 to 4, 2 | Directional lights that cast shadows |
+| `reflection_resolution` | int 256 to 2048, 256 | Size of the reflection cube generated from the sky (three.js: `pmrem_resolution`) |
+| `validation` | bool, false | Vulkan validation layer when installed |
+
+`FrameReader.ReadSettings` accepts both the snake_case and the camelCase spelling of a key. Keys are sent as `settings` in every frame and to `initialize()`. Extend this list when adding some.
+
+## Loading the managed renderer
+
+drivers/ cannot call into .NET. modules/mono does it in `GDMono::initialize()` right after GodotPlugins started
+(`_register_borealis_backend()`), for the editor and exported games, unless the display server is headless or the rendering
+driver or method is `dummy`:
+
+1. It looks for `Iron.Borealis.dll` in `<editor dir>/GodotSharp/Borealis` (where `build_assemblies.py` installs it), then
+   `<Resources>/GodotSharp/Borealis` on macOS, then `<data folder of the exported game>/Borealis`. None found: nothing is
+   registered (3D draws nothing, one warning at the first 3D render).
+2. It calls the managed callback `BorealisBridge_Initialize(functionTable, borealisDir)` (a new entry of
+   `GDMonoCache::ManagedCallbacks`, implemented by `Godot.Bridge.BorealisBridge` in GodotSharp). This is the entry the
+   contract calls `GodotPlugins.InitializeBorealis`: it lives in GodotSharp rather than GodotPlugins because exported
+   games start through the generated `GodotPlugins.Game.Main`, which has no GodotPlugins.dll, while both paths build the
+   same `ManagedCallbacks`. It loads `<borealisDir>/Iron.Borealis.dll` into the default AssemblyLoadContext, resolves the
+   vendored assemblies next to it, and calls `Iron.Borealis.Host.Register(functionTable, <borealisDir>/game,
+   <borealisDir>/game/bin/<linuxsteamrt64|win64|osxarm64>)` by reflection.
+3. On success it calls `borealis_backend_set_paths()` (content root `<borealisDir>/game`, native dir as above, cache dir
+   `<editor cache dir>/borealis` in the editor and `<user data dir>/.borealis` in games) and `borealis_backend_register()`.
+
+`initialize()` of the backend is called lazily by the rasterizer at the first 3D render (GL context current, rendering
+thread), `shutdown()` when the rasterizer is finalized. `RenderingServer.get_renderer_features()` reports `borealis`
+(compatibility renderer active) and `borealis_backend` (a backend is registered), and reports the 3D features as
+supported only when a backend is registered.
+
+## Testing the native side
+
+`BorealisTestBackend` (`borealis_test_backend.*`) is a backend that renders no scene but returns a known image: a gradient
+(R up to 2.0 in linear values, G from the top row to the bottom, B 0.25), the same stored bottom-up, or a constant color.
+In debug builds the rasterizer registers it when no backend is registered and `IRON_BOREALIS_TEST_BACKEND` is set to
+`gradient`, `gradient_bottom_up` or `constant:R,G,B`. It prints `BOREALIS_TEST` lines (initialize, one per frame with what
+the pump sent, shutdown).
+
+* `bin/<editor> --headless --test --test-case="*Borealis*"`: backend registry, texture packing, test backend, compositor
+  geometry (region, flip). (`tests/servers/rendering/test_borealis_native.cpp`)
+* `python3 misc/iron/run_borealis_native_test.py`: runs a project under Xvfb with the test backend and compares the
+  captured pixels with the tone mappers, exposure, white, adjustments and orientation computed in Python; also checks that
+  without a backend nothing is drawn and one warning is printed. The compositor region is covered by the unit test of
+  `compute_mapping` only, not end to end.
+
+Additive setting of the materials track: `texture_retain_bytes` (`RendererSettings.TextureRetainBytes`, default 512 MB).
+Materials repack Godot textures on the CPU (normal + roughness, albedo + metalness, channel extraction, emission), so the
+RGBA8 pixels of textures that materials read are kept. Over the budget the largest sRGB textures go first, then the rest,
+with a warning; a material whose texture lost its pixels draws that texture as bound without repacking.
+
+## Extending the contract
+
+Only additively: new optional dictionary keys (readers must tolerate their absence), new fields at the end of structs only
+with an `abi_version` bump. Document every extension here.
+
+Extensions so far: `borealis_backend_set_paths()` / `borealis_backend_get_paths()` (`BorealisBackendPaths`, where the
+backend finds its content), `filter` and `repeat` in `Material.textures[name]`, the wire types table, the region and
+output size rules above.
+
+## Materials (BaseMaterial3D)
+
+`Materials.cs` parses the Godot shader code of a StandardMaterial3D / ORMMaterial3D (`MaterialInfo`) and maps it onto the
+Iron-owned standard surface (`shaders/standard.shader` features and fields); `MaterialTextures.cs` repacks the textures into
+the layouts Borealis expects (hemi-octahedral normal + roughness, colour alpha as metalness, ...). Mapping:
+
+* albedo colour / texture, `uv1_scale` / `uv1_offset`, `unshaded` (F_UNLIT), `fog_disabled`, metallic, roughness (+ channel
+  texture), normal map (+ scale; green flipped for Borealis, tangents computed when the mesh has none), emission (+ energy,
+  add or multiply), ambient occlusion (+ light affect), ORM textures.
+* alpha blend (F_TRANSLUCENT), alpha scissor (F_ALPHA_TEST), additive (F_TRANSLUCENT + F_ADDITIVE_BLEND), cull disabled
+  (F_RENDER_BACKFACES), cull front (mesh with reversed winding).
+* `next_pass` chains (up to 8) and the instance overlay are extra mesh objects drawn after the surface (render order =
+  material priority + pass index); they cast no shadows. The instance material override replaces the surface material.
+* Other shaders (gizmos, grids, selection): first colour parameter, first texture parameter, unshaded; shaders that write
+  POSITION are hidden.
+
+Unsupported (silently approximated or warned once): clearcoat, rim, anisotropy, heightmap, detail, subsurface, backlight,
+refraction, specular / metallic_specular, triplanar, uv2 ambient occlusion, `shadows_disabled`, depth draw / test flags,
+sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor, vertex colours as
+albedo (approximated by the mean vertex colour of each surface, see Known gaps), vertex colours on translucent
+materials, linear (non source_color) textures bound as sRGB by the fallback.
+
+Calibration note for the lights track: a white lit diffuse surface under the harness sun reads about 0.81, not 1.0.
+
+## Unsupported features
+
+To be filled in by the feature tracks (the three.js list is in `drivers/three/README.md`). Known from the managed core:
+
+* Cube and array textures are not uploaded (warned once); 2D (with mips) and 3D are.
+* Multimeshes and skeletons are stored but not drawn yet.
+* Triangle and strip surfaces draw; lines and points surfaces do not.
+
+* Skies are stored but not drawn yet (environment track). Multimeshes, skeletons, lines and points: see "Geometry".
+* Borealis has no shadow-only objects: a caster that is in the light's caster list but not in `visible` is drawn too if it
+  lies inside the camera frustum. The engine's `visible` list already drops frustum-culled casters, so this only affects
+  occlusion-culled ones.
+* Lights (`Lights.cs`, see "Lights" below): negative-energy and area lights are skipped; omni attenuation is clamped to 1..2; the
+  spot attenuation exponent is not modelled (the cone is Godot's with exponent 1); shadow normal bias and light size (soft
+  shadow radius) have no Borealis equivalent; more than 9 directional lights are not lit. Per light caster lists are merged into
+  one per object `CastShadows` (an object casts for every shadow casting light if any list names it).
+
+## Lights
+
+`Lights.cs` ports `drivers/three/js/lights.js`. Units and mapping (measured by the harness, `LightSuite.cs`, against Godot's formulas):
+
+* Colour is the sRGB light colour in linear times energy. A Godot energy 1 light gives radiance 1 on a white diffuse surface
+  facing it: for suns and for omni/spot lights at one metre (`SunScale`, `LocalScale` = 1).
+* Falloff: Godot's `(1 - (d/range)^4)^2 / d^attenuation` is mapped to Borealis' `1/(a d + b d^2) - bias` with a, b blending 1/d and
+  1/d^2 so that both are 1 at one metre; the bias ends the light exactly at the range (it is darker than Godot's window at the
+  middle of the range; measured within about 10 percent of Godot up to a third of the range). Range and distances are in inches.
+* Spots: `ConeOuter` = spot angle, inner cone on the axis: Borealis' linear cosine ramp is then Godot's `1 - rim` (exponent 1).
+* Directional: the first light that casts shadows is the sun (3 cascades up to the largest of `shadowMaxDistance` and the camera far plane, map size from
+  `directionalShadowSize`); the others are `ExtraSuns` (at most 8, one orthographic map each; shadows for the first
+  `max_shadowed_directional_lights - 1` of them). `skyMode` sky-only suns do not light; light-only suns are not given to the sky
+  (`LightState.Suns` is the list the environment track reads for the procedural sky).
+* Shadow parameters: `shadow_filter` 0/1/2 maps to Borealis filter 1/2/3; `shadowBlur` 1 (default) is hardness 0.5; `shadowBias` above
+  Godot's default 0.1 adds 0.0005 per unit as a depth compare offset (about 5 or more loses the shadow of a floor
+  caster); `shadowOpacity` below 1 splits the light into a shadowed share and an unshadowed share (an extra sun or a second light).
+* The unshaded debug draw mode (`frame.debug` 1) skips every light and shows albedo (white ambient, applied after the environment).
+* `Space.Projection` now gives a perspective clip `w` equal to the view depth in inches (Borealis' light clusters and depth
+  reads depend on it; before this, lights whose radius did not reach the camera were culled).
+
+* Only one sun (the first enabled directional light) and a flat ambient colour are applied; other lights are ignored.
+* Environment (see "Environment" below): no sky reflections (Borealis has no sky reflection probe wired here; an `EnvMapObject`
+  and `CubeCapture` attempt in the harness did not light a sphere, so it was not shipped), no directional sky diffuse (the sky
+  lights the scene as one flat colour, the sky's mean), no `night_sky`/star fields, no sky fog (the sky is never fogged), no
+  background mode "keep" or canvas (both clear to transparent), no glow, adjustments, SSAO, SSIL, SDFGI or volumetric fog.
+
+## Environment
+
+`EnvironmentState` (managed, with `Sky.cs` and `SkyModel.cs`) maps the frame's `Environment` onto `SceneLighting` and
+`RenderView`; `SceneRenderer.cs` only calls it. Semantics follow Godot, as `drivers/three/js/environment.js` implemented them.
+
+* Background: 0 clear colour and 1 custom colour clear to the colour times `bgEnergy`; 2 sky draws the sky; 3 canvas and 4 keep
+  clear to alpha 0. `transparent: true` clears to alpha 0 and draws no sky. The output is linear HDR, tone mapping is the
+  native composite's job: `RenderResult.ToneMapper`, `Exposure` and `White` forward `tone` (additive fields, nothing in the
+  frame contract changed). Borealis runs with `ToneMapScalar` 1 and no auto exposure.
+* Sky: `ProceduralSkyMaterial` and `PhysicalSkyMaterial` are drawn by `shaders/iron_sky_godot.shader` (feature `F_MODEL` 0 or
+  1; up to four sun discs from the directional lights whose `skyMode` is not light only, the optional cover texture, exposure and
+  energy through `SkyTint`). `PanoramaSkyMaterial` goes through `iron_sky_panorama.shader`, which samples the equirectangular
+  image directly (no cube conversion; `F_SRGB` marks 8 bit sRGB images). `skyBasis` is `SceneLighting.SkyRotation`.
+  `SkyModel.cs` is the CPU evaluation of the same formulas, used for ambient and by the tests. Colours are linear radiance.
+* Ambient: source 0 background, 1 disabled, 2 colour, 3 sky; with a sky source the flat ambient is
+  `skyMean * bgEnergy * skyContribution + colour * energy * (1 - skyContribution)`, written to `AmbientColor` with alpha 1.
+* Fog: Godot's two modes. Exponential is `1 - exp(-d * density)` (not three.js' squared form), depth fog ramps from `begin` to
+  `end`; distances are converted to inches. The sky is not fogged.
+* `env = null` (the overdraw debug view) renders with a neutral background and white flat ambient as an approximation.
+* A sky material's shader compile is asynchronous like the surfaces'; `ShadersPending` covers it. The shader must call
+  `Fog::ApplySky`: without a use of the fog include the pixel stage fails to compile (the fog header's macros are not defined).
+
+## Geometry
+
+`GeometryFeatures.cs` (`GeometryState`, `SceneRenderer.Geometry`), `Lines.cs`, `MaterialVariants.cs`, `shaders/iron_line.shader`,
+checked by `--geometry` (`tests/Iron.Borealis.Harness/GeometrySuite.cs`, pixel checks, 30). Hooks in the shared files, all one line each:
+`InstanceTable.Build` calls `Geometry.PostBuild`/`BuildMultiMesh`, `Move` calls `Geometry.Moved`, `Release` calls `Geometry.Release`;
+`SceneRenderer` calls `Geometry.Flush()` once per frame after the upserts and sets `RenderView.Wireframe` from `frame.debug`.
+
+* Lines, line strips and points: Borealis meshes have no line topology and a standalone shader gets no object transform, so they are
+  screen-space quads (1.5 px lines, `point_size` points, min 2 px) built on the CPU in world space and rebuilt when the instance
+  moves. `iron_line.shader` is a standalone module (not lit, fogged); the colour is the material colour times the vertex colour.
+* MultiMesh: one `MeshObject` per placement and surface (`InstancedMeshObject` is opaque-only and cannot skin); 12-float rows and
+  optional colour (the instance `Tint`); count and capacity changes are followed; `Instance.alpha` multiplies the colour alpha.
+* CPU skinning (top 4 weights, as `bridge.js` `topWeights`) and blend shapes (relative and normalized) rebuild the mesh
+  (`pooled: false`) when the skeleton or the weights change.
+* Instance alpha below 1 (and visibility-range fade, which arrives as `alpha`) uses a translucent copy of the material:
+  `MaterialTable.Entry.ForceTranslucent` makes `Apply` set `F_TRANSLUCENT`; a material track that rewrites `Apply` must keep that.
+* Wireframe debug draw: `RenderView.Wireframe`.
+* Additive API: `BorealisDevice.CompileSurface(shader, out error)` forces a surface compile (surfaces otherwise draw stand-ins).
+
+Known gaps:
+
+* Vertex colour as albedo is approximated, not per vertex. A surface of a mesh with a colour attribute draws with its material's
+  colour times the mean vertex colour (`MaterialTable.TintedVariant`): exact for a mesh of one colour, a flat mean for a gradient.
+  The per-vertex path (`ColorVariant`: vertex_color / iron_unlit through `IronVertex`) is written but disabled
+  (`GeometryState.VertexColorVariants = false`). With it on, those two shaders draw black on a mesh that has a colour attribute, even
+  when the shader writes a constant, while they draw right on meshes without one and standard.shader draws the same mesh right; no
+  shader or pipeline error is reported (`BorealisDevice` now routes `Surfaces.Error` to the message callback), and a pooled
+  (GPU-driven page) copy of the custom layout drew black as well. Not understood; the lead is the surface vertex stage with mesh
+  varyings (`SurfaceMeshVaryings` COLOR0 next to the engine's `vSurfaceColor` COLOR0 in `SlangCompiler`). The second uv set is
+  not uploaded either. Per-instance colours (MultiMesh, instance tint) are real and unaffected.
+* Billboards (Enabled, Y-Billboard, keep scale) turn per frame on the CPU (`InstanceTable.ApplyBillboards`, Godot's matrix);
+  a billboard instance with a deformed (skinned or blend shape) mesh is not turned.
+* The sky ambient is one flat colour: the mean sky radiance weighted towards the upper hemisphere (`SkyModel.Average`), so a
+  floor under a blue sky is tinted less than Godot's directional irradiance would.
+* Layer masks are not applied: the camera cull mask is not part of the frame contract (applied "if sent" once it is).
+* Skinned meshes are rebuilt on the CPU per pose change (no GPU skinning pass in the trim); alpha is ignored on lines.
+
+## Verification status
+
+Integration (all branches merged, real engine, Mesa llvmpipe + lavapipe under Xvfb, no GPU):
+
+* `python3 misc/iron/run_borealis_render_test.py` (the scene of the former three.js test, same assertions): passes on
+  `--rendering-driver opengl3` and on `vulkan` (Zink, `--env LIBGL_ALWAYS_SOFTWARE=1 --expect-output "Vulkan (Zink)"`). The floor,
+  sky, box and sphere colours match the three.js reference render of the same scene (floor (147, 149, 153) in both).
+* `python3 misc/iron/test_borealis_editor.py`: opens the editor on a 3D project, selects a mesh through the scene tree and checks
+  a screenshot (sky, objects, shadows, grid, selection outline, gizmos, no `ERROR:` in the log). About one minute, most of it the
+  first Borealis shader compile.
+* `python3 misc/iron/test_rendering_drivers.py` (32 checks) and the doctest suite pass (the only failing doctest is
+  `[IP] resolve_hostname`, IPv6 localhost in the sandbox, unrelated).
+* With `VK_DRIVER_FILES=/nonexistent` Borealis cannot create its Vulkan device (it does not go through Zink): 3D is not drawn and
+  the engine says so once; the engine itself keeps running.
+
+Found by running in the engine (the harness could not): the engine hosts .NET without an application path, so
+`AppContext.BaseDirectory` is empty (`Host.Register` sets it to the folder of Iron.Borealis.dll); GodotSharp is not resolvable by
+name from Iron.Borealis (`BorealisBridge` hands it out); material parameters arrive as `PackedFloat32Array` (`FrameReader`).
+Exported games carry the renderer: the .NET export plugin copies `GodotSharp/Borealis` into the publish output (`Borealis/` beside the
+project assemblies, where the native loader looks) for Windows, Linux and macOS exports; the Slang libraries inside it are those of the
+editor's own platform, so cross-platform exports need that platform's `game/bin/<native>` folder put there. Not run: no export was built.
+The first frames of a run draw stand-ins while Borealis compiles shaders (about 45 s on llvmpipe, cached afterwards in the
+cache dir).
+
+
+The harness (`tests/Iron.Borealis.Harness`, `--frames` for the FrameData scenes) drives `SceneRenderer` directly and checks
+pixels. `FrameReader`, `Host` and `GodotPlugins.InitializeBorealis` need GodotSharp; they compile against it (define
+`IRON_GODOT`) but have not been run against a live engine.
+
+`--environment` (`EnvironmentSuite.cs`, 89 checks, all passing with Mesa lavapipe) checks pixels: clear and custom colour, alpha 0
+for transparent, procedural sky gradient above the horizon and the ground below against `SkyModel`, sun discs, the physical sky,
+the panorama's bands, rotation and HDR values, ambient-only lighting for each source, fog growing with distance in both modes,
+tone passthrough, and sky churn (version changes and frees leave GPU memory stable). Not verified: comparison against three.js
+reference renders (no GPU path was available to render the three.js side), real windowed GPUs (only lavapipe), sky reflections
+(not implemented).
+
+## Shaders
+
+Iron's own shaders are in `drivers/borealis/shaders` (MIT, Iron contributors), found by `BorealisDevice` as an extra content
+root (`ExtraContentDirs`, and `<game>/iron/shaders` in built games): `iron_unlit.shader` (an opaque unshaded surface; translucent
+unshaded draws use `standard.shader` with `F_UNLIT` and `F_TRANSLUCENT`, because alpha blending did not apply to a game surface)
+`iron_sky_panorama.shader` (equirectangular or cube sky) and `iron_sky_godot.shader` (Godot's procedural and physical skies). The vendored shader tree is trimmed to what the harness suites open
+(see "Licence trim" in `thirdparty/README.md`); the renderer therefore has no glass, foliage, fur, skin, eye, terrain, water, sprite,
+post-processing, SSR, GTAO, anti-aliasing or FSR1 shaders, no skinning or meshlet compute passes, and no error or copy-texture shader.
+Game surfaces use the game vocabulary (`[Feature]` alone, `[ShaderFlagOf]`, `[Blend]`, `[TwoSided]`, `[AlphaTest]`), not the legacy
+`[Feature("F_X")]` of the core shaders. Surface shaders compile lazily and draw stand-ins meanwhile: the shader suite forces the compile and fails on any surface error.

@@ -353,6 +353,60 @@ Comment: Basis Universal
 Copyright: 2019-2025, Binomial LLC.
 License: Apache-2.0
 
+Files: thirdparty/borealis/*
+Comment: Borealis, the C# scene renderer of s&box (Facepunch/sbox-public), with its Vulkan, Slang and Backend
+ projects, a slim Sandbox.System, and the shader sources under game/core/shaders. Patched, see thirdparty/README.md.
+ Third-party code inside it has its own entries below. The 25 shader files that carried a Valve Corporation
+ copyright header were removed (see thirdparty/README.md).
+Copyright: 2025, Facepunch Studios Ltd
+License: Expat
+
+Files: thirdparty/borealis/engine/Borealis.Vulkan/Bindings/*
+Comment: Vulkan API bindings, hand-transcribed from the Khronos vulkan_core.h and platform headers
+ (license text: thirdparty/borealis/game/thirdpartylegalnotices/licenses/vulkan-headers)
+Copyright: 2015-2023, The Khronos Group Inc.
+License: Apache-2.0
+
+Files: thirdparty/borealis/engine/Sandbox.System/Utility/Hashing/*
+Comment: XXH3, from the .NET Foundation's System.IO.Hashing, based on xxHash
+Copyright: .NET Foundation and Contributors
+ 2012-2021, Yann Collet
+License: Expat
+ BSD-2-clause
+
+Files: thirdparty/borealis/engine/Borealis.Source2/Compression/Zstd.cs
+ thirdparty/borealis/engine/Borealis.Source2/Compression/MeshoptLibrary.cs
+Comment: Loaders for zstd (Meta, BSD) and meshoptimizer (Arseny Kapoulkine, MIT) natives. Not bundled: nothing
+ ships these libraries yet. A build that bundles them must ship the license texts
+ thirdparty/borealis/game/thirdpartylegalnotices/licenses/{zstd,meshoptimizer}. The optional NVIDIA Nsight
+ Aftermath native (proprietary SDK license) is loaded only if present and is never redistributed.
+Copyright: Meta Platforms, Inc. and affiliates
+ 2016-2026, Arseny Kapoulkine
+License: BSD-3-clause
+ Expat
+
+Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/envmap/*
+ thirdparty/borealis/game/core/shaders/sbox/envmap_filtering.slangh
+Comment: Activision's environment map filtering coefficients and code
+Copyright: 2016, Activision Publishing, Inc.
+License: Expat
+
+Files: thirdparty/slang/*
+Comment: Slang shader compiler, Slang 2026.14.1 runtime libraries (libslang, the compiler, glslang and the
+ GLSL module). Downloaded by misc/scripts/install_slang.py into this folder (ignored by git); they are not
+ committed to the repository, but are redistributed in editor and export builds with the licenses installed
+ beside them. Slang is Apache-2.0 WITH LLVM-exception. The release also contains code under BSL-1.0,
+ CC-BY-4.0, NCSA (LicenseRef-UOI-NCSA), MIT and Unlicense (texts in its LICENSES folder, which
+ install_slang.py copies beside the libraries), and glslang (BSD-3-Clause, NVIDIA/Google/LunarG/Khronos
+ and others; text: thirdparty/borealis/game/thirdpartylegalnotices/licenses/glslang).
+Copyright: The Slang project contributors (see the LICENSE file installed with the libraries)
+ The glslang authors
+License: Apache-2.0
+ BSL-1.0
+ BSD-3-clause
+ Expat
+ Unlicense
+
 Files: thirdparty/brotli/*
 Comment: Brotli
 Copyright: 2009, 2010, 2013-2016 by the Brotli Authors.

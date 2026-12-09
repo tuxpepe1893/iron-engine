@@ -429,3 +429,10 @@ $RECYCLE.BIN/
 
 # Generated Redot importer regression fixtures
 /misc/iron/redot/fixtures/
+
+# Vendored Borealis: some shader folders match generic rules ("standins" the binutils "stXXXXXX" one, "debug" the build-config one).
+!/thirdparty/borealis/game/core/shaders/legacy/sbox/standins/
+!/thirdparty/borealis/game/core/shaders/tools/debug/
+
+# Slang runtime libraries, downloaded by misc/scripts/install_slang.py (not committed).
+/thirdparty/slang/

@@ -208,6 +208,10 @@ struct Texture {
 	Ref<Image> image_cache_2d;
 	Vector<Ref<Image>> image_cache_3d;
 
+	// Bumped when the pixels change (set_data, replace). The Borealis renderer copies the pixels when it differs from the
+	// version it sent last.
+	uint64_t version = 1;
+
 	bool redraw_if_visible = false;
 
 	RenderingServerTypes::TextureDetectCallback detect_3d_callback = nullptr;

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Iron Engine's 3D renderer: a managed layer over the vendored Borealis (thirdparty/borealis). Phase 1: BorealisDevice,
+    an offscreen device + renderer, with no Godot dependency yet.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Iron.Borealis</AssemblyName>
+    <RootNamespace>Iron.Borealis</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <LangVersion>15</LangVersion>
+    <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
+    GodotSharp is referenced from the Godot assemblies build (bin/GodotSharp/Api/Release, made by build_assemblies.py before
+    this project) or from -p:GodotSharpDll=<path>. Without it the engine independent part (FrameData, SceneRenderer)
+    still builds; FrameReader.cs and Host.cs, which need Godot types, are then left out.
+  -->
+  <PropertyGroup>
+    <GodotSharpDll Condition="'$(GodotSharpDll)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\bin\GodotSharp\Api\Release\GodotSharp.dll</GodotSharpDll>
+    <HasGodotSharp Condition="Exists('$(GodotSharpDll)')">true</HasGodotSharp>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(HasGodotSharp)' == 'true'">
+    <Reference Include="GodotSharp" HintPath="$(GodotSharpDll)" Private="false" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(HasGodotSharp)' == 'true'">
+    <DefineConstants>$(DefineConstants);IRON_GODOT</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(HasGodotSharp)' != 'true'">
+    <Compile Remove="FrameReader.cs;Host.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Sandbox.System\Sandbox.System.csproj" />
+    <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Vulkan\Borealis.Vulkan.csproj" />
+    <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Slang\Borealis.Slang.csproj" />
+    <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Source2\Borealis.Source2.csproj" />
+    <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis\Borealis.csproj" />
+    <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Backend\Borealis.Backend.csproj" />
+  </ItemGroup>
+
+</Project>
