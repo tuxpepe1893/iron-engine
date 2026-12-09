@@ -130,7 +130,7 @@
 # Samuel Ordás Antoñanzas <samuelordant@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Godot Engine properties\n"
+"Project-Id-Version: Iron Engine properties\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
 "PO-Revision-Date: 2026-12-07 16:12+0000\n"
@@ -496,59 +496,14 @@ msgstr "Usar sobremuestreo"
 msgid "Auto Focus Strategy"
 msgstr "Estrategia de foco automático"
 
-msgid "Rendering Device"
-msgstr "Dispositivo de Renderizado"
-
 msgid "V-Sync"
 msgstr "Sincronización Vertical"
-
-msgid "Frame Queue Size"
-msgstr "Tamaño de Cola de Fotogramas"
-
-msgid "Swapchain Image Count"
-msgstr "Número de Imágenes Swapchain"
-
-msgid "Staging Buffer"
-msgstr "Búfer de Escenario"
-
-msgid "Block Size (KB)"
-msgstr "Tamaño del Bloque (KB)"
 
 msgid "Max Size (MB)"
 msgstr "Tamaño Máximo (MB)"
 
-msgid "Texture Upload Region Size Px"
-msgstr "Tamaño de región de carga de textura en píxeles"
-
-msgid "Texture Download Region Size Px"
-msgstr "Tamaño Región Descarga Textura (Px)"
-
-msgid "Pipeline Cache"
-msgstr "Caché de tubería"
-
 msgid "Enable"
 msgstr "Activar"
-
-msgid "Save Chunk Size (MB)"
-msgstr "Guardar Tamaño de Fragmento (MB)"
-
-msgid "Vulkan"
-msgstr "Vulkan"
-
-msgid "Max Descriptors per Pool"
-msgstr "Descriptores Máximos por Grupo"
-
-msgid "D3D12"
-msgstr "D3D12"
-
-msgid "Max Resource Descriptors"
-msgstr "Descriptores Máximos de Recursos"
-
-msgid "Max Sampler Descriptors"
-msgstr "Descriptores Máximos de Samplers"
-
-msgid "Agility SDK Version"
-msgstr "Versión de SDK Agility"
 
 msgid "Textures"
 msgstr "Texturas"
@@ -958,9 +913,6 @@ msgstr "Unix"
 msgid "Packet Peer Stream"
 msgstr "Transmisión de Paquetes entre Pares"
 
-msgid "Max Buffer (Power of 2)"
-msgstr "Búfer Máximo (Potencia de 2)"
-
 msgid "TLS"
 msgstr "TLS"
 
@@ -1236,9 +1188,6 @@ msgstr "Capacidades"
 
 msgid "Access Wi-Fi"
 msgstr "Acceso Wi-Fi"
-
-msgid "Shader Baker"
-msgstr "Bakeador de Shaders"
 
 msgid "Enabled"
 msgstr "Activado"
@@ -1907,15 +1856,6 @@ msgstr "Aspereza"
 msgid "Src Normal"
 msgstr "Normal Fuente"
 
-msgid "Streaming"
-msgstr "Streaming"
-
-msgid "Min LOD Override"
-msgstr "Sobrescritura del LOD mínimo"
-
-msgid "Max LOD Override"
-msgstr "Sobrescritura del LOD máximo"
-
 msgid "Base Scale"
 msgstr "Escala Base"
 
@@ -2172,17 +2112,8 @@ msgstr "Localización"
 msgid "Editor Language"
 msgstr "Idioma del Editor"
 
-msgid "Asset Store"
-msgstr "Tienda de assets"
-
 msgid "Use Threads"
 msgstr "Usar Hilos"
-
-msgid "Show Incompatible Assets"
-msgstr "Mostrar assets incompatibles"
-
-msgid "Available URLs"
-msgstr "URLs Disponibles"
 
 msgid "Localize Settings"
 msgstr "Ajustes de Localización"
@@ -2222,9 +2153,6 @@ msgstr "Controlador de Tableta"
 
 msgid "Project Manager Screen"
 msgstr "Pantalla del Administrador de Proyectos"
-
-msgid "Check for Updates"
-msgstr "Comprobar Actualizaciones"
 
 msgid "Use Embedded Menu"
 msgstr "Usar Menú Incrustado"
@@ -2330,9 +2258,6 @@ msgstr "Actualizar Continuamente"
 
 msgid "Collapse Main Menu"
 msgstr "Minimizar Menú Principal"
-
-msgid "Show Renderer Selector"
-msgstr "Mostrar selector de renderizado"
 
 msgid "Scene Tree"
 msgstr "Árbol de escenas"
@@ -3459,17 +3384,8 @@ msgstr "Host Remoto"
 msgid "Language Server"
 msgstr "Servidor de Lenguaje"
 
-msgid "Enable Smart Resolve"
-msgstr "Activar Smart Resolve"
-
-msgid "Show Native Symbols in Editor"
-msgstr "Mostrar Símbolos Nativos en el Editor"
-
 msgid "Use Thread"
 msgstr "Usar Hilo"
-
-msgid "Poll Limit (µsec)"
-msgstr "Límite Sondeo (µseg)"
 
 msgid "Debugger"
 msgstr "Depurador"
@@ -3524,9 +3440,6 @@ msgstr "Orden de Ordenamiento"
 
 msgid "Directory Naming Convention"
 msgstr "Convención de Nombres de Directorio"
-
-msgid "Default Renderer"
-msgstr "Renderizador Por Defecto"
 
 msgid "Connection Colors"
 msgstr "Colores de Conexión"
@@ -3632,15 +3545,6 @@ msgstr "Archivos de Registro Máximo"
 
 msgid "Driver"
 msgstr "Controlador"
-
-msgid "Fallback to Vulkan"
-msgstr "Alternativa a Vulkan"
-
-msgid "Fallback to D3D12"
-msgstr "Alternativa a D3D12"
-
-msgid "Fallback to OpenGL 3"
-msgstr "Alternativa a OpenGL 3"
 
 msgid "GL Compatibility"
 msgstr "Compatibilidad GL"
@@ -3843,24 +3747,6 @@ msgstr "Enlace de Dpad"
 msgid "visionOS"
 msgstr "visionOS"
 
-msgid "Enable Hand Tracking"
-msgstr "Habilitar seguimiento de manos"
-
-msgid "Enable Controller Tracking"
-msgstr "Habilitar seguimiento de controladores"
-
-msgid "Dynamic Render Quality"
-msgstr "Calidad de renderizado dinámica"
-
-msgid "Maximum Quality"
-msgstr "Calidad máxima"
-
-msgid "Upper Limb Visibility"
-msgstr "Visibilidad de extremidades superiores"
-
-msgid "Persistent System Overlays"
-msgstr "Superposiciones persistentes del sistema"
-
 msgid "Boot Splash"
 msgstr "Pantalla de presentación"
 
@@ -4056,9 +3942,6 @@ msgstr "Navegación 2D"
 msgid "Navigation 3D"
 msgstr "Navegación 3D"
 
-msgid "Streaming Texture Mem Used"
-msgstr "Memoria utilizada por las texturas en streaming"
-
 msgid "Basis Universal"
 msgstr "Basis universal"
 
@@ -4187,159 +4070,6 @@ msgstr "FBX2glTF"
 
 msgid "GDScript"
 msgstr "GDScript"
-
-msgid "Max Call Stack"
-msgstr "Tamaño Máximo de la Pila de Llamadas"
-
-msgid "Always Track Call Stacks"
-msgstr "Siempre Rastrear Pila de Llamadas"
-
-msgid "Always Track Local Variables"
-msgstr "Siempre Rastrear Variables Locales"
-
-msgid "Renamed in Godot 4 Hint"
-msgstr "Renombrado en Godot 4 (Pista)"
-
-msgid "Unassigned Variable"
-msgstr "Variable No Asignada"
-
-msgid "Unassigned Variable Op Assign"
-msgstr "Op. de Asignación a Variable no Asignada"
-
-msgid "Unused Variable"
-msgstr "Variable No Utilizada"
-
-msgid "Unused Local Constant"
-msgstr "Constante Local No Utilizada"
-
-msgid "Unused Private Class Variable"
-msgstr "Variable de Clase Privada No Utilizada"
-
-msgid "Unused Parameter"
-msgstr "Parámetro No Utilizado"
-
-msgid "Unused Signal"
-msgstr "Señal No Utilizada"
-
-msgid "Shadowed Variable"
-msgstr "Variable Sombreada"
-
-msgid "Shadowed Variable Base Class"
-msgstr "Variable de Clase Base Sombreada"
-
-msgid "Shadowed Global Identifier"
-msgstr "Identificador Global Sombreado"
-
-msgid "Unreachable Code"
-msgstr "Código Inaccesible"
-
-msgid "Unreachable Pattern"
-msgstr "Patrón Inaccesible"
-
-msgid "Standalone Expression"
-msgstr "Expresión Independiente"
-
-msgid "Standalone Ternary"
-msgstr "Ternario Independiente"
-
-msgid "Incompatible Ternary"
-msgstr "Ternario Incompatible"
-
-msgid "Untyped Declaration"
-msgstr "Declaración sin tipo"
-
-msgid "Inferred Declaration"
-msgstr "Declaración Inferida"
-
-msgid "Unsafe Property Access"
-msgstr "Acceso a Propiedad Inseguro"
-
-msgid "Unsafe Method Access"
-msgstr "Acceso a Método Inseguro"
-
-msgid "Unsafe Cast"
-msgstr "Casteo Inseguro"
-
-msgid "Unsafe Call Argument"
-msgstr "Argumento de Llamada Inseguro"
-
-msgid "Unsafe Void Return"
-msgstr "Retorno Vacío Inseguro"
-
-msgid "Return Value Discarded"
-msgstr "Valor de Retorno Descartado"
-
-msgid "Static Called On Instance"
-msgstr "Llamado Estático En Instancia"
-
-msgid "Missing Tool"
-msgstr "Herramienta Ausente"
-
-msgid "Redundant Static Unload"
-msgstr "Descarga Estática Redundante"
-
-msgid "Redundant Await"
-msgstr "Espera Redundante"
-
-msgid "Missing Await"
-msgstr "Await Faltante"
-
-msgid "Assert Always True"
-msgstr "Aserción Siempre Verdadera"
-
-msgid "Assert Always False"
-msgstr "Aserción Siempre Falsa"
-
-msgid "Integer Division"
-msgstr "División Entera"
-
-msgid "Narrowing Conversion"
-msgstr "Conversión Reductora"
-
-msgid "Int As Enum Without Cast"
-msgstr "Int Como Enum Sin Casteo"
-
-msgid "Int As Enum Without Match"
-msgstr "Int Como Enum Sin Match"
-
-msgid "Enum Variable Without Default"
-msgstr "Variable Enum Sin Valor por Defecto"
-
-msgid "Empty File"
-msgstr "Archivo Vacío"
-
-msgid "Deprecated Keyword"
-msgstr "Palabra Clave Obsoleta"
-
-msgid "Confusable Identifier"
-msgstr "Identificador Confuso"
-
-msgid "Confusable Local Declaration"
-msgstr "Declaración Local Confusa"
-
-msgid "Confusable Local Usage"
-msgstr "Uso Local Confuso"
-
-msgid "Confusable Capture Reassignment"
-msgstr "Reasignación de Captura Confusa"
-
-msgid "Confusable Temporary Modification"
-msgstr "Modificación Temporal Confusa"
-
-msgid "Inference On Variant"
-msgstr "Inferencia en Variante"
-
-msgid "Native Method Override"
-msgstr "Sobrescritura de Método Nativo"
-
-msgid "Get Node Default Without Onready"
-msgstr "Obtener Nodo Por Defecto Sin Onready"
-
-msgid "Onready With Export"
-msgstr "Onready Con Export"
-
-msgid "Onready With Cast"
-msgstr "Onready con conversión de tipo"
 
 msgid "Copyright"
 msgstr "Copyright"
@@ -4600,10 +4330,10 @@ msgid "Visible"
 msgstr "Visible"
 
 msgid "glTF to Godot Expression"
-msgstr "Expresión glTF a Godot"
+msgstr "Expresión glTF a Iron Engine"
 
 msgid "Godot to glTF Expression"
-msgstr "Expresión Godot a glTF"
+msgstr "Expresión Iron Engine a glTF"
 
 msgid "Node Paths"
 msgstr "Rutas de Nodos"
@@ -4624,7 +4354,7 @@ msgid "Roots"
 msgstr "Raíces"
 
 msgid "Godot Bone Node"
-msgstr "Nodo de Huesos de Godot"
+msgstr "Nodo de Huesos de Iron Engine"
 
 msgid "Skin Root"
 msgstr "Raíz de la Skin"
@@ -4636,7 +4366,7 @@ msgid "Non Joints"
 msgstr "Sin Articulaciones"
 
 msgid "Godot Skin"
-msgstr "Skin de Godot"
+msgstr "Skin de Iron Engine"
 
 msgid "Src Image"
 msgstr "Origen de la Imagen"
@@ -4701,110 +4431,17 @@ msgstr "Tiempo de Desvanecimiento"
 msgid "Stream Count"
 msgstr "Conteo de Transmisiones"
 
-msgid "Jolt Physics 3D"
-msgstr "Jolt Physics 3D"
-
 msgid "Simulation"
 msgstr "Simulación"
-
-msgid "Velocity Steps"
-msgstr "Pasos de Velocidad"
-
-msgid "Position Steps"
-msgstr "Pasos de Posición"
-
-msgid "Use Enhanced Internal Edge Removal"
-msgstr "Usar Eliminación Mejorada de Bordes Internos"
-
-msgid "Generate All Kinematic Contacts"
-msgstr "Generar Todos los Contactos Cinemáticos"
-
-msgid "Penetration Slop"
-msgstr "Margen de Penetración"
-
-msgid "Speculative Contact Distance"
-msgstr "Distancia de Contacto Predictiva"
-
-msgid "Baumgarte Stabilization Factor"
-msgstr "Factor de Estabilización de Baumgarte"
-
-msgid "Soft Body Point Radius"
-msgstr "Radio de Punto de Cuerpo Blando"
-
-msgid "Bounce Velocity Threshold"
-msgstr "Umbral de Velocidad de Rebote"
-
-msgid "Allow Sleep"
-msgstr "Permitir Reposo"
-
-msgid "Sleep Velocity Threshold"
-msgstr "Umbral de Velocidad de Reposo"
-
-msgid "Sleep Time Threshold"
-msgstr "Tiempo Umbral de Reposo"
-
-msgid "Continuous CD Movement Threshold"
-msgstr "Umbral de Movimiento de Detección Continua de Colisiones"
-
-msgid "Continuous CD Max Penetration"
-msgstr "Penetración Máxima en Detección Continua de Colisiones"
-
-msgid "Body Pair Contact Cache Enabled"
-msgstr "Activar Caché de Contactos de Pares de Cuerpos"
-
-msgid "Body Pair Contact Cache Distance Threshold"
-msgstr "Umbral de Distancia del Caché de Contactos de Pares de Cuerpos"
-
-msgid "Body Pair Contact Cache Angle Threshold"
-msgstr "Umbral de Ángulo del Caché de Contactos de Pares de Cuerpos"
 
 msgid "Queries"
 msgstr "Consultas"
 
-msgid "Enable Ray Cast Face Index"
-msgstr "Activar Índice de Cara RayCast"
-
-msgid "Motion Queries"
-msgstr "Consultas de Movimiento"
-
-msgid "Recovery Iterations"
-msgstr "Iteraciones de Recuperación"
-
-msgid "Recovery Amount"
-msgstr "Cantidad de Recuperación"
-
 msgid "Collisions"
 msgstr "Colisiones"
 
-msgid "Collision Margin Fraction"
-msgstr "Fracción del Margen de Colisión"
-
-msgid "Active Edge Threshold"
-msgstr "Umbral de Borde Activa"
-
-msgid "World Node"
-msgstr "Nodo del Mundo"
-
-msgid "Temporary Memory Buffer Size"
-msgstr "Tamaño del Búfer de Memoria Temporal"
-
-msgid "World Boundary Shape Size"
-msgstr "Tamaño de la Forma del Límite del Mundo"
-
-msgid "Max Linear Velocity"
-msgstr "Máxima Velocidad Lineal"
-
 msgid "Max Angular Velocity"
 msgstr "Máxima Velocidad Angular"
-
-msgid "Max Bodies"
-msgstr "Máximo de Cuerpos"
-
-msgid "Max Body Pairs"
-msgstr "Máximo de Pares de Cuerpos"
-
-msgid "Max Contact Constraints"
-msgstr "Máximo de Restricciones de Contacto"
 
 msgid "Lightmapping"
 msgstr "Lightmapping"
@@ -4812,47 +4449,8 @@ msgstr "Lightmapping"
 msgid "Bake Quality"
 msgstr "Calidad de Bakeo"
 
-msgid "Low Quality Ray Count"
-msgstr "Conteo de Rayos de Baja Calidad"
-
-msgid "Medium Quality Ray Count"
-msgstr "Conteo de Rayos de Calidad Media"
-
-msgid "High Quality Ray Count"
-msgstr "Conteo de Rayos de Calidad Alta"
-
-msgid "Ultra Quality Ray Count"
-msgstr "Conteo de Rayos de Calidad Ultra"
-
-msgid "Bake Performance"
-msgstr "Rendimiento de Bakeo"
-
-msgid "Max Rays per Pass"
-msgstr "Rayos Maximos por Pase"
-
 msgid "Region Size"
 msgstr "Tamaño de Region"
-
-msgid "Max Transparency Rays"
-msgstr "Máximo de Rayos de Transparencia"
-
-msgid "Low Quality Probe Ray Count"
-msgstr "Recuento de Rayos de Baja Calidad"
-
-msgid "Medium Quality Probe Ray Count"
-msgstr "Recuento de Rayos de Calidad Media"
-
-msgid "High Quality Probe Ray Count"
-msgstr "Recuento de Rayos de Calidad Alta"
-
-msgid "Ultra Quality Probe Ray Count"
-msgstr "Recuento de Rayos de Calidad Ultra"
-
-msgid "Max Rays per Probe Pass"
-msgstr "Máximo de Rayos por Pase de Sonda"
-
-msgid "Denoising"
-msgstr "Eliminación de Ruido"
 
 msgid "Denoiser"
 msgstr "Reductor de Ruido"
@@ -4880,9 +4478,6 @@ msgstr "K1"
 
 msgid "K2"
 msgstr "K2"
-
-msgid "Vulkan VRS"
-msgstr "Vulkan VRS"
 
 msgid "Min Radius"
 msgstr "Radio Mínimo"
@@ -5222,27 +4817,6 @@ msgstr "Rastreador"
 
 msgid "Make Local to Pose"
 msgstr "Hacer Local a Pose"
-
-msgid "Memory Budget (MB) Override"
-msgstr "Sobrescribir presupuesto de memoria (MB)"
-
-msgid "Memory Budget Enabled"
-msgstr "Activar presupuesto de memoria"
-
-msgid "Memory Budget (MB)"
-msgstr "Presupuesto de memoria (MB)"
-
-msgid "Max Ops per Second"
-msgstr "Máximo de operaciones por segundo"
-
-msgid "Min LOD"
-msgstr "LOD mínimo"
-
-msgid "Max LOD"
-msgstr "LOD máximo"
-
-msgid "Inactivity Decay Rate (ms)"
-msgstr "Tasa de decaimiento por inactividad (ms)"
 
 msgid "ID"
 msgstr "ID"
@@ -5719,7 +5293,7 @@ msgid "Splash Screen"
 msgstr "Pantalla de presentación"
 
 msgid "Disable Godot Boot Splash"
-msgstr "Desactivar pantalla de presentación de Godot"
+msgstr "Desactivar la Pantalla de Inicio de Iron Engine"
 
 msgid "Background Color"
 msgstr "Color de Fondo"
@@ -6195,24 +5769,6 @@ msgstr "Descripción de Uso de Volúmenes Extraíbles"
 msgid "Removable Volumes Usage Description Localized"
 msgstr "Descripción de Uso de Volúmenes Extraíbles Localizada"
 
-msgid "Min visionOS Version"
-msgstr "Versión Mínima de visionOS"
-
-msgid "App Role"
-msgstr "Rol de la aplicación"
-
-msgid "Immersion Style"
-msgstr "Estilo de inmersión"
-
-msgid "Icon Front Layer 1024 X 1024"
-msgstr "Capa frontal del icono de 1024 × 1024"
-
-msgid "Icon Middle Layer 1024 X 1024"
-msgstr "Capa intermedia del icono de 1024 × 1024"
-
-msgid "Icon Back Layer 1024 X 1024"
-msgstr "Capa trasera del icono de 1024 × 1024"
-
 msgid "Web"
 msgstr "Web"
 
@@ -6292,7 +5848,7 @@ msgid "Emscripten Pool Size"
 msgstr "Tamaño de Pool de Emscripten"
 
 msgid "Godot Pool Size"
-msgstr "Tamaño de Pool de Godot"
+msgstr "Tamaño de Pool de Iron Engine"
 
 msgid "signtool"
 msgstr "signtool"
@@ -6335,12 +5891,6 @@ msgstr "Descripción del Archivo"
 
 msgid "Trademarks"
 msgstr "Marcas comerciales"
-
-msgid "Export D3D12"
-msgstr "Exportar D3D12"
-
-msgid "D3D12 Agility SDK Multiarch"
-msgstr "SDK de Agilidad D2D12 Multiarq"
 
 msgid "Sprite Frames"
 msgstr "Frames de Sprite"
@@ -11024,9 +10574,6 @@ msgstr "Rutas"
 msgid "Geometry Color"
 msgstr "Color de la Geometría"
 
-msgid "Geometry Width"
-msgstr "Ancho de Geometría"
-
 msgid "Max Contacts Displayed"
 msgstr "Máximo de Contactos Mostrados"
 
@@ -11719,27 +11266,6 @@ msgstr "Fotogramas verticales de la animación de partículas"
 
 msgid "Particles Anim Loop"
 msgstr "Bucle de animación de partículas"
-
-msgid "Effect Callback Type"
-msgstr "Tipo de Callback de Efecto"
-
-msgid "Access Resolved Color"
-msgstr "Acceso al Color Final"
-
-msgid "Access Resolved Depth"
-msgstr "Acceso a Profundidad Calculada"
-
-msgid "Needs Motion Vectors"
-msgstr "Necesita Vectores de Movimiento"
-
-msgid "Needs Normal Roughness"
-msgstr "Necesita Normal y Rugosidad"
-
-msgid "Needs Separate Specular"
-msgstr "Necesita Especular Separado"
-
-msgid "Compositor Effects"
-msgstr "Efectos de Compositor"
 
 msgid "Load Path"
 msgstr "Ruta de Carga"
@@ -12818,29 +12344,17 @@ msgstr "Habiliar Lineas de Bordes"
 msgid "Enable Geometry Face Random Color"
 msgstr "Habilitar Color Aleatorio en Caras de Geometría"
 
-msgid "Enable Link Connections"
-msgstr "Habilitar Enlaces a Conexiones"
-
 msgid "Enable Agent Paths"
 msgstr "Habilitar Rutas de Agentes"
 
 msgid "Agent Path Point Size"
 msgstr "Tamaño del Punto de Ruta del Agente"
 
-msgid "Agents Radius Color"
-msgstr "Color del Radio de los Agentes"
-
 msgid "Obstacles Radius Color"
 msgstr "Color de Radio de los Obstaculos"
 
-msgid "Obstacles Static Face Pushin Color"
-msgstr "Color de Empuje de la Cara Estática de Obstáculos"
-
 msgid "Obstacles Static Edge Pushin Color"
 msgstr "Color de Empuje de los Bordes Estáticos de Obstáculos"
-
-msgid "Obstacles Static Face Pushout Color"
-msgstr "Color de Empuje hacia Afuera de la Cara Estática de Obstáculos"
 
 msgid "Obstacles Static Edge Pushout Color"
 msgstr "Color de Empuje hacia Afuera de los Bordes Estáticos de Obstáculos"
@@ -12913,9 +12427,6 @@ msgstr "Umbral de Reposo Angular"
 
 msgid "Time Before Sleep"
 msgstr "Tiempo Antes de Reposar"
-
-msgid "Solver Iterations"
-msgstr "Iteraciones del Solucionador"
 
 msgid "Contact Recycle Radius"
 msgstr "Radio de Reciclaje de Contacto"
@@ -13010,26 +12521,8 @@ msgstr "Vértice"
 msgid "Fragment"
 msgstr "Fragmento"
 
-msgid "Tesselation Control"
-msgstr "Control de Teselación"
-
-msgid "Tesselation Evaluation"
-msgstr "Evaluación de Teselación"
-
 msgid "Compute"
 msgstr "Computar"
-
-msgid "Raygen"
-msgstr "Raygen"
-
-msgid "Any Hit"
-msgstr "Cualquier Impacto"
-
-msgid "Closest Hit"
-msgstr "Colisión más cercana"
-
-msgid "Miss"
-msgstr "Fallo"
 
 msgid "Intersection"
 msgstr "Intersección"
@@ -13037,26 +12530,8 @@ msgstr "Intersección"
 msgid "Syntax"
 msgstr "Syntaxis"
 
-msgid "Bytecode"
-msgstr "Bytecode"
-
-msgid "Compile Error"
-msgstr "Compilar Error"
-
-msgid "Base Error"
-msgstr "Error Base"
-
 msgid "IDs"
 msgstr "IDs"
-
-msgid "Constant ID"
-msgstr "ID Constante"
-
-msgid "Sample Masks"
-msgstr "Mascaras de Muestra"
-
-msgid "Specialization Constants"
-msgstr "Constantes de especialización"
 
 msgid "Render Loop Enabled"
 msgstr "Loop de Renderización Activado"
@@ -13069,12 +12544,6 @@ msgstr "Importar S3TC BPTC"
 
 msgid "Import ETC2 ASTC"
 msgstr "Importar ETC2 ASTC"
-
-msgid "Compress with GPU"
-msgstr "Compresión Con GPU"
-
-msgid "Cache GPU Compressor"
-msgstr "Compresor de Caché GPU"
 
 msgid "Lossless Compression"
 msgstr "Compresión Sin Pérdidas"
@@ -13097,35 +12566,11 @@ msgstr "Segundos de Reinicio de Tiempo"
 msgid "Use Physical Light Units"
 msgstr "Usar Unidades de Luz Física"
 
-msgid "Contact Shadow"
-msgstr "Sombra de contacto"
-
-msgid "Shadow Length"
-msgstr "Longitud de sombra"
-
-msgid "Surface Thickness"
-msgstr "Grosor de superficie"
-
-msgid "Soft Shadow Filter Quality"
-msgstr "Calidad del Filtro de Sombras Suaves"
-
-msgid "Multi Bounce Occlusion"
-msgstr "Oclusión de rebotes múltiples"
-
-msgid "Atlas 16 Bits"
-msgstr "Atlas de 16 Bits"
-
 msgid "Shadow Atlas"
 msgstr "Sombra del Atlas"
 
-msgid "Batching"
-msgstr "Procesamiento por Lotes"
-
 msgid "Item Buffer Size"
 msgstr "Tamaño del Búfer de Ítems"
-
-msgid "Uniform Set Cache Size"
-msgstr "Tamaño de Caché de Conjunto Uniforme"
 
 msgid "Shader Compiler"
 msgstr "Compilador de Shader"
@@ -13133,80 +12578,20 @@ msgstr "Compilador de Shader"
 msgid "Shader Cache"
 msgstr "Caché de shader"
 
-msgid "Use Zstd Compression"
-msgstr "Usar Compresión Zstd"
-
-msgid "Strip Debug"
-msgstr "Eliminar Depuración"
-
 msgid "Reflections"
 msgstr "Reflexiones"
-
-msgid "Sky Reflections"
-msgstr "Reflejos del Cielo"
-
-msgid "Roughness Layers"
-msgstr "Capas de Rugosidad"
-
-msgid "Texture Array Reflections"
-msgstr "Reflejos del Array de Texturas"
-
-msgid "GGX Samples"
-msgstr "Muestras GGX"
-
-msgid "Fast Filter High Quality"
-msgstr "Filtro rápido de calidad alta"
-
-msgid "Reflection Atlas"
-msgstr "Atlas de Reflexion"
-
-msgid "Reflection Size"
-msgstr "Tamaño de Reflexión"
-
-msgid "Reflection Count"
-msgstr "Conteos de Reflexión"
-
-msgid "Specular Occlusion"
-msgstr "Oclusión Especular"
 
 msgid "GI"
 msgstr "GI"
 
-msgid "Use Half Resolution"
-msgstr "Usar la Mitad de Resolución"
-
 msgid "Overrides"
 msgstr "Sobrescrituras"
-
-msgid "Force Vertex Shading"
-msgstr "Forzar Sombreado de Vértices"
-
-msgid "Force Lambert over Burley"
-msgstr "Forzar Lambert en lugar de Burley"
-
-msgid "Depth Prepass"
-msgstr "Pase Preliminar de Profundidad"
-
-msgid "Disable for Vendors"
-msgstr "Deshabilitar para Proveedores"
 
 msgid "Default Filters"
 msgstr "Filtros Predeterminados"
 
 msgid "Use Nearest Mipmap Filter"
 msgstr "Utilizar el filtro Mipmap más cercano"
-
-msgid "Depth of Field"
-msgstr "Profundidad de Campo"
-
-msgid "Depth of Field Bokeh Shape"
-msgstr "Forma Bokeh de Profundidad de Campo"
-
-msgid "Depth of Field Bokeh Quality"
-msgstr "Calidad Bokeh de Profundidad de Campo"
-
-msgid "Depth of Field Use Jitter"
-msgstr "Uso de Jitter en Profundidad de Campo"
 
 msgid "Half Size"
 msgstr "Tamaño Medio"
@@ -13226,50 +12611,20 @@ msgstr "Desvanecimiento hasta"
 msgid "HDR 2D"
 msgstr "Alto Rango Dinámico 2D (HDR)"
 
-msgid "Screen Space Roughness Limiter"
-msgstr "Limitador de Rugosidad en Espacio de Pantalla"
-
-msgid "SMAA Edge Detection Threshold"
-msgstr "Umbral de Detección de Bordes SMAA"
-
 msgid "Decals"
 msgstr "Decals"
-
-msgid "Light Projectors"
-msgstr "Proyectores de Luz"
 
 msgid "Occlusion Rays per Thread"
 msgstr "Rayos de Oclusión por hilo"
 
-msgid "Upscale Mode"
-msgstr "Modo de Escalado"
-
-msgid "Screen Space Reflection"
-msgstr "Reflejo en Espacio de Pantalla"
-
 msgid "Subsurface Scattering"
 msgstr "Dispersión Subsuperficial"
-
-msgid "Subsurface Scattering Quality"
-msgstr "Calidad de Dispersión Subsuperficial"
-
-msgid "Subsurface Scattering Scale"
-msgstr "Escala de Dispersión Subsuperficial"
-
-msgid "Subsurface Scattering Depth Scale"
-msgstr "Escala de Profundidad de Dispersión Subsuperficial"
 
 msgid "Global Shader Variables"
 msgstr "Variable de Shader Global"
 
 msgid "Buffer Size"
 msgstr "Tamaño del Búfer"
-
-msgid "Probe Capture"
-msgstr "Captura de Sonda"
-
-msgid "Update Speed"
-msgstr "Velocidad de Actualización"
 
 msgid "Primitive Meshes"
 msgstr "Meshes Primitivos"
@@ -13280,27 +12635,6 @@ msgstr "Tamaño de téxel"
 msgid "Lightmap GI"
 msgstr "Lightmap GI"
 
-msgid "Use Bicubic Filter"
-msgstr "Usar Filtro Bicúbico"
-
-msgid "Probe Ray Count"
-msgstr "Conteo de Rayos de Sonda"
-
-msgid "Frames to Converge"
-msgstr "Cuadros para Convergencia"
-
-msgid "Frames to Update Lights"
-msgstr "Cuadros para Actualizar Luces"
-
-msgid "Use Legacy Blending"
-msgstr "Usar mezcla heredada"
-
-msgid "Volume Size"
-msgstr "Tamaño del Volumen"
-
-msgid "Volume Depth"
-msgstr "Profundidad del Volumen"
-
 msgid "Spatial Indexer"
 msgstr "Indexador Espacial"
 
@@ -13310,26 +12644,8 @@ msgstr "Iteraciones de Actualización por Cuadro"
 msgid "Threaded Cull Minimum Instances"
 msgstr "Instancias Mínimas de Culling en Hilos"
 
-msgid "Cluster Builder"
-msgstr "Generador de clústeres"
-
-msgid "Max Clustered Elements"
-msgstr "Elementos máximos agrupados en clústeres"
-
 msgid "OpenGL"
 msgstr "OpenGL"
-
-msgid "Max Renderable Elements"
-msgstr "Elementos Renderizables Máximos"
-
-msgid "Max Decals"
-msgstr "Máximo de decals"
-
-msgid "Max Renderable Lights"
-msgstr "Límite de Luces Renderizables"
-
-msgid "Max Lights per Object"
-msgstr "Límite de Luces por Objeto"
 
 msgid "Shaders"
 msgstr "Shaders"

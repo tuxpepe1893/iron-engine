@@ -53,7 +53,7 @@
 # Balázs Németh <koalabalazsnemeth@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Godot Engine editor interface\n"
+"Project-Id-Version: Iron Engine editor interface\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
 "PO-Revision-Date: 2026-12-01 04:51+0000\n"
@@ -1130,22 +1130,12 @@ msgstr "Animáció könyvtár Fájlba Mentése: %s"
 msgid "Save Animation to File: %s"
 msgstr "Animáció Mentése Fájlba: %s"
 
-msgid ""
-"The file you selected is an imported scene from a 3D model such as glTF or "
-"FBX.\n"
-"\n"
-"In Godot, 3D models can be imported as either scenes or animation libraries, "
-"which is why they show up here.\n"
-"\n"
-"If you want to use animations from this 3D model, open the Advanced Import "
-"Settings\n"
-"dialog and save the animations using Actions... → Set Animation Save Paths,\n"
-"or import the whole scene as a single AnimationLibrary in the Import dock."
+msgid "The file you selected is an imported scene from a 3D model such as glTF or FBX.\n\nIn Iron Engine, 3D models can be imported as either scenes or animation libraries, which is why they show up here.\n\nIf you want to use animations from this 3D model, open the Advanced Import Settings\ndialog and save the animations using Actions... → Set Animation Save Paths,\nor import the whole scene as a single AnimationLibrary in the Import dock."
 msgstr ""
 "A kiválasztott fájl egy 3D modellből - például glTF vagy FBX - importált "
 "jelenet.\n"
 "\n"
-"A Godot szoftverben 3D modellek importálhatóak jelenetként vagy animáció "
+"A Iron Engine szoftverben 3D modellek importálhatóak jelenetként vagy animáció "
 "könyvtárként is, ezért kerülnek ide.\n"
 "\n"
 "Ha animációt szeretne használni ebből a 3D modellből, nyissa meg a Speciális "
@@ -2360,338 +2350,35 @@ msgstr "Útvonal:"
 msgid "Errors"
 msgstr "Hibák"
 
-msgid "Thumbnail"
-msgstr "Indexkép"
-
-msgid "Title"
-msgstr "Cím"
-
 msgid "Author"
 msgstr "Szerző"
-
-msgid "Verified Author"
-msgstr "Ellenőrzött szerző"
 
 msgid "License"
 msgstr "Licenc"
 
-msgid "Review Score"
-msgstr "Pontszám áttekintése"
-
-msgid "Open Asset Details"
-msgstr "Csomag adatainak megnyitása"
-
-msgid "No changelog provided for this version."
-msgstr "Nincs changelog megadva ehhez a verzióhoz."
-
-msgid "This release is only compatible with Godot versions between %s and %s."
-msgstr "Ez a kiadás csak a Godot %s és a %s verzió között kompatibilis."
-
-msgid "This release is only compatible with Godot version %s and newer."
-msgstr "Ez a kiadás csak a Godot %s -as verzióval vagy újabbal működik."
-
-msgid "This release is only compatible with Godot version %s and older."
-msgstr "Ez a kiadás csak a Godot %s -as verzióval vagy régebbivel működik."
-
-msgid "Using it may result in errors and crashes."
-msgstr "Ezt használva hibák és összeomlások keletkezhetnek."
-
 msgid "Loading..."
 msgstr "Betöltés..."
-
-msgid "Tags:"
-msgstr "Címkék:"
-
-msgid "Download"
-msgstr "Letöltés"
-
-msgid "Downloading..."
-msgstr "Letöltés..."
-
-msgid "Install..."
-msgstr "Telepítés..."
 
 msgid "Version:"
 msgstr "Verzió:"
 
-msgid "Download other versions."
-msgstr "Másik verzió letöltése."
-
-msgid "Store Page"
-msgstr "Áruházoldal"
-
-msgid "Open the web browser to show the asset in the online store page."
-msgstr ""
-"Webes böngésző megnyitása az asset online áruházi oldalának megtekintéséhez."
-
-msgid "View Source"
-msgstr "Forrás Megtekintése"
-
-msgid "Open the web browser to show a page with the source files."
-msgstr ""
-"Webes böngésző megnyitása a forrásfájlokat tartalmazó oldal megjelenítéséhez."
-
 msgid "Description"
 msgstr "Leírás"
-
-msgid "Changelog"
-msgstr "Változások"
-
-msgid "Toggle full view of preview images."
-msgstr "Teljes előnézet a képekre."
-
-msgid "Connection error, please try again."
-msgstr "Kapcsolat hiba, kérjük próbálja meg újra."
-
-msgid "Can't connect."
-msgstr "Nem lehet csatlakozni."
-
-msgid "Can't connect to host:"
-msgstr "Nem lehet csatlakozni a kiszolgálóhoz:"
-
-msgid "No response from host:"
-msgstr "Nincs válasz a kiszolgálótól:"
-
-msgid "No response."
-msgstr "Nincs válasz."
-
-msgid "Can't resolve hostname:"
-msgstr "A gazdagép neve nem oldható meg:"
-
-msgid "Can't resolve."
-msgstr "Nem megoldható."
-
-msgid "Request failed, return code:"
-msgstr "Kérés sikertelen, visszatérési kód:"
-
-msgid "Request failed."
-msgstr "A kérés sikertelen."
-
-msgid "Cannot save response to:"
-msgstr "A válasz nem menthető:"
-
-msgid "Write error."
-msgstr "Írási hiba."
-
-msgid "Request failed, too many redirects"
-msgstr "Kérés sikertelen, túl sok átirányítás"
-
-msgid "Redirect loop."
-msgstr "Ciklus átirányítása."
-
-msgid "Request failed, timeout"
-msgstr "A kérés nem sikerült, időtúllépés"
-
-msgid "Timeout."
-msgstr "Időtúllépés."
-
-msgid "Failed:"
-msgstr "Sikertelen:"
-
-msgid "Bad download hash, assuming file has been tampered with."
-msgstr ""
-"Rossz letöltési hash, a program feltételezi, hogy a fájlt rosszindulatilag "
-"módosították."
-
-msgid "Expected:"
-msgstr "Várt:"
-
-msgid "Got:"
-msgstr "Kapott:"
-
-msgid "Failed SHA-256 hash check"
-msgstr "SHA-256 hash ellenőrzés megbukot"
-
-msgid "Asset Download Error:"
-msgstr "Eszköz Letöltési Hiba:"
-
-msgid "Ready to install."
-msgstr "Telepítésre kész."
-
-msgid "Downloading (%s / %s)..."
-msgstr "Letöltés (%s / %s)..."
-
-msgid "Resolving..."
-msgstr "Megoldás..."
-
-msgid "Connecting..."
-msgstr "Csatlakozás..."
-
-msgid "Requesting..."
-msgstr "Lekérdezés..."
-
-msgid "Error making request"
-msgstr "Hiba kéréskor"
 
 msgid "Idle"
 msgstr "Tétlen"
 
-msgid "Retry"
-msgstr "Újra"
-
-msgid "Download Error"
-msgstr "Letöltési Hiba"
-
-msgid "Relevance"
-msgstr "Relevancia"
-
-msgid "Updated (Newest First)"
-msgstr "Frissítve (Legújabbakkal Elöl)"
-
-msgid "Updated (Oldest First)"
-msgstr "Frissítve (Legrégebbi Először)"
-
-msgid "Reviews (Highest Score First)"
-msgstr "Értékelések (Legjobb Először)"
-
-msgid "Reviews (Lowest Score First)"
-msgstr "Értékelések (Legrosszabb Először)"
-
-msgid "Created (Newest First)"
-msgstr "Létrehozva (Legújabbak elöl)"
-
-msgid "Created (Oldest First)"
-msgstr "Készítve (Régebbi elöl)"
-
-msgctxt "Pagination"
-msgid "First"
-msgstr "Első"
-
-msgctxt "Pagination"
-msgid "Previous"
-msgstr "Előző"
-
-msgctxt "Pagination"
-msgid "Next"
-msgstr "Következő"
-
-msgctxt "Pagination"
-msgid "Last"
-msgstr "Utolsó"
-
-msgid ""
-"The Asset Store requires an online connection and involves sending data over "
-"the internet."
-msgstr ""
-"Az \"Asset Store\" használatához internetkapcsolat szükséges, és "
-"adatforgalmat használ ."
-
-msgid "Go Online"
-msgstr "Lépj online"
-
-msgid "Failed to verify repository."
-msgstr "Sikertelen ellenőrzés erre a repostoryra."
-
 msgid "All"
 msgstr "Mind"
-
-msgid "Repository returned with invalid data."
-msgstr "A tárház(Repository) érvénytelen adatot adott vissza."
 
 msgid "No results for \"%s\"."
 msgstr "Nincs találat a következőre: \"%s\"."
 
-msgid "No results compatible with %s %s."
-msgstr "Nincs kompatibilis találat ezekkel: %s %s."
-
-msgid "Unstable"
-msgstr "Instabil"
-
-msgid "Asset Store"
-msgstr "Asset Store"
-
-msgid "Search templates. Use tags by including \"#tagname\"."
-msgstr "Sablonok keresése. A címkék használatához írja be a \"#tagname\" szót."
-
-msgid "Search assets (excluding templates). Use tags by including \"#tagname\"."
-msgstr ""
-"Csomagok keresése (kivéve Sablonok, Projektek és Demók). Címkék haszálata: "
-"\"#címke\"."
-
-msgid "Import..."
-msgstr "Importálás..."
-
-msgid "Plugins..."
-msgstr "Bővítmények..."
-
 msgid "Sort:"
 msgstr "Rendezés:"
 
-msgid "Category:"
-msgstr "Kategória:"
-
-msgid "Source:"
-msgstr "Forrás:"
-
 msgid "Licenses"
 msgstr "Licencek"
-
-msgid "Assets ZIP File"
-msgstr "Eszköz ZIP Fájl"
-
-msgid "Error opening asset file for \"%s\" (not in ZIP format)."
-msgstr "Hiba a \"%s\" csomagfájl megnyitása során (nem ZIP formátumú)."
-
-msgid "%s (already exists)"
-msgstr "%s (már létezik)"
-
-msgid "%d file conflicts with your project and won't be installed"
-msgid_plural "%d files conflict with your project and won't be installed"
-msgstr[0] "%d fájl ütközik a projektjével és nem lesz telepítve"
-msgstr[1] "%d fájl ütközik a projektjével és nem lesznek telepítve"
-
-msgid "This asset doesn't have a root directory, so it can't be ignored."
-msgstr ""
-"Ennek a csomagnak nincs gyökérkönyvtára, ezért nem lehet figyelmen kívül "
-"hagyni."
-
-msgid "Ignore the root directory when extracting files."
-msgstr "Gyökérkönyvtár figyelmen kívül hagyása kicsomagoláskor."
-
-msgid "Uncompressing Assets"
-msgstr "Eszközök Kicsomagolása"
-
-msgid "The following files failed extraction from asset \"%s\":"
-msgstr "A következő fájlokat nem sikerült kibontani \"%s\" csomagból:"
-
-msgid "(and %s more files)"
-msgstr "(és további %s fájl)"
-
-msgid "Asset \"%s\" installed successfully!"
-msgstr "\"%s\" nevű csomag sikeresen telepítve!"
-
-msgid "Success!"
-msgstr "Siker!"
-
-msgid "Asset:"
-msgstr "Csomag:"
-
-msgid "Open the list of the asset contents and select which files to install."
-msgstr ""
-"Nyissa meg a csomag tartalmának listáját és válassza ki a telepítendő "
-"fájlokat."
-
-msgid "Change Install Folder"
-msgstr "Telepítési Mappa Módosítása"
-
-msgid ""
-"Change the folder where the contents of the asset are going to be installed."
-msgstr "Válassza ki a könyvtárat, amelybe a csomag tartalma települni fog."
-
-msgid "No files conflict with your project."
-msgstr "Nincs fájl ütközés a projekteddel."
-
-msgid "Show contents of the asset and conflicting files."
-msgstr "Megmutatja a csomag tartalmát és az ütköző fájlokat."
-
-msgid "Contents of the asset:"
-msgstr "A csomag tartalma:"
-
-msgid "Installation preview:"
-msgstr "Telepítési előnézet:"
-
-msgid "Configure Asset Before Installing"
-msgstr "Csomag Telepítés Előtti Konfigurálása"
 
 msgid "Install"
 msgstr "Telepítés"
@@ -3287,13 +2974,6 @@ msgstr "Jelenleg nincs leírás ehhez az osztályhoz."
 msgid "Note:"
 msgstr "Megjegyzés:"
 
-msgid ""
-"There are notable differences when using this API with C#. See [url=%s]C# API "
-"differences to GDScript[/url] for more information."
-msgstr ""
-"Jelentős különbségek vannak ezen API C# változatában. További információk a "
-"[url=%s]C# és GDScript API különbségei[/url] oldalon találhatóak."
-
 msgid "Online Tutorials"
 msgstr "Online oktatóanyagok"
 
@@ -3371,13 +3051,6 @@ msgstr ""
 
 msgid "There is currently no description for this property."
 msgstr "Jelenleg nincs leírás ehhez a tulajdonsághoz."
-
-msgid ""
-"There is currently no description for this property. Please help us by "
-"[color=$color][url=$url]contributing one[/url][/color]!"
-msgstr ""
-"Ennek a tulajdonságnak jelenleg nincs leírása. Segítsen minket azzal, hogy "
-"[color=$color][url=$url]hozzájárul eggyel[/url][/color]!"
 
 msgid ""
 "[b]Note:[/b] The returned array is [i]copied[/i] and any changes to it will "
@@ -3542,7 +3215,7 @@ msgid "This member is marked as experimental."
 msgstr "Ez a tag kísérletiként van megjelölve."
 
 msgid "%s - Godot Engine"
-msgstr "%s - Godot Engine"
+msgstr "%s - Iron Engine"
 
 msgid "This dock can't be closed."
 msgstr "Ezt a dokk nem zárható be."
@@ -4319,9 +3992,6 @@ msgstr ""
 msgid "Unnamed Project"
 msgstr "Névtelen projekt"
 
-msgid "%s (Overridden)"
-msgstr "%s (Felülírva)"
-
 msgid "Recovery Mode is enabled. Editor functionality has been restricted."
 msgstr "Visszaállítási Mód engedélyezve. Szerkesztő funkciók korlátozva."
 
@@ -4379,9 +4049,9 @@ msgstr "A \"%s\" jelenetfájl érvénytelen/sérült."
 
 msgid ""
 "File '%s' is saved in a format that is newer than the formats supported by "
-"this version of Godot, so it can't be opened."
+"this version of Iron Engine, so it can't be opened."
 msgstr ""
-"A \"%s\" fájl formátuma újabb, mint a Godot jelen verziója által támogatott "
+"A \"%s\" fájl formátuma újabb, mint a Iron Engine jelen verziója által támogatott "
 "formátumok, ezért nem lehet megnyitni."
 
 msgid "Error while loading file '%s'."
@@ -4654,13 +4324,6 @@ msgid "Cannot run the script because it doesn't extend EditorScript."
 msgstr "A szkript nem futtatható, mert nem örökli az EditorScript-et."
 
 msgid ""
-"Cannot run the script because it's not a tool script (add the @tool "
-"annotation at the top)."
-msgstr ""
-"A szkript nem futtatható, mert nem eszköz szkript (adja hozzá a @tool "
-"annotációt a tetején)."
-
-msgid ""
 "Cannot run the script because it's not a tool script (add the [Tool] "
 "attribute above the class definition)."
 msgstr ""
@@ -4717,30 +4380,6 @@ msgstr "Újratöltés befejeződött."
 
 msgid "Save & Restart"
 msgstr "Mentés és Újraindítás"
-
-msgid ""
-"Changing the renderer requires restarting the editor.\n"
-"\n"
-"Choosing Save & Restart will change the renderer to:\n"
-"- Desktop platforms: %s\n"
-"- Mobile platforms: %s\n"
-"- Web platform: %s"
-msgstr ""
-"A rendermotor változtatása a szerkesztő újraindítását igényli.\n"
-"\n"
-"A Mentés és Újratöltés megváltoztatja a rendermotort:\n"
-"- Asztali platformokon: %s\n"
-"- Hordozható platformokon: %s\n"
-"- Web platformokon: %s"
-
-msgid "Forward+"
-msgstr "Forward+"
-
-msgid "Mobile"
-msgstr "Mobile"
-
-msgid "Compatibility"
-msgstr "Compatibility"
 
 msgid "Open Recent"
 msgstr "Legutóbbi Megnyitása"
@@ -4856,29 +4495,11 @@ msgstr "Képernyőkép készítése"
 msgid "Search Help..."
 msgstr "Keresés a súgóban..."
 
-msgid "Forum"
-msgstr "Fórum"
-
-msgid "Community"
-msgstr "Közösség"
-
 msgid "Copy System Info"
 msgstr "Rendszerinfó Másolás"
 
 msgid "Report a Bug"
 msgstr "Hiba bejelentése"
-
-msgid "Suggest a Feature"
-msgstr "Funkciójavaslás"
-
-msgid "Send Docs Feedback"
-msgstr "Visszajelzé Küldése s A Dokumentumokról"
-
-msgid "About Godot..."
-msgstr "Godot-ról..."
-
-msgid "Support Godot Development"
-msgstr "A Godot Fejlesztés Támogatása"
 
 msgid "Open Script Editor"
 msgstr "Szkript szerkesztő megnyitása"
@@ -4891,21 +4512,6 @@ msgstr "Előző Szerkesztő Megnyitása"
 
 msgid "Project"
 msgstr "Projekt"
-
-msgid ""
-"Choose a renderer.\n"
-"\n"
-"Notes:\n"
-"- On mobile platforms, the Mobile renderer is used if Forward+ is selected "
-"here.\n"
-"- On the web platform, the Compatibility renderer is always used."
-msgstr ""
-"Válasszon rendermotor.\n"
-"\n"
-"Megjegyzések:\n"
-"- Hordozható platformokon a Forward+ kiválasztás esetén Mobile lesz "
-"használatban.\n"
-"- Web platformon mindig a Compatibility motor működik."
 
 msgid "Update Continuously"
 msgstr "Folyamatos frissítés"
@@ -4932,7 +4538,7 @@ msgid "Export Library"
 msgstr "Könyvtár Exportálása"
 
 msgid "Files have been modified outside Godot"
-msgstr "Fájlmódosulás a Godot szoftveren kívül"
+msgstr "Fájlmódosulás a Iron Engine szoftveren kívül"
 
 msgid "The following files are newer on disk:"
 msgstr "A alábbi fájlok újabbak a lemezen:"
@@ -5082,18 +4688,6 @@ msgid "At least one system boot time access reason should be selected."
 msgstr ""
 "Legalább egy rendszerindítási idő hozzáférési ok kiválasztása szükséges."
 
-msgid "\"Shader Baker\" doesn't work with the Compatibility renderer."
-msgstr "A \"Shader Baker\" nem működik a Compatibility rendermotorral."
-
-msgid ""
-"The editor is currently using a different renderer than what the target "
-"platform will use. \"Shader Baker\" won't be able to include core shaders. "
-"Switch to the \"%s\" renderer temporarily to fix this."
-msgstr ""
-"A szerkesztő jelenleg más rendermotort használ, mint amit a célplatform fog "
-"használni. \"Shader Baker\" nem fog tudni bizonyos shadereket használni. "
-"Ideiglenes megoldásként használja a \"%s\" rendermotort."
-
 msgid "Target folder does not exist or is inaccessible: \"%s\""
 msgstr "A célmappa nem létezik, vagy nem hozzáférhető: \"%s\""
 
@@ -5201,10 +4795,6 @@ msgstr "Telepítés sikertelen, részletek a szerkesztő naplójában."
 msgid "Running failed, see editor log for details."
 msgstr "Futtatás sikertelen, részletek a szerkesztő naplójában."
 
-msgid "\"Shader Baker\" is not supported when using the Compatibility renderer."
-msgstr ""
-"\"Shader Baker\" nem támogatott a Compatibility rendermotor használatakor."
-
 msgid ""
 "A texture format must be selected to export the project. Please select at "
 "least one texture format."
@@ -5226,26 +4816,6 @@ msgstr "GDExtension"
 
 msgid "Plugin \"%s\" is not supported on \"%s\""
 msgstr "A(z) \"%s\" bővítmény nem támogatott ezen: \"%s\""
-
-msgid "Official export templates aren't available for development builds."
-msgstr "Hivatalos export sablonok nem elérhetőek fejlesztői változatokhoz."
-
-msgid "Official export templates aren't available for double-precision builds."
-msgstr ""
-"Hivatalos export sablonok nem elérhetőek dupla pontosságú változatokhoz."
-
-msgid "Template downloading is disabled in offline mode."
-msgstr "A sablon letöltés offline módban ki van kapcsolva."
-
-msgid "Error getting the list of mirrors."
-msgstr "Hiba történt a tükörlista lekérésekor."
-
-msgid ""
-"Result: %d\n"
-"Response code: %d"
-msgstr ""
-"Eredmény: %d\n"
-"Válaszkód: %d"
 
 msgid "Extracting Export Templates"
 msgstr "Export Sablonok Kibontása"
@@ -5317,35 +4887,8 @@ msgstr "Build Apple iOS-re."
 msgid "Line breaking dictionaries for TextServer, used by certain languages."
 msgstr "Sortörési szótárak a TextServerhez, amiket bizonyos nyelvek használnak."
 
-msgctxt "Platform Group"
-msgid "Desktop"
-msgstr "Asztal"
-
-msgctxt "Platform Group"
-msgid "Web"
-msgstr "Web"
-
 msgid "Common"
 msgstr "Általános"
-
-msgid "Download this missing file."
-msgstr "Hiányzó fájl letöltése."
-
-msgid "Some files have failed to download."
-msgstr "Néhány fájl letöltése sikertelen volt."
-
-msgid "All templates installed."
-msgstr "Minden sablon telepítve."
-
-msgid "Canceled by the user"
-msgstr "A felhasználó megszakította"
-
-msgid ""
-"Download failed.\n"
-"Reason: %s."
-msgstr ""
-"Letöltés sikertelen.\n"
-"Oka: %s."
 
 msgid "Uncompressing Android Build Sources"
 msgstr "Android Építőforrások Kicsomagolása"
@@ -5353,38 +4896,20 @@ msgstr "Android Építőforrások Kicsomagolása"
 msgid "Export Template Manager"
 msgstr "Export Sablon Kezelő"
 
-msgid "Download from:"
-msgstr "Letöltés innen:"
-
 msgid "Select Template File"
 msgstr "Válasszon sablonfájlt"
 
-msgid "Godot Export Templates"
-msgstr "Godot export sablonok"
+msgid "Iron Engine Export Templates"
+msgstr "Iron Engine export sablonok"
 
-msgid "Godot Version"
-msgstr "Godot Verzió"
+msgid "Engine Version"
+msgstr "Iron Engine Verzió"
 
-msgid "Godot Version List"
-msgstr "Godot verziók listája"
+msgid "Engine Version List"
+msgstr "Iron Engine verziók listája"
 
 msgid "Open templates directory."
 msgstr "Sablonok mappa megnyitása."
-
-msgid "Offline mode, some functionality is not available."
-msgstr "Offline mód, egyes funkciók nem érhetők el."
-
-msgid "Request failed"
-msgstr "A kérés sikertelen"
-
-msgid "Archive fragment too small. Loaded: %d, required: %d."
-msgstr "Túl kicsi archivált töredék. Beolvasott: %d, szügséges: %d."
-
-msgid "ZIP reader could not open mini-ZIP."
-msgstr "A ZIP-olvasó nem tudta megnyitni a mini-ZIP-et."
-
-msgid "Failed to open template file for writing."
-msgstr "Nem sikerült megnyitni a sablonfájlt írásra."
 
 msgid ""
 "No \"%s\" library found for GDExtension: \"%s\". Possible feature flags for "
@@ -5509,13 +5034,6 @@ msgid "Delta Encoding Minimum Size Reduction"
 msgstr "Delta Kódolás Minimum Méret Csökkentése"
 
 msgid ""
-"Filters to include files/folders from being delta-encoded\n"
-"(comma-separated, e.g: *.gdc, scripts/*)"
-msgstr ""
-"Delta kódoláshoz hozzáadott fájlok/mappák szűrői\n"
-"(vesszővel elválasztva, pl. *.gdc, scripts/*)"
-
-msgid ""
 "Filters to exclude files/folders from being delta-encoded\n"
 "(comma-separated, e.g: *.ctex, textures/*)"
 msgstr ""
@@ -5570,15 +5088,6 @@ msgstr ""
 "Megjegyzés: A titkosítási kulcsot a bináris fájlban kell tárolni,\n"
 "ezért az export sablonokat forrásból kell újraépíteni."
 
-msgid "Text (easier debugging)"
-msgstr "Szöveg (könnyebb hibakeresés)"
-
-msgid "Binary tokens (faster loading)"
-msgstr "Bináris tokenek (gyorsabb betöltés)"
-
-msgid "Compressed binary tokens (smaller files)"
-msgstr "Tömörített bináris tokenek (kisebb fájlok)"
-
 msgid ""
 "No presets found.\n"
 "Create one so that its parameters can be edited here."
@@ -5586,21 +5095,19 @@ msgstr ""
 "Nincsenek előbeállítások (preset).\n"
 "Hozzon létre egyet a paraméterek módosításához."
 
-msgid ""
-"Export the project resources as a PCK or ZIP package. This is not a playable "
-"build, only the project data without a Godot executable."
+msgid "Export the project resources as a PCK or ZIP package. This is not a playable build, only the project data without an Iron Engine executable."
 msgstr ""
 "Projekt erőforrások exportálása PCK vagy ZIP csomagként. Ez nem játszható "
-"verzió, csak a projekt adatai a Godot futtatható állomány nélkül."
+"verzió, csak a projekt adatai a Iron Engine futtatható állomány nélkül."
 
 msgid "Export Project..."
 msgstr "Projekt Exportálása..."
 
 msgid ""
-"Export the project as a playable build (Godot executable and project data) "
+"Export the project as a playable build (Iron Engine executable and project data) "
 "for the selected preset."
 msgstr ""
-"Játszható formába exportálás (Godot futtatható állomány és projekt adatok) a "
+"Játszható formába exportálás (Iron Engine futtatható állomány és projekt adatok) a "
 "kijelölt előbeállítással (preset)."
 
 msgid "Export All"
@@ -5825,39 +5332,6 @@ msgstr "Szűrők visszaállítása."
 msgid "Filters"
 msgstr "Szűrők"
 
-msgid "Credits"
-msgstr "Közreműködők"
-
-msgid "Project Founders"
-msgstr "Projekt Alapítói"
-
-msgid "Lead Developer"
-msgstr "Vezető Fejlesztő"
-
-msgid "Developers"
-msgstr "Fejlesztők"
-
-msgid "Patrons"
-msgstr "Szponzorok"
-
-msgid "Platinum Sponsors"
-msgstr "Platina Támogatók"
-
-msgid "Gold Sponsors"
-msgstr "Arany Szponzorok"
-
-msgid "Silver Sponsors"
-msgstr "Ezüst adományozók"
-
-msgid "Diamond Members"
-msgstr "Gyémánt Tagok"
-
-msgid "Titanium Members"
-msgstr "Titánium Tagok"
-
-msgid "Thank you for choosing Godot Engine!"
-msgstr "Köszönjük, hogy a Godot Engine-t választotta!"
-
 msgid "Name cannot be empty."
 msgstr "A Név nem lehet üres."
 
@@ -5878,34 +5352,8 @@ msgstr "Alap elérési út: %s"
 msgid "Godot Engine contributors"
 msgstr "Godot Engine közreműködők"
 
-msgid "Double-click to open in browser."
-msgstr "Dupla kattintással megnyitható a böngészőben."
-
-msgid "No distractions for this, close that game first."
-msgstr "Ehhez ne legyenek zavaró tényezők, zárd be a játékot."
-
-msgid "Thanks from the Godot community!"
-msgstr "Köszönet a Godot közösségétől!"
-
-msgid "Authors"
-msgstr "Szerzők"
-
-msgid "Donors"
-msgstr "Adományozók"
-
 msgid "Third-party Licenses"
 msgstr "Harmadik féltől származó licencek"
-
-msgid ""
-"Godot Engine relies on a number of third-party free and open source "
-"libraries, all compatible with the terms of its MIT license. The following is "
-"an exhaustive list of all such third-party components with their respective "
-"copyright statements and license terms."
-msgstr ""
-"A Godot Engine több harmadik fél ingyenes és nyílt forráskódú könyvtáraira "
-"támaszkodik, amelyek mindegyike kompatibilis az MIT licenc feltételeivel. Az "
-"alábbiakban felsoroljuk az összes ilyen harmadik fél összetevőjét, a "
-"vonatkozó szerzői jogi nyilatkozatokkal és licencfeltételekkel együtt."
 
 msgid "All Components"
 msgstr "Minden Összetevő"
@@ -6284,13 +5732,6 @@ msgid "Prerendered multichannel(+true) signed distance field"
 msgstr "Előrenderelt többcsatornás(+true) előjeles távolságmező"
 
 msgid ""
-"Error importing GLSL shader file: '%s'. Open the file in the filesystem dock "
-"in order to see the reason."
-msgstr ""
-"Hiba a GLSL shader fájl importálásakor: \"%s\". Az ok felderítéséhez nyissa "
-"meg a fájlt a fájlrendszer dokkon."
-
-msgid ""
 "%s: Texture detected as used as a normal map in 3D. Enabling red-green "
 "texture compression to reduce memory usage (blue channel is discarded)."
 msgstr ""
@@ -6666,9 +6107,6 @@ msgstr "%s (%d Kiválasztva)"
 msgid "Select Property"
 msgstr "Tulajdonság Kiválasztása"
 
-msgid "Select Virtual Method"
-msgstr "Virtuális metódus kiválasztása"
-
 msgid "Select Method"
 msgstr "Metódus kiválasztása"
 
@@ -6715,14 +6153,6 @@ msgid "Script extension must match chosen language extension (.%s)."
 msgstr ""
 "A szkript kiterjesztése meg kell egyezzen a programnyelv kiterjesztésével (."
 "%s)."
-
-msgid ""
-"Consider enabling GDScript warnings for this plugin by adding an entry for it "
-"to the project setting Debug > GDScript > Warnings > Directory Rules."
-msgstr ""
-"Engedélyezhet GDScript figyelmeztetéseket ehhez a bővítményhez a projekt "
-"beállításokban egy új bejegyzés segítségével a Hibakeresés > GDScript > "
-"Figyelmeztetések > Könyvtár Szabályok menüpontban."
 
 msgid "Edit a Plugin"
 msgstr "Bővítmény szerkesztése"
@@ -6794,36 +6224,8 @@ msgid ""
 msgstr ""
 "Opcionális. A szkriptfájl neve. Üresen hagyva az almappa nevét veszi fel."
 
-msgid "Failed to check for updates. Error: %d."
-msgstr "Sikertelen frissítés ellenőrzés. Hibakód: %d."
-
-msgid "Failed to check for updates. Response code: %d."
-msgstr "Sikertelen frissítés ellenőrzés. Válaszkód: %d."
-
-msgid "Received JSON data is not a valid version array."
-msgstr "A kapott JSON adat érvénytelen verziótömb."
-
-msgid "Offline mode, update checks disabled."
-msgstr "Offline mód, frissítések ellenőrzése kikapcsolva."
-
-msgid "An error has occurred. Click to try again."
-msgstr "Hiba történt. Újrapróbálás kattintásra."
-
-msgid "Click to open download page."
-msgstr "Kattintással megnyílik a letöltések oldal."
-
 msgid "It would be a good idea to name your project."
 msgstr "Jó ötlet lenne elnevezni a projektet."
-
-msgid ""
-"Invalid \".zip\" project file; it doesn't contain a \"project.godot\" file."
-msgstr "Érvénytelen \".zip\" projekt fájl; nincs benne \"project.godot\" fájl."
-
-msgid ""
-"Please choose a \"project.godot\", a directory with one, or a \".zip\" file."
-msgstr ""
-"Válasszon egy \"project.godot\" fájlt, egy ilyet tartalmazó mappát vagy egy "
-"\".zip\" fájlt."
 
 msgid ""
 "Creating a project at the engine's working directory or executable directory "
@@ -6857,48 +6259,6 @@ msgstr ""
 msgid "New Game Project"
 msgstr "Új játék projekt"
 
-msgid "Supports desktop platforms only."
-msgstr "Csak az asztali platformokat támogatja."
-
-msgid "Advanced 3D graphics available."
-msgstr "Fejlett 3D grafika érhető el."
-
-msgid "Can scale to large complex scenes."
-msgstr "Nagy komplex jelenetekhez is alkalmas."
-
-msgid "Uses RenderingDevice backend."
-msgstr "A RenderingDevice háttérprogramot használja."
-
-msgid "Slower rendering of simple scenes."
-msgstr "Egyszerű jelenetek lassabb renderelése."
-
-msgid "Supports desktop + mobile platforms."
-msgstr "Asztali és hordozható platformokat is támogat."
-
-msgid "Less advanced 3D graphics."
-msgstr "Kevésbé fejlett 3D grafika."
-
-msgid "Less scalable for complex scenes."
-msgstr "Kevésbé használható komplex jelenetekhez."
-
-msgid "Fast rendering of simple scenes."
-msgstr "Egyszerű jelenetek gyors renderelése."
-
-msgid "Supports desktop, mobile + web platforms."
-msgstr "Asztali, hordozható + web platformokat támogat."
-
-msgid "Least advanced 3D graphics."
-msgstr "Legkevésbé fejlett 3D grafika."
-
-msgid "Intended for low-end/older devices."
-msgstr "Belépőszintű/régi eszközökhöz szánt."
-
-msgid "Uses OpenGL 3 backend (OpenGL 3.3/ES 3.0/WebGL2)."
-msgstr "OpenGL 3 háttérprogramot használ (OpenGL 3.3/ES 3.0/WebGL2)."
-
-msgid "Fastest rendering of simple scenes."
-msgstr "Egyszerű jelenetek leggyorsabb renderelése."
-
 msgid "Warning: This folder is not empty"
 msgstr "Figyelmeztetés: Ez a mappa nem üres"
 
@@ -6908,13 +6268,10 @@ msgid ""
 "\n"
 "Are you sure you wish to continue?"
 msgstr ""
-"Olyan mappába készül Godot projektet létrehozni, amely nem üres.\n"
+"Olyan mappába készül Iron Engine projektet létrehozni, amely nem üres.\n"
 "A mappa teljes tartalmát projekt erőforrásokként importáljuk!\n"
 "\n"
 "Biztosan folytatni szeretné?"
-
-msgid "Couldn't create project.godot in project path."
-msgstr "A project.godot létrehozása a projekt útvonalán sikertelen."
 
 msgid "Error opening package file, not in ZIP format."
 msgstr "Hiba a csomagfájl megnyitása során, nem ZIP formátumú."
@@ -6949,37 +6306,20 @@ msgstr "Projekt Elérési Útja:"
 msgid "Project Installation Path:"
 msgstr "Projekt Telepítés Útvonal:"
 
-msgid "Renderer:"
-msgstr "Rendermotor:"
-
-msgid ""
-"RenderingDevice-based methods not available on this GPU:\n"
-"%s\n"
-"Please use the Compatibility renderer."
-msgstr ""
-"A RenderingDevice alapú metódusok nem elérhetőek ezen a GPU-n:\n"
-"%s\n"
-"Kérjük használja a Compatibility rendermotort."
-
-msgid "The renderer can be changed later, but scenes may need to be adjusted."
-msgstr ""
-"A rendermotor később megváltoztatható, de a jeleneteket esetleg módosítani "
-"kell majd."
-
 msgid "Project Name"
 msgstr "Projekt neve"
 
 msgid "Project Path"
 msgstr "Projekt Elérési Útja"
 
-msgid "This project was last edited in a different Godot version: "
-msgstr "Ezt a projektet utoljára más Godot verzióval módosították: "
+msgid "This project was last edited in a different engine version: "
+msgstr "Ezt a projektet utoljára más Iron Engine verzióval módosították: "
 
-msgid "Opening it will upgrade it to Godot %s.%s."
-msgstr "Megnyitáskor frissíti a Godot %s.%s. verzióra."
+msgid "Opening it will upgrade it to version %s.%s."
+msgstr "Megnyitáskor frissíti a Iron Engine %s.%s. verzióra."
 
-msgid "This project uses an unknown version of Godot."
-msgstr "Ez a projekt ismeretlen Godot verziót használ."
+msgid "This project uses an unknown engine version."
+msgstr "Ez a projekt ismeretlen Iron Engine verziót használ."
 
 msgid "This project uses features unsupported by the current build:"
 msgstr ""
@@ -7036,64 +6376,6 @@ msgstr ""
 "A szokásos motor verzió kompatibilitás ellenőrzések nem történnek meg."
 
 msgid ""
-"The selected project \"%s\" does not specify its supported Godot version in "
-"its configuration file (\"project.godot\").\n"
-"\n"
-"Project path: %s\n"
-"\n"
-"If you proceed with opening it, it will be converted to Godot's current "
-"configuration file format.\n"
-"\n"
-"Warning: You won't be able to open the project with previous versions of the "
-"engine anymore."
-msgstr ""
-"A kiválasztott projekt \"%s\" nem határozza meg a támogatott Godot verziót a "
-"konfigurációs fájlban (\"project.godot\").\n"
-"\n"
-"Projekt útvonal: %s\n"
-"\n"
-"Ha megnyitja, akkor a jelenlegi Godot konfigurációs fájl formátumára "
-"konvertálódik.\n"
-"\n"
-"Figyelmeztetés: Korábbi motorverziókkal ezután nem fogja tudni megnyitni a "
-"projektet."
-
-msgid ""
-"The selected project \"%s\" was generated by Godot 3.x, and needs to be "
-"converted for Godot 4.x.\n"
-"\n"
-"Project path: %s\n"
-"\n"
-"You have three options:\n"
-"- Convert only the configuration file (\"project.godot\"). Use this to open "
-"the project without attempting to convert its scenes, resources and scripts.\n"
-"- Convert the entire project including its scenes, resources and scripts "
-"(recommended if you are upgrading).\n"
-"- Do nothing and go back.\n"
-"\n"
-"Warning: If you select a conversion option, you won't be able to open the "
-"project with previous versions of the engine anymore."
-msgstr ""
-"A kiválasztott projekt \"%s\" Godot 3.x verzióval generálódott és át kell "
-"konvertálni Godot 4.x verzióra.\n"
-"\n"
-"Projekt útvonal: %s\n"
-"\n"
-"Három opció közül választhat:\n"
-"- Csak a konfigurációs fájl konvertálása (\"project.godot\"). használja ezt a "
-"projekt megnyitásához a jelenetek, erőforrások és szkriptek konvertálása "
-"nélkül.\n"
-"- Teljes projekt konvertálása, beleértve a jeleneteket, erőforrásokat és "
-"szkripteket (javasolt, ha frissít).\n"
-"- Kihagyás és visszatérés.\n"
-"\n"
-"Figyelmeztetés: Ha konverziós opciót választ, akkor korábbi motorverziókkal "
-"ezután nem fogja tudni megnyitni a projektet."
-
-msgid "Convert project.godot Only"
-msgstr "Csak a project.godot Konvertálása"
-
-msgid ""
 "The selected project \"%s\" was generated by an older engine version, and "
 "needs to be converted for this version.\n"
 "\n"
@@ -7113,9 +6395,6 @@ msgstr ""
 "\n"
 "Figyelmeztetés: Korábbi motorverziókkal ezután nem fogja tudni megnyitni a "
 "projektet."
-
-msgid "Convert project.godot"
-msgstr "project.godot Konvertálása"
 
 msgid ""
 "Can't open project \"%s\" at the following path:\n"
@@ -7139,7 +6418,7 @@ msgid ""
 "\n"
 msgstr ""
 "Figyelmeztetés: A projekt dupla pontosságú lebegőpontos számokat használ,\n"
-"de ez a Godot verzió egyszeres pontosságúval dolgozik. A projekt megnyitása "
+"de ez a Iron Engine verzió egyszeres pontosságúval dolgozik. A projekt megnyitása "
 "adatvesztéssel járhat.\n"
 "\n"
 
@@ -7148,18 +6427,15 @@ msgid ""
 "the Mono module. If you proceed you will not be able to use any C# scripts.\n"
 "\n"
 msgstr ""
-"Figyelmeztetés: Ez a projekt C#ot használ, de a Godot jelen változata\n"
+"Figyelmeztetés: Ez a projekt C#ot használ, de a Iron Engine jelen változata\n"
 "nem rendelkezik a Mono modullal. Megnyitás esetén nem fog tudni C# "
 "szkripteket használni.\n"
 "\n"
 
-msgid ""
-"Warning: This project was last edited in Godot %s. Opening will change it to "
-"Godot %s.\n"
-"\n"
+msgid "Warning: This project was last edited in engine version %s. Opening will change it to version %s.\n\n"
 msgstr ""
-"Figyelmeztetés: Ezt a projektet utoljára Godot %s segítségével módosították. "
-"Megnyitás esetén módosíulni fog Godot %s verzióra.\n"
+"Figyelmeztetés: Ezt a projektet utoljára Iron Engine %s segítségével módosították. "
+"Megnyitás esetén módosíulni fog Iron Engine %s verzióra.\n"
 "\n"
 
 msgid ""
@@ -7169,7 +6445,7 @@ msgid ""
 "%s\n"
 "\n"
 msgstr ""
-"Figyelmeztetés: Ez a projekt a Godot jelen változata által nem támogatott "
+"Figyelmeztetés: Ez a projekt a Iron Engine jelen változata által nem támogatott "
 "funkciókat használ:\n"
 "\n"
 "%s\n"
@@ -7196,7 +6472,7 @@ msgid ""
 "you're having problems editing this project, you can try to open it in "
 "Recovery Mode."
 msgstr ""
-"A projekt legutóbbi megnyitásakor a Godot szoftver összeomlott. Ha a projekt "
+"A projekt legutóbbi megnyitásakor a Iron Engine szoftver összeomlott. Ha a projekt "
 "módosításával problémák vannak, akkor megpróbálhajta Visszaállítási Módban "
 "megnyitni."
 
@@ -7275,9 +6551,6 @@ msgstr "Módosítás visszaállítási módban"
 msgid "Remove Missing"
 msgstr "Hiányzó eltávolítása"
 
-msgid "Donate"
-msgstr "Adományozás"
-
 msgid "Select a Folder to Scan"
 msgstr "Válassza ki a mappát a kereséshez"
 
@@ -7286,27 +6559,6 @@ msgstr "Összes Eltávolítása"
 
 msgid "Edit in Recovery Mode"
 msgstr "Módosítás Visszaállítási Módban"
-
-msgid ""
-"This option will perform full project conversion, updating scenes, resources "
-"and scripts from Godot 3 to work in Godot 4.\n"
-"\n"
-"Note that this is a best-effort conversion, i.e. it makes upgrading the "
-"project easier, but it will not open out-of-the-box and will still require "
-"manual adjustments.\n"
-"\n"
-"IMPORTANT: Make sure to backup your project before converting, as this "
-"operation makes it impossible to open it in older versions of Godot."
-msgstr ""
-"Ez az opció teljes projekt konverziót hajt végre, frissítve a jeleneteket, "
-"erőforrásokat és szkripteket Godot 3-ról Godot 4-re.\n"
-"\n"
-"Ez egy \"best-effort\" konverzió, ami azt jelenti, hogy egyszerűsíti a "
-"projekt frissítését, de nem fog azonnal működni és kézi módosításokat "
-"igényel.\n"
-"\n"
-"FONTOS: Készítsen biztonsági másolatot a projektről a konverzió előtt, mert a "
-"művelet után régebbi Godot verziókkal már nem nyitható meg."
 
 msgid "Error"
 msgstr "Hiba"
@@ -7343,9 +6595,6 @@ msgstr "Nyelv"
 
 msgid "Style"
 msgstr "Stílus"
-
-msgid "Check for Updates"
-msgstr "Frissítések Keresése"
 
 msgid "Directory Naming Convention"
 msgstr "Mappa Elnevezési Konvenció"
@@ -7390,9 +6639,6 @@ msgstr "Újraindítás és Frissítés"
 msgid "Updating Project Resources"
 msgstr "Projekt Erőforrásainak Frissítése"
 
-msgid "Failed to run the project because the project.godot file is missing."
-msgstr "A projekt futtatása nem sikerült, mert a project.godot fájl hiányzik."
-
 msgid ""
 "Movie Maker mode is enabled, but no movie file path has been specified.\n"
 "A default movie file path can be specified in the project settings under the "
@@ -7430,7 +6676,7 @@ msgid ""
 "help recover projects that crash the engine upon initialization. The "
 "following features have been temporarily disabled:"
 msgstr ""
-"A Godot szoftver Visszaállítási Módban nyitotta meg a projektet, ami egy "
+"A Iron Engine szoftver Visszaállítási Módban nyitotta meg a projektet, ami egy "
 "speciális mód a motor összeomlását okozó projektek visszaállításához. Az "
 "alábbi funkciók ideiglenesen ki vannak kapcsolva:"
 
@@ -8070,110 +7316,6 @@ msgstr "SoftBody3D rögzített pont %d hozzáadása"
 msgid "Change Notifier AABB"
 msgstr "AABB Értesítő Változtatása"
 
-msgid "Subdivisions: %s"
-msgstr "Felosztások: %s"
-
-msgid "Cell size: %s"
-msgstr "Cellaméret: %s"
-
-msgid "Video RAM size: %s MB (%s)"
-msgstr "Videó RAM méret: %s MB (%s)"
-
-msgid "Bake SDF"
-msgstr "SDF égetése"
-
-msgid ""
-"No faces detected during GPUParticlesCollisionSDF3D bake.\n"
-"Check whether there are visible meshes matching the bake mask within its "
-"extents."
-msgstr ""
-"Nem található oldallap a GPUParticlesCollisionSDF3D égetés során.\n"
-"Ellenőrizze, hogy vannak-e látható mesh-ek az égetőmaszkhoz rendelve annak "
-"befoglaló területén belül."
-
-msgid "Select path for SDF Texture"
-msgstr "Válasszon útvonalat az SDF textúrához"
-
-msgid ""
-"No meshes with lightmapping support to bake. Make sure they contain UV2 data "
-"and their Global Illumination property is set to Static."
-msgstr ""
-"Nincsenek lighmap-et támogató mesh-ek az égetéshez. Ellenőrizze, hogy van UV2 "
-"adatuk és hogy a Globális Megvilágítás tulajdonság Statikus."
-
-msgid ""
-"To import a scene with lightmapping support, set Meshes > Light Baking to "
-"Static Lightmaps in the Import dock."
-msgstr ""
-"Lightmapping támogatással történő jelenetimportáláshoz állítsa a Mesh-ek > "
-"Fények égetése opciót Statikus Lightmap-ekre az import dokkon."
-
-msgid ""
-"To enable lightmapping support on a primitive mesh, edit the PrimitiveMesh "
-"resource in the inspector and check Add UV2."
-msgstr ""
-"A lightmap támogatás engedélyezhető a primitív mesh-ekhez az elemzőbeli "
-"PrimitiveMesh erőforrásnál az UV2 Hozzáadása opcióval."
-
-msgid ""
-"To enable lightmapping support on a CSG mesh, select the root CSG node and "
-"choose CSG > Bake Mesh Instance at the top of the 3D editor viewport.\n"
-"Select the generated MeshInstance3D node and choose Mesh > Unwrap UV2 for "
-"Lightmap/AO at the top of the 3D editor viewport."
-msgstr ""
-"A lightmap támogatás engedélyezhető a CSG mesh-ekhez, ehhez a CSG gyökér node "
-"kiválasztása után a CSG > Mesh Példány Égetés opciót kell választani a 3D "
-"szerkesztő betekintője fölött.\n"
-"Válassza ki a MeshInstance3D node-ot és használja a Mesh > UV2 Kicsomagolás "
-"Lightmap/AO-hoz opciót a 3D szerkesztő betekintője fölött."
-
-msgid "Lightmap data is not local to the scene."
-msgstr "A lightmap adatok nem lokálisak a jeleneten."
-
-msgid ""
-"Maximum texture size is too small for the lightmap images.\n"
-"While this can be fixed by increasing the maximum texture size, it is "
-"recommended you split the scene into more objects instead."
-msgstr ""
-"A maximális textúra méret túl kicsi a lightmap képekhez.\n"
-"Bár ez javítható a maximális textúra méret növelésével, javasolt inkább a "
-"jelenetet több objektumra osztani."
-
-msgid ""
-"Failed creating lightmap images. Make sure all meshes to bake have the "
-"Lightmap Size Hint property set high enough, and the LightmapGI's Texel Scale "
-"value is not too low."
-msgstr ""
-"A lightmap képek létrehozása sikertelen. Ellenőrizze, hogy az égetéshez "
-"használt összes mesh-nek elég magas-e a Lightmap Méret Célja, illetve a "
-"LightmapGI Texel Skála értéke nem túl alacsony-e."
-
-msgid ""
-"Failed fitting a lightmap image into an atlas. This should never happen and "
-"should be reported."
-msgstr ""
-"Egy lightmap kép atlaszba illesztése nem sikerült. Ennek nem szabad "
-"megtörténnie és jelenteni szükséges."
-
-msgid "Bake Lightmaps"
-msgstr "Fény Besütése"
-
-msgid "Lightmap baking is not supported on this GPU (%s)."
-msgstr "Ezen a GPU-n (%s) nem támogatott a lightmap égetés."
-
-msgid "Lightmaps cannot be baked on %s."
-msgstr "Lightmap-ek nem égethetőek ezen: %s."
-
-msgid ""
-"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
-"compile-time."
-msgstr ""
-"Lightmap-ek nem égethetőek, mert a `lightmapper_rd` modult letiltották a "
-"szoftverváltozat készítésekor."
-
-msgid "LightMap Bake"
-msgstr "LightMap Égetés"
-
 msgid "Couldn't create a Trimesh collision shape."
 msgstr "TriMesh ütközési alakzatának létrehozása sikertelen."
 
@@ -8782,17 +7924,8 @@ msgstr ""
 "Shift nyomvatartása mellett az előnézeti környezetet is hozzáadja a "
 "jelenethez."
 
-msgid "AO"
-msgstr "AO"
-
-msgid "Glow"
-msgstr "Ragyogás"
-
 msgid "Tonemap"
 msgstr "Tónustérkép"
-
-msgid "GI"
-msgstr "GI"
 
 msgid ""
 "Adds a WorldEnvironment node matching the preview environment settings to the "
@@ -8829,17 +7962,6 @@ msgstr "%s fokkal való forgatás."
 
 msgid "Move Camera \"%s\""
 msgstr "\"%s\" Kamera Mozgatása"
-
-msgid ""
-"This debug draw mode is only supported when using the Forward+ or Mobile "
-"renderer."
-msgstr ""
-"Ez a hibakereső rajz mód csak a Forward+ és Mobile rendermotorok esetén "
-"támogatott."
-
-msgid "This debug draw mode is only supported when using the Forward+ renderer."
-msgstr ""
-"Ez a hibakereső rajz mód csak a Forward+ rendermotorok esetén támogatott."
 
 msgid "X: %s"
 msgstr "X: %s"
@@ -8977,164 +8099,11 @@ msgid "Display Unshaded"
 msgstr "Megjelenítés Shading Nélkül"
 
 msgid ""
-"Displays directional shadow splits in different colors to make adjusting "
-"split thresholds easier. \n"
-"Red: 1st split (closest to the camera), Green: 2nd split, Blue: 3rd split, "
-"Yellow: 4th split (furthest from the camera)"
-msgstr ""
-"Színezett irányított árnyszeleteket jelenít meg, megkönnyítve ezzel a "
-"szeletek küszöbértékeinek beállítását. \n"
-"Piros: 1. szelet (legközelebb a kamerához), Zöld: 2. szelet, Kék: 3. szelet, "
-"Sárga: 4. szelet (legtávolabb a kamerától)"
-
-msgid "Normal Buffer"
-msgstr "Normál Buffer"
-
-msgid "Shadow Atlas"
-msgstr "Árnyékatlasz"
-
-msgid ""
-"Displays the shadow atlas used for positional (omni/spot) shadow mapping.\n"
-"Requires a visible OmniLight3D or SpotLight3D node with shadows enabled to "
-"have a visible effect."
-msgstr ""
-"Megjeleníti a helyzetalapú (omni/spot) árnyéktérképhez használt "
-"árnyékatlaszt.\n"
-"Látható és engedélyezett árnyékokkal rendelkező OmniLight3D vagy SpotLight3D "
-"node szükséges az érzékelhető eredményhez."
-
-msgid ""
-"Displays the shadow map used for directional shadow mapping.\n"
-"Requires a visible DirectionalLight3D node with shadows enabled to have a "
-"visible effect."
-msgstr ""
-"Megjeleníti az irányított árnyéktérképezéshez használt árnyéktérképet.\n"
-"Látható és engedélyezett árnyékokkal rendelkező DirectionalLight3D node "
-"szükséges az érzékelhető eredményhez."
-
-msgid "Decal Atlas"
-msgstr "Decal Atlasz"
-
-msgid "AreaLight3D Atlas"
-msgstr "AreaLight3D Atlas"
-
-msgid ""
-"Requires a visible VoxelGI node that has been baked to have a visible effect."
-msgstr "Látható és beégetett VoxelGI node szükséges az érzékelhető eredményhez."
-
-msgid "VoxelGI Albedo"
-msgstr "VoxelGI Albedó"
-
-msgid "SDFGI Cascades"
-msgstr "SDFGI Kaszkádok"
-
-msgid "Requires SDFGI to be enabled in Environment to have a visible effect."
-msgstr ""
-"A Környezetben engedélyezett SDFGI szükséges az érzékelhető eredményhez."
-
-msgid ""
-"Left-click a SDFGI probe to display its occlusion information (white = not "
-"occluded, red = fully occluded).\n"
-"Requires SDFGI to be enabled in Environment to have a visible effect."
-msgstr ""
-"Bal-klikk az SDFGI szondára a az okklúzió információ megjelenítéséhez (fehér "
-"= nincs okklúzió, piros = teljes okklúzió).\n"
-"A Környezetben engedélyezett SDFGI szükséges az érzékelhető eredményhez."
-
-msgid ""
-"Displays the scene luminance computed from the 3D buffer. This is used for "
-"Auto Exposure calculation.\n"
-"Requires Auto Exposure to be enabled in CameraAttributes to have a visible "
-"effect."
-msgstr ""
-"Megjeleníti a 3D buffer-ből számolt jelenet fényességet. Ez az Auto Expozíció "
-"kalkulációhoz használatos.\n"
-"A CameraAttributes beállításokban engedélyezett Auto Expozíció szükséges az "
-"érzékelhető eredményhez."
-
-msgid "SSAO"
-msgstr "SSAO"
-
-msgid ""
-"Displays the screen-space ambient occlusion buffer. Requires SSAO to be "
-"enabled in Environment to have a visible effect."
-msgstr ""
-"Megjeleníti a screen-space környezeti sugárkövetés buffert. A Környezetben "
-"engedélyezett SSAO szükséges az érzékelhető eredményhez."
-
-msgid "SSIL"
-msgstr "SSIL"
-
-msgid ""
-"Displays the screen-space indirect lighting buffer. Requires SSIL to be "
-"enabled in Environment to have a visible effect."
-msgstr ""
-"Megjeleníti a screen-space közvetett megvilágítás buffert. A Környezetben "
-"engedélyezett SSIL szükséges az érzékelhető eredményhez."
-
-msgid "VoxelGI/SDFGI Buffer"
-msgstr "VoxelGI/SDFGI Buffer"
-
-msgid "Requires SDFGI or VoxelGI to be enabled to have a visible effect."
-msgstr "Engedélyezett SDFGI vagy VoxelGI szükséges az érzékelhető eredményhez."
-
-msgid ""
 "Renders all meshes with their highest level of detail regardless of their "
 "distance from the camera."
 msgstr ""
 "Minden mesh-t a legmagasabb részletezettségi szinten renderel függetlenül a "
 "kamera távolságától."
-
-msgid "OmniLight3D Cluster"
-msgstr "OmniLight3D Csoport"
-
-msgid ""
-"Highlights tiles of pixels that are affected by at least one OmniLight3D."
-msgstr "Kiemeli a legalább egy OmniLight3D által érintett pixelcsempéket."
-
-msgid "SpotLight3D Cluster"
-msgstr "SpotLight3D Csoport"
-
-msgid ""
-"Highlights tiles of pixels that are affected by at least one SpotLight3D."
-msgstr "Kiemeli a legalább egy SpotLight3D által érintett pixelcsempéket."
-
-msgid "Decal Cluster"
-msgstr "Decal Csoport"
-
-msgid "Highlights tiles of pixels that are affected by at least one Decal."
-msgstr "Kiemeli a legalább egy Decal által érintett pixelcsempéket."
-
-msgid ""
-"Highlights tiles of pixels that are affected by at least one ReflectionProbe."
-msgstr "Kiemeli a legalább egy ReflectionProbe által érintett pixelcsempéket."
-
-msgid "Occlusion Culling Buffer"
-msgstr "Occlusion Culling Buffer"
-
-msgid ""
-"Represents occluders with black pixels. Requires occlusion culling to be "
-"enabled to have a visible effect."
-msgstr ""
-"Fekete pixeleket tartalmazó occluder-eket képvisel. Engedélyezett occlusion "
-"culling szükséges az érzékelhető eredményhez."
-
-msgid ""
-"Represents motion vectors with colored lines in the direction of motion. Gray "
-"dots represent areas with no per-pixel motion."
-msgstr ""
-"Mozgásvektorokat képvisel mozgásiránynak megfelelő színes vonalak képében. A "
-"szürke pontok pixelenkénti mozdulatlanságot képviselnek."
-
-msgid "Internal Buffer"
-msgstr "Belső Buffer"
-
-msgid ""
-"Shows the scene rendered in linear colorspace before any tonemapping or post-"
-"processing."
-msgstr ""
-"Megmutatja a renderelt jelenetet színleképezés és utófeldolgozás előtti "
-"lineáris színtérben."
 
 msgid "View Environment"
 msgstr "Környezet Megtekintése"
@@ -9356,18 +8325,6 @@ msgstr "Új kulcs beillesztés (maszk alapján) minden módosított csonthoz."
 
 msgid "Play IK"
 msgstr "IK Lejátszás"
-
-msgid "Voxel GI data is not local to the scene."
-msgstr "A Voxel GI adatok nem lokálisak a jeleneten."
-
-msgid "Voxel GI data is part of an imported resource."
-msgstr "A Voxel GI adatok importált erőforráshoz tartoznak."
-
-msgid "Voxel GI data is an imported resource."
-msgstr "A Voxel GI adathalmaz importált erőforrás."
-
-msgid "Bake VoxelGI"
-msgstr "VoxelGI Beégetése"
 
 msgid "Configure Snap"
 msgstr "Illesztés Beállítása"
@@ -10698,20 +9655,18 @@ msgid "Importing theme failed. File is not a text editor theme file (.tet)."
 msgstr ""
 "Téma importálás sikertelen. A fájl nem szövegszerkesztő téma fájl (.tet)."
 
-msgid ""
-"Importing theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
+msgid "Importing theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
 msgstr ""
 "Téma importálás siekrtelen. A fájlnév nem lehet \"Default\", \"Custom\", vagy "
-"\"Godot 2\"."
+"\"Classic 2\"."
 
 msgid "Importing theme failed. Failed to copy theme file."
 msgstr "Téma importálás sikertelen. Téma fájl másolása sikertelen."
 
-msgid ""
-"Saving theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
+msgid "Saving theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
 msgstr ""
 "Téma mentése sikertelen. A fájlnév nem lehet \"Default\", \"Custom\", vagy "
-"\"Godot 2\"."
+"\"Classic 2\"."
 
 msgid "Saving theme failed."
 msgstr "Téma mentése sikertelen."
@@ -10746,8 +9701,8 @@ msgstr "Téma Mentése Másként..."
 msgid "Online Docs"
 msgstr "Online Dokumentáció"
 
-msgid "Open Godot online documentation."
-msgstr "Godot online dokumentáció megnyitása."
+msgid "Open online documentation."
+msgstr "Iron Engine online dokumentáció megnyitása."
 
 msgid "Find..."
 msgstr "Keresés..."
@@ -11049,32 +10004,8 @@ msgstr "X11"
 msgid "ALSA"
 msgstr "ALSA"
 
-msgid "RenderingDevice"
-msgstr "RenderingDevice"
-
-msgid "Mobile Renderer"
-msgstr "Mobile Rendermotor"
-
-msgid "Vulkan"
-msgstr "Vulkan"
-
-msgid "D3D12"
-msgstr "D3D12"
-
-msgid "Metal"
-msgstr "Metal"
-
 msgid "OpenGL"
 msgstr "OpenGL"
-
-msgid "Godot Physics (2D)"
-msgstr "Godot Fizika (2D)"
-
-msgid "Godot Physics (3D)"
-msgstr "Godot Fizika (3D)"
-
-msgid "Jolt Physics"
-msgstr "Jolt Physics"
 
 msgid "Text Server: Fallback"
 msgstr "Szöveg Szerver: Tartalék"
@@ -11096,35 +10027,6 @@ msgstr "XR (AR és VR)."
 
 msgid "OpenXR standard implementation (requires XR to be enabled)."
 msgstr "OpenXR általános implementáció (XR bekapcsolását igényli)."
-
-msgid "Forward+ renderer for advanced 3D graphics."
-msgstr "Forward+ rendermotor fejlett 3D grafikához."
-
-msgid "Mobile renderer for less advanced 3D graphics."
-msgstr "Mobile rendermotor kevésbé fejlett 3D grafikához."
-
-msgid "Vulkan backend of RenderingDevice."
-msgstr "A RenderingDevice Vulkan háttérprogramja."
-
-msgid "Direct3D 12 backend of RenderingDevice."
-msgstr "A RenderingDevice Direct3D 12 háttérprogramja."
-
-msgid "Metal backend of RenderingDevice (Apple arm64 only)."
-msgstr "A RenderingDevice Metal háttérprogramja (csak Apple arm64)."
-
-msgid "OpenGL backend (if disabled, the RenderingDevice backend is required)."
-msgstr ""
-"OpenGL háttérprogram (RenderingDevice háttérprogramra van szükség, ha ki van "
-"kapcsolva)."
-
-msgid "Godot Physics backend (2D)."
-msgstr "Godot Fizika háttérprogram (2D)."
-
-msgid "Godot Physics backend (3D)."
-msgstr "Godot Fizika háttérprogram (3D)."
-
-msgid "Jolt Physics backend (3D only)."
-msgstr "Jolt Fizika háttérprogram (csak 3D)."
 
 msgid ""
 "Fallback implementation of Text Server\n"
@@ -11181,13 +10083,6 @@ msgstr ""
 "Ez ellenőrzi az összes fájlt a projektben a használatban lévő osztályok "
 "megkereséséhez.\n"
 "Az első ellenőrzés sokáig tarthat, kifejezetten a nagy projektek esetén."
-
-msgid ""
-"Warning: Class detection for C# scripts is not currently available, and such "
-"files will be ignored."
-msgstr ""
-"Figyelmeztetés: C# szkriptekben az osztály érzékelés jelenleg nem érhető el "
-"és ezek a fájlok figyelmen kívül maradnak."
 
 msgid "Scanning Project for Used Classes"
 msgstr "Projektben Használt Osztályok Ellenőrzése"
@@ -11339,8 +10234,8 @@ msgstr ""
 msgid "New profile name:"
 msgstr "Új profilnév:"
 
-msgid "Godot Feature Profile"
-msgstr "Godot funkcióprofil"
+msgid "Iron Engine Feature Profile"
+msgstr "Iron Engine funkcióprofil"
 
 msgid "Import Profile(s)"
 msgstr "Profil(ok) importálása"
@@ -11527,9 +10422,6 @@ msgstr "Beviteli Művelet Törlés"
 msgid "Update Input Action Order"
 msgstr "Beviteli Művelet Sorrend Frissítés"
 
-msgid "Project Settings (project.godot)"
-msgstr "Projekt Beállítások (project.godot)"
-
 msgid "Select a Setting or Type its Name"
 msgstr "Válasszon Beállítást vagy Írja be a Nevét"
 
@@ -11566,19 +10458,6 @@ msgstr "Megjegyzés: Beépített shader-ek nem módosíthatóak külső szerkesz
 
 msgid "Mode:"
 msgstr "Mód:"
-
-msgid "No valid shader stages found."
-msgstr "Nem található érvényes shader szakasz."
-
-msgid "Shader stage compiled without errors."
-msgstr "Shader szakasz építés hiba nélkül befejeződött."
-
-msgid ""
-"File structure for '%s' contains unrecoverable errors:\n"
-"\n"
-msgstr ""
-"A(z) \"%s\" fájl struktúra helyrehozhatatlan hibákat tartalmaz:\n"
-"\n"
 
 msgid "Name '%s' is a reserved shader language keyword."
 msgstr "A(z) \"%s\" név egy lefoglalt shader nyelvi kulcsszó."
@@ -11987,21 +10866,6 @@ msgstr "Ütem Áttűnés:"
 msgid "Filler Clip:"
 msgstr "Kitöltő Klip:"
 
-msgid "Determining optimal atlas size"
-msgstr "Optimális atlaszméret megállapítása"
-
-msgid "Blitting albedo and emission"
-msgstr "Albedó és kibocsátás Blitting"
-
-msgid "Plotting mesh into acceleration structure %d/%d"
-msgstr "Mesh ábrázolása gyorsítási struktúrába %d/%d"
-
-msgid "Optimizing acceleration structure"
-msgstr "Gyorsítási struktúra optimalizálása"
-
-msgid "Begin Bake"
-msgstr "Égetés Kezdése"
-
 msgid "Class name can't be a reserved keyword"
 msgstr "Az osztály neve nem lehet lefoglalt kulcsszó"
 
@@ -12309,7 +11173,7 @@ msgid ""
 "Memory in Godot is either owned natively by the engine or owned by the "
 "ObjectDB."
 msgstr ""
-"A Godot szoftver memórája közvetlenül a motor vagy az ObjectDB tulajdona."
+"A Iron Engine szoftver memórája közvetlenül a motor vagy az ObjectDB tulajdona."
 
 msgid "ObjectDB Snapshots capture only memory owned by the ObjectDB."
 msgstr ""
@@ -13275,13 +12139,6 @@ msgstr "Node hozzáadása"
 msgid "Copy Parameters From Material"
 msgstr "Paraméterek Másolása Anyagból"
 
-msgid ""
-"Only supported in the Forward+ and Mobile rendering methods, not "
-"Compatibility."
-msgstr ""
-"Csak a Forward+ és Mobile renderelő módszerekkel támogatott, Compatibility-"
-"vel nem."
-
 msgid "Create Shader Node"
 msgstr "Shader Node Létrehozása"
 
@@ -13458,8 +12315,8 @@ msgstr ""
 msgid "Boolean constant."
 msgstr "Boolean konstans."
 
-msgid "Translated to '%s' in Godot Shading Language."
-msgstr "Godot Shading Nyelvben lefordítva erre: \"%s\"."
+msgid "Translated to '%s' in Iron shading language."
+msgstr "Iron Engine Shading Nyelvben lefordítva erre: \"%s\"."
 
 msgid "'%s' input parameter for all shader modes."
 msgstr "\"%s\" bemeneti paraméter minden shader módhoz."
@@ -14139,22 +12996,15 @@ msgid ""
 "A rectangular area with a description string for better graph organization."
 msgstr "Téglalap alakú terület leírással a jobb grafikon elrendezés érdekében."
 
-msgid ""
-"Custom Godot Shader Language expression, with custom amount of input and "
-"output ports. This is a direct injection of code into the vertex/fragment/"
-"light function, do not use it to write the function declarations inside."
+msgid "Custom Iron shader language expression, with custom amount of input and output ports. This is a direct injection of code into the vertex/fragment/light function, do not use it to write the function declarations inside."
 msgstr ""
-"Egyedi Godot Shader Nyelv kifejezés, állítható mennyiségű bemenettel és "
+"Egyedi Iron Engine Shader Nyelv kifejezés, állítható mennyiségű bemenettel és "
 "kimenettel. Ez közvetlen kódbeillesztés a vertex/töredék/fény függvénybe, ne "
 "használja függvénydeklarációkra."
 
-msgid ""
-"Custom Godot Shader Language expression, which is placed on top of the "
-"resulted shader. You can place various function definitions inside and call "
-"it later in the Expressions. You can also declare varyings, parameters and "
-"constants."
+msgid "Custom Iron shader language expression, which is placed on top of the resulted shader. You can place various function definitions inside and call it later in the Expressions. You can also declare varyings, parameters and constants."
 msgstr ""
-"Egyedi Godot Shader Nyelv kifejezés, ami az elkészült shader fölé kerül. "
+"Egyedi Iron Engine Shader Nyelv kifejezés, ami az elkészült shader fölé kerül. "
 "Helyezhet bele függvénydefiníciókat és később meghívhatja azokat a "
 "Kifejezésekben. Variálókat, paramétereket és konstansokat is deklarálhat "
 "benne."
@@ -14302,11 +13152,9 @@ msgstr ""
 "A \"Min SDK\" egész szám kell legyen, de \"%s\" szerepel benne, ami "
 "érvénytelen."
 
-msgid ""
-"\"Min SDK\" cannot be lower than %d, which is the version needed by the Godot "
-"library."
+msgid "\"Min SDK\" cannot be lower than %d, which is the version needed by the Iron Engine library."
 msgstr ""
-"\"Min SDK\" nem lehet kisebb, mint a Godot könyvtár által igényelt verzió: %d."
+"\"Min SDK\" nem lehet kisebb, mint a Iron Engine könyvtár által igényelt verzió: %d."
 
 msgid ""
 "\"Target SDK\" can only be overridden when \"Use Gradle Build\" is enabled."
@@ -14427,13 +13275,6 @@ msgstr ""
 "tesztelve és instabil lehet."
 
 msgid ""
-"The \"%s\" renderer is designed for Desktop devices, and is not suitable for "
-"Android devices."
-msgstr ""
-"A(z) \"%s\" rendermotor Asztali eszközökre van tervezve és nem alkalmas "
-"Android eszközökre."
-
-msgid ""
 "The project name does not meet the requirement for the package name format "
 "and will be updated to \"%s\". Please explicitly specify the package name if "
 "needed."
@@ -14535,9 +13376,6 @@ msgstr "APK rendezése..."
 
 msgid "Could not unzip temporary unaligned APK."
 msgstr "Az ideiglenes rendezetlen APK kicsomagolása sikertelen."
-
-msgid "Metal renderer require iOS 14+."
-msgstr "iOS 14+ szükséges a Metal rendermotorhoz."
 
 msgid ""
 "Mismatching custom export template executable architecture: found \"%s\", "
@@ -14888,12 +13726,10 @@ msgstr "Exportált projekt futtatása távoli macOS rendszeren"
 msgid "PWA"
 msgstr "PWA"
 
-msgid ""
-"Exporting to Web is currently not supported in Godot 4 when using C#/.NET. "
-"Use Godot 3 to target Web with C#/Mono instead."
+msgid "Exporting to Web is currently not supported when using C#/.NET."
 msgstr ""
-"Exportálás Web platformra jelenleg nem támogatott a Godot 4-ben C#/.NET "
-"használata mellett. Használja a Godot 3-mat a Web platformhoz C#/Mono "
+"Exportálás Web platformra jelenleg nem támogatott a Iron Engine 4-ben C#/.NET "
+"használata mellett. Használja a Iron Engine 3-mat a Web platformhoz C#/Mono "
 "segítségével."
 
 msgid ""
@@ -15017,17 +13853,6 @@ msgid ""
 msgstr ""
 "A Particles2D animációhoz CanvasItemMaterial használata szükséges "
 "engedélyezett \"Részecske Animáció\" opcióval."
-
-msgid ""
-"Particle trails are only available when using the Forward+ or Mobile renderer."
-msgstr ""
-"A részecske nyomvonalak csak Forward+ vagy Mobile rendermotorok esetén "
-"elérhetőek."
-
-msgid ""
-"Particle sub-emitters are not available when using the Compatibility renderer."
-msgstr ""
-"A részecske al-kibocsátás nem elérhető Compatibility rendermotor esetén."
 
 msgid ""
 "A texture with the shape of the light must be supplied to the \"Texture\" "
@@ -15290,16 +14115,6 @@ msgstr ""
 "meg objektumokat egyetlen rétegen sem.\n"
 "Ezt megoldhatja, ha legalább egy bitet beállít a Cull Mask tulajdonságban."
 
-msgid "Fog Volumes are only visible when using the Forward+ renderer."
-msgstr "A Ködtérfogatok csak Forward+ rendermotor használatával láthatóak."
-
-msgid ""
-"Fog Volumes need volumetric fog to be enabled in the scene's Environment in "
-"order to be visible."
-msgstr ""
-"A Ködtérfogatok láthatósága a volumetrikus köd bekapcsolását igényli a "
-"jelenet Környezetében."
-
 msgid "Nothing is visible because meshes have not been assigned to draw passes."
 msgstr ""
 "Semmi sem látható, mert a mesh-ek nincsenek rajzolási lépésekhez rendelve."
@@ -15329,22 +14144,6 @@ msgstr ""
 "renderelésre van állítva."
 
 msgid ""
-"Particle sub-emitters are only available when using the Forward+ or Mobile "
-"renderer."
-msgstr ""
-"A részecske al-kibocsátás csak Forward+ és Mobile rendermotor esetén érhető "
-"el."
-
-msgid ""
-"The Bake Mask has no bits enabled, which means baking will not produce any "
-"collision for this GPUParticlesCollisionSDF3D.\n"
-"To resolve this, enable at least one bit in the Bake Mask property."
-msgstr ""
-"Az Égetőmaszkban nincsenek engedélyezett bitek, ami azt jelenti, hogy az "
-"égetés nem eredményez GPUParticlesCollisionSDF3D ütközéseket.\n"
-"Ezt az Égetőmaszk legalább egy bitjének engedélyezésével oldhatja meg."
-
-msgid ""
 "Detecting settings with no target set! IterateIK3D must have a target to work."
 msgstr ""
 "Beállítások érzékelése cél nélkül! Az IterateIK3D-nek célra van szüksége a "
@@ -15365,56 +14164,6 @@ msgstr ""
 
 msgid "A SpotLight3D with an angle wider than 90 degrees cannot cast shadows."
 msgstr "90 foknál szélesebb szögű SpotLight3D nem hozhat létre árnyékokat."
-
-msgid "Finding meshes, lights and probes"
-msgstr "Mesh-ek, fények és szondák keresése"
-
-msgid "Creating probes"
-msgstr "Vizsgálók létrehozása"
-
-msgid "Creating probes from mesh %d/%d"
-msgstr "Szondák létrehozása mesh-ből %d/%d"
-
-msgid "Generating Probe Volumes"
-msgstr "Szondatérképek Generálása"
-
-msgid "Generating Probe Acceleration Structures"
-msgstr "Szonda Gyorsító Struktúrák Generálása"
-
-msgid ""
-"Lightmaps can only be baked from a GPU that supports the RenderingDevice "
-"backends.\n"
-"Your GPU (%s) does not support RenderingDevice, as it does not support "
-"Vulkan, Direct3D 12, or Metal.\n"
-"Lightmap baking will not be available on this device, although rendering "
-"existing baked lightmaps will work."
-msgstr ""
-"Lightmap csak RenderingDevice háttérfolyamatot támogató GPU segítségével "
-"égethető.\n"
-"Az Ön GPU-ja (%s) nem támogatja a RenderingDevice-t, mert a Vulkan, Direct3D "
-"12 vagy Metal egyike sem támogatott rajta.\n"
-"A lightmap égetés nem lesz elérhető ezen az eszközön, de a létező már "
-"beégetett lightmap-ek működni fognak."
-
-msgid ""
-"The lightmap has no baked shadowmask textures. Please rebake with the "
-"Shadowmask Mode set to anything other than None."
-msgstr ""
-"A lightmap-nek nincs beégetett árnyékmaszk textúrája. Égesse újra az "
-"Árnyékmaszk Mód bármely opciójával (kivéve \"Egyik sem\")."
-
-msgid ""
-"Lightmaps cannot be baked on %s. Rendering existing baked lightmaps will "
-"still work."
-msgstr ""
-"Lightmap nem égethető ezen: %s. A létező beégetett lightmap-ek működni fognak."
-
-msgid ""
-"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
-"compile-time. Rendering existing baked lightmaps will still work."
-msgstr ""
-"Lightmap nem égethető, mert a `lightmapper_rd` modul le volt tiltva a program "
-"fordulásakor. A létező beégetett lightmap-ek működni fognak."
 
 msgid "Forward axis and primary rotation axis must not be parallel."
 msgstr ""
@@ -15744,42 +14493,6 @@ msgstr ""
 "Ezt a Láthatósági Távolság Vége nullánál nagyobbra állításával oldhatja meg."
 
 msgid ""
-"GeometryInstance3D transparency is only available when using the Forward+ "
-"renderer."
-msgstr ""
-"A GeometryInstance3D átlátszósága csak Forward+ rendermotor esetén érhető el."
-
-msgid ""
-"GeometryInstance3D visibility range transparency fade is only available when "
-"using the Forward+ renderer."
-msgstr ""
-"A GeometryInstance3D átlátszóságának távolságalapú halványítása csak Forward+ "
-"rendermotor esetén érhető el."
-
-msgid "Plotting Meshes"
-msgstr "Mesh-ek Rajzolása"
-
-msgid "Finishing Plot"
-msgstr "Rajzolás Befejezése"
-
-msgid ""
-"VoxelGI nodes are not supported when using the Compatibility renderer yet. "
-"Support will be added in a future release."
-msgstr ""
-"A VoxelGI node-ok még nem támogatottak a Compatibility rendermotor esetén. "
-"Valamely jövőbeli kiadások támogatni fogják."
-
-msgid "VoxelGI nodes are not supported when using the Dummy renderer."
-msgstr "A VoxelGI node-ok nem támogatottak a Dummy rendermotor esetén."
-
-msgid ""
-"No VoxelGI data set, so this node is disabled. Bake static objects to enable "
-"GI."
-msgstr ""
-"Nincs beállítva VoxelGI adat, ezért a node le van tiltva. Égesse be a "
-"statikus objektumokat a GI engedélyezéséhez."
-
-msgid ""
 "To have any visible effect, WorldEnvironment requires its \"Environment\" "
 "property to contain an Environment, its \"Camera Attributes\" property to "
 "contain a CameraAttributes resource, or both."
@@ -16075,7 +14788,7 @@ msgid ""
 msgstr ""
 "Ez a node elavultként van megjelölve és későbbi verziókban el lesz "
 "távolítva.\n"
-"Migrációs információkért keresse fel a Godot dokumentációt."
+"Migrációs információkért keresse fel a Iron Engine dokumentációt."
 
 msgid ""
 "This node is marked as experimental and may be subject to removal or major "
@@ -16518,15 +15231,6 @@ msgstr "A példányindex nem lehet negatív."
 
 msgid "Allowed instance uniform indices must be within [0..%d] range."
 msgstr "Az engedélyezett uniform indexek [0..%d] tartományba kell essenek."
-
-msgid ""
-"'hint_normal_roughness_texture' is only available when using the Forward+ "
-"renderer."
-msgstr ""
-"\"hint_normal_roughness_texture\" csak a Forward+ rendermotor esetén elérhető."
-
-msgid "'hint_normal_roughness_texture' is not supported in '%s' shaders."
-msgstr "\"hint_normal_roughness_texture\" nem támogatott \"%s\" shaderekben."
 
 msgid "'hint_depth_texture' is not supported in '%s' shaders."
 msgstr "\"hint_depth_texture\" nem támogatott \"%s\" shaderekben."

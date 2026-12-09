@@ -80,7 +80,7 @@
 # Luka van der Plas <lukavdplas@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Godot Engine properties\n"
+"Project-Id-Version: Iron Engine properties\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
 "PO-Revision-Date: 2026-12-07 16:12+0000\n"
@@ -437,59 +437,14 @@ msgstr "Dynamische lettertypen"
 msgid "Use Oversampling"
 msgstr "Oversampling gebruiken"
 
-msgid "Rendering Device"
-msgstr "Renderingapparaat"
-
 msgid "V-Sync"
 msgstr "Verticale synchronisatie"
-
-msgid "Frame Queue Size"
-msgstr "Framewachtrijgrootte"
-
-msgid "Swapchain Image Count"
-msgstr "Aantal swapchainafbeeldingen"
-
-msgid "Staging Buffer"
-msgstr "Stagingbuffer"
-
-msgid "Block Size (KB)"
-msgstr "Blokgrootte (KB)"
 
 msgid "Max Size (MB)"
 msgstr "Maximale grootte (MB)"
 
-msgid "Texture Upload Region Size Px"
-msgstr "Regiogrootte voor texture-upload in px"
-
-msgid "Texture Download Region Size Px"
-msgstr "Regiogrootte voor texture-download in px"
-
-msgid "Pipeline Cache"
-msgstr "Pijplijnbuffer"
-
 msgid "Enable"
 msgstr "Inschakelen"
-
-msgid "Save Chunk Size (MB)"
-msgstr "Grootte van opgeslagen fragment (MB)"
-
-msgid "Vulkan"
-msgstr "Vulkan"
-
-msgid "Max Descriptors per Pool"
-msgstr "Max descriptors per pool"
-
-msgid "D3D12"
-msgstr "D3D12"
-
-msgid "Max Resource Descriptors"
-msgstr "Max brondescriptors"
-
-msgid "Max Sampler Descriptors"
-msgstr "Max samplerdescriptors"
-
-msgid "Agility SDK Version"
-msgstr "Agility SDK-versie"
 
 msgid "Textures"
 msgstr "Textures"
@@ -887,9 +842,6 @@ msgstr "Unix"
 msgid "Packet Peer Stream"
 msgstr "Packetpeer-stream"
 
-msgid "Max Buffer (Power of 2)"
-msgstr "Max buffer (macht van 2)"
-
 msgid "TLS"
 msgstr "TLS"
 
@@ -1120,9 +1072,6 @@ msgstr "Mogelijkheden"
 
 msgid "Access Wi-Fi"
 msgstr "Toegang tot wifi"
-
-msgid "Shader Baker"
-msgstr "Shaderbakker"
 
 msgid "Enabled"
 msgstr "Ingeschakeld"
@@ -1936,14 +1885,8 @@ msgstr "Lokalisatie"
 msgid "Editor Language"
 msgstr "Editortaal"
 
-msgid "Asset Store"
-msgstr "Asset-winkel"
-
 msgid "Use Threads"
 msgstr "Threads gebruiken"
-
-msgid "Available URLs"
-msgstr "Beschikbare URL's"
 
 msgid "Localize Settings"
 msgstr "Instellingen vertalen"
@@ -1980,9 +1923,6 @@ msgstr "Tabletstuurprogramma"
 
 msgid "Project Manager Screen"
 msgstr "Projectbeheerdersscherm"
-
-msgid "Check for Updates"
-msgstr "Op updates controleren"
 
 msgid "Use Embedded Menu"
 msgstr "Geëmbed menu gebruiken"
@@ -2740,14 +2680,8 @@ msgstr "Remote Host"
 msgid "Language Server"
 msgstr "Taal­server"
 
-msgid "Show Native Symbols in Editor"
-msgstr "Systeemiconen Tonen in Editor"
-
 msgid "Use Thread"
 msgstr "Thread gebruiken"
-
-msgid "Poll Limit (µsec)"
-msgstr "Poll-limiet (µsec)"
 
 msgid "Debugger"
 msgstr "Fout­opsporing"
@@ -2787,9 +2721,6 @@ msgstr "Sorteervolgorde"
 
 msgid "Directory Naming Convention"
 msgstr "Naamgeving Mappen"
-
-msgid "Default Renderer"
-msgstr "Standaardrenderer"
 
 msgid "Scalar Color"
 msgstr "Kleur Scalaire"
@@ -2874,15 +2805,6 @@ msgstr "Max Logbestanden"
 
 msgid "Driver"
 msgstr "Stuurprogramma"
-
-msgid "Fallback to Vulkan"
-msgstr "Terugvallen op Vulkan"
-
-msgid "Fallback to D3D12"
-msgstr "Terugvallen op D3D12"
-
-msgid "Fallback to OpenGL 3"
-msgstr "Terugvallen op OpenGL 3"
 
 msgid "GL Compatibility"
 msgstr "GL-compatibiliteit"
@@ -3085,114 +3007,6 @@ msgstr "Naamgevingsversie"
 msgid "GDScript"
 msgstr "GDScript"
 
-msgid "Always Track Call Stacks"
-msgstr "Call Stacks Altijd Bijhouden"
-
-msgid "Always Track Local Variables"
-msgstr "Lokale Variabelen Altijd Bijhouden"
-
-msgid "Renamed in Godot 4 Hint"
-msgstr "Hernoemd in Godot 4 Hint"
-
-msgid "Unassigned Variable"
-msgstr "Niet-toegewezen Variabele"
-
-msgid "Unused Variable"
-msgstr "Niet-toegewezen Variabele"
-
-msgid "Unused Local Constant"
-msgstr "Ongebruikte Lokale Constante"
-
-msgid "Unused Parameter"
-msgstr "Ongebruikte Parameter"
-
-msgid "Unused Signal"
-msgstr "Ongebruikt Signaal"
-
-msgid "Shadowed Variable"
-msgstr "Overschaduwde Variabele"
-
-msgid "Shadowed Variable Base Class"
-msgstr "Overschaduwde Variabele Basisklasse"
-
-msgid "Unreachable Code"
-msgstr "Onbereikbare Code"
-
-msgid "Unreachable Pattern"
-msgstr "Onbereikbaar Patroon"
-
-msgid "Standalone Expression"
-msgstr "Alleenstaande Expressie"
-
-msgid "Untyped Declaration"
-msgstr "Ongetypeerde Declaratie"
-
-msgid "Inferred Declaration"
-msgstr "Afgeleide Declaratie"
-
-msgid "Unsafe Property Access"
-msgstr "Onveilige Eigenschap-aanroep"
-
-msgid "Unsafe Method Access"
-msgstr "Onveilige Methode-aanroep"
-
-msgid "Unsafe Cast"
-msgstr "Onveilige Omvorming"
-
-msgid "Unsafe Call Argument"
-msgstr "Onveilige Aanroepargument"
-
-msgid "Unsafe Void Return"
-msgstr "Onveilige Lege Return"
-
-msgid "Static Called On Instance"
-msgstr "Statische Methode Aangeroepen Op Instantie"
-
-msgid "Missing Tool"
-msgstr "Ontbrekende Tool"
-
-msgid "Redundant Await"
-msgstr "Overbodige Await"
-
-msgid "Missing Await"
-msgstr "Ontbrekende Await"
-
-msgid "Assert Always True"
-msgstr "Assert Altijd True"
-
-msgid "Assert Always False"
-msgstr "Assert Altijd False"
-
-msgid "Integer Division"
-msgstr "Integer-deling"
-
-msgid "Narrowing Conversion"
-msgstr "Vernauwende Conversie"
-
-msgid "Int As Enum Without Cast"
-msgstr "Int Als Enum Zonder Omvorming"
-
-msgid "Int As Enum Without Match"
-msgstr "Int Als Enum Zonder Match"
-
-msgid "Enum Variable Without Default"
-msgstr "Enum-variabele Zonder Standaardwaarde"
-
-msgid "Empty File"
-msgstr "Leeg Bestand"
-
-msgid "Deprecated Keyword"
-msgstr "Verouderd Sleutelwoord"
-
-msgid "Inference On Variant"
-msgstr "Inferentie Op Variant"
-
-msgid "Native Method Override"
-msgstr "Overschrijving van Ingebouwde Methode"
-
-msgid "Onready With Export"
-msgstr "Onready met Export"
-
 msgid "Copyright"
 msgstr "Auteursrecht"
 
@@ -3326,10 +3140,10 @@ msgid "Visible"
 msgstr "Zichtbaar"
 
 msgid "glTF to Godot Expression"
-msgstr "GlTF naar Godot-expressie"
+msgstr "GlTF naar Iron Engine-expressie"
 
 msgid "Godot to glTF Expression"
-msgstr "Godot naar glTF-expressie"
+msgstr "Iron Engine naar glTF-expressie"
 
 msgid "Node Paths"
 msgstr "Knooppaden"
@@ -3346,56 +3160,11 @@ msgstr "Sampler"
 msgid "Priority"
 msgstr "Prioriteit"
 
-msgid "Bounce Velocity Threshold"
-msgstr "Snelheidsgrenswaarde Stuiteren"
-
-msgid "Sleep Time Threshold"
-msgstr "Tijdgrenswaarde Sluimeren"
-
-msgid "Continuous CD Movement Threshold"
-msgstr "Grenswaarde Continue CD Beweging"
-
-msgid "Body Pair Contact Cache Enabled"
-msgstr "Cache Contact Lichaamstweetallen Actief"
-
-msgid "Body Pair Contact Cache Distance Threshold"
-msgstr "Afstand-grenswaarde Cache Contact Lichaamstweetallen"
-
-msgid "Body Pair Contact Cache Angle Threshold"
-msgstr "Hoek-grenswaarde Cache Contact Lichaamstweetallen"
-
 msgid "Collisions"
 msgstr "Botsingen"
 
-msgid "World Node"
-msgstr "Wereldknoop"
-
-msgid "World Boundary Shape Size"
-msgstr "Grootte Wereldgrensvorm"
-
-msgid "Max Bodies"
-msgstr "Max Lichamen"
-
-msgid "Max Body Pairs"
-msgstr "Max Lichaamstweetallen"
-
 msgid "Bake Quality"
 msgstr "Bakkwaliteit"
-
-msgid "Low Quality Ray Count"
-msgstr "Stralenaantal Lage Kwaliteit"
-
-msgid "Medium Quality Ray Count"
-msgstr "Stralenaantal Middenkwaliteit"
-
-msgid "High Quality Ray Count"
-msgstr "Stralenaantal Hoge Kwaliteit"
-
-msgid "Ultra Quality Ray Count"
-msgstr "Stralenaantal Ultra Kwaliteit"
-
-msgid "Bake Performance"
-msgstr "Bakprestaties"
 
 msgid "Region Size"
 msgstr "Regiogrootte"
@@ -3836,7 +3605,7 @@ msgid "Use Wi-Fi for Remote Debug"
 msgstr "Wi-Fi Gebruiken voor Debuggen op Afstand"
 
 msgid "Disable Godot Boot Splash"
-msgstr "Godot Opstartscherm Uitzetten"
+msgstr "Iron Engine Opstartscherm Uitzetten"
 
 msgid "Background Color"
 msgstr "Achtergrondkleur"
@@ -6830,9 +6599,6 @@ msgstr "Partikelanim V Frames"
 msgid "Particles Anim Loop"
 msgstr "Partikelanim Lus"
 
-msgid "Needs Motion Vectors"
-msgstr "Heeft Bewegingsvectoren Nodig"
-
 msgid "Min Domain"
 msgstr "Min Domein"
 
@@ -7511,65 +7277,17 @@ msgstr "Compressie­methode"
 msgid "Use Physical Light Units"
 msgstr "Fysieke Lichteenheden Gebruiken"
 
-msgid "Contact Shadow"
-msgstr "Contactschaduw"
-
-msgid "Shadow Length"
-msgstr "Schaduwlengte"
-
-msgid "Surface Thickness"
-msgstr "Oppervlaktedikte"
-
-msgid "Soft Shadow Filter Quality"
-msgstr "Zachte Schaduwfilterkwaliteit"
-
-msgid "Atlas 16 Bits"
-msgstr "Atlas 16 Bits"
-
 msgid "Shadow Atlas"
 msgstr "Schaduwatlas"
-
-msgid "Batching"
-msgstr "Batchen"
 
 msgid "Shader Cache"
 msgstr "Shadercache"
 
-msgid "Use Zstd Compression"
-msgstr "Zstd-compressie Gebruiken"
-
 msgid "Reflections"
 msgstr "Reflecties"
 
-msgid "Sky Reflections"
-msgstr "Luchtreflecties"
-
-msgid "Roughness Layers"
-msgstr "Ruwheidslagen"
-
-msgid "Reflection Atlas"
-msgstr "Reflectieatlas"
-
-msgid "Reflection Size"
-msgstr "Reflectiegrootte"
-
-msgid "Reflection Count"
-msgstr "Reflectieaantal"
-
-msgid "Use Half Resolution"
-msgstr "Halve Resolutie Gebruiken"
-
 msgid "Overrides"
 msgstr "Overschrijvers"
-
-msgid "Depth of Field"
-msgstr "Scherptediepte"
-
-msgid "Depth of Field Bokeh Shape"
-msgstr "Scherptediepte Bokehvorm"
-
-msgid "Depth of Field Bokeh Quality"
-msgstr "Scherptediepte Bokehkwaliteit"
 
 msgid "Half Size"
 msgstr "Halve Grootte"
@@ -7577,23 +7295,11 @@ msgstr "Halve Grootte"
 msgid "Decals"
 msgstr "Decals"
 
-msgid "Light Projectors"
-msgstr "Lichtprojectoren"
-
 msgid "Occlusion Rays per Thread"
 msgstr "Occlusiestralen per Thread"
 
 msgid "Subsurface Scattering"
 msgstr "Volumestrooiing"
-
-msgid "Subsurface Scattering Quality"
-msgstr "Kwaliteit Volumestrooiing"
-
-msgid "Subsurface Scattering Scale"
-msgstr "Schaal Volumestrooiing"
-
-msgid "Subsurface Scattering Depth Scale"
-msgstr "Diepteschaal Volumestrooiing"
 
 msgid "Buffer Size"
 msgstr "Buffergrootte"
@@ -7601,35 +7307,11 @@ msgstr "Buffergrootte"
 msgid "Texel Size"
 msgstr "Texelgrootte"
 
-msgid "Frames to Update Lights"
-msgstr "Frames om Lichten bij te Werken"
-
-msgid "Volume Size"
-msgstr "Volumegrootte"
-
-msgid "Volume Depth"
-msgstr "Volumediepte"
-
 msgid "Update Iterations per Frame"
 msgstr "Iteraties Bijwerken per Frame"
 
-msgid "Cluster Builder"
-msgstr "Clusterbouwer"
-
-msgid "Max Clustered Elements"
-msgstr "Max Geclusterde Elementen"
-
 msgid "OpenGL"
 msgstr "OpenGL"
-
-msgid "Max Renderable Elements"
-msgstr "Max Renderbare Elementen"
-
-msgid "Max Renderable Lights"
-msgstr "Max Renderbare Lichten"
-
-msgid "Max Lights per Object"
-msgstr "Max Lichten per Object"
 
 msgid "Shaders"
 msgstr "Shaders"

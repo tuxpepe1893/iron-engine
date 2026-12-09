@@ -61,7 +61,7 @@
 # Myeongjin <ara@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Godot Engine properties\n"
+"Project-Id-Version: Iron Engine properties\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
 "PO-Revision-Date: 2026-12-03 04:27+0000\n"
@@ -426,59 +426,14 @@ msgstr "오버샘플링 사용"
 msgid "Auto Focus Strategy"
 msgstr "자동 포커스 전략"
 
-msgid "Rendering Device"
-msgstr "렌더링 기기"
-
 msgid "V-Sync"
 msgstr "수직동기화"
-
-msgid "Frame Queue Size"
-msgstr "프레임 큐 크기"
-
-msgid "Swapchain Image Count"
-msgstr "스왑체인 이미지 개수"
-
-msgid "Staging Buffer"
-msgstr "스테이지 버퍼"
-
-msgid "Block Size (KB)"
-msgstr "블록 크기 (KB)"
 
 msgid "Max Size (MB)"
 msgstr "최대 크기(MB)"
 
-msgid "Texture Upload Region Size Px"
-msgstr "텍스처 업로드 영역 크기 Px"
-
-msgid "Texture Download Region Size Px"
-msgstr "텍스처 다운로드 영역 크기 Px"
-
-msgid "Pipeline Cache"
-msgstr "파이프라인 캐시"
-
 msgid "Enable"
 msgstr "활성화"
-
-msgid "Save Chunk Size (MB)"
-msgstr "저장 청크 크기 (MB)"
-
-msgid "Vulkan"
-msgstr "Vulkan"
-
-msgid "Max Descriptors per Pool"
-msgstr "풀 당 최대 설명자"
-
-msgid "D3D12"
-msgstr "D3D12"
-
-msgid "Max Resource Descriptors"
-msgstr "최대 리소스 설명자"
-
-msgid "Max Sampler Descriptors"
-msgstr "최대 샘플러 설명자"
-
-msgid "Agility SDK Version"
-msgstr "Agility SDK 버전"
 
 msgid "Textures"
 msgstr "텍스처"
@@ -879,9 +834,6 @@ msgstr "Unix"
 msgid "Packet Peer Stream"
 msgstr "패킷 피어 스트림"
 
-msgid "Max Buffer (Power of 2)"
-msgstr "최대 버퍼 (2의 제곱수 단위)"
-
 msgid "TLS"
 msgstr "TLS"
 
@@ -1130,9 +1082,6 @@ msgstr "능력"
 
 msgid "Access Wi-Fi"
 msgstr "Wi-Fi 연결"
-
-msgid "Shader Baker"
-msgstr "셰이더 베이커"
 
 msgid "Enabled"
 msgstr "활성화"
@@ -2012,14 +1961,8 @@ msgstr "현지화"
 msgid "Editor Language"
 msgstr "편집기 언어"
 
-msgid "Asset Store"
-msgstr "애셋 스토어"
-
 msgid "Use Threads"
 msgstr "스레드 사용"
-
-msgid "Available URLs"
-msgstr "사용 가능한 URL"
 
 msgid "Localize Settings"
 msgstr "현지화 설정"
@@ -2056,9 +1999,6 @@ msgstr "태블릿 드라이버"
 
 msgid "Project Manager Screen"
 msgstr "프로젝트 매니저 화면"
-
-msgid "Check for Updates"
-msgstr "업데이트 확인"
 
 msgid "Use Embedded Menu"
 msgstr "내장된 메뉴 사용"
@@ -2161,9 +2101,6 @@ msgstr "상시 업데이트"
 
 msgid "Collapse Main Menu"
 msgstr "주요 메뉴 접기"
-
-msgid "Show Renderer Selector"
-msgstr "렌더러 선택기 보이기"
 
 msgid "Scene Tree"
 msgstr "씬 트리"
@@ -3281,17 +3218,8 @@ msgstr "원격 호스트"
 msgid "Language Server"
 msgstr "언어 서버"
 
-msgid "Enable Smart Resolve"
-msgstr "스마트 해결 활성화"
-
-msgid "Show Native Symbols in Editor"
-msgstr "편집기에서 네이티브 기호 보이기"
-
 msgid "Use Thread"
 msgstr "스레드 사용"
-
-msgid "Poll Limit (µsec)"
-msgstr "폴링 제한 (µsec)"
 
 msgid "Debugger"
 msgstr "디버거"
@@ -3346,9 +3274,6 @@ msgstr "정렬 순서"
 
 msgid "Directory Naming Convention"
 msgstr "디렉터리 명명 규정"
-
-msgid "Default Renderer"
-msgstr "디폴트 렌더러"
 
 msgid "Connection Colors"
 msgstr "연결 색상"
@@ -3454,15 +3379,6 @@ msgstr "최대 로그 파일 수"
 
 msgid "Driver"
 msgstr "드라이버"
-
-msgid "Fallback to Vulkan"
-msgstr "Vulkan으로 폴백"
-
-msgid "Fallback to D3D12"
-msgstr "D3D12로 폴백"
-
-msgid "Fallback to OpenGL 3"
-msgstr "OpenGL 3로 폴백"
 
 msgid "GL Compatibility"
 msgstr "GL 호환성"
@@ -3965,156 +3881,6 @@ msgstr "FBX2glTF"
 msgid "GDScript"
 msgstr "GDScript"
 
-msgid "Max Call Stack"
-msgstr "최대 콜 스택"
-
-msgid "Always Track Call Stacks"
-msgstr "콜 스택 항상 추적"
-
-msgid "Always Track Local Variables"
-msgstr "로컬 변종 항상 추적"
-
-msgid "Renamed in Godot 4 Hint"
-msgstr "Godot 4 힌트에서 이름 바꿈"
-
-msgid "Unassigned Variable"
-msgstr "할당되지 않은 변수"
-
-msgid "Unassigned Variable Op Assign"
-msgstr "할당되지 않은 변수 작업 할당"
-
-msgid "Unused Variable"
-msgstr "사용되지 않는 변수"
-
-msgid "Unused Local Constant"
-msgstr "사용되지 않는 로컬 상수"
-
-msgid "Unused Private Class Variable"
-msgstr "사용되지 않는 개인 클래스 변수"
-
-msgid "Unused Parameter"
-msgstr "사용되지 않는 매개변수"
-
-msgid "Unused Signal"
-msgstr "사용되지 않는 시그널"
-
-msgid "Shadowed Variable"
-msgstr "그림자 변수"
-
-msgid "Shadowed Variable Base Class"
-msgstr "그림자 변수 기본 클래스"
-
-msgid "Shadowed Global Identifier"
-msgstr "그림자 전역 식별자"
-
-msgid "Unreachable Code"
-msgstr "도달할 수 없는 코드"
-
-msgid "Unreachable Pattern"
-msgstr "도달할 수 없는 패턴"
-
-msgid "Standalone Expression"
-msgstr "독립 표현식"
-
-msgid "Standalone Ternary"
-msgstr "독립 3진법"
-
-msgid "Incompatible Ternary"
-msgstr "호환되지 않는 3진법"
-
-msgid "Untyped Declaration"
-msgstr "유형이 지정되지 않은 선언"
-
-msgid "Inferred Declaration"
-msgstr "추론된 선언"
-
-msgid "Unsafe Property Access"
-msgstr "안전하지 않은 속성 접근"
-
-msgid "Unsafe Method Access"
-msgstr "안전하지 않은 메서드 접근"
-
-msgid "Unsafe Cast"
-msgstr "안전하지 않은 캐스트"
-
-msgid "Unsafe Call Argument"
-msgstr "안전하지 않은 콜 인수"
-
-msgid "Unsafe Void Return"
-msgstr "안전하지 않은 무효 반환"
-
-msgid "Return Value Discarded"
-msgstr "반환 값 버려짐"
-
-msgid "Static Called On Instance"
-msgstr "인스턴스에서 호출된 정적"
-
-msgid "Missing Tool"
-msgstr "누락된 툴"
-
-msgid "Redundant Static Unload"
-msgstr "중복 정적 언로드"
-
-msgid "Redundant Await"
-msgstr "중복 대기"
-
-msgid "Missing Await"
-msgstr "누락 대기"
-
-msgid "Assert Always True"
-msgstr "항상 참임을 주장"
-
-msgid "Assert Always False"
-msgstr "항상 거짓임을 주장"
-
-msgid "Integer Division"
-msgstr "정수 나누기"
-
-msgid "Narrowing Conversion"
-msgstr "좁힘 변환"
-
-msgid "Int As Enum Without Cast"
-msgstr "캐스트 없이 정수를 열거형으로"
-
-msgid "Int As Enum Without Match"
-msgstr "일치 없이 정수를 열거형으로"
-
-msgid "Enum Variable Without Default"
-msgstr "디폴트가 없는 열거형 변수"
-
-msgid "Empty File"
-msgstr "빈 파일"
-
-msgid "Deprecated Keyword"
-msgstr "사용되지 않는 키워드"
-
-msgid "Confusable Identifier"
-msgstr "헷갈리는 식별자"
-
-msgid "Confusable Local Declaration"
-msgstr "헷갈리는 로컬 선언"
-
-msgid "Confusable Local Usage"
-msgstr "헷갈리는 로컬 사용법"
-
-msgid "Confusable Capture Reassignment"
-msgstr "헷갈리는 캡처 재할당"
-
-msgid "Confusable Temporary Modification"
-msgstr "헷갈리는 임시 수정"
-
-msgid "Inference On Variant"
-msgstr "변종에서의 추론"
-
-msgid "Native Method Override"
-msgstr "네이티브 메서드 오버라이드"
-
-msgid "Get Node Default Without Onready"
-msgstr "Onready 없이 노드 디폴트 얻기"
-
-msgid "Onready With Export"
-msgstr "내보내기로 Onready"
-
 msgid "Copyright"
 msgstr "저작권"
 
@@ -4398,7 +4164,7 @@ msgid "Roots"
 msgstr "루트"
 
 msgid "Godot Bone Node"
-msgstr "Godot 본 노드"
+msgstr "Iron Engine 본 노드"
 
 msgid "Skin Root"
 msgstr "스킨 루트"
@@ -4410,7 +4176,7 @@ msgid "Non Joints"
 msgstr "비 조인트"
 
 msgid "Godot Skin"
-msgstr "Godot 스킨"
+msgstr "Iron Engine 스킨"
 
 msgid "Src Image"
 msgstr "소스 이미지"
@@ -4469,110 +4235,17 @@ msgstr "페이드 시간"
 msgid "Stream Count"
 msgstr "스트림 개수"
 
-msgid "Jolt Physics 3D"
-msgstr "Jolt 물리 3D"
-
 msgid "Simulation"
 msgstr "시뮬레이션"
-
-msgid "Velocity Steps"
-msgstr "속도 단계"
-
-msgid "Position Steps"
-msgstr "위치 단계"
-
-msgid "Use Enhanced Internal Edge Removal"
-msgstr "향상된 내부 에지 제거 사용"
-
-msgid "Generate All Kinematic Contacts"
-msgstr "모든 키네마틱 접촉 생성"
-
-msgid "Penetration Slop"
-msgstr "침투 경사"
-
-msgid "Speculative Contact Distance"
-msgstr "스페큘레이티브 접촉 거리"
-
-msgid "Baumgarte Stabilization Factor"
-msgstr "바움가르테 안정화 계수"
-
-msgid "Soft Body Point Radius"
-msgstr "소프트 바디 점 반경"
-
-msgid "Bounce Velocity Threshold"
-msgstr "바운스 속도 역치값"
-
-msgid "Allow Sleep"
-msgstr "슬립 허용"
-
-msgid "Sleep Velocity Threshold"
-msgstr "슬립 속도 역치값"
-
-msgid "Sleep Time Threshold"
-msgstr "슬립 시간 역치값"
-
-msgid "Continuous CD Movement Threshold"
-msgstr "연속 콜리전감지 이동 역치값"
-
-msgid "Continuous CD Max Penetration"
-msgstr "연속 콜리전감지 최대 관통력"
-
-msgid "Body Pair Contact Cache Enabled"
-msgstr "바디 쌍 접촉 캐시 활성화됨"
-
-msgid "Body Pair Contact Cache Distance Threshold"
-msgstr "바디 쌍 접촉 캐시 거리 역치값"
-
-msgid "Body Pair Contact Cache Angle Threshold"
-msgstr "바디 쌍 접촉 캐시 각 역치값"
 
 msgid "Queries"
 msgstr "쿼리"
 
-msgid "Enable Ray Cast Face Index"
-msgstr "레이 캐스트 페이스 인덱스 활성화"
-
-msgid "Motion Queries"
-msgstr "모션 쿼리"
-
-msgid "Recovery Iterations"
-msgstr "복구 반복 횟수"
-
-msgid "Recovery Amount"
-msgstr "복구 양"
-
 msgid "Collisions"
 msgstr "콜리전"
 
-msgid "Collision Margin Fraction"
-msgstr "콜리전 여백 비례"
-
-msgid "Active Edge Threshold"
-msgstr "활성 에지 역치값"
-
-msgid "World Node"
-msgstr "세계 노드"
-
-msgid "Temporary Memory Buffer Size"
-msgstr "임시 메모리 버퍼 크기"
-
-msgid "World Boundary Shape Size"
-msgstr "세계 경계 모양 크기"
-
-msgid "Max Linear Velocity"
-msgstr "최대 선속도"
-
 msgid "Max Angular Velocity"
 msgstr "최대 각속도"
-
-msgid "Max Bodies"
-msgstr "최대 바디"
-
-msgid "Max Body Pairs"
-msgstr "최대 바디 쌍"
-
-msgid "Max Contact Constraints"
-msgstr "최대 접촉 제약"
 
 msgid "Lightmapping"
 msgstr "라이트 매핑"
@@ -4580,47 +4253,8 @@ msgstr "라이트 매핑"
 msgid "Bake Quality"
 msgstr "굽기 품질"
 
-msgid "Low Quality Ray Count"
-msgstr "낮은 품질 광선 개수"
-
-msgid "Medium Quality Ray Count"
-msgstr "중간 품질 광선 개수"
-
-msgid "High Quality Ray Count"
-msgstr "높은 품질 광선 개수"
-
-msgid "Ultra Quality Ray Count"
-msgstr "매우 높은 품질 광선 개수"
-
-msgid "Bake Performance"
-msgstr "굽기 성능"
-
-msgid "Max Rays per Pass"
-msgstr "패스당 최대 광선 수"
-
 msgid "Region Size"
 msgstr "영역 크기"
-
-msgid "Max Transparency Rays"
-msgstr "최대 투명도 광선"
-
-msgid "Low Quality Probe Ray Count"
-msgstr "낮은 품질 프로브 광선 개수"
-
-msgid "Medium Quality Probe Ray Count"
-msgstr "중간 품질의 프로브 광선 개수"
-
-msgid "High Quality Probe Ray Count"
-msgstr "높은 품질 프로브 광선 개수"
-
-msgid "Ultra Quality Probe Ray Count"
-msgstr "매우 높은 품질 프로브 광선 개수"
-
-msgid "Max Rays per Probe Pass"
-msgstr "프로브 패스당 최대 광선 수"
-
-msgid "Denoising"
-msgstr "노이즈 감소"
 
 msgid "Denoiser"
 msgstr "디노이저"
@@ -4648,9 +4282,6 @@ msgstr "K1"
 
 msgid "K2"
 msgstr "K2"
-
-msgid "Vulkan VRS"
-msgstr "Vulkan VRS"
 
 msgid "Min Radius"
 msgstr "최소 반경"
@@ -5451,7 +5082,7 @@ msgid "Splash Screen"
 msgstr "스플래시 화면"
 
 msgid "Disable Godot Boot Splash"
-msgstr "Godot 부트 스플래시 비활성화"
+msgstr "Iron Engine 부트 스플래시 비활성화"
 
 msgid "Background Color"
 msgstr "배경 색상"
@@ -5924,9 +5555,6 @@ msgstr "이동식 볼륨 사용법 설명"
 msgid "Removable Volumes Usage Description Localized"
 msgstr "이동식 볼륨 사용법 설명 현지화됨"
 
-msgid "Min visionOS Version"
-msgstr "최소 visionOS 버전"
-
 msgid "Web"
 msgstr "웹"
 
@@ -6006,7 +5634,7 @@ msgid "Emscripten Pool Size"
 msgstr "Emscripten 풀 크기"
 
 msgid "Godot Pool Size"
-msgstr "Godot 풀 크기"
+msgstr "Iron Engine 풀 크기"
 
 msgid "signtool"
 msgstr "signtool"
@@ -6049,12 +5677,6 @@ msgstr "파일 설명"
 
 msgid "Trademarks"
 msgstr "상표"
-
-msgid "Export D3D12"
-msgstr "D3D12 내보내기"
-
-msgid "D3D12 Agility SDK Multiarch"
-msgstr "D3D12 Agility SDK 멀티아키텍처"
 
 msgid "Sprite Frames"
 msgstr "스프라이트 프레임"
@@ -10531,9 +10153,6 @@ msgstr "경로"
 msgid "Geometry Color"
 msgstr "지오메트리 색상"
 
-msgid "Geometry Width"
-msgstr "지오메트리 너비"
-
 msgid "Max Contacts Displayed"
 msgstr "표시할 최대 접촉 수"
 
@@ -11223,27 +10842,6 @@ msgstr "입자 애니메이션 세로 프레임"
 
 msgid "Particles Anim Loop"
 msgstr "입자 애니메이션 반복"
-
-msgid "Effect Callback Type"
-msgstr "효과 콜백 유형"
-
-msgid "Access Resolved Color"
-msgstr "접근 해결 색상"
-
-msgid "Access Resolved Depth"
-msgstr "접근 해결 깊이"
-
-msgid "Needs Motion Vectors"
-msgstr "모션 벡터 필요"
-
-msgid "Needs Normal Roughness"
-msgstr "법선 거칠기 필요"
-
-msgid "Needs Separate Specular"
-msgstr "분리된 스페큘러 필요"
-
-msgid "Compositor Effects"
-msgstr "컴포시터 효과"
 
 msgid "Load Path"
 msgstr "불러올 경로"
@@ -12316,29 +11914,17 @@ msgstr "에지 선 활성화"
 msgid "Enable Geometry Face Random Color"
 msgstr "지오메트리 면 무작위 색상"
 
-msgid "Enable Link Connections"
-msgstr "링크 연결 활성화"
-
 msgid "Enable Agent Paths"
 msgstr "에이전트 경로 활성화"
 
 msgid "Agent Path Point Size"
 msgstr "에이전트 경로 점 크기"
 
-msgid "Agents Radius Color"
-msgstr "에이전트 반경 색상"
-
 msgid "Obstacles Radius Color"
 msgstr "장애물 반경 색상"
 
-msgid "Obstacles Static Face Pushin Color"
-msgstr "장애물 정적 면 밀림 색상"
-
 msgid "Obstacles Static Edge Pushin Color"
 msgstr "장애물 정적 에지 밀어내기 색상"
-
-msgid "Obstacles Static Face Pushout Color"
-msgstr "장애물 정적 면 밀어내기 색상"
 
 msgid "Obstacles Static Edge Pushout Color"
 msgstr "장애물 정적 에지 밀어내기 색상"
@@ -12412,9 +11998,6 @@ msgstr "슬립 각도 역치값"
 msgid "Time Before Sleep"
 msgstr "슬립까지 기다릴 시간"
 
-msgid "Solver Iterations"
-msgstr "솔버 반복 횟수"
-
 msgid "Contact Recycle Radius"
 msgstr "접촉 재활용 범위"
 
@@ -12481,26 +12064,8 @@ msgstr "꼭짓점"
 msgid "Fragment"
 msgstr "프래그먼트"
 
-msgid "Tesselation Control"
-msgstr "테셀레이션 제어"
-
-msgid "Tesselation Evaluation"
-msgstr "테셀레이션 평가"
-
 msgid "Compute"
 msgstr "계산"
-
-msgid "Raygen"
-msgstr "레이생성"
-
-msgid "Any Hit"
-msgstr "아무 치기"
-
-msgid "Closest Hit"
-msgstr "가장 가까운 치기"
-
-msgid "Miss"
-msgstr "누락"
 
 msgid "Intersection"
 msgstr "교차"
@@ -12508,26 +12073,8 @@ msgstr "교차"
 msgid "Syntax"
 msgstr "문법"
 
-msgid "Bytecode"
-msgstr "바이트코드"
-
-msgid "Compile Error"
-msgstr "컴파일 오류"
-
-msgid "Base Error"
-msgstr "기본 오류"
-
 msgid "IDs"
 msgstr "ID"
-
-msgid "Constant ID"
-msgstr "상수 ID"
-
-msgid "Sample Masks"
-msgstr "샘플 마스크"
-
-msgid "Specialization Constants"
-msgstr "특수화 상수"
 
 msgid "Render Loop Enabled"
 msgstr "렌더 루프 활성화됨"
@@ -12540,12 +12087,6 @@ msgstr "S3TC BPTC 가져오기"
 
 msgid "Import ETC2 ASTC"
 msgstr "ETC2 ASTC 가져오기"
-
-msgid "Compress with GPU"
-msgstr "GPU로 압축"
-
-msgid "Cache GPU Compressor"
-msgstr "캐시 GPU 압축기"
 
 msgid "Lossless Compression"
 msgstr "무손실 압축"
@@ -12568,23 +12109,11 @@ msgstr "시간 롤오버 초"
 msgid "Use Physical Light Units"
 msgstr "물리적 조명 단위 사용"
 
-msgid "Soft Shadow Filter Quality"
-msgstr "부드러운 그림자 필터 품질"
-
-msgid "Atlas 16 Bits"
-msgstr "아틀라스 16비트"
-
 msgid "Shadow Atlas"
 msgstr "그림자 아틀라스"
 
-msgid "Batching"
-msgstr "일괄"
-
 msgid "Item Buffer Size"
 msgstr "항목 버퍼 크기"
-
-msgid "Uniform Set Cache Size"
-msgstr "유니폼 설정 캐시 크기"
 
 msgid "Shader Compiler"
 msgstr "셰이더 컴파일러"
@@ -12592,80 +12121,20 @@ msgstr "셰이더 컴파일러"
 msgid "Shader Cache"
 msgstr "셰이더 캐시"
 
-msgid "Use Zstd Compression"
-msgstr "Zstd 압축 사용"
-
-msgid "Strip Debug"
-msgstr "디버그 스트립"
-
 msgid "Reflections"
 msgstr "반사"
-
-msgid "Sky Reflections"
-msgstr "하늘 반사"
-
-msgid "Roughness Layers"
-msgstr "거칠기 레이어"
-
-msgid "Texture Array Reflections"
-msgstr "텍스처 배열 반사"
-
-msgid "GGX Samples"
-msgstr "GGX 샘플"
-
-msgid "Fast Filter High Quality"
-msgstr "빠른 필터 높은 품질"
-
-msgid "Reflection Atlas"
-msgstr "반사 아틀라스"
-
-msgid "Reflection Size"
-msgstr "반사 크기"
-
-msgid "Reflection Count"
-msgstr "반사 개수"
-
-msgid "Specular Occlusion"
-msgstr "스페큘러 오클루전"
 
 msgid "GI"
 msgstr "GI"
 
-msgid "Use Half Resolution"
-msgstr "절반 해상도 사용"
-
 msgid "Overrides"
 msgstr "오버라이드"
-
-msgid "Force Vertex Shading"
-msgstr "버텍스 셰이딩 강제"
-
-msgid "Force Lambert over Burley"
-msgstr "벌리보다 람베르트 강제"
-
-msgid "Depth Prepass"
-msgstr "깊이 프리패스"
-
-msgid "Disable for Vendors"
-msgstr "공급업체에 대해 비활성화"
 
 msgid "Default Filters"
 msgstr "디폴트 필터"
 
 msgid "Use Nearest Mipmap Filter"
 msgstr "최단 밉맵 필터 사용"
-
-msgid "Depth of Field"
-msgstr "피사계 심도"
-
-msgid "Depth of Field Bokeh Shape"
-msgstr "피사계 심도 보케 모양"
-
-msgid "Depth of Field Bokeh Quality"
-msgstr "피사계 심도 보케 품질"
-
-msgid "Depth of Field Use Jitter"
-msgstr "피사계 심도 지터 사용"
 
 msgid "Half Size"
 msgstr "절반 크기"
@@ -12685,50 +12154,20 @@ msgstr "까지 페이드 아웃"
 msgid "HDR 2D"
 msgstr "HDR 2D"
 
-msgid "Screen Space Roughness Limiter"
-msgstr "화면 공간 거칠기 리미터"
-
-msgid "SMAA Edge Detection Threshold"
-msgstr "SMAA 에지 감지 역치값"
-
 msgid "Decals"
 msgstr "데칼"
-
-msgid "Light Projectors"
-msgstr "조명 프로젝터"
 
 msgid "Occlusion Rays per Thread"
 msgstr "스레드당 오클루전 광선"
 
-msgid "Upscale Mode"
-msgstr "업스케일 모드"
-
-msgid "Screen Space Reflection"
-msgstr "화면 공간 반사"
-
 msgid "Subsurface Scattering"
 msgstr "서브서피스 산란"
-
-msgid "Subsurface Scattering Quality"
-msgstr "서브서피스 산란 품질"
-
-msgid "Subsurface Scattering Scale"
-msgstr "서브서피스 산란 스케일"
-
-msgid "Subsurface Scattering Depth Scale"
-msgstr "서브서피스 산란 깊이 스케일"
 
 msgid "Global Shader Variables"
 msgstr "전역 셰이더 변수"
 
 msgid "Buffer Size"
 msgstr "버퍼 크기"
-
-msgid "Probe Capture"
-msgstr "프로브 캡처"
-
-msgid "Update Speed"
-msgstr "업데이트 속도"
 
 msgid "Primitive Meshes"
 msgstr "프리미티브 메시"
@@ -12739,27 +12178,6 @@ msgstr "텍셀 크기"
 msgid "Lightmap GI"
 msgstr "라이트맵 GI"
 
-msgid "Use Bicubic Filter"
-msgstr "바이큐빅 필터 사용"
-
-msgid "Probe Ray Count"
-msgstr "프로브 광선 개수"
-
-msgid "Frames to Converge"
-msgstr "수렴할 프레임"
-
-msgid "Frames to Update Lights"
-msgstr "조명을 업데이트할 프레임"
-
-msgid "Use Legacy Blending"
-msgstr "레거시 블렌딩 사용"
-
-msgid "Volume Size"
-msgstr "볼륨 크기"
-
-msgid "Volume Depth"
-msgstr "볼륨 깊이"
-
 msgid "Spatial Indexer"
 msgstr "공간 인덱서"
 
@@ -12769,23 +12187,8 @@ msgstr "프레임당 반복 횟수 업데이트"
 msgid "Threaded Cull Minimum Instances"
 msgstr "스레드 컬링 최소 인스턴스"
 
-msgid "Cluster Builder"
-msgstr "클러스터 빌더"
-
-msgid "Max Clustered Elements"
-msgstr "최대 클러스터링 요소"
-
 msgid "OpenGL"
 msgstr "OpenGL"
-
-msgid "Max Renderable Elements"
-msgstr "최대 렌더링 가능 요소"
-
-msgid "Max Renderable Lights"
-msgstr "최대 렌더링 가능 조명"
-
-msgid "Max Lights per Object"
-msgstr "오브젝트 당 최대 조명"
 
 msgid "Shaders"
 msgstr "셰이더"

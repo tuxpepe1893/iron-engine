@@ -45,7 +45,7 @@
 # User2068 <user2068@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Ukrainian (Godot Engine)\n"
+"Project-Id-Version: Ukrainian (Iron Engine)\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
 "PO-Revision-Date: 2026-11-26 02:52+0000\n"
@@ -411,59 +411,14 @@ msgstr "Передискретизація"
 msgid "Auto Focus Strategy"
 msgstr "Стратегія автоматичного фокусування"
 
-msgid "Rendering Device"
-msgstr "Пристрій рендерингу"
-
 msgid "V-Sync"
 msgstr "Верт. синхронізація"
-
-msgid "Frame Queue Size"
-msgstr "Розмір черги кадрів"
-
-msgid "Swapchain Image Count"
-msgstr "Кількість зображень Swapchain"
-
-msgid "Staging Buffer"
-msgstr "Проміжний буфер"
-
-msgid "Block Size (KB)"
-msgstr "Розмір блоку (Кб)"
 
 msgid "Max Size (MB)"
 msgstr "Максимальний розмір (Мб)"
 
-msgid "Texture Upload Region Size Px"
-msgstr "Розмір області завантаження текстури Px"
-
-msgid "Texture Download Region Size Px"
-msgstr "Текстура Завантажити Регіон Розмір Px"
-
-msgid "Pipeline Cache"
-msgstr "Кеш конвеєра"
-
 msgid "Enable"
 msgstr "Увімкнути"
-
-msgid "Save Chunk Size (MB)"
-msgstr "Зберегти розмір блоку (MB)"
-
-msgid "Vulkan"
-msgstr "Вулкан"
-
-msgid "Max Descriptors per Pool"
-msgstr "Макс. кількість дескрипторів на пул"
-
-msgid "D3D12"
-msgstr "D3D12"
-
-msgid "Max Resource Descriptors"
-msgstr "Максимальна кількість дескрипторів ресурсів"
-
-msgid "Max Sampler Descriptors"
-msgstr "Дескриптори Max Sampler"
-
-msgid "Agility SDK Version"
-msgstr "Версія Agility SDK"
 
 msgid "Textures"
 msgstr "Текстури"
@@ -873,9 +828,6 @@ msgstr "Юнікс"
 msgid "Packet Peer Stream"
 msgstr "Пакетний потік вузла"
 
-msgid "Max Buffer (Power of 2)"
-msgstr "Макс. буфер (степінь 2)"
-
 msgid "TLS"
 msgstr "TLS"
 
@@ -1151,9 +1103,6 @@ msgstr "Можливості"
 
 msgid "Access Wi-Fi"
 msgstr "Доступ до Wi-Fi"
-
-msgid "Shader Baker"
-msgstr "Шейдер Бейкер"
 
 msgid "Enabled"
 msgstr "Увімкнено"
@@ -1822,15 +1771,6 @@ msgstr "Шорсткість"
 msgid "Src Normal"
 msgstr "Src Нормал"
 
-msgid "Streaming"
-msgstr "Потік"
-
-msgid "Min LOD Override"
-msgstr "Перевизначення розміру 2D"
-
-msgid "Max LOD Override"
-msgstr "Перевизначення поля зору"
-
 msgid "Base Scale"
 msgstr "Базовий масштаб"
 
@@ -2087,17 +2027,8 @@ msgstr "Локалізація"
 msgid "Editor Language"
 msgstr "Мова редактора"
 
-msgid "Asset Store"
-msgstr "Магазин ресурсів"
-
 msgid "Use Threads"
 msgstr "Використовувати потоки обробки"
-
-msgid "Show Incompatible Assets"
-msgstr "Несумісний потрійний"
-
-msgid "Available URLs"
-msgstr "Доступні адреси"
 
 msgid "Localize Settings"
 msgstr "Параметри локалізації"
@@ -2137,9 +2068,6 @@ msgstr "Драйвер планшета"
 
 msgid "Project Manager Screen"
 msgstr "Екран менеджера проекту"
-
-msgid "Check for Updates"
-msgstr "Перевірити наявність оновлень"
 
 msgid "Use Embedded Menu"
 msgstr "Використання вбудованого меню"
@@ -2245,9 +2173,6 @@ msgstr "Оновлювати неперервно"
 
 msgid "Collapse Main Menu"
 msgstr "Згорнути головне меню"
-
-msgid "Show Renderer Selector"
-msgstr "Відобразити вибірку рендерерів"
 
 msgid "Scene Tree"
 msgstr "Ієрархія сцен"
@@ -3374,17 +3299,8 @@ msgstr "Віддалений вузол"
 msgid "Language Server"
 msgstr "Сервер мови"
 
-msgid "Enable Smart Resolve"
-msgstr "Не вдається вирішити"
-
-msgid "Show Native Symbols in Editor"
-msgstr "Показати власні символи в редакторі"
-
 msgid "Use Thread"
 msgstr "Потік обробки"
-
-msgid "Poll Limit (µsec)"
-msgstr "Обмеження опитування (мкс)"
 
 msgid "Debugger"
 msgstr "Засіб діагностики"
@@ -3439,9 +3355,6 @@ msgstr "Режим упорядковування"
 
 msgid "Directory Naming Convention"
 msgstr "Правила іменування каталогів"
-
-msgid "Default Renderer"
-msgstr "Рендерер за замовчуванням"
 
 msgid "Connection Colors"
 msgstr "Кольори підключення"
@@ -3547,15 +3460,6 @@ msgstr "Максимальна кількість файлів журналу"
 
 msgid "Driver"
 msgstr "Драйвер"
-
-msgid "Fallback to Vulkan"
-msgstr "Повернення до Вулкану"
-
-msgid "Fallback to D3D12"
-msgstr "Повернення до D3D12"
-
-msgid "Fallback to OpenGL 3"
-msgstr "Повернення до OpenGL 3"
 
 msgid "GL Compatibility"
 msgstr "GL Сумісність"
@@ -3758,24 +3662,6 @@ msgstr "Dpad Біндінг"
 msgid "visionOS"
 msgstr "Випромінювання"
 
-msgid "Enable Hand Tracking"
-msgstr "Увімкнути відстеження літака"
-
-msgid "Enable Controller Tracking"
-msgstr "Увімкнути відстеження маркерів"
-
-msgid "Dynamic Render Quality"
-msgstr "Динамічний діапазон"
-
-msgid "Maximum Quality"
-msgstr "Максимальна ширина"
-
-msgid "Upper Limb Visibility"
-msgstr "Видимість очей"
-
-msgid "Persistent System Overlays"
-msgstr "Постійні системні накладки"
-
 msgid "Boot Splash"
 msgstr "Вітання системи"
 
@@ -3971,9 +3857,6 @@ msgstr "Навігація 2D"
 msgid "Navigation 3D"
 msgstr "Навігація 3D"
 
-msgid "Streaming Texture Mem Used"
-msgstr "Використано пам’яті для потокових текстур"
-
 msgid "Basis Universal"
 msgstr "Універсальна основа"
 
@@ -4102,159 +3985,6 @@ msgstr "FBX2glTF"
 
 msgid "GDScript"
 msgstr "Скрипт"
-
-msgid "Max Call Stack"
-msgstr "Максимальний стек викликів"
-
-msgid "Always Track Call Stacks"
-msgstr "Завжди відстежувати стеки викликів"
-
-msgid "Always Track Local Variables"
-msgstr "Завжди відстежувати локальні змінні"
-
-msgid "Renamed in Godot 4 Hint"
-msgstr "Перейменовано в Godot 4 Підказка"
-
-msgid "Unassigned Variable"
-msgstr "Непризначена змінна"
-
-msgid "Unassigned Variable Op Assign"
-msgstr "Непризначена змінна операція Призначення"
-
-msgid "Unused Variable"
-msgstr "Невикористана змінна"
-
-msgid "Unused Local Constant"
-msgstr "Невикористана локальна константа"
-
-msgid "Unused Private Class Variable"
-msgstr "Невикористана змінна приватного класу"
-
-msgid "Unused Parameter"
-msgstr "Невикористаний параметр"
-
-msgid "Unused Signal"
-msgstr "Невикористаний сигнал"
-
-msgid "Shadowed Variable"
-msgstr "Затінена змінна"
-
-msgid "Shadowed Variable Base Class"
-msgstr "Базовий клас затінених змінних"
-
-msgid "Shadowed Global Identifier"
-msgstr "Затінений глобальний ідентифікатор"
-
-msgid "Unreachable Code"
-msgstr "Недосяжний код"
-
-msgid "Unreachable Pattern"
-msgstr "Недосяжний візерунок"
-
-msgid "Standalone Expression"
-msgstr "Автономний вираз"
-
-msgid "Standalone Ternary"
-msgstr "Автономний потрійний"
-
-msgid "Incompatible Ternary"
-msgstr "Несумісний потрійний"
-
-msgid "Untyped Declaration"
-msgstr "Нетипізована декларація"
-
-msgid "Inferred Declaration"
-msgstr "Виведена декларація"
-
-msgid "Unsafe Property Access"
-msgstr "Небезпечний доступ до доповнення"
-
-msgid "Unsafe Method Access"
-msgstr "Небезпечний доступ до методів"
-
-msgid "Unsafe Cast"
-msgstr "Небезпечний кастинг"
-
-msgid "Unsafe Call Argument"
-msgstr "Аргумент небезпечного виклику"
-
-msgid "Unsafe Void Return"
-msgstr "Небезпечне повернення недійсних даних"
-
-msgid "Return Value Discarded"
-msgstr "Повернене значення відкинуто"
-
-msgid "Static Called On Instance"
-msgstr "Статичний виклик екземпляра"
-
-msgid "Missing Tool"
-msgstr "Відсутній інструмент"
-
-msgid "Redundant Static Unload"
-msgstr "Надмірне статичне розвантаження"
-
-msgid "Redundant Await"
-msgstr "Надлишкове очікування"
-
-msgid "Missing Await"
-msgstr "Зниклий Await"
-
-msgid "Assert Always True"
-msgstr "Завжди стверджуй, що це правда"
-
-msgid "Assert Always False"
-msgstr "Твердження завжди хибне"
-
-msgid "Integer Division"
-msgstr "Цілочисельне ділення"
-
-msgid "Narrowing Conversion"
-msgstr "Звуження конверсії"
-
-msgid "Int As Enum Without Cast"
-msgstr "Цілоліке як перерахування без приведення типів"
-
-msgid "Int As Enum Without Match"
-msgstr "Ціле число як перерахування без збігу"
-
-msgid "Enum Variable Without Default"
-msgstr "Змінна перерахування без значення за замовчуванням"
-
-msgid "Empty File"
-msgstr "Порожній файл"
-
-msgid "Deprecated Keyword"
-msgstr "Застаріле ключове слово"
-
-msgid "Confusable Identifier"
-msgstr "Заплутаний ідентифікатор"
-
-msgid "Confusable Local Declaration"
-msgstr "Гор. відокремлення у таблиці"
-
-msgid "Confusable Local Usage"
-msgstr "Незрозуміле локальне використання"
-
-msgid "Confusable Capture Reassignment"
-msgstr "Перепризначення захоплення, що може призвести до плутанини"
-
-msgid "Confusable Temporary Modification"
-msgstr "Тимчасове модифікування, яке може викликати плутанину"
-
-msgid "Inference On Variant"
-msgstr "Висновок про варіант"
-
-msgid "Native Method Override"
-msgstr "Перевизначення рідного методу"
-
-msgid "Get Node Default Without Onready"
-msgstr "Отримати значення вузла за замовчуванням без Onready"
-
-msgid "Onready With Export"
-msgstr "Готовий з експорту"
-
-msgid "Onready With Cast"
-msgstr "Готовий з експорту"
 
 msgid "Copyright"
 msgstr "Авторські права"
@@ -4515,10 +4245,10 @@ msgid "Visible"
 msgstr "Видимий"
 
 msgid "glTF to Godot Expression"
-msgstr "glTF до виразу Godot"
+msgstr "glTF до виразу Iron Engine"
 
 msgid "Godot to glTF Expression"
-msgstr "Вираз Godot до glTF"
+msgstr "Вираз Iron Engine до glTF"
 
 msgid "Node Paths"
 msgstr "Шляхи вузлів"
@@ -4551,7 +4281,7 @@ msgid "Non Joints"
 msgstr "Без з'єднань"
 
 msgid "Godot Skin"
-msgstr "Скін Godot"
+msgstr "Скін Iron Engine"
 
 msgid "Src Image"
 msgstr "Початкове зображення"
@@ -4616,110 +4346,17 @@ msgstr "Зникнути час"
 msgid "Stream Count"
 msgstr "Кількість потоків"
 
-msgid "Jolt Physics 3D"
-msgstr "Jolt Physics 3D"
-
 msgid "Simulation"
 msgstr "Симуляція"
-
-msgid "Velocity Steps"
-msgstr "Кроки швидкості"
-
-msgid "Position Steps"
-msgstr "Позиційні кроки"
-
-msgid "Use Enhanced Internal Edge Removal"
-msgstr "Використовувати покращене видалення внутрішніх країв"
-
-msgid "Generate All Kinematic Contacts"
-msgstr "Створити всі кінематичні контакти"
-
-msgid "Penetration Slop"
-msgstr "Проникнення"
-
-msgid "Speculative Contact Distance"
-msgstr "Спекулятивна контактна відстань"
-
-msgid "Baumgarte Stabilization Factor"
-msgstr "Коефіцієнт стабілізації Баумгарта"
-
-msgid "Soft Body Point Radius"
-msgstr "Радіус точки м'якого тіла"
-
-msgid "Bounce Velocity Threshold"
-msgstr "Поріг швидкості відскоку"
-
-msgid "Allow Sleep"
-msgstr "Дозволити сплячий режим"
-
-msgid "Sleep Velocity Threshold"
-msgstr "Поріг швидкості сну"
-
-msgid "Sleep Time Threshold"
-msgstr "Поріг часу сну"
-
-msgid "Continuous CD Movement Threshold"
-msgstr "Поріг безперервного руху CD"
-
-msgid "Continuous CD Max Penetration"
-msgstr "Безперервне проникнення CD Max"
-
-msgid "Body Pair Contact Cache Enabled"
-msgstr "Кеш контактів пар тіла ввімкнено"
-
-msgid "Body Pair Contact Cache Distance Threshold"
-msgstr "Порогове значення кеш-пам’яті контактів пари тіла"
-
-msgid "Body Pair Contact Cache Angle Threshold"
-msgstr "Порогове значення кута кеша контакту пари тіла"
 
 msgid "Queries"
 msgstr "Запити"
 
-msgid "Enable Ray Cast Face Index"
-msgstr "Увімкнути індекс обличчя Ray Cast"
-
-msgid "Motion Queries"
-msgstr "Запити руху"
-
-msgid "Recovery Iterations"
-msgstr "Ітерації відновлення"
-
-msgid "Recovery Amount"
-msgstr "Сума відшкодування"
-
 msgid "Collisions"
 msgstr "Зіткнення"
 
-msgid "Collision Margin Fraction"
-msgstr "Частка межі зіткнення"
-
-msgid "Active Edge Threshold"
-msgstr "Поріг активного краю"
-
-msgid "World Node"
-msgstr "Світовий вузол"
-
-msgid "Temporary Memory Buffer Size"
-msgstr "Розмір буфера тимчасової пам'яті"
-
-msgid "World Boundary Shape Size"
-msgstr "Розмір форми межі світу"
-
-msgid "Max Linear Velocity"
-msgstr "Максимальна лінійна швидкість"
-
 msgid "Max Angular Velocity"
 msgstr "Максимальна кутова швидкість"
-
-msgid "Max Bodies"
-msgstr "Макс Тіла"
-
-msgid "Max Body Pairs"
-msgstr "Максимальна кількість пар тіла"
-
-msgid "Max Contact Constraints"
-msgstr "Максимальні контактні обмеження"
 
 msgid "Lightmapping"
 msgstr "Карта освітлення"
@@ -4727,47 +4364,8 @@ msgstr "Карта освітлення"
 msgid "Bake Quality"
 msgstr "Якість випічки"
 
-msgid "Low Quality Ray Count"
-msgstr "Кількість променів низької якості"
-
-msgid "Medium Quality Ray Count"
-msgstr "Середня якість підрахунку променів"
-
-msgid "High Quality Ray Count"
-msgstr "Висока якість підрахунку променів"
-
-msgid "Ultra Quality Ray Count"
-msgstr "Кількість променів високої якості"
-
-msgid "Bake Performance"
-msgstr "Продуктивність випічки"
-
-msgid "Max Rays per Pass"
-msgstr "Макс. променів за прохід"
-
 msgid "Region Size"
 msgstr "Розмір регіону"
-
-msgid "Max Transparency Rays"
-msgstr "Максимальна прозорість променів"
-
-msgid "Low Quality Probe Ray Count"
-msgstr "Підрахунок променів зонда низької якості"
-
-msgid "Medium Quality Probe Ray Count"
-msgstr "Підрахунок променів зонда середньої якості"
-
-msgid "High Quality Probe Ray Count"
-msgstr "Високоякісний зондовий підрахунок променів"
-
-msgid "Ultra Quality Probe Ray Count"
-msgstr "Підрахунок променів зонда надзвичайної якості"
-
-msgid "Max Rays per Probe Pass"
-msgstr "Максимальна кількість променів на прохід зонда"
-
-msgid "Denoising"
-msgstr "Усунення шуму"
 
 msgid "Denoiser"
 msgstr "Деноайзер"
@@ -4795,9 +4393,6 @@ msgstr "K1"
 
 msgid "K2"
 msgstr "K2"
-
-msgid "Vulkan VRS"
-msgstr "Vulkan VRS"
 
 msgid "Min Radius"
 msgstr "Мінімальний радіус"
@@ -5137,27 +4732,6 @@ msgstr "Трекер"
 
 msgid "Make Local to Pose"
 msgstr "Зробити локальним для пози"
-
-msgid "Memory Budget (MB) Override"
-msgstr "Перевизначення бюджету пам’яті (МБ)"
-
-msgid "Memory Budget Enabled"
-msgstr "Увімкнено кнопку очищення"
-
-msgid "Memory Budget (MB)"
-msgstr "Бюджет пам’яті (МБ)"
-
-msgid "Max Ops per Second"
-msgstr "Максимальна кількість символів за секунду"
-
-msgid "Min LOD"
-msgstr "Мін. SDK"
-
-msgid "Max LOD"
-msgstr "Сітка LOD"
-
-msgid "Inactivity Decay Rate (ms)"
-msgstr "Швидкість згасання бездіяльності (мс)"
 
 msgid "ID"
 msgstr "Ідентифікатор"
@@ -5634,7 +5208,7 @@ msgid "Splash Screen"
 msgstr "Заставка"
 
 msgid "Disable Godot Boot Splash"
-msgstr "Вимкнути заставку завантаження Godot"
+msgstr "Вимкнути заставку завантаження Iron Engine"
 
 msgid "Background Color"
 msgstr "Колір тла"
@@ -6110,24 +5684,6 @@ msgstr "Опис використання портативних томів"
 msgid "Removable Volumes Usage Description Localized"
 msgstr "Використання знімних носіїв: опис (локалізована версія)"
 
-msgid "Min visionOS Version"
-msgstr "Мінімальна версія visionOS"
-
-msgid "App Role"
-msgstr "Роль застосунку"
-
-msgid "Immersion Style"
-msgstr "Режим занурення"
-
-msgid "Icon Front Layer 1024 X 1024"
-msgstr "Значок 1024 X 1024"
-
-msgid "Icon Middle Layer 1024 X 1024"
-msgstr "Значок 1024 X 1024"
-
-msgid "Icon Back Layer 1024 X 1024"
-msgstr "Значок 1024 X 1024"
-
 msgid "Web"
 msgstr "Інтернет"
 
@@ -6207,7 +5763,7 @@ msgid "Emscripten Pool Size"
 msgstr "Розмір пулу Емскрипти"
 
 msgid "Godot Pool Size"
-msgstr "Розмір басейну Godot"
+msgstr "Розмір басейну Iron Engine"
 
 msgid "signtool"
 msgstr "інструмент підпису"
@@ -6250,12 +5806,6 @@ msgstr "Опис файла"
 
 msgid "Trademarks"
 msgstr "Торгівельні марки"
-
-msgid "Export D3D12"
-msgstr "Експорт D3D12"
-
-msgid "D3D12 Agility SDK Multiarch"
-msgstr "D3D12 agility SDK багатоархівний"
 
 msgid "Sprite Frames"
 msgstr "Рамки спрайтів"
@@ -10939,9 +10489,6 @@ msgstr "Шляхи"
 msgid "Geometry Color"
 msgstr "Колір геометрії"
 
-msgid "Geometry Width"
-msgstr "Геометрія Ширина"
-
 msgid "Max Contacts Displayed"
 msgstr "Максимальна кількість відображених контактів"
 
@@ -11634,27 +11181,6 @@ msgstr "Частинки anim V кадри"
 
 msgid "Particles Anim Loop"
 msgstr "Цикл анімації частинок"
-
-msgid "Effect Callback Type"
-msgstr "Тип зворотного виклику ефекту"
-
-msgid "Access Resolved Color"
-msgstr "Доступ до дозволеного кольору"
-
-msgid "Access Resolved Depth"
-msgstr "Доступ до дозволеної глибини"
-
-msgid "Needs Motion Vectors"
-msgstr "Потрібні вектори руху"
-
-msgid "Needs Normal Roughness"
-msgstr "Потрібна звичайна шорсткість"
-
-msgid "Needs Separate Specular"
-msgstr "Потрібен окремий Specular"
-
-msgid "Compositor Effects"
-msgstr "Ефекти композитора"
 
 msgid "Load Path"
 msgstr "Завантажити шаблон"
@@ -12733,29 +12259,17 @@ msgstr "Увімкнути крайові лінії"
 msgid "Enable Geometry Face Random Color"
 msgstr "Увімкнути випадковий колір обличчя геометрії"
 
-msgid "Enable Link Connections"
-msgstr "Увімкнути підключення посилань"
-
 msgid "Enable Agent Paths"
 msgstr "Увімкнути шляхи агента"
 
 msgid "Agent Path Point Size"
 msgstr "Розмір точки шляху агента"
 
-msgid "Agents Radius Color"
-msgstr "Колір радіуса агентів"
-
 msgid "Obstacles Radius Color"
 msgstr "Колір радіуса перешкод"
 
-msgid "Obstacles Static Face Pushin Color"
-msgstr "Перешкоди. Статичний колір обличчя"
-
 msgid "Obstacles Static Edge Pushin Color"
 msgstr "Перешкоди Статичний край Пушин Колір"
-
-msgid "Obstacles Static Face Pushout Color"
-msgstr "Перешкоди Статичне відштовхування обличчя Колір"
 
 msgid "Obstacles Static Edge Pushout Color"
 msgstr "Колір статичного виштовхування краю перешкод"
@@ -12828,9 +12342,6 @@ msgstr "Кутовий поріг сну"
 
 msgid "Time Before Sleep"
 msgstr "Час перед сном"
-
-msgid "Solver Iterations"
-msgstr "Ітерації розв’язувача"
 
 msgid "Contact Recycle Radius"
 msgstr "Радіус переробки контактів"
@@ -12925,26 +12436,8 @@ msgstr "Вершина"
 msgid "Fragment"
 msgstr "Фрагмент"
 
-msgid "Tesselation Control"
-msgstr "Контроль тесселяції"
-
-msgid "Tesselation Evaluation"
-msgstr "Оцінка тесселяції"
-
 msgid "Compute"
 msgstr "Обчислити"
-
-msgid "Raygen"
-msgstr "Рейген"
-
-msgid "Any Hit"
-msgstr "Будь-який результат"
-
-msgid "Closest Hit"
-msgstr "Найближче влучання"
-
-msgid "Miss"
-msgstr "Пані"
 
 msgid "Intersection"
 msgstr "Перехрестя"
@@ -12952,26 +12445,8 @@ msgstr "Перехрестя"
 msgid "Syntax"
 msgstr "Синтаксис"
 
-msgid "Bytecode"
-msgstr "Байт-код"
-
-msgid "Compile Error"
-msgstr "Помилка компіляції"
-
-msgid "Base Error"
-msgstr "Основна помилка"
-
 msgid "IDs"
 msgstr "Ідентифікатори"
-
-msgid "Constant ID"
-msgstr "Постійний ID"
-
-msgid "Sample Masks"
-msgstr "Зразки масок"
-
-msgid "Specialization Constants"
-msgstr "Константи спеціалізації"
 
 msgid "Render Loop Enabled"
 msgstr "Увімкнено цикл обробки"
@@ -12984,12 +12459,6 @@ msgstr "Імпорт S3TC BPTC"
 
 msgid "Import ETC2 ASTC"
 msgstr "Імпорт ETC2 ASTC"
-
-msgid "Compress with GPU"
-msgstr "Стиснути за допомогою графічного процесора"
-
-msgid "Cache GPU Compressor"
-msgstr "Кеш-компресор GPU"
 
 msgid "Lossless Compression"
 msgstr "Стискання без втрат"
@@ -13012,35 +12481,11 @@ msgstr "Перехід часу в секундах"
 msgid "Use Physical Light Units"
 msgstr "Використовувати фізичні світлові одиниці"
 
-msgid "Contact Shadow"
-msgstr "Накласти тінь"
-
-msgid "Shadow Length"
-msgstr "Довжина знімка"
-
-msgid "Surface Thickness"
-msgstr "Товщина контуру"
-
-msgid "Soft Shadow Filter Quality"
-msgstr "Якість фільтра м'яких тіней"
-
-msgid "Multi Bounce Occlusion"
-msgstr "Використовувати оклюзію"
-
-msgid "Atlas 16 Bits"
-msgstr "Атлас 16 біт"
-
 msgid "Shadow Atlas"
 msgstr "Новий атлас"
 
-msgid "Batching"
-msgstr "Дозування"
-
 msgid "Item Buffer Size"
 msgstr "Розмір буфера елемента"
-
-msgid "Uniform Set Cache Size"
-msgstr "Уніфікований розмір кешу"
 
 msgid "Shader Compiler"
 msgstr "Компілятор шейдерів"
@@ -13048,80 +12493,20 @@ msgstr "Компілятор шейдерів"
 msgid "Shader Cache"
 msgstr "Кеш шейдерів"
 
-msgid "Use Zstd Compression"
-msgstr "Використовувати стиснення Zstd"
-
-msgid "Strip Debug"
-msgstr "Налагодження смуги"
-
 msgid "Reflections"
 msgstr "Відбиття"
-
-msgid "Sky Reflections"
-msgstr "Відображення неба"
-
-msgid "Roughness Layers"
-msgstr "Шорсткість шарів"
-
-msgid "Texture Array Reflections"
-msgstr "Центрувати на вибраному"
-
-msgid "GGX Samples"
-msgstr "Зразки GGX"
-
-msgid "Fast Filter High Quality"
-msgstr "Швидкий фільтр високої якості"
-
-msgid "Reflection Atlas"
-msgstr "Рефлексія Атлас"
-
-msgid "Reflection Size"
-msgstr "Розмір відображення"
-
-msgid "Reflection Count"
-msgstr "Граф відображення"
-
-msgid "Specular Occlusion"
-msgstr "Дзеркальна оклюзія"
 
 msgid "GI"
 msgstr "GI"
 
-msgid "Use Half Resolution"
-msgstr "Використовувати половинну роздільну здатність"
-
 msgid "Overrides"
 msgstr "Перевизначення"
-
-msgid "Force Vertex Shading"
-msgstr "Примусове затінення вершин"
-
-msgid "Force Lambert over Burley"
-msgstr "Сила Ламберта над Берлі"
-
-msgid "Depth Prepass"
-msgstr "Глибина Prepass"
-
-msgid "Disable for Vendors"
-msgstr "Вимкнути для постачальників"
 
 msgid "Default Filters"
 msgstr "Фільтри за замовчуванням"
 
 msgid "Use Nearest Mipmap Filter"
 msgstr "Використовувати найближчий фільтр Mipmap"
-
-msgid "Depth of Field"
-msgstr "Глибина різкості"
-
-msgid "Depth of Field Bokeh Shape"
-msgstr "Форма боке глибини різкості"
-
-msgid "Depth of Field Bokeh Quality"
-msgstr "Глибина різкості, якість боке"
-
-msgid "Depth of Field Use Jitter"
-msgstr "Джиттер використання глибини різкості"
 
 msgid "Half Size"
 msgstr "Половина розміру"
@@ -13141,50 +12526,20 @@ msgstr "Згасання до"
 msgid "HDR 2D"
 msgstr "HDR 2D"
 
-msgid "Screen Space Roughness Limiter"
-msgstr "Обмежувач шорсткості простору на екрані"
-
-msgid "SMAA Edge Detection Threshold"
-msgstr "Поріг виявлення краю SMAA"
-
 msgid "Decals"
 msgstr "Відмітні знаки"
-
-msgid "Light Projectors"
-msgstr "Світлові проектори"
 
 msgid "Occlusion Rays per Thread"
 msgstr "Промені оклюзії на нитку"
 
-msgid "Upscale Mode"
-msgstr "Висококласний режим"
-
-msgid "Screen Space Reflection"
-msgstr "Відображення простору екрана"
-
 msgid "Subsurface Scattering"
 msgstr "Підповерхневе розсіювання"
-
-msgid "Subsurface Scattering Quality"
-msgstr "Якість підповерхневого розсіювання"
-
-msgid "Subsurface Scattering Scale"
-msgstr "Шкала підповерхневого розсіювання"
-
-msgid "Subsurface Scattering Depth Scale"
-msgstr "Шкала глибини розсіювання під поверхнею"
 
 msgid "Global Shader Variables"
 msgstr "Глобальні змінні шейдерів"
 
 msgid "Buffer Size"
 msgstr "Розмір буфера"
-
-msgid "Probe Capture"
-msgstr "Захоплення зонда"
-
-msgid "Update Speed"
-msgstr "Швидкість оновлення"
 
 msgid "Primitive Meshes"
 msgstr "Примітивні сітки"
@@ -13195,27 +12550,6 @@ msgstr "Розмір текселів"
 msgid "Lightmap GI"
 msgstr "Lightmap GI"
 
-msgid "Use Bicubic Filter"
-msgstr "Використовувати бікубічний фільтр"
-
-msgid "Probe Ray Count"
-msgstr "Підрахунок променів зонда"
-
-msgid "Frames to Converge"
-msgstr "Кадри для зближення"
-
-msgid "Frames to Update Lights"
-msgstr "Рамки для оновлення світла"
-
-msgid "Use Legacy Blending"
-msgstr "Використовувати традиційне змішування"
-
-msgid "Volume Size"
-msgstr "Розмір тому"
-
-msgid "Volume Depth"
-msgstr "Глибина об'єму"
-
 msgid "Spatial Indexer"
 msgstr "Просторовий індексатор"
 
@@ -13225,26 +12559,8 @@ msgstr "Оновити ітерації на кадр"
 msgid "Threaded Cull Minimum Instances"
 msgstr "Мінімальна кількість екземплярів для відсіювання потоків"
 
-msgid "Cluster Builder"
-msgstr "Конструктор кластерів"
-
-msgid "Max Clustered Elements"
-msgstr "Макс кластерних елементів"
-
 msgid "OpenGL"
 msgstr "OpenGL"
-
-msgid "Max Renderable Elements"
-msgstr "Максимальна кількість елементів, які можна відобразити"
-
-msgid "Max Decals"
-msgstr "Відмітні знаки"
-
-msgid "Max Renderable Lights"
-msgstr "Максимальне відтворення світла"
-
-msgid "Max Lights per Object"
-msgstr "Максимальна кількість світла на об'єкт"
 
 msgid "Shaders"
 msgstr "Шейдери"

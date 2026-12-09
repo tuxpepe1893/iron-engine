@@ -41,7 +41,7 @@
 # Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Godot Engine properties\n"
+"Project-Id-Version: Iron Engine properties\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
 "PO-Revision-Date: 2026-12-05 23:12+0000\n"
@@ -407,59 +407,14 @@ msgstr "Använd översampling"
 msgid "Auto Focus Strategy"
 msgstr "Automatisk fokusstrategi"
 
-msgid "Rendering Device"
-msgstr "Renderingsenhet"
-
 msgid "V-Sync"
 msgstr "V-Sync"
-
-msgid "Frame Queue Size"
-msgstr "Storlek på bildrutekö"
-
-msgid "Swapchain Image Count"
-msgstr "Antal bilder i swap‑kedja"
-
-msgid "Staging Buffer"
-msgstr "Staging‑buffert"
-
-msgid "Block Size (KB)"
-msgstr "Blockstorlek (KB)"
 
 msgid "Max Size (MB)"
 msgstr "Maxstorlek (MB)"
 
-msgid "Texture Upload Region Size Px"
-msgstr "Storlek på texturuppladdningsregion (px)"
-
-msgid "Texture Download Region Size Px"
-msgstr "Storlek på texturnedladdningsregion (px)"
-
-msgid "Pipeline Cache"
-msgstr "Pipeline Cache"
-
 msgid "Enable"
 msgstr "Aktivera"
-
-msgid "Save Chunk Size (MB)"
-msgstr "Storlek på sparchunk (MB)"
-
-msgid "Vulkan"
-msgstr "Vulkan"
-
-msgid "Max Descriptors per Pool"
-msgstr "Maximalt antal deskriptorer per pool"
-
-msgid "D3D12"
-msgstr "D3D12"
-
-msgid "Max Resource Descriptors"
-msgstr "Maximalt antal resursdeskriptorer"
-
-msgid "Max Sampler Descriptors"
-msgstr "Maximalt antal samplingsdeskriptorer"
-
-msgid "Agility SDK Version"
-msgstr "Agility SDK Version"
 
 msgid "Textures"
 msgstr "Texturer"
@@ -870,9 +825,6 @@ msgstr "Unix"
 msgid "Packet Peer Stream"
 msgstr "Paketström mellan noder"
 
-msgid "Max Buffer (Power of 2)"
-msgstr "Maximal buffert (tvåpotens)"
-
 msgid "TLS"
 msgstr "TLS"
 
@@ -1148,9 +1100,6 @@ msgstr "Förmågor"
 
 msgid "Access Wi-Fi"
 msgstr "Åtkomst till Wi‑Fi"
-
-msgid "Shader Baker"
-msgstr "Shader‑bakare"
 
 msgid "Enabled"
 msgstr "Aktiverad"
@@ -1819,15 +1768,6 @@ msgstr "Råhet"
 msgid "Src Normal"
 msgstr "Normal (källa)"
 
-msgid "Streaming"
-msgstr "Strömning"
-
-msgid "Min LOD Override"
-msgstr "Minsta LOD-åsidosättning"
-
-msgid "Max LOD Override"
-msgstr "Största LOD-åsidosättning"
-
 msgid "Base Scale"
 msgstr "Basskala"
 
@@ -2084,17 +2024,8 @@ msgstr "Lokalisering"
 msgid "Editor Language"
 msgstr "Editorspråk"
 
-msgid "Asset Store"
-msgstr "Tillgångsbutik"
-
 msgid "Use Threads"
 msgstr "Använd trådar"
-
-msgid "Show Incompatible Assets"
-msgstr "Visa inkompatibla tillgångar"
-
-msgid "Available URLs"
-msgstr "Tillgängliga URL:er"
 
 msgid "Localize Settings"
 msgstr "Lokalisera inställningar"
@@ -2134,9 +2065,6 @@ msgstr "Drivrutin för tablet"
 
 msgid "Project Manager Screen"
 msgstr "Projekhanterarskärm"
-
-msgid "Check for Updates"
-msgstr "Sök efter uppdateringar"
 
 msgid "Use Embedded Menu"
 msgstr "Använd inbäddad meny"
@@ -2242,9 +2170,6 @@ msgstr "Uppdatera kontinuerligt"
 
 msgid "Collapse Main Menu"
 msgstr "Fäll ihop huvudmenyn"
-
-msgid "Show Renderer Selector"
-msgstr "Visa renderer‑väljare"
 
 msgid "Scene Tree"
 msgstr "Scenträd"
@@ -3371,17 +3296,8 @@ msgstr "Fjärrvärd"
 msgid "Language Server"
 msgstr "Språkserver"
 
-msgid "Enable Smart Resolve"
-msgstr "Aktivera smart upplösning"
-
-msgid "Show Native Symbols in Editor"
-msgstr "Visa inbyggda symboler i editorn"
-
 msgid "Use Thread"
 msgstr "Använd tråd"
-
-msgid "Poll Limit (µsec)"
-msgstr "Poll‑gräns (µs)"
 
 msgid "Debugger"
 msgstr "Avlusare"
@@ -3436,9 +3352,6 @@ msgstr "Sorteringsordning"
 
 msgid "Directory Naming Convention"
 msgstr "Katalognamngivningskonvention"
-
-msgid "Default Renderer"
-msgstr "Standardrenderare"
 
 msgid "Connection Colors"
 msgstr "Anslutningsfärger"
@@ -3544,15 +3457,6 @@ msgstr "Max loggfiler"
 
 msgid "Driver"
 msgstr "Drivrutin"
-
-msgid "Fallback to Vulkan"
-msgstr "Falla tillbaka på Vulkan"
-
-msgid "Fallback to D3D12"
-msgstr "Falla tillbaka på D3D12"
-
-msgid "Fallback to OpenGL 3"
-msgstr "Falla tillbaka på OpenGL 3"
 
 msgid "GL Compatibility"
 msgstr "GL‑kompatibilitet"
@@ -3755,24 +3659,6 @@ msgstr "D‑pad‑bindning"
 msgid "visionOS"
 msgstr "visionOS"
 
-msgid "Enable Hand Tracking"
-msgstr "Aktivera handspårning"
-
-msgid "Enable Controller Tracking"
-msgstr "Aktivera handkontrollsspårning"
-
-msgid "Dynamic Render Quality"
-msgstr "Dynamisk renderingskvalitet"
-
-msgid "Maximum Quality"
-msgstr "Maximal kvalitet"
-
-msgid "Upper Limb Visibility"
-msgstr "Synlighet för övre extremiteter"
-
-msgid "Persistent System Overlays"
-msgstr "Permanenta systemöverlägg"
-
 msgid "Boot Splash"
 msgstr "Uppstartsskärm"
 
@@ -3968,9 +3854,6 @@ msgstr "Navigation 2D"
 msgid "Navigation 3D"
 msgstr "Navigation 3D"
 
-msgid "Streaming Texture Mem Used"
-msgstr "Använt minne för strömmande texturer"
-
 msgid "Basis Universal"
 msgstr "Basis Universal"
 
@@ -4099,159 +3982,6 @@ msgstr "FBX2glTF"
 
 msgid "GDScript"
 msgstr "GDSkript"
-
-msgid "Max Call Stack"
-msgstr "Maximalt anropsstackdjup"
-
-msgid "Always Track Call Stacks"
-msgstr "Spåra alltid anropsstackar"
-
-msgid "Always Track Local Variables"
-msgstr "Spåra alltid lokala variabler"
-
-msgid "Renamed in Godot 4 Hint"
-msgstr "Omdöpt i Godot 4‑hint"
-
-msgid "Unassigned Variable"
-msgstr "Oassignerad variabel"
-
-msgid "Unassigned Variable Op Assign"
-msgstr "Oassignerad variabel vid tilldelningsoperator"
-
-msgid "Unused Variable"
-msgstr "Oanvänd variabel"
-
-msgid "Unused Local Constant"
-msgstr "Oanvänd lokal konstant"
-
-msgid "Unused Private Class Variable"
-msgstr "Oanvänd privat klassvariabel"
-
-msgid "Unused Parameter"
-msgstr "Oanvänd parameter"
-
-msgid "Unused Signal"
-msgstr "Oanvänd signal"
-
-msgid "Shadowed Variable"
-msgstr "Skuggad variabel"
-
-msgid "Shadowed Variable Base Class"
-msgstr "Skuggad variabel – basklass"
-
-msgid "Shadowed Global Identifier"
-msgstr "Skuggad global identifierare"
-
-msgid "Unreachable Code"
-msgstr "Oåtkomlig kod"
-
-msgid "Unreachable Pattern"
-msgstr "Oåtkomligt mönster"
-
-msgid "Standalone Expression"
-msgstr "Fristående uttryck"
-
-msgid "Standalone Ternary"
-msgstr "Fristående ternär"
-
-msgid "Incompatible Ternary"
-msgstr "Inkompatibel ternär"
-
-msgid "Untyped Declaration"
-msgstr "Otypad deklaration"
-
-msgid "Inferred Declaration"
-msgstr "Härledd deklaration"
-
-msgid "Unsafe Property Access"
-msgstr "Osäker egenskapsåtkomst"
-
-msgid "Unsafe Method Access"
-msgstr "Osäker metodåtkomst"
-
-msgid "Unsafe Cast"
-msgstr "Osäker typomvandling"
-
-msgid "Unsafe Call Argument"
-msgstr "Osäkert funktionsargument"
-
-msgid "Unsafe Void Return"
-msgstr "Osäker void‑retur"
-
-msgid "Return Value Discarded"
-msgstr "Returnerat värde bortkastat"
-
-msgid "Static Called On Instance"
-msgstr "Statisk metod anropad på instans"
-
-msgid "Missing Tool"
-msgstr "Saknat verktyg"
-
-msgid "Redundant Static Unload"
-msgstr "Redundant statisk avlastning"
-
-msgid "Redundant Await"
-msgstr "Redundant await"
-
-msgid "Missing Await"
-msgstr "Saknar await"
-
-msgid "Assert Always True"
-msgstr "Assert är alltid sann"
-
-msgid "Assert Always False"
-msgstr "Assert är alltid falsk"
-
-msgid "Integer Division"
-msgstr "Heltalsdivision"
-
-msgid "Narrowing Conversion"
-msgstr "Insnävande typomvandling"
-
-msgid "Int As Enum Without Cast"
-msgstr "Int som enum utan typomvandling"
-
-msgid "Int As Enum Without Match"
-msgstr "Int som enum utan match"
-
-msgid "Enum Variable Without Default"
-msgstr "Enum‑variabel utan standardvärde"
-
-msgid "Empty File"
-msgstr "Tom fil"
-
-msgid "Deprecated Keyword"
-msgstr "Föråldrat nyckelord"
-
-msgid "Confusable Identifier"
-msgstr "Förväxlingsbart identifierare"
-
-msgid "Confusable Local Declaration"
-msgstr "Förväxlingsbar lokal deklaration"
-
-msgid "Confusable Local Usage"
-msgstr "Förväxlingsbar lokal användning"
-
-msgid "Confusable Capture Reassignment"
-msgstr "Förväxlingsbar om‑tilldelning av fångad variabel"
-
-msgid "Confusable Temporary Modification"
-msgstr "Förväxlingsbar temporär modifiering"
-
-msgid "Inference On Variant"
-msgstr "Typinferens på Variant"
-
-msgid "Native Method Override"
-msgstr "Överskuggning av inbyggd metod"
-
-msgid "Get Node Default Without Onready"
-msgstr "Hämtar nod som standard utan onready"
-
-msgid "Onready With Export"
-msgstr "Onready med export"
-
-msgid "Onready With Cast"
-msgstr "Onready med typkonvertering"
 
 msgid "Copyright"
 msgstr "Upphovsrätt"
@@ -4512,10 +4242,10 @@ msgid "Visible"
 msgstr "Synlig"
 
 msgid "glTF to Godot Expression"
-msgstr "glTF‑ till Godot‑uttryck"
+msgstr "glTF‑ till Iron Engine‑uttryck"
 
 msgid "Godot to glTF Expression"
-msgstr "Godot‑ till glTF‑uttryck"
+msgstr "Iron Engine‑ till glTF‑uttryck"
 
 msgid "Node Paths"
 msgstr "Nodvägar"
@@ -4536,7 +4266,7 @@ msgid "Roots"
 msgstr "Rötter"
 
 msgid "Godot Bone Node"
-msgstr "Godot‑bennod"
+msgstr "Iron Engine‑bennod"
 
 msgid "Skin Root"
 msgstr "Skin‑rot"
@@ -4548,7 +4278,7 @@ msgid "Non Joints"
 msgstr "Icke‑leder"
 
 msgid "Godot Skin"
-msgstr "Godot‑skin"
+msgstr "Iron Engine‑skin"
 
 msgid "Src Image"
 msgstr "Källbild"
@@ -4613,110 +4343,17 @@ msgstr "Fade‑tid"
 msgid "Stream Count"
 msgstr "Strömantal"
 
-msgid "Jolt Physics 3D"
-msgstr "Jolt Physics 3D"
-
 msgid "Simulation"
 msgstr "Simulation"
-
-msgid "Velocity Steps"
-msgstr "Hastighetssteg"
-
-msgid "Position Steps"
-msgstr "Positionssteg"
-
-msgid "Use Enhanced Internal Edge Removal"
-msgstr "Använd förbättrad intern kantborttagning"
-
-msgid "Generate All Kinematic Contacts"
-msgstr "Generera alla kinematiska kontakter"
-
-msgid "Penetration Slop"
-msgstr "Penetrationsmån"
-
-msgid "Speculative Contact Distance"
-msgstr "Spekulativt kontaktavstånd"
-
-msgid "Baumgarte Stabilization Factor"
-msgstr "Baumgarte‑stabiliseringsfaktor"
-
-msgid "Soft Body Point Radius"
-msgstr "Mjukdelskroppspunkt‑radie"
-
-msgid "Bounce Velocity Threshold"
-msgstr "Tröskel för studs­hastighet"
-
-msgid "Allow Sleep"
-msgstr "Tillåt vila"
-
-msgid "Sleep Velocity Threshold"
-msgstr "Vilohastighetströskel"
-
-msgid "Sleep Time Threshold"
-msgstr "Vilotröskeltid"
-
-msgid "Continuous CD Movement Threshold"
-msgstr "Tröskel för kontinuerlig kollisiondetektering (CCD)‑rörelse"
-
-msgid "Continuous CD Max Penetration"
-msgstr "Maximal penetration för kontinuerlig kollisiondetektering (CCD)"
-
-msgid "Body Pair Contact Cache Enabled"
-msgstr "Aktivera kontaktcache för kroppspar"
-
-msgid "Body Pair Contact Cache Distance Threshold"
-msgstr "Avståndströskel för kontaktcache mellan kroppspar"
-
-msgid "Body Pair Contact Cache Angle Threshold"
-msgstr "Vinkeltröskel för kontaktcache mellan kroppspar"
 
 msgid "Queries"
 msgstr "Förfrågningar"
 
-msgid "Enable Ray Cast Face Index"
-msgstr "Aktivera raycast‑ytindex"
-
-msgid "Motion Queries"
-msgstr "Rörelseförfrågningar"
-
-msgid "Recovery Iterations"
-msgstr "Återhämtningsiterationer"
-
-msgid "Recovery Amount"
-msgstr "Återhämtningsmängd"
-
 msgid "Collisions"
 msgstr "Kollisioner"
 
-msgid "Collision Margin Fraction"
-msgstr "Kollisionsmarginalfraktion"
-
-msgid "Active Edge Threshold"
-msgstr "Tröskel för aktiv kant"
-
-msgid "World Node"
-msgstr "Världs‑nod"
-
-msgid "Temporary Memory Buffer Size"
-msgstr "Storlek på temporär minnesbuffert"
-
-msgid "World Boundary Shape Size"
-msgstr "Storlek på världens gränsform"
-
-msgid "Max Linear Velocity"
-msgstr "Maximal linjärhastighet"
-
 msgid "Max Angular Velocity"
 msgstr "Maximal vinkelhastighet"
-
-msgid "Max Bodies"
-msgstr "Maximalt antal kroppar"
-
-msgid "Max Body Pairs"
-msgstr "Maximalt antal kroppspar"
-
-msgid "Max Contact Constraints"
-msgstr "Maximalt antal kontaktbegränsningar"
 
 msgid "Lightmapping"
 msgstr "Ljusmappning"
@@ -4724,47 +4361,8 @@ msgstr "Ljusmappning"
 msgid "Bake Quality"
 msgstr "Bakningskvalitet"
 
-msgid "Low Quality Ray Count"
-msgstr "Antal strålar för låg kvalitet"
-
-msgid "Medium Quality Ray Count"
-msgstr "Antal strålar för medelkvalitet"
-
-msgid "High Quality Ray Count"
-msgstr "Antal strålar för hög kvalitet"
-
-msgid "Ultra Quality Ray Count"
-msgstr "Antal strålar för ultrakvalitet"
-
-msgid "Bake Performance"
-msgstr "Bakningsprestanda"
-
-msgid "Max Rays per Pass"
-msgstr "Maximalt antal strålar per pass"
-
 msgid "Region Size"
 msgstr "Regionsstorlek"
-
-msgid "Max Transparency Rays"
-msgstr "Maximalt antal transparensstrålar"
-
-msgid "Low Quality Probe Ray Count"
-msgstr "Antal provstrålar för låg kvalitet"
-
-msgid "Medium Quality Probe Ray Count"
-msgstr "Antal provstrålar för medelkvalitet"
-
-msgid "High Quality Probe Ray Count"
-msgstr "Antal provstrålar för hög kvalitet"
-
-msgid "Ultra Quality Probe Ray Count"
-msgstr "Antal provstrålar för ultrakvalitet"
-
-msgid "Max Rays per Probe Pass"
-msgstr "Maximalt antal strålar per provpass"
-
-msgid "Denoising"
-msgstr "Brusreducering"
 
 msgid "Denoiser"
 msgstr "Brusreducerare"
@@ -4792,9 +4390,6 @@ msgstr "K1"
 
 msgid "K2"
 msgstr "K2"
-
-msgid "Vulkan VRS"
-msgstr "Vulkan VRS"
 
 msgid "Min Radius"
 msgstr "Minsta radie"
@@ -5134,27 +4729,6 @@ msgstr "Spårare"
 
 msgid "Make Local to Pose"
 msgstr "Gör lokal till posen"
-
-msgid "Memory Budget (MB) Override"
-msgstr "Åsidosättning av minnesbudget (MB)"
-
-msgid "Memory Budget Enabled"
-msgstr "Minnesbudget aktiverad"
-
-msgid "Memory Budget (MB)"
-msgstr "Minnesbudget (MB)"
-
-msgid "Max Ops per Second"
-msgstr "Maximalt antal operationer per sekund"
-
-msgid "Min LOD"
-msgstr "Minsta LOD"
-
-msgid "Max LOD"
-msgstr "Högsta LOD"
-
-msgid "Inactivity Decay Rate (ms)"
-msgstr "Inaktivitetsavklingningshastighet (ms)"
 
 msgid "ID"
 msgstr "ID"
@@ -6107,24 +5681,6 @@ msgstr "Flyttbarvolymsanvändningsbeskrivning"
 msgid "Removable Volumes Usage Description Localized"
 msgstr "Flyttbarvolymsanvändningsbeskrivning (lokaliserad)"
 
-msgid "Min visionOS Version"
-msgstr "Min visionOS‑version"
-
-msgid "App Role"
-msgstr "Approll"
-
-msgid "Immersion Style"
-msgstr "Immersionsläge"
-
-msgid "Icon Front Layer 1024 X 1024"
-msgstr "Ikonens främre lager 1024 × 1024"
-
-msgid "Icon Middle Layer 1024 X 1024"
-msgstr "Ikon - mellanlager 1024 × 1024"
-
-msgid "Icon Back Layer 1024 X 1024"
-msgstr "Ikon - bakre lager 1024 × 1024"
-
 msgid "Web"
 msgstr "Webb"
 
@@ -6204,7 +5760,7 @@ msgid "Emscripten Pool Size"
 msgstr "Emscripten‑poolstorlek"
 
 msgid "Godot Pool Size"
-msgstr "Godot‑poolstorlek"
+msgstr "Iron Engine‑poolstorlek"
 
 msgid "signtool"
 msgstr "signtool"
@@ -6247,12 +5803,6 @@ msgstr "Filbeskrivning"
 
 msgid "Trademarks"
 msgstr "Trademarks"
-
-msgid "Export D3D12"
-msgstr "Exportera D3D12"
-
-msgid "D3D12 Agility SDK Multiarch"
-msgstr "D3D12 Agility SDK (flera arkitekturer)"
 
 msgid "Sprite Frames"
 msgstr "Sprite‑rutor"
@@ -10936,9 +10486,6 @@ msgstr "Sökvägar"
 msgid "Geometry Color"
 msgstr "Geometrifärg"
 
-msgid "Geometry Width"
-msgstr "Geometribredd"
-
 msgid "Max Contacts Displayed"
 msgstr "Maximalt antal kontakter som visas"
 
@@ -11631,27 +11178,6 @@ msgstr "Partikelanimation – Vertikala rutor"
 
 msgid "Particles Anim Loop"
 msgstr "Partikelanimation – Loop"
-
-msgid "Effect Callback Type"
-msgstr "Effektåterkopplingstyp"
-
-msgid "Access Resolved Color"
-msgstr "Åtkomst till löst färg"
-
-msgid "Access Resolved Depth"
-msgstr "Åtkomst till löst djup"
-
-msgid "Needs Motion Vectors"
-msgstr "Behöver rörelsevektorer"
-
-msgid "Needs Normal Roughness"
-msgstr "Behöver normal/roughness"
-
-msgid "Needs Separate Specular"
-msgstr "Behöver separat spekular"
-
-msgid "Compositor Effects"
-msgstr "Kompositoreffekter"
 
 msgid "Load Path"
 msgstr "Laddningssökväg"
@@ -12730,29 +12256,17 @@ msgstr "Aktivera kantlinjer"
 msgid "Enable Geometry Face Random Color"
 msgstr "Aktivera slumpmässig geometrifyllnadsfärg"
 
-msgid "Enable Link Connections"
-msgstr "Aktivera länkanslutningar"
-
 msgid "Enable Agent Paths"
 msgstr "Aktivera agentsökvägar"
 
 msgid "Agent Path Point Size"
 msgstr "Agentens sökvägspunktsstorlek"
 
-msgid "Agents Radius Color"
-msgstr "Agenternas radiefärg"
-
 msgid "Obstacles Radius Color"
 msgstr "Hinderradiefärg"
 
-msgid "Obstacles Static Face Pushin Color"
-msgstr "Hindrens statiska ytintrycksfärg"
-
 msgid "Obstacles Static Edge Pushin Color"
 msgstr "Hindrens statiska kantintrycksfärg"
-
-msgid "Obstacles Static Face Pushout Color"
-msgstr "Hindrens statiska ytförskjutningsfärg"
 
 msgid "Obstacles Static Edge Pushout Color"
 msgstr "Hindrens statiska kantförskjutningsfärg"
@@ -12825,9 +12339,6 @@ msgstr "Vinklat vilotråskelvärde"
 
 msgid "Time Before Sleep"
 msgstr "Tid innan vila"
-
-msgid "Solver Iterations"
-msgstr "Lösariterationer"
 
 msgid "Contact Recycle Radius"
 msgstr "Kontaktåteranvändningsradie"
@@ -12922,26 +12433,8 @@ msgstr "Vertex"
 msgid "Fragment"
 msgstr "Fragment"
 
-msgid "Tesselation Control"
-msgstr "Tesselationskontroll"
-
-msgid "Tesselation Evaluation"
-msgstr "Tesselationsutvärdering"
-
 msgid "Compute"
 msgstr "Beräkning"
-
-msgid "Raygen"
-msgstr "Raygen"
-
-msgid "Any Hit"
-msgstr "Any‑hit"
-
-msgid "Closest Hit"
-msgstr "Closest‑hit"
-
-msgid "Miss"
-msgstr "Miss"
 
 msgid "Intersection"
 msgstr "Skärning"
@@ -12949,26 +12442,8 @@ msgstr "Skärning"
 msgid "Syntax"
 msgstr "Syntax"
 
-msgid "Bytecode"
-msgstr "Bytekod"
-
-msgid "Compile Error"
-msgstr "Kompileringsfel"
-
-msgid "Base Error"
-msgstr "Basfel"
-
 msgid "IDs"
 msgstr "ID:n"
-
-msgid "Constant ID"
-msgstr "Konstant-ID"
-
-msgid "Sample Masks"
-msgstr "Samplingsmasker"
-
-msgid "Specialization Constants"
-msgstr "Specialiseringskonstanter"
 
 msgid "Render Loop Enabled"
 msgstr "Renderingsloop aktiverad"
@@ -12981,12 +12456,6 @@ msgstr "Importera S3TC/BPTC"
 
 msgid "Import ETC2 ASTC"
 msgstr "Importera ETC2/ASTC"
-
-msgid "Compress with GPU"
-msgstr "Komprimera med GPU"
-
-msgid "Cache GPU Compressor"
-msgstr "Cacha GPU‑komprimerare"
 
 msgid "Lossless Compression"
 msgstr "Förlustfri komprimering"
@@ -13009,35 +12478,11 @@ msgstr "Tidsomslag (sekunder)"
 msgid "Use Physical Light Units"
 msgstr "Använd fysiska ljusenheter"
 
-msgid "Contact Shadow"
-msgstr "Kontaktskugga"
-
-msgid "Shadow Length"
-msgstr "Skugglängd"
-
-msgid "Surface Thickness"
-msgstr "Yttjocklek"
-
-msgid "Soft Shadow Filter Quality"
-msgstr "Mjukskuggfilterkvalitet"
-
-msgid "Multi Bounce Occlusion"
-msgstr "Flerstudsig ocklusion"
-
-msgid "Atlas 16 Bits"
-msgstr "Atlas 16‑bitar"
-
 msgid "Shadow Atlas"
 msgstr "Skuggatlas"
 
-msgid "Batching"
-msgstr "Batchning"
-
 msgid "Item Buffer Size"
 msgstr "Objektbuffertstorlek"
-
-msgid "Uniform Set Cache Size"
-msgstr "Cache‑storlek för uniform‑set"
 
 msgid "Shader Compiler"
 msgstr "Shaderkompilator"
@@ -13045,80 +12490,20 @@ msgstr "Shaderkompilator"
 msgid "Shader Cache"
 msgstr "Shadercache"
 
-msgid "Use Zstd Compression"
-msgstr "Använd Zstd‑komprimering"
-
-msgid "Strip Debug"
-msgstr "Ta bort debug‑data"
-
 msgid "Reflections"
 msgstr "Reflektioner"
-
-msgid "Sky Reflections"
-msgstr "Himmelreflektioner"
-
-msgid "Roughness Layers"
-msgstr "Skrovlighetslager"
-
-msgid "Texture Array Reflections"
-msgstr "Texturarray‑reflektioner"
-
-msgid "GGX Samples"
-msgstr "GGX‑samplingar"
-
-msgid "Fast Filter High Quality"
-msgstr "Snabbfilter hög kvalitet"
-
-msgid "Reflection Atlas"
-msgstr "Reflektionsatlas"
-
-msgid "Reflection Size"
-msgstr "Reflektionsstorlek"
-
-msgid "Reflection Count"
-msgstr "Reflektionsantal"
-
-msgid "Specular Occlusion"
-msgstr "Spekulär ocklusion"
 
 msgid "GI"
 msgstr "GI"
 
-msgid "Use Half Resolution"
-msgstr "Använd halv upplösning"
-
 msgid "Overrides"
 msgstr "Åsidosättningar"
-
-msgid "Force Vertex Shading"
-msgstr "Tvinga vertex‑skuggning"
-
-msgid "Force Lambert over Burley"
-msgstr "Tvinga Lambert i stället för Burley"
-
-msgid "Depth Prepass"
-msgstr "Djupförpass (Depth Pre‑Pass)"
-
-msgid "Disable for Vendors"
-msgstr "Inaktivera för leverantörer"
 
 msgid "Default Filters"
 msgstr "Standardfilter"
 
 msgid "Use Nearest Mipmap Filter"
 msgstr "Använd närmaste mipmap‑filter"
-
-msgid "Depth of Field"
-msgstr "Skärpedjup"
-
-msgid "Depth of Field Bokeh Shape"
-msgstr "Skärpedjupets bokeh‑form"
-
-msgid "Depth of Field Bokeh Quality"
-msgstr "Skärpedjupets bokeh‑kvalitet"
-
-msgid "Depth of Field Use Jitter"
-msgstr "Skärpedjup: använd jitter"
 
 msgid "Half Size"
 msgstr "Halv storlek"
@@ -13138,50 +12523,20 @@ msgstr "Tonas ut till"
 msgid "HDR 2D"
 msgstr "HDR i 2D"
 
-msgid "Screen Space Roughness Limiter"
-msgstr "Skärmbaserad råhetsbegränsare"
-
-msgid "SMAA Edge Detection Threshold"
-msgstr "SMAA‑kantdetekteringströskel"
-
 msgid "Decals"
 msgstr "Dekaler"
-
-msgid "Light Projectors"
-msgstr "Ljusprojektorer"
 
 msgid "Occlusion Rays per Thread"
 msgstr "Ocklusionsstrålar per tråd"
 
-msgid "Upscale Mode"
-msgstr "Uppskalningsläge"
-
-msgid "Screen Space Reflection"
-msgstr "Skärmbaserade reflektioner"
-
 msgid "Subsurface Scattering"
 msgstr "Spridning under ytan"
-
-msgid "Subsurface Scattering Quality"
-msgstr "Kvalitet för subsurface‑spridning"
-
-msgid "Subsurface Scattering Scale"
-msgstr "Skala för subsurface‑spridning"
-
-msgid "Subsurface Scattering Depth Scale"
-msgstr "Djupskala för subsurface‑spridning"
 
 msgid "Global Shader Variables"
 msgstr "Globala shader‑variabler"
 
 msgid "Buffer Size"
 msgstr "Buffertstorlek"
-
-msgid "Probe Capture"
-msgstr "Probekapsling / Probekapning"
-
-msgid "Update Speed"
-msgstr "Uppdateringshastighet"
 
 msgid "Primitive Meshes"
 msgstr "Primitiva mesh‑objekt"
@@ -13192,27 +12547,6 @@ msgstr "Texelstorlek"
 msgid "Lightmap GI"
 msgstr "Ljuskarta-GI"
 
-msgid "Use Bicubic Filter"
-msgstr "Använd bikubiskt filter"
-
-msgid "Probe Ray Count"
-msgstr "Antal probstrålar"
-
-msgid "Frames to Converge"
-msgstr "Bildrutor för konvergens"
-
-msgid "Frames to Update Lights"
-msgstr "Bildrutor för ljusuppdatering"
-
-msgid "Use Legacy Blending"
-msgstr "Använd legacy‑blandning"
-
-msgid "Volume Size"
-msgstr "Volymstorlek"
-
-msgid "Volume Depth"
-msgstr "Volymdjup"
-
 msgid "Spatial Indexer"
 msgstr "Rumsindexerare"
 
@@ -13222,26 +12556,8 @@ msgstr "Uppdateringsiterationer per bildruta"
 msgid "Threaded Cull Minimum Instances"
 msgstr "Minsta antal instanser för trådad culling"
 
-msgid "Cluster Builder"
-msgstr "Klusterbyggare"
-
-msgid "Max Clustered Elements"
-msgstr "Maximalt antal klustrade element"
-
 msgid "OpenGL"
 msgstr "OpenGL"
-
-msgid "Max Renderable Elements"
-msgstr "Maximalt antal renderbara element"
-
-msgid "Max Decals"
-msgstr "Maximalt antal dekaler"
-
-msgid "Max Renderable Lights"
-msgstr "Maximalt antal renderbara ljus"
-
-msgid "Max Lights per Object"
-msgstr "Maximalt antal ljus per objekt"
 
 msgid "Shaders"
 msgstr "Shaders"

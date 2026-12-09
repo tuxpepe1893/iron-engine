@@ -64,7 +64,7 @@
 # Nicko Devytrio <nickodevytrio.id@gmail.com>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Godot Engine properties\n"
+"Project-Id-Version: Iron Engine properties\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
 "PO-Revision-Date: 2026-12-01 04:52+0000\n"
@@ -426,62 +426,14 @@ msgstr "Fonta Dinamis"
 msgid "Use Oversampling"
 msgstr "Gunakan Oversampling"
 
-msgid "Auto Focus Strategy"
-msgstr "Strategi Auto Fokus"
-
-msgid "Rendering Device"
-msgstr "Perangkat Rendering"
-
 msgid "V-Sync"
 msgstr "Sinkronisasi Vertikal"
-
-msgid "Frame Queue Size"
-msgstr "Ukuran Antrean Bingkai"
-
-msgid "Swapchain Image Count"
-msgstr "Jumlah Gambar Swapchain"
-
-msgid "Staging Buffer"
-msgstr "Staging Buffer"
-
-msgid "Block Size (KB)"
-msgstr "Ukuran Blok (KB)"
 
 msgid "Max Size (MB)"
 msgstr "Ukuran Maksimum (MB)"
 
-msgid "Texture Upload Region Size Px"
-msgstr "Ukuran Wilayah Unggah Tekstur Ukuran Px"
-
-msgid "Texture Download Region Size Px"
-msgstr "Ukuran Wilayah Unduhan Tekstur Px"
-
-msgid "Pipeline Cache"
-msgstr "Cache Alur"
-
 msgid "Enable"
 msgstr "Aktifkan"
-
-msgid "Save Chunk Size (MB)"
-msgstr "Simpan Ukuran Potongan"
-
-msgid "Vulkan"
-msgstr "Vulkan"
-
-msgid "Max Descriptors per Pool"
-msgstr "Deskriptor Maksimum per Pool"
-
-msgid "D3D12"
-msgstr "D3D12"
-
-msgid "Max Resource Descriptors"
-msgstr "Deskriptor Sumber Daya Maksimum"
-
-msgid "Max Sampler Descriptors"
-msgstr "Deskriptor Sampler Maksimum"
-
-msgid "Agility SDK Version"
-msgstr "Versi SDK Agility"
 
 msgid "Textures"
 msgstr "Tekstur²"
@@ -891,9 +843,6 @@ msgstr "Unix"
 msgid "Packet Peer Stream"
 msgstr "Aliran Paket Peer"
 
-msgid "Max Buffer (Power of 2)"
-msgstr "Penyangga Maks (Kekuatan 2)"
-
 msgid "TLS"
 msgstr "TLS"
 
@@ -1169,9 +1118,6 @@ msgstr "Kapabilitas"
 
 msgid "Access Wi-Fi"
 msgstr "Akses Wi-Fi"
-
-msgid "Shader Baker"
-msgstr "Pemanggang Shader"
 
 msgid "Enabled"
 msgstr "Diaktifkan"
@@ -2054,14 +2000,8 @@ msgstr "Lokalisasi"
 msgid "Editor Language"
 msgstr "Bahasa Editor"
 
-msgid "Asset Store"
-msgstr "Toko Aset"
-
 msgid "Use Threads"
 msgstr "Gunakan Thread"
-
-msgid "Available URLs"
-msgstr "URL yang tersedia"
 
 msgid "Localize Settings"
 msgstr "Pengaturan Lokalisasi"
@@ -2098,9 +2038,6 @@ msgstr "Driver Tablet"
 
 msgid "Project Manager Screen"
 msgstr "Layar Manajer Project"
-
-msgid "Check for Updates"
-msgstr "Cek Update Yang Tersedia"
 
 msgid "Use Embedded Menu"
 msgstr "Gunakan Menu Tersemat"
@@ -2203,9 +2140,6 @@ msgstr "Perbarui Terus-menerus"
 
 msgid "Collapse Main Menu"
 msgstr "Ciutkan Menu Utama"
-
-msgid "Show Renderer Selector"
-msgstr "Tampilkan Pemilih Renderer"
 
 msgid "Scene Tree"
 msgstr "Pohon Adegan"
@@ -3323,17 +3257,8 @@ msgstr "Host Jarak Jauh"
 msgid "Language Server"
 msgstr "Server Bahasa"
 
-msgid "Enable Smart Resolve"
-msgstr "Mengaktifkan Smart Resolve"
-
-msgid "Show Native Symbols in Editor"
-msgstr "Tampilkan Simbol Asli di Editor"
-
 msgid "Use Thread"
 msgstr "Gunakan Thread"
-
-msgid "Poll Limit (µsec)"
-msgstr "Batas Polling (µdetik)"
 
 msgid "Debugger"
 msgstr "Pendebug"
@@ -3388,9 +3313,6 @@ msgstr "Urutan Penyortiran"
 
 msgid "Directory Naming Convention"
 msgstr "Konvensi Penamaan Direktori"
-
-msgid "Default Renderer"
-msgstr "Renderer Bawaan"
 
 msgid "Connection Colors"
 msgstr "Warna Koneksi"
@@ -3496,15 +3418,6 @@ msgstr "File Log Maks"
 
 msgid "Driver"
 msgstr "Pengemudi"
-
-msgid "Fallback to Vulkan"
-msgstr "Fallback ke Vulkan"
-
-msgid "Fallback to D3D12"
-msgstr "Fallback ke D3D12"
-
-msgid "Fallback to OpenGL 3"
-msgstr "Fallback ke OpenGL 3"
 
 msgid "GL Compatibility"
 msgstr "Kompatibilitas GL"
@@ -4007,156 +3920,6 @@ msgstr "FBX2glTF"
 msgid "GDScript"
 msgstr "GDScript"
 
-msgid "Max Call Stack"
-msgstr "Tumpukan Panggilan Maks"
-
-msgid "Always Track Call Stacks"
-msgstr "Selalu Lacak Call Stack"
-
-msgid "Always Track Local Variables"
-msgstr "Selalu Lacak Variabel Lokal"
-
-msgid "Renamed in Godot 4 Hint"
-msgstr "Petunjuk Diganti Nama di Godot 4"
-
-msgid "Unassigned Variable"
-msgstr "Variabel Belum Diinisialisasi"
-
-msgid "Unassigned Variable Op Assign"
-msgstr "Penugasan Operator pada Variabel Belum Diinisialisasi"
-
-msgid "Unused Variable"
-msgstr "Variabel Tidak Digunakan"
-
-msgid "Unused Local Constant"
-msgstr "Konstanta Lokal Tidak Digunakan"
-
-msgid "Unused Private Class Variable"
-msgstr "Variabel Kelas Privat Tidak Digunakan"
-
-msgid "Unused Parameter"
-msgstr "Parameter Tidak Digunakan"
-
-msgid "Unused Signal"
-msgstr "Sinyal Tidak Digunakan"
-
-msgid "Shadowed Variable"
-msgstr "Variabel Terbayangkan"
-
-msgid "Shadowed Variable Base Class"
-msgstr "Variabel Bayangan Kelas Dasar"
-
-msgid "Shadowed Global Identifier"
-msgstr "Pengenal Global Terbayangkan"
-
-msgid "Unreachable Code"
-msgstr "Kode Tidak Terjangkau"
-
-msgid "Unreachable Pattern"
-msgstr "Pola Tidak Terjangkau"
-
-msgid "Standalone Expression"
-msgstr "Ekspresi Mandiri"
-
-msgid "Standalone Ternary"
-msgstr "Ternary Mandiri"
-
-msgid "Incompatible Ternary"
-msgstr "Ternary Tidak Kompatibel"
-
-msgid "Untyped Declaration"
-msgstr "Deklarasi Tanpa Tipe"
-
-msgid "Inferred Declaration"
-msgstr "Deklarasi Tersimpulkan"
-
-msgid "Unsafe Property Access"
-msgstr "Akses Properti Tidak Aman"
-
-msgid "Unsafe Method Access"
-msgstr "Akses Metode Tidak Aman"
-
-msgid "Unsafe Cast"
-msgstr "Cast Tidak Aman"
-
-msgid "Unsafe Call Argument"
-msgstr "Argumen Pemanggilan Tidak Aman"
-
-msgid "Unsafe Void Return"
-msgstr "Pengembalian Void Tidak Aman"
-
-msgid "Return Value Discarded"
-msgstr "Nilai Kembalian Dibuang"
-
-msgid "Static Called On Instance"
-msgstr "Statis Dipanggil pada Instance"
-
-msgid "Missing Tool"
-msgstr "Alat Tidak Ada"
-
-msgid "Redundant Static Unload"
-msgstr "Pembongkaran Statis Redundan"
-
-msgid "Redundant Await"
-msgstr "Await Redundan"
-
-msgid "Missing Await"
-msgstr "Await Tidak Ada"
-
-msgid "Assert Always True"
-msgstr "Assert Selalu Benar"
-
-msgid "Assert Always False"
-msgstr "Assert Selalu Salah"
-
-msgid "Integer Division"
-msgstr "Pembagian Integer"
-
-msgid "Narrowing Conversion"
-msgstr "Konversi Penyempitan"
-
-msgid "Int As Enum Without Cast"
-msgstr "Int sebagai Enum Tanpa Cast"
-
-msgid "Int As Enum Without Match"
-msgstr "Int sebagai Enum Tanpa Match"
-
-msgid "Enum Variable Without Default"
-msgstr "Variabel Enum Tanpa Default"
-
-msgid "Empty File"
-msgstr "File Kosong"
-
-msgid "Deprecated Keyword"
-msgstr "Kata Kunci Usang"
-
-msgid "Confusable Identifier"
-msgstr "Identifier yang Membingungkan"
-
-msgid "Confusable Local Declaration"
-msgstr "Deklarasi Lokal Membingungkan"
-
-msgid "Confusable Local Usage"
-msgstr "Penggunaan Lokal yang Membingungkan"
-
-msgid "Confusable Capture Reassignment"
-msgstr "Penetapan Ulang Capture yang Membingungkan"
-
-msgid "Confusable Temporary Modification"
-msgstr "Modifikasi Sementara Membingungkan"
-
-msgid "Inference On Variant"
-msgstr "Inferensi pada Variant"
-
-msgid "Native Method Override"
-msgstr "ควบang Metode Asli"
-
-msgid "Get Node Default Without Onready"
-msgstr "Get Node Bawaan Tanpa Onready"
-
-msgid "Onready With Export"
-msgstr "Onready dengan Export"
-
 msgid "Copyright"
 msgstr "Hak Cipta"
 
@@ -4416,10 +4179,10 @@ msgid "Visible"
 msgstr "Terlihat"
 
 msgid "glTF to Godot Expression"
-msgstr "Ekspresi glTF ke Godot"
+msgstr "Ekspresi glTF ke Iron Engine"
 
 msgid "Godot to glTF Expression"
-msgstr "Ekspresi Godot ke glTF"
+msgstr "Ekspresi Iron Engine ke glTF"
 
 msgid "Node Paths"
 msgstr "Path Node"
@@ -4440,7 +4203,7 @@ msgid "Roots"
 msgstr "Root"
 
 msgid "Godot Bone Node"
-msgstr "Node Tulang Godot"
+msgstr "Node Tulang Iron Engine"
 
 msgid "Skin Root"
 msgstr "Root Skin"
@@ -4452,7 +4215,7 @@ msgid "Non Joints"
 msgstr "Non Sendi"
 
 msgid "Godot Skin"
-msgstr "Skin Godot"
+msgstr "Skin Iron Engine"
 
 msgid "Src Image"
 msgstr "Gambar Sumber"
@@ -4511,110 +4274,17 @@ msgstr "Waktu Fade"
 msgid "Stream Count"
 msgstr "Jumlah Stream"
 
-msgid "Jolt Physics 3D"
-msgstr "Jolt Physics 3D"
-
 msgid "Simulation"
 msgstr "Simulasi"
-
-msgid "Velocity Steps"
-msgstr "Langkah Kecepatan"
-
-msgid "Position Steps"
-msgstr "Langkah Posisi"
-
-msgid "Use Enhanced Internal Edge Removal"
-msgstr "Gunakan Penghapusan Tepi Internal yang Ditingkatkan"
-
-msgid "Generate All Kinematic Contacts"
-msgstr "Hasilkan Semua Kontak Kinematik"
-
-msgid "Penetration Slop"
-msgstr "Kelonggaran Penetrasi"
-
-msgid "Speculative Contact Distance"
-msgstr "Jarak Kontak Spekulatif"
-
-msgid "Baumgarte Stabilization Factor"
-msgstr "Faktor Stabilisasi Baumgarte"
-
-msgid "Soft Body Point Radius"
-msgstr "Jari-Jari Titik Benda Lunak"
-
-msgid "Bounce Velocity Threshold"
-msgstr "Ambang Kecepatan Pantulan"
-
-msgid "Allow Sleep"
-msgstr "Izinkan Tidur"
-
-msgid "Sleep Velocity Threshold"
-msgstr "Ambang Kecepatan Tidur"
-
-msgid "Sleep Time Threshold"
-msgstr "Ambang Batas Waktu Tidur"
-
-msgid "Continuous CD Movement Threshold"
-msgstr "Ambang Pergerakan CD Kontinu"
-
-msgid "Continuous CD Max Penetration"
-msgstr "Penetrasi Maksimal CD Berkelanjutan"
-
-msgid "Body Pair Contact Cache Enabled"
-msgstr "Cache Kontak Pasangan Bodi Diaktifkan"
-
-msgid "Body Pair Contact Cache Distance Threshold"
-msgstr "Ambang Jarak Cache Kontak Pasangan Bodi"
-
-msgid "Body Pair Contact Cache Angle Threshold"
-msgstr "Ambang Sudut Cache Kontak Pasangan Bodi"
 
 msgid "Queries"
 msgstr "Kueri"
 
-msgid "Enable Ray Cast Face Index"
-msgstr "Aktifkan Indeks Wajah Ray Cast"
-
-msgid "Motion Queries"
-msgstr "Kueri Gerakan"
-
-msgid "Recovery Iterations"
-msgstr "Iterasi Pemulihan"
-
-msgid "Recovery Amount"
-msgstr "Jumlah Pemulihan"
-
 msgid "Collisions"
 msgstr "Tabrakan"
 
-msgid "Collision Margin Fraction"
-msgstr "Fraksi Margin Tabrakan"
-
-msgid "Active Edge Threshold"
-msgstr "Ambang Tepi Aktif"
-
-msgid "World Node"
-msgstr "Simpul Dunia"
-
-msgid "Temporary Memory Buffer Size"
-msgstr "Ukuran Penyangga Memori Sementara"
-
-msgid "World Boundary Shape Size"
-msgstr "Ukuran Bentuk Batas Dunia"
-
-msgid "Max Linear Velocity"
-msgstr "Kecepatan Linear Maksimum"
-
 msgid "Max Angular Velocity"
 msgstr "Kecepatan Sudut Maksimum"
-
-msgid "Max Bodies"
-msgstr "Maksimal Bodi"
-
-msgid "Max Body Pairs"
-msgstr "Pasangan Bodi Maksimum"
-
-msgid "Max Contact Constraints"
-msgstr "Batasan Kontak Maksimum"
 
 msgid "Lightmapping"
 msgstr "Pemetaan Cahaya"
@@ -4622,47 +4292,8 @@ msgstr "Pemetaan Cahaya"
 msgid "Bake Quality"
 msgstr "Bake Kualitas"
 
-msgid "Low Quality Ray Count"
-msgstr "Jumlah Ray Kualitas Rendah"
-
-msgid "Medium Quality Ray Count"
-msgstr "Jumlah Ray Kualitas Sedang"
-
-msgid "High Quality Ray Count"
-msgstr "Jumlah Ray Kualitas Tinggi"
-
-msgid "Ultra Quality Ray Count"
-msgstr "Jumah Ray Kualitas Ultra"
-
-msgid "Bake Performance"
-msgstr "Bake Performa"
-
-msgid "Max Rays per Pass"
-msgstr "Ray Maks per Pass"
-
 msgid "Region Size"
 msgstr "Ukuran Wilayah"
-
-msgid "Max Transparency Rays"
-msgstr "Sinar Transparansi Maksimum"
-
-msgid "Low Quality Probe Ray Count"
-msgstr "Jumlah Ray Probe Berkualitas Rendah"
-
-msgid "Medium Quality Probe Ray Count"
-msgstr "Jumlah Ray Probe Kualitas Sedang"
-
-msgid "High Quality Probe Ray Count"
-msgstr "Jumlah Ray Probe Kualitas Tinggi"
-
-msgid "Ultra Quality Probe Ray Count"
-msgstr "Jumlah Ray Probe Kualitas Ultra"
-
-msgid "Max Rays per Probe Pass"
-msgstr "Ray Maks per Probe Pass"
-
-msgid "Denoising"
-msgstr "Denoising"
 
 msgid "Denoiser"
 msgstr "Denoiser"
@@ -4690,9 +4321,6 @@ msgstr "K1"
 
 msgid "K2"
 msgstr "K2"
-
-msgid "Vulkan VRS"
-msgstr "VRS Vulkan"
 
 msgid "Min Radius"
 msgstr "Radius Minimum"
@@ -5490,7 +5118,7 @@ msgid "Splash Screen"
 msgstr "Layar Splash"
 
 msgid "Disable Godot Boot Splash"
-msgstr "Nonaktifkan Splash Boot Godot"
+msgstr "Nonaktifkan Splash Boot Iron Engine"
 
 msgid "Background Color"
 msgstr "Warna Latar belakang"
@@ -5963,9 +5591,6 @@ msgstr "Deskripsi Penggunaan Volume yang Dapat Dilepas"
 msgid "Removable Volumes Usage Description Localized"
 msgstr "Volume yang Dapat Dilepas Deskripsi Penggunaan Dilokalisasi"
 
-msgid "Min visionOS Version"
-msgstr "Versi visionOS Minimum"
-
 msgid "Web"
 msgstr "Situs"
 
@@ -6045,7 +5670,7 @@ msgid "Emscripten Pool Size"
 msgstr "Ukuran Pool Emscripten"
 
 msgid "Godot Pool Size"
-msgstr "Ukuran Pool Godot"
+msgstr "Ukuran Pool Iron Engine"
 
 msgid "signtool"
 msgstr "signtool"
@@ -6088,12 +5713,6 @@ msgstr "Deskripsi Berkas"
 
 msgid "Trademarks"
 msgstr "Merek Dagang"
-
-msgid "Export D3D12"
-msgstr "Ekspor D3D12"
-
-msgid "D3D12 Agility SDK Multiarch"
-msgstr "D3D12 Agility SDK Multiarch"
 
 msgid "Sprite Frames"
 msgstr "Frame Sprite"
@@ -10546,9 +10165,6 @@ msgstr "Path"
 msgid "Geometry Color"
 msgstr "Warna Geometri"
 
-msgid "Geometry Width"
-msgstr "Lebar Geometri"
-
 msgid "Max Contacts Displayed"
 msgstr "Kontak Maks Ditampilkan"
 
@@ -11238,27 +10854,6 @@ msgstr "Partikel Animasi Frame V"
 
 msgid "Particles Anim Loop"
 msgstr "Partikel Anim Loop"
-
-msgid "Effect Callback Type"
-msgstr "Jenis Panggilan Efek"
-
-msgid "Access Resolved Color"
-msgstr "Akses Warna Terselesaikan"
-
-msgid "Access Resolved Depth"
-msgstr "Akses Kedalaman Terselesaikan"
-
-msgid "Needs Motion Vectors"
-msgstr "Membutuhkan Vektor Gerak"
-
-msgid "Needs Normal Roughness"
-msgstr "Membutuhkan Kekasaran Normal"
-
-msgid "Needs Separate Specular"
-msgstr "Membutuhkan Spekular Terpisah"
-
-msgid "Compositor Effects"
-msgstr "Efek Kompositor"
 
 msgid "Load Path"
 msgstr "Jalur Muat"
@@ -12331,29 +11926,17 @@ msgstr "Aktifkan Garis Tepi"
 msgid "Enable Geometry Face Random Color"
 msgstr "Aktifkan Warna Acak Wajah Geometri"
 
-msgid "Enable Link Connections"
-msgstr "Aktifkan Koneksi Tautan"
-
 msgid "Enable Agent Paths"
 msgstr "Aktifkan Jalur Agen"
 
 msgid "Agent Path Point Size"
 msgstr "Ukuran Titik Jalur Agen"
 
-msgid "Agents Radius Color"
-msgstr "Warna Radius Agen"
-
 msgid "Obstacles Radius Color"
 msgstr "Radius Hambatan Color"
 
-msgid "Obstacles Static Face Pushin Color"
-msgstr "Color untuk Mendorong Rintangan Tidak Bergerak pada Sisi Tetap"
-
 msgid "Obstacles Static Edge Pushin Color"
 msgstr "Color Dorongan Pinggiran untuk Menghindari Halangan Statis"
-
-msgid "Obstacles Static Face Pushout Color"
-msgstr "Color Pendorong Wajah Tetap Halangan"
 
 msgid "Obstacles Static Edge Pushout Color"
 msgstr "Color Pendorong Tepi Statik untuk Kendala"
@@ -12427,9 +12010,6 @@ msgstr "Ambang Batas Sudut Tidur"
 msgid "Time Before Sleep"
 msgstr "Waktu Sebelum Tidur"
 
-msgid "Solver Iterations"
-msgstr "Iterasi Penyelesai"
-
 msgid "Contact Recycle Radius"
 msgstr "Radius Kontak Daur Ulang"
 
@@ -12496,26 +12076,8 @@ msgstr "Titik"
 msgid "Fragment"
 msgstr "Fragmen"
 
-msgid "Tesselation Control"
-msgstr "Kontrol Tesselasi"
-
-msgid "Tesselation Evaluation"
-msgstr "Evaluasi Pengekerutan"
-
 msgid "Compute"
 msgstr "Hitung"
-
-msgid "Raygen"
-msgstr "Raygen"
-
-msgid "Any Hit"
-msgstr "Any Hit"
-
-msgid "Closest Hit"
-msgstr "Closest Hit"
-
-msgid "Miss"
-msgstr "Miss"
 
 msgid "Intersection"
 msgstr "Intersection"
@@ -12523,26 +12085,8 @@ msgstr "Intersection"
 msgid "Syntax"
 msgstr "Tata Bahasa"
 
-msgid "Bytecode"
-msgstr "Kode Byte"
-
-msgid "Compile Error"
-msgstr "Error Kompilasi"
-
-msgid "Base Error"
-msgstr "Error Dasar"
-
 msgid "IDs"
 msgstr "ID"
-
-msgid "Constant ID"
-msgstr "ID Konstan"
-
-msgid "Sample Masks"
-msgstr "Sample Mask"
-
-msgid "Specialization Constants"
-msgstr "Konstanta Spesialisasi"
 
 msgid "Render Loop Enabled"
 msgstr "Render Loop Diaktifkan"
@@ -12555,12 +12099,6 @@ msgstr "Impor S3TC BPTC"
 
 msgid "Import ETC2 ASTC"
 msgstr "Impor ETC2 ASTC"
-
-msgid "Compress with GPU"
-msgstr "Kompres Dengan GPU"
-
-msgid "Cache GPU Compressor"
-msgstr "Kompresi Cache GPU"
 
 msgid "Lossless Compression"
 msgstr "Kompresi Tanpa Hilang"
@@ -12583,23 +12121,11 @@ msgstr "Detik Bergulir Waktu"
 msgid "Use Physical Light Units"
 msgstr "Gunakan Satuan Cahaya Fisik"
 
-msgid "Soft Shadow Filter Quality"
-msgstr "Kualitas Filter Bayangan Lembut"
-
-msgid "Atlas 16 Bits"
-msgstr "Atlas 16 Bit"
-
 msgid "Shadow Atlas"
 msgstr "Atlas Bayangan"
 
-msgid "Batching"
-msgstr "Batching"
-
 msgid "Item Buffer Size"
 msgstr "Ukuran Buffer Item"
-
-msgid "Uniform Set Cache Size"
-msgstr "Ukuran Cache Set Uniform"
 
 msgid "Shader Compiler"
 msgstr "Kompiler Shader"
@@ -12607,80 +12133,20 @@ msgstr "Kompiler Shader"
 msgid "Shader Cache"
 msgstr "Penyimpanan Shader"
 
-msgid "Use Zstd Compression"
-msgstr "Gunakan Kompresi Zstd"
-
-msgid "Strip Debug"
-msgstr "Kupas Debug"
-
 msgid "Reflections"
 msgstr "Refleksi"
-
-msgid "Sky Reflections"
-msgstr "Refleksi Langit"
-
-msgid "Roughness Layers"
-msgstr "Layer Kekasaran"
-
-msgid "Texture Array Reflections"
-msgstr "Refleksi Tekstur Array"
-
-msgid "GGX Samples"
-msgstr "Sampel GGX"
-
-msgid "Fast Filter High Quality"
-msgstr "Filter Cepat Kualitas Tinggi"
-
-msgid "Reflection Atlas"
-msgstr "Atlas Refleksi"
-
-msgid "Reflection Size"
-msgstr "Ukuran Refleksi"
-
-msgid "Reflection Count"
-msgstr "Jumlah Refleksi"
-
-msgid "Specular Occlusion"
-msgstr "Oklusi Spekular"
 
 msgid "GI"
 msgstr "GI"
 
-msgid "Use Half Resolution"
-msgstr "Gunakan Setengah Resolusi"
-
 msgid "Overrides"
 msgstr "Menimpa"
-
-msgid "Force Vertex Shading"
-msgstr "Pemberian Efek Warna Titik Paksa"
-
-msgid "Force Lambert over Burley"
-msgstr "Paksa Lambert atas Burley"
-
-msgid "Depth Prepass"
-msgstr "Pra-penjelajahan Kedalaman"
-
-msgid "Disable for Vendors"
-msgstr "Nonaktifkan untuk Vendor"
 
 msgid "Default Filters"
 msgstr "Filter Bawaan"
 
 msgid "Use Nearest Mipmap Filter"
 msgstr "Gunakan Mipmap Filter Terdekat"
-
-msgid "Depth of Field"
-msgstr "Kedalaman Tampilan"
-
-msgid "Depth of Field Bokeh Shape"
-msgstr "Bentuk Kedalaman Tampilan Bokeh"
-
-msgid "Depth of Field Bokeh Quality"
-msgstr "Kualitas Kedalaman Tampilan Bokeh"
-
-msgid "Depth of Field Use Jitter"
-msgstr "Getaran Penggunaan Kedalaman Bidang"
 
 msgid "Half Size"
 msgstr "Ukuran Setengah"
@@ -12700,50 +12166,20 @@ msgstr "Meredupkan To"
 msgid "HDR 2D"
 msgstr "HDR 2D"
 
-msgid "Screen Space Roughness Limiter"
-msgstr "Pembatasan Roughness Ruang Layar"
-
-msgid "SMAA Edge Detection Threshold"
-msgstr "Ambang Deteksi Tepi SMAA"
-
 msgid "Decals"
 msgstr "Decals"
-
-msgid "Light Projectors"
-msgstr "Proyektor Cahaya"
 
 msgid "Occlusion Rays per Thread"
 msgstr "Sinar Penyembunyian per Utas"
 
-msgid "Upscale Mode"
-msgstr "Mode Skala naik"
-
-msgid "Screen Space Reflection"
-msgstr "Refleksi Ruang Layar"
-
 msgid "Subsurface Scattering"
 msgstr "Subsurface Scattering"
-
-msgid "Subsurface Scattering Quality"
-msgstr "Kualitas Subsurface Scattering"
-
-msgid "Subsurface Scattering Scale"
-msgstr "Skala Subsurface Scattering"
-
-msgid "Subsurface Scattering Depth Scale"
-msgstr "Subsurface Scattering Kedalaman Scale"
 
 msgid "Global Shader Variables"
 msgstr "Variabel Shader Global"
 
 msgid "Buffer Size"
 msgstr "Ukuran Buffer"
-
-msgid "Probe Capture"
-msgstr "Gambar Probe"
-
-msgid "Update Speed"
-msgstr "Kecepatan Pembaruan"
 
 msgid "Primitive Meshes"
 msgstr "Mesh Primitif"
@@ -12754,27 +12190,6 @@ msgstr "Ukuran Texel"
 msgid "Lightmap GI"
 msgstr "Lightmap GI"
 
-msgid "Use Bicubic Filter"
-msgstr "Gunakan Filter Bikubik"
-
-msgid "Probe Ray Count"
-msgstr "Jumlah Probe Sinar"
-
-msgid "Frames to Converge"
-msgstr "Bingkai to Dikonvergensi"
-
-msgid "Frames to Update Lights"
-msgstr "Bingkai to Perbarui Lampu"
-
-msgid "Use Legacy Blending"
-msgstr "Gunakan Blending Lama"
-
-msgid "Volume Size"
-msgstr "Ukuran Volume"
-
-msgid "Volume Depth"
-msgstr "Kedalaman Volume"
-
 msgid "Spatial Indexer"
 msgstr "Pengindeks Spasial"
 
@@ -12784,23 +12199,8 @@ msgstr "Perulangan Pembaruan per Frame"
 msgid "Threaded Cull Minimum Instances"
 msgstr "Instance Minimum Cull Berulir"
 
-msgid "Cluster Builder"
-msgstr "Pembangun Kelompok"
-
-msgid "Max Clustered Elements"
-msgstr "Elemen Terkelompok Maksimal"
-
 msgid "OpenGL"
 msgstr "OpenGL"
-
-msgid "Max Renderable Elements"
-msgstr "Elemen yang Dapat Dihentikan Sebanyak Maksimal"
-
-msgid "Max Renderable Lights"
-msgstr "Jumlah Lampu yang Bisa Dihitung Maksimal"
-
-msgid "Max Lights per Object"
-msgstr "Maksimal Lampu per Object"
 
 msgid "Shaders"
 msgstr "Shader"

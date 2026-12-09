@@ -166,7 +166,7 @@
 # Samuel Ordás Antoñanzas <samuelordant@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Godot Engine editor interface\n"
+"Project-Id-Version: Iron Engine editor interface\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
 "PO-Revision-Date: 2026-12-07 16:12+0000\n"
@@ -1250,22 +1250,12 @@ msgstr "Guardar la biblioteca de animaciones en el archivo: %s"
 msgid "Save Animation to File: %s"
 msgstr "Guardar animación en archivo: %s"
 
-msgid ""
-"The file you selected is an imported scene from a 3D model such as glTF or "
-"FBX.\n"
-"\n"
-"In Godot, 3D models can be imported as either scenes or animation libraries, "
-"which is why they show up here.\n"
-"\n"
-"If you want to use animations from this 3D model, open the Advanced Import "
-"Settings\n"
-"dialog and save the animations using Actions... → Set Animation Save Paths,\n"
-"or import the whole scene as a single AnimationLibrary in the Import dock."
+msgid "The file you selected is an imported scene from a 3D model such as glTF or FBX.\n\nIn Iron Engine, 3D models can be imported as either scenes or animation libraries, which is why they show up here.\n\nIf you want to use animations from this 3D model, open the Advanced Import Settings\ndialog and save the animations using Actions... → Set Animation Save Paths,\nor import the whole scene as a single AnimationLibrary in the Import dock."
 msgstr ""
 "El archivo seleccionado es una escena importada desde un modelo 3D, como glTF "
 "o FBX.\n"
 "\n"
-"En Godot, los modelos 3D se pueden importar como escenas o como bibliotecas "
+"En Iron Engine, los modelos 3D se pueden importar como escenas o como bibliotecas "
 "de animación, razón por la cual aparecen aquí.\n"
 "\n"
 "Si quieres usar las animaciones de este modelo 3D, abre el cuadro de diálogo "
@@ -2541,351 +2531,35 @@ msgstr "Ruta:"
 msgid "Errors"
 msgstr "Errores"
 
-msgid "Thumbnail"
-msgstr "Miniatura"
-
-msgid "Title"
-msgstr "Título"
-
 msgid "Author"
 msgstr "Autor"
-
-msgid "Verified Author"
-msgstr "Autor verificado"
 
 msgid "License"
 msgstr "Licencia"
 
-msgid "Review Score"
-msgstr "Puntuación de la reseña"
-
-msgid "Open Asset Details"
-msgstr "Abrir detalles de recurso"
-
-msgid "No changelog provided for this version."
-msgstr "No se proporcionó ningún registro de cambios para esta versión."
-
-msgid "This release is only compatible with Godot versions between %s and %s."
-msgstr ""
-"Esta versión solo es compatible con las versiones de Godot comprendidas entre "
-"%s y %s."
-
-msgid "This release is only compatible with Godot version %s and newer."
-msgstr ""
-"Esta versión solo es compatible con la versión %s de Godot y las posteriores."
-
-msgid "This release is only compatible with Godot version %s and older."
-msgstr ""
-"Esta versión solo es compatible con la versión %s de Godot y las anteriores."
-
-msgid "Using it may result in errors and crashes."
-msgstr "Su uso puede provocar errores y cierres inesperados."
-
 msgid "Loading..."
 msgstr "Cargar..."
-
-msgid "Tags:"
-msgstr "Etiquetas:"
-
-msgid "Download"
-msgstr "Descargar"
-
-msgid "Downloading..."
-msgstr "Descargando..."
-
-msgid "Install..."
-msgstr "Instalar..."
 
 msgid "Version:"
 msgstr "Versión:"
 
-msgid "Download other versions."
-msgstr "Descargar otras versiones."
-
-msgid "Store Page"
-msgstr "Página de la tienda"
-
-msgid "Open the web browser to show the asset in the online store page."
-msgstr ""
-"Abrir el navegador web para mostrar el asset en la página de la tienda online."
-
-msgid "View Source"
-msgstr "Ver fuente"
-
-msgid "Open the web browser to show a page with the source files."
-msgstr "Abrir el navegador web para mostrar una página con los archivos fuente."
-
 msgid "Description"
 msgstr "Descripción"
-
-msgid "Changelog"
-msgstr "Registro de cambios"
-
-msgid "Toggle full view of preview images."
-msgstr "Alternar previsualizaciones en vista completa."
-
-msgid "Connection error, please try again."
-msgstr "Error de conexión, por favor inténtalo otra vez."
-
-msgid "Can't connect."
-msgstr "No se puede conectar."
-
-msgid "Can't connect to host:"
-msgstr "No se puede conectar al host:"
-
-msgid "No response from host:"
-msgstr "No hay respuesta desde el host:"
-
-msgid "No response."
-msgstr "No responde."
-
-msgid "Can't resolve hostname:"
-msgstr "No se ha podido resolver el nombre de dominio:"
-
-msgid "Can't resolve."
-msgstr "No se ha podido resolver."
-
-msgid "Request failed, return code:"
-msgstr "Petición fallida, código:"
-
-msgid "Request failed."
-msgstr "Petición fallida."
-
-msgid "Cannot save response to:"
-msgstr "No se pudo guardar la respuesta a:"
-
-msgid "Write error."
-msgstr "Error de escritura."
-
-msgid "Request failed, too many redirects"
-msgstr "Petición fallida, demasiadas redirecciones"
-
-msgid "Redirect loop."
-msgstr "Redireccionar loop."
-
-msgid "Request failed, timeout"
-msgstr "Petición fallida, expiración del tiempo de espera"
-
-msgid "Timeout."
-msgstr "Tiempo de espera."
-
-msgid "Failed:"
-msgstr "Fallido:"
-
-msgid "Bad download hash, assuming file has been tampered with."
-msgstr "Error de descarga, al parecer el archivo ha sido manipulado."
-
-msgid "Expected:"
-msgstr "Esperado:"
-
-msgid "Got:"
-msgstr "Tiene:"
-
-msgid "Failed SHA-256 hash check"
-msgstr "Fallo en la comprobación del hash SHA-256"
-
-msgid "Asset Download Error:"
-msgstr "Error de Descarga de Assets:"
-
-msgid "Ready to install."
-msgstr "Listo para instalar."
-
-msgid "Downloading (%s / %s)..."
-msgstr "Descargando (%s / %s)..."
-
-msgid "Resolving..."
-msgstr "Resolviendo..."
-
-msgid "Connecting..."
-msgstr "Conectando..."
-
-msgid "Requesting..."
-msgstr "Solicitando..."
-
-msgid "Error making request"
-msgstr "Error al realizar la solicitud"
 
 msgid "Idle"
 msgstr "Inactivo"
 
-msgid "Retry"
-msgstr "Reintentar"
-
-msgid "Download Error"
-msgstr "Error de descarga"
-
-msgid "Relevance"
-msgstr "Relevancia"
-
-msgid "Updated (Newest First)"
-msgstr "Actualizado (Más Recientes Primero)"
-
-msgid "Updated (Oldest First)"
-msgstr "Actualizado (Más Antiguos Primero)"
-
-msgid "Reviews (Highest Score First)"
-msgstr "Reseñas (puntuación más alta primero)"
-
-msgid "Reviews (Lowest Score First)"
-msgstr "Reseñas (puntuación más baja primero)"
-
-msgid "Created (Newest First)"
-msgstr "Creado (Más Recientes Primero)"
-
-msgid "Created (Oldest First)"
-msgstr "Creado (Más Antiguos Primero)"
-
-msgctxt "Pagination"
-msgid "First"
-msgstr "Primero"
-
-msgctxt "Pagination"
-msgid "Previous"
-msgstr "Anterior"
-
-msgctxt "Pagination"
-msgid "Next"
-msgstr "Siguiente"
-
-msgctxt "Pagination"
-msgid "Last"
-msgstr "Último"
-
-msgid ""
-"The Asset Store requires an online connection and involves sending data over "
-"the internet."
-msgstr ""
-"La Tienda de assets requiere conexión a internet y el envío de datos a través "
-"de internet."
-
-msgid "Go Online"
-msgstr "Conectarse"
-
-msgid "Failed to verify repository."
-msgstr "Error de verificación del repositorio."
-
 msgid "All"
 msgstr "Todos"
-
-msgid "Repository returned with invalid data."
-msgstr "El repositorio devolvió datos no válidos."
 
 msgid "No results for \"%s\"."
 msgstr "No hay resultados para \"%s\"."
 
-msgid "No results compatible with %s %s."
-msgstr "No se encontraron resultados compatibles con %s %s."
-
-msgid "Unstable"
-msgstr "Inestable"
-
-msgid "Asset Store"
-msgstr "Tienda de assets"
-
-msgid "Search templates. Use tags by including \"#tagname\"."
-msgstr "Buscar plantillas. Usa etiquetas incluyendo «#nombredeetiqueta»."
-
-msgid "Search assets (excluding templates). Use tags by including \"#tagname\"."
-msgstr ""
-"Buscar assets (excluyendo plantillas). Usa etiquetas incluyendo "
-"«#nombredeetiqueta»."
-
-msgid "Import..."
-msgstr "Importar..."
-
-msgid "Plugins..."
-msgstr "Plugins..."
-
 msgid "Sort:"
 msgstr "Ordenar:"
 
-msgid "Category:"
-msgstr "Categoría:"
-
-msgid "Source:"
-msgstr "Origen:"
-
 msgid "Licenses"
 msgstr "Licencias"
-
-msgid "Assets ZIP File"
-msgstr "Archivo ZIP de assets"
-
-msgid "Error opening asset file for \"%s\" (not in ZIP format)."
-msgstr ""
-"Error al abrir el archivo de assets para \"%s\" (no se encuentra en formato "
-"ZIP)."
-
-msgid "%s (already exists)"
-msgstr "%s (ya existe)"
-
-msgid "%d file conflicts with your project and won't be installed"
-msgid_plural "%d files conflict with your project and won't be installed"
-msgstr[0] "%d archivo entra en conflicto con tu proyecto y no se instalará"
-msgstr[1] "%d archivos entran en conflicto con tu proyecto y no se instalarán"
-
-msgid "This asset doesn't have a root directory, so it can't be ignored."
-msgstr ""
-"Este recurso no tiene un directorio raíz por lo que no se puede ignorar."
-
-msgid "Ignore the root directory when extracting files."
-msgstr "Ignore el directorio raíz al extraer archivos."
-
-msgid "Select Install Folder"
-msgstr "Seleccionar carpeta de instalación"
-
-msgid "Uncompressing Assets"
-msgstr "Descomprimir assets"
-
-msgid "The following files failed extraction from asset \"%s\":"
-msgstr "Ha fallado la extracción de los siguientes archivos del asset \"%s\":"
-
-msgid "(and %s more files)"
-msgstr "(y %s archivos más)"
-
-msgid "Asset \"%s\" installed successfully!"
-msgstr "¡Asset \"%s\" instalado exitosamente!"
-
-msgid "Success!"
-msgstr "¡Éxito!"
-
-msgid "Asset:"
-msgstr "Recurso:"
-
-msgid "Open the list of the asset contents and select which files to install."
-msgstr ""
-"Abre la lista de contenidos del recurso y selecciona qué archivos instalar."
-
-msgid "Change Install Folder"
-msgstr "Cambiar carpeta de instalación"
-
-msgid ""
-"Change the folder where the contents of the asset are going to be installed."
-msgstr "Cambia la carpeta donde se instalarán los contenidos del recurso."
-
-msgid "Ignore Asset Root"
-msgstr "Ignorar raíz del recurso"
-
-msgid "No files conflict with your project."
-msgstr "Ningún archivo entra en conflicto con tu proyecto."
-
-msgid "Show contents of the asset and conflicting files."
-msgstr "Mostrar el contenido del recurso y los archivos conflictivos."
-
-msgid "Contents of the asset:"
-msgstr "Contenido del recurso:"
-
-msgid "Source Files"
-msgstr "Archivos fuente"
-
-msgid "Installation preview:"
-msgstr "Vista previa de la instalación:"
-
-msgid "Destination Files"
-msgstr "Archivos de destino"
-
-msgid "Configure Asset Before Installing"
-msgstr "Configurar el recurso antes de instalar"
 
 msgid "Install"
 msgstr "Instalar"
@@ -3054,21 +2728,6 @@ msgstr "Depurar con editor externo"
 
 msgid "Deploy with Remote Debug"
 msgstr "Desplegar con depuración remota"
-
-msgid ""
-"When this option is enabled, using remote deploy will make the executable "
-"attempt to connect to this computer's IP so the running project can be "
-"debugged.\n"
-"This option is intended to be used for remote debugging (typically with a "
-"mobile device).\n"
-"You don't need to enable it to use the GDScript debugger locally."
-msgstr ""
-"Cuando esta opción está activada, utilizar el despliegue remoto hará que el "
-"ejecutable intente conectarse a la IP de este ordenador para que se pueda "
-"depurar el proyecto en ejecución.\n"
-"Esta opción está pensada para la depuración remota (normalmente con un "
-"dispositivo móvil).\n"
-"No es necesario activarla para utilizar el depurador de GDScript localmente."
 
 msgid "Small Deploy with Network Filesystem"
 msgstr "Despliegue pequeño con sistema de archivos en red"
@@ -3596,27 +3255,6 @@ msgstr "Actualmente no existe una descripción para este constructor."
 msgid "There is currently no description for this operator."
 msgstr "Actualmente no hay descripción para este operador."
 
-msgid ""
-"There is currently no description for this method. Please help us by "
-"[color=$color][url=$url]contributing one[/url][/color]!"
-msgstr ""
-"Actualmente no existe una descripción para este método. Por favor ayudanos "
-"¡[color=$color][url=$url]aportando una[/url][/color]!"
-
-msgid ""
-"There is currently no description for this constructor. Please help us by "
-"[color=$color][url=$url]contributing one[/url][/color]!"
-msgstr ""
-"Actualmente no existe una descripción para este constructor. Por favor "
-"ayudanos ¡[color=$color][url=$url]aportando una[/url][/color]!"
-
-msgid ""
-"There is currently no description for this operator. Please help us by "
-"[color=$color][url=$url]contributing one[/url][/color]!"
-msgstr ""
-"Actualmente no existe descripción para este operador. Por favor ¡Ayúdanos "
-"[color=$color][url=$url]contribuyendo con una[/url][/color]!"
-
 msgid "Top"
 msgstr "Superior"
 
@@ -3635,23 +3273,8 @@ msgstr "Heredado Por:"
 msgid "There is currently no description for this class."
 msgstr "Actualmente no hay descripción para esta clase."
 
-msgid ""
-"There is currently no description for this class. Please help us by "
-"[color=$color][url=$url]contributing one[/url][/color]!"
-msgstr ""
-"Actualmente no hay descripción para esta clase. Por favor, ¡Ayúdanos "
-"[color=$color][url=$url]contribuyendo con una[/url][/color]!"
-
 msgid "Note:"
 msgstr "Nota:"
-
-msgid ""
-"There are notable differences when using this API with C#. See [url=%s]C# API "
-"differences to GDScript[/url] for more information."
-msgstr ""
-"Existen diferencias notables al utilizar esta API con C#. Consulta "
-"[url=%s]Diferencias de la API de C# con GDScript[/url] para obtener más "
-"información."
 
 msgid "Online Tutorials"
 msgstr "Tutoriales en línea"
@@ -3699,13 +3322,6 @@ msgstr ""
 msgid "There is currently no description for this theme property."
 msgstr "Actualmente, no hay ninguna descripción para esta propiedad del tema."
 
-msgid ""
-"There is currently no description for this theme property. Please help us by "
-"[color=$color][url=$url]contributing one[/url][/color]!"
-msgstr ""
-"Actualmente, no existe ninguna descripción para esta propiedad del tema. Por "
-"favor, ¡Ayúdanos [color=$color][url=$url]contribuyendo con una[/url][/color]!"
-
 msgid "Signals"
 msgstr "Señales"
 
@@ -3714,13 +3330,6 @@ msgstr "Esta señal puede ser cambiada o eliminada en futuras versiones."
 
 msgid "There is currently no description for this signal."
 msgstr "Actualmente no hay ninguna descripción para esta señal."
-
-msgid ""
-"There is currently no description for this signal. Please help us by "
-"[color=$color][url=$url]contributing one[/url][/color]!"
-msgstr ""
-"Actualmente no hay ninguna descripción para esta señal. Por favor, ¡Ayúdanos "
-"[color=$color][url=$url]contribuyendo con una[/url][/color]!"
 
 msgid "Enumerations"
 msgstr "Enumeraciones"
@@ -3737,13 +3346,6 @@ msgstr "Anotaciones"
 msgid "There is currently no description for this annotation."
 msgstr "Actualmente no hay descripción para esta anotación."
 
-msgid ""
-"There is currently no description for this annotation. Please help us by "
-"[color=$color][url=$url]contributing one[/url][/color]!"
-msgstr ""
-"Actualmente no hay descripción para esta anotación. Por favor, ¡Ayúdanos a "
-"[color=$color][url=$url]contribuir con una[/url][/color]!"
-
 msgid "Property Descriptions"
 msgstr "Descripciones de propiedades"
 
@@ -3755,13 +3357,6 @@ msgstr "Esta propiedad puede ser cambiada o eliminada en futuras versiones."
 
 msgid "There is currently no description for this property."
 msgstr "Actualmente no hay descripción para esta propiedad."
-
-msgid ""
-"There is currently no description for this property. Please help us by "
-"[color=$color][url=$url]contributing one[/url][/color]!"
-msgstr ""
-"Actualmente no existe descripción para esta propiedad. Por favor ¡ayúdanos "
-"[color=$color][url=$url]contribuyendo una[/url][/color]!"
 
 msgid ""
 "[b]Note:[/b] The returned array is [i]copied[/i] and any changes to it will "
@@ -3968,7 +3563,7 @@ msgid "Focus on the %s dock."
 msgstr "Enfóquese en el dock %s."
 
 msgid "%s - Godot Engine"
-msgstr "%s - Godot Engine"
+msgstr "%s - Iron Engine"
 
 msgid "Move this dock right one tab."
 msgstr "Mover este panel una pestaña a la derecha."
@@ -5213,9 +4808,6 @@ msgstr "Proyecto sin nombre"
 msgid "Toggle Selected Node(s) Visibility"
 msgstr "Alternar Visibilidad del Nodo(s) Seleccionado(s)"
 
-msgid "%s (Overridden)"
-msgstr "%s (Sobrescrito)"
-
 msgid "Recovery Mode is enabled. Editor functionality has been restricted."
 msgstr ""
 "El modo de recuperación está habilitado. La funcionalidad del editor se ha "
@@ -5299,10 +4891,10 @@ msgstr "No se encuentra el archivo '%s' o alguna de sus dependencias."
 
 msgid ""
 "File '%s' is saved in a format that is newer than the formats supported by "
-"this version of Godot, so it can't be opened."
+"this version of Iron Engine, so it can't be opened."
 msgstr ""
 "El archivo '%s' está guardado en un formato más nuevo que los formatos "
-"soportados por esta versión de Godot, por lo que no se puede abrir."
+"soportados por esta versión de Iron Engine, por lo que no se puede abrir."
 
 msgid "Error while loading file '%s'."
 msgstr "Error al cargar el archivo '%s '."
@@ -5540,9 +5132,6 @@ msgstr "¿Detener el proyecto en ejecución antes de salir del editor?"
 msgid "Stop & Quit"
 msgstr "Detener y salir"
 
-msgid "The export templates are still being downloaded."
-msgstr "Las plantillas de exportación todavía se están descargando."
-
 msgid "Save modified resources before reloading?"
 msgstr "¿Guardar los recursos modificados antes de recargarlos?"
 
@@ -5736,13 +5325,6 @@ msgid "Cannot run the script because it doesn't extend EditorScript."
 msgstr "No se puede ejecutar el script porque no extiende EditorScript."
 
 msgid ""
-"Cannot run the script because it's not a tool script (add the @tool "
-"annotation at the top)."
-msgstr ""
-"No se puede ejecutar el script porque no es un script de herramienta (añade "
-"la anotación @tool en la parte superior)."
-
-msgid ""
 "Cannot run the script because it's not a tool script (add the [Tool] "
 "attribute above the class definition)."
 msgstr ""
@@ -5805,30 +5387,6 @@ msgstr "Recarga terminada."
 
 msgid "Save & Restart"
 msgstr "Guardar y reiniciar"
-
-msgid ""
-"Changing the renderer requires restarting the editor.\n"
-"\n"
-"Choosing Save & Restart will change the renderer to:\n"
-"- Desktop platforms: %s\n"
-"- Mobile platforms: %s\n"
-"- Web platform: %s"
-msgstr ""
-"Para cambiar el renderizador se requiere reiniciar el editor.\n"
-"\n"
-"Al seleccionar Guardar y Reiniciar podrá cambiar el renderizador a:\n"
-"- Plataformas de escritorio: %s\n"
-"- Plataformas móviles: %s\n"
-"- Plataforma de web: %s"
-
-msgid "Forward+"
-msgstr "Forward+"
-
-msgid "Mobile"
-msgstr "Móvil"
-
-msgid "Compatibility"
-msgstr "Compatibilidad"
 
 msgid "Open Recent"
 msgstr "Abrir reciente"
@@ -6053,29 +5611,11 @@ msgstr "Buscar en la Ayuda..."
 msgid "Online Documentation"
 msgstr "Documentación en línea"
 
-msgid "Forum"
-msgstr "Foro"
-
-msgid "Community"
-msgstr "Comunidad"
-
 msgid "Copy System Info"
 msgstr "Copiar información del sistema"
 
 msgid "Report a Bug"
 msgstr "Reportar un bug"
-
-msgid "Suggest a Feature"
-msgstr "Sugerir una característica"
-
-msgid "Send Docs Feedback"
-msgstr "Enviar feedback de la documentación"
-
-msgid "About Godot..."
-msgstr "Sobre Godot..."
-
-msgid "Support Godot Development"
-msgstr "Apoyar el desarrollo de Godot"
 
 msgid "Open 2D Workspace"
 msgstr "Abrir Espacio de Trabajo 2D"
@@ -6089,9 +5629,6 @@ msgstr "Abrir editor de script"
 msgid "Open Game View"
 msgstr "Abrir vista de juego"
 
-msgid "Open Asset Store"
-msgstr "Abrir Tienda de assets"
-
 msgid "Open the next Editor"
 msgstr "Abrir editor siguiente"
 
@@ -6100,24 +5637,6 @@ msgstr "Abrir editor anterior"
 
 msgid "Project"
 msgstr "Proyecto"
-
-msgid ""
-"Choose a renderer.\n"
-"\n"
-"Notes:\n"
-"- On mobile platforms, the Mobile renderer is used if Forward+ is selected "
-"here.\n"
-"- On the web platform, the Compatibility renderer is always used."
-msgstr ""
-"Elige un renderizador.\n"
-"\n"
-"Notas:\n"
-"- En plataformas móviles, se utilizará el renderizador Mobile si se "
-"selecciona Forward+ aquí.\n"
-"- En la plataforma web, se utilizará siempre el renderizador Compatibility."
-
-msgid "Renderer"
-msgstr "Renderizador"
 
 msgid "Update Mode"
 msgstr "Modo de actualización"
@@ -6158,7 +5677,7 @@ msgid "Export Library"
 msgstr "Exportar biblioteca"
 
 msgid "Files have been modified outside Godot"
-msgstr "Los archivos han sido modificados fuera de Godot"
+msgstr "Los archivos han sido modificados fuera de Iron Engine"
 
 msgid "The following files are newer on disk:"
 msgstr "Los siguientes archivos son más nuevos en el disco:"
@@ -6429,18 +5948,6 @@ msgstr ""
 "Se debe seleccionar al menos un motivo de acceso al momento de inicio del "
 "sistema."
 
-msgid "\"Shader Baker\" doesn't work with the Compatibility renderer."
-msgstr "\"Bakeador de Shaders\" no funciona con el renderizador Compatibility."
-
-msgid ""
-"The editor is currently using a different renderer than what the target "
-"platform will use. \"Shader Baker\" won't be able to include core shaders. "
-"Switch to the \"%s\" renderer temporarily to fix this."
-msgstr ""
-"El editor está usando un renderizador diferente al que usará la plataforma de "
-"destino. El \"Bakeador de Shaders\" no podrá incluir shaders base. Cambia "
-"temporalmente al renderizador \"%s\" para solucionar esto."
-
 msgid "Target folder does not exist or is inaccessible: \"%s\""
 msgstr "La carpeta de destino no existe o no es accesible: \"%s\""
 
@@ -6604,11 +6111,6 @@ msgstr ""
 msgid "Running failed, see editor log for details."
 msgstr "La ejecución falló, consulta el registro del editor para más detalles."
 
-msgid "\"Shader Baker\" is not supported when using the Compatibility renderer."
-msgstr ""
-"El \"Bakeador de Shaders\" no es compatible al usar el renderizador "
-"Compatibility."
-
 msgid ""
 "Export Debug Symbols is set, but no export template .debugsymbols "
 "nor .debugsymbols.zip found for: %s"
@@ -6672,47 +6174,6 @@ msgstr "Error al copiar el objeto compartido \"%s\"."
 
 msgid "Plugin \"%s\" is not supported on \"%s\""
 msgstr "Plugin \"%s\" no es compatible con \"%s\""
-
-msgid "Official export templates aren't available for development builds."
-msgstr ""
-"Las plantillas de exportación oficiales no están disponibles para las "
-"versiones de desarrollo."
-
-msgid "Official export templates aren't available for double-precision builds."
-msgstr ""
-"Las plantillas de exportación oficiales no están disponibles para "
-"compilaciones de doble precisión."
-
-msgid "Template downloading is disabled in offline mode."
-msgstr "La descarga de plantillas está deshabilitada en modo sin conexión."
-
-msgid "Error getting the list of mirrors."
-msgstr "Error al obtener el listado de mirrors."
-
-msgid ""
-"No mirrors found for this version. Template download is only available for "
-"official releases."
-msgstr ""
-"No se encontraron mirrors para esta versión. La descarga de plantillas solo "
-"está disponible para lanzamientos oficiales."
-
-msgid ""
-"Result: %d\n"
-"Response code: %d"
-msgstr ""
-"Resultado: %d\n"
-"Código de respuesta: %d"
-
-msgid "Error parsing JSON with the list of mirrors. Please report this issue!"
-msgstr ""
-"Error al leer el JSON con la lista de mirrors ¡Por favor, informa de este "
-"problema!"
-
-msgid "Official Releases mirror"
-msgstr "Espejo de versiones oficiales"
-
-msgid "No mirrors"
-msgstr "No hay mirrors"
 
 msgid ""
 "Remove all installed template files? (Cannot be undone.)\n"
@@ -6811,9 +6272,6 @@ msgstr ""
 msgid "Build for Apple's iOS."
 msgstr "Compilación para iOS de Apple."
 
-msgid "Build for Apple's visionOS."
-msgstr "Compilación para visionOS de Apple."
-
 msgid "ICU Data"
 msgstr "Datos de ICU"
 
@@ -6822,65 +6280,17 @@ msgstr ""
 "Diccionarios de división de palabras para TextServer, utilizados por ciertos "
 "idiomas."
 
-msgctxt "Platform Group"
-msgid "Desktop"
-msgstr "Escritorio"
-
-msgctxt "Platform Group"
-msgid "Mobile"
-msgstr "Móvil"
-
-msgctxt "Platform Group"
-msgid "Web"
-msgstr "Web"
-
 msgid "Common"
 msgstr "Más información"
-
-msgid "Downloads are only available for the current Godot version."
-msgstr "Las descargas solo están disponibles para la versión actual de Godot."
-
-msgid "Cancel downloading this template."
-msgstr "Cancelar la descarga de esta plantilla."
-
-msgid "Cancel downloading this file."
-msgstr "Cancelar la descarga de este archivo."
 
 msgid "Remove this file."
 msgstr "Eliminar este archivo."
 
-msgid "Download this missing file."
-msgstr "Descarga este archivo faltante."
-
-msgid "Some files have failed to download."
-msgstr "Algunos archivos no se han podido descargar."
-
-msgid "Download missing template files."
-msgstr "Descargar los archivos de plantillas que faltan."
-
 msgid "Remove this template."
 msgstr "Eliminar esta plantilla."
 
-msgid "All templates installed."
-msgstr "Todos las plantillas instaladas."
-
 msgid "No templates installed."
 msgstr "No hay plantillas instaladas."
-
-msgid "Downloading templates..."
-msgstr "Descargando plantillas..."
-
-msgid "Install All Templates"
-msgstr "Instalar todas las plantillas"
-
-msgid "Install Selected Templates"
-msgstr "Instalar plantillas seleccionadas"
-
-msgid "Download not available in offline mode."
-msgstr "Descarga no disponible en modo sin conexión."
-
-msgid "No mirrors available for download."
-msgstr "No hay mirrors disponibles para la descarga."
 
 msgid ""
 "Remove the selected template files? (Cannot be undone.)\n"
@@ -6892,25 +6302,6 @@ msgstr ""
 "Según la configuración de tu sistema de archivos, los archivos se moverán a "
 "la papelera del sistema o se eliminarán permanentemente."
 
-msgid "Download Failed"
-msgstr "Descarga fallida"
-
-msgid "Downloading export templates..."
-msgstr "Descargando plantillas de exportación..."
-
-msgid "Download request failed: %s."
-msgstr "La solicitud de descarga falló: %s."
-
-msgid "Canceled by the user"
-msgstr "Cancelado por el usuario"
-
-msgid ""
-"Download failed.\n"
-"Reason: %s."
-msgstr ""
-"Descarga fallida.\n"
-"Motivo: %s."
-
 msgid "Deleting Android Build Directory"
 msgstr "Eliminando el directorio de compilación de Android"
 
@@ -6920,32 +6311,17 @@ msgstr "Descomprimiendo fuentes de compilación de Android"
 msgid "Export Template Manager"
 msgstr "Gestor de plantillas de exportación"
 
-msgid "Download from:"
-msgstr "Descargar desde:"
-
-msgid "Mirror"
-msgstr "Espejo"
-
-msgid "Open in Web Browser"
-msgstr "Abrir en el navegador web"
-
-msgid "Install from a TPZ file."
-msgstr "Instalar desde un archivo TPZ."
-
 msgid "Select Template File"
 msgstr "Seleccionar el archivo de la plantilla"
 
-msgid "Godot Export Templates"
-msgstr "Plantillas de exportación de Godot"
+msgid "Iron Engine Export Templates"
+msgstr "Plantillas de exportación de Iron Engine"
 
-msgid "Godot Version"
-msgstr "Versión de Godot"
+msgid "Engine Version"
+msgstr "Versión de Iron Engine"
 
-msgid "Godot Version List"
-msgstr "Lista de versiones de Godot"
-
-msgid "Available Templates"
-msgstr "Plantillas disponibles"
+msgid "Engine Version List"
+msgstr "Lista de versiones de Iron Engine"
 
 msgid "Installed Templates"
 msgstr "Plantillas instaladas"
@@ -6955,81 +6331,6 @@ msgstr "Abrir directorio de plantillas."
 
 msgid "Remove all installed templates."
 msgstr "Eliminar todas las plantillas instaladas."
-
-msgid "Offline mode, some functionality is not available."
-msgstr "Modo sin conexión, algunas funciones no están disponibles."
-
-msgid "Can't resolve the requested address"
-msgstr "No se puede resolver la dirección solicitada"
-
-msgid "Can't connect to the mirror"
-msgstr "No se puede conectar con el mirror"
-
-msgid "No response from the mirror"
-msgstr "Sin respuesta del mirror"
-
-msgid "Request timed out"
-msgstr "Tiempo de espera agotado"
-
-msgid "Request failed"
-msgstr "La solicitud falló"
-
-msgid "Request ended up in a redirect loop"
-msgstr "La solicitud resultó en un loop de redirección"
-
-msgid "Forbidden"
-msgstr "Prohibido"
-
-msgid "Not found"
-msgstr "No encontrado"
-
-msgid "Response code: %d"
-msgstr "Código de respuesta: %d"
-
-msgid "Invalid template archive header."
-msgstr "Cabecera de archivo de plantillas inválida."
-
-msgid "Requested template not found in the archive."
-msgstr "No se encontró la plantilla solicitada en el archivo."
-
-msgid "%s. Download failed after %d retries."
-msgstr "%s. La descarga ha fallado después de %d reintentos."
-
-msgid "Failed to open downloaded template fragment."
-msgstr "No se pudo abrir el fragmento de plantilla descargado."
-
-msgid "Failed to read downloaded template fragment."
-msgstr "No se pudo leer el fragmento de la plantilla descargada."
-
-msgid "Archive fragment too small. Loaded: %d, required: %d."
-msgstr "Fragmento de archivo demasiado pequeño. Cargado: %d, requerido: %d."
-
-msgid "Failed to open mini-ZIP for writing."
-msgstr "Error al abrir el mini-ZIP para escritura."
-
-msgid "ZIP reader could not open mini-ZIP."
-msgstr "El lector de ZIP no pudo abrir el mini-ZIP."
-
-msgid "File does not exist in ZIP archive."
-msgstr "El archivo no existe en el archivo ZIP."
-
-msgid "Could not open file within ZIP archive."
-msgstr "No se pudo abrir el archivo dentro del archivo ZIP."
-
-msgid "Unable to read file information from ZIP archive."
-msgstr "No se pudo leer la información del archivo desde el archivo ZIP."
-
-msgid "IO/zlib error reading file from ZIP archive."
-msgstr "Error de IO/zlib al leer el archivo del archivo ZIP."
-
-msgid "CRC error reading file from ZIP archive."
-msgstr "Error de CRC al leer el archivo del archivo ZIP."
-
-msgid "Mini-ZIP data was empty."
-msgstr "Datos de Mini-ZIP vacíos."
-
-msgid "Failed to open template file for writing."
-msgstr "No se pudo abrir el archivo de plantilla para escritura."
 
 msgid ""
 "No \"%s\" library found for GDExtension: \"%s\". Possible feature flags for "
@@ -7220,13 +6521,6 @@ msgstr "Reducción mínima de tamaño con codificación delta"
 msgid "Delta Encoding Include Filters"
 msgstr "Filtros de inclusión de codificación delta"
 
-msgid ""
-"Filters to include files/folders from being delta-encoded\n"
-"(comma-separated, e.g: *.gdc, scripts/*)"
-msgstr ""
-"Filtros para incluir archivos/carpetas en la codificación delta\n"
-"(separados por comas, ej: *.gdc, scripts/*)"
-
 msgid "Delta Encoding Exclude Filters"
 msgstr "Filtros de exclusión de codificación delta"
 
@@ -7240,8 +6534,8 @@ msgstr ""
 msgid "Base Packs:"
 msgstr "Paquetes Bases:"
 
-msgid "Godot Project Pack"
-msgstr "Paquete de proyectos de Godot"
+msgid "Iron Engine Project Pack"
+msgstr "Paquete de proyectos de Iron Engine"
 
 msgid "Android App Bundle"
 msgstr "Android App Bundle"
@@ -7300,21 +6594,6 @@ msgstr ""
 msgid "More Info..."
 msgstr "Más información..."
 
-msgid "Scripts"
-msgstr "Scripts"
-
-msgid "GDScript Export Mode:"
-msgstr "Modo de Exportación de GDScript:"
-
-msgid "Text (easier debugging)"
-msgstr "Texto (depuración más fácil)"
-
-msgid "Binary tokens (faster loading)"
-msgstr "Tokens binarios (carga más rápida)"
-
-msgid "Compressed binary tokens (smaller files)"
-msgstr "Tokens binarios comprimidos (archivos más pequeños)"
-
 msgid ""
 "No presets found.\n"
 "Create one so that its parameters can be edited here."
@@ -7325,21 +6604,19 @@ msgstr ""
 msgid "Export PCK/ZIP..."
 msgstr "Exportar PCK/ZIP..."
 
-msgid ""
-"Export the project resources as a PCK or ZIP package. This is not a playable "
-"build, only the project data without a Godot executable."
+msgid "Export the project resources as a PCK or ZIP package. This is not a playable build, only the project data without an Iron Engine executable."
 msgstr ""
 "Exportar los recursos del proyecto como un paquete PCK o ZIP. Esto no es una "
-"compilación jugable, solo los datos del proyecto sin un ejecutable de Godot."
+"compilación jugable, solo los datos del proyecto sin un ejecutable de Iron Engine."
 
 msgid "Export Project..."
 msgstr "Exportar Proyecto..."
 
 msgid ""
-"Export the project as a playable build (Godot executable and project data) "
+"Export the project as a playable build (Iron Engine executable and project data) "
 "for the selected preset."
 msgstr ""
-"Exportar el proyecto como una compilación jugable (ejecutable de Godot y "
+"Exportar el proyecto como una compilación jugable (ejecutable de Iron Engine y "
 "datos del proyecto) para el ajuste seleccionado."
 
 msgid "Export All"
@@ -7359,9 +6636,6 @@ msgstr "Exportación del proyecto"
 
 msgid "Manage Export Templates"
 msgstr "Administrar plantillas de exportación"
-
-msgid "Baking shaders"
-msgstr "Bakeando shaders"
 
 msgid "Search Replacement For: %s"
 msgstr "Buscar Reemplazo Para: %s"
@@ -7671,45 +6945,6 @@ msgctxt "Job Title"
 msgid "Project Manager"
 msgstr "Administrador de proyectos"
 
-msgid "Credits"
-msgstr "Créditos"
-
-msgid "Project Founders"
-msgstr "Fundadores del proyecto"
-
-msgid "Lead Developer"
-msgstr "Desarrollador principal"
-
-msgid "Developers"
-msgstr "Desarrolladores"
-
-msgid "Patrons"
-msgstr "Patrocinadores"
-
-msgid "Platinum Sponsors"
-msgstr "Patrocinadores de platino"
-
-msgid "Gold Sponsors"
-msgstr "Patrocinadores de oro"
-
-msgid "Silver Sponsors"
-msgstr "Patrocinadores de plata"
-
-msgid "Diamond Members"
-msgstr "Miembros de diamante"
-
-msgid "Titanium Members"
-msgstr "Miembros de titanio"
-
-msgid "Platinum Members"
-msgstr "Miembros de platino"
-
-msgid "Gold Members"
-msgstr "Miembros de oro"
-
-msgid "Thank you for choosing Godot Engine!"
-msgstr "¡Gracias por elegir Godot Engine!"
-
 msgid "Name cannot be empty."
 msgstr "El nombre no puede estar vacío."
 
@@ -7764,34 +6999,8 @@ msgstr "El nombre de la carpeta es válido."
 msgid "Godot Engine contributors"
 msgstr "Contribuidores de Godot"
 
-msgid "Double-click to open in browser."
-msgstr "Haz doble clic para abrir en el navegador."
-
-msgid "No distractions for this, close that game first."
-msgstr "Sin distracciones para esto, cierra ese juego primero."
-
-msgid "Thanks from the Godot community!"
-msgstr "¡Muchas gracias de parte de la comunidad de Godot!"
-
-msgid "Authors"
-msgstr "Autores"
-
-msgid "Donors"
-msgstr "Donantes"
-
 msgid "Third-party Licenses"
 msgstr "Licencias de terceros"
-
-msgid ""
-"Godot Engine relies on a number of third-party free and open source "
-"libraries, all compatible with the terms of its MIT license. The following is "
-"an exhaustive list of all such third-party components with their respective "
-"copyright statements and license terms."
-msgstr ""
-"Godot Engine se basa en una serie de librerías libres y de código abierto de "
-"terceros, todas ellas compatibles con los términos de su licencia MIT. La "
-"siguiente es una lista exhaustiva de todos estos componentes de terceros con "
-"sus respectivas declaraciones de derechos de autor y términos de licencia."
 
 msgid "All Components"
 msgstr "Todos los componentes"
@@ -7907,9 +7116,6 @@ msgid ""
 msgstr ""
 "Fecha de commit de Git: %s\n"
 "Haz clic para copiar la información de versión."
-
-msgid "Copied Godot editor version."
-msgstr "Versión del editor de Godot copiada."
 
 msgid "Switch Layout"
 msgstr "Cambiar layout"
@@ -8376,13 +7582,6 @@ msgstr "Fuente TrueType/OpenType renderizada dinámicamente"
 
 msgid "Prerendered multichannel(+true) signed distance field"
 msgstr "Campo de distancia con signo preprocesado multicanal(+true)"
-
-msgid ""
-"Error importing GLSL shader file: '%s'. Open the file in the filesystem dock "
-"in order to see the reason."
-msgstr ""
-"Error al importar el archivo de shader GLSL: '%s'. Abre el archivo en el dock "
-"de sistema de archivos para ver la razón."
 
 msgid ""
 "%s: Texture detected as used as a normal map in 3D. Enabling red-green "
@@ -8928,9 +8127,6 @@ msgstr "%s (%d Seleccionado)"
 msgid "Select Property"
 msgstr "Seleccionar propiedad"
 
-msgid "Select Virtual Method"
-msgstr "Seleccionar método virtual"
-
 msgid "Select Method"
 msgstr "Seleccionar método"
 
@@ -8994,14 +8190,6 @@ msgid "Script extension must match chosen language extension (.%s)."
 msgstr ""
 "La extensión del script debe coincidir con la extensión del idioma elegido (."
 "%s)."
-
-msgid ""
-"Consider enabling GDScript warnings for this plugin by adding an entry for it "
-"to the project setting Debug > GDScript > Warnings > Directory Rules."
-msgstr ""
-"Considera activar las advertencias de GDScript para este plugin añadiendo una "
-"entrada para él en el ajuste del proyecto Depuración > GDScript > "
-"Advertencias > Reglas de Directorio."
 
 msgid "Edit a Plugin"
 msgstr "Editar plugin"
@@ -9085,53 +8273,14 @@ msgstr "La extensión del script es válida."
 msgid "Subfolder name is valid."
 msgstr "El nombre de la subcarpeta es válido."
 
-msgid "Failed to check for updates. Error: %d."
-msgstr "Error al comprobar actualizaciones. Error: %d."
-
-msgid "Failed to check for updates. Response code: %d."
-msgstr "Error al comprobar actualizaciones. Codigo de respuesta: %d."
-
-msgid "Failed to parse version JSON."
-msgstr "Falla al analizar la versión de JSON."
-
-msgid "Received JSON data is not a valid version array."
-msgstr "Los datos JSON recibidos no son una versión de array valida."
-
-msgid "Update available: %s."
-msgstr "Actualización disponible: %s."
-
-msgid "Offline mode, update checks disabled."
-msgstr "Modo sin conexión, comprobación de actualizaciones desabilitada."
-
-msgid "Update checks disabled."
-msgstr "Comprobación de actualizaciones desabilitada."
-
-msgid "An error has occurred. Click to try again."
-msgstr "Ocurrió un error. Haz clic para intentar nuevamente."
-
-msgid "Click to open download page."
-msgstr "Haz clic para abrir la página de descargas."
-
 msgid "It would be a good idea to name your project."
 msgstr "Sería una buena idea nombrar tu proyecto."
 
 msgid "Invalid \".zip\" project file; it is not in ZIP format."
 msgstr "Archivo de proyecto “.zip” inválido; no está en formato ZIP."
 
-msgid ""
-"Invalid \".zip\" project file; it doesn't contain a \"project.godot\" file."
-msgstr ""
-"Archivo de proyecto \".zip\" inválido; no contiene un archivo "
-"\"project.godot\"."
-
 msgid "Valid project found at path."
 msgstr "Se encontró un proyecto válido en la ruta especificada."
-
-msgid ""
-"Please choose a \"project.godot\", a directory with one, or a \".zip\" file."
-msgstr ""
-"Por favor, elige un archivo “project.godot”, un directorio que lo contenga o "
-"un archivo “.zip”."
 
 msgid "The path specified is invalid."
 msgstr "La ruta especificada no es válida."
@@ -9186,48 +8335,6 @@ msgstr "No se puede duplicar un proyecto dentro de sí mismo."
 msgid "New Game Project"
 msgstr "Nuevo proyecto de juego"
 
-msgid "Supports desktop platforms only."
-msgstr "Compatible solo con plataformas de escritorio."
-
-msgid "Advanced 3D graphics available."
-msgstr "Gráficos 3D avanzados disponibles."
-
-msgid "Can scale to large complex scenes."
-msgstr "Escalable a escenas grandes y complejas."
-
-msgid "Uses RenderingDevice backend."
-msgstr "Utiliza el backend de RenderingDevice."
-
-msgid "Slower rendering of simple scenes."
-msgstr "Renderizado más lento de escenas simples."
-
-msgid "Supports desktop + mobile platforms."
-msgstr "Compatible con plataformas de escritorio y móviles."
-
-msgid "Less advanced 3D graphics."
-msgstr "Gráficos 3D menos avanzados."
-
-msgid "Less scalable for complex scenes."
-msgstr "Menos escalable para escenas complejas."
-
-msgid "Fast rendering of simple scenes."
-msgstr "Renderizado rápido de escenas simples."
-
-msgid "Supports desktop, mobile + web platforms."
-msgstr "Compatible con plataformas de escritorio, móviles y web."
-
-msgid "Least advanced 3D graphics."
-msgstr "Gráficos 3D mínimos."
-
-msgid "Intended for low-end/older devices."
-msgstr "Destinado para dispositivos de gama baja/antiguos."
-
-msgid "Uses OpenGL 3 backend (OpenGL 3.3/ES 3.0/WebGL2)."
-msgstr "Utiliza el backend de OpenGL 3 (OpenGL 3.3/ES 3.0/WebGL2)."
-
-msgid "Fastest rendering of simple scenes."
-msgstr "Renderizado más rápido de escenas simples."
-
 msgid "Warning: This folder is not empty"
 msgstr "Advertencia: Esta carpeta no está vacía"
 
@@ -9237,7 +8344,7 @@ msgid ""
 "\n"
 "Are you sure you wish to continue?"
 msgstr ""
-"Estás a punto de crear un proyecto de Godot en una carpeta que no está "
+"Estás a punto de crear un proyecto de Iron Engine en una carpeta que no está "
 "vacía.\n"
 "¡Todo el contenido de esta carpeta será importado como recursos del "
 "proyecto!\n"
@@ -9246,9 +8353,6 @@ msgstr ""
 
 msgid "Couldn't create project directory, check permissions."
 msgstr "No se pudo crear el directorio del proyecto, verifica los permisos."
-
-msgid "Couldn't create project.godot in project path."
-msgstr "No se pudo crear project.godot en la ruta del proyecto."
 
 msgid "Couldn't create icon.svg in project path."
 msgstr "No se pudo crear el icon.svg en la ruta del proyecto."
@@ -9295,40 +8399,6 @@ msgstr "Ruta del proyecto:"
 msgid "Project Installation Path:"
 msgstr "Ruta de instalación del proyecto:"
 
-msgid "Renderer:"
-msgstr "Renderizador:"
-
-msgid ""
-"Either RenderingDevice or the Forward+ rendering method was disabled at "
-"compile time."
-msgstr ""
-"Tanto RenderingDevice como el método de renderizado Forward+ se "
-"deshabilitaron durante la compilación."
-
-msgid ""
-"Either RenderingDevice or the Mobile rendering method was disabled at compile "
-"time."
-msgstr ""
-"Tanto RenderingDevice como el método de renderizado Mobile se deshabilitaron "
-"durante la compilación."
-
-msgid "More information"
-msgstr "Más información"
-
-msgid ""
-"RenderingDevice-based methods not available on this GPU:\n"
-"%s\n"
-"Please use the Compatibility renderer."
-msgstr ""
-"Los métodos basados en RenderingDevice no están disponibles en esta GPU:\n"
-"%s\n"
-"Por favor, usa el renderizador Compatibility."
-
-msgid "The renderer can be changed later, but scenes may need to be adjusted."
-msgstr ""
-"El renderizador puede ser cambiado posteriormente, pero las escenas pueden "
-"requerir ajustes."
-
 msgid "Version Control Metadata:"
 msgstr "Metadatos de control de versión:"
 
@@ -9344,21 +8414,21 @@ msgstr "Nombre del proyecto"
 msgid "Project Path"
 msgstr "Ruta del proyecto"
 
-msgid "This project was last edited in a different Godot version: "
+msgid "This project was last edited in a different engine version: "
 msgstr ""
-"Este proyecto fue editado por última vez en una versión diferente de Godot: "
+"Este proyecto fue editado por última vez en una versión diferente de Iron Engine: "
 
-msgid "Opening it will upgrade it to Godot %s.%s."
-msgstr "Al abrirlo se actualizará a Godot %s.%s."
+msgid "Opening it will upgrade it to version %s.%s."
+msgstr "Al abrirlo se actualizará a Iron Engine %s.%s."
 
-msgid "Opening it will downgrade it to Godot %s.%s."
-msgstr "Al abrirlo se degradará a Godot %s.%s."
+msgid "Opening it will downgrade it to version %s.%s."
+msgstr "Al abrirlo se degradará a Iron Engine %s.%s."
 
 msgid "Downgrading projects is not recommended."
 msgstr "No se recomienda degradar proyectos."
 
-msgid "This project uses an unknown version of Godot."
-msgstr "Este proyecto utiliza una versión desconocida de Godot."
+msgid "This project uses an unknown engine version."
+msgstr "Este proyecto utiliza una versión desconocida de Iron Engine."
 
 msgid "This project uses features unsupported by the current build:"
 msgstr ""
@@ -9410,18 +8480,6 @@ msgstr "Administrador de proyectos"
 msgid "You don't have any projects yet."
 msgstr "Aún no tienes ningún proyecto."
 
-msgid ""
-"Get started by creating a new one,\n"
-"importing one that exists, or by downloading a project template from the "
-"Asset Store!"
-msgstr ""
-"¡Empieza creando uno nuevo,\n"
-"importando uno que exista, o descargando una plantilla de proyecto desde la "
-"Tienda de assets!"
-
-msgid "Go Online and Open Asset Store"
-msgstr "Conectarse y abrir Tienda de assets"
-
 msgid "Are you sure to run %d projects at once?"
 msgstr "¿Estás seguro de ejecutar %d proyectos a la vez?"
 
@@ -9465,64 +8523,6 @@ msgstr ""
 "de la versión de motor."
 
 msgid ""
-"The selected project \"%s\" does not specify its supported Godot version in "
-"its configuration file (\"project.godot\").\n"
-"\n"
-"Project path: %s\n"
-"\n"
-"If you proceed with opening it, it will be converted to Godot's current "
-"configuration file format.\n"
-"\n"
-"Warning: You won't be able to open the project with previous versions of the "
-"engine anymore."
-msgstr ""
-"El proyecto seleccionado \"%s\" no especifica la versión de Godot soportada "
-"en su archivo de configuración (\"project.godot\").\n"
-"\n"
-"Ruta del proyecto: %s\n"
-"\n"
-"Si procedes a abrirlo, se convertirá al formato de fichero de configuración "
-"actual de Godot.\n"
-"\n"
-"Advertencia: Ya no podrás abrir el proyecto con versiones anteriores del "
-"motor."
-
-msgid ""
-"The selected project \"%s\" was generated by Godot 3.x, and needs to be "
-"converted for Godot 4.x.\n"
-"\n"
-"Project path: %s\n"
-"\n"
-"You have three options:\n"
-"- Convert only the configuration file (\"project.godot\"). Use this to open "
-"the project without attempting to convert its scenes, resources and scripts.\n"
-"- Convert the entire project including its scenes, resources and scripts "
-"(recommended if you are upgrading).\n"
-"- Do nothing and go back.\n"
-"\n"
-"Warning: If you select a conversion option, you won't be able to open the "
-"project with previous versions of the engine anymore."
-msgstr ""
-"El proyecto seleccionado \"%s\" fue generado por Godot 3.x y debe convertirse "
-"para Godot 4.x.\n"
-"\n"
-"Ruta del proyecto: %s\n"
-"\n"
-"Tienes tres opciones:\n"
-"- Convertir solo el archivo de configuración (\"project.godot\"). Usa esta "
-"opción para abrir el proyecto sin intentar convertir sus escenas, recursos y "
-"scripts.\n"
-"- Convertir todo el proyecto, incluidas sus escenas, recursos y scripts "
-"(recomendado si estás actualizando).\n"
-"- No hacer nada y regresar.\n"
-"\n"
-"Advertencia: si seleccionas una opción de conversión, ya no podrás abrir el "
-"proyecto nunca más con versiones anteriores del motor."
-
-msgid "Convert project.godot Only"
-msgstr "Convertir solo project.godot"
-
-msgid ""
 "The selected project \"%s\" was generated by an older engine version, and "
 "needs to be converted for this version.\n"
 "\n"
@@ -9542,9 +8542,6 @@ msgstr ""
 "\n"
 "Advertencia: Ya no podrás abrir el proyecto con versiones anteriores del "
 "motor."
-
-msgid "Convert project.godot"
-msgstr "Convertir project.godot"
 
 msgid ""
 "Can't open project \"%s\" at the following path:\n"
@@ -9569,7 +8566,7 @@ msgid ""
 msgstr ""
 "Advertencia: este proyecto utiliza flotantes de doble precisión, pero esta "
 "versión de\n"
-"Godot usa flotantes de precisión simple. Abrir este proyecto puede provocar "
+"Iron Engine usa flotantes de precisión simple. Abrir este proyecto puede provocar "
 "la pérdida de datos.\n"
 "\n"
 
@@ -9578,17 +8575,14 @@ msgid ""
 "the Mono module. If you proceed you will not be able to use any C# scripts.\n"
 "\n"
 msgstr ""
-"Advertencia: este proyecto usa C#, pero esta compilación de Godot no tiene\n"
+"Advertencia: este proyecto usa C#, pero esta compilación de Iron Engine no tiene\n"
 "el módulo Mono. Si continúas, no podrás utilizar ningún script de C#.\n"
 "\n"
 
-msgid ""
-"Warning: This project was last edited in Godot %s. Opening will change it to "
-"Godot %s.\n"
-"\n"
+msgid "Warning: This project was last edited in engine version %s. Opening will change it to version %s.\n\n"
 msgstr ""
-"Advertencia: Este proyecto fue editado por última vez en Godot %s. Al abrirlo "
-"se actualizará a Godot %s.\n"
+"Advertencia: Este proyecto fue editado por última vez en Iron Engine %s. Al abrirlo "
+"se actualizará a Iron Engine %s.\n"
 "\n"
 
 msgid ""
@@ -9599,7 +8593,7 @@ msgid ""
 "\n"
 msgstr ""
 "Advertencia: este proyecto utiliza las siguientes características no "
-"soportadas por esta compilación de Godot:\n"
+"soportadas por esta compilación de Iron Engine:\n"
 "\n"
 "%s\n"
 "\n"
@@ -9625,7 +8619,7 @@ msgid ""
 "you're having problems editing this project, you can try to open it in "
 "Recovery Mode."
 msgstr ""
-"Parece que Godot se cerró inesperadamente al abrir este proyecto la última "
+"Parece que Iron Engine se cerró inesperadamente al abrir este proyecto la última "
 "vez. Si tienes problemas para editar este proyecto, puedes intentar abrirlo "
 "en Modo de Recuperación."
 
@@ -9681,9 +8675,6 @@ msgstr ""
 msgid "These characters are not allowed in tags: %s."
 msgstr "Estos caracteres no están permitidos en las etiquetas: %s."
 
-msgid "About Godot"
-msgstr "Sobre Godot"
-
 msgid "Window"
 msgstr "Ventana"
 
@@ -9727,13 +8718,6 @@ msgstr "Última modificación"
 msgid "Tags"
 msgstr "Etiquetas"
 
-msgid ""
-"Note: The Asset Store requires an online connection and involves sending data "
-"over the internet."
-msgstr ""
-"Nota: La Tienda de Assets requiere una conexión a internet e implica el envío "
-"de datos a través de la red."
-
 msgid "Edit Project"
 msgstr "Editar proyecto"
 
@@ -9748,16 +8732,6 @@ msgstr "Eliminar proyecto"
 
 msgid "Remove Missing"
 msgstr "Eliminar faltantes"
-
-msgid "Donate"
-msgstr "Donar"
-
-msgid ""
-"Asset Store not available (due to using Web editor, or because SSL support "
-"disabled)."
-msgstr ""
-"Tienda de assets no disponible (debido al uso del editor web, o porque el "
-"soporte SSL está desactivado)."
 
 msgid "Select a Folder to Scan"
 msgstr "Selecciona una carpeta para escanear"
@@ -9785,33 +8759,8 @@ msgstr ""
 "tiempo en completarse. Es posible que el editor se reinicie durante el "
 "proceso."
 
-msgid "Convert Full Project"
-msgstr "Convertir proyecto completo"
-
 msgid "See Migration Guide"
 msgstr "Ver guía de migración"
-
-msgid ""
-"This option will perform full project conversion, updating scenes, resources "
-"and scripts from Godot 3 to work in Godot 4.\n"
-"\n"
-"Note that this is a best-effort conversion, i.e. it makes upgrading the "
-"project easier, but it will not open out-of-the-box and will still require "
-"manual adjustments.\n"
-"\n"
-"IMPORTANT: Make sure to backup your project before converting, as this "
-"operation makes it impossible to open it in older versions of Godot."
-msgstr ""
-"Esta opción realizará la conversión completa del proyecto, actualizando "
-"escenas, recursos y scripts de Godot 3.x para trabajar en Godot 4.0.\n"
-"\n"
-"Ten en cuenta que esta es la conversión mejor posible, es decir, facilita la "
-"actualización del proyecto, pero no se abrirá listo y aún requerirá ajustes "
-"manuales.\n"
-"\n"
-"IMPORTANTE: asegúrate de hacer una copia de seguridad de tu proyecto antes de "
-"la conversión ya que esta operación hace que sea imposible abrirlo en "
-"versiones anteriores de Godot."
 
 msgid "Error"
 msgstr "Error"
@@ -9874,9 +8823,6 @@ msgstr "Escala de visualización"
 
 msgid "Network Mode"
 msgstr "Modo de red"
-
-msgid "Check for Updates"
-msgstr "Buscar actualizaciones"
 
 msgid "Directory Naming Convention"
 msgstr "Convención de nomenclatura de directorios"
@@ -9952,9 +8898,6 @@ msgstr "Recargar la escena personalizada reproducida."
 msgid "Reload the played main scene."
 msgstr "Recargar la escena principal reproducida."
 
-msgid "Failed to run the project because the project.godot file is missing."
-msgstr "No se pudo ejecutar el proyecto porque falta el archivo project.godot."
-
 msgid ""
 "Movie Maker mode is enabled, but no movie file path has been specified.\n"
 "A default movie file path can be specified in the project settings under the "
@@ -10004,7 +8947,7 @@ msgid ""
 "help recover projects that crash the engine upon initialization. The "
 "following features have been temporarily disabled:"
 msgstr ""
-"Godot abrió el proyecto en modo de recuperación, que es un modo especial que "
+"Iron Engine abrió el proyecto en modo de recuperación, que es un modo especial que "
 "puede ayudar a recuperar proyectos que hacen que el motor se bloquee al "
 "inicializarse. Las siguientes características han sido deshabilitadas "
 "temporalmente:"
@@ -10255,17 +9198,6 @@ msgstr ""
 "Cambia el ajuste avanzado display/display_server/driver\n"
 "del proyecto a un controlador\n"
 "que admita salida HDR."
-
-msgid ""
-"Change the rendering/renderer/rendering_method\n"
-"project setting to a renderer that supports HDR output and\n"
-"the rendering/rendering_device/driver advanced project\n"
-"setting to a driver that supports HDR output."
-msgstr ""
-"Cambia el ajuste del proyecto rendering/renderer/rendering_method\n"
-"a un renderizador que admita salida HDR y\n"
-"el ajuste avanzado del proyecto rendering/rendering_device/driver\n"
-"a un controlador que admita salida HDR."
 
 msgid "%s+RMB: Show list of all nodes at position clicked, including locked."
 msgstr ""
@@ -11171,151 +10103,8 @@ msgstr "Cambiar notificador AABB"
 msgid "Low"
 msgstr "Bajo"
 
-msgid "Moderate"
-msgstr "Moderado"
-
 msgid "High"
 msgstr "Alto"
-
-msgid "Subdivisions: %s"
-msgstr "Subdivisiones: %s"
-
-msgid "Cell size: %s"
-msgstr "Tamaño de la celda: %s"
-
-msgid "Video RAM size: %s MB (%s)"
-msgstr "Tamaño de RAM de vídeo: %s MB (%s)"
-
-msgid "Bake SDF"
-msgstr "Procesar SDF"
-
-msgid ""
-"No faces detected during GPUParticlesCollisionSDF3D bake.\n"
-"Check whether there are visible meshes matching the bake mask within its "
-"extents."
-msgstr ""
-"No se detectaron caras durante el procesamiento de "
-"GPUParticlesCollisionSDF3D.\n"
-"Verifica si hay mallas visibles que coincidan con la máscara de procesamiento "
-"dentro de sus límites."
-
-msgid "Select path for SDF Texture"
-msgstr "Selecciona la ruta para la textura SDF"
-
-msgid ""
-"Can't determine a save path for lightmap images.\n"
-"Save your scene and try again."
-msgstr ""
-"No se puede determinar una ruta de guardado para las imágenes de Lightmap.\n"
-"Guarda tu escena e inténtalo de nuevo."
-
-msgid ""
-"No meshes with lightmapping support to bake. Make sure they contain UV2 data "
-"and their Global Illumination property is set to Static."
-msgstr ""
-"No hay mallas con soporte para lightmapping para procesar. Asegúrate de que "
-"contengan datos UV2 y que su propiedad Iluminación Global esté configurada "
-"como Estática."
-
-msgid ""
-"To import a scene with lightmapping support, set Meshes > Light Baking to "
-"Static Lightmaps in the Import dock."
-msgstr ""
-"Para importar una escena con soporte para lightmapping, establece Mallas > "
-"Bakeador de Iluminación en Lightmaps Estáticos en el dock de Importación."
-
-msgid ""
-"To enable lightmapping support on a primitive mesh, edit the PrimitiveMesh "
-"resource in the inspector and check Add UV2."
-msgstr ""
-"Para habilitar el soporte de lightmapping en una malla primitiva, edita el "
-"recurso PrimitiveMesh en el inspector y marca la opción Añadir UV2."
-
-msgid ""
-"To enable lightmapping support on a CSG mesh, select the root CSG node and "
-"choose CSG > Bake Mesh Instance at the top of the 3D editor viewport.\n"
-"Select the generated MeshInstance3D node and choose Mesh > Unwrap UV2 for "
-"Lightmap/AO at the top of the 3D editor viewport."
-msgstr ""
-"Para habilitar el soporte de lightmapping en una malla CSG, selecciona el "
-"nodo raíz CSG y elige CSG > Procesar instancia de malla en la parte superior "
-"del viewport del editor 3D.\n"
-"Selecciona el nodo MeshInstance3D generado y elige Malla > Desenvolver UV2 "
-"para Lightmap / oclusión ambiental en la parte superior del viewport del "
-"editor 3D."
-
-msgid ""
-"Failed creating lightmap images. Make sure the lightmap destination path is "
-"writable."
-msgstr ""
-"Error al crear las imágenes de lightmap. Asegúrate de que la ruta de destino "
-"del lightmap tenga permisos de escritura."
-
-msgid "No editor scene root found."
-msgstr "No se encontró la raíz de la escena del editor."
-
-msgid "Lightmap data is not local to the scene."
-msgstr "Datos del mapa de luz no son locales a la escena."
-
-msgid ""
-"Maximum texture size is too small for the lightmap images.\n"
-"While this can be fixed by increasing the maximum texture size, it is "
-"recommended you split the scene into more objects instead."
-msgstr ""
-"El tamaño máximo de textura es demasiado pequeño para las imágenes del mapa "
-"de luz.\n"
-"Aunque esto puede solucionarse aumentando el tamaño máximo de la textura, se "
-"recomienda dividir la escena en más objetos."
-
-msgid ""
-"Failed creating lightmap images. Make sure all meshes to bake have the "
-"Lightmap Size Hint property set high enough, and the LightmapGI's Texel Scale "
-"value is not too low."
-msgstr ""
-"Error al crear las imágenes de lightmap. Asegúrate de que todas las mallas a "
-"procesar tengan la propiedad Tamaño Sugerido de Lightmap configurada lo "
-"suficientemente alta, y que el valor de Escala de téxel del LightmapGI no sea "
-"demasiado bajo."
-
-msgid ""
-"Failed fitting a lightmap image into an atlas. This should never happen and "
-"should be reported."
-msgstr ""
-"No se pudo ajustar una imagen de mapa de luz en un atlas. Esto nunca debería "
-"suceder y debería ser reportado."
-
-msgid ""
-"The lightmap images exceed the maximum texture size supported by the "
-"rendering device used for baking.\n"
-"Decrease the supersampling factor or the texel scale, or split the scene into "
-"more objects."
-msgstr ""
-"Las imágenes de lightmaps superan el tamaño máximo de textura compatible con "
-"el dispositivo de renderizado utilizado para el procesado.\n"
-"Reduce el factor de supermuestreo o la escala de téxel, o divide la escena en "
-"más objetos."
-
-msgid "Bake Lightmaps"
-msgstr "Procesar Lightmaps"
-
-msgid "Lightmap baking is not supported on this GPU (%s)."
-msgstr "El procesamiento de lightmap no está soportado en esta GPU (%s)."
-
-msgid "Lightmaps cannot be baked on %s."
-msgstr "No se pueden bakear Lightmaps en %s."
-
-msgid ""
-"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
-"compile-time."
-msgstr ""
-"No se pueden bakear Lightmaps, ya que el módulo lightmapper_rd fue "
-"deshabilitado en tiempo de compilación."
-
-msgid "LightMap Bake"
-msgstr "Procesar Lightmap"
-
-msgid "Select lightmap bake file:"
-msgstr "Seleccionar archivo de procesamiento de lightmap:"
 
 msgid "First Light"
 msgstr "Luz principal"
@@ -11919,17 +10708,8 @@ msgstr "Establecer color del suelo del entorno de previsualización"
 msgid "Set Preview Environment Energy"
 msgstr "Establecer energía del entorno de previsualización"
 
-msgid "Set Preview Environment Ambient Occlusion"
-msgstr "Establecer oclusión ambiental del entorno de previsualización"
-
-msgid "Set Preview Environment Glow"
-msgstr "Establecer resplandor del entorno de previsualización"
-
 msgid "Set Preview Environment Tonemap"
 msgstr "Establecer mapeo de tonos del entorno de previsualización"
-
-msgid "Set Preview Environment Global Illumination"
-msgstr "Establecer iluminación global del entorno de previsualización"
 
 msgid "Transform Mode"
 msgstr "Modo de transformación"
@@ -12133,9 +10913,6 @@ msgstr "Ver"
 msgid "Textures"
 msgstr "Texturas"
 
-msgid "Edit texture streaming quality settings."
-msgstr "Editar los ajustes de calidad de la transmisión de texturas."
-
 msgid "1 Viewport"
 msgstr "1 Viewport"
 
@@ -12277,17 +11054,8 @@ msgstr "Color del suelo"
 msgid "Sky Energy"
 msgstr "Energía del cielo"
 
-msgid "AO"
-msgstr "AO"
-
-msgid "Glow"
-msgstr "Brillo"
-
 msgid "Tonemap"
 msgstr "Tonemap"
-
-msgid "GI"
-msgstr "GI"
 
 msgid "Post Process"
 msgstr "Post-Procesado"
@@ -12305,32 +11073,8 @@ msgstr ""
 "Mantén Shift mientras haces clic para añadir también el sol de "
 "previsualización a la escena actual."
 
-msgid "Very Low"
-msgstr "Muy bajo"
-
 msgid "Medium"
 msgstr "Medio"
-
-msgid "Very High"
-msgstr "Muy alto"
-
-msgid "Quality Presets"
-msgstr "Preajustes de calidad"
-
-msgid "Max LOD"
-msgstr "LOD máximo"
-
-msgid "Min LOD"
-msgstr "LOD mínimo"
-
-msgid "Limit Maximum Texture Memory Budget"
-msgstr "Limitar el presupuesto máximo de memoria para texturas"
-
-msgid "Memory Budget:"
-msgstr "Presupuesto de memoria:"
-
-msgid "Save to Project Settings"
-msgstr "Guardar en Configuración del proyecto"
 
 msgid "Transform Aborted."
 msgstr "Transformación Abortada."
@@ -12373,18 +11117,6 @@ msgstr "Rotando %s grados."
 
 msgid "Move Camera \"%s\""
 msgstr "Mover Cámara \"%s\""
-
-msgid ""
-"This debug draw mode is only supported when using the Forward+ or Mobile "
-"renderer."
-msgstr ""
-"Este modo de dibujo de depuración solo es compatible cuando se utiliza el "
-"renderizador Forward+ o Mobile."
-
-msgid "This debug draw mode is only supported when using the Forward+ renderer."
-msgstr ""
-"Este modo de dibujo de depuración solo es compatible cuando se utiliza el "
-"renderizador Forward+."
 
 msgid "Following %s"
 msgstr "Siguiendo a %s"
@@ -12608,134 +11340,8 @@ msgstr "Visualización de estructura alámbrica"
 msgid "Display Overdraw"
 msgstr "Visualización de sobredibujado"
 
-msgid "Display Lighting"
-msgstr "Visualización de iluminación"
-
 msgid "Display Unshaded"
 msgstr "Visualización sin sombreado"
-
-msgid "Directional Shadow Splits"
-msgstr "Divisiones de sombras direccionales"
-
-msgid ""
-"Displays directional shadow splits in different colors to make adjusting "
-"split thresholds easier. \n"
-"Red: 1st split (closest to the camera), Green: 2nd split, Blue: 3rd split, "
-"Yellow: 4th split (furthest from the camera)"
-msgstr ""
-"Muestra las divisiones de sombra direccional en diferentes colores para "
-"facilitar el ajuste de los umbrales de división.\n"
-"Rojo: 1.ª división (más cercana a la cámara), Verde: 2.ª división, Azul: 3.ª "
-"división, Amarillo: 4.ª división (más lejana de la cámara)"
-
-msgid "Normal Buffer"
-msgstr "Búfer de normales"
-
-msgid "Shadow Atlas"
-msgstr "Sombra del atlas"
-
-msgid ""
-"Displays the shadow atlas used for positional (omni/spot) shadow mapping.\n"
-"Requires a visible OmniLight3D or SpotLight3D node with shadows enabled to "
-"have a visible effect."
-msgstr ""
-"Muestra el atlas de sombras utilizado para el mapeo de sombras posicional "
-"(omni/spot).\n"
-"Requiere un nodo OmniLight3D o SpotLight3D visible con sombras habilitadas "
-"para tener un efecto visible."
-
-msgid "Directional Shadow Map"
-msgstr "Mapa de sombras direccionales"
-
-msgid ""
-"Displays the shadow map used for directional shadow mapping.\n"
-"Requires a visible DirectionalLight3D node with shadows enabled to have a "
-"visible effect."
-msgstr ""
-"Muestra el mapa de sombras utilizado para el mapeo de sombras direccionales.\n"
-"Requiere un nodo DirectionalLight3D visible con sombras habilitadas para "
-"tener un efecto visible."
-
-msgid "Decal Atlas"
-msgstr "Atlas de decal"
-
-msgid "AreaLight3D Atlas"
-msgstr "Atlas de AreaLight3D"
-
-msgid "VoxelGI Lighting"
-msgstr "Iluminación de VoxelGI"
-
-msgid ""
-"Requires a visible VoxelGI node that has been baked to have a visible effect."
-msgstr ""
-"Requiere un nodo VoxelGI visible que haya sido bakeado para tener un efecto "
-"visible."
-
-msgid "VoxelGI Albedo"
-msgstr "Albedo de VoxelGI"
-
-msgid "VoxelGI Emission"
-msgstr "Emisión de VoxelGI"
-
-msgid "SDFGI Cascades"
-msgstr "Cascadas SDFGI"
-
-msgid "Requires SDFGI to be enabled in Environment to have a visible effect."
-msgstr ""
-"Requiere que SDFGI esté habilitado en Entorno para tener un efecto visible."
-
-msgid "SDFGI Probes"
-msgstr "Sondas SDFGI"
-
-msgid ""
-"Left-click a SDFGI probe to display its occlusion information (white = not "
-"occluded, red = fully occluded).\n"
-"Requires SDFGI to be enabled in Environment to have a visible effect."
-msgstr ""
-"Haz clic izquierdo en una sonda SDFGI para mostrar su información de oclusión "
-"(blanco = no ocluido, rojo = totalmente ocluido).\n"
-"Requiere que SDFGI esté activado en Environment para tener un efecto visible."
-
-msgid "Scene Luminance"
-msgstr "Iluminación de escena"
-
-msgid ""
-"Displays the scene luminance computed from the 3D buffer. This is used for "
-"Auto Exposure calculation.\n"
-"Requires Auto Exposure to be enabled in CameraAttributes to have a visible "
-"effect."
-msgstr ""
-"Muestra la luminancia de la escena calculada desde el búfer 3D. Esto se usa "
-"para el cálculo de Exposición Automática.\n"
-"Requiere que Exposición Automática esté habilitada en Atributos de Cámara "
-"para tener un efecto visible."
-
-msgid "SSAO"
-msgstr "SSAO"
-
-msgid ""
-"Displays the screen-space ambient occlusion buffer. Requires SSAO to be "
-"enabled in Environment to have a visible effect."
-msgstr ""
-"Muestra el búfer de oclusión ambiental de espacio de pantalla. Requiere que "
-"SSAO esté habilitado en Entorno para tener un efecto visible."
-
-msgid "SSIL"
-msgstr "SSIL"
-
-msgid ""
-"Displays the screen-space indirect lighting buffer. Requires SSIL to be "
-"enabled in Environment to have a visible effect."
-msgstr ""
-"Muestra el búfer de iluminación indirecta de espacio de pantalla. Requiere "
-"que SSIL esté habilitado en Entorno para tener un efecto visible."
-
-msgid "VoxelGI/SDFGI Buffer"
-msgstr "Búfer de VoxelGI/SDFGI"
-
-msgid "Requires SDFGI or VoxelGI to be enabled to have a visible effect."
-msgstr ""
-"Requiere que SDFGI o VoxelGI estén habilitados para tener un efecto visible."
 
 msgid "Disable Mesh LOD"
 msgstr "Desactivar LOD de Mesh"
@@ -12746,72 +11352,6 @@ msgid ""
 msgstr ""
 "Renderiza todas las mallas con su mayor nivel de detalle, sin importar su "
 "distancia de la cámara."
-
-msgid "OmniLight3D Cluster"
-msgstr "Clúster de OmniLight3D"
-
-msgid ""
-"Highlights tiles of pixels that are affected by at least one OmniLight3D."
-msgstr "Resalta los tiles de píxeles afectados por al menos una OmniLight3D."
-
-msgid "SpotLight3D Cluster"
-msgstr "Clúster de SpotLight3D"
-
-msgid ""
-"Highlights tiles of pixels that are affected by at least one SpotLight3D."
-msgstr "Resalta los tiles de píxeles afectados por al menos una SpotLight3D."
-
-msgid "AreaLight3D Cluster"
-msgstr "Clúster de AreaLight3D"
-
-msgid ""
-"Highlights tiles of pixels that are affected by at least one AreaLight3D."
-msgstr ""
-"Resalta los tiles de píxeles que son afectadas por al menos una AreaLight3D."
-
-msgid "Decal Cluster"
-msgstr "Clúster de decals"
-
-msgid "Highlights tiles of pixels that are affected by at least one Decal."
-msgstr "Resalta los tiles de píxeles afectados por al menos un Decal."
-
-msgid "ReflectionProbe Cluster"
-msgstr "Clúster de ReflectionProbe"
-
-msgid ""
-"Highlights tiles of pixels that are affected by at least one ReflectionProbe."
-msgstr ""
-"Resalta los tiles de píxeles afectados por al menos una ReflectionProbe."
-
-msgid "Occlusion Culling Buffer"
-msgstr "Búfer de culling por oclusión"
-
-msgid ""
-"Represents occluders with black pixels. Requires occlusion culling to be "
-"enabled to have a visible effect."
-msgstr ""
-"Representa los oclusores con píxeles negros. Requiere que la oclusión por "
-"frustum (culling) esté habilitada para tener un efecto visible."
-
-msgid "Motion Vectors"
-msgstr "Vectores de movimiento"
-
-msgid ""
-"Represents motion vectors with colored lines in the direction of motion. Gray "
-"dots represent areas with no per-pixel motion."
-msgstr ""
-"Representa los vectores de movimiento con líneas de color en la dirección del "
-"movimiento. Los puntos grises representan áreas sin movimiento por píxel."
-
-msgid "Internal Buffer"
-msgstr "Búfer interno"
-
-msgid ""
-"Shows the scene rendered in linear colorspace before any tonemapping or post-"
-"processing."
-msgstr ""
-"Muestra la escena renderizada en espacio de color lineal antes de cualquier "
-"mapeo de tonos o post-procesado."
 
 msgid "Display Advanced..."
 msgstr "Visualización avanzada..."
@@ -13206,21 +11746,6 @@ msgstr "Transformación de hueso"
 
 msgid "Play IK"
 msgstr "Reproducir IK"
-
-msgid "Voxel GI data is not local to the scene."
-msgstr "Los datos de Voxel GI no son locales a la escena."
-
-msgid "Voxel GI data is part of an imported resource."
-msgstr "Los datos de IG de vóxel forman parte de un recurso importado."
-
-msgid "Voxel GI data is an imported resource."
-msgstr "Los datos de GI de vóxel son un recurso importado."
-
-msgid "Bake VoxelGI"
-msgstr "Procesar VoxelGI"
-
-msgid "Select path for VoxelGI Data File"
-msgstr "Seleccionar ruta para el archivo de datos VoxelGI"
 
 msgid "Configure Snap"
 msgstr "Configurar ajuste"
@@ -15304,18 +13829,12 @@ msgid "Exclude the files with the following expressions. Use \",\" to separate."
 msgstr ""
 "Excluir los archivos con las siguientes expresiones. Usa \",\" para separar."
 
-msgid "Example: res://addons,scenes/test/*.gd"
-msgstr "Ejemplo: res://addons,scenes/test/*.gd"
-
 msgid "Includes"
 msgstr "Inclusiones"
 
 msgid "Include the files with the following expressions. Use \",\" to separate."
 msgstr ""
 "Incluir los archivos con las siguientes expresiones. Usa \",\" para separar."
-
-msgid "Example: scripts,scenes/*/test.gd"
-msgstr "Ejemplo: scripts,scenes/*/test.gd"
 
 msgid "Rename Symbol"
 msgstr "Renombrar símbolo"
@@ -15549,20 +14068,18 @@ msgid "Importing theme failed. File is not a text editor theme file (.tet)."
 msgstr ""
 "Error al importar el tema. El archivo no es un tema de editor de texto (.tet)."
 
-msgid ""
-"Importing theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
+msgid "Importing theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
 msgstr ""
 "Error al importar el tema. El nombre del archivo no puede ser \"Default\", "
-"\"Custom\" ni \"Godot 2\"."
+"\"Custom\" ni \"Classic 2\"."
 
 msgid "Importing theme failed. Failed to copy theme file."
 msgstr "Error al importar el tema. No se pudo copiar el archivo del tema."
 
-msgid ""
-"Saving theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
+msgid "Saving theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
 msgstr ""
 "Error al guardar el tema. El nombre del archivo no puede ser \"Default\", "
-"\"Custom\" ni \"Godot 2\"."
+"\"Custom\" ni \"Classic 2\"."
 
 msgid "Saving theme failed."
 msgstr "Error al guardar el tema."
@@ -15600,8 +14117,8 @@ msgstr "Importar tema"
 msgid "Save Theme As..."
 msgstr "Guardar Tema Como..."
 
-msgid "Open '%s' in Godot online documentation."
-msgstr "Abrir '%s' en la documentación en línea de Godot."
+msgid "Open '%s' in online documentation."
+msgstr "Abrir '%s' en la documentación en línea de Iron Engine."
 
 msgid "Open in Online Docs"
 msgstr "Abrir en documentación en línea"
@@ -15609,8 +14126,8 @@ msgstr "Abrir en documentación en línea"
 msgid "Online Docs"
 msgstr "Documentación en línea"
 
-msgid "Open Godot online documentation."
-msgstr "Abrir la documentación en línea de Godot."
+msgid "Open online documentation."
+msgstr "Abrir la documentación en línea de Iron Engine."
 
 msgid "Find..."
 msgstr "Buscar..."
@@ -16114,41 +14631,14 @@ msgstr "PulseAudio"
 msgid "ALSA"
 msgstr "ALSA"
 
-msgid "RenderingDevice"
-msgstr "Dispositivo de renderizado"
-
-msgid "Forward+ Renderer"
-msgstr "Renderizador Forward+"
-
-msgid "Mobile Renderer"
-msgstr "Renderizador Mobile"
-
-msgid "Vulkan"
-msgstr "Vulkan"
-
-msgid "D3D12"
-msgstr "D3D12"
-
-msgid "Metal"
-msgstr "Metal"
-
 msgid "OpenGL"
 msgstr "OpenGL"
 
 msgid "Physics Server (2D)"
 msgstr "Servidor de Física (2D)"
 
-msgid "Godot Physics (2D)"
-msgstr "Servidor de Física (2D)"
-
 msgid "Physics Server (3D)"
 msgstr "Servidor de Física (3D)"
-
-msgid "Godot Physics (3D)"
-msgstr "Servidor de Física (3D)"
-
-msgid "Jolt Physics"
-msgstr "Jolt Physics"
 
 msgid "Text Server: Fallback"
 msgstr "Servidor de Texto: Fallback"
@@ -16222,46 +14712,11 @@ msgstr "Driver de audio PulseAudio (solo Linux)."
 msgid "ALSA audio driver (Linux only)."
 msgstr "Driver de audio ALSA (solo Linux)."
 
-msgid ""
-"RenderingDevice-based rendering (if disabled, the OpenGL backend is required)."
-msgstr ""
-"Renderizado basado en RenderingDevice (si está desactivado, se requiere el "
-"backend OpenGL)."
-
-msgid "Forward+ renderer for advanced 3D graphics."
-msgstr "Renderizador Forward+ para gráficos 3D avanzados."
-
-msgid "Mobile renderer for less advanced 3D graphics."
-msgstr "Renderizador Mobile para gráficos 3D menos avanzados."
-
-msgid "Vulkan backend of RenderingDevice."
-msgstr "Backend de Vulkan de RenderingDevice."
-
-msgid "Direct3D 12 backend of RenderingDevice."
-msgstr "Backend de Direct3D 12 de RenderingDevice."
-
-msgid "Metal backend of RenderingDevice (Apple arm64 only)."
-msgstr "Backend de Metal de RenderingDevice (solo Apple arm64)."
-
-msgid "OpenGL backend (if disabled, the RenderingDevice backend is required)."
-msgstr ""
-"Backend de OpenGL (si está deshabilitado, se requiere el backend de "
-"RenderingDevice)."
-
 msgid "PhysicsServer and capabilities for 2D."
 msgstr "PhysicsServer y capacidades para 2D."
 
-msgid "Godot Physics backend (2D)."
-msgstr "Backend de Física de Godot (2D)."
-
 msgid "PhysicsServer and capabilities for 3D."
 msgstr "PhysicsServer y capacidades para 3D."
-
-msgid "Godot Physics backend (3D)."
-msgstr "Backend de Física de Godot (3D)."
-
-msgid "Jolt Physics backend (3D only)."
-msgstr "Backend de Jolt Physics (solo 3D)."
 
 msgid ""
 "Fallback implementation of Text Server\n"
@@ -16335,13 +14790,6 @@ msgstr ""
 "clases usadas.\n"
 "Ten en cuenta que el primer escaneo podría tardar un tiempo, especialmente en "
 "proyectos grandes."
-
-msgid ""
-"Warning: Class detection for C# scripts is not currently available, and such "
-"files will be ignored."
-msgstr ""
-"Advertencia: La detección de clases para scripts C# no está disponible "
-"actualmente y dichos archivos serán ignorados."
 
 msgid ""
 "Clear cache of used classes per file? This will make it so that those files "
@@ -16469,9 +14917,6 @@ msgstr "Permite ver y editar escenas 3D."
 msgid "Allows to edit scripts using the integrated script editor."
 msgstr "Permite editar scripts utilizando el editor de scripts integrado."
 
-msgid "Provides built-in access to the Asset Store."
-msgstr "Proporciona acceso integrado a la Tienda de Assets."
-
 msgid "Allows editing the node hierarchy in the Scene dock."
 msgstr "Permite editar la jerarquía de nodos en el dock de Escena."
 
@@ -16584,8 +15029,8 @@ msgstr ""
 msgid "New profile name:"
 msgstr "Nuevo nombre de perfil:"
 
-msgid "Godot Feature Profile"
-msgstr "Perfil de características de Godot"
+msgid "Iron Engine Feature Profile"
+msgstr "Perfil de Características de Iron Engine"
 
 msgid "Import Profile(s)"
 msgstr "Importar Perfil(es)"
@@ -16881,9 +15326,6 @@ msgstr "Renombrar acción de entrada"
 msgid "Update Input Action Order"
 msgstr "Actualizar orden de acción de entrada"
 
-msgid "Project Settings (project.godot)"
-msgstr "Configuración del proyecto (project.godot)"
-
 msgid "Select a Setting or Type its Name"
 msgstr "Selecciona un ajuste o escribe su nombre"
 
@@ -16976,25 +15418,6 @@ msgstr "Editor de shaders"
 
 msgid "Toggle Shader Editor Dock"
 msgstr "Alternar panel Editor de shaders"
-
-msgid "No valid shader stages found."
-msgstr "No se encontraron etapas de shader válidas."
-
-msgid "Shader stage compiled without errors."
-msgstr "Etapa de shader compilada sin errores."
-
-msgid ""
-"File structure for '%s' contains unrecoverable errors:\n"
-"\n"
-msgstr ""
-"Estructura de archivos para '%s' contiene errores irrecuperables:\n"
-"\n"
-
-msgid "ShaderFile"
-msgstr "Archivo de shader"
-
-msgid "Toggle ShaderFile Dock"
-msgstr "Alternar panel Archivo de shader"
 
 msgid "Set Shader Global Variable"
 msgstr "Establecer variable global del shader"
@@ -17764,54 +16187,6 @@ msgstr "Clip de relleno:"
 msgid "Hold Previous:"
 msgstr "Mantener Anterior:"
 
-msgid "Determining optimal atlas size"
-msgstr "Determinando el tamaño óptimo para el atlas"
-
-msgid "Blitting albedo and emission"
-msgstr "Bliteando el albedo y la emisión"
-
-msgid "Plotting mesh into acceleration structure %d/%d"
-msgstr "Trazando malla en la estructura de aceleración %d/%d"
-
-msgid "Optimizing acceleration structure"
-msgstr "Optimizando la estructura de aceleración"
-
-msgid "Denoising %d%%"
-msgstr "Reducción de Ruido %d%%"
-
-msgid "Begin Bake"
-msgstr "Iniciar procesamiento"
-
-msgid "Preparing shaders"
-msgstr "Preparando shaders"
-
-msgid "Un-occluding geometry"
-msgstr "Desocultando geometría"
-
-msgid "Plot direct lighting"
-msgstr "Trazar iluminación directa"
-
-msgid "Plot direct lighting %d%%"
-msgstr "Iluminación directa de la parcela %d%%"
-
-msgid "Integrate indirect lighting"
-msgstr "Integrar iluminación indirecta"
-
-msgid "Integrate indirect lighting %d%%"
-msgstr "Integrar iluminación indirecta %d%%"
-
-msgid "Baking light probes"
-msgstr "Procesando sondas de luz"
-
-msgid "Integrating light probes %d%%"
-msgstr "Integrando sondas de luz %d%%"
-
-msgid "Denoising"
-msgstr "Eliminación de ruido"
-
-msgid "Retrieving textures"
-msgstr "Recuperar texturas"
-
 msgid "Class name can't be a reserved keyword"
 msgstr "El nombre de la clase no puede ser una palabra reservada"
 
@@ -17821,20 +16196,6 @@ msgstr "El nombre de la clase debe ser un identificador válido"
 msgid "Not enough bytes for decoding bytes, or invalid format."
 msgstr ""
 "No hay suficientes bytes para decodificar los bytes, o el formato es inválido."
-
-msgid ""
-"Unable to load .NET runtime, no compatible version was found.\n"
-"Attempting to create/edit a project will lead to a crash.\n"
-"\n"
-"Please install the .NET SDK 10.0 or later from https://get.dot.net and "
-"restart Godot."
-msgstr ""
-"No se pudo cargar el entorno de ejecución de .NET porque no se encontró "
-"ninguna versión compatible.\n"
-"Intentar crear o editar un proyecto provocará un bloqueo.\n"
-"\n"
-"Instala el SDK de .NET 10.0 o posterior desde https://get.dot.net y reinicia "
-"Godot."
 
 msgid "Failed to load .NET runtime"
 msgstr "Error al cargar el tiempo de ejecución .NET"
@@ -17848,19 +16209,6 @@ msgstr ""
 
 msgid ".NET assemblies not found"
 msgstr "Ensamblados .NET no encontrados"
-
-msgid ""
-"Unable to load .NET runtime, specifically hostfxr.\n"
-"Attempting to create/edit a project will lead to a crash.\n"
-"\n"
-"Please install the .NET SDK 10.0 or later from https://get.dot.net and "
-"restart Godot."
-msgstr ""
-"No se pudo cargar el entorno de ejecución de .NET, concretamente hostfxr.\n"
-"Intentar crear o editar un proyecto provocará un bloqueo.\n"
-"\n"
-"Instala el SDK de .NET 10.0 o posterior desde https://get.dot.net y reinicia "
-"Godot."
 
 msgctxt "Network"
 msgid "Down"
@@ -18314,7 +16662,7 @@ msgid ""
 "Memory in Godot is either owned natively by the engine or owned by the "
 "ObjectDB."
 msgstr ""
-"La memoria en Godot es o bien propiedad nativa del motor o bien propiedad de "
+"La memoria en Iron Engine es o bien propiedad nativa del motor o bien propiedad de "
 "ObjectDB."
 
 msgid "ObjectDB Snapshots capture only memory owned by the ObjectDB."
@@ -19919,16 +18267,6 @@ msgstr "Copiar parámetros del material"
 msgid "Paste Parameters To Material"
 msgstr "Pegar parámetros al material"
 
-msgid "Forward+/Mobile"
-msgstr "Forward+/Móvil"
-
-msgid ""
-"Only supported in the Forward+ and Mobile rendering methods, not "
-"Compatibility."
-msgstr ""
-"Solo es compatible con los métodos de renderizado Forward+ y Móvil, no con "
-"Compatibilidad."
-
 msgid "Create Shader Node"
 msgstr "Crear nodo de shader"
 
@@ -20121,8 +18459,8 @@ msgstr "Constante booleana."
 msgid "Boolean parameter."
 msgstr "Parámetro booleano."
 
-msgid "Translated to '%s' in Godot Shading Language."
-msgstr "Traducido a '%s' en Godot Shading Language."
+msgid "Translated to '%s' in Iron shading language."
+msgstr "Traducido a '%s' en Iron Engine Shading Language."
 
 msgid "'%s' input parameter for all shader modes."
 msgstr "Parámetro de entrada '%s' para todos los modos de shader."
@@ -20897,12 +19235,9 @@ msgstr ""
 "Una zona rectangular que incluye un texto descriptivo para facilitar la "
 "organización del diagrama."
 
-msgid ""
-"Custom Godot Shader Language expression, with custom amount of input and "
-"output ports. This is a direct injection of code into the vertex/fragment/"
-"light function, do not use it to write the function declarations inside."
+msgid "Custom Iron shader language expression, with custom amount of input and output ports. This is a direct injection of code into the vertex/fragment/light function, do not use it to write the function declarations inside."
 msgstr ""
-"Expresión personalizada del Lenguaje Godot Shader, con cantidad personalizada "
+"Expresión personalizada del Lenguaje Iron Engine Shader, con cantidad personalizada "
 "de puertos de entrada y salida. Esta es una inyección directa de código en la "
 "función de vértice/fragmento/luz, no la uses para escribir las declaraciones "
 "de función en su interior."
@@ -20913,13 +19248,9 @@ msgstr ""
 "Un grupo de nodos o subgrafo. Es análogo a una función en los lenguajes de "
 "sombreado textuales."
 
-msgid ""
-"Custom Godot Shader Language expression, which is placed on top of the "
-"resulted shader. You can place various function definitions inside and call "
-"it later in the Expressions. You can also declare varyings, parameters and "
-"constants."
+msgid "Custom Iron shader language expression, which is placed on top of the resulted shader. You can place various function definitions inside and call it later in the Expressions. You can also declare varyings, parameters and constants."
 msgstr ""
-"Expresión personalizada en el lenguaje de shaders de Godot, que se coloca al "
+"Expresión personalizada en el lenguaje de shaders de Iron Engine, que se coloca al "
 "inicio del shader resultante. Puedes definir varias funciones dentro y "
 "llamarlas más tarde en las Expresiones. También puedes declarar varyings, "
 "parámetros y constantes."
@@ -21151,12 +19482,10 @@ msgid "\"Min SDK\" should be a valid integer, but got \"%s\" which is invalid."
 msgstr ""
 "\"Min SDK\" debería ser un entero válido, pero obtuvo \"%s\" que es inválido."
 
-msgid ""
-"\"Min SDK\" cannot be lower than %d, which is the version needed by the Godot "
-"library."
+msgid "\"Min SDK\" cannot be lower than %d, which is the version needed by the Iron Engine library."
 msgstr ""
 "«Min SDK» no puede ser inferior a %d, que es la versión que necesita la "
-"librería de Godot."
+"librería de Iron Engine."
 
 msgid ""
 "\"Target SDK\" can only be overridden when \"Use Gradle Build\" is enabled."
@@ -21326,16 +19655,6 @@ msgid ""
 msgstr ""
 "\"SDK de Destino\" %d es superior a la versión predeterminada %d. Podría "
 "funcionar, pero no se ha probado y puede ser inestable."
-
-msgid ""
-"The \"%s\" renderer is designed for Desktop devices, and is not suitable for "
-"Android devices."
-msgstr ""
-"El renderizador \"%s\" está diseñado para dispositivos de escritorio, y no es "
-"adecuado para dispositivos Android."
-
-msgid "\"Min SDK\" should be greater or equal to %d for the \"%s\" renderer."
-msgstr "\"SDK Mínimo\" debe ser mayor o igual a %d para el renderizador \"%s\"."
 
 msgid ""
 "The project name does not meet the requirement for the package name format "
@@ -21534,9 +19853,6 @@ msgstr "Alineando APK..."
 
 msgid "Could not unzip temporary unaligned APK."
 msgstr "No se pudo descomprimir el APK no alineado temporal."
-
-msgid "Metal renderer require iOS 14+."
-msgstr "El renderizador de metal requiere iOS 14+."
 
 msgid "Debug Script Export"
 msgstr "Exportación del script de depuración"
@@ -22067,12 +20383,10 @@ msgstr "No se pudo leer el archivo: \"%s\"."
 msgid "PWA"
 msgstr "PWA"
 
-msgid ""
-"Exporting to Web is currently not supported in Godot 4 when using C#/.NET. "
-"Use Godot 3 to target Web with C#/Mono instead."
+msgid "Exporting to Web is currently not supported when using C#/.NET."
 msgstr ""
-"La exportación a Web no está soportada actualmente en Godot 4 cuando se "
-"utiliza C#/.NET. En su lugar, utiliza Godot 3 para exportar a la Web con C#/"
+"La exportación a Web no está soportada actualmente en Iron Engine 4 cuando se "
+"utiliza C#/.NET. En su lugar, utiliza Iron Engine 3 para exportar a la Web con C#/"
 "Mono."
 
 msgid ""
@@ -22248,18 +20562,6 @@ msgid ""
 msgstr ""
 "La animación de Particles2D requiere utilizar un CanvasItemMaterial con "
 "«Animación de partículas» activada."
-
-msgid ""
-"Particle trails are only available when using the Forward+ or Mobile renderer."
-msgstr ""
-"El rastro de partículas solo está disponible cuando se utiliza el "
-"renderizador Forward+ o Mobile."
-
-msgid ""
-"Particle sub-emitters are not available when using the Compatibility renderer."
-msgstr ""
-"Los subemisores de partículas no están disponibles cuando se utiliza el "
-"renderizador Compatibility."
 
 msgid ""
 "A texture with the shape of the light must be supplied to the \"Texture\" "
@@ -22552,18 +20854,6 @@ msgstr ""
 "decal no pintará objetos en ninguna capa.\n"
 "Para resolver esto, activa al menos un bit en la propiedad Cull Mask."
 
-msgid "Fog Volumes are only visible when using the Forward+ renderer."
-msgstr ""
-"Los volúmenes de niebla solo son visibles cuando se utiliza el renderizador "
-"Forward+."
-
-msgid ""
-"Fog Volumes need volumetric fog to be enabled in the scene's Environment in "
-"order to be visible."
-msgstr ""
-"Los volúmenes de niebla necesitan que la niebla volumétrica esté activada en "
-"el Entorno de la escena para ser visibles."
-
 msgid "Nothing is visible because meshes have not been assigned to draw passes."
 msgstr ""
 "No hay nada visible porque no se han asignado mallas para los pases de dibujo."
@@ -22599,24 +20889,6 @@ msgid ""
 msgstr ""
 "Trails activadas, pero faltan uno o más materiales de malla o no están "
 "configurados para el renderizado de rutas."
-
-msgid ""
-"Particle sub-emitters are only available when using the Forward+ or Mobile "
-"renderer."
-msgstr ""
-"Los subemisores de partículas solo están disponibles cuando se utiliza el "
-"renderizador Forward+ o Mobile."
-
-msgid ""
-"The Bake Mask has no bits enabled, which means baking will not produce any "
-"collision for this GPUParticlesCollisionSDF3D.\n"
-"To resolve this, enable at least one bit in the Bake Mask property."
-msgstr ""
-"La Máscara de Procesamiento no tiene ningún bit activado, lo que significa "
-"que el procesamiento no generará ninguna colisión para este "
-"GPUParticlesCollisionSDF3D.\n"
-"Para resolver esto, activa al menos un bit en la propiedad Máscara de "
-"Procesamiento."
 
 msgid ""
 "Detecting settings with no target set! IterateIK3D must have a target to work."
@@ -22661,68 +20933,6 @@ msgid ""
 msgstr ""
 "El renderizado de sombras de luces de área no funciona en el modo de "
 "renderizado de Compatibilidad."
-
-msgid "Finding meshes, lights and probes"
-msgstr "Encontrar mallas, luces y sondas"
-
-msgid "Preparing geometry %d/%d"
-msgstr "Preparando geometría %d/%d"
-
-msgid "Creating probes"
-msgstr "Crear sondas"
-
-msgid "Creating probes from mesh %d/%d"
-msgstr "Creación de sondas a partir de la malla %d/%d"
-
-msgid "Preparing Lightmapper"
-msgstr "Preparando el mapeador de luz"
-
-msgid "Preparing Environment"
-msgstr "Preparando entorno"
-
-msgid "Generating Probe Volumes"
-msgstr "Generando volúmenes de sonda"
-
-msgid "Generating Probe Acceleration Structures"
-msgstr "Generando estructuras de aceleración de la sonda"
-
-msgid ""
-"Lightmaps can only be baked from a GPU that supports the RenderingDevice "
-"backends.\n"
-"Your GPU (%s) does not support RenderingDevice, as it does not support "
-"Vulkan, Direct3D 12, or Metal.\n"
-"Lightmap baking will not be available on this device, although rendering "
-"existing baked lightmaps will work."
-msgstr ""
-"Los Lightmaps solo pueden bakearse desde una GPU que admita los backends de "
-"RenderingDevice.\n"
-"Tu GPU (%s) no es compatible con RenderingDevice, ya que no admite Vulkan, "
-"Direct3D 12 o Metal.\n"
-"El bakeado de Lightmap no estará disponible en este dispositivo, aunque el "
-"renderizado de Lightmaps ya bakeados sí funcionará."
-
-msgid ""
-"The lightmap has no baked shadowmask textures. Please rebake with the "
-"Shadowmask Mode set to anything other than None."
-msgstr ""
-"El lightmap no tiene texturas de máscara de sombras procesadas. Por favor, "
-"vuelve a procesarlo con el Modo de máscara de sombras establecido en "
-"cualquier opción distinta de None."
-
-msgid ""
-"Lightmaps cannot be baked on %s. Rendering existing baked lightmaps will "
-"still work."
-msgstr ""
-"No se pueden bakear Lightmaps en %s. El renderizado de Lightmaps ya bakeados "
-"seguirá funcionando."
-
-msgid ""
-"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
-"compile-time. Rendering existing baked lightmaps will still work."
-msgstr ""
-"No se pueden bakear Lightmaps, ya que el módulo lightmapper_rd fue "
-"deshabilitado en tiempo de compilación. El renderizado de Lightmaps ya "
-"bakeados seguirá funcionando."
 
 msgid "Forward axis and primary rotation axis must not be parallel."
 msgstr "El eje de avance y el eje de rotación principal no deben ser paralelos."
@@ -23087,46 +21297,6 @@ msgstr ""
 "está establecida en 0.\n"
 "Para solucionarlo, aumente el margen final del rango de visibilidad por "
 "encima de 0."
-
-msgid ""
-"GeometryInstance3D transparency is only available when using the Forward+ "
-"renderer."
-msgstr ""
-"La transparencia de GeometryInstance3D solo está disponible cuando se utiliza "
-"el renderizador Forward+."
-
-msgid ""
-"GeometryInstance3D visibility range transparency fade is only available when "
-"using the Forward+ renderer."
-msgstr ""
-"La atenuación de transparencia del rango de visibilidad de GeometryInstance3D "
-"solo está disponible cuando se utiliza el renderizador Forward+."
-
-msgid "Plotting Meshes"
-msgstr "Trazando mallas"
-
-msgid "Generating Distance Field"
-msgstr "Generando campo de distancia"
-
-msgid "Finishing Plot"
-msgstr "Finalizar trazado"
-
-msgid ""
-"VoxelGI nodes are not supported when using the Compatibility renderer yet. "
-"Support will be added in a future release."
-msgstr ""
-"Los nodos VoxelGI no son compatibles aún con el renderizador Compatibility. "
-"Se añadirá soporte en una futura versión."
-
-msgid "VoxelGI nodes are not supported when using the Dummy renderer."
-msgstr "Los nodos VoxelGI no son compatibles al usar el renderizador Dummy."
-
-msgid ""
-"No VoxelGI data set, so this node is disabled. Bake static objects to enable "
-"GI."
-msgstr ""
-"No hay datos de VoxelGI configurados, por lo que este nodo está desactivado. "
-"Procesa objetos estáticos para habilitar GI."
 
 msgid ""
 "To have any visible effect, WorldEnvironment requires its \"Environment\" "
@@ -23556,7 +21726,7 @@ msgid ""
 "Please check the Godot documentation for information about migration."
 msgstr ""
 "Este nodo está marcado como obsoleto y será removido en futuras versiones.\n"
-"Por favor consulta la documentación de Godot para obtener información sobre "
+"Por favor consulta la documentación de Iron Engine para obtener información sobre "
 "migración."
 
 msgid ""
@@ -24104,16 +22274,6 @@ msgstr ""
 
 msgid "'hint_screen_texture' is not supported in '%s' shaders."
 msgstr "'hint_screen_texture' no es compatible en shaders '%s'."
-
-msgid ""
-"'hint_normal_roughness_texture' is only available when using the Forward+ "
-"renderer."
-msgstr ""
-"'hint_normal_roughness_texture' solo está disponible cuando se usa el "
-"renderizador Forward+."
-
-msgid "'hint_normal_roughness_texture' is not supported in '%s' shaders."
-msgstr "'hint_normal_roughness_texture' no está soportado en '%s' shaders."
 
 msgid "'hint_depth_texture' is not supported in '%s' shaders."
 msgstr "'hint_depth_texture' no está soportado en '%s' shaders."
