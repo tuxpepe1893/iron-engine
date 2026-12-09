@@ -46,6 +46,7 @@
 #include "editor/editor_node.h"
 #include "editor/editor_string_names.h"
 #include "editor/gui/editor_bottom_panel.h"
+#include "editor/settings/editor_command_palette.h"
 #include "editor/settings/editor_settings.h"
 #include "editor/settings/event_listener_line_edit.h"
 #include "editor/themes/editor_scale.h"
@@ -1019,8 +1020,8 @@ void WorldScape3DAssetDock::update_dock() {
 	_editor_dock->set_title(TTRC("Terrain Assets"));
 	_editor_dock->set_layout_key("WorldScape3DAssets");
 	_editor_dock->set_icon_name("WorldScape3D");
-	// Alt+T toggles the dock when it sits in the bottom panel.
-	_editor_dock->set_dock_shortcut(ED_SHORTCUT("bottom_panels/toggle_terrain_assets_bottom_panel", TTRC("Toggle Terrain Assets Bottom Panel"), KeyModifierMask::ALT | Key::T));
+	// No default key: Alt+T is "Show Opened Scenes List". Bindable and in the command palette.
+	_editor_dock->set_dock_shortcut(ED_SHORTCUT_AND_COMMAND("bottom_panels/toggle_terrain_assets_bottom_panel", TTRC("Toggle Terrain Assets Bottom Panel")));
 	_editor_dock->set_available_layouts(EditorDock::DOCK_LAYOUT_ALL);
 	_editor_dock->set_default_slot(static_cast<EditorDock::DockSlot>(_slot));
 	_editor_dock->add_child(this);
