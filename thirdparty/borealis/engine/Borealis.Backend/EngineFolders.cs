@@ -11,8 +11,14 @@ internal static class EngineFolders
 	/// <summary>The native folder's name under <c>game/bin</c>: <c>win64</c>, <c>linuxsteamrt64</c> or <c>osxarm64</c>.</summary>
 	public static string Native { get; } = OperatingSystem.IsWindows() ? "win64" : OperatingSystem.IsMacOS() ? "osxarm64" : "linuxsteamrt64";
 
-	/// <summary><paramref name="game"/>'s native folder, <c>game/bin/win64</c> on Windows.</summary>
-	public static string NativeIn( string game ) => Path.Combine( game, "bin", Native );
+	/// <summary>
+	/// Iron Engine: a folder to use as the native folder whatever the game folder is, set before the first <see cref="BackendDevice"/>
+	/// is made. Null keeps upstream's <c>game/bin/&lt;native&gt;</c>. Lets a host keep Slang (downloaded, not committed) apart from the content.
+	/// </summary>
+	public static string NativeFolder { get; set; }
+
+	/// <summary><paramref name="game"/>'s native folder, <c>game/bin/win64</c> on Windows (or <see cref="NativeFolder"/>).</summary>
+	public static string NativeIn( string game ) => NativeFolder is { Length: > 0 } folder ? folder : Path.Combine( game, "bin", Native );
 
 	/// <summary>A native library's file name: <c>slang.dll</c> on Windows, <c>libslang.so</c> on Linux.</summary>
 	public static string Library( string name ) => OperatingSystem.IsWindows() ? $"{name}.dll" : OperatingSystem.IsMacOS() ? $"lib{name}.dylib" : $"lib{name}.so";
