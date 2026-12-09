@@ -259,6 +259,21 @@ void MaterialStorage::material_set_next_pass(RID p_material, RID p_next_material
 	material->next_pass = p_next_material;
 }
 
+void MaterialStorage::get_shader_instance_parameter_list(RID p_shader, List<PropertyInfo> *p_param_list) const {
+	DummyShader *shader = shader_owner.get_or_null(p_shader);
+	ERR_FAIL_NULL(shader);
+	// Same contract as the GLES3 storage: slot metadata is returned as "instance_index:<n>" in the hint string.
+	for (const KeyValue<StringName, ShaderLanguage::ShaderNode::Uniform> &E : shader->uniforms) {
+		if (E.value.scope != ShaderLanguage::ShaderNode::Uniform::SCOPE_INSTANCE) {
+			continue;
+		}
+		PropertyInfo info = ShaderLanguage::uniform_to_property_info(E.value);
+		info.name = E.key;
+		info.hint_string = "instance_index:" + itos(E.value.instance_index);
+		p_param_list->push_back(info);
+	}
+}
+
 void MaterialStorage::material_get_instance_shader_parameters(RID p_material, List<InstanceShaderParam> *r_parameters) {
 	DummyMaterial *material = material_owner.get_or_null(p_material);
 	ERR_FAIL_NULL(material);

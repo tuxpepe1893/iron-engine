@@ -296,4 +296,47 @@ TEST_CASE("[Curve2D] Even length tessellation") {
 	CHECK(curve->tessellate_even_length().size() > default_size + 5);
 }
 
+TEST_CASE("[Curve2D] Handle reset and auto smooth") {
+	Ref<Curve2D> curve = memnew(Curve2D);
+	curve->add_point(Vector2(0, 0), Vector2(1, 1), Vector2(2, 2));
+	curve->add_point(Vector2(60, 0), Vector2(3, 3), Vector2(4, 4));
+	curve->add_point(Vector2(60, 60), Vector2(5, 5), Vector2(6, 6));
+	curve->add_point(Vector2(0, 60), Vector2(7, 7), Vector2(8, 8));
+
+	curve->reset_point_handles(1);
+	CHECK(curve->get_point_in(1) == Vector2());
+	CHECK(curve->get_point_out(1) == Vector2());
+	CHECK(curve->get_point_out(0) == Vector2(2, 2));
+
+	ERR_PRINT_OFF;
+	curve->reset_point_handles(10); // Out of bounds, must only print an error.
+	ERR_PRINT_ON;
+
+	curve->smooth_all_points();
+	// Endpoints stay sharp, interior points get a mirrored (next - prev) / 6 tangent.
+	CHECK(curve->get_point_in(0) == Vector2());
+	CHECK(curve->get_point_out(0) == Vector2());
+	CHECK(curve->get_point_out(3) == Vector2());
+	CHECK(curve->get_point_out(1).is_equal_approx((Vector2(60, 60) - Vector2(0, 0)) / 6.0));
+	CHECK(curve->get_point_in(1).is_equal_approx(-curve->get_point_out(1)));
+	CHECK(curve->get_point_out(2).is_equal_approx((Vector2(0, 60) - Vector2(60, 0)) / 6.0));
+
+	const real_t smooth_length = curve->get_baked_length();
+	curve->reset_all_points_handles();
+	for (int i = 0; i < curve->get_point_count(); i++) {
+		CHECK(curve->get_point_in(i) == Vector2());
+		CHECK(curve->get_point_out(i) == Vector2());
+	}
+	// Straight segments: 60 + 60 + 60. The baked cache must have been invalidated.
+	CHECK(curve->get_baked_length() == doctest::Approx(180.0));
+	CHECK(curve->get_baked_length() != doctest::Approx(smooth_length));
+
+	// Fewer than three points: nothing to smooth with, handles are left alone.
+	Ref<Curve2D> two = memnew(Curve2D);
+	two->add_point(Vector2(0, 0), Vector2(), Vector2(1, 2));
+	two->add_point(Vector2(10, 0));
+	two->smooth_all_points();
+	CHECK(two->get_point_out(0) == Vector2(1, 2));
+}
+
 } // namespace TestCurve2D

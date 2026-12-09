@@ -774,7 +774,11 @@ String TextEdit::_get_accessibility_name() const {
 
 void TextEdit::_notification(int p_what) {
 	switch (p_what) {
-		case NOTIFICATION_EXIT_TREE:
+		case NOTIFICATION_EXIT_TREE: {
+			// The viewport sends no mouse release for a removed control.
+			click_select_held->stop();
+			[[fallthrough]];
+		}
 		case NOTIFICATION_ACCESSIBILITY_INVALIDATE: {
 			text.clear_accessibility();
 		} break;
@@ -908,6 +912,8 @@ void TextEdit::_notification(int p_what) {
 		case NOTIFICATION_WM_WINDOW_FOCUS_OUT: {
 			window_has_focus = false;
 			draw_caret = false;
+			// A release in another window never reaches gui_input.
+			click_select_held->stop();
 			queue_redraw();
 			set_selection_mode(SelectionMode::SELECTION_MODE_NONE);
 		} break;
@@ -9228,7 +9234,9 @@ void TextEdit::_selection_changed(int p_caret) {
 
 void TextEdit::_click_selection_held() {
 	// Update the selection mode on a timer so it is updated when the view scrolls even if the mouse isn't moving.
-	if (!Input::get_singleton()->is_mouse_button_pressed(MouseButton::LEFT)) {
+	// The physical button is not checked: events pushed to a SubViewport come without one. A mouse release stops the timer.
+	if (has_ime_text()) {
+		// Mouse up is ignored in IME input mode, so it would not stop the timer.
 		click_select_held->stop();
 		return;
 	}

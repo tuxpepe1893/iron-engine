@@ -293,4 +293,43 @@ TEST_CASE("[Curve3D] Even length tessellation") {
 	CHECK(curve->tessellate_even_length().size() > default_size + 5);
 }
 
+TEST_CASE("[Curve3D] Handle reset and auto smooth") {
+	Ref<Curve3D> curve = memnew(Curve3D);
+	curve->add_point(Vector3(0, 0, 0), Vector3(1, 1, 1), Vector3(2, 2, 2));
+	curve->add_point(Vector3(40, 0, 0), Vector3(3, 3, 3), Vector3(4, 4, 4));
+	curve->add_point(Vector3(40, 40, 0), Vector3(5, 5, 5), Vector3(6, 6, 6));
+	curve->add_point(Vector3(0, 40, 0), Vector3(7, 7, 7), Vector3(8, 8, 8));
+
+	curve->reset_point_handles(2);
+	CHECK(curve->get_point_in(2) == Vector3());
+	CHECK(curve->get_point_out(2) == Vector3());
+	CHECK(curve->get_point_out(1) == Vector3(4, 4, 4));
+
+	ERR_PRINT_OFF;
+	curve->reset_point_handles(-1);
+	ERR_PRINT_ON;
+
+	// Open curve: neighbours are clamped at the ends.
+	curve->smooth_all_points();
+	CHECK(curve->get_point_out(0).is_equal_approx((Vector3(40, 0, 0) - Vector3(0, 0, 0)) * 0.25));
+	CHECK(curve->get_point_out(1).is_equal_approx((Vector3(40, 40, 0) - Vector3(0, 0, 0)) * 0.25));
+	CHECK(curve->get_point_in(1).is_equal_approx(-curve->get_point_out(1)));
+	CHECK(curve->get_point_out(3).is_equal_approx((Vector3(0, 40, 0) - Vector3(40, 40, 0)) * 0.25));
+
+	// Closed curve: neighbours wrap around.
+	curve->set_closed(true);
+	curve->smooth_all_points();
+	CHECK(curve->get_point_out(0).is_equal_approx((Vector3(40, 0, 0) - Vector3(0, 40, 0)) * 0.25));
+	CHECK(curve->get_point_out(3).is_equal_approx((Vector3(0, 0, 0) - Vector3(40, 40, 0)) * 0.25));
+
+	const real_t smooth_length = curve->get_baked_length();
+	curve->reset_all_points_handles();
+	for (int i = 0; i < curve->get_point_count(); i++) {
+		CHECK(curve->get_point_in(i) == Vector3());
+		CHECK(curve->get_point_out(i) == Vector3());
+	}
+	CHECK(curve->get_baked_length() == doctest::Approx(160.0));
+	CHECK(curve->get_baked_length() != doctest::Approx(smooth_length));
+}
+
 } // namespace TestCurve3D
