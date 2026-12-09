@@ -10,6 +10,7 @@ import base64
 import json
 import os
 import selectors
+import signal
 import subprocess
 import sys
 import tempfile
@@ -270,7 +271,8 @@ def main():
                     "render": "headless",
                     "scene": "res://main.tscn",
                     "fixed_fps": 30,
-                    "quit_after": 100000,
+                    # Frames are not paced with fixed_fps, so this is only a backstop: keep it far from reachable.
+                    "quit_after": 1000000000,
                     "args": ["--user-flag"],
                 },
             )
@@ -279,13 +281,50 @@ def main():
             assert (
                 line[line.index("--scene") + 1] == "res://main.tscn" and line[line.index("--fixed-fps") + 1] == "30"
             ), line
-            assert line[line.index("--quit-after") + 1] == "100000" and line[-2:] == ["--", "--user-flag"], line
+            assert line[line.index("--quit-after") + 1] == "1000000000" and line[-2:] == ["--", "--user-flag"], line
             session.wait_connected()
             failed = session.game("capture", fail=True)
             assert "headless" in failed["content"][0]["text"], failed
             assert failed["structuredContent"]["error"]["code"] == "unavailable", failed
             session.game("wait_frames", frames=2)  # everything else still works headless
             assert session.text("project_config", {"action": "stop"}) == "Stopped"
+
+            # -- a game that dies while the host waits for its reply fails the call at once (issue #239): the host used
+            # to poll the closed socket until the timeout, printing an error for every poll
+            running = session.json(
+                "project_config",
+                {"action": "run", "render": "headless", "scene": "res://main.tscn", "fixed_fps": 30},
+            )
+            session.wait_connected()
+            os.kill(running["pid"], signal.SIGSTOP)  # the game cannot answer, so the call is certainly pending
+            session.sequence += 1
+            request = {
+                "jsonrpc": "2.0",
+                "id": session.sequence,
+                "method": "tools/call",
+                "params": {
+                    "name": "game_control",
+                    "arguments": {"action": "wait_frames", "frames": 100, "timeout": 60},
+                },
+            }
+            session.process.stdin.write(json.dumps(request) + "\n")
+            session.process.stdin.flush()
+            time.sleep(1.0)
+            os.kill(running["pid"], signal.SIGKILL)
+            started = time.monotonic()
+            assert session.selector.select(20), "the host kept waiting on a dead bridge"
+            gone = json.loads(session.process.stdout.readline())["result"]
+            assert gone.get("isError") and "disconnected" in gone["content"][0]["text"], gone
+            assert time.monotonic() - started < 20
+            # let the server notice the death on its own (it logs that), then stop has nothing left to do
+            noticed = f"Game process {running['pid']} exited"
+            for _ in range(300):
+                if noticed.encode() in os.pread(errors.fileno(), 1 << 20, 0):
+                    break
+                time.sleep(0.1)
+            else:
+                raise AssertionError("the server never noticed that the game died")
+            session.tool("project_config", {"action": "stop"}, fail=True)
 
             # -- bad run arguments
             session.tool("project_config", {"action": "run", "render": "sideways"}, fail=True)

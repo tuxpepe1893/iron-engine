@@ -413,8 +413,8 @@ Array MCPTools::get_builtin_tool_definitions() {
 		props["content"] = MCPSchemaBuilder::make_string_property("Content for 'create_file_res'");
 		props["scene"] = MCPSchemaBuilder::make_string_property("run: scene to play instead of the main scene (res://...)");
 		props["render"] = MCPSchemaBuilder::make_enum_property("run: auto (default) is background when a display is available, else headless. background renders with a hidden/unfocused window and no audio (needed for game_control capture); window is a normal window; headless draws nothing.", _strings({ "auto", "headless", "background", "window" }));
-		props["fixed_fps"] = MCPSchemaBuilder::make_integer_property("run: --fixed-fps (deterministic frame time)", 1);
-		props["quit_after"] = MCPSchemaBuilder::make_integer_property("run: quit after this many frames", 1);
+		props["fixed_fps"] = MCPSchemaBuilder::make_integer_property("run: --fixed-fps (deterministic frame time; frames are not paced to real time, so the game runs as fast as it can)", 1);
+		props["quit_after"] = MCPSchemaBuilder::make_integer_property("run: quit after this many frames (with fixed_fps a game reaches it within seconds)", 1);
 		props["args"] = MCPSchemaBuilder::make_array_property("run: extra engine arguments appended to the command line", MCPSchemaBuilder::make_string_property(""));
 		props["tail"] = MCPSchemaBuilder::make_integer_property("output: number of trailing log lines to return (default 200)", 1, 100000);
 		props["since"] = MCPSchemaBuilder::make_integer_property("output: byte offset from a previous next_offset; returns only newer log text", 0);

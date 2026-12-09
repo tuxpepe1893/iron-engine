@@ -302,6 +302,19 @@ Dictionary MCPBridge::send_command(const String &p_action, const Dictionary &p_a
 	Vector<uint8_t> raw_buffer;
 	while (OS::get_singleton()->get_ticks_msec() - start_time < timeout_msec) {
 		conn->poll();
+		if (conn->get_status() != StreamPeerTCP::STATUS_CONNECTED) {
+			// The peer closed the socket (poll() noticed): the game exited or dropped the bridge. Waiting on the dead
+			// socket until the timeout hides that, and each get_available_bytes() on it prints an error.
+			MutexLock lock(mutex);
+			if (connection == conn) {
+				connection.unref();
+				authenticated = false;
+			}
+			Dictionary err;
+			err["error"] = "Game disconnected before it replied (the game process exited or closed the bridge)";
+			err["code"] = "unavailable";
+			return err;
+		}
 		int avail = conn->get_available_bytes();
 		if (avail > 0) {
 			uint8_t buf[4096];
