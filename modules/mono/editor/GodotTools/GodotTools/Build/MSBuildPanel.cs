@@ -73,6 +73,8 @@ namespace GodotTools.Build
                 text.Append('\n').Append(report.Reason);
             if (!string.IsNullOrEmpty(report.Result.Diagnostic) && report.Result.Diagnostic != report.Reason)
                 text.Append('\n').Append(report.Result.Diagnostic);
+            foreach (var note in report.MigrationNotes)
+                text.Append('\n').Append(note.Severity).Append(": ").Append(note.Message);
             return text.ToString();
         }
 
@@ -86,10 +88,16 @@ namespace GodotTools.Build
                 return;
 
             bool failed = report.Result.Status is Iron.HotReload.ReloadStatus.Rejected or Iron.HotReload.ReloadStatus.Faulted;
-            if (failed && report.Diagnostics.Count > 0)
+            var items = new System.Collections.Generic.List<Iron.HotReload.ReloadDiagnostic>();
+            if (failed)
+                items.AddRange(report.Diagnostics);
+            foreach (var note in report.MigrationNotes)
+                if (note.Severity != "info")
+                    items.Add(note);
+            if (items.Count > 0)
             {
                 var diagnostics = new System.Collections.Generic.List<BuildDiagnostic>();
-                foreach (var item in report.Diagnostics)
+                foreach (var item in items)
                 {
                     diagnostics.Add(new BuildDiagnostic
                     {
@@ -106,7 +114,7 @@ namespace GodotTools.Build
                 _reloadProblemsShown = true;
                 UpdateBuildStateIcon();
             }
-            else if (_reloadProblemsShown && !failed)
+            else if (_reloadProblemsShown)
             {
                 _problemsView.Clear();
                 _reloadProblemsShown = false;
@@ -187,7 +195,7 @@ namespace GodotTools.Build
             switch (option)
             {
                 case BuildMenuOptions.ToggleHotReload:
-                    ProjectSettings.SetSetting(HotReloadEnabledSetting, !ProjectSettings.GetSetting(HotReloadEnabledSetting, false).AsBool());
+                    ProjectSettings.SetSetting(HotReloadEnabledSetting, !ProjectSettings.GetSetting(HotReloadEnabledSetting, true).AsBool());
                     break;
                 case BuildMenuOptions.ToggleFastReload:
                     ProjectSettings.SetSetting(HotReloadDeltaSetting, !ProjectSettings.GetSetting(HotReloadDeltaSetting, true).AsBool());
@@ -207,7 +215,7 @@ namespace GodotTools.Build
             var menu = _buildMenuButton?.GetPopup();
             if (menu == null)
                 return;
-            menu.SetItemChecked(menu.GetItemIndex((int)BuildMenuOptions.ToggleHotReload), ProjectSettings.GetSetting(HotReloadEnabledSetting, false).AsBool());
+            menu.SetItemChecked(menu.GetItemIndex((int)BuildMenuOptions.ToggleHotReload), ProjectSettings.GetSetting(HotReloadEnabledSetting, true).AsBool());
             menu.SetItemChecked(menu.GetItemIndex((int)BuildMenuOptions.ToggleFastReload), ProjectSettings.GetSetting(HotReloadDeltaSetting, true).AsBool());
             menu.SetItemChecked(menu.GetItemIndex((int)BuildMenuOptions.ToggleInProcessCompiler), ProjectSettings.GetSetting(HotReloadCompilerSetting, "auto").AsString() != "dotnet");
         }

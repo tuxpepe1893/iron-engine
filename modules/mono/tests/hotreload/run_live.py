@@ -58,6 +58,17 @@ def main():
     parser.add_argument(
         "--swap-budget-ms", type=int, default=0, help="fail when a swap save takes longer (0 = no budget)"
     )
+    parser.add_argument(
+        "--defaults",
+        action="store_true",
+        help="leave IRON_CSHARP_HOT_RELOAD unset so the dotnet/hot_reload/enabled default turns hot reload on, set dotnet/hot_reload/log_level=verbose "
+        "in the project and require the migration summary of a swap in the game's output",
+    )
+    parser.add_argument(
+        "--disabled",
+        action="store_true",
+        help="run with IRON_CSHARP_HOT_RELOAD=0 and require that the game starts without hot reload (the variable beats the project setting)",
+    )
     parser.add_argument("--json", type=Path, help="write the per-cycle latency records here")
     args = parser.parse_args()
 
@@ -88,8 +99,9 @@ def main():
     if args.editor:
         source = source.replace("public partial class Live", "[Tool]\npublic partial class Live")
     (project / "Live.cs").write_text(source)
+    log_level = 'hot_reload/log_level="verbose"\n' if args.defaults else ""
     (project / "project.iron").write_text(
-        'config_version=5\n_custom_features="dotnet"\n[application]\nconfig/name="IronHotReloadLive"\nconfig/features=PackedStringArray("C#", "GL Compatibility")\nrun/main_scene="res://Live.tscn"\n[dotnet]\nproject/assembly_name="IronHotReloadLive"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
+        f'config_version=5\n_custom_features="dotnet"\n[application]\nconfig/name="IronHotReloadLive"\nconfig/features=PackedStringArray("C#", "GL Compatibility")\nrun/main_scene="res://Live.tscn"\n[dotnet]\nproject/assembly_name="IronHotReloadLive"\n{log_level}[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
     )
     (project / "Live.tscn").write_text(
         '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://Live.cs" id="1"]\n[node name="Live" type="Node3D"]\nscript = ExtResource("1")\n'
@@ -115,6 +127,10 @@ def main():
         IRON_CSHARP_HOT_RELOAD="1",
         IRON_CSHARP_PROJECT=str(project / "IronHotReloadLive.csproj"),
     )
+    if args.defaults:
+        del env["IRON_CSHARP_HOT_RELOAD"]
+    if args.disabled:
+        env["IRON_CSHARP_HOT_RELOAD"] = "0"
     if args.compiler:
         env["IRON_CSHARP_HOT_RELOAD_COMPILER"] = args.compiler
     command = [str(engine), "--headless", "--path", str(project)]
@@ -190,6 +206,11 @@ def main():
                 print(line, end="", flush=True)
                 log.write(line)
                 log.flush()
+                if args.disabled and "IRON_HOT_RELOAD_LIVE_READY" in line:
+                    if "C# hot reload ready" in (project / "runtime.log").read_text():
+                        raise RuntimeError(f"Hot reload started although IRON_CSHARP_HOT_RELOAD=0; evidence: {project}")
+                    print("LIVE_DISABLED hot reload stayed off", flush=True)
+                    return
                 if "IRON_HOT_RELOAD_LIVE_READY" in line and not started:
                     started = True
                     if args.compiler == "dotnet":
@@ -256,6 +277,9 @@ def main():
         if process.returncode != 0:
             raise RuntimeError(f"Live reload process exited with {process.returncode}")
         check_budgets(args, records, project)
+        if args.defaults and any(r["kind"] == "swap" for r in records):
+            if not re.search(r"C# hot reload: Migrated \d+ instances", (project / "runtime.log").read_text()):
+                raise RuntimeError(f"No migration summary in the output of a swap with log_level=verbose; evidence: {project}")
         if args.json:
             args.json.write_text(json.dumps(records, indent=2))
         (project / "latency.json").write_text(json.dumps(records, indent=2))

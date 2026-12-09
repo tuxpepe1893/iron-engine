@@ -116,11 +116,20 @@ void CSharpLanguage::init() {
 #endif // DEBUG_ENABLED
 
 	GLOBAL_DEF("dotnet/project/assembly_name", "");
-	GLOBAL_DEF("dotnet/hot_reload/enabled", false);
+	GLOBAL_DEF("dotnet/hot_reload/enabled", true);
 	// Read the project preference before entering CoreCLR. Managed bindings cannot
 	// query ProjectSettings until native callback initialization is complete.
+	// Only the editor binary (the editor and the games it runs) honours the setting; exported builds need the
+	// environment variable. IRON_CSHARP_HOT_RELOAD wins either way: 0 turns hot reload off.
+#ifdef TOOLS_ENABLED
 	if (!OS::get_singleton()->has_environment("IRON_CSHARP_HOT_RELOAD") && bool(GLOBAL_GET("dotnet/hot_reload/enabled"))) {
 		OS::get_singleton()->set_environment("IRON_CSHARP_HOT_RELOAD", "1");
+	}
+#endif
+	// How much of the object migration of a reload (warnings, errors, slow types) is printed and shown in the editor.
+	GLOBAL_DEF(PropertyInfo(Variant::STRING, "dotnet/hot_reload/log_level", PROPERTY_HINT_ENUM, "off,warnings,verbose"), "warnings");
+	if (!OS::get_singleton()->has_environment("IRON_CSHARP_HOT_RELOAD_LOG")) {
+		OS::get_singleton()->set_environment("IRON_CSHARP_HOT_RELOAD_LOG", GLOBAL_GET("dotnet/hot_reload/log_level"));
 	}
 	// Which source produces reloads: the persistent in-process compiler ("service"), plain `dotnet build` ("dotnet"),
 	// or the compiler when it is available and `dotnet build` otherwise ("auto"). Environment variables win.

@@ -103,7 +103,7 @@ public static class DevelopmentReload
             if (editorApi != null) { _hub = new ReloadHub(_source, GD.Print); _source = _hub; }
         }
         HotReload.Configure(_source.RequestBuild);
-        _pump = new ReloadPump(_source, new PumpHost());
+        _pump = new ReloadPump(_source, new PumpHost()) { LogLevel = MigrationLog.LevelFromEnvironment() };
         HotReloadBridge.FrameAction = Tick;
         HotReloadBridge.ShutdownAction = Shutdown;
         _source.Start();
@@ -136,6 +136,13 @@ public static class DevelopmentReload
         public void Publish(ReloadReport report)
         {
             GD.Print(report.LogLine());
+            foreach (var note in report.MigrationNotes)
+            {
+                var text = "C# hot reload: " + note.Message;
+                if (note.IsError) GD.PushError(text);
+                else if (note.Severity == "warning") GD.PushWarning(text);
+                else GD.Print(text);
+            }
             ReloadReport.Last = report;
             HotReload.Publish(report.Result, DevelopmentReload.Report);
             if (!EngineDebugger.IsActive()) return;

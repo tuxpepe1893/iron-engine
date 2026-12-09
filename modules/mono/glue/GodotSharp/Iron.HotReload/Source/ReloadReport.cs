@@ -20,6 +20,9 @@ public sealed record ReloadReport(
     /// </summary>
     public bool GeneratedMetadataStale { get; init; }
 
+    /// <summary>What the object migration of a swap noted for the developer (see <see cref="MigrationLog"/>); empty for a delta and when the log level is off.</summary>
+    public IReadOnlyList<ReloadDiagnostic> MigrationNotes { get; init; } = Array.Empty<ReloadDiagnostic>();
+
     public const string KindDelta = "delta";
     public const string KindSwap = "swap";
     public const string KindNone = "none";
@@ -85,6 +88,7 @@ public static class ReloadStatusMessage
             EncodeDiagnostics(report.Diagnostics),
             report.Source,
             report.GeneratedMetadataStale ? "1" : "0",
+            EncodeDiagnostics(report.MigrationNotes),
         };
     }
 
@@ -104,6 +108,7 @@ public static class ReloadStatusMessage
         return new ReloadReport(result, Text(data, 5), reason.Length == 0 ? null : reason, stages, TimeSpan.FromMilliseconds(Number(data, 7)), diagnostics, Text(data, 10))
         {
             GeneratedMetadataStale = data.Count > 11 && Text(data, 11) == "1",
+            MigrationNotes = data.Count > 12 ? DecodeDiagnostics(Text(data, 12)) : Array.Empty<ReloadDiagnostic>(),
         };
     }
 
@@ -158,4 +163,47 @@ public static class ReloadStatusMessage
     private static string Value(TimeSpan span) => span.TotalMilliseconds.ToString("F1", CultureInfo.InvariantCulture);
     private static string Text(IReadOnlyList<object?> data, int index) => Convert.ToString(data[index], CultureInfo.InvariantCulture) ?? "";
     private static double Number(IReadOnlyList<object?> data, int index) => data[index] is IConvertible value ? value.ToDouble(CultureInfo.InvariantCulture) : 0;
+}
+
+/// <summary>How much of a reload's object migration is shown to the developer: the <c>dotnet/hot_reload/log_level</c> project setting, like s&amp;box's <c>hotload_log</c>.</summary>
+public enum HotloadLogLevel
+{
+    Off,
+    /// <summary>Migration warnings and errors, and types that were slow or large to migrate.</summary>
+    Warnings,
+    /// <summary>Also informational and trace entries and a summary of the migration.</summary>
+    Verbose,
+}
+
+/// <summary>Turns the <see cref="HotloadResult"/> of a reload into notes for the developer.</summary>
+public static class MigrationLog
+{
+    public const string EnvironmentVariable = "IRON_CSHARP_HOT_RELOAD_LOG";
+    public const string WarningId = "HOTLOAD";
+    public const string SlowTypeId = "HOTLOADSLOW";
+
+    /// <summary>The level from <c>IRON_CSHARP_HOT_RELOAD_LOG</c> (off, warnings or verbose); warnings when it is unset or not understood.</summary>
+    public static HotloadLogLevel LevelFromEnvironment() =>
+        Enum.TryParse<HotloadLogLevel>(Environment.GetEnvironmentVariable(EnvironmentVariable), ignoreCase: true, out var level) ? level : HotloadLogLevel.Warnings;
+
+    /// <summary>
+    /// Warnings and errors of the migration (a removed field, a changed field type, a dropped dictionary entry) and the types that were slow
+    /// to migrate, which are the candidates for <see cref="SkipHotloadAttribute"/>. Verbose adds the other entries and a summary.
+    /// </summary>
+    public static List<ReloadDiagnostic> From(HotloadResult? result, HotloadLogLevel level)
+    {
+        var notes = new List<ReloadDiagnostic>();
+        if (result == null || level == HotloadLogLevel.Off) return notes;
+        foreach (var entry in result.Entries)
+        {
+            var severity = entry.Type switch { HotloadEntryType.Error => "error", HotloadEntryType.Warning => "warning", _ => "info" };
+            if (severity == "info" && level != HotloadLogLevel.Verbose) continue;
+            notes.Add(new ReloadDiagnostic(severity, WarningId, entry.ToString().Replace(Environment.NewLine, " ")));
+        }
+        foreach (var flagged in result.FlaggedTypes)
+            notes.Add(new ReloadDiagnostic("warning", SlowTypeId, flagged + ". Mark the type [SkipHotload] if its state need not survive a reload."));
+        if (level == HotloadLogLevel.Verbose)
+            notes.Add(new ReloadDiagnostic("info", WarningId, $"Migrated {result.InstancesProcessed} instances in {result.ProcessingTime:0.#} ms."));
+        return notes;
+    }
 }

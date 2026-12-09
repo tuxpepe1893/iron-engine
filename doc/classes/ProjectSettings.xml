@@ -878,8 +878,11 @@
 		<member name="dotnet/hot_reload/delta_updates" type="bool" setter="" getter="" default="true">
 			If [code]true[/code], method body edits are applied to the running game as Edit and Continue deltas, without swapping the assembly. If [code]false[/code], every C# change reloads the whole assembly. The environment variable [code]IRON_CSHARP_HOT_RELOAD_DELTA[/code] overrides this setting.
 		</member>
-		<member name="dotnet/hot_reload/enabled" type="bool" setter="" getter="" default="false">
-			If [code]true[/code], C# hot reload is enabled: changes to C# source files are compiled and loaded into the running game. It sets the environment variable [code]IRON_CSHARP_HOT_RELOAD[/code] to [code]1[/code] unless that variable is already set. Requires the [code].csproj[/code] of the project to be available.
+		<member name="dotnet/hot_reload/enabled" type="bool" setter="" getter="" default="true">
+			If [code]true[/code], C# hot reload is enabled: changes to C# source files are compiled and loaded into the running game. It sets the environment variable [code]IRON_CSHARP_HOT_RELOAD[/code] to [code]1[/code] unless that variable is already set; [code]IRON_CSHARP_HOT_RELOAD=0[/code] turns hot reload off whatever the setting says. Requires the [code].csproj[/code] of the project to be available. Only the editor and the games it runs read this setting; exported projects never hot reload unless the environment variable is [code]1[/code].
+		</member>
+		<member name="dotnet/hot_reload/log_level" type="String" setter="" getter="" default="&quot;warnings&quot;">
+			How much of the object migration of a hot reload is shown to the developer, in the game's output and in the editor next to the build problems. [code]off[/code] shows nothing, [code]warnings[/code] shows migration warnings and errors (a removed field, a field whose type changed, a dropped dictionary entry) and types that were slow or large to migrate, and [code]verbose[/code] also shows informational entries and a summary. The environment variable [code]IRON_CSHARP_HOT_RELOAD_LOG[/code] overrides this setting.
 		</member>
 		<member name="dotnet/project/assembly_name" type="String" setter="" getter="" default="&quot;&quot;">
 			Name of the .NET assembly. This name is used as the name of the [code].csproj[/code] and [code].sln[/code] files. By default, it's set to the name of the project ([member application/config/name]) allowing to change it in the future without affecting the .NET assembly.
