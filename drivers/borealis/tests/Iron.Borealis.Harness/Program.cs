@@ -22,6 +22,7 @@ using Sandbox;
 //   --shaders        run the shader suite (ShaderSuite.cs): every shader the renderer draws with
 //   --materials      run the material scenes (MaterialSuite.cs): BaseMaterial3D properties onto the Borealis surface
 //   --frames         run the FrameData scenes (FrameSuite.cs) instead of the phase 1 scene
+//   --environment    run the environment scenes (EnvironmentSuite.cs): background, skies, ambient, fog
 //   --timeout SEC    how long to wait for shader compiles (default 600)
 const int W = 800, H = 500;
 
@@ -32,6 +33,7 @@ var timeout = 600;
 var framesSuite = false;
 var shadersSuite = false;
 var materialsSuite = false;
+var environmentSuite = false;
 for ( int i = 0; i < args.Length; i++ )
 {
 	switch ( args[i] )
@@ -39,6 +41,7 @@ for ( int i = 0; i < args.Length; i++ )
 		case "--frames": framesSuite = true; break;
 		case "--shaders": shadersSuite = true; break;
 		case "--materials": materialsSuite = true; break;
+		case "--environment": environmentSuite = true; break;
 		case "--cache": cacheArg = args[++i]; break;
 		case "--png": pngArg = args[++i]; break;
 		case "--validation": validation = true; break;
@@ -72,6 +75,12 @@ if ( shadersSuite )
 	var code = new ShaderSuite( device, Path.GetDirectoryName( Path.GetFullPath( pngPath ) ), TimeSpan.FromSeconds( timeout ) ).Run();
 	lock ( messages ) { Console.WriteLine( $"driver messages: {messages.Count}" + string.Concat( messages.Take( 5 ).Select( m => "\n      " + m ) ) ); }
 	return code;
+}
+
+if ( environmentSuite )
+{
+	var suite = new EnvironmentSuite( device, new SceneRenderer( device, new RendererSettings { Validation = validation, Message = m => { lock ( messages ) messages.Add( m ); Console.WriteLine( "  message: " + m ); } } ), Path.GetDirectoryName( Path.GetFullPath( pngPath ) ), TimeSpan.FromSeconds( timeout ) );
+	return suite.Run();
 }
 
 if ( framesSuite || materialsSuite )

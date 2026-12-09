@@ -47,6 +47,12 @@ internal sealed class TextureTable : IDisposable
 		/// channels (<see cref="MaterialTextures"/>); null once dropped over the budget (<see cref="RetainBudget"/>) or for other kinds.
 		/// </summary>
 		public byte[] Data;
+
+		/// <summary>
+		/// Mean colour of a 2d texture over the sphere of an equirectangular panorama (the flat ambient of a panorama sky): of the
+		/// bytes taken as sRGB (decoded to linear first) and as they are. The same for rgba16f.
+		/// </summary>
+		public System.Numerics.Vector3 AverageDecoded, AverageRaw;
 	}
 
 	/// <summary>Bytes of texture data kept for repacking; over it the largest sRGB (colour) textures lose theirs first.</summary>
@@ -93,6 +99,8 @@ internal sealed class TextureTable : IDisposable
 		entry.Layers = t.Layers;
 		entry.Format = t.Format;
 		entry.Mips = texture is null ? 1 : Math.Max( 1, Math.Min( t.Mipmaps, MipCount( t.Width, t.Height ) ) );
+		entry.AverageDecoded = PanoramaAverage.Of( t, true );
+		entry.AverageRaw = PanoramaAverage.Of( t, false );
 		entry.Texture = texture;
 		Retain( entry, t.Type == "2d" && t.Format == "rgba8" && texture is not null ? t.Data : null );
 		entries[t.Id] = entry;

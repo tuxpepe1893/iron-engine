@@ -1,70 +1,239 @@
 using System;
+using System.Collections.Generic;
+using NVec3 = System.Numerics.Vector3;
+using NVec4 = System.Numerics.Vector4;
 using Borealis;
 using Sandbox;
 
 namespace Iron.Borealis;
 
 /// <summary>
-/// Environment of a frame. Core support: the clear colour (colour and clear colour backgrounds, transparent target) and a
-/// flat ambient light (ambient colour, or the background colour). Sky, fog, reflections and ambient from the sky are for
-/// the environment track (<see cref="Apply"/>). Tone mapping is applied by the engine's composite pass, not here.
+/// Environment of a frame, the semantics of <c>drivers/three/js/environment.js</c>:
+/// <list type="bullet">
+/// <item>Background: the clear colour (colour and clear colour modes, times the energy in linear space), a transparent clear for a
+/// transparent target and for the canvas and keep modes (the composite pass draws the 3D image over what the target holds), and the
+/// sky (<see cref="SkyState"/>: ProceduralSkyMaterial, PhysicalSkyMaterial, PanoramaSkyMaterial) with the sky's rotation and the
+/// energy. A sky the renderer cannot draw (a custom sky shader) shows the background colour.</item>
+/// <item>Ambient light: a flat colour. From the ambient colour times its energy, from the background colour, or, for the sky
+/// source, the mean radiance of the sky (times the background energy and the sky contribution) plus the colour for what the
+/// contribution leaves. Borealis has no diffuse sky lighting other than the flat ambient; see the README for what is left.</item>
+/// <item>Fog: exponential (<c>1 - exp(-density * distance)</c>, as Godot) or depth (a linear ramp from begin to end) as the view's
+/// <see cref="FogSettings"/>, distances scaled to inches; it does not touch the sky.</item>
+/// <item>Tone mapping is the composite pass's: Borealis renders linear HDR (<c>ToneMapScalar</c> 1, no auto exposure); the mapper,
+/// exposure and white are kept in <see cref="ToneMapper"/>, <see cref="Exposure"/> and <see cref="White"/> for the host.</item>
+/// </list>
 /// </summary>
-internal sealed class EnvironmentState
+internal sealed class EnvironmentState : IDisposable
 {
 	/// <summary>
-	/// Godot ambient energy 1 on a white diffuse surface gives radiance 1; the Borealis ambient colour that gives the
-	/// same (measured by the harness, see tests "ambient calibration").
+	/// Godot ambient energy 1 on a white diffuse surface gives radiance 1; the Borealis ambient colour that gives the same
+	/// (measured by the harness, see tests "ambient calibration").
 	/// </summary>
 	public const float AmbientScale = 1f;
 
 	readonly SceneRenderer owner;
+	readonly List<SkySun> suns = new();
 
-	public EnvironmentState( SceneRenderer owner ) => this.owner = owner;
+	public EnvironmentState( SceneRenderer owner )
+	{
+		this.owner = owner;
+		Skies = new SkyState( owner );
+	}
+
+	/// <summary>The skies made from the frames' sky materials.</summary>
+	public SkyState Skies { get; }
 
 	/// <summary>Clear colour of the view (sRGB, alpha 0 for a transparent target).</summary>
 	public Color Clear { get; private set; }
 
-	/// <summary>Whether the target keeps what it holds (not supported: it is cleared).</summary>
+	/// <summary>
+	/// The frame's background keeps what the target holds (the canvas and keep modes). A render into a fresh image cannot keep it:
+	/// the image is cleared to alpha 0 and the composite pass draws it over the target.
+	/// </summary>
 	public bool KeepColor { get; private set; }
 
-	/// <summary>Applies <paramref name="frame"/>'s environment to the world lighting and the view's clear colour.</summary>
+	/// <summary>The frame's analytic fog for the view, or null for none.</summary>
+	public FogSettings? Fog { get; private set; }
+
+	/// <summary>Whether a sky is drawn this frame.</summary>
+	public bool SkyDrawn { get; private set; }
+
+	/// <summary>The flat ambient light given to the world, linear.</summary>
+	public NVec3 Ambient { get; private set; }
+
+	/// <summary>Tone mapping of the frame's environment (applied by the composite pass): mapper, exposure, white.</summary>
+	public int ToneMapper { get; private set; }
+
+	/// <inheritdoc cref="ToneMapper"/>
+	public float Exposure { get; private set; } = 1;
+
+	/// <inheritdoc cref="ToneMapper"/>
+	public float White { get; private set; } = 1;
+
+	/// <summary>Forgets a sky.</summary>
+	public void FreeSky( int id ) => Skies.Free( id );
+
+	/// <summary>Applies <paramref name="frame"/>'s environment to the world lighting and the view's clear colour and fog.</summary>
 	public void Apply( FrameData frame, SceneLighting lighting )
 	{
 		var env = frame.Env;
 		var clear = frame.Clear;
-		Color ambient = Color.Black;
+		var ambient = NVec3.Zero;
 		KeepColor = false;
+		SkyDrawn = false;
+		Fog = null;
+		ToneMapper = 0;
+		Exposure = 1;
+		White = 1;
+		lighting.SkyMaterial = null;
+		lighting.SkyTint = Color.White;
+		lighting.SkyRotation = Rotation.Identity;
+		var transparentBackground = frame.Transparent;
+
 		if ( env is not null )
 		{
-			switch ( env.Bg )
+			ToneMapper = env.ToneMapper;
+			Exposure = env.Exposure;
+			White = env.White;
+
+			var energy = env.BgEnergy;
+			var bg = env.Bg;
+			var wantsSky = bg == FrameEnums.BgSky || env.AmbientSource == FrameEnums.AmbientSky || env.AmbientSource == FrameEnums.AmbientBg;
+			var sky = wantsSky ? Skies.Get( env.Sky ) : null;
+			if ( sky is not null ) CollectSuns( frame );
+
+			switch ( bg )
 			{
 				case FrameEnums.BgClearColor:
 				case FrameEnums.BgColor:
-					clear = Energy( env.Color, env.BgEnergy );
+					clear = Energy( env.Color, energy );
 					break;
 				case FrameEnums.BgSky:
-					// The sky itself is the environment track's; its stand-in is the colour.
-					clear = Energy( env.Color, env.BgEnergy );
+					if ( sky is null ) clear = Energy( env.Color, energy );
 					break;
 				case FrameEnums.BgKeep:
 				case FrameEnums.BgCanvas:
 					KeepColor = true;
+					transparentBackground = true;
 					break;
 			}
 
-			switch ( env.AmbientSource )
+			if ( bg == FrameEnums.BgSky && !frame.Transparent && sky is not null )
 			{
-				case FrameEnums.AmbientColor:
-					ambient = Linear( env.AmbientColor, env.AmbientEnergy * AmbientScale );
-					break;
-				case FrameEnums.AmbientBg:
-					if ( env.Bg == FrameEnums.BgColor || env.Bg == FrameEnums.BgClearColor ) ambient = Linear( env.Color, env.BgEnergy * AmbientScale );
-					break;
+				var d = sky.Description;
+				Skies.SetSuns( sky, suns );
+				var tint = energy * d.Exposure;
+				lighting.SkyMaterial = sky.Material;
+				lighting.SkyTint = new Color( tint, tint, tint );
+				lighting.SkyRotation = SkyRotation( env.SkyBasis, d.Kind == SkyKind.Panorama );
+				SkyDrawn = true;
 			}
+
+			// Ambient light, as environment.js: ambient = mix(color * energy, sky radiance, sky contribution).
+			var usesSky = (env.AmbientSource == FrameEnums.AmbientSky || (env.AmbientSource == FrameEnums.AmbientBg && bg == FrameEnums.BgSky)) && sky is not null;
+			if ( usesSky )
+			{
+				var mix = Math.Clamp( env.AmbientSkyContribution, 0f, 1f );
+				ambient = SkyRadiance( sky ) * (energy * mix);
+				if ( mix < 1 ) ambient += LinearColor( env.AmbientColor ) * (env.AmbientEnergy * (1 - mix));
+			}
+			else if ( env.AmbientSource == FrameEnums.AmbientColor )
+			{
+				ambient = LinearColor( env.AmbientColor ) * env.AmbientEnergy;
+			}
+			else if ( env.AmbientSource == FrameEnums.AmbientBg && (bg == FrameEnums.BgColor || bg == FrameEnums.BgClearColor) )
+			{
+				ambient = LinearColor( env.Color ) * energy;
+			}
+
+			if ( env.FogEnabled ) Fog = MakeFog( env );
 		}
 
-		lighting.AmbientColor = ambient;
-		Clear = frame.Transparent ? new Color( clear[0], clear[1], clear[2], 0 ) : new Color( clear[0], clear[1], clear[2], clear[3] );
+		Ambient = ambient * AmbientScale;
+		lighting.AmbientColor = new Color( Ambient.X, Ambient.Y, Ambient.Z, 1 );
+		Clear = transparentBackground ? new Color( clear[0], clear[1], clear[2], 0 ) : new Color( clear[0], clear[1], clear[2], clear[3] );
+	}
+
+	/// <summary>The directional lights that appear in the sky (the sky mode is not "light only"), in the order of the frame.</summary>
+	void CollectSuns( FrameData frame )
+	{
+		suns.Clear();
+		foreach ( var light in frame.Lights )
+		{
+			if ( light.Type != FrameEnums.LightDirectional || light.Energy < 0 || light.SkyMode == FrameEnums.SkyLightOnly ) continue;
+			// A light shines along its -Z; the sun is where it comes from.
+			var toSun = new NVec3( light.Xform[8], light.Xform[9], light.Xform[10] );
+			if ( toSun.LengthSquared() < 1e-12f ) continue;
+			suns.Add( new SkySun( NVec3.Normalize( toSun ), LinearColor( light.Color ), light.Energy, light.Size * MathF.PI / 180f ) );
+		}
+	}
+
+	/// <summary>The suns of the last frame that had a sky (for tests and the CPU model).</summary>
+	internal IReadOnlyList<SkySun> Suns => suns;
+
+	/// <summary>Mean radiance of a sky over the sphere, before the background energy.</summary>
+	NVec3 SkyRadiance( SkyState.Entry sky )
+	{
+		var d = sky.Description;
+		if ( d.Kind != SkyKind.Panorama ) return SkyModel.Average( d, suns );
+		var texture = owner.Textures.Get( d.PanoramaTexture );
+		if ( texture is null ) return NVec3.Zero;
+		return (d.PanoramaSrgb && texture.Format != "rgba16f" ? texture.AverageDecoded : texture.AverageRaw) * d.Exposure;
+	}
+
+	/// <summary>
+	/// Godot's sky rotation (the 3x3 basis of the environment, column-major, that takes a world direction to the sky's) as the
+	/// rotation Borealis' sky takes: <c>P B^-1 P^-1</c> in its axes. The panorama of Godot has its seam straight ahead (the centre
+	/// of the image behind the default camera), while <c>iron_sky_panorama.shader</c> puts the centre ahead: half a turn.
+	/// </summary>
+	internal static Rotation SkyRotation( float[] basis, bool panorama )
+	{
+		var b = basis is { Length: >= 9 } ? basis : new float[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 };
+		// The transpose (the inverse of a rotation) as the basis of a 4x4: column j is row j of b.
+		var m = new float[]
+		{
+			b[0], b[3], b[6], 0,
+			b[1], b[4], b[7], 0,
+			b[2], b[5], b[8], 0,
+			0, 0, 0, 1,
+		};
+		var rotation = Space.Transform( m ).Rotation;
+		return panorama ? rotation * Rotation.FromYaw( 180 ) : rotation;
+	}
+
+	static FogSettings MakeFog( EnvironmentData env )
+	{
+		var fog = new FogSettings
+		{
+			Enabled = true,
+			DistanceEnabled = true,
+			Weight = 1,
+			DistanceMetric = FogDistanceMetric.Radial,
+			Color = new Color( Space.SrgbToLinear( env.FogColor[0] ) * env.FogEnergy, Space.SrgbToLinear( env.FogColor[1] ) * env.FogEnergy, Space.SrgbToLinear( env.FogColor[2] ) * env.FogEnergy ),
+			ColorScale = 1,
+			MaximumOpacity = 1,
+			SkyAffect = 0,
+			SunLightingEnabled = false,
+			SkyContribution = 0,
+			DirectionalColorEnabled = false,
+			HeightEnabled = false,
+			FalloffExponent = 1,
+		};
+		if ( env.FogMode == FrameEnums.FogDepth )
+		{
+			fog.Mode = FogMode.Distance;
+			fog.StartDistance = Space.Length( env.FogBegin );
+			fog.EndDistance = Space.Length( MathF.Max( env.FogEnd, env.FogBegin + 0.001f ) );
+		}
+		else
+		{
+			fog.Mode = FogMode.Exponential;
+			fog.StartDistance = 0;
+			// opacity = 1 - exp(-distance / attenuation distance): the attenuation distance is 1 / density.
+			fog.AttenuationDistance = Space.Length( 1f / MathF.Max( env.FogDensity, 1e-6f ) );
+		}
+
+		return fog;
 	}
 
 	/// <summary>An sRGB colour times an energy (linear), as sRGB: Godot multiplies the background in linear space.</summary>
@@ -80,5 +249,7 @@ internal sealed class EnvironmentState
 		};
 	}
 
-	static Color Linear( float[] srgb, float energy ) => new( Space.SrgbToLinear( srgb[0] ) * energy, Space.SrgbToLinear( srgb[1] ) * energy, Space.SrgbToLinear( srgb[2] ) * energy );
+	static NVec3 LinearColor( float[] srgb ) => new( Space.SrgbToLinear( srgb[0] ), Space.SrgbToLinear( srgb[1] ), Space.SrgbToLinear( srgb[2] ) );
+
+	public void Dispose() => Skies.Dispose();
 }

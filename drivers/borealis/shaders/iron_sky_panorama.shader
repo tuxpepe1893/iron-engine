@@ -5,6 +5,7 @@
 // cube map. Set it as SceneLighting.SkyMaterial; the sky's rotation, tint (SkyTint) and fog come from BackendContext.DrawSky.
 //   g_tSkyPanorama  the 2D panorama (F_CUBEMAP 0), linear HDR or sRGB-decoded by its texture format
 //   g_tSkyCube      the cube map (F_CUBEMAP 1)
+//   F_SRGB 1        the panorama or cube holds sRGB encoded bytes (an rgba8 Godot texture with the source_color hint): decoded here
 // The panorama maps the way Godot maps it: the forward direction (+X here, -Z in Godot) is the centre of the image, the
 // image's right is the sky's right, and the top row is straight up. Directions are the sky's own (rotation applied).
 // HEADER: DevShader = true;
@@ -16,6 +17,7 @@
 Mode( Forward );
 
 Feature( F_CUBEMAP, 0..1, "Sky" );
+Feature( F_SRGB, 0..1, "Sky" );
 
 #include "sbox/features.slangh"
 
@@ -84,6 +86,7 @@ float2 PanoramaUv( float3 vDir )
 [shader( "pixel" )] PS_OUTPUT MainPs( PS_INPUT i )
 {
 	StaticCombo( S_CUBEMAP, F_CUBEMAP, Sys( ALL ) );
+	StaticCombo( S_SRGB, F_SRGB, Sys( ALL ) );
 
 	PS_OUTPUT o;
 	float3 vDir = normalize( i.vSkyLookupInterpolant );
@@ -93,6 +96,10 @@ float2 PanoramaUv( float3 vDir )
 		float3 vColor = g_tSkyCube.SampleLevel( g_sTrilinearWrap, vDir, 0 ).rgb;
 	#else
 		float3 vColor = g_tSkyPanorama.SampleLevel( g_sBilinearWrap, PanoramaUv( vDir ), 0 ).rgb;
+	#endif
+
+	#if ( S_SRGB )
+		vColor = SrgbGammaToLinear( vColor );
 	#endif
 
 	vColor = max( vColor * g_vTint.rgb, float3( 0.0f, 0.0f, 0.0f ) );
