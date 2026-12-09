@@ -25,7 +25,7 @@ public sealed partial class PassModules
 	/// <summary>Stages <see cref="Prewarm"/> started reading or compiling, for tests and reports.</summary>
 	internal int ReadAhead => System.Threading.Volatile.Read( ref readAhead );
 
-	string StagesPath => Path.Combine( CacheFolder ?? Path.Combine( Path.GetDirectoryName( Core ), ".source2", "borealispasses" ), StagesFile );
+	string StagesPath => Path.Combine( CacheFolder ?? EngineFolders.CacheIn( Path.GetDirectoryName( Core ), "borealispasses" ), StagesFile );
 
 	/// <summary>
 	/// Queues stages used in the last <see cref="KeptRuns"/> runs and starts tracking this run's requests. Workers read
@@ -42,8 +42,8 @@ public sealed partial class PassModules
 
 		// Embedded module paths depend on generated text. A compiler update can invalidate those paths.
 		var game = Path.GetDirectoryName( Core );
-		var embeddedFolder = Path.GetFullPath( EmbeddedFolder ?? Path.Combine( game, ".source2", "borealisembedded" ) );
-		var extractedFolder = Path.GetFullPath( Path.Combine( game, ".source2", "borealisslangsource" ) );
+		var embeddedFolder = Path.GetFullPath( EmbeddedFolder ?? EngineFolders.CacheIn( game, "borealisembedded" ) );
+		var extractedFolder = Path.GetFullPath( EngineFolders.CacheIn( game, "borealisslangsource" ) );
 		if ( keptVersion != SlangCompiler.Version ) ahead.RemoveAll( a => a.Path.StartsWith( embeddedFolder, StringComparison.OrdinalIgnoreCase ) );
 		if ( ahead.Count == 0 ) return prewarming = Task.CompletedTask;
 

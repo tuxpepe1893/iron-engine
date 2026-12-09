@@ -3805,7 +3805,7 @@ public sealed partial class BackendDevice : GpuDevice, IDisposable
 	{
 		if ( HasSwitch( off ) ) return null;
 		var core = Content.Roots.FirstOrDefault( r => File.Exists( Path.Combine( r, "shaders", "sbox", "pass.slangh" ) ) );
-		return core is null ? null : Path.Combine( Path.GetDirectoryName( core ), ".source2", name );
+		return core is null ? null : EngineFolders.CacheIn( Path.GetDirectoryName( core ), name );
 	}
 
 	/// <summary>What meshlets have been built, for reports.</summary>

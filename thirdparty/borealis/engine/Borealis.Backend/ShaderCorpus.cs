@@ -27,7 +27,7 @@ public static class ShaderCorpus
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		game = Path.GetFullPath( game );
 		var shaders = Path.Combine( game, "core", "shaders" );
-		var work = Path.Combine( game, ".source2", "borealiscorpus" );
+		var work = EngineFolders.CacheIn( game, "borealiscorpus" );
 		var native = EngineFolders.NativeIn( game );
 		SlangCompiler.CompileThreads = Environment.ProcessorCount;
 

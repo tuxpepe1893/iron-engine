@@ -19,4 +19,14 @@ internal static class EngineFolders
 
 	/// <summary>One of the engine's executables: <c>ShaderCompiler.exe</c> on Windows, <c>ShaderCompiler</c> elsewhere.</summary>
 	public static string Executable( string name ) => OperatingSystem.IsWindows() ? $"{name}.exe" : name;
+
+	/// <summary>
+	/// Iron Engine: where the shader and pass caches (<c>borealissurfaces</c>, <c>borealispasses</c>, ...) are kept, set before
+	/// the first <see cref="BackendDevice"/> is made. Null keeps upstream's <c>&lt;game&gt;/.source2</c>, which is inside the install
+	/// folder; a host that can't write there (an editor install, an exported game) names a writable folder instead.
+	/// </summary>
+	public static string CacheRoot { get; set; }
+
+	/// <summary>The cache folder <paramref name="name"/>: under <see cref="CacheRoot"/> if it's set, else <c>.source2</c> in <paramref name="game"/>.</summary>
+	public static string CacheIn( string game, string name ) => CacheRoot is { Length: > 0 } root ? Path.Combine( root, name ) : Path.Combine( game, ".source2", name );
 }

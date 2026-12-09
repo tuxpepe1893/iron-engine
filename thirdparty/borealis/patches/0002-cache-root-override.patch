@@ -1,0 +1,166 @@
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/BackendDevice.cs b/thirdparty/borealis/engine/Borealis.Backend/BackendDevice.cs
+index 24feca0..c8752bf 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/BackendDevice.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/BackendDevice.cs
+@@ -3805,7 +3805,7 @@ public sealed partial class BackendDevice : GpuDevice, IDisposable
+ 	{
+ 		if ( HasSwitch( off ) ) return null;
+ 		var core = Content.Roots.FirstOrDefault( r => File.Exists( Path.Combine( r, "shaders", "sbox", "pass.slangh" ) ) );
+-		return core is null ? null : Path.Combine( Path.GetDirectoryName( core ), ".source2", name );
++		return core is null ? null : EngineFolders.CacheIn( Path.GetDirectoryName( core ), name );
+ 	}
+ 
+ 	/// <summary>What meshlets have been built, for reports.</summary>
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/CompiledAlone.cs b/thirdparty/borealis/engine/Borealis.Backend/CompiledAlone.cs
+index fc5c449..5db620d 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/CompiledAlone.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/CompiledAlone.cs
+@@ -23,7 +23,7 @@ internal static class CompiledAlone
+ 		string path, problem;
+ 		try
+ 		{
+-			path = SlangOutput.SourceOf( compiled, Path.Combine( game, ".source2", "borealisslangsource" ), out problem );
++			path = SlangOutput.SourceOf( compiled, EngineFolders.CacheIn( game, "borealisslangsource" ), out problem );
+ 		}
+ 		catch ( Exception e ) when ( e is IOException or UnauthorizedAccessException )
+ 		{
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/EngineFolders.cs b/thirdparty/borealis/engine/Borealis.Backend/EngineFolders.cs
+index 66d7784..a1bf72e 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/EngineFolders.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/EngineFolders.cs
+@@ -19,4 +19,14 @@ internal static class EngineFolders
+ 
+ 	/// <summary>One of the engine's executables: <c>ShaderCompiler.exe</c> on Windows, <c>ShaderCompiler</c> elsewhere.</summary>
+ 	public static string Executable( string name ) => OperatingSystem.IsWindows() ? $"{name}.exe" : name;
++
++	/// <summary>
++	/// Iron Engine: where the shader and pass caches (<c>borealissurfaces</c>, <c>borealispasses</c>, ...) are kept, set before
++	/// the first <see cref="BackendDevice"/> is made. Null keeps upstream's <c>&lt;game&gt;/.source2</c>, which is inside the install
++	/// folder; a host that can't write there (an editor install, an exported game) names a writable folder instead.
++	/// </summary>
++	public static string CacheRoot { get; set; }
++
++	/// <summary>The cache folder <paramref name="name"/>: under <see cref="CacheRoot"/> if it's set, else <c>.source2</c> in <paramref name="game"/>.</summary>
++	public static string CacheIn( string game, string name ) => CacheRoot is { Length: > 0 } root ? Path.Combine( root, name ) : Path.Combine( game, ".source2", name );
+ }
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/OfflineShaders.cs b/thirdparty/borealis/engine/Borealis.Backend/OfflineShaders.cs
+index b3ef540..8181725 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/OfflineShaders.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/OfflineShaders.cs
+@@ -37,7 +37,7 @@ public static class OfflineShaders
+ 		RemoveStaleCompiles( sources.Select( s => Path.GetDirectoryName( s.Output ?? s.Source ) ), log );
+ 		var compiler = new SlangCompiler( EngineFolders.NativeIn( game ), [shaders] )
+ 		{
+-			CacheFolder = Path.Combine( game, ".source2", "borealisoffline" ),
++			CacheFolder = EngineFolders.CacheIn( game, "borealisoffline" ),
+ 			UseOffline = false,
+ 			Warning = log,
+ 			ValidateUniformity = ValidateUniformity,
+@@ -102,7 +102,7 @@ public static class OfflineShaders
+ 		lock ( gameCompilers )
+ 		{
+ 			if ( gameCompilers.TryGetValue( game, out var known ) ) return known;
+-			return gameCompilers[game] = new SlangCompiler( EngineFolders.NativeIn( game ), [shaders] ) { CacheFolder = Path.Combine( game, ".source2", "borealisoffline" ), UseOffline = false, Warning = message => GameWarning?.Invoke( message ), ValidateUniformity = ValidateUniformity };
++			return gameCompilers[game] = new SlangCompiler( EngineFolders.NativeIn( game ), [shaders] ) { CacheFolder = EngineFolders.CacheIn( game, "borealisoffline" ), UseOffline = false, Warning = message => GameWarning?.Invoke( message ), ValidateUniformity = ValidateUniformity };
+ 		}
+ 	}
+ 
+@@ -291,7 +291,7 @@ public static class OfflineShaders
+ 			.Select( f => (Source: f, Output: (string)null) )
+ 			.ToList();
+ 
+-		var converted = Path.Combine( game, ".source2", "borealisoffline", "converted" );
++		var converted = Path.Combine( EngineFolders.CacheIn( game, "borealisoffline" ), "converted" );
+ 		foreach ( var file in SurfaceShaders.DefaultSurfaceFiles( shaders, roots, converted, log ) )
+ 		{
+ 			if ( Path.GetFullPath( file ).StartsWith( Path.GetFullPath( converted ), StringComparison.OrdinalIgnoreCase ) )
+@@ -327,7 +327,7 @@ public static class OfflineShaders
+ 		Directory.CreateDirectory( programFolder );
+ 
+ 		var wanted = only.Select( Path.GetFullPath ).ToHashSet( StringComparer.OrdinalIgnoreCase );
+-		var compiler = new SlangCompiler( EngineFolders.NativeIn( game ), [shaders] ) { CacheFolder = Path.Combine( game, ".source2", "borealisoffline" ) };
++		var compiler = new SlangCompiler( EngineFolders.NativeIn( game ), [shaders] ) { CacheFolder = EngineFolders.CacheIn( game, "borealisoffline" ) };
+ 		foreach ( var (source, output) in Sources( game, log ) )
+ 		{
+ 			// The converted surfaces are named as the core shader their offline compile sits beside
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/PassModules.Prewarm.cs b/thirdparty/borealis/engine/Borealis.Backend/PassModules.Prewarm.cs
+index 76bb292..f49206f 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/PassModules.Prewarm.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/PassModules.Prewarm.cs
+@@ -25,7 +25,7 @@ public sealed partial class PassModules
+ 	/// <summary>Stages <see cref="Prewarm"/> started reading or compiling, for tests and reports.</summary>
+ 	internal int ReadAhead => System.Threading.Volatile.Read( ref readAhead );
+ 
+-	string StagesPath => Path.Combine( CacheFolder ?? Path.Combine( Path.GetDirectoryName( Core ), ".source2", "borealispasses" ), StagesFile );
++	string StagesPath => Path.Combine( CacheFolder ?? EngineFolders.CacheIn( Path.GetDirectoryName( Core ), "borealispasses" ), StagesFile );
+ 
+ 	/// <summary>
+ 	/// Queues stages used in the last <see cref="KeptRuns"/> runs and starts tracking this run's requests. Workers read
+@@ -42,8 +42,8 @@ public sealed partial class PassModules
+ 
+ 		// Embedded module paths depend on generated text. A compiler update can invalidate those paths.
+ 		var game = Path.GetDirectoryName( Core );
+-		var embeddedFolder = Path.GetFullPath( EmbeddedFolder ?? Path.Combine( game, ".source2", "borealisembedded" ) );
+-		var extractedFolder = Path.GetFullPath( Path.Combine( game, ".source2", "borealisslangsource" ) );
++		var embeddedFolder = Path.GetFullPath( EmbeddedFolder ?? EngineFolders.CacheIn( game, "borealisembedded" ) );
++		var extractedFolder = Path.GetFullPath( EngineFolders.CacheIn( game, "borealisslangsource" ) );
+ 		if ( keptVersion != SlangCompiler.Version ) ahead.RemoveAll( a => a.Path.StartsWith( embeddedFolder, StringComparison.OrdinalIgnoreCase ) );
+ 		if ( ahead.Count == 0 ) return prewarming = Task.CompletedTask;
+ 
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/PassModules.cs b/thirdparty/borealis/engine/Borealis.Backend/PassModules.cs
+index 5552cc7..627a2c6 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/PassModules.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/PassModules.cs
+@@ -263,7 +263,7 @@ public sealed partial class PassModules : IShaderModules
+ 			if ( SlangCompiler.ContentRoots.Count == 0 ) SlangCompiler.ContentRoots = device.Content.Roots.Where( r => !File.Exists( Path.Combine( r, "shaders", "sbox", "pass.slangh" ) ) ).ToList();
+ 			return compiler = new SlangCompiler( EngineFolders.NativeIn( game ), [Path.Combine( Core, "shaders" )] )
+ 			{
+-				CacheFolder = CacheFolder ?? Path.Combine( game, ".source2", "borealispasses" ),
++				CacheFolder = CacheFolder ?? EngineFolders.CacheIn( game, "borealispasses" ),
+ 				UseOffline = UseOffline,
+ 				// A module made from a package shader's embedded source never has a _c: told as such
+ 				Compiled = compile => RuntimeShaderCompiles.Record( compile.Cause == RuntimeCompileCause.NoCompiled && IsEmbedded( compile.Path ) ? compile with { Cause = RuntimeCompileCause.EmbeddedSource } : compile, Info ),
+@@ -656,7 +656,7 @@ public sealed partial class PassModules : IShaderModules
+ 	PassModule MakeEmbedded( string name, ConversionReport report, IReadOnlyList<string> folders )
+ 	{
+ 		var text = report.Module;
+-		var folder = EmbeddedFolder ?? Path.Combine( Path.GetDirectoryName( Core ), ".source2", "borealisembedded" );
++		var folder = EmbeddedFolder ?? EngineFolders.CacheIn( Path.GetDirectoryName( Core ), "borealisembedded" );
+ 		var path = Path.Combine( folder, name );
+ 
+ 		try
+@@ -720,7 +720,7 @@ public sealed partial class PassModules : IShaderModules
+ 	}
+ 
+ 	/// <summary>Where modules made here keep what's read from their preprocessed lines (<see cref="PassModule.DerivedCacheFolder"/>).</summary>
+-	string DerivedFolder => Path.Combine( CacheFolder ?? Path.Combine( Path.GetDirectoryName( Core ), ".source2", "borealispasses" ), "derived" );
++	string DerivedFolder => Path.Combine( CacheFolder ?? EngineFolders.CacheIn( Path.GetDirectoryName( Core ), "borealispasses" ), "derived" );
+ 
+ 	/// <summary>Whether modules keep their reads between runs; off with <c>-no-derived-reads</c>, for comparisons.</summary>
+ 	public static bool KeepDerivedReads { get; set; } = !Environment.GetCommandLineArgs().Any( a => a.Equals( "-no-derived-reads", StringComparison.OrdinalIgnoreCase ) );
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/ShaderCorpus.cs b/thirdparty/borealis/engine/Borealis.Backend/ShaderCorpus.cs
+index ac86f2c..62858b2 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/ShaderCorpus.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/ShaderCorpus.cs
+@@ -27,7 +27,7 @@ public static class ShaderCorpus
+ 		var clock = System.Diagnostics.Stopwatch.StartNew();
+ 		game = Path.GetFullPath( game );
+ 		var shaders = Path.Combine( game, "core", "shaders" );
+-		var work = Path.Combine( game, ".source2", "borealiscorpus" );
++		var work = EngineFolders.CacheIn( game, "borealiscorpus" );
+ 		var native = EngineFolders.NativeIn( game );
+ 		SlangCompiler.CompileThreads = Environment.ProcessorCount;
+ 
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/SurfaceShaders.cs b/thirdparty/borealis/engine/Borealis.Backend/SurfaceShaders.cs
+index 6522ca9..b265676 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/SurfaceShaders.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/SurfaceShaders.cs
+@@ -581,7 +581,7 @@ public sealed partial class SurfaceShaders : IDisposable
+ 			var game = Path.GetDirectoryName( Path.GetDirectoryName( shaders ) );
+ 			Watch( shaders );
+ 			CompileZones.Install();
+-			var cache = CacheFolder ?? Path.Combine( game, ".source2", "borealissurfaces" );
++			var cache = CacheFolder ?? EngineFolders.CacheIn( game, "borealissurfaces" );
+ 			RuntimeShaderCompiles.AddEngineFolder( shaders );
+ 			RuntimeShaderCompiles.AddEngineFolder( Path.Combine( game, "addons" ) );
+ 			// The core shaders converted to surfaces (DefaultSurface): build-shaders compiles them into the core shaders

@@ -23,7 +23,7 @@ internal static class CompiledAlone
 		string path, problem;
 		try
 		{
-			path = SlangOutput.SourceOf( compiled, Path.Combine( game, ".source2", "borealisslangsource" ), out problem );
+			path = SlangOutput.SourceOf( compiled, EngineFolders.CacheIn( game, "borealisslangsource" ), out problem );
 		}
 		catch ( Exception e ) when ( e is IOException or UnauthorizedAccessException )
 		{

@@ -263,7 +263,7 @@ public sealed partial class PassModules : IShaderModules
 			if ( SlangCompiler.ContentRoots.Count == 0 ) SlangCompiler.ContentRoots = device.Content.Roots.Where( r => !File.Exists( Path.Combine( r, "shaders", "sbox", "pass.slangh" ) ) ).ToList();
 			return compiler = new SlangCompiler( EngineFolders.NativeIn( game ), [Path.Combine( Core, "shaders" )] )
 			{
-				CacheFolder = CacheFolder ?? Path.Combine( game, ".source2", "borealispasses" ),
+				CacheFolder = CacheFolder ?? EngineFolders.CacheIn( game, "borealispasses" ),
 				UseOffline = UseOffline,
 				// A module made from a package shader's embedded source never has a _c: told as such
 				Compiled = compile => RuntimeShaderCompiles.Record( compile.Cause == RuntimeCompileCause.NoCompiled && IsEmbedded( compile.Path ) ? compile with { Cause = RuntimeCompileCause.EmbeddedSource } : compile, Info ),
@@ -656,7 +656,7 @@ public sealed partial class PassModules : IShaderModules
 	PassModule MakeEmbedded( string name, ConversionReport report, IReadOnlyList<string> folders )
 	{
 		var text = report.Module;
-		var folder = EmbeddedFolder ?? Path.Combine( Path.GetDirectoryName( Core ), ".source2", "borealisembedded" );
+		var folder = EmbeddedFolder ?? EngineFolders.CacheIn( Path.GetDirectoryName( Core ), "borealisembedded" );
 		var path = Path.Combine( folder, name );
 
 		try
@@ -720,7 +720,7 @@ public sealed partial class PassModules : IShaderModules
 	}
 
 	/// <summary>Where modules made here keep what's read from their preprocessed lines (<see cref="PassModule.DerivedCacheFolder"/>).</summary>
-	string DerivedFolder => Path.Combine( CacheFolder ?? Path.Combine( Path.GetDirectoryName( Core ), ".source2", "borealispasses" ), "derived" );
+	string DerivedFolder => Path.Combine( CacheFolder ?? EngineFolders.CacheIn( Path.GetDirectoryName( Core ), "borealispasses" ), "derived" );
 
 	/// <summary>Whether modules keep their reads between runs; off with <c>-no-derived-reads</c>, for comparisons.</summary>
 	public static bool KeepDerivedReads { get; set; } = !Environment.GetCommandLineArgs().Any( a => a.Equals( "-no-derived-reads", StringComparison.OrdinalIgnoreCase ) );

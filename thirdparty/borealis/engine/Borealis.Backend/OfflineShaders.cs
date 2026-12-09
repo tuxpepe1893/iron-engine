@@ -37,7 +37,7 @@ public static class OfflineShaders
 		RemoveStaleCompiles( sources.Select( s => Path.GetDirectoryName( s.Output ?? s.Source ) ), log );
 		var compiler = new SlangCompiler( EngineFolders.NativeIn( game ), [shaders] )
 		{
-			CacheFolder = Path.Combine( game, ".source2", "borealisoffline" ),
+			CacheFolder = EngineFolders.CacheIn( game, "borealisoffline" ),
 			UseOffline = false,
 			Warning = log,
 			ValidateUniformity = ValidateUniformity,
@@ -102,7 +102,7 @@ public static class OfflineShaders
 		lock ( gameCompilers )
 		{
 			if ( gameCompilers.TryGetValue( game, out var known ) ) return known;
-			return gameCompilers[game] = new SlangCompiler( EngineFolders.NativeIn( game ), [shaders] ) { CacheFolder = Path.Combine( game, ".source2", "borealisoffline" ), UseOffline = false, Warning = message => GameWarning?.Invoke( message ), ValidateUniformity = ValidateUniformity };
+			return gameCompilers[game] = new SlangCompiler( EngineFolders.NativeIn( game ), [shaders] ) { CacheFolder = EngineFolders.CacheIn( game, "borealisoffline" ), UseOffline = false, Warning = message => GameWarning?.Invoke( message ), ValidateUniformity = ValidateUniformity };
 		}
 	}
 
@@ -291,7 +291,7 @@ public static class OfflineShaders
 			.Select( f => (Source: f, Output: (string)null) )
 			.ToList();
 
-		var converted = Path.Combine( game, ".source2", "borealisoffline", "converted" );
+		var converted = Path.Combine( EngineFolders.CacheIn( game, "borealisoffline" ), "converted" );
 		foreach ( var file in SurfaceShaders.DefaultSurfaceFiles( shaders, roots, converted, log ) )
 		{
 			if ( Path.GetFullPath( file ).StartsWith( Path.GetFullPath( converted ), StringComparison.OrdinalIgnoreCase ) )
@@ -327,7 +327,7 @@ public static class OfflineShaders
 		Directory.CreateDirectory( programFolder );
 
 		var wanted = only.Select( Path.GetFullPath ).ToHashSet( StringComparer.OrdinalIgnoreCase );
-		var compiler = new SlangCompiler( EngineFolders.NativeIn( game ), [shaders] ) { CacheFolder = Path.Combine( game, ".source2", "borealisoffline" ) };
+		var compiler = new SlangCompiler( EngineFolders.NativeIn( game ), [shaders] ) { CacheFolder = EngineFolders.CacheIn( game, "borealisoffline" ) };
 		foreach ( var (source, output) in Sources( game, log ) )
 		{
 			// The converted surfaces are named as the core shader their offline compile sits beside
