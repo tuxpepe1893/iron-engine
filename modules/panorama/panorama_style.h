@@ -317,7 +317,6 @@ const PanoramaPropertyInfo *panorama_get_property_table(int &r_count);
 bool panorama_is_known_property(const StringName &p_property);
 // CSS properties that are accepted and ignored without a warning (cursor, user-select, ...).
 bool panorama_is_ignored_property(const String &p_property);
-bool panorama_is_inherited_property(const StringName &p_property);
 
 struct PanoramaAttributeSelector {
 	enum Op : uint8_t {

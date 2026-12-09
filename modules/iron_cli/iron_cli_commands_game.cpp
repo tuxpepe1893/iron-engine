@@ -357,7 +357,10 @@ String _resolve_output_path(const String &p_path) {
 	return p_path;
 }
 
-// Sends one command to the game and returns the reply (see IronCLIGame::send); r_state is the game that answered.
+// Sends one command to the running game of the loaded project over the game bridge (see `iron game start`): connects to
+// the listener recorded in <project>/.iron/game.json, authenticates with its token, sends p_action and waits for the
+// reply (r_response, the bridge's JSON object). Returns false and fills r when the command could not be delivered.
+// r_state is the game that answered.
 bool _send(const String &p_action, const Dictionary &p_args, double p_timeout, Dictionary &r_response, IronCLI::Result &r) {
 #ifdef MODULE_MCP_ENABLED
 	GameState state;
@@ -925,10 +928,6 @@ void cmd_game_wait(const IronCLI::Invocation &p_inv, IronCLI::Result &r) {
 }
 
 } // namespace
-
-bool IronCLIGame::send(const String &p_action, const Dictionary &p_args, double p_timeout_sec, Dictionary &r_response, IronCLI::Result &r) {
-	return _send(p_action, p_args, p_timeout_sec, r_response, r);
-}
 
 bool IronCLIGame::connect(IronCLI::Result &r) {
 	GameState state;
