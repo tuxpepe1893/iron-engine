@@ -520,7 +520,26 @@ int MappingEditorPlugin::pick_face(PolygonMeshInstance3D *p_node, Camera3D *p_ca
 	Vector3 origin = inv.xform(p_camera->project_ray_origin(p_pos));
 	Vector3 dir = inv.basis.xform(p_camera->project_ray_normal(p_pos)).normalized();
 	const HashSet<int> *hidden = p_skip_hidden ? hidden_faces.getptr(p_node->get_instance_id()) : nullptr;
-	return mesh->intersect_ray(origin, dir, r_hit, hidden);
+	return mesh->intersect_ray(origin, dir, r_hit, hidden, !is_backface_selection());
+}
+
+// Whether the faces are all turned away from the camera, so the element they belong to is only seen
+// from behind (s&box EditorPreferences.BackfaceSelection off).
+bool MappingEditorPlugin::is_backfacing(const PolygonMeshInstance3D *p_node, const Camera3D *p_camera, const Vector<int> &p_faces) const {
+	if (is_backface_selection() || p_faces.is_empty()) {
+		return false;
+	}
+	Ref<PolygonMesh> mesh = p_node->get_polygon_mesh();
+	Transform3D t = p_node->get_global_transform();
+	Basis normal_basis = t.basis.inverse().transposed();
+	bool ortho = p_camera->get_projection() == Camera3D::PROJECTION_ORTHOGONAL;
+	for (int f : p_faces) {
+		Vector3 view = ortho ? -p_camera->get_global_transform().basis.get_column(2) : t.xform(mesh->get_face_center(f)) - p_camera->get_global_transform().origin;
+		if (normal_basis.xform(mesh->get_face_normal(f)).dot(view) < 0) {
+			return false;
+		}
+	}
+	return true;
 }
 
 int MappingEditorPlugin::pick_vertex(PolygonMeshInstance3D *p_node, Camera3D *p_camera, const Vector2 &p_pos) const {
@@ -540,7 +559,7 @@ int MappingEditorPlugin::pick_vertex(PolygonMeshInstance3D *p_node, Camera3D *p_
 		real_t d = p_camera->unproject_position(p).distance_to(p_pos);
 		real_t depth = p_camera->get_global_transform().origin.distance_to(p);
 		// Prefer the nearest vertex on screen, then the one closest to the camera.
-		if (d < best - 0.5 || (Math::abs(d - best) <= 0.5 && depth < best_depth)) {
+		if ((d < best - 0.5 || (Math::abs(d - best) <= 0.5 && depth < best_depth)) && !is_backfacing(p_node, p_camera, mesh->get_vertex_faces(v))) {
 			best = d;
 			best_depth = depth;
 			found = v;
@@ -568,7 +587,7 @@ int MappingEditorPlugin::pick_edge(PolygonMeshInstance3D *p_node, Camera3D *p_ca
 		Vector2 sb = p_camera->unproject_position(b);
 		Vector2 closest = Geometry2D::get_closest_point_to_segment(p_pos, sa, sb);
 		real_t d = closest.distance_to(p_pos);
-		if (d < best) {
+		if (d < best && !is_backfacing(p_node, p_camera, mesh->get_edge_faces(edges[i]))) {
 			best = d;
 			found = i;
 		}
@@ -952,6 +971,29 @@ void MappingEditorPlugin::update_texture_fields() {
 }
 
 // ---------------------------------------------------------------------------
+// Saved options
+
+void MappingEditorPlugin::persist_option(CheckBox *p_check, const String &p_key) {
+	saved_options[p_key] = p_check;
+	p_check->connect(SceneStringName(toggled), callable_mp(this, &MappingEditorPlugin::_option_toggled).bind(p_key));
+}
+
+void MappingEditorPlugin::load_options() {
+	EditorSettings *es = EditorSettings::get_singleton();
+	if (!es) {
+		return;
+	}
+	for (const KeyValue<String, CheckBox *> &option : saved_options) {
+		option.value->set_pressed_no_signal(es->get_project_metadata("mapping", option.key, option.value->is_pressed()));
+	}
+	update_overlays();
+}
+
+void MappingEditorPlugin::_option_toggled(bool p_pressed, const String &p_key) {
+	EditorSettings::get_singleton()->set_project_metadata("mapping", p_key, p_pressed);
+}
+
+// ---------------------------------------------------------------------------
 // Texture tool extras
 
 bool MappingEditorPlugin::is_select_through() const {
@@ -960,6 +1002,10 @@ bool MappingEditorPlugin::is_select_through() const {
 
 bool MappingEditorPlugin::is_lasso_partial() const {
 	return !lasso_partial || lasso_partial->is_pressed();
+}
+
+bool MappingEditorPlugin::is_backface_selection() const {
+	return !backface_selection || backface_selection->is_pressed();
 }
 
 Ref<Material> MappingEditorPlugin::get_active_material() const {
@@ -1132,6 +1178,7 @@ void MappingEditorPlugin::clear() {
 void MappingEditorPlugin::_notification(int p_what) {
 	switch (p_what) {
 		case NOTIFICATION_POST_ENTER_TREE: {
+			load_options();
 			set_input_event_forwarding_always_enabled();
 			set_force_draw_over_forwarding_enabled();
 			Node3DEditor::get_singleton()->add_gizmo_plugin(gizmo_plugin);
@@ -1243,6 +1290,17 @@ static const MappingShortcut mapping_shortcuts[] = {
 	{ "mapping/pivot_center", TTRC("Center Pivot"), MappingEditorPlugin::OP_PIVOT_CENTER, T_ELEMENTS | T(TOOL_OBJECT) },
 	{ "mapping/pivot_world_origin", TTRC("Pivot To World Origin"), MappingEditorPlugin::OP_PIVOT_WORLD_ORIGIN, T_ELEMENTS | T(TOOL_OBJECT) },
 	{ "mapping/flip_horizontal", TTRC("Mirror X"), MappingEditorPlugin::OP_OBJECT_MIRROR_X, T(TOOL_OBJECT) },
+	{ "mapping/flip_vertical", TTRC("Mirror Y"), MappingEditorPlugin::OP_OBJECT_MIRROR_Y, T(TOOL_OBJECT) },
+	{ "mapping/align_to_normal", TTRC("Align to Closest Normal"), MappingEditorPlugin::OP_OBJECT_ALIGN_TO_NORMAL, T(TOOL_OBJECT) },
+	{ "mapping/mirror_copy", TTRC("Mirror Copy Tool"), MappingEditorPlugin::OP_OBJECT_MIRROR_COPY, T(TOOL_OBJECT) | T_FACES },
+	{ "mapping/select_similar", TTRC("Select Similar"), MappingEditorPlugin::OP_SELECT_SIMILAR, T(TOOL_OBJECT) | T_ELEMENTS },
+	{ "mapping/quick_bevel", TTRC("Quick Bevel"), MappingEditorPlugin::OP_EDGE_QUICK_BEVEL, T(TOOL_EDGE) },
+	{ "mapping/face_copy", TTRC("Copy Faces"), MappingEditorPlugin::OP_FACE_COPY, T_FACES },
+	{ "mapping/face_paste", TTRC("Paste Faces"), MappingEditorPlugin::OP_FACE_PASTE, T_FACES },
+	{ "mapping/face_paste_special", TTRC("Paste Special Faces"), MappingEditorPlugin::OP_FACE_PASTE_SPECIAL, T_FACES },
+	{ "mapping/weld_uvs", TTRC("Weld UVs"), MappingEditorPlugin::OP_VERTEX_WELD_UVS, T(TOOL_VERTEX) },
+	{ "mapping/thicken", TTRC("Thicken Faces"), MappingEditorPlugin::OP_FACE_THICKEN, T(TOOL_FACE) },
+	{ "mapping/toggle_selection_bounds", TTRC("Toggle Selection Bounds"), MappingEditorPlugin::OP_TOGGLE_SELECTION_BOUNDS, T_ELEMENTS | T(TOOL_OBJECT) },
 	{ "mapping/workplane_set", TTRC("Set Work Plane From Face"), MappingEditorPlugin::OP_WORKPLANE_FROM_FACE, T_ELEMENTS | T(TOOL_BLOCK) },
 	{ "mapping/workplane_reset", TTRC("Reset Work Plane"), MappingEditorPlugin::OP_WORKPLANE_RESET, T_ELEMENTS | T(TOOL_BLOCK) },
 	{ "mapping/clip_apply", TTRC("Apply Clip"), MappingEditorPlugin::OP_CLIP_APPLY, T(TOOL_CLIP) },
@@ -1542,6 +1600,7 @@ void MappingEditorPlugin::forward_3d_force_draw_over_viewport(Control *p_overlay
 	draw_grid(p_overlay, camera);
 	draw_work_plane(p_overlay, camera);
 	draw_elements(p_overlay, camera);
+	draw_bad_faces(p_overlay, camera);
 	draw_selection_bounds(p_overlay, camera);
 	draw_move_modes(p_overlay, camera);
 	draw_tools(p_overlay, camera);
@@ -1677,8 +1736,8 @@ void MappingEditorPlugin::draw_elements(Control *p_overlay, Camera3D *p_camera) 
 	for (int id : ids) {
 		selected.insert(id);
 	}
-	// Selected faces: translucent fill.
-	if (tool == TOOL_FACE || tool == TOOL_TEXTURE) {
+	// Selected faces: translucent fill, unless Selection Overlay is off.
+	if ((tool == TOOL_FACE || tool == TOOL_TEXTURE) && (!selection_overlay || selection_overlay->is_pressed())) {
 		for (int f : ids) {
 			if (f < 0 || f >= mesh->get_face_count()) {
 				continue;
@@ -1760,6 +1819,30 @@ void MappingEditorPlugin::draw_elements(Control *p_overlay, Camera3D *p_camera) 
 					if (project(face.corners[i].vertex, a) && project(face.corners[(i + 1) % face.corners.size()].vertex, b)) {
 						p_overlay->draw_line(a, b, COLOR_HOVER, 2 * EDSCALE, true);
 					}
+				}
+			}
+		}
+	}
+}
+
+// s&box MeshTool.DrawBadFaces: faces that cannot be shown right (degenerate or not flat) are outlined in red.
+void MappingEditorPlugin::draw_bad_faces(Control *p_overlay, Camera3D *p_camera) {
+	Vector<PolygonMeshInstance3D *> meshes = get_selected_meshes();
+	if (PolygonMeshInstance3D *edited = get_edited()) {
+		if (!meshes.has(edited)) {
+			meshes.push_back(edited);
+		}
+	}
+	for (PolygonMeshInstance3D *node : meshes) {
+		Ref<PolygonMesh> mesh = node->get_polygon_mesh();
+		Transform3D t = node->get_global_transform();
+		for (int f : mesh->find_bad_faces()) {
+			const PolygonMesh::Face &face = mesh->faces[f];
+			for (uint32_t i = 0; i < face.corners.size(); i++) {
+				Vector3 a = t.xform(mesh->vertices[face.corners[i].vertex]);
+				Vector3 b = t.xform(mesh->vertices[face.corners[(i + 1) % face.corners.size()].vertex]);
+				if (!p_camera->is_position_behind(a) && !p_camera->is_position_behind(b)) {
+					p_overlay->draw_line(p_camera->unproject_position(a), p_camera->unproject_position(b), Color(1, 0.1, 0.1), 3 * EDSCALE, true);
 				}
 			}
 		}
@@ -1855,7 +1938,12 @@ void MappingEditorPlugin::_build_ui() {
 	grid_label->set_tooltip_text(TTR("Snap grid step. Press [ and ] to halve or double it."));
 	panel->add_child(grid_label);
 	vertex_snapping = _check(panel, TTR("Vertex Snapping"), TTR("Dragged elements snap to the closest vertex under the cursor (green ring), also when resizing."), false);
-	texture_lock = _check(panel, TTR("Texture Lock"), TTR("When on, textures move with the geometry you transform.\nWhen off, textures stay fixed in place (world aligned)."), true);
+	texture_lock = _check(panel, TTR("Texture Lock"), TTR("When on, textures turn with the geometry you rotate.\nWhen off, textures stay fixed in place (world aligned)."), true);
+	texture_lock_scale = _check(panel, TTR("Lock Scale"), TTR("When on, textures stretch with the geometry you scale or resize.\nWhen off, they keep their size."), true);
+	texture_lock_component = _check(panel, TTR("Lock Component"), TTR("When on, textures move with the vertices, edges and faces you move, nudge or shear.\nWhen off, they stay fixed in place."), true);
+	persist_option(texture_lock, "texture_lock");
+	persist_option(texture_lock_scale, "texture_lock_scale");
+	persist_option(texture_lock_component, "texture_lock_component");
 
 	// Modal tools (bevel, bridge, edge cut, drawing): their settings, Apply and Cancel.
 	modal_section = memnew(VBoxContainer);
@@ -1917,6 +2005,7 @@ void MappingEditorPlugin::_build_ui() {
 	s = sections[TOOL_OBJECT];
 	_header(s, TTR("Object"));
 	add_op_button(s, OP_OBJECT_CONVERT, TTR("Convert to Polygon Mesh"), TTR("Replace the selected MeshInstance3D with an editable PolygonMeshInstance3D.\nScenes made with the earlier mapping tools convert without loss."));
+	add_op_button(s, OP_SELECT_SIMILAR, TTR("Select Similar"), TTR("Select the meshes with the same number of vertices, edges and faces as the selected ones."), "mapping/select_similar");
 	add_op_button(s, OP_OBJECT_MERGE, TTR("Merge Meshes"), TTR("Combine the selected mapping meshes into the first one."), "mapping/merge_meshes");
 	add_op_button(s, OP_OBJECT_SEPARATE, TTR("Separate Islands"), TTR("Split disconnected parts into separate nodes."), "mapping/separate");
 	add_op_button(s, OP_OBJECT_SET_ORIGIN_TO_PIVOT, TTR("Set Origin To Pivot"), TTR("Move the node origins to the pivot without moving the geometry. Step the pivot with the buttons below, or set it with the Pivot mode in an element tool."), "mapping/set_origin_to_pivot");
@@ -1927,13 +2016,14 @@ void MappingEditorPlugin::_build_ui() {
 	add_op_button(s, OP_PIVOT_WORLD_ORIGIN, TTR("Pivot To World Origin"), TTR("Put the pivot on the world origin."), "mapping/pivot_world_origin");
 	add_op_button(s, OP_OBJECT_FLIP, TTR("Flip All Faces"), TTR("Turn the selected meshes inside out."));
 	add_op_button(s, OP_OBJECT_MIRROR_X, TTR("Mirror X"), TTR("Mirror the geometry across the local X axis."), "mapping/flip_horizontal");
-	add_op_button(s, OP_OBJECT_MIRROR_Y, TTR("Mirror Y"), TTR("Mirror the geometry across the local Y axis."));
+	add_op_button(s, OP_OBJECT_MIRROR_Y, TTR("Mirror Y"), TTR("Mirror the geometry across the local Y axis."), "mapping/flip_vertical");
 	add_op_button(s, OP_OBJECT_MIRROR_Z, TTR("Mirror Z"), TTR("Mirror the geometry across the local Z axis."));
+	add_op_button(s, OP_OBJECT_MIRROR_COPY, TTR("Mirror Copy..."), TTR("Click two points to draw a line, then add a mirrored copy of the selected meshes (or of the selected faces in the Face tool) across the plane standing on it."), "mapping/mirror_copy");
 	add_op_button(s, OP_OBJECT_CENTER_ORIGIN, TTR("Center Origin"), TTR("Move the node origin to the center of its geometry without moving the geometry."), "mapping/center_origin");
 	add_op_button(s, OP_OBJECT_BAKE_SCALE, TTR("Bake Scale"), TTR("Apply the node rotation and scale to the vertices."));
 	add_op_button(s, OP_OBJECT_CLEANUP, TTR("Remove Bad Geometry"), TTR("Delete degenerate faces and unused vertices and materials."));
 	add_op_button(s, OP_OBJECT_MERGE_BY_EDGE, TTR("Merge Meshes by Edge"), TTR("Merge the selected meshes that touch each other, welding the vertices where they meet."));
-	add_op_button(s, OP_OBJECT_ALIGN_TO_NORMAL, TTR("Align to Closest Normal"), TTR("Turn each selected mesh so its up axis follows the surface below it."));
+	add_op_button(s, OP_OBJECT_ALIGN_TO_NORMAL, TTR("Align to Closest Normal"), TTR("Turn each selected mesh so its up axis follows the surface below it."), "mapping/align_to_normal");
 	Label *rotate_help = memnew(Label);
 	rotate_help->set_text(TTR("Alt+arrow keys rotate the selection, Alt+Shift+arrow keys rotate a copy."));
 	rotate_help->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
@@ -2027,11 +2117,18 @@ void MappingEditorPlugin::_build_ui() {
 	normal_angle = _spin(s, TTR("Normal Angle"), TTR("Degrees between face normals for Same Normal."), 12, 0, 180, 1);
 	select_through = _check(s, TTR("Select Through"), TTR("Box and lasso selection also pick elements hidden behind other faces."), true);
 	lasso_partial = _check(s, TTR("Partial Selection"), TTR("Box and lasso selection pick edges and faces that are only partly inside. Alt+Shift+drag lassos into the selection, Alt+Ctrl+drag lassos out of it."), true);
+	selection_overlay = _check(s, TTR("Selection Overlay"), TTR("Fill the selected faces with a translucent overlay."), true);
+	backface_selection = _check(s, TTR("Backface Selection"), TTR("Clicking picks faces, edges and vertices that are only seen from behind."), true);
+	persist_option(selection_overlay, "selection_overlay");
+	persist_option(backface_selection, "backface_selection");
+	selection_overlay->connect(SceneStringName(toggled), callable_mp(this, &MappingEditorPlugin::_modal_toggled));
+	add_op_button(s, OP_SELECT_SIMILAR, TTR("Select Similar"), TTR("Select the faces with the same corner count and area as the selected ones."), "mapping/select_similar");
+	add_op_button(s, OP_SELECT_BAD_FACES, TTR("Select Bad Faces"), TTR("Select the faces outlined in red: degenerate ones and ones that are not flat."));
 	add_op_button(s, OP_HIDE, TTR("Hide"), TTR("Hide the selected faces in the editor. They still render in the game."), "mapping/hide");
 	add_op_button(s, OP_ISOLATE, TTR("Isolate"), TTR("Hide every face that is not selected."));
 	add_op_button(s, OP_UNHIDE_ALL, TTR("Unhide All"), TTR("Show all hidden faces."), "mapping/unhide_all");
 	add_op_button(s, OP_EDGE_CUT, TTR("Edge Cut"), TTR("Cut new edges across faces by clicking points."), "mapping/edge_cut");
-	show_selection_bounds = _check(s, TTR("Show Selection Bounds"), TTR("Draw the box around the selected elements with its size."), false);
+	show_selection_bounds = _check(s, TTR("Show Selection Bounds"), TTR("Draw the box around the selected elements with its size (/)."), false);
 	show_selection_bounds->connect(SceneStringName(toggled), callable_mp(this, &MappingEditorPlugin::_modal_toggled));
 	op_distance = _spin(s, TTR("Distance"), TTR("Distance used by extrude, inset, bevel, extend and arch."), 0.25, -1000, 1000, 0.0625);
 	op_segments = _spin(s, TTR("Segments"), TTR("Segments used by vertex bevel and arch."), 1, 1, 32, 1);
@@ -2046,7 +2143,7 @@ void MappingEditorPlugin::_build_ui() {
 	add_op_button(s, OP_VERTEX_BEVEL, TTR("Bevel"), TTR("Chamfer the vertices by Distance."), "mapping/vertex_bevel");
 	add_op_button(s, OP_VERTEX_SNAP_TO_GRID, TTR("Snap to Grid"), TTR("Round the selected vertices to the grid."), "mapping/snap_to_grid");
 	add_op_button(s, OP_VERTEX_SNAP_TO_LAST, TTR("Snap to Last Vertex"), TTR("Move the selected vertices onto the last selected one."), "mapping/snap_to_vertex");
-	add_op_button(s, OP_VERTEX_WELD_UVS, TTR("Weld UVs"), TTR("Average the texture coordinates at the selected vertices."));
+	add_op_button(s, OP_VERTEX_WELD_UVS, TTR("Weld UVs"), TTR("Average the texture coordinates at the selected vertices."), "mapping/weld_uvs");
 	add_op_button(s, OP_FACE_DELETE, TTR("Delete"), TTR("Delete the selected vertices and their faces."), "mapping/delete");
 
 	s = sections[TOOL_EDGE];
@@ -2056,6 +2153,7 @@ void MappingEditorPlugin::_build_ui() {
 	add_op_button(s, OP_EDGE_COLLAPSE, TTR("Collapse"), TTR("Collapse each edge to its midpoint."), "mapping/collapse");
 	add_op_button(s, OP_EDGE_DISSOLVE, TTR("Dissolve"), TTR("Remove the edges and merge the faces on both sides."), "mapping/edge_dissolve");
 	add_op_button(s, OP_EDGE_BEVEL, TTR("Bevel..."), TTR("Chamfer or round the edges, adjusting the width before applying."), "mapping/bevel");
+	add_op_button(s, OP_EDGE_QUICK_BEVEL, TTR("Quick Bevel"), TTR("Bevel the edges at once by the grid step, with Segments, without the tool."), "mapping/quick_bevel");
 	add_op_button(s, OP_EDGE_BRIDGE, TTR("Bridge..."), TTR("Connect two groups of open edges with faces, adjusting the shape before applying."), "mapping/bridge");
 	add_op_button(s, OP_EDGE_EXTEND, TTR("Extend"), TTR("Extend open edges outward by Distance."), "mapping/extend");
 	add_op_button(s, OP_EDGE_MERGE, TTR("Merge"), TTR("Weld two open edges together."));
@@ -2088,10 +2186,26 @@ void MappingEditorPlugin::_build_ui() {
 	add_op_button(s, OP_FACE_QUAD_SLICE, TTR("Quad Slice"), TTR("Cut the faces into a grid."), "mapping/quad_slice");
 	add_op_button(s, OP_FACE_SUBDIVIDE, TTR("Subdivide"), TTR("Split each face into quads around its center."));
 	add_op_button(s, OP_FACE_SMOOTH, TTR("Subdivide Smooth"), TTR("Catmull-Clark subdivision of the faces."));
-	add_op_button(s, OP_FACE_THICKEN, TTR("Thicken"), TTR("Give the faces a thickness of Distance."));
+	add_op_button(s, OP_FACE_THICKEN, TTR("Thicken"), TTR("Give the faces a thickness of Distance."), "mapping/thicken");
 	add_op_button(s, OP_FACE_DUPLICATE, TTR("Duplicate"), TTR("Copy the faces as a detached piece."));
 	add_op_button(s, OP_FACE_SNAP_TO_GRID, TTR("Snap to Grid"), TTR("Round the face vertices to the grid."));
 	add_op_button(s, OP_FACE_BRIDGE, TTR("Bridge Faces..."), TTR("Delete two groups of faces and connect the holes with a bridge."), "mapping/bridge_faces");
+	_header(s, TTR("Copy and Paste"));
+	add_op_button(s, OP_FACE_COPY, TTR("Copy Faces"), TTR("Copy the selected faces to the clipboard with their materials and texture mapping."), "mapping/face_copy");
+	add_op_button(s, OP_FACE_PASTE, TTR("Paste Faces"), TTR("Add the copied faces to the edited mesh and select them."), "mapping/face_paste");
+	paste_copies = _spin(s, TTR("Copies"), TTR("Number of copies Paste Special makes."), 1, 1, 1000, 1);
+	paste_center_original = _check(s, TTR("Start at Center of Original"), TTR("The first copy goes where the faces were, the next ones add the offset and rotation. Off starts from the world origin."), true);
+	paste_relative = _check(s, TTR("Relative to Last Copy"), TTR("Apply the offset and rotation in the space of the previous copy."), false);
+	paste_group = _check(s, TTR("Group Copies"), TTR("Put the copies under one Paste Group node."), false);
+	static const char *offset_names[3] = { TTRC("Offset X"), TTRC("Offset Y"), TTRC("Offset Z") };
+	static const char *rotation_names[3] = { TTRC("Rotation X"), TTRC("Rotation Y"), TTRC("Rotation Z") };
+	for (int i = 0; i < 3; i++) {
+		paste_offset[i] = _spin(s, TTR(offset_names[i]), TTR("Added to the position of every copy, in meters."), 0, -100000, 100000, 0.0625);
+	}
+	for (int i = 0; i < 3; i++) {
+		paste_rotation[i] = _spin(s, TTR(rotation_names[i]), TTR("Added to the rotation of every copy, in degrees."), 0, -360, 360, 1);
+	}
+	add_op_button(s, OP_FACE_PASTE_SPECIAL, TTR("Paste Special"), TTR("Make the copies, each in a new mesh, with the settings above."), "mapping/face_paste_special");
 
 	s = sections[TOOL_CLIP];
 	_header(s, TTR("Clipping Tool"));
@@ -2309,11 +2423,11 @@ MappingEditorPlugin::MappingEditorPlugin() {
 	ED_SHORTCUT_ARRAY("mapping/shrink_selection", TTRC("Shrink Selection"), { int32_t(Key::KP_SUBTRACT), int32_t(KeyModifierMask::CMD_OR_CTRL | Key::COMMA) });
 	ED_SHORTCUT("mapping/select_loop", TTRC("Select Loop"), Key::L);
 	ED_SHORTCUT("mapping/select_ring", TTRC("Select Ring"), Key::G);
-	ED_SHORTCUT("mapping/select_connected", TTRC("Select Connected"), KeyModifierMask::CMD_OR_CTRL | Key::L);
+	ED_SHORTCUT("mapping/select_connected", TTRC("Select Connected"), KeyModifierMask::CMD_OR_CTRL | KeyModifierMask::SHIFT | Key::L);
 	ED_SHORTCUT("mapping/select_ribs", TTRC("Select Ribs"), KeyModifierMask::CMD_OR_CTRL | Key::G);
-	ED_SHORTCUT("mapping/select_path", TTRC("Select Shortest Path"), KeyModifierMask::CMD_OR_CTRL | KeyModifierMask::SHIFT | Key::L);
+	ED_SHORTCUT("mapping/select_path", TTRC("Select Shortest Path"), KeyModifierMask::CMD_OR_CTRL | Key::L);
 	ED_SHORTCUT("mapping/select_by_normal", TTRC("Select by Normal"), KeyModifierMask::ALT | Key::G);
-	ED_SHORTCUT("mapping/texture_fast", TTRC("Fast Texture Tool"), KeyModifierMask::CMD_OR_CTRL | KeyModifierMask::ALT | Key::T);
+	ED_SHORTCUT("mapping/texture_fast", TTRC("Fast Texture Tool"), KeyModifierMask::CMD_OR_CTRL | Key::G);
 	ED_SHORTCUT("mapping/hide", TTRC("Hide Selected Faces"), Key::H);
 	ED_SHORTCUT("mapping/unhide_all", TTRC("Unhide All Faces"), Key::U);
 	ED_SHORTCUT("mapping/vertex_merge", TTRC("Merge Vertices"), Key::M);
@@ -2360,7 +2474,7 @@ MappingEditorPlugin::MappingEditorPlugin() {
 	ED_SHORTCUT("mapping/texture_justify_bottom", TTRC("Justify Texture Bottom"), KeyModifierMask::CMD_OR_CTRL | KeyModifierMask::SHIFT | Key::KP_2);
 	ED_SHORTCUT("mapping/texture_justify_center", TTRC("Justify Texture Center"), KeyModifierMask::CMD_OR_CTRL | KeyModifierMask::SHIFT | Key::KP_5);
 	ED_SHORTCUT("mapping/texture_rotate_cw", TTRC("Rotate Texture Clockwise"), KeyModifierMask::ALT | Key::S);
-	ED_SHORTCUT("mapping/texture_rotate_ccw", TTRC("Rotate Texture Counterclockwise"), KeyModifierMask::ALT | Key::A);
+	ED_SHORTCUT("mapping/texture_rotate_ccw", TTRC("Rotate Texture Counterclockwise"), KeyModifierMask::ALT | Key::Q);
 	ED_SHORTCUT("mapping/texture_hotspot", TTRC("Apply Hotspot"), KeyModifierMask::ALT | Key::H);
 	ED_SHORTCUT("mapping/paint_fill", TTRC("Fill Vertex Paint"), Key::BACKSPACE);
 	ED_SHORTCUT("mapping/paint_invert", TTRC("Invert Vertex Paint"), KeyModifierMask::SHIFT | Key::BACKSPACE);
@@ -2380,6 +2494,17 @@ MappingEditorPlugin::MappingEditorPlugin() {
 	ED_SHORTCUT("mapping/pivot_center", TTRC("Center Pivot"), KeyModifierMask::CMD_OR_CTRL | Key::HOME);
 	ED_SHORTCUT("mapping/pivot_world_origin", TTRC("Pivot To World Origin"), KeyModifierMask::CMD_OR_CTRL | Key::END);
 	ED_SHORTCUT("mapping/flip_horizontal", TTRC("Mirror X"), KeyModifierMask::CMD_OR_CTRL | Key::L);
+	ED_SHORTCUT("mapping/flip_vertical", TTRC("Mirror Y"), KeyModifierMask::CMD_OR_CTRL | Key::I);
+	ED_SHORTCUT("mapping/align_to_normal", TTRC("Align to Closest Normal"), KeyModifierMask::CMD_OR_CTRL | Key::KP_3);
+	ED_SHORTCUT("mapping/mirror_copy", TTRC("Mirror Copy Tool"), KeyModifierMask::SHIFT | Key::F);
+	ED_SHORTCUT("mapping/select_similar", TTRC("Select Similar"), KeyModifierMask::CMD_OR_CTRL | KeyModifierMask::ALT | Key::O);
+	ED_SHORTCUT("mapping/quick_bevel", TTRC("Quick Bevel"), Key::F);
+	ED_SHORTCUT("mapping/face_copy", TTRC("Copy Faces"), KeyModifierMask::CMD_OR_CTRL | Key::C);
+	ED_SHORTCUT("mapping/face_paste", TTRC("Paste Faces"), KeyModifierMask::CMD_OR_CTRL | Key::V);
+	ED_SHORTCUT("mapping/face_paste_special", TTRC("Paste Special Faces"), KeyModifierMask::CMD_OR_CTRL | KeyModifierMask::ALT | Key::V);
+	ED_SHORTCUT("mapping/weld_uvs", TTRC("Weld UVs"), KeyModifierMask::CMD_OR_CTRL | Key::F);
+	ED_SHORTCUT("mapping/thicken", TTRC("Thicken Faces"), Key::G);
+	ED_SHORTCUT("mapping/toggle_selection_bounds", TTRC("Toggle Selection Bounds"), Key::SLASH);
 	ED_SHORTCUT_ARRAY("mapping/clip_apply", TTRC("Apply Clip"), { int32_t(Key::ENTER), int32_t(Key::KP_ENTER), int32_t(Key::SPACE) });
 	ED_SHORTCUT("mapping/clip_cycle", TTRC("Cycle Clip Mode"), KeyModifierMask::SHIFT | Key::X);
 

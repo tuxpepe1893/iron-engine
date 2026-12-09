@@ -17,6 +17,7 @@
 #include "editor/gui/editor_file_dialog.h"
 #include "editor/inspector/editor_resource_picker.h"
 #include "editor/scene/3d/mapping/mapping_editor_plugin.h"
+#include "editor/scene/3d/mapping/mapping_selection.h"
 #include "editor/scene/3d/mapping/mapping_texture_tools.h"
 #include "editor/scene/3d/node_3d_editor_plugin.h"
 #include "editor/scene/3d/node_3d_editor_viewport.h"
@@ -69,6 +70,9 @@ void MappingEditorPlugin::run_operation(int p_op) {
 		case OP_EDGE_PATH_EXTRUDE:
 			modal_mode = MappingModalTool::MODE_PATH_EXTRUDE;
 			break;
+		case OP_OBJECT_MIRROR_COPY:
+			modal_mode = MappingModalTool::MODE_MIRROR;
+			break;
 		default:
 			break;
 	}
@@ -92,7 +96,17 @@ void MappingEditorPlugin::run_operation(int p_op) {
 		hotspot_editor->edit(material);
 		return;
 	}
-	if (op <= OP_ISOLATE) {
+	if (op == OP_SELECT_SIMILAR && tool == TOOL_OBJECT) {
+		select_similar_meshes();
+	} else if (op == OP_TOGGLE_SELECTION_BOUNDS) {
+		show_selection_bounds->set_pressed(!show_selection_bounds->is_pressed());
+	} else if (op == OP_EDGE_QUICK_BEVEL) {
+		quick_bevel();
+	} else if (op == OP_FACE_COPY) {
+		copy_faces();
+	} else if (op == OP_FACE_PASTE || op == OP_FACE_PASTE_SPECIAL) {
+		paste_faces(op == OP_FACE_PASTE_SPECIAL);
+	} else if (op <= OP_ISOLATE) {
 		run_selection_operation(op);
 	} else if (op >= OP_TEXTURE_APPLY && op <= OP_REPLACE_MATERIAL) {
 		run_texture_operation(op);
@@ -237,6 +251,20 @@ void MappingEditorPlugin::run_selection_operation(Operation p_op) {
 		case OP_SELECT_BY_NORMAL:
 			select_faces_by_normal(get_selected_faces(), false);
 			break;
+		case OP_SELECT_SIMILAR:
+		case OP_SELECT_BAD_FACES: {
+			Vector<int> r = p_op == OP_SELECT_BAD_FACES ? mesh->find_bad_faces() : MappingSelection::find_similar_faces(mesh, get_selected_faces(), 0.01, get_hidden_faces(node));
+			if (tool == TOOL_VERTEX) {
+				select_vertices(mesh->faces_to_vertices(r));
+			} else if (tool == TOOL_EDGE) {
+				select_edges(mesh->faces_to_edges(r));
+			} else {
+				select_faces(r);
+			}
+			if (p_op == OP_SELECT_BAD_FACES && r.is_empty()) {
+				status->set_text(TTR("No bad faces: every face is planar and has area."));
+			}
+		} break;
 		case OP_SELECT_RIBS: {
 			// s&box EdgeTool.SelectRibs replaces the selection with the ribs.
 			Vector<Vector2i> ribs = mesh->find_edge_ribs(get_selected_edges());

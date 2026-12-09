@@ -27,6 +27,7 @@ public:
 		MODE_WALL,
 		MODE_CABLE,
 		MODE_PATH_EXTRUDE,
+		MODE_MIRROR, // Two points on a plane draw the line the mirror plane stands on.
 	};
 
 	// s&box WallEditor.WallAlignment: where the wall sits relative to the drawn line.
@@ -104,6 +105,7 @@ public:
 	void begin_polygon(const Transform3D &p_plane);
 	void begin_wall(const Transform3D &p_plane);
 	void begin_cable();
+	void begin_mirror();
 	// p_edges of p_mesh (placed by p_transform) form the profile: one chain or loop.
 	bool begin_path_extrude(const Ref<PolygonMesh> &p_mesh, const Transform3D &p_transform, const Vector<Vector2i> &p_edges);
 	void cancel() { reset(); }
@@ -134,6 +136,17 @@ public:
 	Ref<PolygonMesh> build(String *r_error = nullptr, Vector<Vector2i> *r_new_edges = nullptr, Vector<int> *r_new_faces = nullptr) const;
 	Transform3D get_result_transform() const;
 	String get_result_name() const;
+
+	// Mirror tool (s&box MirrorTool). p_up is the normal of the surface the line is drawn on; the
+	// mirror plane contains the line and p_up.
+	void set_mirror_normal(const Vector3 &p_up) { plane.basis.set_column(1, p_up.normalized()); }
+	Vector3 get_mirror_normal() const { return plane.basis.get_column(1); }
+	// False when the two points coincide.
+	static bool get_mirror_plane(const Vector3 &p_up, const Vector3 &p_a, const Vector3 &p_b, Plane &r_plane);
+	// Where a node at p_world ends up when mirrored across p_plane, as a proper rotation: the
+	// reflected transform is p_world turned by a flip of its local X axis, so the node's mesh must
+	// also be flipped along X (PolygonMesh::apply_transform with scale -1 on X).
+	static Transform3D mirror_transform(const Transform3D &p_world, const Plane &p_plane);
 
 	// Path of the cable through the points, in world space (for previews).
 	Vector<Vector3> get_cable_path() const;

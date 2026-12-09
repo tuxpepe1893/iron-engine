@@ -375,6 +375,358 @@ public partial class EditorProbe : Node3D
         spin.Value += 2;
         Check("position-field", Near(WorldBounds(_box).GetCenter(), origin + Vector3.Right * 2), $"{WorldBounds(_box).GetCenter()}");
         Undo();
-        await Task.CompletedTask;
+        await TextureLockChecks();
+        await SelectionChecks();
+        await CopyChecks();
+        await MirrorChecks();
+        await ShortcutChecks();
+    }
+
+    // ----- Helpers of the checks below -----
+
+    private CheckBox FindCheck(string text) => EditorNodes().OfType<CheckBox>().First(c => c.Text == text && c.IsVisibleInTree());
+
+    private void SetCheck(string text, bool on) => FindCheck(text).ButtonPressed = on;
+
+    private SpinBox[] SpinsWithTip(string tip) => EditorNodes().OfType<SpinBox>().Where(b => b.IsVisibleInTree() && b.GetLineEdit().TooltipText == tip).ToArray();
+
+    private void KeyWith(Key key, bool ctrl = false, bool alt = false, bool shift = false) =>
+        Send(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = true, CtrlPressed = ctrl, AltPressed = alt, ShiftPressed = shift });
+
+    private void SelectNodes(params Node[] nodes)
+    {
+        var selection = EditorInterface.Singleton.GetSelection();
+        selection.Clear();
+        foreach (var node in nodes)
+            selection.AddNode(node);
+    }
+
+    private void SelectElementsOf(PolygonMeshInstance3D node, int tool, params int[] ids) => _plugin.Call("_set_element_selection", node, tool, ids);
+
+    private static int FaceWithNormal(PolygonMeshInstance3D node, Vector3 normal) =>
+        Enumerable.Range(0, node.PolygonMesh.GetFaceCount()).First(f => node.PolygonMesh.GetFaceNormal(f).DistanceTo(normal) < 0.01f);
+
+    private static Vector2[] Uvs(PolygonMeshInstance3D node, int face) => node.PolygonMesh.GetFaceUvs(face).ToArray();
+
+    private static bool SameUvs(Vector2[] a, Vector2[] b) => a.Length == b.Length && a.Zip(b).All(p => p.First.DistanceTo(p.Second) < 1e-3f);
+
+    private IEnumerable<PolygonMeshInstance3D> MappingMeshes() => Descendants(EditorInterface.Singleton.GetEditedSceneRoot()).OfType<PolygonMeshInstance3D>();
+
+    private bool Selected(Node node) => EditorInterface.Singleton.GetSelection().GetSelectedNodes().Contains(node);
+
+    private Aabb FacesBounds(PolygonMeshInstance3D node, params int[] faces)
+    {
+        var points = faces.SelectMany(f => node.PolygonMesh.GetFaceVertices(f)).Select(v => World(node, v)).ToArray();
+        return points.Skip(1).Aggregate(new Aabb(points[0], Vector3.Zero), (box, p) => box.Expand(p));
+    }
+
+    // ----- Texture lock options -----
+
+    private async Task TextureLockChecks()
+    {
+        // The vertex tool has every vertex of the box selected. Sliding the box along Z slides the texture of its +X face.
+        var settings = EditorInterface.Singleton.GetEditorSettings();
+        var face = FaceWithNormal(_box, Vector3.Right);
+        var uvs = Uvs(_box, face);
+        var bounds = WorldBounds(_box);
+        var (from, dir) = ZHandle(bounds.GetCenter());
+        Drag(from, from + dir * 30);
+        await Frames(1);
+        Check("texture-lock-component", WorldBounds(_box).GetCenter().Z - bounds.GetCenter().Z > 0.05f && SameUvs(uvs, Uvs(_box, face)));
+        Undo();
+        SetCheck("Lock Component", false);
+        Drag(from, from + dir * 30);
+        await Frames(1);
+        Check("texture-unlock-component", WorldBounds(_box).GetCenter().Z - bounds.GetCenter().Z > 0.05f && !SameUvs(uvs, Uvs(_box, face)));
+        Undo();
+        SetCheck("Lock Component", true);
+
+        // Moving follows Lock Component alone.
+        SetCheck("Texture Lock", false);
+        SetCheck("Lock Scale", false);
+        Drag(from, from + dir * 30);
+        await Frames(1);
+        Check("texture-lock-move-ignores-others", SameUvs(uvs, Uvs(_box, face)) && WorldBounds(_box).GetCenter().Z - bounds.GetCenter().Z > 0.05f);
+        Undo();
+
+        // Resizing follows Lock Scale: stretching the box along X stretches the texture of its +Y face, or keeps its density.
+        PressMode("Resize");
+        var top = FaceWithNormal(_box, Vector3.Up);
+        uvs = Uvs(_box, top);
+        var handle = new Vector3(bounds.End.X, bounds.GetCenter().Y, bounds.GetCenter().Z);
+        Drag(Screen(handle), Screen(handle + Vector3.Right * 0.5f));
+        await Frames(1);
+        Check("texture-unlock-scale", WorldBounds(_box).Size.X > bounds.Size.X + 0.4f && !SameUvs(uvs, Uvs(_box, top)));
+        Undo();
+        SetCheck("Lock Scale", true);
+        Drag(Screen(handle), Screen(handle + Vector3.Right * 0.5f));
+        await Frames(1);
+        Check("texture-lock-scale", WorldBounds(_box).Size.X > bounds.Size.X + 0.4f && SameUvs(uvs, Uvs(_box, top)));
+        Undo();
+        PressMode("Transform");
+        SetCheck("Texture Lock", true);
+
+        SetCheck("Lock Scale", false);
+        Check("texture-lock-saved", !(bool)settings.GetProjectMetadata("mapping", "texture_lock_scale", true));
+        SetCheck("Lock Scale", true);
+        Check("texture-lock-saved-on", (bool)settings.GetProjectMetadata("mapping", "texture_lock_scale", false));
+    }
+
+    // ----- Selection options -----
+
+    private async Task SelectionChecks()
+    {
+        var root = EditorInterface.Singleton.GetEditedSceneRoot();
+        // Bad faces: lifting one corner of a box off the plane of its face makes that face non-planar.
+        var bad = MakeBox("Bad", new Vector3(-8, 0, 4), 0.5f);
+        var slab = new PolygonMeshInstance3D { Name = "Slab", Position = new Vector3(-8, 0, -4), PolygonMesh = PolygonMesh.CreateBox(new Aabb(new Vector3(-1, -0.5f, -1.5f), new Vector3(2, 1, 3))) };
+        var twin = MakeBox("Twin", new Vector3(8, 0, 4), 1f);
+        var wedge = new PolygonMeshInstance3D { Name = "Wedge", Position = new Vector3(8, 0, -4), PolygonMesh = PolygonMesh.CreateWedge(new Aabb(new Vector3(-1, -1, -1), new Vector3(2, 2, 2))) };
+        foreach (var node in new[] { bad, slab, twin, wedge })
+        {
+            root.AddChild(node);
+            node.Owner = root;
+        }
+        var corner = bad.PolygonMesh.GetFaceVertices(0)[0];
+        bad.PolygonMesh.SetVertexPosition(corner, bad.PolygonMesh.GetVertexPosition(corner) + bad.PolygonMesh.GetFaceNormal(0) * 0.3f);
+        await Frames(2);
+
+        PressTool("Face");
+        SelectNodes(bad);
+        await Frames(2);
+        SelectElementsOf(bad, 3, 1);
+        await Frames(2);
+        Press("Select Bad Faces");
+        Press("Delete");
+        var left = Enumerable.Range(0, bad.PolygonMesh.GetFaceCount()).ToArray();
+        Check("select-bad-faces", left.Length == 5 && left.All(f => bad.PolygonMesh.IsFacePlanar(f, 0.001f)), $"{left.Length} faces left");
+        Undo();
+
+        // Select similar in the face tool: the two faces of the slab with the area of the selected one.
+        SelectNodes(slab);
+        await Frames(2);
+        SelectElementsOf(slab, 3, FaceWithNormal(slab, Vector3.Up));
+        await Frames(2);
+        Press("Select Similar");
+        Press("Delete");
+        left = Enumerable.Range(0, slab.PolygonMesh.GetFaceCount()).ToArray();
+        Check("select-similar-faces", left.Length == 4 && left.All(f => Mathf.Abs(slab.PolygonMesh.GetFaceArea(f) - 6) > 0.1f), $"{left.Length} faces left");
+        Undo();
+
+        // Select similar in the object tool: every mesh with a box's counts, not the wedge.
+        PressTool("Object");
+        SelectNodes(_box);
+        await Frames(2);
+        Press("Select Similar");
+        var boxes = new Node[] { _box, _target, bad, slab, twin };
+        Check("select-similar-objects", boxes.All(Selected) && !Selected(wedge));
+        SelectNodes(_box);
+        await Frames(2);
+        KeyWith(Godot.Key.O, ctrl: true, alt: true);
+        Check("shortcut-select-similar", Selected(twin) && !Selected(wedge));
+
+        // Backface selection: a quad turned away from the camera is picked with the option on, not with it off.
+        var forward = -_camera.GlobalTransform.Basis.Z;
+        var right = _camera.GlobalTransform.Basis.X;
+        var centerPoint = _camera.GlobalPosition + forward * 8;
+        var away = new PolygonMeshInstance3D { Name = "Away", GlobalTransform = new Transform3D(new Basis(right, forward, right.Cross(forward)), centerPoint), PolygonMesh = PolygonMesh.CreatePlane(new Aabb(new Vector3(-1, 0, -1), new Vector3(2, 0, 2))) };
+        root.AddChild(away);
+        away.Owner = root;
+        PressTool("Face");
+        foreach (var option in new[] { false, true })
+        {
+            SetCheck("Backface Selection", option);
+            SelectNodes(away);
+            await Frames(2);
+            SelectElementsOf(away, 3);
+            var click = Screen(centerPoint);
+            Mouse(click, false, true);
+            Mouse(click, true);
+            Mouse(click, false);
+            await Frames(2);
+            Press("Delete");
+            var faces = away.PolygonMesh.GetFaceCount();
+            Check(option ? "backface-selection-on" : "backface-selection-off", faces == (option ? 0 : 1), $"{faces} faces left");
+            if (option)
+                Undo();
+        }
+        Check("backface-selection-saved", (bool)EditorInterface.Singleton.GetEditorSettings().GetProjectMetadata("mapping", "backface_selection", false));
+        SetCheck("Selection Overlay", false);
+        Check("selection-overlay-saved", !(bool)EditorInterface.Singleton.GetEditorSettings().GetProjectMetadata("mapping", "selection_overlay", true));
+        SetCheck("Selection Overlay", true);
+        away.QueueFree();
+        SelectNodes(_box);
+        await Frames(2);
+    }
+
+    // ----- Face copy and paste -----
+
+    private async Task CopyChecks()
+    {
+        PressTool("Face");
+        SelectNodes(_box);
+        await Frames(2);
+        var faces = new[] { FaceWithNormal(_box, Vector3.Right), FaceWithNormal(_box, Vector3.Up) };
+        SelectElements(3, faces);
+        await Frames(2);
+        var count = _box.PolygonMesh.GetFaceCount();
+        Press("Copy Faces");
+        Check("copy-faces", DisplayServer.ClipboardGet().Contains("mesh_faces"), DisplayServer.ClipboardGet());
+        Press("Paste Faces");
+        Check("paste-faces", _box.PolygonMesh.GetFaceCount() == count + 2, $"{_box.PolygonMesh.GetFaceCount()}");
+        Undo();
+        Check("paste-undo", _box.PolygonMesh.GetFaceCount() == count);
+        Redo();
+        Check("paste-redo", _box.PolygonMesh.GetFaceCount() == count + 2);
+        Undo();
+        SelectElements(3, faces);
+        await Frames(2);
+        KeyWith(Godot.Key.V, ctrl: true);
+        Check("paste-shortcut", _box.PolygonMesh.GetFaceCount() == count + 2);
+        Undo();
+
+        // Paste Special: three copies, each 4 up from the one before, the first where the faces were.
+        var source = FacesBounds(_box, faces);
+        SpinsWithTip("Number of copies Paste Special makes.")[0].Value = 3;
+        SpinsWithTip("Added to the position of every copy, in meters.")[1].Value = 4;
+        SelectElements(3, faces);
+        await Frames(2);
+        IEnumerable<PolygonMeshInstance3D> Pasted() => MappingMeshes().Where(n => n.Name.ToString().StartsWith("Pasted Mesh")).OrderBy(n => n.Name.ToString());
+        Press("Paste Special");
+        var copies = Pasted().ToArray();
+        Check("paste-special-copies", copies.Length == 3 && copies.All(c => c.PolygonMesh.GetFaceCount() == 2), $"{copies.Length}");
+        Check("paste-special-placement", copies.Length == 3 && Near(WorldBounds(copies[0]).GetCenter(), source.GetCenter()) && Near(WorldBounds(copies[2]).GetCenter(), source.GetCenter() + Vector3.Up * 8), copies.Length == 3 ? $"{WorldBounds(copies[0])} {source}" : "");
+        Check("paste-special-selected", copies.All(Selected));
+        Undo();
+        Check("paste-special-undo", !Pasted().Any());
+
+        // Grouped copies are children of one node; a rotation turns every copy a further 90 degrees about Y.
+        SetCheck("Group Copies", true);
+        SpinsWithTip("Added to the rotation of every copy, in degrees.")[1].Value = 90;
+        SelectNodes(_box);
+        SelectElements(3, faces);
+        await Frames(2);
+        Press("Paste Special");
+        var group = EditorInterface.Singleton.GetEditedSceneRoot().GetChildren().OfType<Node3D>().FirstOrDefault(n => n.Name.ToString().StartsWith("Paste Group"));
+        copies = group?.GetChildren().OfType<PolygonMeshInstance3D>().ToArray() ?? Array.Empty<PolygonMeshInstance3D>();
+        Check("paste-special-group", copies.Length == 3 && Selected(group!), $"{copies.Length}");
+        Check("paste-special-rotation", copies.Length == 3 && copies[2].GlobalTransform.Basis.IsEqualApprox(Basis.FromEuler(new Vector3(0, Mathf.Pi, 0))), copies.Length == 3 ? $"{copies[2].GlobalTransform.Basis}" : "");
+        Undo();
+        Check("paste-special-group-undo", !MappingMeshes().Any(n => n.Name.ToString().StartsWith("Pasted Mesh")));
+        SetCheck("Group Copies", false);
+        SpinsWithTip("Number of copies Paste Special makes.")[0].Value = 1;
+        SpinsWithTip("Added to the position of every copy, in meters.")[1].Value = 0;
+        SpinsWithTip("Added to the rotation of every copy, in degrees.")[1].Value = 0;
+        SelectNodes(_box);
+        await Frames(2);
+    }
+
+    // ----- Mirror tool -----
+
+    private void ClickGround(Vector3 point)
+    {
+        var screen = Screen(point);
+        Mouse(screen, false, true);
+        Mouse(screen, true);
+        Mouse(screen, false);
+    }
+
+    private async Task MirrorChecks()
+    {
+        // The line runs along Z at x = -3: the mirror plane is x = -3, so the box at x = 0.5 reappears at x = -6.5.
+        var a = new Vector3(-3, 0, -3);
+        var b = new Vector3(-3, 0, 3);
+        PressTool("Object");
+        SelectNodes(_box);
+        await Frames(2);
+        var known = MappingMeshes().ToHashSet();
+        Press("Mirror Copy...");
+        ClickGround(a);
+        ClickGround(b);
+        Check("mirror-preview-adds-nothing", MappingMeshes().Count() == known.Count);
+        Press("Apply");
+        var copy = MappingMeshes().First(n => !known.Contains(n));
+        var normals = Enumerable.Range(0, _box.PolygonMesh.GetFaceCount()).All(f =>
+        {
+            var normal = _box.GlobalTransform.Basis * _box.PolygonMesh.GetFaceNormal(f);
+            var expected = new Vector3(-normal.X, normal.Y, normal.Z);
+            return (copy.GlobalTransform.Basis * copy.PolygonMesh.GetFaceNormal(f)).Normalized().DistanceTo(expected.Normalized()) < 0.01f;
+        });
+        Check("mirror-copy-position", Near(WorldBounds(copy).GetCenter(), new Vector3(-6.5f, 0, 0)) && Near(WorldBounds(copy).Size, WorldBounds(_box).Size), $"{WorldBounds(copy)}");
+        Check("mirror-copy-faces-outward", normals);
+        Check("mirror-copy-no-negative-scale", copy.GlobalTransform.Basis.Determinant() > 0);
+        Check("mirror-copy-selected", Selected(copy) && !Selected(_box));
+        Check("mirror-leaves-original", Near(WorldBounds(_box).GetCenter(), new Vector3(0.5f, 0, 0)));
+        Undo();
+        Check("mirror-undo", MappingMeshes().Count() == known.Count);
+        Redo();
+        Check("mirror-redo", MappingMeshes().Count() == known.Count + 1);
+        Undo();
+
+        // Escape cancels.
+        SelectNodes(_box);
+        KeyWith(Godot.Key.F, shift: true);
+        ClickGround(a);
+        Key(Godot.Key.Escape, true);
+        Check("mirror-cancel", MappingMeshes().Count() == known.Count && !EditorNodes().OfType<Button>().Any(x => x.Text == "Apply" && x.IsVisibleInTree()));
+
+        // Selected faces mirror into a new mesh of just those faces.
+        PressTool("Face");
+        SelectNodes(_box);
+        await Frames(2);
+        var faces = new[] { FaceWithNormal(_box, Vector3.Right), FaceWithNormal(_box, Vector3.Up) };
+        SelectElements(3, faces);
+        await Frames(2);
+        var source = FacesBounds(_box, faces);
+        known = MappingMeshes().ToHashSet();
+        KeyWith(Godot.Key.F, shift: true);
+        ClickGround(a);
+        ClickGround(b);
+        Key(Godot.Key.Enter, true);
+        var part = MappingMeshes().FirstOrDefault(n => !known.Contains(n));
+        var reflected = new Vector3(-6 - source.GetCenter().X, source.GetCenter().Y, source.GetCenter().Z);
+        Check("mirror-faces", part != null && part.PolygonMesh.GetFaceCount() == 2 && Near(WorldBounds(part).GetCenter(), reflected), part == null ? "no node" : $"{WorldBounds(part)} expected {reflected}");
+        Undo();
+        PressTool("Object");
+        SelectNodes(_box);
+        await Frames(2);
+    }
+
+    // ----- Shortcuts -----
+
+    private async Task ShortcutChecks()
+    {
+        // Quick Bevel (F) bevels the selected edge by the grid step without opening the tool.
+        PressTool("Edge");
+        SelectNodes(_box);
+        await Frames(2);
+        SelectElements(2, 0);
+        await Frames(2);
+        var count = _box.PolygonMesh.GetFaceCount();
+        KeyWith(Godot.Key.F);
+        Check("quick-bevel", _box.PolygonMesh.GetFaceCount() > count, $"{_box.PolygonMesh.GetFaceCount()} faces from {count}");
+        Undo();
+        Check("quick-bevel-undo", _box.PolygonMesh.GetFaceCount() == count);
+
+        // V switches the edge cut between point and loop cuts.
+        Press("Edge Cut");
+        await Frames(2);
+        var loop = FindCheck("Loop Cut");
+        var start = loop.ButtonPressed;
+        KeyWith(Godot.Key.V);
+        var toggled = loop.ButtonPressed;
+        KeyWith(Godot.Key.V);
+        Check("edge-cut-loop-toggle", !start && toggled && !loop.ButtonPressed);
+        Key(Godot.Key.Escape, true);
+
+        // Ctrl+I flips the object vertically.
+        PressTool("Object");
+        SelectNodes(_box);
+        await Frames(2);
+        var before = Enumerable.Range(0, _box.PolygonMesh.GetFaceCount()).Select(f => _box.PolygonMesh.GetFaceNormal(f)).ToArray();
+        KeyWith(Godot.Key.I, ctrl: true);
+        var after = Enumerable.Range(0, _box.PolygonMesh.GetFaceCount()).Select(f => _box.PolygonMesh.GetFaceNormal(f)).ToArray();
+        Check("shortcut-flip-vertical", before.Zip(after).All(p => p.Second.DistanceTo(new Vector3(p.First.X, -p.First.Y, p.First.Z)) < 0.01f));
+        Undo();
     }
 }

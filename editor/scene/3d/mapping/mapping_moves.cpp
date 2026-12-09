@@ -333,9 +333,16 @@ HashMap<int, PolygonMesh::TextureParameters> MappingEditorPlugin::get_start_text
 	return parameters;
 }
 
+// s&box SelectionTool.ShouldLockTexture: rotating follows Texture Lock, scaling Lock Scale and moving
+// elements Lock Component.
+bool MappingEditorPlugin::is_texture_locked(TextureTransform p_transform) const {
+	CheckBox *option = p_transform == TEXTURE_SCALE ? texture_lock_scale : (p_transform == TEXTURE_MOVE ? texture_lock_component : texture_lock);
+	return !option || option->is_pressed();
+}
+
 // Texture lock off: the projection stays fixed in place while the geometry moves.
-void MappingEditorPlugin::restore_unlocked_textures(const Ref<PolygonMesh> &p_mesh, const HashMap<int, PolygonMesh::TextureParameters> &p_start) const {
-	if (!texture_lock || texture_lock->is_pressed()) {
+void MappingEditorPlugin::restore_unlocked_textures(const Ref<PolygonMesh> &p_mesh, const HashMap<int, PolygonMesh::TextureParameters> &p_start, TextureTransform p_transform) const {
+	if (is_texture_locked(p_transform)) {
 		return;
 	}
 	for (const KeyValue<int, PolygonMesh::TextureParameters> &E : p_start) {
@@ -569,7 +576,7 @@ void MappingEditorPlugin::update_mode_drag(Camera3D *p_camera, const Vector2 &p_
 			mesh->vertices[v] = inverse.xform(MappingMoveModes::shear_point(xform.xform(mode_drag.start_positions[v]), origin, basis, shear, constraint, factor));
 		}
 	}
-	restore_unlocked_textures(mesh, mode_drag.start_texture);
+	restore_unlocked_textures(mesh, mode_drag.start_texture, move_mode == MOVE_RESIZE ? TEXTURE_SCALE : TEXTURE_MOVE);
 	mode_drag.changed = true;
 	mesh->changed();
 	update_overlays();

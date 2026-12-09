@@ -30,10 +30,110 @@ moved are skipped. (s&box does not snap scaling to vertices.)
 
 Pivot T and Shift+Y take the keys the 3D editor uses for local space and the XZ lock while mapping is on.
 
+## Texture lock
+
+Three checkboxes under the grid decide what a transform does to the texture of the faces it moves (s&box `TextureLock`,
+`TextureLockScale`, `TextureLockComponent`): **Texture Lock** for rotating, **Lock Scale** for scaling and resizing, **Lock
+Component** for moving vertices, edges and faces (the gizmo, Shear). On, the texture goes along with the geometry; off, it
+keeps its place and density in the world. They are kept in the project's editor metadata. All three start on, which is how
+the single Texture Lock behaved before; s&box starts Lock Scale and Lock Component off. Alt+arrow turns and the arrow-key
+nudges always keep the texture with the geometry, and the Object tool's node gizmo does not touch mesh data.
+
+## Selection options
+
+- **Selection Overlay** draws the translucent fill over selected faces. **Backface Selection** lets clicks pick faces, edges
+  and vertices that are only seen from behind; off, a face turned away from the camera is not hit (and an edge or vertex
+  is skipped when all its faces turn away). Both are saved. Backface Selection starts on, as clicking always worked. Box and
+  lasso selection are not affected: they use Select Through.
+- **Select Similar** (Ctrl+Alt+O): in the Object tool it selects every visible mapping mesh with the same counts of vertices,
+  edges and faces as a selected one (s&box `SelectSimilar`); in the element tools it selects faces with the same corner count
+  and an area within 1% of a selected face. Node selection is not in the undo history, element selection is. Same Material and
+  Same Normal were already there.
+- **Select Bad Faces** selects degenerate faces (fewer than three distinct corners, or no area) and faces whose corners are
+  not on one plane. The same faces of the selected meshes are outlined in red in the viewport (s&box `DrawBadFaces`).
+
+## Copying faces
+
+In the Face and Texture tools Ctrl+C puts the selected faces on the system clipboard as JSON tagged `mesh_faces`: the
+vertices (mesh local), and for each face its vertices, material path and texture mapping. Ctrl+V adds them to the edited mesh and
+selects them, as one undo step. A material that is not saved to a file is not copied (the face gets the default material).
+Ctrl+Alt+V (Paste Special) makes **Copies** new `PolygonMeshInstance3D` nodes named Pasted Mesh from the panel's settings
+(s&box `ScenePasteSpecialDialog`): each copy adds **Offset** and **Rotation** (degrees, Godot Euler order) to the one before,
+starting at the center of the original (the first copy lies on the copied faces) or, with Start at Center of Original off, at the
+world origin; Relative to Last Copy applies them in the previous copy's space; Group Copies puts the copies under one Paste
+Group node. The copies take the source node's rotation and scale. Unlike s&box there is no confirmation dialog: the settings
+are in the panel and Ctrl+Alt+V uses them.
+
+## Mirror copy
+
+**Mirror Copy...** (Shift+F, Object tool, or the Face and Texture tools with faces selected) shows a mirrored copy of the
+selection as a wireframe while you click two points on the ground, the work plane or a 2D view's plane. The mirror plane
+stands on that line, perpendicular to the surface drawn on (s&box `MirrorTool`). Enter, the Apply button or a right-click adds
+the copy and selects it; Escape cancels; the preview follows the cursor after the first point. Objects are duplicated with their
+children and their transforms are mirrored: the copy's node transform is a proper rotation (no negative scale), and its mesh is
+flipped along its local X with the faces turned back outward. With faces selected the copy is one new mesh of just those faces.
+One undo step. Mirror X/Y/Z still mirror in place.
+
+## Quick Bevel and the edge cut loop
+
+**Quick Bevel** (F, Edge tool) bevels the selected edges at once by the grid step, with the Segments setting and no round or
+soft edges (s&box `EdgeTool.QuickBevel`). In the Edge Cut tool, V switches between point cuts and loop cuts (the Loop Cut
+checkbox follows it).
+
+## Shortcuts compared with s&box
+
+The mapping shortcuts are in Editor Settings > Shortcuts under Mapping and can be rebound. A key takes effect only in the tools
+where its command applies. These are s&box's mesh tool shortcuts (`[Shortcut]` attributes in `Scene/Mesh/Tools`) and what Iron does.
+"Same" means the same keys; conflicts are with the 3D editor's own bindings, which the mapping shortcut shadows while mapping is on.
+
+| s&box | Command | Iron |
+|---|---|---|
+| 1 2 3 4 5 | Vertex, Edge, Face, Object, Vertex Paint tools | same (6 Displacement, 7 Texture are Iron's) |
+| M | Mesh tool on | Shift+M, since M is the ruler. Merge (M) is the same |
+| Shift+B, Shift+X | Block (primitive), Clip tools | same |
+| T, Shift+Y | Pivot, Resize mode | same. T and Shift+Y shadow local space and the XZ lock |
+| W, E, R | Move, rotate, scale | Godot's gizmo keys, same |
+| Ctrl+A, Ctrl+I | Select all, invert (element tools) | same |
+| L, G, Ctrl+G, Ctrl+L | Loop, ring, ribs, path | same. Ctrl+L is Select Path now; Select Connected moved to Ctrl+Shift+L. Ctrl+G shadows Group Nodes |
+| KP_ADD, KP_MINUS | Grow, shrink selection | same (Ctrl+. and Ctrl+, too) |
+| Ctrl+Alt+O | Select similar | same |
+| Arrows, Alt+arrows, Alt+Shift+arrows | Nudge, rotate, rotate a copy | same |
+| / | Toggle selection bounds | same |
+| Home, Ctrl+Home, Ctrl+End | Clear, center, zero pivot | same. Shift+[ and Shift+] step the pivot, where s&box uses Shift+wheel, which the 3D editor needs for panning |
+| End, Ctrl+D | Center origin, set origin to pivot (Object); Quad Slice (Face) | same |
+| Ctrl+L, Ctrl+I | Flip horizontal, vertical (Object) | same: Mirror X, Mirror Y |
+| Ctrl+KP_3 | Align to closest normal | same |
+| Ctrl+KP_1, Ctrl+KP_2 | Align down local, world | not ported |
+| Shift+A | Frame selection | not ported: F frames nodes in the 3D editor and does not know elements |
+| Shift+F | Mirror tool | same. Shadows the 3D editor's freelook toggle while mapping is on in the Object, Face and Texture tools |
+| F | Quick bevel (Edge), flip faces (Face, Object) | Quick Bevel in the Edge tool, shadowing Focus Selection. Flip faces stays Alt+F |
+| Alt+F | Edge bevel tool | same |
+| Ctrl+C, Ctrl+V, Ctrl+Alt+V | Copy, paste, paste special faces (Face) | same. They shadow node copy and paste in the Face and Texture tools |
+| V, C, B, Alt+B, N, Alt+N, P, Y | Connect, edge cut, bridge, bridge faces, detach/extend, extract/separate, fill hole, arch | same |
+| Alt+X, Shift+I, Shift+O, Backspace | Path extrude, inset, collapse, dissolve and combine | same |
+| H, U, J, K | Hard/hide, unhide, soft, default normals | same |
+| I, B, Ctrl+B | Snap edge to edge, snap to vertex, snap to grid | same |
+| G | Thicken faces | same, Face tool |
+| Ctrl+F | Weld UVs (Vertex, Edge) | same, Vertex tool (Weld UVs is a vertex command here) |
+| Shift+T, Ctrl+Shift+T, Ctrl+Shift+F, V | Apply material, align to grid, to face, to view | same |
+| Ctrl+Shift+KP_2 4 5 6 8 and KP_DEL | Texture justify and fit | same |
+| Alt+Q, Alt+S | Rotate texture counterclockwise, clockwise | same (counterclockwise was Alt+A) |
+| Ctrl+G | Fast texture tool | same, Face and Texture tools (was Ctrl+Alt+T) |
+| Alt+H, Alt+T | Apply hotspot, hotspot per face | Alt+H the same. Per face is not ported |
+| Shift+R | Find and replace material tool | not ported: Replace in Scene has a button only |
+| Shift+RMB | Lift material | same |
+| Ctrl+[ Ctrl+] | More, fewer steps (bridge, arch, inset tools) | [ and ] while the tool runs |
+| Backspace, Shift, Ctrl+Backspace | Vertex paint fill, invert, reset | same |
+| F, M (vertex paint) | Color picker, toggle paint mode | not ported |
+| Enter, Space, Escape | Apply, apply and stay (clip), cancel the tools | Enter, Space (clip), Escape |
+
 ## Tests
 
 - `tests/scene/test_mapping_move_modes.cpp`: the geometry (`mapping_move_modes.cpp`), run with `--headless --test`.
+- `tests/scene/test_mapping_copies.cpp`: the face clipboard text and Paste Special placement, the mirror plane and transform, select
+  similar, bad faces and back face culling of rays.
 - `python3 misc/iron/test_mapping_editor.py`: a headless editor with a C# probe that presses the panel's buttons and sends
   mouse and key events to the 3D viewport: pivot steps, Space picking, gizmo drags, undo, Set Origin To Pivot, resize,
-  shear, vertex snapping.
+  shear, vertex snapping, the texture lock options, select similar, bad faces, backface selection, face copy and paste, the
+  mirror tool, Quick Bevel and the shortcuts. It needs no display: headless keeps a process clipboard.
 - `python3 misc/iron/test_mapping.py`: the mesh geometry through the scripting API.

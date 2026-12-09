@@ -180,7 +180,12 @@ void MappingGizmoPlugin::set_subgizmo_transform(const EditorNode3DGizmo *p_gizmo
 			mesh->vertices[v] = delta.xform(drag.start_positions[v]);
 		}
 	}
-	editor->restore_unlocked_textures(mesh, drag.start_texture);
+	// The gizmo's delta is a translation, a turn or a scale (s&box SelectionTool Translate, Rotate, Scale).
+	MappingEditorPlugin::TextureTransform kind = MappingEditorPlugin::TEXTURE_MOVE;
+	if (!delta.basis.is_equal_approx(Basis())) {
+		kind = delta.basis.get_scale().is_equal_approx(Vector3(1, 1, 1)) ? MappingEditorPlugin::TEXTURE_ROTATE : MappingEditorPlugin::TEXTURE_SCALE;
+	}
+	editor->restore_unlocked_textures(mesh, drag.start_texture, kind);
 	mesh->changed();
 	editor->update_overlays();
 }

@@ -500,11 +500,14 @@ AABB PolygonMesh::get_aabb() const {
 	return aabb;
 }
 
-int PolygonMesh::intersect_ray(const Vector3 &p_from, const Vector3 &p_dir, Vector3 *r_point, const HashSet<int> *p_skip_faces) const {
+int PolygonMesh::intersect_ray(const Vector3 &p_from, const Vector3 &p_dir, Vector3 *r_point, const HashSet<int> *p_skip_faces, bool p_cull_backfaces) const {
 	real_t nearest = Math::INF;
 	int found = -1;
 	for (uint32_t f = 0; f < faces.size(); f++) {
 		if (p_skip_faces && p_skip_faces->has(int(f))) {
+			continue;
+		}
+		if (p_cull_backfaces && get_face_normal(f).dot(p_dir) >= 0) {
 			continue;
 		}
 		const Face &face = faces[f];
@@ -1419,6 +1422,21 @@ int PolygonMesh::remove_unused_vertices() {
 	vertices = kept;
 	changed();
 	return removed;
+}
+
+Vector<int> PolygonMesh::find_bad_faces(real_t p_planar_tolerance) const {
+	Vector<int> bad;
+	for (uint32_t f = 0; f < faces.size(); f++) {
+		const LocalVector<Corner> &cs = faces[f].corners;
+		bool repeated = false;
+		for (uint32_t i = 0; i < cs.size() && !repeated; i++) {
+			repeated = cs[i].vertex == cs[(i + 1) % cs.size()].vertex;
+		}
+		if (cs.size() < 3 || repeated || get_face_area(f) <= CMP_EPSILON2 || !is_face_planar(f, p_planar_tolerance)) {
+			bad.push_back(f);
+		}
+	}
+	return bad;
 }
 
 int PolygonMesh::remove_degenerate_faces() {

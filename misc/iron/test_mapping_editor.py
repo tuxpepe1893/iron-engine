@@ -6,8 +6,10 @@ Stages the project in misc/iron/mapping_editor_tests, builds and imports it, and
 plugin the way a mapper does: it presses the panel's buttons and sends mouse and key events to the 3D viewport. It checks
 the pivot (Previous, Next, Center, Clear, World Origin, Space-click, dragging it with the gizmo, undo and redo, Set
 Origin To Pivot), rotating about the pivot, the resize and shear modes (drag, cancel, undo), and vertex snapping while
-dragging with the gizmo and while resizing. It prints MAP_EDITOR_OK lines; this script requires all of them, and fails on
-any error or leak report in the engine's output.
+dragging with the gizmo and while resizing. It also checks the texture lock options (moving, scaling, saved), select similar,
+bad faces and backface selection, face copy and Paste Special, the mirror tool, and the Quick Bevel and edge cut loop
+shortcuts. It prints MAP_EDITOR_OK lines; this script requires all of them, and fails on any error or leak report in the
+engine's output.
 
 Prints MAP_EDITOR_TEST_PASS on success.
 """
@@ -33,6 +35,14 @@ EXPECTED = (
     "pivot-follows-translation", "pivot-follows-undo", "rotate-about-pivot", "set-origin-to-pivot", "set-origin-keeps-geometry",
     "set-origin-undo", "resize-drag", "resize-keeps-opposite-face", "resize-undo", "resize-cancel", "resize-right-cancel", "resize-vertex-snap", "shear-drag",
     "shear-keeps-center", "shear-undo", "translate-vertex-snap", "position-field",
+    "texture-lock-component", "texture-unlock-component", "texture-lock-move-ignores-others", "texture-unlock-scale", "texture-lock-scale",
+    "texture-lock-saved", "texture-lock-saved-on", "select-bad-faces", "select-similar-faces", "select-similar-objects",
+    "shortcut-select-similar", "backface-selection-off", "backface-selection-on", "backface-selection-saved", "selection-overlay-saved",
+    "copy-faces", "paste-faces", "paste-undo", "paste-redo", "paste-shortcut", "paste-special-copies", "paste-special-placement",
+    "paste-special-selected", "paste-special-undo", "paste-special-group", "paste-special-rotation", "paste-special-group-undo",
+    "mirror-preview-adds-nothing", "mirror-copy-position", "mirror-copy-faces-outward", "mirror-copy-no-negative-scale",
+    "mirror-copy-selected", "mirror-leaves-original", "mirror-undo", "mirror-redo", "mirror-cancel", "mirror-faces",
+    "quick-bevel", "quick-bevel-undo", "edge-cut-loop-toggle", "shortcut-flip-vertical",
 )
 
 

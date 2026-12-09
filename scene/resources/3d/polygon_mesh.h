@@ -281,8 +281,9 @@ public:
 	AABB get_aabb() const;
 	// Whether p_point lies on the face's plane, inside it or on its boundary (within 1 mm).
 	bool is_point_on_face(int p_face, const Vector3 &p_point, bool *r_on_boundary = nullptr) const;
-	// Nearest face hit by a mesh-local ray, or -1. p_skip_faces are ignored (hidden faces).
-	int intersect_ray(const Vector3 &p_from, const Vector3 &p_dir, Vector3 *r_point = nullptr, const HashSet<int> *p_skip_faces = nullptr) const;
+	// Nearest face hit by a mesh-local ray, or -1. p_skip_faces are ignored (hidden faces). With
+	// p_cull_backfaces, faces whose normal points along the ray are not hit.
+	int intersect_ray(const Vector3 &p_from, const Vector3 &p_dir, Vector3 *r_point = nullptr, const HashSet<int> *p_skip_faces = nullptr, bool p_cull_backfaces = false) const;
 
 	// Adjacency (half-edge queries). Edges are undirected vertex pairs with x < y.
 	Vector<Vector2i> get_edges() const;
@@ -339,6 +340,8 @@ public:
 	void remove_faces(const Vector<int> &p_faces); // Leaves vertices; call remove_unused_vertices().
 	int remove_unused_vertices(); // Returns the number removed. Vertex indices are compacted.
 	int remove_degenerate_faces(); // Faces with fewer than 3 distinct vertices or zero area.
+	// Faces the editor flags in red: degenerate ones, and ones whose corners do not lie on a plane.
+	Vector<int> find_bad_faces(real_t p_planar_tolerance = 0.001) const;
 	void remove_bad_geometry(); // s&box RemoveBadGeometry.
 
 	// Vertex operations (polygon_mesh_edit.cpp).
