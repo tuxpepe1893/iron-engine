@@ -5,6 +5,8 @@
 /*                             GODOT ENGINE                               */
 /*                        https://godotengine.org                         */
 /**************************************************************************/
+/* Copyright (c) 2024-present Redot Engine contributors                   */
+/*                                          (see REDOT_AUTHORS.md)        */
 /* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
 /* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
 /*                                                                        */
@@ -61,6 +63,13 @@ String EditorSpinSlider::get_tooltip(const Point2 &p_pos) const {
 
 Size2 EditorSpinSlider::get_minimum_size() const {
 	Size2 ms = theme_cache.normal->get_minimum_size();
+
+	// Reserve room for the label, as _draw_spin_slider() lays it out, so it does not overlap the value.
+	if (!label.is_empty()) {
+		const int sep = 4 * EDSCALE + theme_cache.normal->get_offset().x;
+		ms.width += theme_cache.font->get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, theme_cache.font_size).width + sep;
+	}
+
 	Ref<Texture2D> updown = read_only ? theme_cache.updown_disabled_icon : theme_cache.updown_icon;
 	ms.width += updown->get_width();
 
@@ -580,6 +589,7 @@ void EditorSpinSlider::set_label(const String &p_label) {
 	}
 	label = p_label;
 	_update_value_input_stylebox();
+	update_minimum_size();
 	queue_redraw();
 }
 
@@ -689,6 +699,7 @@ void EditorSpinSlider::set_read_only(bool p_enable) {
 		value_input->release_focus();
 	}
 
+	update_minimum_size();
 	queue_redraw();
 }
 
