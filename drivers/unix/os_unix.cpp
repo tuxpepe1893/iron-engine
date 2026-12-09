@@ -163,6 +163,10 @@ public:
 		const int signals[] = { SIGINT, SIGTERM, SIGQUIT, SIGHUP };
 		for (int signal_number : signals) {
 			struct sigaction action;
+			// exec() keeps SIG_IGN, so a signal that was ignored on purpose (nohup, a background job) must stay ignored. Only caught signals need the reset.
+			if (sigaction(signal_number, nullptr, &action) == 0 && action.sa_handler == SIG_IGN && !(action.sa_flags & SA_SIGINFO)) {
+				continue;
+			}
 			memset(&action, 0, sizeof(action));
 			action.sa_handler = SIG_DFL;
 			sigaction(signal_number, &action, nullptr);
