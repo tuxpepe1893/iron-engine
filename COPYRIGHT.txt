@@ -289,33 +289,10 @@ Copyright: Meta Platforms, Inc. and affiliates
 License: BSD-3-clause
  Expat
 
-Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/bend_sss_gpu.slangh
-Comment: Bend Studio Screen Space Shadows
-Copyright: 2023, Sony Interactive Entertainment
-License: Apache-2.0
-
-Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/cmaa2.slangh
-Comment: Intel CMAA2 (includes Microsoft MiniEngine packing code, MIT, by James Stanard)
-Copyright: 2018, Intel Corporation
- Microsoft
-License: Apache-2.0
- Expat
-
-Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/xe_gtao.slangh
- thirdparty/borealis/game/core/shaders/passes/lighting/XeGTAO.h
-Comment: Intel XeGTAO
-Copyright: 2016-2021, Intel Corporation
-License: Expat
-
 Files: thirdparty/borealis/game/core/shaders/sbox/thirdparty/envmap/*
  thirdparty/borealis/game/core/shaders/sbox/envmap_filtering.slangh
 Comment: Activision's environment map filtering coefficients and code
 Copyright: 2016, Activision Publishing, Inc.
-License: Expat
-
-Files: thirdparty/borealis/game/core/shaders/sbox/hud/sdf.slangh
-Comment: 2D signed distance functions
-Copyright: 2021, Inigo Quilez
 License: Expat
 
 Files: thirdparty/slang/*
