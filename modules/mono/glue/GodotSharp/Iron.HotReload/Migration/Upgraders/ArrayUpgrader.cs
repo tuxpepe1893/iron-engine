@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/ArrayUpgrader.cs @ 28ee824.
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/ArrayUpgrader.cs @ d8a8c6ce.
 // Adapted for Iron Engine: arrays are always copied, unchanged struct arrays are block-copied, and swapped structs
 // whose layout did not change are copied bitwise through pinned memory instead of the IL-emitting converter.
 

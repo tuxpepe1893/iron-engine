@@ -268,6 +268,7 @@ internal static partial class SessionTests
         HotReloadDrainsLiveSession();
         CoordinatorReloadsDrainedSession();
         RunHardening();
+        RunWire();
         RunJoinAccessTests();
         return _passed;
     }

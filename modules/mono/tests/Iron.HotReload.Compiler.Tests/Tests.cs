@@ -365,6 +365,7 @@ namespace Sandbox.Internal { [System.AttributeUsage(System.AttributeTargets.All,
     // The note documents entries where Iron deliberately differs from what ILHotload does.
     private static readonly (string Case, string[] Files, int[] Versions, string[] Expect, string Note)[] Corpus =
     {
+        ("AddedField", new[] { "AddedField" }, new[] { 1, 2, 3 }, new[] { "Structural", "Delta:1" }, "a new field is structural; a body edit right after it is a delta again"),
         ("StatementAdded", new[] { "HelloWorld" }, new[] { 1, 2 }, new[] { "Delta:1" }, ""),
         ("StatementRemoved", new[] { "HelloWorld" }, new[] { 2, 1 }, new[] { "Delta:1" }, ""),
         ("StatementAddedRemoved", new[] { "HelloWorld" }, new[] { 1, 2, 1 }, new[] { "Delta:1", "Delta:1" }, ""),

@@ -154,6 +154,19 @@ public sealed class Connection
             System?.PublishConnection(this);
     }
 
+    /// <summary>Longest player name the host keeps; longer names are cut.</summary>
+    internal const int MaxNameLength = 256;
+
+    /// <summary>Longest user data value (and key) the host keeps; longer entries are dropped.</summary>
+    internal const int MaxUserDataLength = 16 * 1024;
+
+    /// <summary>How many user data entries one client may publish.</summary>
+    internal const int MaxUserDataEntries = 64;
+
+    /// <summary>Whether the host takes a user data entry a client sent (see <see cref="Networking.UserData"/>).</summary>
+    internal static bool IsValidUserData(string key, string value) =>
+        key.Length > 0 && key.Length <= MaxNameLength && value.Length <= MaxUserDataLength;
+
     /// <summary>Data the client provided when connecting (see <see cref="Networking.UserData"/>).</summary>
     public string? GetUserData(string key) => _info.UserData.TryGetValue(key, out var value) ? value : null;
 
@@ -240,6 +253,27 @@ public sealed class Connection
     /// <see cref="UserCommand.CommandNumber"/> tells which inputs the host's simulation has seen.
     /// </summary>
     public UserCommand LastUserCommand => Input.Last;
+
+    /// <summary>
+    /// The view direction (Euler angles in degrees: x pitch, y yaw, z roll) from the latest command of this connection,
+    /// or <c>null</c> when it sent none. For the local connection it is the local view direction.
+    /// </summary>
+    public System.Numerics.Vector3? AimAngles => IsLocal ? NetworkBackend.Input?.AimAngles : Input.Last.AimAngles;
+
+    /// <summary>
+    /// Mouse movement received from this connection and not yet taken (host only; zero for the local connection).
+    /// Commands add up until <see cref="TakeMouseDelta"/> reads and clears it, so no movement is lost or counted twice.
+    /// </summary>
+    public System.Numerics.Vector2 MouseDelta => IsLocal ? default : Input.PendingMouseDelta;
+
+    /// <summary>Mouse wheel movement received from this connection and not yet taken (host only; zero for the local connection).</summary>
+    public System.Numerics.Vector2 MouseWheel => IsLocal ? default : Input.PendingMouseWheel;
+
+    /// <summary>Returns <see cref="MouseDelta"/> and clears it. Call once per host frame.</summary>
+    public System.Numerics.Vector2 TakeMouseDelta() => IsLocal ? default : Input.TakeMouseDelta();
+
+    /// <summary>Returns <see cref="MouseWheel"/> and clears it. Call once per host frame.</summary>
+    public System.Numerics.Vector2 TakeMouseWheel() => IsLocal ? default : Input.TakeMouseWheel();
 
     private bool Bit(string action, ulong bits)
     {

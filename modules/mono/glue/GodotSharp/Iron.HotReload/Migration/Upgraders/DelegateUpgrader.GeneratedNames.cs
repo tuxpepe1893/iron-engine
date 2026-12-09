@@ -1,12 +1,15 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/DelegateUpgrader.GeneratedNames.cs @ 28ee824.
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/DelegateUpgrader.GeneratedNames.cs @ d8a8c6ce.
 // Adapted for Iron Engine's transactional object-graph migration.
 
 #nullable disable
 
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
@@ -37,7 +40,12 @@ namespace Iron.HotReload
             /// Method is declared in a nested "&lt;&gt;__DisplayClass{ContextIndex:int}_{DisplayClassIndex:int}" class.
             /// Method is named like "&lt;{ContextName:ident}&gt;b__{LambdaIndex:int}".
             /// </summary>
-            DisplayClass = 3
+            DisplayClass = 3,
+
+            /// <summary>
+            /// A static local function emitted directly on the type containing the scope method.
+            /// </summary>
+            StaticLocalFunction
         }
 
         public static bool IsCompilerGenerated(string methodName)
@@ -59,30 +67,14 @@ namespace Iron.HotReload
         private static Regex NonCapturingDisplayClassName { get; } =
             new(@"^<>c(?:__(?<smo>[0-9]+)(?:`(?<argCount>[0-9]+)|<(?<args>[^>]+)>))?$");
 
+        /// <summary>The capture mode a generated method's name and declaring type describe, or Unknown.</summary>
         private static LambdaCaptureMode GetLambdaCaptureMode(MethodInfo lambda)
-        {
-            if (lambda.DeclaringType == null || !IsCompilerGenerated(lambda))
-            {
-                return LambdaCaptureMode.Unknown;
-            }
-
-            if (!IsCompilerGenerated(lambda.DeclaringType))
-            {
-                return LambdaCaptureMode.TargetInstance;
-            }
-
-            if (NonCapturingDisplayClassName.IsMatch(lambda.DeclaringType.Name))
-            {
-                return LambdaCaptureMode.None;
-            }
-
-            return LambdaCaptureMode.DisplayClass;
-        }
+            => GetLambdaMethodInfo(lambda, out _, out var captureMode, out _) ? captureMode : LambdaCaptureMode.Unknown;
 
         internal record struct LambdaMethodName(string ScopeMethodName,
             int ScopeMethodOrdinal,
             int LambdaMethodOrdinal,
-            int DisplayClassOrdinal);
+            string LocalFunctionName);
 
         internal static bool GetLambdaMethodInfo(MethodInfo lambda, out Type declaringType,
             out LambdaCaptureMode captureMode, out LambdaMethodName nameInfo)
@@ -91,7 +83,7 @@ namespace Iron.HotReload
             captureMode = LambdaCaptureMode.Unknown;
             nameInfo = default;
 
-            if (!IsCompilerGenerated(lambda))
+            if (lambda.DeclaringType is null || !IsCompilerGenerated(lambda))
             {
                 return false;
             }
@@ -116,16 +108,21 @@ namespace Iron.HotReload
                     // If the scope method is in a generic declaring type, the display class
                     // for this lambda is generic with its own copy of the type parameters.
 
-                    if (lambda.DeclaringType.GenericTypeArguments.Length != declaringType.GetGenericArguments().Length)
+                    // A display class also carries the type parameters of its generic scope method after
+                    // the owner's, so only the owner's arguments are applied.
+
+                    var ownerArity = declaringType.GetGenericArguments().Length;
+                    if (lambda.DeclaringType.GenericTypeArguments.Length < ownerArity)
                     {
                         break;
                     }
 
-                    declaringType = declaringType.MakeGenericType(lambda.DeclaringType.GenericTypeArguments);
+                    declaringType = declaringType.MakeGenericType(lambda.DeclaringType.GenericTypeArguments[..ownerArity]);
 
                     break;
 
                 case LambdaCaptureMode.TargetInstance:
+                case LambdaCaptureMode.StaticLocalFunction:
                     declaringType = lambda.DeclaringType;
                     break;
 
@@ -181,7 +178,7 @@ namespace Iron.HotReload
                 nameInfo = new LambdaMethodName(methodName.ScopeName,
                     displayClassName.Ordinal1,
                     methodName.Ordinal1,
-                    displayClassName.Ordinal2);
+                    methodName.Suffix);
 
                 return true;
             }
@@ -206,9 +203,9 @@ namespace Iron.HotReload
                     return false;
             }
 
-            captureMode = nonCapturingDisplayClass || isStatic
+            captureMode = nonCapturingDisplayClass
                 ? LambdaCaptureMode.None
-                : LambdaCaptureMode.TargetInstance;
+                : isStatic ? LambdaCaptureMode.StaticLocalFunction : LambdaCaptureMode.TargetInstance;
 
             Assert.True(methodName.Ordinal1 >= 0);
             Assert.True(methodName.Ordinal2 >= 0);
@@ -216,12 +213,12 @@ namespace Iron.HotReload
             nameInfo = new LambdaMethodName(methodName.ScopeName,
                 methodName.Ordinal1,
                 methodName.Ordinal2,
-                -1);
+                methodName.Suffix);
 
             return true;
         }
 
-        private object GetCachedTarget(MethodInfo lambda)
+        private static object GetCachedTarget(MethodInfo lambda)
         {
             Assert.True(NonCapturingDisplayClassName.IsMatch(lambda.DeclaringType!.Name));
 
@@ -229,14 +226,9 @@ namespace Iron.HotReload
             {
                 if (field.FieldType != lambda.DeclaringType) continue;
 
-                var target = field.GetValue(null);
-
-                Assert.NotNull(target);
-
-                return target;
+                return field.GetValue(null);
             }
 
-            Log(HotloadEntryType.Error, $"Unable to get cached instance of lambda target.", lambda.DeclaringType);
             return null;
         }
 
@@ -262,6 +254,93 @@ namespace Iron.HotReload
             return null;
         }
 
+        private IEnumerable<string[]> GetUnavailableCaptures(object oldClosure, Type newClosure)
+        {
+            var fields = DefaultUpgrader.GetFieldsToProcess(oldClosure.GetType(), newClosure, canSkip: false);
+            foreach (var (source, destination) in fields)
+            {
+                if (source is null)
+                {
+                    yield return new[] { destination.Name };
+                    continue;
+                }
+
+                // A base-typed capture can hold a removed instance. A null that was actually
+                // captured is still available to the incoming callback.
+                if (source.FieldType.IsValueType || source.GetValue(oldClosure) is not { } value) continue;
+
+                if (GetNewType(value.GetType()) is null)
+                {
+                    yield return new[] { destination.Name };
+                }
+                else if (destination.FieldType.Name.StartsWith("<>c__DisplayClass", StringComparison.Ordinal))
+                {
+                    foreach (var path in GetUnavailableCaptures(value, destination.FieldType))
+                    {
+                        yield return new[] { destination.Name }.Concat(path).ToArray();
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// A direct field load can select an available sibling. If the incomplete closure is
+        /// used as a whole, the callback may still depend on any field below it.
+        /// </summary>
+        private static bool UsesUnavailableCapture(IReadOnlyList<(OpCode Op, FieldInfo Field, MethodBase Call)> body, int index, string[] path)
+        {
+            foreach (var name in path)
+            {
+                var (op, field, _) = body[index];
+                if (field?.Name != name)
+                    return false;
+
+                if (op != OpCodes.Ldfld
+                    || index + 1 >= body.Count
+                    || (body[index + 1].Op != OpCodes.Ldfld && body[index + 1].Op != OpCodes.Ldflda))
+                    return true;
+
+                index++;
+            }
+
+            return true;
+        }
+
+        private static Type Definition(Type type)
+        {
+            while (type.HasElementType) type = type.GetElementType()!;
+            return type.IsConstructedGenericType ? type.GetGenericTypeDefinition() : type;
+        }
+
+        /// <summary>
+        /// Whether the incoming callback can run on a closure captured by the old code. Several subscribers can
+        /// share a display class, so a field the old closure never had only matters to a callback that uses it
+        /// or passes the incomplete closure to another method.
+        /// </summary>
+        private bool HasRequiredCaptures(object oldClosure, MethodInfo newMethod)
+        {
+            var missing = GetUnavailableCaptures(oldClosure, newMethod.DeclaringType!).ToArray();
+            if (missing.Length == 0) return true;
+
+            var body = Hotload.ReadMemberOperands(newMethod);
+            if (body == null) return false;
+
+            var closure = Definition(newMethod.DeclaringType!);
+            for (var i = 0; i < body.Count; i++)
+            {
+                var (_, field, call) = body[i];
+                if (field != null && Definition(field.DeclaringType!) == closure
+                    && missing.Any(path => UsesUnavailableCapture(body, i, path)))
+                    return false;
+
+                if (call != null && (Definition(call.DeclaringType!) == closure
+                    || call.GetParameters().Any(p => Definition(p.ParameterType) == closure)))
+                    return false;
+            }
+
+            return true;
+        }
+
         private bool IsMatchingLambdaMethod(MethodBase newScopeMethod, LambdaMethodName oldName, MethodInfo newMethod)
         {
             if (!GetLambdaMethodInfo(newMethod, out var newDeclaringType, out _, out var newName))
@@ -270,6 +349,7 @@ namespace Iron.HotReload
             }
 
             if (newName.ScopeMethodName != oldName.ScopeMethodName ||
+                newName.LocalFunctionName != oldName.LocalFunctionName ||
                 newName.LambdaMethodOrdinal != oldName.LambdaMethodOrdinal)
             {
                 return false;

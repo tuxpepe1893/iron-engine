@@ -1,6 +1,6 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd, MIT License.
 // Design follows Facepunch/sbox-public engine/Sandbox.Compiling/Compiler/{Compiler.cs,Compiler.Build.cs,Compiler.SyntaxTree.cs,IncrementalCompileState.cs}
-// @ 28ee8249131622d4dfd60be0ffe606ccbed57f14: a long-lived compilation that is updated with ReplaceSyntaxTrees, trees reused by content
+// @ d8a8c6cefb6c5a98015e435745b914e911a53f9a: a long-lived compilation that is updated with ReplaceSyntaxTrees, trees reused by content
 // hash, references replaced only when they changed, generator state kept between compiles, last good state kept after errors.
 // Iron Engine additions Copyright (c) Iron Engine contributors, MIT License.
 

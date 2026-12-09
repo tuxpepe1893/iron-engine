@@ -86,7 +86,13 @@ internal sealed partial class NetworkSystem
     {
         if (HostConnection == null || _migration != MigrationPhase.None || NetworkBackend.Input == null || InputActions.Count == 0)
             return;
-        var command = new UserCommand(++_commandNumber, SampleLocalActions() | _heldSinceCommand);
+        var input = NetworkBackend.Input!;
+        var command = new UserCommand(++_commandNumber, SampleLocalActions() | _heldSinceCommand)
+        {
+            AimAngles = input.AimAngles,
+            MouseDelta = input.TakeMouseDelta(),
+            MouseWheel = input.TakeMouseWheel(),
+        };
         _heldSinceCommand = 0;
         Array.Copy(_recentCommands, 0, _recentCommands, 1, CommandRedundancy - 1);
         _recentCommands[0] = command;

@@ -1,5 +1,5 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Behavior derived from Facepunch/sbox-public engine/Sandbox.Hotload/CecilHelpers.cs (TryGetDefaultValue) @ 28ee824,
+// Behavior derived from Facepunch/sbox-public engine/Sandbox.Hotload/CecilHelpers.cs (TryGetDefaultValue) @ d8a8c6ce,
 // reimplemented without Mono.Cecil: the constructor IL is read with System.Reflection and only the shapes that are
 // side-effect free for the host to replay are accepted (constants and parameterless constructors).
 
