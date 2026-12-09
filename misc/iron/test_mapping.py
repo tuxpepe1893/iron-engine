@@ -437,6 +437,31 @@ public partial class Probe : Node
         PolygonMesh.SetMaterialHotspotRects(floor, rects);
         Check(PolygonMesh.GetMaterialHotspotRects(floor).Count == 2, "hotspot rectangles stored on the material");
         Check(PolygonMesh.MakeHotspotGrid(4, 2).Count == 8, "hotspot grid");
+
+        // Connect vertex path (s&box ConnectVertexPath): a cut from (0,0,0) to (2,0,1) crosses the edge
+        // x = 1 at z = 0.5, which gets a vertex, and splits the two faces it runs through.
+        var cut = PolygonMesh.CreatePlane(new Aabb(Vector3.Zero, new Vector3(4, 0, 4)), 3, 3);
+        int CutVertex(Vector3 p)
+        {
+            for (int v = 0; v < cut.GetVertexCount(); v++)
+            {
+                if (cut.GetVertexPosition(v).IsEqualApprox(p))
+                {
+                    return v;
+                }
+            }
+            return -1;
+        }
+        var cutPath = new[] { CutVertex(Vector3.Zero), CutVertex(new Vector3(2, 0, 1)) };
+        Check(cut.CanConnectVertexPath(cutPath) == PolygonMesh.ConnectVerticesResult.Success, "vertex path can be connected");
+        Check(cut.ConnectVertexPath(cutPath), "connect vertex path across two faces");
+        Check(cut.GetFaceCount() == 18 && cut.GetVertexCount() == 26, $"vertex path split two faces and one edge ({cut.GetFaceCount()} faces, {cut.GetVertexCount()} vertices)");
+        Check(cut.CanConnectVertexPath(cutPath) == PolygonMesh.ConnectVerticesResult.AlreadyConnected, "connected vertex path is done");
+        Check(cut.CanConnectVertexPath(new[] { 0 }) == PolygonMesh.ConnectVerticesResult.InvalidVertices, "one vertex is no path");
+
+        // OBJ export of the mesh: one polygon per face, V flipped for OBJ.
+        string obj = cut.ToObj("grid");
+        Check(obj.Contains("\no grid\n") && obj.Split("\nf ").Length - 1 == 18, "OBJ export writes one f line per face");
     }
 }
 """

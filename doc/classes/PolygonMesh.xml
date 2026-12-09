@@ -197,6 +197,14 @@
 				Returns the index of the first merged face after the operation, or [code]-1[/code] if fewer than two valid faces are given or nothing could be merged. The merged-away faces and unused vertices are removed, so face and vertex indices change.
 			</description>
 		</method>
+		<method name="can_connect_vertex_path" qualifiers="const">
+			<return type="int" enum="PolygonMesh.ConnectVerticesResult" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<description>
+				Checks, without changing the mesh, whether [method connect_vertex_path] can join [param vertices] in order. Returns [constant CONNECT_SUCCESS] if at least one new edge would be created, [constant CONNECT_ALREADY_CONNECTED] if every leg of the path already exists, [constant CONNECT_INVALID_VERTICES] if fewer than two vertices are given or one is out of range or repeated, and [constant CONNECT_NO_SHARED_FACE] if no continuous face path runs between two consecutive vertices.
+				A leg between two vertices that share no face follows the straight cut through the faces between them, as long as every face it crosses lets the cut through.
+			</description>
+		</method>
 		<method name="connect_edges">
 			<return type="Vector2i[]" />
 			<param index="0" name="edges" type="Vector2i[]" />
@@ -210,6 +218,14 @@
 			<param index="0" name="vertices" type="PackedInt32Array" />
 			<description>
 				Calls [method connect_vertices] for every pair of vertices in [param vertices], in list order, and returns the number of edges created.
+			</description>
+		</method>
+		<method name="connect_vertex_path">
+			<return type="bool" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<description>
+				Cuts a path of new edges through [param vertices] in the given order, like the connect vertex path tool in s&amp;box. Unlike [method connect_vertices], two consecutive vertices do not have to share a face: the cut between them runs straight through every face it crosses, splits the edges it passes through with new vertices, and joins the points it visits with new edges. When the open path only repeats existing edges, the last vertex is also joined to the first.
+				Returns [code]true[/code] if the mesh changed. Use [method can_connect_vertex_path] to find out why a path cannot be connected.
 			</description>
 		</method>
 		<method name="connect_vertices">
@@ -1333,6 +1349,14 @@
 				Returns the source faces of the islands that were thickened, or an empty array if [param amount] is zero or nothing was thickened.
 			</description>
 		</method>
+		<method name="to_obj" qualifiers="const">
+			<return type="String" />
+			<param index="0" name="name" type="String" default="&quot;&quot;" />
+			<param index="1" name="transform" type="Transform3D" default="Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)" />
+			<description>
+				Returns the mesh as Wavefront OBJ text. Polygons are written as they are edited (not triangulated), positions are transformed by [param transform], texture coordinates have V flipped for OBJ, each face gets one normal, and face materials are written as [code]usemtl[/code] names (the material's name, else its file name). No [code].mtl[/code] file is written. [param name] becomes the object name.
+			</description>
+		</method>
 		<method name="triangulate_face" qualifiers="const">
 			<return type="PackedInt32Array" />
 			<param index="0" name="face" type="int" />
@@ -1446,6 +1470,18 @@
 		</constant>
 		<constant name="MERGE_TARGET_LAST" value="2" enum="MergeTarget">
 			Places the merged vertex at the position of the last vertex in the list, which survives the merge.
+		</constant>
+		<constant name="CONNECT_SUCCESS" value="0" enum="ConnectVerticesResult">
+			The path would create at least one new edge.
+		</constant>
+		<constant name="CONNECT_ALREADY_CONNECTED" value="1" enum="ConnectVerticesResult">
+			Every leg of the path already exists as an edge.
+		</constant>
+		<constant name="CONNECT_INVALID_VERTICES" value="2" enum="ConnectVerticesResult">
+			Fewer than two vertices were given, or one is out of range or repeated.
+		</constant>
+		<constant name="CONNECT_NO_SHARED_FACE" value="3" enum="ConnectVerticesResult">
+			No continuous face path runs between two consecutive vertices of the path.
 		</constant>
 		<constant name="BEVEL_SHAPE_LINEAR" value="0" enum="BevelShape">
 			The bevel's cross-section is straight, giving a flat chamfer (or evenly spaced flat rows with more than one segment).

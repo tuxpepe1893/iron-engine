@@ -48,5 +48,10 @@
     "repository": "https://github.com/Redot-Engine/redot-engine.git",
     "revision": "9ad6bae577754f583e730331817a16d9b98cd039",
     "note": "Redot master 2026-12-04 (26.4 alpha, Godot-4.5.2 based). Source of the Redot-only features Iron carries (ImageFrames, Mode7Sprite2D, ResourceImporter*Frames, worldscape_3d, uid_viewer, MCP); ported by per-file 3-way merge, not merged or vendored. Previous overlay base 9f38e24b66 (2026-10-28). Not ported: editor dock rework / EditorCore / EditorShell (#1475, #1599) and the worldscape asset-dock and channel-packer changes and the EditorCore parts of the data-dir dialog that depend on it; GDScript changes."
+  },
+  "sbox-public-mesh": {
+    "repository": "https://github.com/Facepunch/sbox-public.git",
+    "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
+    "note": "Same repository as sbox-public, pinned separately for the PolygonMesh data model and the mapping tools ported into scene/resources/3d/polygon_mesh*.cpp and editor/scene/3d/mapping (engine/Sandbox.Engine/Scene/Components/Mesh, game/addons/tools/Code/Scene/Mesh and SceneView) as of 2026-12-09. Synced from ba091edd: connect vertex path (#6695), hidden-aware select all, double-click and shortest paths (#6698), the line-inside-face tolerance, OBJ export (#6959) and a work plane for the drawing tools (#6668). Skipped: Hammer map conversion (#6724), the s&box lightmapper (#6715) and the gizmo and overlay renderer changes. MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd). Ported, not vendored."
   }
 }

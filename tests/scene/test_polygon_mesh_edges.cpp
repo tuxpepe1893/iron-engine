@@ -629,4 +629,183 @@ TEST_CASE("[PolygonMesh][Edges] Cut a face with a polyline") {
 	}
 }
 
+// Two 1 m quads side by side on y = 0: x in [0, 1] and [1, 2], z in [0, 1]. Vertices 0..5 are
+// (0,0), (1,0), (2,0), (0,1), (1,1), (2,1) as (x, z); both faces face +Y.
+static Ref<PolygonMesh> make_strip() {
+	Ref<PolygonMesh> m;
+	m.instantiate();
+	int v[6];
+	for (int i = 0; i < 6; i++) {
+		v[i] = m->add_vertex(Vector3(i % 3, 0, i / 3));
+	}
+	m->add_face(Vector<int>({ v[0], v[1], v[4], v[3] }));
+	m->add_face(Vector<int>({ v[1], v[2], v[5], v[4] }));
+	if (m->get_face_normal(0).y < 0) {
+		for (PolygonMesh::Face &f : m->faces) {
+			f.corners.reverse();
+		}
+	}
+	m->changed();
+	return m;
+}
+
+TEST_CASE("[PolygonMesh][Edges] Connect vertex path checks its input") {
+	Ref<PolygonMesh> m = make_strip();
+	CHECK(m->can_connect_vertex_path(Vector<int>()) == PolygonMesh::CONNECT_INVALID_VERTICES);
+	CHECK(m->can_connect_vertex_path(Vector<int>({ 0 })) == PolygonMesh::CONNECT_INVALID_VERTICES);
+	CHECK(m->can_connect_vertex_path(Vector<int>({ 0, 0 })) == PolygonMesh::CONNECT_INVALID_VERTICES);
+	CHECK(m->can_connect_vertex_path(Vector<int>({ 0, 99 })) == PolygonMesh::CONNECT_INVALID_VERTICES);
+	CHECK(m->can_connect_vertex_path(Vector<int>({ -1, 1 })) == PolygonMesh::CONNECT_INVALID_VERTICES);
+	// Already joined by an edge.
+	CHECK(m->can_connect_vertex_path(Vector<int>({ 0, 1 })) == PolygonMesh::CONNECT_ALREADY_CONNECTED);
+	CHECK(m->can_connect_vertex_path(Vector<int>({ 0, 1, 2 })) == PolygonMesh::CONNECT_ALREADY_CONNECTED);
+	CHECK_FALSE(m->connect_vertex_path(Vector<int>({ 0, 1 })));
+	CHECK(m->get_face_count() == 2);
+	// Checking changes nothing.
+	CHECK(m->can_connect_vertex_path(Vector<int>({ 0, 4 })) == PolygonMesh::CONNECT_SUCCESS);
+	CHECK(m->get_face_count() == 2);
+	CHECK(m->get_vertex_count() == 6);
+
+	// Meshes with no common face have no path.
+	Ref<PolygonMesh> apart;
+	apart.instantiate();
+	add_quad(apart, 0, 1, 0, 1);
+	add_quad(apart, 5, 6, 5, 6);
+	CHECK(apart->can_connect_vertex_path(Vector<int>({ 0, 6 })) == PolygonMesh::CONNECT_NO_SHARED_FACE);
+	CHECK_FALSE(apart->connect_vertex_path(Vector<int>({ 0, 6 })));
+	CHECK(apart->get_face_count() == 2);
+}
+
+TEST_CASE("[PolygonMesh][Edges] Connect vertex path cuts across several faces") {
+	Ref<PolygonMesh> m = make_strip();
+	// (0,0) to (2,1) passes through the middle of the shared edge at (1, 0.5).
+	REQUIRE(m->can_connect_vertex_path(Vector<int>({ 0, 5 })) == PolygonMesh::CONNECT_SUCCESS);
+	CHECK(m->connect_vertex_path(Vector<int>({ 0, 5 })));
+	CHECK(m->is_valid());
+	CHECK(m->get_vertex_count() == 7);
+	CHECK(m->get_face_count() == 4);
+	int mid = 6;
+	CHECK(m->get_vertex_position(mid).is_equal_approx(Vector3(1, 0, 0.5)));
+	CHECK(m->has_edge(PolygonMesh::make_edge(0, mid)));
+	CHECK(m->has_edge(PolygonMesh::make_edge(mid, 5)));
+	// The shared edge was split in two, so both faces use the new vertex.
+	CHECK(m->get_vertex_faces(mid).size() == 4);
+	CHECK(total_area(m) == doctest::Approx(2.0));
+	for (int f = 0; f < m->get_face_count(); f++) {
+		CHECK(m->get_face_normal(f).is_equal_approx(Vector3(0, 1, 0)));
+	}
+	// The same path again has nothing left to create.
+	CHECK(m->can_connect_vertex_path(Vector<int>({ 0, 5 })) == PolygonMesh::CONNECT_ALREADY_CONNECTED);
+	CHECK_FALSE(m->connect_vertex_path(Vector<int>({ 0, 5 })));
+	CHECK(m->get_face_count() == 4);
+}
+
+TEST_CASE("[PolygonMesh][Edges] Connect vertex path through a corner vertex") {
+	Ref<PolygonMesh> m = make_strip();
+	// (0,0) -> (2,0) runs along the existing edges through (1,0), so there is nothing to cut.
+	CHECK(m->can_connect_vertex_path(Vector<int>({ 0, 2 })) == PolygonMesh::CONNECT_ALREADY_CONNECTED);
+	// A path through three vertices cuts each leg: (0,1) -> (1,0) -> (2,1) is a V of two diagonals.
+	CHECK(m->connect_vertex_path(Vector<int>({ 3, 1, 5 })));
+	CHECK(m->is_valid());
+	CHECK(m->get_face_count() == 4);
+	CHECK(m->get_vertex_count() == 6);
+	CHECK(m->has_edge(PolygonMesh::make_edge(3, 1)));
+	CHECK(m->has_edge(PolygonMesh::make_edge(1, 5)));
+}
+
+TEST_CASE("[PolygonMesh][Edges] Connect vertex path closes a loop only when the open path adds nothing") {
+	Ref<PolygonMesh> m = make_strip();
+	// 0 -> 1 -> 4 already exist as edges, so the closing leg 4 -> 0 is the one that gets cut.
+	REQUIRE(m->can_connect_vertex_path(Vector<int>({ 0, 1, 4 })) == PolygonMesh::CONNECT_SUCCESS);
+	CHECK(m->connect_vertex_path(Vector<int>({ 0, 1, 4 })));
+	CHECK(m->has_edge(PolygonMesh::make_edge(0, 4)));
+	CHECK(m->get_face_count() == 3);
+	CHECK(m->can_connect_vertex_path(Vector<int>({ 0, 1, 4 })) == PolygonMesh::CONNECT_ALREADY_CONNECTED);
+}
+
+TEST_CASE("[PolygonMesh][Edges] Connect vertex path bends over a fold between faces") {
+	// A floor quad (y = 0, x in [0, 4], facing up) and a wall quad rising from its x = 4 edge, facing back over the floor. The wall's top edge
+	// gets a vertex at z = 0.5 so there is a target in the middle of the wall.
+	Ref<PolygonMesh> m;
+	m.instantiate();
+	int a = m->add_vertex(Vector3(0, 0, 0));
+	int b = m->add_vertex(Vector3(4, 0, 0));
+	int c = m->add_vertex(Vector3(4, 0, 1));
+	int d = m->add_vertex(Vector3(0, 0, 1));
+	int e = m->add_vertex(Vector3(4, 1, 0));
+	int f = m->add_vertex(Vector3(4, 1, 1));
+	int floor_face = m->add_face(Vector<int>({ a, b, c, d }));
+	int wall_face = m->add_face(Vector<int>({ b, e, f, c }));
+	if (m->get_face_normal(floor_face).y < 0) {
+		m->faces[floor_face].corners.reverse();
+	}
+	if (m->get_face_normal(wall_face).x > 0) {
+		m->faces[wall_face].corners.reverse();
+	}
+	m->changed();
+	int target = m->split_edge(Vector2i(e, f));
+	REQUIRE(target >= 0);
+	REQUIRE(m->get_vertex_position(target).is_equal_approx(Vector3(4, 1, 0.5)));
+
+	REQUIRE(m->can_connect_vertex_path(Vector<int>({ a, target })) == PolygonMesh::CONNECT_SUCCESS);
+	CHECK(m->connect_vertex_path(Vector<int>({ a, target })));
+	CHECK(m->is_valid());
+	// The cut meets the fold at (1, 0, 0.5) and carries on up the wall.
+	int crossing = -1;
+	for (int v = 0; v < m->get_vertex_count(); v++) {
+		if (m->get_vertex_position(v).is_equal_approx(Vector3(4, 0, 0.5))) {
+			crossing = v;
+		}
+	}
+	REQUIRE(crossing >= 0);
+	CHECK(m->has_edge(PolygonMesh::make_edge(a, crossing)));
+	CHECK(m->has_edge(PolygonMesh::make_edge(crossing, target)));
+	CHECK(m->get_face_count() == 4);
+	for (int fi = 0; fi < m->get_face_count(); fi++) {
+		Vector3 n = m->get_face_normal(fi);
+		CHECK((n.is_equal_approx(Vector3(0, 1, 0)) || n.is_equal_approx(Vector3(-1, 0, 0))));
+	}
+}
+
+TEST_CASE("[PolygonMesh][Export] OBJ export writes polygons, uvs, normals and materials") {
+	Ref<PolygonMesh> m = make_box();
+	String obj = m->to_obj("My Box");
+	CHECK(obj.contains("o My_Box\n"));
+	CHECK(obj.count("\nv ") == 8);
+	CHECK(obj.count("\nvt ") == 24);
+	CHECK(obj.count("\nvn ") == 6);
+	CHECK(obj.count("\nf ") == 6);
+	CHECK(obj.contains("usemtl default\n"));
+	// Faces wind counter-clockwise for OBJ: the first face's normal, recomputed from the OBJ order, points outward.
+	Vector<String> lines = obj.split("\n");
+	Vector<Vector3> positions;
+	String first_face;
+	for (const String &line : lines) {
+		if (line.begins_with("v ")) {
+			Vector<String> p = line.split(" ");
+			positions.push_back(Vector3(p[1].to_float(), p[2].to_float(), p[3].to_float()));
+		} else if (line.begins_with("f ") && first_face.is_empty()) {
+			first_face = line;
+		}
+	}
+	REQUIRE(positions.size() == 8);
+	Vector<String> parts = first_face.split(" ");
+	REQUIRE(parts.size() == 5);
+	Vector3 p0 = positions[parts[1].get_slicec('/', 0).to_int() - 1];
+	Vector3 p1 = positions[parts[2].get_slicec('/', 0).to_int() - 1];
+	Vector3 p2 = positions[parts[3].get_slicec('/', 0).to_int() - 1];
+	Vector3 normal = (p1 - p0).cross(p2 - p0).normalized();
+	CHECK(normal.dot(p0) > 0);
+
+	// Several meshes share one file, with the vertex indices continuing.
+	Vector<Ref<PolygonMesh>> meshes;
+	meshes.push_back(m);
+	meshes.push_back(make_box());
+	String two = PolygonMesh::export_obj(meshes, Vector<String>({ "a", "b" }), Vector<Transform3D>({ Transform3D(), Transform3D(Basis(), Vector3(10, 0, 0)) }));
+	CHECK(two.count("\no ") == 2);
+	CHECK(two.count("\nv ") == 16);
+	CHECK(two.contains("\nv 11"));
+	CHECK(two.contains(" 9/"));
+}
+
 } // namespace TestPolygonMeshEdges

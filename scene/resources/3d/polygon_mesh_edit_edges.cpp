@@ -4,10 +4,11 @@
 //
 // Ported from s&box, Facepunch/sbox-public
 // engine/Sandbox.Engine/Scene/Components/Mesh/PolygonMesh.cs, PolygonMesh.Bevel.cs,
-// PolygonMesh.EdgeSpan.cs, HalfEdgeMesh/HalfEdgeMesh.cs and
+// PolygonMesh.EdgeSpan.cs, PolygonMesh.Connect.cs, HalfEdgeMesh/HalfEdgeMesh.cs and
 // game/addons/tools/Code/Scene/Mesh/Tools/ (VertexTool.cs, VertexTool.UI.cs, EdgeTool.cs,
 // EdgeTool.UI.cs, BevelTool.cs, BridgeTool.cs, EdgeArchTool.cs, EdgeCutTool*.cs).
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
+// Synced with s&box d8a8c6ce (misc/iron/dependencies.json, sbox-public-mesh).
 //
 // s&box edits a half-edge structure in place. Here faces are corner loops, so most operations
 // rewrite the affected loops directly: merging vertices remaps corners and then cleans the
@@ -597,7 +598,12 @@ bool _is_line_inside_face(const PolygonMesh *p_mesh, int p_face, const Vector3 &
 		real_t o2 = da.cross(q - a2);
 		real_t o3 = db.cross(a2 - p);
 		real_t o4 = db.cross(b2 - p);
-		if (o1 * o2 < 0 && o3 * o4 < 0) {
+		// Only a clear crossing counts; touching an edge or passing through a corner is allowed
+		// (s&box IsLineBetweenVerticesInsideFace tolerance, 0.0001 of each segment's length).
+		const real_t epsilon_a = real_t(0.0001) * da.length();
+		const real_t epsilon_b = real_t(0.0001) * db.length();
+		if (((o1 > epsilon_a && o2 < -epsilon_a) || (o1 < -epsilon_a && o2 > epsilon_a)) &&
+				((o3 > epsilon_b && o4 < -epsilon_b) || (o3 < -epsilon_b && o4 > epsilon_b))) {
 			return false;
 		}
 	}
@@ -973,6 +979,268 @@ int PolygonMesh::connect_vertex_list(const Vector<int> &p_vertices) {
 		}
 	}
 	return count;
+}
+
+// ---------------------------------------------------------------------------
+// Connect vertex path
+
+namespace {
+
+// One step of a vertex path: the vertex reached (-1 when the step lands inside an edge, which then
+// gets a new vertex at fraction of the way from edge.x to edge.y), and the edge crossed.
+struct PathPoint {
+	int vertex = -1;
+	Vector2i edge;
+	real_t fraction = 0;
+};
+
+// The edge of a face, in its winding, where a cut leaving p_position along the cut plane's
+// face-plane direction exits the face. s&box FindCutEdgeIntersectionInFace.
+bool _find_cut_exit_in_face(const PolygonMesh *p_mesh, int p_face, const Vector3 &p_position, const Plane &p_cut_plane, int p_vertex, const Vector2i &p_entry, Vector2i &r_edge, Vector3 &r_position) {
+	const LocalVector<PMCorner> &cs = p_mesh->faces[p_face].corners;
+	const Vector3 normal = p_mesh->get_face_normal(p_face);
+	const Vector3 direction = p_cut_plane.normal.cross(normal).normalized();
+	if (direction.length_squared() < CMP_EPSILON2) {
+		return false;
+	}
+	const Plane base_plane(direction, p_position);
+	real_t min_distance = Math::INF;
+	bool found = false;
+	for (uint32_t i = 0; i < cs.size(); i++) {
+		int a = cs[i].vertex;
+		int b = cs[(i + 1) % cs.size()].vertex;
+		if (a == p_vertex || b == p_vertex || (p_entry.x >= 0 && PolygonMesh::make_edge(a, b) == p_entry)) {
+			continue;
+		}
+		const Vector3 &pa = p_mesh->vertices[a];
+		const Vector3 &pb = p_mesh->vertices[b];
+		Vector3 hit;
+		if (!p_cut_plane.intersects_segment(pa, pb, &hit)) {
+			continue;
+		}
+		real_t distance = base_plane.distance_to(hit);
+		if (distance < 0 || distance > min_distance) {
+			continue;
+		}
+		// Iron faces wind clockwise around the outward normal, so the cut leaves through the edges
+		// it crosses from their left side.
+		if (direction.cross(pb - pa).dot(normal) < 0) {
+			r_edge = Vector2i(a, b);
+			r_position = hit;
+			found = true;
+		} else if (distance < min_distance) {
+			found = false;
+		}
+		min_distance = distance;
+	}
+	return found;
+}
+
+// The same, for a cut leaving along p_direction (s&box rejects faces the direction is steep to).
+bool _find_cut_exit_in_face(const PolygonMesh *p_mesh, int p_face, const Vector3 &p_position, const Vector3 &p_direction, int p_vertex, Vector2i &r_edge, Vector3 &r_position) {
+	const Vector3 normal = p_mesh->get_face_normal(p_face);
+	if (Math::abs(normal.dot(p_direction)) > 0.5) {
+		return false;
+	}
+	const Vector3 plane_normal = normal.cross(p_direction).normalized();
+	if (plane_normal.length_squared() < CMP_EPSILON2) {
+		return false;
+	}
+	return _find_cut_exit_in_face(p_mesh, p_face, p_position, Plane(plane_normal, p_position), p_vertex, Vector2i(-1, -1), r_edge, r_position);
+}
+
+// Across the faces around a vertex, the exit whose point lies closest to the target. p_plane is
+// null for the first step out of the start vertex, which cuts straight towards the target.
+bool _find_vertex_exit(const PolygonMesh *p_mesh, int p_vertex, const Vector3 &p_target, const Plane *p_plane, int &r_face, Vector2i &r_edge, Vector3 &r_position) {
+	const Vector3 position = p_mesh->vertices[p_vertex];
+	const Vector3 direction = (p_target - position).normalized();
+	real_t min_distance = Math::INF;
+	r_face = -1;
+	for (int face : p_mesh->get_vertex_faces(p_vertex)) {
+		Vector2i edge;
+		Vector3 hit;
+		bool ok = p_plane ? _find_cut_exit_in_face(p_mesh, face, position, *p_plane, p_vertex, Vector2i(-1, -1), edge, hit)
+						  : _find_cut_exit_in_face(p_mesh, face, position, direction, p_vertex, edge, hit);
+		if (!ok) {
+			continue;
+		}
+		real_t distance = hit.distance_squared_to(p_target);
+		if (distance < min_distance) {
+			r_face = face;
+			r_edge = edge;
+			r_position = hit;
+			min_distance = distance;
+		}
+	}
+	return r_face >= 0;
+}
+
+// s&box FindVertexPath. Walks from p_start to p_end through the faces the straight cut crosses.
+// With p_points the steps are recorded; without, the path is only checked.
+PolygonMesh::ConnectVerticesResult _find_vertex_path(const PolygonMesh *p_mesh, int p_start, int p_end, LocalVector<PathPoint> *p_points) {
+	constexpr real_t tolerance = 0.001;
+	if (p_mesh->has_edge(PolygonMesh::make_edge(p_start, p_end))) {
+		if (p_points) {
+			p_points->push_back({ p_end, Vector2i(-1, -1), 0 });
+		}
+		return PolygonMesh::CONNECT_ALREADY_CONNECTED;
+	}
+	const Vector3 target = p_mesh->vertices[p_end];
+	int face = -1;
+	Vector2i first_edge;
+	Vector3 first_hit;
+	if (!_find_vertex_exit(p_mesh, p_start, target, nullptr, face, first_edge, first_hit)) {
+		return PolygonMesh::CONNECT_NO_SHARED_FACE;
+	}
+	int current = p_start;
+	Vector3 position = p_mesh->vertices[p_start];
+	const Vector3 plane_normal = p_mesh->get_face_normal(face).cross(target - position).normalized();
+	if (plane_normal.length_squared() < CMP_EPSILON2) {
+		return PolygonMesh::CONNECT_NO_SHARED_FACE;
+	}
+	const Plane plane(plane_normal, position);
+	Vector2i entry(-1, -1);
+	HashSet<uint64_t> visited;
+	PolygonMesh::ConnectVerticesResult result = PolygonMesh::CONNECT_ALREADY_CONNECTED;
+	int half_edges = 0;
+	for (const PolygonMesh::Face &f : p_mesh->faces) {
+		half_edges += f.corners.size();
+	}
+
+	for (int step = 0; step < half_edges; step++) {
+		Vector2i edge;
+		Vector3 hit;
+		if (step == 0) {
+			edge = first_edge;
+			hit = first_hit;
+		} else if (current >= 0) {
+			if (p_mesh->has_edge(PolygonMesh::make_edge(current, p_end))) {
+				if (p_points) {
+					p_points->push_back({ p_end, Vector2i(-1, -1), 0 });
+				}
+				return result;
+			}
+			if (!_find_vertex_exit(p_mesh, current, target, &plane, face, edge, hit)) {
+				return PolygonMesh::CONNECT_NO_SHARED_FACE;
+			}
+		} else {
+			// Inside an edge: continue in the face on the other side of it.
+			int next_face = -1;
+			for (int f : p_mesh->get_edge_faces(entry)) {
+				if (f != face) {
+					next_face = f;
+					break;
+				}
+			}
+			if (next_face < 0) {
+				return PolygonMesh::CONNECT_NO_SHARED_FACE;
+			}
+			face = next_face;
+			if (!_find_cut_exit_in_face(p_mesh, face, position, plane, -1, entry, edge, hit)) {
+				return PolygonMesh::CONNECT_NO_SHARED_FACE;
+			}
+		}
+		const Vector2i full_edge = PolygonMesh::make_edge(edge.x, edge.y);
+		const uint64_t key = PolygonMesh::edge_key(full_edge.x, full_edge.y);
+		if (visited.has(key)) {
+			return PolygonMesh::CONNECT_NO_SHARED_FACE;
+		}
+		visited.insert(key);
+
+		const Vector3 &pa = p_mesh->vertices[edge.x];
+		const Vector3 &pb = p_mesh->vertices[edge.y];
+		const Vector3 ab = pb - pa;
+		const real_t len2 = ab.length_squared();
+		const real_t fraction = len2 > CMP_EPSILON2 ? CLAMP((hit - pa).dot(ab) / len2, real_t(0), real_t(1)) : 0;
+		const int next = fraction < tolerance ? edge.x : fraction > 1 - tolerance ? edge.y : -1;
+		const Vector3 next_position = next >= 0 ? p_mesh->vertices[next] : pa.lerp(pb, fraction);
+		const bool existing = current >= 0 && next >= 0 && p_mesh->has_edge(PolygonMesh::make_edge(current, next));
+		if (next_position.is_equal_approx(position) || (!existing && !_is_line_inside_face(p_mesh, face, position, next_position))) {
+			return PolygonMesh::CONNECT_NO_SHARED_FACE;
+		}
+		if (!existing) {
+			result = PolygonMesh::CONNECT_SUCCESS;
+		}
+		if (p_points) {
+			p_points->push_back({ next, edge, fraction });
+		}
+		if (next == p_end) {
+			return result;
+		}
+		current = next;
+		position = next_position;
+		entry = full_edge;
+	}
+	return PolygonMesh::CONNECT_NO_SHARED_FACE;
+}
+
+} // namespace
+
+// Ported from s&box PolygonMesh.Connect.cs CanConnectVertexPath.
+PolygonMesh::ConnectVerticesResult PolygonMesh::can_connect_vertex_path(const Vector<int> &p_vertices) const {
+	if (p_vertices.size() < 2) {
+		return CONNECT_INVALID_VERTICES;
+	}
+	HashSet<int> distinct;
+	for (int v : p_vertices) {
+		if (v < 0 || v >= int(vertices.size()) || distinct.has(v)) {
+			return CONNECT_INVALID_VERTICES;
+		}
+		distinct.insert(v);
+	}
+	ConnectVerticesResult result = CONNECT_ALREADY_CONNECTED;
+	for (int i = 1; i < p_vertices.size(); i++) {
+		ConnectVerticesResult segment = _find_vertex_path(this, p_vertices[i - 1], p_vertices[i], nullptr);
+		if (segment != CONNECT_SUCCESS && segment != CONNECT_ALREADY_CONNECTED) {
+			return segment;
+		}
+		if (segment == CONNECT_SUCCESS) {
+			result = segment;
+		}
+	}
+	return result == CONNECT_ALREADY_CONNECTED && p_vertices.size() > 2
+			? _find_vertex_path(this, p_vertices[p_vertices.size() - 1], p_vertices[0], nullptr)
+			: result;
+}
+
+// Ported from s&box PolygonMesh.Connect.cs ConnectVertexPath / CreateVertexPath. Each cut between two
+// vertices follows the faces it crosses; edges it crosses get a vertex, and consecutive points of the
+// cut are joined with connect_vertices(). The closing segment back to the first vertex is only cut
+// when the open path changed nothing, so a loop adds just the missing edge.
+bool PolygonMesh::connect_vertex_path(const Vector<int> &p_vertices) {
+	if (can_connect_vertex_path(p_vertices) != CONNECT_SUCCESS) {
+		return false;
+	}
+	const uint64_t version = topology_version;
+	const int count = p_vertices.size();
+	LocalVector<PathPoint> points;
+	for (int i = 0; i < count; i++) {
+		if (i == count - 1 && (count < 3 || topology_version != version)) {
+			break;
+		}
+		const int start = p_vertices[i];
+		const int end = p_vertices[(i + 1) % count];
+		points.clear();
+		ConnectVerticesResult found = _find_vertex_path(this, start, end, &points);
+		if (found != CONNECT_SUCCESS && found != CONNECT_ALREADY_CONNECTED) {
+			return topology_version != version;
+		}
+		int current = start;
+		for (const PathPoint &point : points) {
+			int next = point.vertex;
+			if (next < 0) {
+				next = split_edge(point.edge, point.fraction);
+				if (next < 0) {
+					return topology_version != version;
+				}
+			}
+			if (!has_edge(make_edge(current, next)) && !connect_vertices(current, next)) {
+				return topology_version != version;
+			}
+			current = next;
+		}
+	}
+	return topology_version != version;
 }
 
 // Removes one vertex. A vertex on exactly two edges is taken out of its edge (the faces keep
