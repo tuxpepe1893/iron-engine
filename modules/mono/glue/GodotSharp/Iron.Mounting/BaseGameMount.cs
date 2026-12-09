@@ -147,7 +147,7 @@ public abstract class BaseGameMount
 
     /// <summary>
     /// The folder this mount keeps its own files in, <c>{MountHost.ProjectDirectory}/{ident}</c> (s&amp;box: the mount's
-    /// <c>Mounts/{ident}/</c> project folder). Null if there is none. Set before <see cref="Initialize"/>; a mount can
+    /// <c>Mounts/{ident}/</c> project folder), or the drop-in folder the mount was loaded from (<see cref="MountHost.LoadDropIns"/>). Null if there is none. Set before <see cref="Initialize"/>; a mount can
     /// point it somewhere else there.
     /// </summary>
     public MountFileSystem? ProjectFileSystem { get; protected set; }
@@ -199,9 +199,12 @@ public abstract class BaseGameMount
         lock (_errors) _errors.Clear();
         ProjectFileSystem = null;
         ThumbsFileSystem = null;
-        if (system.ProjectDirectory is { Length: > 0 } root && Ident.IndexOfAny(['/', '\\', ':']) < 0 && Ident is not ("." or ".."))
+        var projectFolder = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(GetType().Assembly) is DropInLoadContext dropIn
+            ? dropIn.Directory
+            : system.ProjectDirectory is { Length: > 0 } root && Ident.IndexOfAny(['/', '\\', ':']) < 0 && Ident is not ("." or "..") ? System.IO.Path.Combine(root, Ident) : null;
+        if (projectFolder is not null)
         {
-            var project = new MountFileSystem(System.IO.Path.Combine(root, Ident));
+            var project = new MountFileSystem(projectFolder);
             if (project.Exists)
             {
                 ProjectFileSystem = project;

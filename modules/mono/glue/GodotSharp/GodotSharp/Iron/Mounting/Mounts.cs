@@ -83,7 +83,7 @@ public static class Mounts
             MountLogging.Sink = WriteLog;
             MountRuntime.ResultValidator = static result => result is not GodotObject godot || GodotObject.IsInstanceValid(godot);
 
-            host = new MountHost();
+            host = new MountHost { InstallLocator = InstallLocators.Create() };
             DefineProjectSettings();
             ReadProjectSettings(host);
             host.ProjectDirectory = ProjectSettings.GlobalizePath(ProjectDirectory);
@@ -98,10 +98,26 @@ public static class Mounts
             AppDomain.CurrentDomain.AssemblyLoad += (_, args) => RegisterAssembly(args.LoadedAssembly);
         }
 
+        foreach (var directory in DropInDirectories)
+            host.LoadDropIns(directory);
+
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             RegisterAssemblyCore(host, assembly);
         host.MountEnabled();
     }
+
+    /// <summary>
+    /// The folders searched for drop-in mounts (<see cref="MountHost.LoadDropIns"/>), those that exist: <c>mounts/</c> in the project folder,
+    /// next to the executable and in the user data folder (<c>user://mounts</c>). Each subfolder is one mount package. They are loaded at
+    /// startup, so the folder must be filled before the game starts.
+    /// </summary>
+    public static IReadOnlyList<string> DropInDirectories => new[]
+        {
+            ProjectSettings.GlobalizePath(ProjectDirectory),
+            System.IO.Path.Combine(System.IO.Path.GetDirectoryName(OS.GetExecutablePath()) ?? "", "mounts"),
+            ProjectSettings.GlobalizePath("user://mounts"),
+        }
+        .Select(System.IO.Path.GetFullPath).Distinct().Where(System.IO.Directory.Exists).ToArray();
 
     /// <summary>Called by the runtime when the game assembly has loaded.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -109,6 +125,7 @@ public static class Mounts
     {
         Install();
         RegisterAssembly(assembly);
+        MountCommandLineRunner.Run();
     }
 
     /// <summary>

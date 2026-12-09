@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>DropInMount</AssemblyName>
+  </PropertyGroup>
+  <!-- A third-party mount, as a modder ships it: Iron.Mounting.Tests copies the built assembly into a mounts/ folder. -->
+  <ItemGroup>
+    <ProjectReference Include="../../glue/GodotSharp/Iron.Mounting/Iron.Mounting.csproj" Private="false" />
+  </ItemGroup>
+</Project>

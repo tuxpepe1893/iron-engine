@@ -13,5 +13,7 @@
   -->
   <ItemGroup>
     <ProjectReference Include="../../glue/GodotSharp/Iron.Mounting/Iron.Mounting.csproj" />
+    <!-- A third-party mount assembly, built beside the tests; the drop-in tests copy it into a mounts/ folder. -->
+    <ProjectReference Include="../Iron.Mounting.Tests.DropIn/Iron.Mounting.Tests.DropIn.csproj" ReferenceOutputAssembly="false" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
