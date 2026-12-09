@@ -107,7 +107,7 @@ internal sealed class MaterialTable : IDisposable
 		/// <summary>Not drawn at all: a non BaseMaterial3D shader that writes POSITION (screen space effects cannot be translated).</summary>
 		public bool Hidden;
 
-		/// <summary>The mesh's vertex colours are the albedo (flag "color"); the geometry track provides them.</summary>
+		/// <summary>The material asks for the mesh vertex colours as albedo (flag "color"); not supported, only warned about.</summary>
 		public bool UsesVertexColor;
 
 		/// <summary>Front faces are culled (cull_front): the surface is drawn from a mesh with reversed winding.</summary>
@@ -330,6 +330,7 @@ internal sealed class MaterialTable : IDisposable
 		features["F_RENDER_BACKFACES"] = cull == "disabled" ? 1 : 0;
 		entry.CullFront = cull == "front";
 		entry.UsesVertexColor = Flag( d, "color" );
+		if ( entry.UsesVertexColor ) owner.Warn( "vertex-color", "vertex colours as albedo are not supported (the albedo is drawn alone)" );
 		Set( entry, "FogEnabled", Flag( d, "fogDisabled" ) ? 0f : 1f );
 
 		// Metalness: a scalar, or a texture (the colour's alpha for opaque materials, its own green for the others).
@@ -404,7 +405,7 @@ internal sealed class MaterialTable : IDisposable
 		ApplyEmission( entry, features );
 
 		owner.Device.Backend.SetFeaturesOnMaterial( entry.Material, features );
-		if ( info.Billboard != 0 ) owner.Warn( "billboard", "billboard materials are drawn facing the camera by rotating the object (instances.cs); per vertex billboards are not supported" );
+		if ( info.Billboard != 0 ) owner.Warn( "billboard", "billboard materials are not supported (the surface is drawn without facing the camera)" );
 		if ( info.Triplanar ) owner.Warn( "triplanar", "triplanar texture mapping is not supported by the Borealis renderer; the uv mapping is used" );
 	}
 

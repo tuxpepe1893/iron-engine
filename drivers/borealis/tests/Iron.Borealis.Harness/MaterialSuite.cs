@@ -30,11 +30,14 @@ sealed partial class FrameSuite
 			("alpha blend, additive, alpha scissor", Transparency),
 			("cull mode", CullMode),
 			("next pass and overlay", Passes),
+			("vertex colours (unsupported)", VertexColors),
 			("other shaders fall back", Fallback),
 			("texture replaced, retention budget", TextureLifecycle),
 		};
+		var only = System.Environment.GetEnvironmentVariable( "IRON_MATERIAL_TESTS" );
 		foreach ( var (name, body) in tests )
 		{
+			if ( !string.IsNullOrEmpty( only ) && !name.Contains( only, StringComparison.OrdinalIgnoreCase ) ) continue;
 			Console.WriteLine( $"== {name}" );
 			var clock = Stopwatch.StartNew();
 			Reset();
@@ -444,6 +447,36 @@ sealed partial class FrameSuite
 		r = Settle( f );
 		c = Mean( r, W / 2, H / 2 );
 		Check( "override: the instance's override replaces the surface material", c.g > 0.5f && c.r < 0.3f, Fmt( c ) );
+	}
+
+	/// <summary>
+	/// Surface shaders other than standard compile lazily and draw a stand-in meanwhile without reporting pending work, so a
+	/// pixel check would read the stand-in: compile them now and fail on a compile error (as ShaderSuite does).
+	/// </summary>
+	void ForceCompile( params string[] shaders )
+	{
+		var backend = device.Backend;
+		var errors = new List<string>();
+		backend.Surfaces.Error = m => errors.Add( m );
+		foreach ( var shader in shaders )
+		{
+			var path = typeof( Borealis.Backend.SurfaceShaders ).GetMethod( "ConversionFor", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic )?.Invoke( backend.Surfaces, new object[] { shader } ) as string;
+			if ( path is null || backend.Surfaces.Compile( path ) is null ) errors.Add( $"{shader} did not compile" );
+		}
+
+		Check( $"{string.Join( " and ", shaders )} compile without errors", errors.Count == 0, string.Join( "; ", errors ) );
+	}
+
+	void VertexColors()
+	{
+		// Vertex colours are not drawn (see README, Materials: Borealis' surface shaders read the COLOR stream only from model
+		// data, and a mesh with its own vertex layout draws it as white). The colour flag draws the albedo alone.
+		var q = MaterialBuilders.QuadT( 10, 2 );
+		q.Surfaces[0].Col = new[] { 1f, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1 };
+		var m = MaterialBuilders.Base( 1, 1, 1, 1 ).Flag( "color", true ).Flag( "unshaded", true );
+		var r = Settle( WithMesh( MScene(), q, m ), "mat-vertex-color.png" );
+		var left = At( r, -0.8f, 0 ); var right = At( r, 0.8f, 0 );
+		Check( "vertex colours are ignored: the albedo is drawn alone (documented limitation)", MathF.Abs( left.r - right.r ) < 0.05f && MathF.Abs( left.b - right.b ) < 0.05f && left.r > 0.5f && left.g > 0.5f, $"left {Fmt( left )}, right {Fmt( right )}" );
 	}
 
 	void Fallback()
