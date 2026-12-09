@@ -429,7 +429,7 @@ static MCPTools::ToolResult _ui_action_on_view(PanoramaView *view, const String 
 		Vector2i size(int(p_args.get("width", 0)), int(p_args.get("height", 0)));
 		Ref<Image> img = view->render_to_image(size);
 		if (img.is_null()) {
-			result.set_error("Capture failed: rendering is unavailable (headless or dummy renderer)", "unavailable");
+			result.set_error("Capture failed: rendering is unavailable (headless or dummy renderer). For a game, start it with project_config run render=background (or window); there must be a display, e.g. xvfb-run", "unavailable");
 			return result;
 		}
 		Vector<uint8_t> png = img->save_png_to_buffer();

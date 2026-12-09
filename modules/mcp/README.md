@@ -14,7 +14,13 @@ Every tool with an `action` argument declares it as a JSON-schema enum; an unkno
 | `ui_action` | Panorama UI |
 | `iron_cli` | The `iron` CLI: every command that is not `mcp_hidden` (`api` and `exec` are, and `shell`, `batch` and `mcp` are refused too); the stateless `game` commands run only with `project` naming another project; `command: "help"` returns the CLI schema |
 
-`project_config run` takes `scene`, `render` (`auto`, `headless`, `background`, `window`), `fixed_fps`, `quit_after` and `args`, and returns `pid`, `port`, `log`, `command_line`, `render`. `auto` uses `--background` when a display exists, otherwise `--headless`. Headless games cannot `capture`. `output` supports `tail` and `since`/`next_offset`. Bridge calls accept `timeout` (seconds, default 5, max 120).
+`project_config run` takes `scene`, `render` (`auto`, `headless`, `background`, `window`), `fixed_fps`, `quit_after` and `args`, and returns `pid`, `port`, `log`, `command_line`, `render`. `auto` uses `--background` when a display exists, otherwise `--headless`. Headless games cannot `capture` (they answer with an `unavailable` error). `output` supports `tail` and `since`/`next_offset`. Bridge calls accept `timeout` (seconds, default 5, max 120).
+
+### Screenshots
+
+`--mcp-server` itself runs headless, so the editor process cannot render; a screenshot comes from the game. `render=background` (the `auto` choice whenever a display exists) starts the game with `--background --audio-driver Dummy`: a real renderer, no input focus and no audio, so `game_control capture` returns an actual PNG as MCP image content (and writes it to `path` when given) and `ui_action capture` with `context=game` renders the Panorama panel. `window` renders the same way in a normal window. `headless` draws nothing, and `capture` then fails with a message that says how to start a rendering game.
+
+Rendering needs a display server on Linux (X11 or Wayland); `auto` looks at `DISPLAY` and `WAYLAND_DISPLAY`, and with neither it falls back to `headless`. Under CI without a display, wrap the server in a virtual one: `xvfb-run -a iron --headless --mcp-server --path <project>` (the server stays headless, the game it starts inherits `DISPLAY` and renders). Windows and macOS always have a display. The engine has no display-less renderer, so without a display the game stays headless.
 
 `engine_api` targets: `node:<path>`, `res://...`, `user://...`, `class:<Name>`, `autoload:<Name>`, a singleton name or a handle. Values are handles by default; pass `inline: true` for JSON-encoded values. Actions include `describe`, `get`, `set`, `call`, `tree`, `find_nodes`, `step`, `list_handles`, `release_all`. Replies larger than `max_chars` are truncated. `free` and `queue_free` are refused with `denied` for objects the engine owns (the editor, its nodes, singletons); only objects created with `create` can be freed.
 

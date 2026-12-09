@@ -199,8 +199,7 @@ bool MCPTools::_set_property(Object *p_object, const String &p_property, const V
 				return false;
 			}
 			Ref<Script> scr = res;
-			if (p_property == "script" && scr.is_valid() && !ClassDB::is_parent_class(p_object->get_class_name(), scr->get_instance_base_type())) {
-				r_error = "Script " + path + " extends " + scr->get_instance_base_type() + " and can't be attached to a " + p_object->get_class();
+			if (p_property == "script" && !MCPTools::check_script_attachable(p_object, scr, r_error)) {
 				return false;
 			}
 			value = res;
@@ -221,6 +220,22 @@ bool MCPTools::_set_property(Object *p_object, const String &p_property, const V
 	Variant result = changes ? p_object->get(p_property) : Variant();
 	if (!valid || (changes && (result == previous || (result.is_null() && !value.is_null())))) {
 		r_error = "Failed to set property '" + p_property + "'";
+		return false;
+	}
+	return true;
+}
+
+bool MCPTools::check_script_attachable(const Object *p_object, const Ref<Script> &p_script, String &r_error) {
+	if (p_script.is_null()) {
+		return true;
+	}
+	const StringName base = p_script->get_instance_base_type();
+	if (base == StringName()) {
+		r_error = vformat("The script %s cannot be attached yet: its class is not loaded, so its base type is unknown. Run `iron build` first so that the project assembly is built, then retry", p_script->get_path());
+		return false;
+	}
+	if (!ClassDB::is_parent_class(p_object->get_class_name(), base)) {
+		r_error = vformat("Script extends %s and cannot be attached to a %s", base, p_object->get_class());
 		return false;
 	}
 	return true;

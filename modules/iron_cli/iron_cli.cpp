@@ -1744,6 +1744,13 @@ String IronCLI::to_global_path(const String &p_path) {
 	return res;
 }
 
+bool IronCLI::is_same_directory(const String &p_a, const String &p_b) {
+	auto canonical = [](const String &p_path) {
+		return OS::get_singleton()->get_real_path(p_path.simplify_path()).simplify_path().trim_suffix("/");
+	};
+	return canonical(p_a) == canonical(p_b);
+}
+
 bool IronCLI::is_inside_project(const String &p_path) {
 	const String res = to_res_path(p_path);
 	if (!res.begins_with("res://")) {

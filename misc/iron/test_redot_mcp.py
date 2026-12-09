@@ -115,6 +115,12 @@ def main():
             ("iron_cli", {"command": "mcp", "project": "CREATED_DIR"}, True),
             ("iron_cli", {"argv": ["api", "singletons"], "project": "CREATED_DIR"}, True),
         ]
+        # A symlink to the server's own project, and another spelling of its path, are still the own project (#240).
+        link_call = len(calls)
+        calls += [
+            ("iron_cli", {"command": "game status", "project": "LINK_DIR"}, True),
+            ("iron_cli", {"command": "game status", "project": "OWN_DIR/./"}, True),
+        ]
         # A game command for another project runs in a child engine (nothing is running there, so no error).
         # Whole JSON numbers reach integer flags of a child engine as "2", not "2.0".
         calls += [("iron_cli", {"command": "class list", "args": {"limit": 2}, "project": "CREATED_DIR"}, False)]
@@ -127,10 +133,14 @@ def main():
             ("iron_cli", {"command": "class list", "args": {"limit": 3, "offset": 1}}, False),
         ]
         created_dir = Path(temp) / "created"
+        link_dir = Path(temp) / "link_to_own"
+        link_dir.symlink_to(project, target_is_directory=True)
         first_call_id = 4
         for request_id, (name, arguments, _) in enumerate(calls, first_call_id):
             arguments = json.loads(
-                json.dumps(arguments).replace("CREATED_DIR", str(created_dir)).replace("OWN_DIR", str(project))
+                json.dumps(arguments).replace("CREATED_DIR", str(created_dir))
+                .replace("LINK_DIR", str(link_dir))
+                .replace("OWN_DIR", str(project))
             )
             requests.append({
                 "id": request_id,
@@ -230,6 +240,11 @@ def main():
             assert not refused["ok"] and refused["error"]["code"] == "usage", refused
         assert "not available through iron_cli" in call_json(29)["error"]["message"], call_json(29)
         assert "only available through iron_cli for another project" in call_json(30)["error"]["message"], call_json(30)
+        for index in (link_call, link_call + 1):
+            assert "only available through iron_cli for another project" in call_json(index)["error"]["message"], (
+                index,
+                call_json(index),
+            )
         assert "cannot run inside a shell or batch session" in call_json(31)["error"]["message"], call_json(31)
         assert "cannot run inside a shell or batch session" in call_json(32)["error"]["message"], call_json(32)
         assert json.loads(call_text(23))["error"]["message"] == call_json(29)["error"]["message"], "same refusal text"
@@ -281,6 +296,7 @@ def main():
         check_open_scene_edits,
         check_error_codes,
         check_scene_groups,
+        check_unbuilt_csharp_script,
         check_scene_reparent,
         check_scene_action_keeps_inheritance,
     ):
@@ -640,6 +656,30 @@ def check_scene_groups(engine):
         text = (project / "main.tscn").read_text()
         assert 'groups=["heroes"]' in text and "metadata" not in text, text
         assert not any(marker in stderr for marker in ("ERROR:", "leaked", "not have been freed")), stderr
+
+
+def check_unbuilt_csharp_script(engine):
+    """#236: a C# script whose class is not built has no base type; say so instead of "extends  and can't be attached"."""
+    with tempfile.TemporaryDirectory(prefix="iron-mcp-unbuilt-") as temp:
+        project = make_project(Path(temp) / "game", "Unbuilt")
+        (project / "Hero.cs").write_text("using Godot;\n\npublic partial class Hero : Node2D\n{\n}\n")
+        scene = "res://main.tscn"
+        calls = [
+            (
+                "scene_action",
+                {
+                    "action": "set_prop",
+                    "scene_path": scene,
+                    "node_path": "Hero",
+                    "property": "script",
+                    "value": "res://Hero.cs",
+                },
+            ),
+        ]
+        results, stderr, _ = run_session(engine, project, calls)
+        assert results[0]["isError"] and results[0]["structured"]["error"]["code"] == "invalid_value", results[0]
+        message = results[0]["structured"]["error"]["message"]
+        assert "iron build" in message and "extends  " not in message, message
 
 
 def check_scene_reparent(engine):
