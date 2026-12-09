@@ -47,6 +47,10 @@ internal sealed class GeneratorHost : IDisposable
 
     private readonly List<Slot> _slots = new();
     private readonly AnalyzerLoader _loader = new();
+    /// <summary>An analyzer that exists but failed to load (bad image, load or construction exception). Its generators are missing, so callers may want to give up on the in-process compiler.</summary>
+    public const string LoadFailedId = "ZHR0001";
+    /// <summary>An analyzer that is absent or holds no generators (a support dll, a restore race). Reported, but harmless on its own.</summary>
+    public const string NotLoadedId = "ZHR0002";
     public List<DiagnosticInfo> LoadDiagnostics { get; } = new();
 
     public GeneratorHost(IEnumerable<string> analyzerPaths, IEnumerable<ISourceGenerator> extra, Func<Type, bool> isBodyInsensitive, Func<Type, bool> isSkipped)
@@ -57,13 +61,13 @@ internal sealed class GeneratorHost : IDisposable
             {
                 if (!File.Exists(path))
                 {
-                    LoadDiagnostics.Add(new DiagnosticInfo("ZHR0001", DiagnosticLevel.Warning, $"analyzer {Path.GetFileName(path)} not found, its source generators are not run: {path}", path, 0, 0, 0, 0));
+                    LoadDiagnostics.Add(new DiagnosticInfo(NotLoadedId, DiagnosticLevel.Warning, $"analyzer {Path.GetFileName(path)} not found, its source generators are not run: {path}", path, 0, 0, 0, 0));
                     continue;
                 }
                 var reference = new AnalyzerFileReference(path, _loader);
                 reference.AnalyzerLoadFailed += (_, e) =>
                 {
-                    LoadDiagnostics.Add(new DiagnosticInfo("ZHR0001", DiagnosticLevel.Warning,
+                    LoadDiagnostics.Add(new DiagnosticInfo(e.ErrorCode == AnalyzerLoadFailureEventArgs.FailureErrorCode.NoAnalyzers ? NotLoadedId : LoadFailedId, DiagnosticLevel.Warning,
                         $"analyzer {Path.GetFileName(path)} ({e.ErrorCode}): {e.Message}{(e.TypeName is { Length: > 0 } type ? " [" + type + "]" : "")}{(e.Exception is { } reason ? " (" + Describe(reason) + ")" : "")}",
                         path, 0, 0, 0, 0));
                 };
@@ -72,7 +76,7 @@ internal sealed class GeneratorHost : IDisposable
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                LoadDiagnostics.Add(new DiagnosticInfo("ZHR0001", DiagnosticLevel.Warning, $"could not load analyzer {path}: {e.Message}", path, 0, 0, 0, 0));
+                LoadDiagnostics.Add(new DiagnosticInfo(LoadFailedId, DiagnosticLevel.Warning, $"could not load analyzer {path}: {e.Message}", path, 0, 0, 0, 0));
             }
         }
         foreach (var generator in extra) AddSlot(generator, isBodyInsensitive, isSkipped);

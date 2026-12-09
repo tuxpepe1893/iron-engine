@@ -667,7 +667,7 @@ public sealed class CompilerService : IDisposable
         {
             // Not one generator could be loaded from the new location: keep the working ones rather than emit an assembly without generated code.
             var failures = created.LoadDiagnostics.ToList();
-            failures.Add(new DiagnosticInfo("ZHR0001", DiagnosticLevel.Warning,
+            failures.Add(new DiagnosticInfo(GeneratorHost.NotLoadedId, DiagnosticLevel.Warning,
                 $"no source generator could be loaded from the {model.Analyzers.Length} analyzer(s) of the current project evaluation; keeping the {_generators.Count} generator(s) loaded before", null, 0, 0, 0, 0));
             _generatorLoadDiagnostics = failures;
             created.Dispose();

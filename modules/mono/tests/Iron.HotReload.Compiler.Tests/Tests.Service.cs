@@ -365,7 +365,7 @@ internal static partial class Tests
         T.Check(gone.Succeeded, "compiles when the analyzers vanished: " + string.Join("; ", gone.Diagnostics.Select(d => d.Message)));
         T.Equal(generated, gone.Generators.Sum(g => g.GeneratedFiles), "the generators that were loaded keep running");
         T.Check(gone.Image!.Assembly.Length > cold.Image!.Assembly.Length, "and their code is in the assembly");
-        T.Check(gone.Diagnostics.Any(d => d.Id == "ZHR0001" && d.Level == DiagnosticLevel.Warning && d.Message.Contains("not found")),
+        T.Check(gone.Diagnostics.Any(d => d.Id == "ZHR0002" && d.Level == DiagnosticLevel.Warning && d.Message.Contains("not found")),
             "the vanished analyzer is reported: " + string.Join("; ", gone.Diagnostics.Select(d => d.Message)));
     }
 
@@ -408,15 +408,23 @@ internal static partial class Tests
         Directory.CreateDirectory(Path.GetDirectoryName(throwing)!);
         var emitted = compilation.Emit(throwing);
         T.Check(emitted.Success, "throwing generator fixture compiles: " + string.Join("; ", emitted.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
-        project.Analyzers.AddRange(new[] { missing, bad, throwing });
+        // A valid assembly without any generator (a support dll in the analyzer list) is not a load failure.
+        var support = project.Abs("analyzers/Support.dll");
+        var supportEmit = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create("Support",
+            new[] { Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText("public class Helper { }") },
+            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p)),
+            new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(support);
+        T.Check(supportEmit.Success, "support assembly fixture compiles");
+        project.Analyzers.AddRange(new[] { missing, bad, throwing, support });
 
         var result = await project.Service.InitializeAsync();
         T.Check(result.Succeeded, "a failed analyzer load does not fail the compile: " + string.Join("; ", result.Diagnostics.Select(d => d.Message)));
-        var warnings = result.Diagnostics.Where(d => d.Id == "ZHR0001").ToArray();
+        var warnings = result.Diagnostics.Where(d => d.Id is "ZHR0001" or "ZHR0002").ToArray();
         T.Check(warnings.All(w => w.Level == DiagnosticLevel.Warning), "load failures are warnings");
-        T.Check(warnings.Any(w => w.FilePath == missing), "missing analyzer reported: " + string.Join("; ", warnings.Select(w => w.Message)));
-        T.Check(warnings.Any(w => w.FilePath == bad), "bad image reported: " + string.Join("; ", warnings.Select(w => w.Message)));
-        T.Check(warnings.Any(w => w.FilePath == throwing), "throwing generator reported: " + string.Join("; ", warnings.Select(w => w.Message)));
+        T.Check(warnings.Any(w => w.FilePath == missing && w.Id == "ZHR0002"), "missing analyzer reported as not loaded (not a load failure): " + string.Join("; ", warnings.Select(w => w.Message)));
+        T.Check(warnings.Where(w => w.Id == "ZHR0001").All(w => w.FilePath != support && w.FilePath != missing), "only real load failures use ZHR0001 (the id the editor falls back on)");
+        T.Check(warnings.Any(w => w.FilePath == bad && w.Id == "ZHR0001"), "bad image reported: " + string.Join("; ", warnings.Select(w => w.Message)));
+        T.Check(warnings.Any(w => w.FilePath == throwing && w.Id == "ZHR0001"), "throwing generator reported: " + string.Join("; ", warnings.Select(w => w.Message)));
         T.Check(warnings.Any(w => w.FilePath == throwing && w.Message.Contains("ctor boom")), "the reason of the construction failure is included: " + string.Join("; ", warnings.Select(w => w.Message)));
     }
 }
