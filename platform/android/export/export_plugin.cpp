@@ -312,7 +312,15 @@ void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *ud) {
 
 	EditorExportPlatformAndroid *ea = static_cast<EditorExportPlatformAndroid *>(ud);
 
+	bool shutdown_adb = false;
+	String adb_path;
+
 	while (!ea->quit_request.is_set()) {
+		// Cache what is needed when the thread stops while the editor settings are alive (see below).
+		if (EditorSettings::get_singleton()) {
+			shutdown_adb = EDITOR_GET("export/android/shutdown_adb_on_exit");
+			adb_path = AndroidSDKManager::get_adb_path();
+		}
 #ifndef DISABLE_DEPRECATED
 		// Check for android plugins updates
 		{
@@ -465,15 +473,17 @@ void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *ud) {
 		}
 	}
 
-	if (ea->has_runnable_preset.is_set() && EDITOR_GET("export/android/shutdown_adb_on_exit")) {
-		String adb = AndroidSDKManager::get_adb_path();
-		if (!FileAccess::exists(adb)) {
+	// This runs when the thread is stopped, which can happen at shutdown after the editor settings were
+	// already freed (the export platforms are freed with the EditorNode's children, after ~EditorNode),
+	// so it must not read them (including through get_adb_path()); use the values cached by the loop above.
+	if (ea->has_runnable_preset.is_set() && shutdown_adb) {
+		if (adb_path.is_empty() || !FileAccess::exists(adb_path)) {
 			return; //adb not configured
 		}
 
 		List<String> args;
 		args.push_back("kill-server");
-		OS::get_singleton()->execute(adb, args);
+		OS::get_singleton()->execute(adb_path, args);
 	}
 }
 
