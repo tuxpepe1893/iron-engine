@@ -55,6 +55,9 @@ namespace Godot
             // Disposing can itself create wrappers (native callbacks that hand objects to managed code) or make
             // others unreachable, so repeat until a pass finds nothing left. One object whose Dispose throws must
             // not strand the rest: they would be finalized on the finalizer thread during native teardown.
+            // An instance whose Dispose threw is logged once and not retried: it would just throw again.
+            var failed = new HashSet<object>(ReferenceEqualityComparer.Instance);
+
             for (int pass = 0; pass < MaxShutdownPasses; pass++)
             {
                 GC.Collect();
@@ -64,7 +67,7 @@ namespace Godot
 
                 foreach (WeakReference<GodotObject> item in GodotObjectInstances.Keys)
                 {
-                    if (item.TryGetTarget(out GodotObject? self))
+                    if (item.TryGetTarget(out GodotObject? self) && !failed.Contains(self))
                         godotObjects.Add(self);
                 }
 
@@ -72,7 +75,7 @@ namespace Godot
 
                 foreach (WeakReference<IDisposable> item in OtherInstances.Keys)
                 {
-                    if (item.TryGetTarget(out IDisposable? self))
+                    if (item.TryGetTarget(out IDisposable? self) && !failed.Contains(self))
                         otherDisposables.Add(self);
                 }
 
@@ -80,10 +83,16 @@ namespace Godot
                     break;
 
                 foreach (GodotObject self in godotObjects)
-                    DisposeDuringShutdown(self);
+                {
+                    if (!DisposeDuringShutdown(self))
+                        failed.Add(self);
+                }
 
                 foreach (IDisposable self in otherDisposables)
-                    DisposeDuringShutdown(self);
+                {
+                    if (!DisposeDuringShutdown(self))
+                        failed.Add(self);
+                }
             }
 
             // Whatever the disposals released is finalized now, while the engine is intact.
@@ -96,15 +105,17 @@ namespace Godot
 
         private const int MaxShutdownPasses = 4;
 
-        private static void DisposeDuringShutdown(IDisposable instance)
+        private static bool DisposeDuringShutdown(IDisposable instance)
         {
             try
             {
                 instance.Dispose();
+                return true;
             }
             catch (Exception e)
             {
                 ExceptionUtils.LogException(e);
+                return false;
             }
         }
 
