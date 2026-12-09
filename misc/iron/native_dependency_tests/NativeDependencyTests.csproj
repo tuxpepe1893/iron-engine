@@ -6,8 +6,8 @@
     <LangVersion>15</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.1" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <ProjectReference Include="../../../modules/mono/editor/Godot.NET.Sdk/Godot.SourceGenerators/Godot.SourceGenerators.csproj" />
     <Compile Include="../../../modules/mono/editor/GodotTools/GodotTools/Export/NativeDependencyManifest.cs" />
     <Compile Include="../../../modules/mono/editor/GodotTools/GodotTools/Export/ExportOptimization.cs" />

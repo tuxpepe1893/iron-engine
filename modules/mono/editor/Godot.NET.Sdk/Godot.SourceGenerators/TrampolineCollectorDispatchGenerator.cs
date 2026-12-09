@@ -7,13 +7,12 @@ using Microsoft.CodeAnalysis.Text;
 namespace Godot.SourceGenerators;
 
 [Generator]
-public class TrampolineCollectorDispatchGenerator : ISourceGenerator
+public class TrampolineCollectorDispatchGenerator : IIncrementalGenerator
 {
-    public void Initialize(GeneratorInitializationContext context)
-    {
-    }
+    public void Initialize(IncrementalGeneratorInitializationContext context) =>
+        GeneratorContext.Register(context, Execute);
 
-    public void Execute(GeneratorExecutionContext context)
+    private static void Execute(GeneratorContext context)
     {
         if (!context.Compilation.ReferencesGodotSharp())
             return;
@@ -54,7 +53,7 @@ public class TrampolineCollectorDispatchGenerator : ISourceGenerator
     }
 
     private static void VisitGodotScriptClass(
-        GeneratorExecutionContext context,
+        GeneratorContext context,
         INamedTypeSymbol symbol
     )
     {

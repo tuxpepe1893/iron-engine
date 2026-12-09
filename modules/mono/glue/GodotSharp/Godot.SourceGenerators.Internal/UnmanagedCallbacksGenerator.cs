@@ -4,18 +4,20 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Godot.SourceGenerators;
 
 namespace Godot.SourceGenerators.Internal;
 
 [Generator]
-public class UnmanagedCallbacksGenerator : ISourceGenerator
+public class UnmanagedCallbacksGenerator : IIncrementalGenerator
 {
-    public void Initialize(GeneratorInitializationContext context)
+    public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        context.RegisterForPostInitialization(ctx => { GenerateAttribute(ctx); });
+        context.RegisterPostInitializationOutput(ctx => { GenerateAttribute(ctx); });
+        GeneratorContext.Register(context, Execute);
     }
 
-    public void Execute(GeneratorExecutionContext context)
+    private void Execute(GeneratorContext context)
     {
         INamedTypeSymbol[] unmanagedCallbacksClasses = context
             .Compilation.SyntaxTrees
@@ -69,7 +71,7 @@ public class UnmanagedCallbacksGenerator : ISourceGenerator
         }
     }
 
-    private void GenerateAttribute(GeneratorPostInitializationContext context)
+    private void GenerateAttribute(IncrementalGeneratorPostInitializationContext context)
     {
         string source = @"using System;
 
@@ -90,7 +92,7 @@ internal class GenerateUnmanagedCallbacksAttribute : Attribute
             SourceText.From(source, Encoding.UTF8));
     }
 
-    private void GenerateInteropMethodImplementations(GeneratorExecutionContext context, CallbacksData data)
+    private void GenerateInteropMethodImplementations(GeneratorContext context, CallbacksData data)
     {
         var symbol = data.NativeTypeSymbol;
 
@@ -277,7 +279,7 @@ using Godot.NativeInterop;
             SourceText.From(source.ToString(), Encoding.UTF8));
     }
 
-    private void GenerateUnmanagedCallbacksStruct(GeneratorExecutionContext context, CallbacksData data)
+    private void GenerateUnmanagedCallbacksStruct(GeneratorContext context, CallbacksData data)
     {
         var symbol = data.FuncStructSymbol;
 

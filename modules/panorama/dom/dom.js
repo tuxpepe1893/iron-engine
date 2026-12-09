@@ -1,3 +1,5 @@
+// Iron Engine Panorama module. Copyright (c) 2026-present David Tatikashvili and Iron Engine contributors.
+// MIT License, see LICENSE.txt of the Iron Engine distribution. Keep this notice when you copy or modify this file.
 // Panorama DOM layer: document, element APIs, DOM events and timers for HTML layouts.
 // Evaluated once per JS context of an HTML layout, after the Panorama prelude, with the native bridge N.
 // Elements are the Panorama panel objects themselves (so `$()` and the DOM refer to the same objects).

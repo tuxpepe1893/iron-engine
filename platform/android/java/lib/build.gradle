@@ -29,7 +29,21 @@ def copyIronNotices = tasks.register('copyIronNotices', Copy) {
             include 'LICENSE.txt', 'COPYRIGHT.txt', 'AUTHORS.md', 'REDOT_AUTHORS.md', 'THIRD_PARTY_NOTICES.md'
         }
         from(file(pathToRootDir + 'thirdparty/LICENSE.godot-redot.txt'))
+        // Component-local licenses and notices of the bundled third-party libraries (same selection as
+        // misc/iron/release_notices.py; the Linux/BSD headers are not part of Android builds).
+        into('licenses') {
+            from(file(pathToRootDir + 'thirdparty')) {
+                caseSensitive = false
+                include '**/LICENSE*', '**/LICENCE*', '**/COPYING*', '**/COPYRIGHT*', '**/NOTICE*', '**/AUTHORS*', '**/PATENTS*', '**/README.ijg'
+                exclude 'linuxbsd_headers/**'
+            }
+            from(file(pathToRootDir + 'thirdparty/README.md')) {
+                rename 'README.md', 'thirdparty-README.md'
+            }
+            from(file(pathToRootDir + 'misc/iron/dependencies.json'))
+        }
     }
+    includeEmptyDirs = false
 }
 
 android {

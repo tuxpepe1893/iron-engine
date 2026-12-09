@@ -17,6 +17,8 @@ namespace Godot.SourceGenerators.Tests;
 /// Every analyzer and generator must then do nothing, without an analyzer exception (AD0001) and without generated code
 /// that needs GodotSharp (GitHub issue #215).
 /// </summary>
+// NativeDependenciesGenerator.TreesBound is a process-wide counter: tests that run that generator must not run in parallel.
+[Collection("NativeDependenciesGenerator")]
 public class WithoutGodotSharpTests
 {
     private const string Source = """

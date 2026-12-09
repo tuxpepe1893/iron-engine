@@ -4,6 +4,7 @@ import os
 import os.path
 import shlex
 import subprocess
+import sys
 from dataclasses import dataclass
 
 # The one place that decides which target framework C# projects need. It is written to
@@ -404,12 +405,23 @@ def build_all(
     if exit_code != 0:
         return exit_code
 
+    # Licences and notices of the third-party assemblies in bin/GodotSharp (fails if one is not accounted for).
+    import managed_licenses
+
+    try:
+        index = managed_licenses.stage_managed_licenses(
+            managed_licenses.default_assets_files(module_dir), os.path.join(output_dir, "GodotSharp")
+        )
+    except managed_licenses.LicenseError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    print(f"Collected the licences of {len(index)} redistributed NuGet packages in bin/GodotSharp/Tools/licenses")
+
     return 0
 
 
 def main():
     import argparse
-    import sys
 
     parser = argparse.ArgumentParser(description="Builds all Iron Engine .NET solutions")
     parser.add_argument("--godot-output-dir", type=str, required=True)

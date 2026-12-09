@@ -61,13 +61,13 @@ public class ModernCSharpSyntaxTests
 
     private static readonly ISourceGenerator[] ScriptGenerators =
     {
-        new ScriptPathAttributeGenerator(),
-        new ScriptPropertiesGenerator(),
-        new ScriptPropertyDefValGenerator(),
-        new ScriptMethodsGenerator(),
-        new ScriptSignalsGenerator(),
-        new ScriptSerializationGenerator(),
-        new IronNetworkingGenerator(),
+        new ScriptPathAttributeGenerator().AsSourceGenerator(),
+        new ScriptPropertiesGenerator().AsSourceGenerator(),
+        new ScriptPropertyDefValGenerator().AsSourceGenerator(),
+        new ScriptMethodsGenerator().AsSourceGenerator(),
+        new ScriptSignalsGenerator().AsSourceGenerator(),
+        new ScriptSerializationGenerator().AsSourceGenerator(),
+        new IronNetworkingGenerator().AsSourceGenerator(),
     };
 
     private static (Compilation Output, IReadOnlyList<Diagnostic> GeneratorDiagnostics, Dictionary<string, string> Sources) Generate(

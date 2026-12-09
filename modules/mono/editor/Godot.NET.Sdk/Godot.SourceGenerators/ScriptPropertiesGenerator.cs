@@ -10,13 +10,12 @@ using Microsoft.CodeAnalysis.Text;
 namespace Godot.SourceGenerators
 {
     [Generator]
-    public class ScriptPropertiesGenerator : ISourceGenerator
+    public class ScriptPropertiesGenerator : IIncrementalGenerator
     {
-        public void Initialize(GeneratorInitializationContext context)
-        {
-        }
+        public void Initialize(IncrementalGeneratorInitializationContext context) =>
+            GeneratorContext.Register(context, Execute);
 
-        public void Execute(GeneratorExecutionContext context)
+        private static void Execute(GeneratorContext context)
         {
             if (context.IsGodotSourceGeneratorDisabled("ScriptProperties"))
                 return;
@@ -62,7 +61,7 @@ namespace Godot.SourceGenerators
         }
 
         private static void VisitGodotScriptClass(
-            GeneratorExecutionContext context,
+            GeneratorContext context,
             MarshalUtils.TypeCache typeCache,
             INamedTypeSymbol symbol
         )
@@ -487,7 +486,7 @@ namespace Godot.SourceGenerators
         }
 
         private static PropertyInfo? DeterminePropertyInfo(
-            GeneratorExecutionContext context,
+            GeneratorContext context,
             MarshalUtils.TypeCache typeCache,
             ISymbol memberSymbol,
             MarshalType marshalType

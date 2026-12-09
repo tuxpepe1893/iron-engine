@@ -8,13 +8,12 @@ using Microsoft.CodeAnalysis.Text;
 namespace Godot.SourceGenerators
 {
     [Generator]
-    public class ScriptMethodsGenerator : ISourceGenerator
+    public class ScriptMethodsGenerator : IIncrementalGenerator
     {
-        public void Initialize(GeneratorInitializationContext context)
-        {
-        }
+        public void Initialize(IncrementalGeneratorInitializationContext context) =>
+            GeneratorContext.Register(context, Execute);
 
-        public void Execute(GeneratorExecutionContext context)
+        private static void Execute(GeneratorContext context)
         {
             if (context.IsGodotSourceGeneratorDisabled("ScriptMethods"))
                 return;
@@ -74,7 +73,7 @@ namespace Godot.SourceGenerators
         }
 
         private static void VisitGodotScriptClass(
-            GeneratorExecutionContext context,
+            GeneratorContext context,
             MarshalUtils.TypeCache typeCache,
             INamedTypeSymbol symbol
         )

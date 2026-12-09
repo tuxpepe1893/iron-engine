@@ -3,7 +3,7 @@ import os
 
 from SCons.Util import WhereIs
 
-from platform_methods import get_build_version
+from platform_methods import get_build_version, release_notices
 
 
 def run_closure_compiler(target, source, env, for_signature):
@@ -126,6 +126,12 @@ def create_template_zip(env, js, wasm, side):
         out_files.append(zip_dir.File(binary_name + ".service.worker.js"))
         in_files.append("#misc/dist/html/offline-export.html")
         out_files.append(zip_dir.File("godot.offline.html"))
+
+    # Licenses and notices of the engine and its bundled components, at the top of the archive and in licenses/.
+    notices = release_notices()
+    for source, relative in notices.notice_files(notices.ROOT):
+        in_files.append(env.File(str(source)))
+        out_files.append(zip_dir.File(relative))
 
     zip_files = env.NoCache(env.InstallAs(out_files, in_files))
     env.NoCache(

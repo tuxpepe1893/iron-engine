@@ -56,6 +56,7 @@ Source: "..\..\..\thirdparty\PATENTS*"; DestDir: "{app}\licenses\thirdparty"; Fl
 Source: "..\..\..\thirdparty\README.md"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion
 Source: "..\..\..\misc\iron\dependencies.json"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\..\..\thirdparty\libjpeg-turbo\README.ijg"; DestDir: "{app}\licenses\thirdparty\libjpeg-turbo"; Flags: ignoreversion
+Source: "..\..\..\bin\GodotSharp\Tools\licenses\*"; DestDir: "{app}\licenses\dotnet"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 Source: "modpath.pas"; DestDir: "{app}\licenses\modpath"; Flags: ignoreversion
 
 [Icons]

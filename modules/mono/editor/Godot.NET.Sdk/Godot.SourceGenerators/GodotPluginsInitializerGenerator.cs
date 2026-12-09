@@ -8,13 +8,12 @@ using Microsoft.CodeAnalysis.Text;
 namespace Godot.SourceGenerators
 {
     [Generator]
-    public class GodotPluginsInitializerGenerator : ISourceGenerator
+    public class GodotPluginsInitializerGenerator : IIncrementalGenerator
     {
-        public void Initialize(GeneratorInitializationContext context)
-        {
-        }
+        public void Initialize(IncrementalGeneratorInitializationContext context) =>
+            GeneratorContext.Register(context, Execute);
 
-        public void Execute(GeneratorExecutionContext context)
+        private static void Execute(GeneratorContext context)
         {
             if (context.IsGodotToolsProject() || context.IsGodotSourceGeneratorDisabled("GodotPluginsInitializer"))
                 return;
