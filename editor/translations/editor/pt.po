@@ -80,13 +80,15 @@
 # Diogo Gomes <dgomes@graphnode.com>, 2025.
 # "A Thousand Ships (she/her)" <over999ships@gmail.com>, 2025.
 # MRSG <miguelrsgoncalves@miguelrsgoncalves.com>, 2026.
+# Manuela Silva <mansil_alfalb@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Iron Engine editor interface\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-06-27 16:02+0000\n"
-"Last-Translator: ssantos <ssantos@web.de>\n"
+"PO-Revision-Date: 2026-11-26 02:52+0000\n"
+"Last-Translator: Manuela Silva "
+"<mansil_alfalb@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese <https://hosted.weblate.org/projects/godot-engine/"
 "godot/pt/>\n"
 "Language: pt\n"
@@ -94,7 +96,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.7.dev0\n"
+"X-Generator: Weblate 2026.12.dev0\n"
 
 msgid "OK"
 msgstr "OK"
@@ -865,6 +867,9 @@ msgstr "Mistura"
 msgid "Open"
 msgstr "Abrir"
 
+msgid "Open in editor."
+msgstr "Abra no editor."
+
 msgid "Index"
 msgstr "Índice"
 
@@ -880,6 +885,9 @@ msgstr ""
 
 msgid "Position"
 msgstr "Posição"
+
+msgid "Blend Point Position"
+msgstr "Posição do Ponto da Curva"
 
 msgid "Min"
 msgstr "Mín"
@@ -937,6 +945,12 @@ msgstr "Incremento de Grade X"
 
 msgid "Grid Y Step"
 msgstr "Incremento de Grade Y"
+
+msgid "Blend Point X Position"
+msgstr "Posição X do Ponto de Curva"
+
+msgid "Blend Point Y Position"
+msgstr "Posição Y do Ponto de Curva"
 
 msgid "Max Y"
 msgstr "Máx Y"
@@ -1464,6 +1478,12 @@ msgstr "Não é possível fazer transição de \"Fim\"!"
 msgid "Transition from \"%s\" to \"%s\" already exists!"
 msgstr "Transição de \"%s\" para \"%s\" já existe!"
 
+msgid "Play/Travel to %s."
+msgstr "Jogar/Viajar para %s."
+
+msgid "Open %s in editor."
+msgstr "Abrir %s no editor."
+
 msgid "Add Node and Transition"
 msgstr "Adicionar Nó e Transição"
 
@@ -1749,11 +1769,17 @@ msgstr "Linear"
 msgid "Cubic"
 msgstr "Cúbico"
 
+msgid "Makima"
+msgstr "Makima"
+
 msgid "Linear Angle"
 msgstr "Ângulo Linear"
 
 msgid "Cubic Angle"
 msgstr "Ângulo Cúbico"
+
+msgid "Makima Angle"
+msgstr "Ângulo Makima"
 
 msgid "Clamp Loop Interp"
 msgstr "Prender Interp Loop"
@@ -2044,6 +2070,20 @@ msgstr ""
 "Algumas opções, incluindo repetição, estão disponíveis aqui. Para adicionar "
 "faixas personalizadas, ative \"Gravar em Ficheiro\" e\n"
 "\"Manter faixas personalizadas\"."
+
+msgid ""
+"Some AnimationPlayerEditor options are disabled since this is the dummy "
+"AnimationPlayer for preview.\n"
+"\n"
+"The dummy player is forced active, non-deterministic, and doesn't have the "
+"root motion track. Furthermore, the original node is temporarily inactive."
+msgstr ""
+"Algumas opções do AnimationPlayerEditor estão desativadas, pois este é o "
+"AnimationPlayer Fictício para pré-visualização.\n"
+"\n"
+"O jogador fictício é forçado a ficar ativo, não é determinístico, e não tem a "
+"faixa de movimento raiz. Além disso, o nó original fica inativo "
+"temporariamente."
 
 msgid "AnimationPlayer is inactive. The playback will not be processed."
 msgstr "AnimationPlayer está inativo. A reprodução não será processada."
@@ -2409,7 +2449,7 @@ msgid "License"
 msgstr "Licença"
 
 msgid "Loading..."
-msgstr "A Carregar..."
+msgstr "A carregar..."
 
 msgid "Version:"
 msgstr "Versão:"

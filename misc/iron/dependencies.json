@@ -1,4 +1,9 @@
 {
+  "godot": {
+    "repository": "https://github.com/godotengine/godot.git",
+    "revision": "a87a55fe557a764fdf1f9f9f4e952e02b9b4342a",
+    "note": "Godot master at 2026-12-08 (4.8 rc line). Synced 3-way, Iron-modified, not a verbatim vendor: a 3-way merge of 28bbe24ac31be63fa67f7de25a0871351cb4580c (the previous base) to this revision, restricted to paths Iron still has. Iron removed GDScript, RenderingDevice, Jolt, Godot physics, glslang and texture streaming; those paths are not synced. Translations (.po) Iron carries are taken wholesale from upstream."
+  },
   "godot-box3d": {
     "repository": "https://github.com/bearlikelion/godot-box3d.git",
     "revision": "f073c2de2523bf12163095e920347881352dc8a9"
