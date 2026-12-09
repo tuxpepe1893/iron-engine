@@ -761,7 +761,7 @@ public sealed class BackendModel : GpuMesh, IBackendGeometry, ISkinnedGeometry
 	volatile bool freed;
 
 	/// <summary>Releases the buffers, materials and morph resources once GPU use has finished. Further calls are harmless and freed geometry skips drawing and skinning.</summary>
-	public void Free()
+	public override void Free()
 	{
 		freed = true;
 

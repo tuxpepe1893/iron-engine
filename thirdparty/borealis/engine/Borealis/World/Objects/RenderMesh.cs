@@ -67,6 +67,12 @@ public sealed class RenderMesh
 	public BBox Bounds { get; }
 
 	/// <summary>
+	/// Iron Engine: release the geometry's GPU memory (<see cref="GpuMesh.Free"/>). Variants of this mesh that the renderer makes (per-object draw states, reclassified draws)
+	/// share its geometry, so this frees theirs too. Remove the objects that draw it first.
+	/// </summary>
+	public void Free() => Geometry?.Free();
+
+	/// <summary>
 	/// LOD 0's draws.
 	/// </summary>
 	public IReadOnlyList<Draw> Draws => lods[0];

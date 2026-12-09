@@ -1,0 +1,153 @@
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/BackendModel.cs b/thirdparty/borealis/engine/Borealis.Backend/BackendModel.cs
+index 0b7db93..f8cc7e3 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/BackendModel.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/BackendModel.cs
+@@ -761,7 +761,7 @@ public sealed class BackendModel : GpuMesh, IBackendGeometry, ISkinnedGeometry
+ 	volatile bool freed;
+ 
+ 	/// <summary>Releases the buffers, materials and morph resources once GPU use has finished. Further calls are harmless and freed geometry skips drawing and skinning.</summary>
+-	public void Free()
++	public override void Free()
+ 	{
+ 		freed = true;
+ 
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/BackendResources.cs b/thirdparty/borealis/engine/Borealis.Backend/BackendResources.cs
+index 73e7195..bc4c897 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/BackendResources.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/BackendResources.cs
+@@ -1475,6 +1475,11 @@ public sealed class BackendMesh : GpuMesh, IBackendGeometry
+ 
+ 	readonly string name;
+ 	readonly DrawGeometry geometry;
++	readonly BackendDevice device;
++
++	// Iron Engine: the ranges this mesh holds in the GPU-driven pages, released by Free
++	readonly List<(int Slot, int Bytes)> pageRanges = [];
++	volatile bool freed;
+ 
+ 	/// <summary>Position, normal, uv and tangent, as <see cref="MeshVertex"/> lays them out.</summary>
+ 	internal static readonly VertexLayout Layout = new( Marshal.SizeOf<MeshVertex>(),
+@@ -1486,8 +1491,9 @@ public sealed class BackendMesh : GpuMesh, IBackendGeometry
+ 		new( VertexSemantic.Tangent, 0, VertexFormat.Float4, 32 ),
+ 	] );
+ 
+-	BackendMesh( BufferHandle vertices, BufferHandle indices, IndexFormat format, string name, PooledGeometry? pooled, VertexLayout layout = null )
++	BackendMesh( BackendDevice device, BufferHandle vertices, BufferHandle indices, IndexFormat format, string name, PooledGeometry? pooled, VertexLayout layout = null )
+ 	{
++		this.device = device;
+ 		Vertices = vertices;
+ 		Indices = indices;
+ 		IndexFormat = format;
+@@ -1497,6 +1503,33 @@ public sealed class BackendMesh : GpuMesh, IBackendGeometry
+ 
+ 	DrawGeometry IBackendGeometry.For( int mesh, int drawCall ) => geometry;
+ 
++	/// <summary>Whether <see cref="Free"/> has been called. A freed mesh draws nothing.</summary>
++	public bool Freed => freed;
++
++	bool IBackendGeometry.Use() => !freed;
++
++	/// <summary>
++	/// Iron Engine: release the mesh's GPU buffers, and its ranges in the GPU-driven pages (a page goes once every mesh in it
++	/// has been freed). The device keeps the buffers until the GPU is done with the frames that used them. Remove every object
++	/// that draws the mesh from its world first: a freed mesh is skipped, not re-created. Calling it again does nothing.
++	/// </summary>
++	public override void Free()
++	{
++		lock ( pageRanges )
++		{
++			if ( freed ) return;
++			freed = true;
++			device.Gpu.Destroy( Vertices );
++			device.Gpu.Destroy( Indices );
++			if ( device.GpuDrivenTables is { } tables )
++			{
++				foreach ( var (slot, bytes) in pageRanges ) tables.ReleaseRange( slot, bytes );
++			}
++
++			pageRanges.Clear();
++		}
++	}
++
+ 	/// <inheritdoc/>
+ 	public override string Name => name;
+ 
+@@ -1528,9 +1561,11 @@ public sealed class BackendMesh : GpuMesh, IBackendGeometry
+ 
+ 		// In the GPU-driven pages too, when the device keeps them
+ 		PooledGeometry? inPages = null;
++		int pageSlotOfVertices = -1, pageSlotOfPositions = -1;
+ 		if ( pooled && device.GpuDrivenTables is { } tables )
+ 		{
+ 			var (slot, offset) = tables.AddVertices( MemoryMarshal.AsBytes( data.AsSpan() ) );
++			pageSlotOfVertices = slot;
+ 			var (page, pageSlot, first) = tables.AddIndices( MemoryMarshal.AsBytes( indices ), IndexFormat.UInt32 );
+ 			// And its positions alone, for the ids prepass's draws of it
+ 			var positions = new float[data.Length * 3];
+@@ -1542,6 +1577,7 @@ public sealed class BackendMesh : GpuMesh, IBackendGeometry
+ 			}
+ 
+ 			var (_, positionOffset, positionSlot) = tables.AddVertexStream( MemoryMarshal.AsBytes( positions.AsSpan() ) );
++			pageSlotOfPositions = positionSlot;
+ 			var positionsRecord = tables.Geometry( positionSlot, positionOffset, device.Layout( BackendModel.PositionLayout ), data.Length );
+ 			var full = tables.Geometry( slot, offset, device.Layout( Layout ), data.Length );
+ 			tables.SamePositions( positionsRecord, full );
+@@ -1549,7 +1585,14 @@ public sealed class BackendMesh : GpuMesh, IBackendGeometry
+ 			inPages = new PooledGeometry( full, page, pageSlot, first, IndexFormat.UInt32, positionsRecord, data.Length, positionPage, positionOffsetInPage );
+ 		}
+ 
+-		var geometry = new BackendMesh( vertexBuffer, indexBuffer, IndexFormat.UInt32, name, inPages );
++		var geometry = new BackendMesh( device, vertexBuffer, indexBuffer, IndexFormat.UInt32, name, inPages );
++		if ( inPages is not null )
++		{
++			geometry.pageRanges.Add( (pageSlotOfVertices, data.Length * Marshal.SizeOf<MeshVertex>()) );
++			geometry.pageRanges.Add( (inPages.Value.IndexPageSlot, indices.Length * 4) );
++			geometry.pageRanges.Add( (pageSlotOfPositions, data.Length * 12) );
++		}
++
+ 		var draw = new RenderMesh.Draw( 0, 0, 0, indices.Length, data.Length, 0, material );
+ 		return new RenderMesh( geometry, new BBox( mins, maxs ), [[draw]] );
+ 	}
+@@ -1569,7 +1612,7 @@ public sealed class BackendMesh : GpuMesh, IBackendGeometry
+ 		gpu.WriteBuffer( vertexBuffer, vertices );
+ 		gpu.WriteBuffer( indexBuffer, indices );
+ 
+-		var geometry = new BackendMesh( vertexBuffer, indexBuffer, IndexFormat.UInt32, name, null, layout );
++		var geometry = new BackendMesh( device, vertexBuffer, indexBuffer, IndexFormat.UInt32, name, null, layout );
+ 		var draw = new RenderMesh.Draw( 0, 0, 0, indices.Length, vertices.Length, 0, material );
+ 		return new RenderMesh( geometry, bounds, [[draw]] );
+ 	}
+diff --git a/thirdparty/borealis/engine/Borealis/Gpu/Resources/GpuMesh.cs b/thirdparty/borealis/engine/Borealis/Gpu/Resources/GpuMesh.cs
+index 1c658a6..cbfce6e 100644
+--- a/thirdparty/borealis/engine/Borealis/Gpu/Resources/GpuMesh.cs
++++ b/thirdparty/borealis/engine/Borealis/Gpu/Resources/GpuMesh.cs
+@@ -14,6 +14,12 @@ public abstract class GpuMesh
+ 	/// <inheritdoc/>
+ 	public override string ToString() => Name;
+ 
++	/// <summary>
++	/// Iron Engine: release the geometry's GPU memory once the GPU has finished with it. Geometry that doesn't own memory (the
++	/// default) does nothing. Remove the objects that draw it first.
++	/// </summary>
++	public virtual void Free() { }
++
+ 	/// <summary>
+ 	/// The generated levels of a draw of a model without LODs of its own (docs/reference/borealis-gpu-driven.md, "Generated
+ 	/// LODs"), asked for the first time a view wants them: <see cref="GeneratedLevels.Pending"/> until they're built and in
+diff --git a/thirdparty/borealis/engine/Borealis/World/Objects/RenderMesh.cs b/thirdparty/borealis/engine/Borealis/World/Objects/RenderMesh.cs
+index 1b95343..5b02355 100644
+--- a/thirdparty/borealis/engine/Borealis/World/Objects/RenderMesh.cs
++++ b/thirdparty/borealis/engine/Borealis/World/Objects/RenderMesh.cs
+@@ -66,6 +66,12 @@ public sealed class RenderMesh
+ 	/// </summary>
+ 	public BBox Bounds { get; }
+ 
++	/// <summary>
++	/// Iron Engine: release the geometry's GPU memory (<see cref="GpuMesh.Free"/>). Variants of this mesh that the renderer makes (per-object draw states, reclassified draws)
++	/// share its geometry, so this frees theirs too. Remove the objects that draw it first.
++	/// </summary>
++	public void Free() => Geometry?.Free();
++
+ 	/// <summary>
+ 	/// LOD 0's draws.
+ 	/// </summary>

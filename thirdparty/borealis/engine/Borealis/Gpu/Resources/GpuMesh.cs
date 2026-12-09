@@ -15,6 +15,12 @@ public abstract class GpuMesh
 	public override string ToString() => Name;
 
 	/// <summary>
+	/// Iron Engine: release the geometry's GPU memory once the GPU has finished with it. Geometry that doesn't own memory (the
+	/// default) does nothing. Remove the objects that draw it first.
+	/// </summary>
+	public virtual void Free() { }
+
+	/// <summary>
 	/// The generated levels of a draw of a model without LODs of its own (docs/reference/borealis-gpu-driven.md, "Generated
 	/// LODs"), asked for the first time a view wants them: <see cref="GeneratedLevels.Pending"/> until they're built and in
 	/// the draw's index page, <see cref="GeneratedLevels.None"/> for a draw that has none or a device that makes none.
