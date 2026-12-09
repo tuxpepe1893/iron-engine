@@ -34,6 +34,15 @@ internal sealed class TextureTable : IDisposable
 
 		/// <summary>Size of mip 0.</summary>
 		public int Width, Height, Layers;
+
+		/// <summary>The upload's format, "rgba8" or "rgba16f".</summary>
+		public string Format;
+
+		/// <summary>
+		/// Mean colour of a 2d texture over the sphere of an equirectangular panorama (the flat ambient of a panorama sky): of the
+		/// bytes taken as sRGB (decoded to linear first) and as they are. The same for rgba16f.
+		/// </summary>
+		public System.Numerics.Vector3 AverageDecoded, AverageRaw;
 	}
 
 	readonly SceneRenderer owner;
@@ -70,6 +79,9 @@ internal sealed class TextureTable : IDisposable
 		entry.Width = t.Width;
 		entry.Height = t.Height;
 		entry.Layers = t.Layers;
+		entry.Format = t.Format;
+		entry.AverageDecoded = PanoramaAverage.Of( t, true );
+		entry.AverageRaw = PanoramaAverage.Of( t, false );
 		entry.Texture = texture;
 		entries[t.Id] = entry;
 

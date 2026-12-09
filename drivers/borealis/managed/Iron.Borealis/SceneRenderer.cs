@@ -31,6 +31,15 @@ public sealed class RenderResult
 	/// Render again until it is false when the final image matters (tests, screenshots).
 	/// </summary>
 	public bool ShadersPending;
+
+	/// <summary>
+	/// The environment's tone mapping (RenderingServer.EnvironmentToneMapper: linear, reinhard, filmic, aces, agx), exposure and
+	/// white. The image is linear scene referred HDR: the host's composite pass applies them.
+	/// </summary>
+	public int ToneMapper;
+
+	/// <inheritdoc cref="ToneMapper"/>
+	public float Exposure = 1, White = 1;
 }
 
 /// <summary>Draw statistics (RenderingServer.viewport_get_render_info): main pass, and shadow passes apart.</summary>
@@ -143,6 +152,9 @@ public sealed class SceneRenderer : IDisposable
 			RowPitch = width * 8,
 			BottomUp = false,
 			ShadersPending = device.HasPendingShaderWork,
+			ToneMapper = Environment.ToneMapper,
+			Exposure = Environment.Exposure,
+			White = Environment.White,
 			Stats = new RenderStats
 			{
 				Calls = calls,
@@ -176,6 +188,9 @@ public sealed class SceneRenderer : IDisposable
 		}
 
 		view.ClearColor = Environment.Clear;
+		view.Fog = Environment.Fog;
+		// Tone mapping is the composite pass's: this is linear HDR.
+		view.ToneMapScalar = 1;
 		view.Time = frame.Time;
 	}
 
@@ -218,7 +233,12 @@ public sealed class SceneRenderer : IDisposable
 		foreach ( var id in freed.Materials ) Materials.Free( id );
 		foreach ( var id in freed.MultiMeshes ) Others.FreeMultiMesh( id );
 		foreach ( var id in freed.Skeletons ) Others.FreeSkeleton( id );
-		foreach ( var id in freed.Skies ) Others.FreeSky( id );
+		foreach ( var id in freed.Skies )
+		{
+			Others.FreeSky( id );
+			Environment.FreeSky( id );
+		}
+
 		foreach ( var id in freed.Lights ) Lights.Free( id );
 		foreach ( var id in freed.Textures ) Textures.Free( id );
 	}
@@ -228,6 +248,7 @@ public sealed class SceneRenderer : IDisposable
 	{
 		if ( disposed ) return;
 		disposed = true;
+		Environment.Dispose();
 		Instances.Dispose();
 		Meshes.Dispose();
 		Materials.Dispose();

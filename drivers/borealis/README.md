@@ -130,12 +130,38 @@ with an `abi_version` bump. Document every extension here.
 To be filled in by the feature tracks (the three.js list is in `drivers/three/README.md`). Known from the managed core:
 
 * Cube and array textures are not uploaded (warned once); 2D (with mips) and 3D are.
-* Multimeshes, skeletons and skies are stored but not drawn yet.
+* Multimeshes and skeletons are stored but not drawn yet.
 * Triangle and strip surfaces draw; lines and points surfaces do not.
 * Borealis has no shadow-only objects: a caster that is in the light's caster list but not in `visible` is drawn too if it
   lies inside the camera frustum. The engine's `visible` list already drops frustum-culled casters, so this only affects
   occlusion-culled ones.
 * Only one sun (the first enabled directional light) and a flat ambient colour are applied; other lights are ignored.
+* Environment (see "Environment" below): no sky reflections (Borealis has no sky reflection probe wired here; an `EnvMapObject`
+  and `CubeCapture` attempt in the harness did not light a sphere, so it was not shipped), no directional sky diffuse (the sky
+  lights the scene as one flat colour, the sky's mean), no `night_sky`/star fields, no sky fog (the sky is never fogged), no
+  background mode "keep" or canvas (both clear to transparent), no glow, adjustments, SSAO, SSIL, SDFGI or volumetric fog.
+
+## Environment
+
+`EnvironmentState` (managed, with `Sky.cs` and `SkyModel.cs`) maps the frame's `Environment` onto `SceneLighting` and
+`RenderView`; `SceneRenderer.cs` only calls it. Semantics follow Godot, as `drivers/three/js/environment.js` implemented them.
+
+* Background: 0 clear colour and 1 custom colour clear to the colour times `bgEnergy`; 2 sky draws the sky; 3 canvas and 4 keep
+  clear to alpha 0. `transparent: true` clears to alpha 0 and draws no sky. The output is linear HDR, tone mapping is the
+  native composite's job: `RenderResult.ToneMapper`, `Exposure` and `White` forward `tone` (additive fields, nothing in the
+  frame contract changed). Borealis runs with `ToneMapScalar` 1 and no auto exposure.
+* Sky: `ProceduralSkyMaterial` and `PhysicalSkyMaterial` are drawn by `shaders/iron_sky_godot.shader` (feature `F_MODEL` 0 or
+  1; up to four sun discs from the directional lights whose `skyMode` is not light only, the optional cover texture, exposure and
+  energy through `SkyTint`). `PanoramaSkyMaterial` goes through `iron_sky_panorama.shader`, which samples the equirectangular
+  image directly (no cube conversion; `F_SRGB` marks 8 bit sRGB images). `skyBasis` is `SceneLighting.SkyRotation`.
+  `SkyModel.cs` is the CPU evaluation of the same formulas, used for ambient and by the tests. Colours are linear radiance.
+* Ambient: source 0 background, 1 disabled, 2 colour, 3 sky; with a sky source the flat ambient is
+  `skyMean * bgEnergy * skyContribution + colour * energy * (1 - skyContribution)`, written to `AmbientColor` with alpha 1.
+* Fog: Godot's two modes. Exponential is `1 - exp(-d * density)` (not three.js' squared form), depth fog ramps from `begin` to
+  `end`; distances are converted to inches. The sky is not fogged.
+* `env = null` (the overdraw debug view) renders with a neutral background and white flat ambient as an approximation.
+* A sky material's shader compile is asynchronous like the surfaces'; `ShadersPending` covers it. The shader must call
+  `Fog::ApplySky`: without a use of the fog include the pixel stage fails to compile (the fog header's macros are not defined).
 
 ## Verification status
 
@@ -143,12 +169,19 @@ The harness (`tests/Iron.Borealis.Harness`, `--frames` for the FrameData scenes)
 pixels. `FrameReader`, `Host` and `GodotPlugins.InitializeBorealis` need GodotSharp; they compile against it (define
 `IRON_GODOT`) but have not been run against a live engine.
 
+`--environment` (`EnvironmentSuite.cs`, 89 checks, all passing with Mesa lavapipe) checks pixels: clear and custom colour, alpha 0
+for transparent, procedural sky gradient above the horizon and the ground below against `SkyModel`, sun discs, the physical sky,
+the panorama's bands, rotation and HDR values, ambient-only lighting for each source, fog growing with distance in both modes,
+tone passthrough, and sky churn (version changes and frees leave GPU memory stable). Not verified: comparison against three.js
+reference renders (no GPU path was available to render the three.js side), real windowed GPUs (only lavapipe), sky reflections
+(not implemented).
+
 ## Shaders
 
 Iron's own shaders are in `drivers/borealis/shaders` (MIT, Iron contributors), found by `BorealisDevice` as an extra content
 root (`ExtraContentDirs`, and `<game>/iron/shaders` in built games): `iron_unlit.shader` (an opaque unshaded surface; translucent
 unshaded draws use `standard.shader` with `F_UNLIT` and `F_TRANSLUCENT`, because alpha blending did not apply to a game surface)
-and `iron_sky_panorama.shader` (equirectangular or cube sky). The vendored shader tree is trimmed to what the harness suites open
+`iron_sky_panorama.shader` (equirectangular or cube sky) and `iron_sky_godot.shader` (Godot's procedural and physical skies). The vendored shader tree is trimmed to what the harness suites open
 (see "Licence trim" in `thirdparty/README.md`); the renderer therefore has no glass, foliage, fur, skin, eye, terrain, water, sprite,
 post-processing, SSR, GTAO, anti-aliasing or FSR1 shaders, no skinning or meshlet compute passes, and no error or copy-texture shader.
 Game surfaces use the game vocabulary (`[Feature]` alone, `[ShaderFlagOf]`, `[Blend]`, `[TwoSided]`, `[AlphaTest]`), not the legacy
