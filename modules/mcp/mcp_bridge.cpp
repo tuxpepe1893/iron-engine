@@ -69,7 +69,7 @@
 #ifdef UNIX_ENABLED
 #include <unistd.h>
 #endif
-#ifdef LINUXBSD_ENABLED
+#ifdef __linux__
 #include <signal.h>
 #include <sys/prctl.h>
 #endif
@@ -163,7 +163,7 @@ Error MCPBridge::connect_to_server(const String &p_host, int p_port) {
 	if (client_parent_pid <= 1) {
 		client_parent_pid = 0; // Already orphaned (or launched by init): nothing to watch.
 	}
-#ifdef LINUXBSD_ENABLED
+#ifdef __linux__
 	if (client_parent_pid != 0) {
 		prctl(PR_SET_PDEATHSIG, SIGKILL);
 		if (getppid() != client_parent_pid) { // The parent died between getppid() and prctl().
