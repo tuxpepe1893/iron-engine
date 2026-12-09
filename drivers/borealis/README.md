@@ -359,6 +359,26 @@ Known gaps:
 
 ## Verification status
 
+Integration (all branches merged, real engine, Mesa llvmpipe + lavapipe under Xvfb, no GPU):
+
+* `python3 misc/iron/run_borealis_render_test.py` (the scene of the former three.js test, same assertions): passes on
+  `--rendering-driver opengl3` and on `vulkan` (Zink, `--env LIBGL_ALWAYS_SOFTWARE=1 --expect-output "Vulkan (Zink)"`). The floor,
+  sky, box and sphere colours match the three.js reference render of the same scene (floor (147, 149, 153) in both).
+* `python3 misc/iron/test_borealis_editor.py`: opens the editor on a 3D project, selects a mesh through the scene tree and checks
+  a screenshot (sky, objects, shadows, grid, selection outline, gizmos, no `ERROR:` in the log). About one minute, most of it the
+  first Borealis shader compile.
+* `python3 misc/iron/test_rendering_drivers.py` (32 checks) and the doctest suite pass (the only failing doctest is
+  `[IP] resolve_hostname`, IPv6 localhost in the sandbox, unrelated).
+* With `VK_DRIVER_FILES=/nonexistent` Borealis cannot create its Vulkan device (it does not go through Zink): 3D is not drawn and
+  the engine says so once; the engine itself keeps running.
+
+Found by running in the engine (the harness could not): the engine hosts .NET without an application path, so
+`AppContext.BaseDirectory` is empty (`Host.Register` sets it to the folder of Iron.Borealis.dll); GodotSharp is not resolvable by
+name from Iron.Borealis (`BorealisBridge` hands it out); material parameters arrive as `PackedFloat32Array` (`FrameReader`).
+The first frames of a run draw stand-ins while Borealis compiles shaders (about 45 s on llvmpipe, cached afterwards in the
+cache dir).
+
+
 The harness (`tests/Iron.Borealis.Harness`, `--frames` for the FrameData scenes) drives `SceneRenderer` directly and checks
 pixels. `FrameReader`, `Host` and `GodotPlugins.InitializeBorealis` need GodotSharp; they compile against it (define
 `IRON_GODOT`) but have not been run against a live engine.
