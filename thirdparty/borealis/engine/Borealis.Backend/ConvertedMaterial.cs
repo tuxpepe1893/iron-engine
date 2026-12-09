@@ -411,6 +411,13 @@ internal sealed class ConvertedMaterial : SurfaceMaterial
 		return ModuleOf( compiled.Path ) is { } module ? FeatureRules.Read( module, index ) : FeatureRules.None;
 	}
 
+	/// <summary>
+	/// Iron Engine: the engine's core shaders (<c>sbox/surface/v1.slang</c>), set by <see cref="SurfaceShaders"/> when it makes its compiler.
+	/// A surface outside them (a game's own, Iron's <c>iron_vertex_color.shader</c>) imports from there, and its module is read here with
+	/// only its own folder otherwise, which failed with <c>cannot open file 'sbox/surface/v1.slang'</c> as soon as a material was made of it.
+	/// </summary>
+	internal static IReadOnlyList<string> EngineShaders { get; set; } = [];
+
 	static readonly Dictionary<string, (DateTime Written, PassModule Module)> modules = new( StringComparer.OrdinalIgnoreCase );
 
 	/// <summary>Read the module of the surface at <paramref name="path"/> ahead of its first material (<see cref="SurfaceShaders.Warm"/>).</summary>
@@ -436,7 +443,7 @@ internal sealed class ConvertedMaterial : SurfaceMaterial
 		}
 
 		var text = System.IO.File.ReadAllText( path );
-		var module = ShaderDeclaration.Parse( text ).HasMaterial ? PassModule.FromText( Path.GetFullPath( path ), text, [Path.GetDirectoryName( Path.GetFullPath( path ) )] ) : null;
+		var module = ShaderDeclaration.Parse( text ).HasMaterial ? PassModule.FromText( Path.GetFullPath( path ), text, [Path.GetDirectoryName( Path.GetFullPath( path ) ), .. EngineShaders] ) : null;
 		if ( module is not null ) module.DerivedCacheFolder = KeptReadsFolder();
 		lock ( modules ) modules[path] = (written, module);
 		return module;

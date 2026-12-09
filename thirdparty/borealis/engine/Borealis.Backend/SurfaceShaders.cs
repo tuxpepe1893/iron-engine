@@ -579,6 +579,7 @@ public sealed partial class SurfaceShaders : IDisposable
 			if ( compiler is not null ) return compiler;
 			var shaders = CoreShaders();
 			var game = Path.GetDirectoryName( Path.GetDirectoryName( shaders ) );
+			ConvertedMaterial.EngineShaders = [shaders];
 			Watch( shaders );
 			CompileZones.Install();
 			var cache = CacheFolder ?? EngineFolders.CacheIn( game, "borealissurfaces" );

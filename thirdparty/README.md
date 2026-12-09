@@ -89,7 +89,7 @@ Files extracted from upstream source:
 - `game/thirdpartylegalnotices/licenses/{fidelityfx-sdk,vulkan-headers,xxhash}` and, added by Iron, `{glslang,meshoptimizer,zstd}` (see COPYRIGHT.txt)
 - `LICENSE.md`
 
-The 25 shader files from Source 2 that carried a Valve Corporation copyright header (all in `game/core/shaders`) are removed (`git rm`, none is loaded by the renderer); Iron's own MIT replacements are in `drivers/borealis/shaders` (`iron_unlit.shader`, `iron_sky_panorama.shader`). AMD FSR1 (`passes/frame/ffx/*`, `fsr1_easu.shader`, `fsr1_rcas.shader`) is removed: its headers were AMD's beta-licensed 20210426 revision and nothing in the renderer uses it (`ShaderAliases.cs` still maps the names `fsr1_easu` and `fsr1_rcas`, which now resolve to nothing; AMD's MIT 20210629 release could be vendored again if upscaling is wanted).
+The 25 shader files from Source 2 that carried a Valve Corporation copyright header (all in `game/core/shaders`) are removed (`git rm`, none is loaded by the renderer); Iron's own MIT replacements are in `drivers/borealis/shaders` (`iron_vertex_color.shader`, `iron_sky_panorama.shader`). AMD FSR1 (`passes/frame/ffx/*`, `fsr1_easu.shader`, `fsr1_rcas.shader`) is removed: its headers were AMD's beta-licensed 20210426 revision and nothing in the renderer uses it (`ShaderAliases.cs` still maps the names `fsr1_easu` and `fsr1_rcas`, which now resolve to nothing; AMD's MIT 20210629 release could be vendored again if upscaling is wanted).
 The Slang native libraries are not vendored: `misc/scripts/install_slang.py` downloads Slang 2026.14.1 into `thirdparty/slang/<platform>/`.
 
 Patches (apply in order with `git apply` from the repository root; each is also a commit):
@@ -100,6 +100,7 @@ Patches (apply in order with `git apply` from the repository root; each is also 
 - `0004-drop-vfx-dictionary.patch`: no embedded vfx dictionary; compiled `.shader_c` reads fail as unreadable files
 - `0005-native-folder-override.patch`: `EngineFolders.NativeFolder` names the folder Slang is loaded from
 - `0006-clean-room-sandbox-system-snippets.patch`: `UnsignedMod`, `Random.Gaussian` and `BBox.Transform` rewritten from scratch; upstream's versions were taken from (or modelled on) Stack Overflow answers and a gist, whose licence (CC BY-SA, none) Iron cannot carry
+- `0007-engine-shaders-search-path.patch`: `ConvertedMaterial.EngineShaders` adds the engine's core shaders folder to the Slang search path used to read a surface module, so a game or Iron surface that imports `sbox/surface/v1.slang` (`iron_vertex_color.shader`) can get a material (it failed with `cannot open file 'sbox/surface/v1.slang'`)
 
 
 ## brotli
@@ -1330,7 +1331,7 @@ What was removed, each in its own commit:
 How the keep list was measured: `strace -f -e trace=file` over cold-cache runs of the three suites of
 `drivers/borealis/tests/Iron.Borealis.Harness` (phase 1, `--frames`, `--shaders`), keeping every file under `thirdparty/borealis`
 or `drivers/borealis/shaders` that a run opened. The runs cover the standard surface (lit, unlit, translucent, additive, alpha
-tested), `vertex_color`, `line`, `atmosphere_sky`, Iron's `iron_unlit` and `iron_sky_panorama`, the depth, shadow (spot, point,
+tested), `vertex_color`, `line`, `atmosphere_sky`, Iron's `iron_vertex_color` and `iron_sky_panorama`, the depth, shadow (spot, point,
 extra sun), GPU-driven cull, Hi-Z, clustered light culling and env map filtering passes, fog, wireframe (`tools_view`) and an orthographic view.
 `BackendDevice.CheckRecords` hashes `sbox/records.slangh` and `sbox/record_offsets.slangh` (and the generated header), which are kept, so it needed no patch.
 A shader this list does not cover fails to load at run time (a stand-in or an error), never silently. Restore a removed file from
