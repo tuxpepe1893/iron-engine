@@ -39,16 +39,9 @@ public static class Zstd
 	}
 
 	/// <summary>
-	/// The dictionary vfx compresses compiled shaders with (<c>g_VfxZStdDictionary</c>).
+	/// The dictionary vfx compresses compiled shaders with (<c>g_VfxZStdDictionary</c>). Iron Engine doesn't vendor it (it is
+	/// Valve's data), so a compiled <c>.shader_c</c> that needs it can't be read: this throws <see cref="InvalidDataException"/>,
+	/// which the shader library handles as an unreadable file. Slang and <c>.shader</c> sources are unaffected.
 	/// </summary>
-	public static ZstandardDictionary VfxDictionary => field ??= ReadVfxDictionary();
-
-	static ZstandardDictionary ReadVfxDictionary()
-	{
-		using var stream = typeof( Zstd ).Assembly.GetManifestResourceStream( "Borealis.Source2.VfxDictionary.zdict" )
-			?? throw new FileNotFoundException( "The vfx Zstandard dictionary isn't embedded" );
-		var bytes = new byte[stream.Length];
-		stream.ReadExactly( bytes );
-		return ZstandardDictionary.Create( bytes );
-	}
+	public static ZstandardDictionary VfxDictionary => throw new InvalidDataException( "Compiled shaders (.shader_c) aren't supported: the vfx Zstandard dictionary isn't included in this build" );
 }

@@ -1,0 +1,43 @@
+diff --git a/thirdparty/borealis/engine/Borealis.Source2/Borealis.Source2.csproj b/thirdparty/borealis/engine/Borealis.Source2/Borealis.Source2.csproj
+index 292fb83..5ee7938 100644
+--- a/thirdparty/borealis/engine/Borealis.Source2/Borealis.Source2.csproj
++++ b/thirdparty/borealis/engine/Borealis.Source2/Borealis.Source2.csproj
+@@ -32,9 +32,9 @@
+     <ProjectReference Include="..\Borealis.Vulkan\Borealis.Vulkan.csproj" Private="false" />
+   </ItemGroup>
+ 
+-  <ItemGroup>
+-    <!-- vfx's Zstandard dictionary (src/vfx/vfx_compression_dict.c), which every compiled shader is compressed with -->
+-    <EmbeddedResource Include="Compression\VfxDictionary.zdict" LogicalName="Borealis.Source2.VfxDictionary.zdict" WithCulture="false" />
+-  </ItemGroup>
++  <!--
++    Iron Engine: upstream embeds vfx's Zstandard dictionary (Compression/VfxDictionary.zdict, Valve's data) here, which compiled
++    .shader_c files are compressed with. It isn't vendored; Iron reads shader sources only (see Zstd.VfxDictionary).
++  -->
+ 
+ </Project>
+diff --git a/thirdparty/borealis/engine/Borealis.Source2/Compression/Zstd.cs b/thirdparty/borealis/engine/Borealis.Source2/Compression/Zstd.cs
+index 1fbd3c8..bb56193 100644
+--- a/thirdparty/borealis/engine/Borealis.Source2/Compression/Zstd.cs
++++ b/thirdparty/borealis/engine/Borealis.Source2/Compression/Zstd.cs
+@@ -39,16 +39,9 @@ public static class Zstd
+ 	}
+ 
+ 	/// <summary>
+-	/// The dictionary vfx compresses compiled shaders with (<c>g_VfxZStdDictionary</c>).
++	/// The dictionary vfx compresses compiled shaders with (<c>g_VfxZStdDictionary</c>). Iron Engine doesn't vendor it (it is
++	/// Valve's data), so a compiled <c>.shader_c</c> that needs it can't be read: this throws <see cref="InvalidDataException"/>,
++	/// which the shader library handles as an unreadable file. Slang and <c>.shader</c> sources are unaffected.
+ 	/// </summary>
+-	public static ZstandardDictionary VfxDictionary => field ??= ReadVfxDictionary();
+-
+-	static ZstandardDictionary ReadVfxDictionary()
+-	{
+-		using var stream = typeof( Zstd ).Assembly.GetManifestResourceStream( "Borealis.Source2.VfxDictionary.zdict" )
+-			?? throw new FileNotFoundException( "The vfx Zstandard dictionary isn't embedded" );
+-		var bytes = new byte[stream.Length];
+-		stream.ReadExactly( bytes );
+-		return ZstandardDictionary.Create( bytes );
+-	}
++	public static ZstandardDictionary VfxDictionary => throw new InvalidDataException( "Compiled shaders (.shader_c) aren't supported: the vfx Zstandard dictionary isn't included in this build" );
+ }
