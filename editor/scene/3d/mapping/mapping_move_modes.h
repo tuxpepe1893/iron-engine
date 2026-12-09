@@ -35,6 +35,8 @@ public:
 	// The factor that moves the far face of a box of p_extent along the constraint axis by p_amount.
 	// Zero when the box has no extent to shear against.
 	static real_t shear_factor(real_t p_amount, real_t p_extent);
+	// The axis a shear is measured along: the handle's, or the remaining one when the box is flat along it (s&box ShearMode.ApplyShear).
+	static int shear_constraint_axis(const Vector3 &p_size, int p_shear_axis, int p_constraint_axis);
 
 	// A drag of the selection from p_origin by p_delta, snapped to a vertex at p_target: the target
 	// is projected onto the axis or plane the drag moves along in p_basis (PositionMode). Returns the

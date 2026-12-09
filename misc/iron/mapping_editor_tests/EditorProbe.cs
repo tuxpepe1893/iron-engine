@@ -329,6 +329,13 @@ public partial class EditorProbe : Node3D
         Mouse(Screen(wanted), false);
         Check("resize-cancel", Mathf.Abs(during.End.X - wanted.X) < 0.02f && Same(before, Snapshot(_box)), $"{during}");
 
+        // A right-click cancels it too.
+        Drag(Screen(face), Screen(wanted), release: false);
+        during = WorldBounds(_box);
+        Send(new InputEventMouseButton { Position = Screen(wanted), GlobalPosition = Screen(wanted), ButtonIndex = MouseButton.Right, Pressed = true, ButtonMask = MouseButtonMask.Left | MouseButtonMask.Right });
+        Check("resize-right-cancel", Mathf.Abs(during.End.X - wanted.X) < 0.02f && Same(before, Snapshot(_box)), $"{during}");
+        Mouse(Screen(wanted), false);
+
         // With vertex snapping on, the face goes to the vertex of the target under the cursor.
         var snapTo = TargetCorner();
         var cursor = Screen(snapTo).MoveToward(Screen(_target.GlobalPosition), 3);

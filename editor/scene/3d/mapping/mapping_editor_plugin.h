@@ -207,7 +207,6 @@ public:
 		OP_MAX,
 	};
 
-	// Which meshes and elements the brushes may change (s&box PaintLimitMode / DisplaceLimitMode).
 	// What dragging in the viewport does to the selected elements: the transform gizmo, moving the
 	// gizmo's pivot, box handles that resize the selection, or handles that shear it (s&box MoveMode).
 	enum MoveMode {
@@ -218,6 +217,7 @@ public:
 		MOVE_MAX,
 	};
 
+	// Which meshes and elements the brushes may change (s&box PaintLimitMode / DisplaceLimitMode).
 	enum BrushLimit {
 		BRUSH_LIMIT_EVERYTHING, // Any mapping mesh under the cursor.
 		BRUSH_LIMIT_OBJECTS, // The selected mapping meshes.

@@ -155,10 +155,14 @@ AABB MappingEditorPlugin::get_basis_bounds(const Basis &p_basis) const {
 	return box;
 }
 
-// The axes of the resize box and the shear handles: the work plane's when it is set, else the world's.
+// The axes of the resize box and the shear handles: the node's with local space on, else the work plane's when
+// it is set, else the world's.
 Basis MappingEditorPlugin::get_mode_basis() const {
-	bool local = Node3DEditor::get_singleton()->are_local_coords_enabled();
-	return work_plane_active && !local ? work_plane.basis.orthonormalized() : Basis();
+	PolygonMeshInstance3D *node = get_edited();
+	if (node && Node3DEditor::get_singleton()->are_local_coords_enabled()) {
+		return node->get_global_transform().basis.orthonormalized();
+	}
+	return work_plane_active ? work_plane.basis.orthonormalized() : Basis();
 }
 
 // ---------------------------------------------------------------------------
@@ -556,8 +560,8 @@ void MappingEditorPlugin::update_mode_drag(Camera3D *p_camera, const Vector2 &p_
 		}
 		mode_drag.amount = mode_drag.box.size[axis] * scale[axis];
 	} else {
-		int constraint = mode_drag.handle / 3;
 		int shear = mode_drag.handle % 3;
+		int constraint = MappingMoveModes::shear_constraint_axis(mode_drag.box.size, shear, mode_drag.handle / 3);
 		mode_drag.amount = is_snap_active() ? Math::snapped(moved, get_grid_step()) : moved;
 		real_t factor = MappingMoveModes::shear_factor(mode_drag.amount, mode_drag.box.size[constraint]);
 		Vector3 origin = basis.xform(mode_drag.box.get_center());

@@ -31,7 +31,7 @@ EXPECTED = (
     "plugin", "pivot-fields-start", "pivot-next", "pivot-next-again", "pivot-previous", "pivot-undo", "pivot-redo", "pivot-center",
     "pivot-world-origin", "pivot-clear", "pivot-pick-vertex", "pivot-pick-undo", "pivot-gizmo-drag", "pivot-gizmo-undo",
     "pivot-follows-translation", "pivot-follows-undo", "rotate-about-pivot", "set-origin-to-pivot", "set-origin-keeps-geometry",
-    "set-origin-undo", "resize-drag", "resize-keeps-opposite-face", "resize-undo", "resize-cancel", "resize-vertex-snap", "shear-drag",
+    "set-origin-undo", "resize-drag", "resize-keeps-opposite-face", "resize-undo", "resize-cancel", "resize-right-cancel", "resize-vertex-snap", "shear-drag",
     "shear-keeps-center", "shear-undo", "translate-vertex-snap", "position-field",
 )
 

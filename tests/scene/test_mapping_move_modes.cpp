@@ -87,6 +87,9 @@ TEST_CASE("[MappingMoveModes] Shear slides along one axis by the position along 
 	real_t factor = MappingMoveModes::shear_factor(1.5, 4);
 	CHECK(MappingMoveModes::shear_point(Vector3(0, 2, 0), Vector3(), Basis(), 0, 1, factor).x == doctest::Approx(1.5));
 	CHECK(MappingMoveModes::shear_factor(1, 0.001) == doctest::Approx(0));
+	// A box flat along the bar's axis is measured along the remaining one.
+	CHECK(MappingMoveModes::shear_constraint_axis(Vector3(2, 0, 3), 0, 1) == 2);
+	CHECK(MappingMoveModes::shear_constraint_axis(Vector3(2, 4, 3), 0, 1) == 1);
 }
 
 TEST_CASE("[MappingMoveModes] Vertex snap follows the axes of the drag") {

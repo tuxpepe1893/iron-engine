@@ -59,6 +59,10 @@ real_t MappingMoveModes::shear_factor(real_t p_amount, real_t p_extent) {
 	return p_extent < 0.01 ? 0 : 2 * p_amount / p_extent;
 }
 
+int MappingMoveModes::shear_constraint_axis(const Vector3 &p_size, int p_shear_axis, int p_constraint_axis) {
+	return p_size[p_constraint_axis] < 0.01 ? 3 - p_shear_axis - p_constraint_axis : p_constraint_axis;
+}
+
 Vector3 MappingMoveModes::snap_move_to_vertex(const Vector3 &p_origin, const Vector3 &p_delta, const Vector3 &p_target, const Basis &p_basis) {
 	Vector3 local = p_basis.xform_inv(p_delta);
 	constexpr real_t threshold = 0.001;

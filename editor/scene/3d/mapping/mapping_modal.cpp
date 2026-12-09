@@ -846,7 +846,15 @@ void MappingEditorPlugin::rotate_selection(Camera3D *p_camera, const Vector2 &p_
 	Array before = mesh_state(mesh);
 	Transform3D t = node->get_global_transform();
 	Transform3D inv = t.affine_inverse();
-	Vector3 center = get_pivot_position();
+	Vector3 center;
+	if (pivot.installed) {
+		center = pivot.position;
+	} else {
+		for (int v : verts) {
+			center += t.xform(mesh->vertices[v]);
+		}
+		center /= verts.size();
+	}
 	Vector<int> faces = get_selected_faces();
 	if (p_duplicate && (tool == TOOL_FACE || tool == TOOL_TEXTURE) && !faces.is_empty()) {
 		// Rotate a copy of the faces, leaving the originals.

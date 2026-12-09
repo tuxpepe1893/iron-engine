@@ -15,14 +15,14 @@ is Godot's gizmo (W, E, R, Q). The others are ported from s&box's `MoveModes`; p
   or the tool changes. The Pivot buttons step it through the center, the corners and the face centers of the selection
   (Shift+[ and Shift+]), put it on the center (Ctrl+Home), on the world origin (Ctrl+End) or back on the selection (Home).
   They also work in the Object tool, where **Set Origin To Pivot** (Ctrl+D) moves the node origins to the pivot without
-  moving the geometry. Pivot changes are in the undo history.
+  moving the geometry; switching to the Object tool keeps a pivot placed in an element tool for it. Pivot changes are in the undo history.
 - **Position fields.** The center of the selection, in world space or, with Position In set to Local, relative to the pivot.
   Editing a field moves the selection.
-- **Resize (Shift+Y).** Handles on the six faces of the box around the selection (along the work plane's axes when one is
-  set). Dragging one scales the selection about the opposite face; the grid snap applies. Escape or right-click cancels.
+- **Resize (Shift+Y).** Handles on the six faces of the box around the selection (along the node's axes with Use Local Space on,
+  else the work plane's when one is set). Dragging one scales the selection about the opposite face; the grid snap applies. Escape or right-click cancels.
 - **Shear (Shift+U).** Three arrows from the pivot end in a pair of bars. Dragging the X bar of the Y arrow slides the
   selection along X by its height: the far face of the box moves by the distance dragged, the opposite one the other way
-  (the grid snap applies). A selection with no extent along the arrow cannot be sheared along it.
+  (the grid snap applies). A selection with no extent along the bar's axis is measured along the remaining axis instead.
 
 **Vertex Snapping** (panel checkbox) snaps dragged elements to the closest vertex of the face under the cursor, within 8
 pixels, shown by a green ring: with the gizmo along the axes or plane being dragged, and when resizing. The vertices being

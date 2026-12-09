@@ -761,7 +761,8 @@ void MappingEditorPlugin::set_tool(Tool p_tool) {
 		// Re-pressing keeps the tool.
 	}
 	Tool old = tool;
-	if (old != p_tool) {
+	if (old != p_tool && p_tool != TOOL_OBJECT) {
+		// The Object tool keeps the pivot, so Set Origin To Pivot can use one placed in an element tool.
 		reset_pivot();
 	}
 	// Convert the selection between element modes (s&box SelectionTool.ConvertSelection).
