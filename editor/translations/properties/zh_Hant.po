@@ -55,13 +55,14 @@
 # 李奕寯 <eugenelego88@gmail.com>, 2026.
 # Dachi <hello.ch126@gmail.com>, 2026.
 # Skyter Lin <linskyter@users.noreply.hosted.weblate.org>, 2026.
+# sashimi <sashimi@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Iron Engine properties\n"
+"Project-Id-Version: Godot Engine properties\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-11-11 11:47+0000\n"
-"Last-Translator: Skyter Lin <linskyter@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-07 16:12+0000\n"
+"Last-Translator: sashimi <sashimi@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Traditional Han script) <https://hosted.weblate.org/"
 "projects/godot-engine/godot-properties/zh_Hant/>\n"
 "Language: zh_Hant\n"
@@ -69,7 +70,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.11.2.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgid "Application"
 msgstr "應用程式"
@@ -199,6 +200,9 @@ msgstr "禁用最小化"
 
 msgid "Maximize Disabled"
 msgstr "禁用最大化"
+
+msgid "Enable Toggle Fullscreen Shortcut"
+msgstr "啟動開啟/關閉全螢幕的快捷鍵"
 
 msgid "Window Width Override"
 msgstr "視窗寬度覆蓋"
@@ -413,14 +417,62 @@ msgstr "動態字體"
 msgid "Use Oversampling"
 msgstr "使用過取樣"
 
+msgid "Auto Focus Strategy"
+msgstr "自動聚焦策略"
+
+msgid "Rendering Device"
+msgstr "算繪裝置"
+
 msgid "V-Sync"
 msgstr "垂直同步"
+
+msgid "Frame Queue Size"
+msgstr "畫面佇列大小"
+
+msgid "Swapchain Image Count"
+msgstr "交換鏈緩衝數量"
+
+msgid "Staging Buffer"
+msgstr "暫存緩衝區"
+
+msgid "Block Size (KB)"
+msgstr "區塊大小（KB）"
 
 msgid "Max Size (MB)"
 msgstr "最大大小（MB）"
 
+msgid "Texture Upload Region Size Px"
+msgstr "紋理上傳區域大小 px"
+
+msgid "Texture Download Region Size Px"
+msgstr "材質下載區域大小 (像素)"
+
+msgid "Pipeline Cache"
+msgstr "管道快取"
+
 msgid "Enable"
 msgstr "啟用"
+
+msgid "Save Chunk Size (MB)"
+msgstr "儲存區塊大小（MB）"
+
+msgid "Vulkan"
+msgstr "Vulkan"
+
+msgid "Max Descriptors per Pool"
+msgstr "各池最大描述符數"
+
+msgid "D3D12"
+msgstr "D3D12"
+
+msgid "Max Resource Descriptors"
+msgstr "最大資源描述符數量"
+
+msgid "Max Sampler Descriptors"
+msgstr "最大取樣器描述符"
+
+msgid "Agility SDK Version"
+msgstr "Agility SDK 版本"
 
 msgid "Textures"
 msgstr "紋理"
@@ -578,6 +630,9 @@ msgstr "啟用陀螺儀"
 msgid "Enable Magnetometer"
 msgstr "啟用磁力感測器"
 
+msgid "Enable Device Orientation"
+msgstr "啟用裝置旋轉"
+
 msgid "Joypads"
 msgstr "手把"
 
@@ -676,6 +731,9 @@ msgstr "索引"
 
 msgid "Double Tap"
 msgstr "雙擊"
+
+msgid "Long Press"
+msgstr "長按"
 
 msgid "Action"
 msgstr "動作"
@@ -821,6 +879,9 @@ msgstr "Unix"
 msgid "Packet Peer Stream"
 msgstr "封包點對點串流"
 
+msgid "Max Buffer (Power of 2)"
+msgstr "最大緩衝區（2 的冪次方）"
+
 msgid "TLS"
 msgstr "TLS"
 
@@ -839,11 +900,20 @@ msgstr "低優先度執行緒的比率"
 msgid "Target"
 msgstr "目標"
 
+msgid "Score"
+msgstr "分數"
+
+msgid "Original Index"
+msgstr "原始索引"
+
 msgid "Start Offset"
 msgstr "起點偏移"
 
 msgid "Max Results"
 msgstr "最大結果"
+
+msgid "Max Misses"
+msgstr "最大失誤數"
 
 msgid "Subject"
 msgstr "對象"
@@ -1070,6 +1140,9 @@ msgstr "相容性"
 msgid "Access Wi-Fi"
 msgstr "存取 Wi-Fi"
 
+msgid "Shader Baker"
+msgstr "著色器烘焙器"
+
 msgid "Enabled"
 msgstr "已啟用"
 
@@ -1144,6 +1217,9 @@ msgstr "編輯整數"
 
 msgid "Deferred Drag Mode"
 msgstr "延遲拖曳模式"
+
+msgid "Inspector Property Height"
+msgstr "檢視器屬性高度"
 
 msgid "Font Uneditable Color"
 msgstr "字體顏色不可編輯"
@@ -1466,6 +1542,9 @@ msgstr "網格庫"
 
 msgid "Use Node Names as Mesh Names"
 msgstr "使用節點名稱作為網格名稱"
+
+msgid "Create Categories From Hierarchy"
+msgstr "依據階層架構創造分類"
 
 msgid "Array Mesh"
 msgstr "陣列網格"
@@ -1948,8 +2027,14 @@ msgstr "當地語系化"
 msgid "Editor Language"
 msgstr "編輯器語言"
 
+msgid "Asset Store"
+msgstr "素材商店"
+
 msgid "Use Threads"
 msgstr "使用執行緒"
+
+msgid "Available URLs"
+msgstr "可用 URL"
 
 msgid "Localize Settings"
 msgstr "在地化設定"
@@ -1986,6 +2071,9 @@ msgstr "繪圖板驅動程式"
 
 msgid "Project Manager Screen"
 msgstr "專案管理員"
+
+msgid "Check for Updates"
+msgstr "檢查更新"
 
 msgid "Use Embedded Menu"
 msgstr "使用嵌入式選單"
@@ -2088,6 +2176,9 @@ msgstr "持續更新"
 
 msgid "Collapse Main Menu"
 msgstr "收合主選單"
+
+msgid "Show Renderer Selector"
+msgstr "顯示算繪器選擇器"
 
 msgid "Scene Tree"
 msgstr "場景樹"
@@ -2593,6 +2684,9 @@ msgstr "場景更改時開啟主腳本"
 msgid "Drop Preload Resources as UID"
 msgstr "以 UID 投放預載資源"
 
+msgid "Diagnostics"
+msgstr "診斷"
+
 msgid "Enable Tooltips"
 msgstr "啟用提示"
 
@@ -2697,6 +2791,9 @@ msgstr "類別參考範例"
 
 msgid "Sort Functions Alphabetically"
 msgstr "按字母排序函式"
+
+msgid "Show Property Setters and Getters"
+msgstr "顯示屬性 Setter 與 Getter"
 
 msgid "Grid Map"
 msgstr "網格地圖"
@@ -3205,8 +3302,17 @@ msgstr "遠端主機"
 msgid "Language Server"
 msgstr "語言伺服器"
 
+msgid "Enable Smart Resolve"
+msgstr "啟用智慧解析"
+
+msgid "Show Native Symbols in Editor"
+msgstr "在編輯器中顯示原生符號"
+
 msgid "Use Thread"
 msgstr "使用執行緒"
+
+msgid "Poll Limit (µsec)"
+msgstr "輪詢限制 (微秒)"
 
 msgid "Debugger"
 msgstr "除錯工具"
@@ -3261,6 +3367,9 @@ msgstr "排序方式"
 
 msgid "Directory Naming Convention"
 msgstr "目錄命名慣例"
+
+msgid "Default Renderer"
+msgstr "預設渲染器"
 
 msgid "Connection Colors"
 msgstr "連接顏色"
@@ -3366,6 +3475,15 @@ msgstr "最大紀錄檔數"
 
 msgid "Driver"
 msgstr "驅動程式"
+
+msgid "Fallback to Vulkan"
+msgstr "回退至 Vulkan"
+
+msgid "Fallback to D3D12"
+msgstr "回退至 D3D12"
+
+msgid "Fallback to OpenGL 3"
+msgstr "回退至 OpenGL 3"
 
 msgid "GL Compatibility"
 msgstr "GL 相容性"
@@ -3543,6 +3661,9 @@ msgstr "類比閾值"
 
 msgid "Dpad Binding"
 msgstr "方向鍵綁定"
+
+msgid "Persistent System Overlays"
+msgstr "常駐系統疊加界面"
 
 msgid "Boot Splash"
 msgstr "啟動畫面"
@@ -3739,6 +3860,9 @@ msgstr "2D 導航"
 msgid "Navigation 3D"
 msgstr "3D 導航"
 
+msgid "Streaming Texture Mem Used"
+msgstr "串流材質記憶體用量"
+
 msgid "Basis Universal"
 msgstr "Basis Universal"
 
@@ -3867,6 +3991,156 @@ msgstr "FBX2glTF"
 
 msgid "GDScript"
 msgstr "GDScript"
+
+msgid "Max Call Stack"
+msgstr "最大呼叫堆疊"
+
+msgid "Always Track Call Stacks"
+msgstr "總是追蹤呼叫堆疊"
+
+msgid "Always Track Local Variables"
+msgstr "總是追蹤區域變數"
+
+msgid "Renamed in Godot 4 Hint"
+msgstr "在 Godot 4 中已重新命名提示"
+
+msgid "Unassigned Variable"
+msgstr "未指派變數"
+
+msgid "Unassigned Variable Op Assign"
+msgstr "未指派變數之運算指定"
+
+msgid "Unused Variable"
+msgstr "未使用的變數"
+
+msgid "Unused Local Constant"
+msgstr "未使用的區域常數"
+
+msgid "Unused Private Class Variable"
+msgstr "未使用的私有類別變數"
+
+msgid "Unused Parameter"
+msgstr "未使用的參數"
+
+msgid "Unused Signal"
+msgstr "未使用的訊號"
+
+msgid "Shadowed Variable"
+msgstr "被遮蔽的變數"
+
+msgid "Shadowed Variable Base Class"
+msgstr "基底類別中的變數被遮蔽"
+
+msgid "Shadowed Global Identifier"
+msgstr "被遮蔽的全域識別字"
+
+msgid "Unreachable Code"
+msgstr "不可達程式碼"
+
+msgid "Unreachable Pattern"
+msgstr "不可達樣式"
+
+msgid "Standalone Expression"
+msgstr "獨立表示式"
+
+msgid "Standalone Ternary"
+msgstr "獨立三元運算"
+
+msgid "Incompatible Ternary"
+msgstr "不相容的三元運算"
+
+msgid "Untyped Declaration"
+msgstr "未註明型別的宣告"
+
+msgid "Inferred Declaration"
+msgstr "推斷型別的宣告"
+
+msgid "Unsafe Property Access"
+msgstr "不安全的屬性存取"
+
+msgid "Unsafe Method Access"
+msgstr "不安全的方法存取"
+
+msgid "Unsafe Cast"
+msgstr "不安全的轉型"
+
+msgid "Unsafe Call Argument"
+msgstr "不安全的呼叫引數"
+
+msgid "Unsafe Void Return"
+msgstr "不安全的 void 回傳"
+
+msgid "Return Value Discarded"
+msgstr "回傳值遭捨棄"
+
+msgid "Static Called On Instance"
+msgstr "於實例上呼叫了靜態方法"
+
+msgid "Missing Tool"
+msgstr "缺少 tool"
+
+msgid "Redundant Static Unload"
+msgstr "多餘的靜態卸載"
+
+msgid "Redundant Await"
+msgstr "多餘的 await"
+
+msgid "Missing Await"
+msgstr "缺少 Await"
+
+msgid "Assert Always True"
+msgstr "斷言永遠為真"
+
+msgid "Assert Always False"
+msgstr "斷言永遠為假"
+
+msgid "Integer Division"
+msgstr "整數除法"
+
+msgid "Narrowing Conversion"
+msgstr "窄化轉換"
+
+msgid "Int As Enum Without Cast"
+msgstr "以整數當列舉而未轉型"
+
+msgid "Int As Enum Without Match"
+msgstr "以整數當列舉而未比對"
+
+msgid "Enum Variable Without Default"
+msgstr "列舉變數未給預設值"
+
+msgid "Empty File"
+msgstr "空白檔案"
+
+msgid "Deprecated Keyword"
+msgstr "已淘汰的關鍵字"
+
+msgid "Confusable Identifier"
+msgstr "易混淆的識別字"
+
+msgid "Confusable Local Declaration"
+msgstr "易混淆的區域宣告"
+
+msgid "Confusable Local Usage"
+msgstr "易混淆的區域用法"
+
+msgid "Confusable Capture Reassignment"
+msgstr "易混淆的捕捉變數重新指派"
+
+msgid "Confusable Temporary Modification"
+msgstr "易混淆的暫時修改"
+
+msgid "Inference On Variant"
+msgstr "在 Variant 上進行型別推斷"
+
+msgid "Native Method Override"
+msgstr "覆寫原生方法"
+
+msgid "Get Node Default Without Onready"
+msgstr "未使用 onready 即存取節點預設值"
+
+msgid "Onready With Export"
+msgstr "onready 與 export 同時使用"
 
 msgid "Copyright"
 msgstr "版權"
@@ -4127,10 +4401,10 @@ msgid "Visible"
 msgstr "可見"
 
 msgid "glTF to Godot Expression"
-msgstr "glTF 到 Iron Engine 表達式"
+msgstr "glTF 到 Godot 表達式"
 
 msgid "Godot to glTF Expression"
-msgstr "Iron Engine 到 glTF 運算式"
+msgstr "Godot 到 glTF 運算式"
 
 msgid "Node Paths"
 msgstr "節點路徑"
@@ -4151,7 +4425,7 @@ msgid "Roots"
 msgstr "根"
 
 msgid "Godot Bone Node"
-msgstr "Iron Engine 骨骼節點"
+msgstr "Godot 骨骼節點"
 
 msgid "Skin Root"
 msgstr "蒙皮根"
@@ -4163,7 +4437,7 @@ msgid "Non Joints"
 msgstr "非關節"
 
 msgid "Godot Skin"
-msgstr "Iron Engine 外觀"
+msgstr "Godot 外觀"
 
 msgid "Src Image"
 msgstr "來源圖像"
@@ -4222,17 +4496,110 @@ msgstr "淡化時間"
 msgid "Stream Count"
 msgstr "串流數量"
 
+msgid "Jolt Physics 3D"
+msgstr "Jolt 物理 3D"
+
 msgid "Simulation"
 msgstr "模擬"
+
+msgid "Velocity Steps"
+msgstr "速度步階"
+
+msgid "Position Steps"
+msgstr "位置步階"
+
+msgid "Use Enhanced Internal Edge Removal"
+msgstr "使用強化內部邊緣移除"
+
+msgid "Generate All Kinematic Contacts"
+msgstr "產生所有運動學接觸點"
+
+msgid "Penetration Slop"
+msgstr "穿透容許誤差"
+
+msgid "Speculative Contact Distance"
+msgstr "推測性接觸距離"
+
+msgid "Baumgarte Stabilization Factor"
+msgstr "鮑姆加登穩定因子"
+
+msgid "Soft Body Point Radius"
+msgstr "柔體點半徑"
+
+msgid "Bounce Velocity Threshold"
+msgstr "彈跳速度閾值"
+
+msgid "Allow Sleep"
+msgstr "允許休眠"
+
+msgid "Sleep Velocity Threshold"
+msgstr "休眠速度閾值"
+
+msgid "Sleep Time Threshold"
+msgstr "休眠時間閾值"
+
+msgid "Continuous CD Movement Threshold"
+msgstr "連續 CD 移動閾值"
+
+msgid "Continuous CD Max Penetration"
+msgstr "連續碰撞穿透最大值"
+
+msgid "Body Pair Contact Cache Enabled"
+msgstr "啟用物體配對接觸快取"
+
+msgid "Body Pair Contact Cache Distance Threshold"
+msgstr "剛體配對接觸快取距離閾值"
+
+msgid "Body Pair Contact Cache Angle Threshold"
+msgstr "剛體配對接觸快取角度閾值"
 
 msgid "Queries"
 msgstr "查詢"
 
+msgid "Enable Ray Cast Face Index"
+msgstr "啟用射線投射面索引"
+
+msgid "Motion Queries"
+msgstr "運動查詢"
+
+msgid "Recovery Iterations"
+msgstr "恢復迭代次數"
+
+msgid "Recovery Amount"
+msgstr "恢復量"
+
 msgid "Collisions"
 msgstr "碰撞"
 
+msgid "Collision Margin Fraction"
+msgstr "碰撞邊緣比例"
+
+msgid "Active Edge Threshold"
+msgstr "作用邊緣閾值"
+
+msgid "World Node"
+msgstr "世界節點"
+
+msgid "Temporary Memory Buffer Size"
+msgstr "暫存記憶體緩衝區大小"
+
+msgid "World Boundary Shape Size"
+msgstr "世界邊界形狀尺寸"
+
+msgid "Max Linear Velocity"
+msgstr "最大線性速度"
+
 msgid "Max Angular Velocity"
 msgstr "最大角速度"
+
+msgid "Max Bodies"
+msgstr "最大剛體數量"
+
+msgid "Max Body Pairs"
+msgstr "最大剛體配對數"
+
+msgid "Max Contact Constraints"
+msgstr "最大接觸約束"
 
 msgid "Lightmapping"
 msgstr "光照貼圖"
@@ -4240,8 +4607,47 @@ msgstr "光照貼圖"
 msgid "Bake Quality"
 msgstr "烘焙品質"
 
+msgid "Low Quality Ray Count"
+msgstr "低品質射線數"
+
+msgid "Medium Quality Ray Count"
+msgstr "中等品質射線數"
+
+msgid "High Quality Ray Count"
+msgstr "高品質射線數"
+
+msgid "Ultra Quality Ray Count"
+msgstr "超高品量射線數"
+
+msgid "Bake Performance"
+msgstr "烘焙性能"
+
+msgid "Max Rays per Pass"
+msgstr "單通道最大射線數"
+
 msgid "Region Size"
 msgstr "區域大小"
+
+msgid "Max Transparency Rays"
+msgstr "最大透明度射線"
+
+msgid "Low Quality Probe Ray Count"
+msgstr "低品質射線數"
+
+msgid "Medium Quality Probe Ray Count"
+msgstr "中等品質射線數"
+
+msgid "High Quality Probe Ray Count"
+msgstr "高品質射線數"
+
+msgid "Ultra Quality Probe Ray Count"
+msgstr "超高品量射線數"
+
+msgid "Max Rays per Probe Pass"
+msgstr "探查單階段最大射線數"
+
+msgid "Denoising"
+msgstr "降噪"
 
 msgid "Denoiser"
 msgstr "降噪工具"
@@ -4269,6 +4675,9 @@ msgstr "K1"
 
 msgid "K2"
 msgstr "K2"
+
+msgid "Vulkan VRS"
+msgstr "Vulkan 可變速率著色(VRS)"
 
 msgid "Min Radius"
 msgstr "最小半徑"
@@ -4608,6 +5017,15 @@ msgstr "追蹤器"
 
 msgid "Make Local to Pose"
 msgstr "使相對於姿勢為本地座標"
+
+msgid "Memory Budget (MB) Override"
+msgstr "記憶體預算（MB）覆蓋"
+
+msgid "Memory Budget (MB)"
+msgstr "記憶體預算（MB）"
+
+msgid "Inactivity Decay Rate (ms)"
+msgstr "閒置衰退率（ms）"
 
 msgid "ID"
 msgstr "ID"
@@ -5023,6 +5441,9 @@ msgstr "除錯用金鑰庫使用者"
 msgid "Debug Keystore Pass"
 msgstr "除錯用金鑰庫密碼"
 
+msgid "Automatically Delete Build Directory"
+msgstr "自動刪除建置目錄"
+
 msgid "Install Exported APK"
 msgstr "安裝匯出的 APK"
 
@@ -5066,7 +5487,7 @@ msgid "Splash Screen"
 msgstr "初現畫面"
 
 msgid "Disable Godot Boot Splash"
-msgstr "停用 Iron Engine 啟動畫面"
+msgstr "停用 Godot 啟動畫面"
 
 msgid "Background Color"
 msgstr "背景顏色"
@@ -5539,6 +5960,9 @@ msgstr "可移除標名使用描述"
 msgid "Removable Volumes Usage Description Localized"
 msgstr "可移除標名使用描述當地語系化"
 
+msgid "Min visionOS Version"
+msgstr "最低 visionOS 版本"
+
 msgid "Web"
 msgstr "Web"
 
@@ -5618,7 +6042,7 @@ msgid "Emscripten Pool Size"
 msgstr "Emscripten 記憶體池大小"
 
 msgid "Godot Pool Size"
-msgstr "Iron Engine 記憶體池大小"
+msgstr "Godot 記憶體池大小"
 
 msgid "signtool"
 msgstr "簽章工具"
@@ -5661,6 +6085,12 @@ msgstr "檔描述"
 
 msgid "Trademarks"
 msgstr "商標"
+
+msgid "Export D3D12"
+msgstr "匯出 D3D12"
+
+msgid "D3D12 Agility SDK Multiarch"
+msgstr "D3D12 Agility SDK 多架構"
 
 msgid "Sprite Frames"
 msgstr "精靈影格"
@@ -6655,6 +7085,9 @@ msgstr "使用外部骨架"
 
 msgid "External Skeleton"
 msgstr "外部骨架"
+
+msgid "Use Bone Skin Scale for All Bones"
+msgstr "替所有骨骼使用骨骼蒙皮縮放值"
 
 msgid "Mutable Bone Axes"
 msgstr "可變骨骼軸"
@@ -7791,6 +8224,9 @@ msgstr "預設混合時間"
 msgid "Movie Quit on Finish"
 msgstr "結束時退出電影"
 
+msgid "Clear Cache on Stop"
+msgstr "停止時清除快取"
+
 msgid "Tree Root"
 msgstr "樹根"
 
@@ -8234,6 +8670,9 @@ msgstr "分頁未選"
 
 msgid "Tab Selected"
 msgstr "分頁已選"
+
+msgid "Drag Ended Sound"
+msgstr "拖曳停止音效"
 
 msgid "BG"
 msgstr "BG"
@@ -8859,6 +9298,9 @@ msgstr "省略符號字元"
 msgid "Tab Stops"
 msgstr "定位停駐點"
 
+msgid "Resize Font to Fit"
+msgstr "縮放字體以適應"
+
 msgid "Displayed Text"
 msgstr "文字顯示"
 
@@ -8987,6 +9429,18 @@ msgstr "清除按鈕顏色"
 
 msgid "Clear Button Color Pressed"
 msgstr "清除按鈕顏色按下"
+
+msgid "Caret Moved Sound"
+msgstr "游標移動音效"
+
+msgid "Caret Move Rejected Sound"
+msgstr "游標禁止移動音效"
+
+msgid "Text Submitted Sound"
+msgstr "文字輸入音效"
+
+msgid "Text Change Rejected Sound"
+msgstr "文字禁止改變音效"
 
 msgid "Underline"
 msgstr "底線"
@@ -9320,6 +9774,12 @@ msgstr "減少高亮"
 
 msgid "Decrement Pressed"
 msgstr "減少按下"
+
+msgid "Value Changed Sound"
+msgstr "數值改變音效"
+
+msgid "Value Change Rejected Sound"
+msgstr "數值禁止改變音效"
 
 msgid "Follow Focus"
 msgstr "跟隨焦點"
@@ -10134,6 +10594,9 @@ msgstr "路徑"
 msgid "Geometry Color"
 msgstr "幾何體顏色"
 
+msgid "Geometry Width"
+msgstr "幾何體寬度"
+
 msgid "Max Contacts Displayed"
 msgstr "最大顯示接觸數"
 
@@ -10823,6 +11286,27 @@ msgstr "粒子動畫垂直影格數"
 
 msgid "Particles Anim Loop"
 msgstr "粒子動畫迴圈"
+
+msgid "Effect Callback Type"
+msgstr "效果回呼類型"
+
+msgid "Access Resolved Color"
+msgstr "存取已解析色彩"
+
+msgid "Access Resolved Depth"
+msgstr "存取已解析深度"
+
+msgid "Needs Motion Vectors"
+msgstr "需要運動向量"
+
+msgid "Needs Normal Roughness"
+msgstr "需要法線粗糙度"
+
+msgid "Needs Separate Specular"
+msgstr "需要獨立鏡面反射"
+
+msgid "Compositor Effects"
+msgstr "合成器特效"
 
 msgid "Load Path"
 msgstr "載入路徑"
@@ -11895,17 +12379,29 @@ msgstr "啟用邊界線"
 msgid "Enable Geometry Face Random Color"
 msgstr "啟用幾何體面隨機顏色"
 
+msgid "Enable Link Connections"
+msgstr "啟用連結連接"
+
 msgid "Enable Agent Paths"
 msgstr "啟用代理路徑"
 
 msgid "Agent Path Point Size"
 msgstr "代理路徑點大小"
 
+msgid "Agents Radius Color"
+msgstr "代理半徑顏色"
+
 msgid "Obstacles Radius Color"
 msgstr "障礙半徑顏色"
 
+msgid "Obstacles Static Face Pushin Color"
+msgstr "靜態障礙物推入面顏色"
+
 msgid "Obstacles Static Edge Pushin Color"
 msgstr "靜態障礙物推入邊顏色"
+
+msgid "Obstacles Static Face Pushout Color"
+msgstr "靜態障礙物推出面顏色"
 
 msgid "Obstacles Static Edge Pushout Color"
 msgstr "靜態障礙物推出邊顏色"
@@ -11979,6 +12475,9 @@ msgstr "睡眠角速度閾值"
 msgid "Time Before Sleep"
 msgstr "睡眠前時間"
 
+msgid "Solver Iterations"
+msgstr "求解器反覆運算數"
+
 msgid "Contact Recycle Radius"
 msgstr "接觸重反覆運算半徑"
 
@@ -12045,8 +12544,26 @@ msgstr "頂點"
 msgid "Fragment"
 msgstr "片段"
 
+msgid "Tesselation Control"
+msgstr "鑲嵌控制"
+
+msgid "Tesselation Evaluation"
+msgstr "鑲嵌評估"
+
 msgid "Compute"
 msgstr "計算"
+
+msgid "Raygen"
+msgstr "光線生成"
+
+msgid "Any Hit"
+msgstr "任意命中"
+
+msgid "Closest Hit"
+msgstr "最近命中"
+
+msgid "Miss"
+msgstr "未命中"
 
 msgid "Intersection"
 msgstr "相交"
@@ -12054,8 +12571,26 @@ msgstr "相交"
 msgid "Syntax"
 msgstr "語法"
 
+msgid "Bytecode"
+msgstr "位元組碼"
+
+msgid "Compile Error"
+msgstr "編譯錯誤"
+
+msgid "Base Error"
+msgstr "基礎錯誤"
+
 msgid "IDs"
 msgstr "ID"
+
+msgid "Constant ID"
+msgstr "常數 ID"
+
+msgid "Sample Masks"
+msgstr "取樣遮罩"
+
+msgid "Specialization Constants"
+msgstr "特化常數"
 
 msgid "Render Loop Enabled"
 msgstr "啟用算繪迴圈"
@@ -12068,6 +12603,12 @@ msgstr "匯入 S3TC BPTC"
 
 msgid "Import ETC2 ASTC"
 msgstr "匯入 ETC2 ASTC"
+
+msgid "Compress with GPU"
+msgstr "使用 GPU 壓縮"
+
+msgid "Cache GPU Compressor"
+msgstr "快取 GPU 壓縮器"
 
 msgid "Lossless Compression"
 msgstr "無失真壓縮"
@@ -12090,11 +12631,23 @@ msgstr "時間翻轉秒數"
 msgid "Use Physical Light Units"
 msgstr "使用物理光線單位"
 
+msgid "Soft Shadow Filter Quality"
+msgstr "柔和陰影篩選品質"
+
+msgid "Atlas 16 Bits"
+msgstr "16 點陣合集"
+
 msgid "Shadow Atlas"
 msgstr "陰影合集"
 
+msgid "Batching"
+msgstr "批次處理"
+
 msgid "Item Buffer Size"
 msgstr "項目緩衝區大小"
+
+msgid "Uniform Set Cache Size"
+msgstr "Uniform 設定快取大小"
 
 msgid "Shader Compiler"
 msgstr "著色器編譯器"
@@ -12102,20 +12655,80 @@ msgstr "著色器編譯器"
 msgid "Shader Cache"
 msgstr "著色器快取"
 
+msgid "Use Zstd Compression"
+msgstr "使用 Zstd 壓縮"
+
+msgid "Strip Debug"
+msgstr "剝離除錯"
+
 msgid "Reflections"
 msgstr "反射"
+
+msgid "Sky Reflections"
+msgstr "天空反射"
+
+msgid "Roughness Layers"
+msgstr "粗糙圖層"
+
+msgid "Texture Array Reflections"
+msgstr "紋理陣列反射"
+
+msgid "GGX Samples"
+msgstr "GGX 樣本"
+
+msgid "Fast Filter High Quality"
+msgstr "高品質快速篩選"
+
+msgid "Reflection Atlas"
+msgstr "反射合集"
+
+msgid "Reflection Size"
+msgstr "反射大小"
+
+msgid "Reflection Count"
+msgstr "反射數量"
+
+msgid "Specular Occlusion"
+msgstr "高光遮蔽"
 
 msgid "GI"
 msgstr "GI"
 
+msgid "Use Half Resolution"
+msgstr "半解析度"
+
 msgid "Overrides"
 msgstr "重寫"
+
+msgid "Force Vertex Shading"
+msgstr "強制頂點著色"
+
+msgid "Force Lambert over Burley"
+msgstr "強制 Lambert 而非 Burley"
+
+msgid "Depth Prepass"
+msgstr "深度前置階段"
+
+msgid "Disable for Vendors"
+msgstr "針對廠商停用"
 
 msgid "Default Filters"
 msgstr "預設篩選"
 
 msgid "Use Nearest Mipmap Filter"
 msgstr "使用最近鄰 Mipmap 篩選"
+
+msgid "Depth of Field"
+msgstr "景深"
+
+msgid "Depth of Field Bokeh Shape"
+msgstr "景深散景形狀"
+
+msgid "Depth of Field Bokeh Quality"
+msgstr "景深散景品質"
+
+msgid "Depth of Field Use Jitter"
+msgstr "景深使用抖動"
 
 msgid "Half Size"
 msgstr "一半大小"
@@ -12135,20 +12748,50 @@ msgstr "淡出終點"
 msgid "HDR 2D"
 msgstr "HDR 2D"
 
+msgid "Screen Space Roughness Limiter"
+msgstr "螢幕空間粗糙度極限器"
+
+msgid "SMAA Edge Detection Threshold"
+msgstr "SMAA 邊緣偵測閾值"
+
 msgid "Decals"
 msgstr "裝飾"
+
+msgid "Light Projectors"
+msgstr "光投影器"
 
 msgid "Occlusion Rays per Thread"
 msgstr "每執行緒遮擋射線"
 
+msgid "Upscale Mode"
+msgstr "放大模式"
+
+msgid "Screen Space Reflection"
+msgstr "螢幕空間反射"
+
 msgid "Subsurface Scattering"
 msgstr "次表面散射"
+
+msgid "Subsurface Scattering Quality"
+msgstr "次表面散射品質"
+
+msgid "Subsurface Scattering Scale"
+msgstr "次表面散射比例"
+
+msgid "Subsurface Scattering Depth Scale"
+msgstr "次表面散射深度比例"
 
 msgid "Global Shader Variables"
 msgstr "全域著色器變數"
 
 msgid "Buffer Size"
 msgstr "緩衝區大小"
+
+msgid "Probe Capture"
+msgstr "探查捕獲"
+
+msgid "Update Speed"
+msgstr "更新速度"
 
 msgid "Primitive Meshes"
 msgstr "基本網格"
@@ -12159,6 +12802,27 @@ msgstr "紋素大小"
 msgid "Lightmap GI"
 msgstr "光照貼圖全域照明"
 
+msgid "Use Bicubic Filter"
+msgstr "使用雙立方濾鏡"
+
+msgid "Probe Ray Count"
+msgstr "探查射線數"
+
+msgid "Frames to Converge"
+msgstr "收斂影格數"
+
+msgid "Frames to Update Lights"
+msgstr "更新燈光影格數"
+
+msgid "Use Legacy Blending"
+msgstr "使用舊版混合"
+
+msgid "Volume Size"
+msgstr "體積尺寸"
+
+msgid "Volume Depth"
+msgstr "體積深度"
+
 msgid "Spatial Indexer"
 msgstr "空間索引子"
 
@@ -12168,8 +12832,23 @@ msgstr "每影格更新反覆運算次數"
 msgid "Threaded Cull Minimum Instances"
 msgstr "多執行緒剔除最小實例數"
 
+msgid "Cluster Builder"
+msgstr "集群建構器"
+
+msgid "Max Clustered Elements"
+msgstr "最大集群元素數"
+
 msgid "OpenGL"
 msgstr "OpenGL"
+
+msgid "Max Renderable Elements"
+msgstr "最大可算繪元素數"
+
+msgid "Max Renderable Lights"
+msgstr "最大可算繪光源數"
+
+msgid "Max Lights per Object"
+msgstr "單物件最大光源數"
 
 msgid "Shaders"
 msgstr "著色器"

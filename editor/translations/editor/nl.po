@@ -101,11 +101,12 @@
 # Hosted Weblate user 139216 <Alisuleman1100@gmail.com>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Iron Engine editor interface\n"
+"Project-Id-Version: Godot Engine editor interface\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-11-16 08:50+0000\n"
-"Last-Translator: Hosted Weblate user 139216 <Alisuleman1100@gmail.com>\n"
+"PO-Revision-Date: 2026-12-05 16:16+0000\n"
+"Last-Translator: Luka van der Plas "
+"<lukavdplas@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Dutch <https://hosted.weblate.org/projects/godot-engine/godot/"
 "nl/>\n"
 "Language: nl\n"
@@ -113,7 +114,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgid "OK"
 msgstr "Oké"
@@ -1165,12 +1166,22 @@ msgstr "Animatiebibliotheek naar bestand opslaan: %s"
 msgid "Save Animation to File: %s"
 msgstr "Animatie naar bestand opslaan: %s"
 
-msgid "The file you selected is an imported scene from a 3D model such as glTF or FBX.\n\nIn Iron Engine, 3D models can be imported as either scenes or animation libraries, which is why they show up here.\n\nIf you want to use animations from this 3D model, open the Advanced Import Settings\ndialog and save the animations using Actions... → Set Animation Save Paths,\nor import the whole scene as a single AnimationLibrary in the Import dock."
+msgid ""
+"The file you selected is an imported scene from a 3D model such as glTF or "
+"FBX.\n"
+"\n"
+"In Godot, 3D models can be imported as either scenes or animation libraries, "
+"which is why they show up here.\n"
+"\n"
+"If you want to use animations from this 3D model, open the Advanced Import "
+"Settings\n"
+"dialog and save the animations using Actions... → Set Animation Save Paths,\n"
+"or import the whole scene as a single AnimationLibrary in the Import dock."
 msgstr ""
 "Het geselecteerde bestand is een geïmporteerde scène uit een 3D-model, zoals "
 "glTF of FBX.\n"
 "\n"
-"In Iron Engine kunnen 3D-modellen worden geïmporteerd als scènes of "
+"In Godot kunnen 3D-modellen worden geïmporteerd als scènes of "
 "animatiebibliotheken, daarom worden ze hier weergegeven.\n"
 "\n"
 "Als je animaties uit dit 3D-model wilt gebruiken, open je het dialoogvenster "
@@ -2402,35 +2413,333 @@ msgstr "Pad:"
 msgid "Errors"
 msgstr "Fouten"
 
+msgid "Thumbnail"
+msgstr "Miniatuur"
+
+msgid "Title"
+msgstr "Titel"
+
 msgid "Author"
 msgstr "Auteur"
+
+msgid "Verified Author"
+msgstr "Geverifieerde auteur"
 
 msgid "License"
 msgstr "Licentie"
 
+msgid "No changelog provided for this version."
+msgstr "Geen changelog beschikbaar voor deze versie."
+
+msgid "This release is only compatible with Godot versions between %s and %s."
+msgstr "Deze release is alleen compatibel met Godot-versies tussen %s en %s."
+
+msgid "This release is only compatible with Godot version %s and newer."
+msgstr "Deze release is alleen compatibel met Godot-versies %s en nieuwer."
+
+msgid "This release is only compatible with Godot version %s and older."
+msgstr "Deze release is alleen compatibel met Godot-versies %s en ouder."
+
+msgid "Using it may result in errors and crashes."
+msgstr "Gebruik ervan kan leiden tot fouten en crashes."
+
 msgid "Loading..."
 msgstr "Bezig met laden…"
+
+msgid "Tags:"
+msgstr "Labels:"
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Downloading..."
+msgstr "Bezig met downloaden…"
+
+msgid "Install..."
+msgstr "Installeer.."
 
 msgid "Version:"
 msgstr "Versie:"
 
+msgid "Download other versions."
+msgstr "Andere versies downloaden."
+
+msgid "Open the web browser to show the asset in the online store page."
+msgstr ""
+"Open de webbrowser om het item op de pagina van de online winkel te bekijken."
+
+msgid "View Source"
+msgstr "Bron bekijken"
+
+msgid "Open the web browser to show a page with the source files."
+msgstr "Open de webbrowser om een pagina met de bronbestanden te bekijken."
+
 msgid "Description"
 msgstr "Beschrijving"
+
+msgid "Changelog"
+msgstr "Wijzigingslog"
+
+msgid "Toggle full view of preview images."
+msgstr "Volledige weergave van voorvertoningsbeelden aan-/uitzetten."
+
+msgid "Connection error, please try again."
+msgstr "Verbindingsfout, probeer het nog eens."
+
+msgid "Can't connect."
+msgstr "Kan niet verbinden."
+
+msgid "Can't connect to host:"
+msgstr "Kan niet verbinden met host:"
+
+msgid "No response from host:"
+msgstr "Geen antwoord van host:"
+
+msgid "No response."
+msgstr "Geen antwoord."
+
+msgid "Can't resolve hostname:"
+msgstr "Kan hostname niet herleiden:"
+
+msgid "Can't resolve."
+msgstr "Kan niet oplossen."
+
+msgid "Request failed, return code:"
+msgstr "Aanvraag mislukt, statuscode:"
+
+msgid "Request failed."
+msgstr "Aanvraag Mislukt."
+
+msgid "Cannot save response to:"
+msgstr "Kan reactie niet opslaan naar:"
+
+msgid "Write error."
+msgstr "Schrijferror."
+
+msgid "Request failed, too many redirects"
+msgstr "Aanvraag mislukt, te veel redirects"
+
+msgid "Redirect loop."
+msgstr "Blijft omleiden."
+
+msgid "Request failed, timeout"
+msgstr "Aanvraag mislukt, tijdslimiet"
+
+msgid "Timeout."
+msgstr "Tijdslimiet."
+
+msgid "Failed:"
+msgstr "Mislukt:"
+
+msgid "Bad download hash, assuming file has been tampered with."
+msgstr "Slechte downloadhash, bestand kan gemanipuleerd zijn."
+
+msgid "Expected:"
+msgstr "Verwacht:"
+
+msgid "Got:"
+msgstr "Gekregen:"
+
+msgid "Failed SHA-256 hash check"
+msgstr "SHA256-hash controle mislukt"
+
+msgid "Asset Download Error:"
+msgstr "Asset-downloadfout:"
+
+msgid "Ready to install."
+msgstr "Klaar om te installeren."
+
+msgid "Downloading (%s / %s)..."
+msgstr "Bezig met downloaden (%s / %s)…"
+
+msgid "Resolving..."
+msgstr "Bezig met oplossen…"
+
+msgid "Connecting..."
+msgstr "Bezig met verbinden…"
+
+msgid "Requesting..."
+msgstr "Bezig met opvragen…"
+
+msgid "Error making request"
+msgstr "Fout bij opvragen"
 
 msgid "Idle"
 msgstr "Inactief"
 
+msgid "Retry"
+msgstr "Probeer opnieuw"
+
+msgid "Download Error"
+msgstr "Downloadfout"
+
+msgid "Relevance"
+msgstr "Relevantie"
+
+msgid "Updated (Newest First)"
+msgstr "Bijgewerkt (nieuwste eerst)"
+
+msgid "Updated (Oldest First)"
+msgstr "Bijgewerkt (oudste eerst)"
+
+msgid "Reviews (Highest Score First)"
+msgstr "Recensies (hoogste score eerst)"
+
+msgid "Reviews (Lowest Score First)"
+msgstr "Recensies (laagste score eerst)"
+
+msgid "Created (Newest First)"
+msgstr "Aanmaakdatum (Nieuwste Eerst)"
+
+msgid "Created (Oldest First)"
+msgstr "Aanmaak­datum (oudste eerst)"
+
+msgctxt "Pagination"
+msgid "First"
+msgstr "Eerste"
+
+msgctxt "Pagination"
+msgid "Previous"
+msgstr "Vorige"
+
+msgctxt "Pagination"
+msgid "Next"
+msgstr "Volgende"
+
+msgctxt "Pagination"
+msgid "Last"
+msgstr "Laatste"
+
+msgid ""
+"The Asset Store requires an online connection and involves sending data over "
+"the internet."
+msgstr ""
+"De Asset-winkel vereist een online verbinding en verstuurt data over het "
+"internet."
+
+msgid "Go Online"
+msgstr "Online gaan"
+
+msgid "Failed to verify repository."
+msgstr "Verifiëren van repository mislukt."
+
 msgid "All"
 msgstr "Alle"
+
+msgid "Repository returned with invalid data."
+msgstr "Repository heeft ongeldige gegevens geretourneerd."
 
 msgid "No results for \"%s\"."
 msgstr "Geen resultaten voor “%s”."
 
+msgid "No results compatible with %s %s."
+msgstr "Geen resultaten compatibel met %s %s."
+
+msgid "Unstable"
+msgstr "Instabiel"
+
+msgid "Asset Store"
+msgstr "Asset-winkel"
+
+msgid "Search templates. Use tags by including \"#tagname\"."
+msgstr "Zoek naar sjablonen. Gebruik tags door \"#tagnaam\" op te nemen."
+
+msgid "Search assets (excluding templates). Use tags by including \"#tagname\"."
+msgstr ""
+"Assets doorzoeken (exclusief sjablonen). Gebruik labels met \"#labelnaam\"."
+
+msgid "Import..."
+msgstr "Importeren.."
+
+msgid "Plugins..."
+msgstr "Plug-ins…"
+
 msgid "Sort:"
 msgstr "Sorteren op:"
 
+msgid "Category:"
+msgstr "Categorie:"
+
+msgid "Source:"
+msgstr "Bron:"
+
 msgid "Licenses"
 msgstr "Licenties"
+
+msgid "Assets ZIP File"
+msgstr "Asset-zipbestand"
+
+msgid "Error opening asset file for \"%s\" (not in ZIP format)."
+msgstr "Fout bij het openen van het asset-bestand \"%s\" (niet in ZIP-formaat)."
+
+msgid "%s (already exists)"
+msgstr "%s (bestaat al)"
+
+msgid "%d file conflicts with your project and won't be installed"
+msgid_plural "%d files conflict with your project and won't be installed"
+msgstr[0] "%d bestand conflicteert met je project en wordt niet geïnstalleerd"
+msgstr[1] "%d bestanden conflicteert met je project en wordt niet geïnstalleerd"
+
+msgid "This asset doesn't have a root directory, so it can't be ignored."
+msgstr "Deze asset heeft geen basismap, en kan daarom niet genegeerd worden."
+
+msgid "Ignore the root directory when extracting files."
+msgstr "Negeer de root-map bij het uitpakken van bestanden."
+
+msgid "Select Install Folder"
+msgstr "Installatiemap selecteren"
+
+msgid "Uncompressing Assets"
+msgstr "Uitpakken van assets"
+
+msgid "The following files failed extraction from asset \"%s\":"
+msgstr "De volgende bestanden konden niet worden uitgepakt uit \"%s\":"
+
+msgid "(and %s more files)"
+msgstr "(en nog %s bestanden)"
+
+msgid "Asset \"%s\" installed successfully!"
+msgstr "Asset \"%s\" succesvol geïnstalleerd!"
+
+msgid "Success!"
+msgstr "Gelukt!"
+
+msgid "Asset:"
+msgstr "Asset:"
+
+msgid "Open the list of the asset contents and select which files to install."
+msgstr ""
+"Open de inhoudslijst van de asset en selecteer welke bestanden geïnstalleerd "
+"moeten worden."
+
+msgid "Change Install Folder"
+msgstr "Installatiemap wijzigen"
+
+msgid ""
+"Change the folder where the contents of the asset are going to be installed."
+msgstr ""
+"De map wijzigen waar de inhoud van de asset naar geïnstalleerd zal worden."
+
+msgid "No files conflict with your project."
+msgstr "Geen bestanden conflicteren met je project."
+
+msgid "Show contents of the asset and conflicting files."
+msgstr "Inhoud van de asset en conflicterende bestanden tonen."
+
+msgid "Contents of the asset:"
+msgstr "Inhoud van de asset:"
+
+msgid "Source Files"
+msgstr "Asset-bestanden"
+
+msgid "Installation preview:"
+msgstr "Installatievoorbeeld:"
+
+msgid "Destination Files"
+msgstr "Bestanden in doelmap"
+
+msgid "Configure Asset Before Installing"
+msgstr "Asset instellen alvorens te installeren"
 
 msgid "Install"
 msgstr "Installeren"
@@ -3105,6 +3414,27 @@ msgstr "Er is momenteel geen beschrijving voor deze constructor."
 msgid "There is currently no description for this operator."
 msgstr "Er is momenteel geen beschrijving voor deze operator."
 
+msgid ""
+"There is currently no description for this method. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Er is momenteel geen beschrijving voor deze methode. Help ons alstublieft "
+"door [color=$color][url=$url]een bijdrage te leveren[/url][/color]!"
+
+msgid ""
+"There is currently no description for this constructor. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Er is momenteel geen beschrijving voor deze constructor. Help ons alstublieft "
+"door [color=$color][url=$url]een bijdrage te leveren[/url][/color]!"
+
+msgid ""
+"There is currently no description for this operator. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Er is momenteel geen beschrijving voor deze operator. Help ons alstublieft "
+"door [color=$color][url=$url]een bijdrage te leveren[/url][/color]!"
+
 msgid "Top"
 msgstr "Boven"
 
@@ -3120,8 +3450,22 @@ msgstr "Erft:"
 msgid "There is currently no description for this class."
 msgstr "Er is momenteel geen beschrijving voor deze klasse."
 
+msgid ""
+"There is currently no description for this class. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Er is momenteel geen beschrijving voor deze klasse. Help ons alstublieft door "
+"[color=$color][url=$url]een bijdrage te leveren[/url][/color]!"
+
 msgid "Note:"
 msgstr "Notitie:"
+
+msgid ""
+"There are notable differences when using this API with C#. See [url=%s]C# API "
+"differences to GDScript[/url] for more information."
+msgstr ""
+"Er zijn aanzienlijke verschillen bij het gebruik van deze API via C#. Zie "
+"[url=%s]verschillen tussen C# en GDScript[/url] voor meer informatie."
 
 msgid "Online Tutorials"
 msgstr "Online handleidingen"
@@ -3170,6 +3514,14 @@ msgstr ""
 msgid "There is currently no description for this theme property."
 msgstr "Er is momenteel geen beschrijving voor deze thema-eigenschap."
 
+msgid ""
+"There is currently no description for this theme property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Er is momenteel geen beschrijving voor deze thema-eigenschap. Help ons "
+"alstublieft door [color=$color][url=$url]een bijdrage te leveren[/url][/"
+"color]!"
+
 msgid "Signals"
 msgstr "Signalen"
 
@@ -3178,6 +3530,13 @@ msgstr "Dit signaal kan in toekomstige versies worden gewijzigd of verwijderd."
 
 msgid "There is currently no description for this signal."
 msgstr "Er is momenteel geen beschrijving voor dit signaal."
+
+msgid ""
+"There is currently no description for this signal. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Er is momenteel geen beschrijving voor dit signaal. Help ons alstublieft door "
+"[color=$color][url=$url]een bijdrage te leveren[/url][/color]!"
 
 msgid "Enumerations"
 msgstr "Enumeraties"
@@ -3196,6 +3555,13 @@ msgstr "Annotaties"
 msgid "There is currently no description for this annotation."
 msgstr "Er is momenteel geen beschrijving voor deze annotatie."
 
+msgid ""
+"There is currently no description for this annotation. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Er is momenteel geen beschrijving voor deze annotatie. Help ons alstublieft "
+"door [color=$color][url=$url]een bijdrage te leveren[/url][/color]!"
+
 msgid "Property Descriptions"
 msgstr "Eigenschap-beschrijvingen"
 
@@ -3208,6 +3574,13 @@ msgstr ""
 
 msgid "There is currently no description for this property."
 msgstr "Er is momenteel geen beschrijving voor deze eigenschap."
+
+msgid ""
+"There is currently no description for this property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Er is momenteel geen beschrijving voor deze eigenschap. Help ons alstublieft "
+"door [color=$color][url=$url]een bijdrage te leveren[/url][/color]!"
 
 msgid ""
 "[b]Note:[/b] The returned array is [i]copied[/i] and any changes to it will "
@@ -3415,7 +3788,7 @@ msgid "Focus on the %s dock."
 msgstr "Focus naar het %s-paneel."
 
 msgid "%s - Godot Engine"
-msgstr "%s - Iron Engine"
+msgstr "%s - Godot Engine"
 
 msgid "Move this dock right one tab."
 msgstr "Dit paneel een tabblad naar rechts verschuiven."
@@ -4621,10 +4994,10 @@ msgstr "Bestand '%s' of een van de afhankelijkheden ontbreekt."
 
 msgid ""
 "File '%s' is saved in a format that is newer than the formats supported by "
-"this version of Iron Engine, so it can't be opened."
+"this version of Godot, so it can't be opened."
 msgstr ""
 "Bestand \"%s\" is in een bestandsformaat opgeslagen dat nieuwer is dan de "
-"bestandsformaten die ondersteund worden door deze versie van Iron Engine, dus kan "
+"bestandsformaten die ondersteund worden door deze versie van Godot, dus kan "
 "het niet opgeslagen worden."
 
 msgid "Error while loading file '%s'."
@@ -4851,6 +5224,9 @@ msgstr "Lopende projecten stoppen voor de editor wordt afgesloten?"
 msgid "Stop & Quit"
 msgstr "Stoppen & afsluiten"
 
+msgid "The export templates are still being downloaded."
+msgstr "De exportsjablonen zijn nog bezig met downloaden."
+
 msgid "Save modified resources before reloading?"
 msgstr "Sla gewijzigde bestanden op voor het afsluiten?"
 
@@ -5019,6 +5395,13 @@ msgid "Cannot run the script because it doesn't extend EditorScript."
 msgstr "Kan het script niet uitvoeren omdat het niet EditorScript uitbreidt."
 
 msgid ""
+"Cannot run the script because it's not a tool script (add the @tool "
+"annotation at the top)."
+msgstr ""
+"Kan het script niet uitvoeren omdat het geen toolscript is (voeg de @tool-"
+"annotatie toe aan de bovenkant)."
+
+msgid ""
 "Cannot run the script because it's not a tool script (add the [Tool] "
 "attribute above the class definition)."
 msgstr ""
@@ -5072,6 +5455,15 @@ msgstr "Herladen voltooid."
 
 msgid "Save & Restart"
 msgstr "Opslaan en herstarten"
+
+msgid "Forward+"
+msgstr "Vooruit+"
+
+msgid "Mobile"
+msgstr "Mobiel"
+
+msgid "Compatibility"
+msgstr "Compatibiliteit"
 
 msgid "Open Recent"
 msgstr "Onlangs geopend"
@@ -5240,11 +5632,29 @@ msgstr "Hulp doorzoeken…"
 msgid "Online Documentation"
 msgstr "Onlinedocumentatie"
 
+msgid "Forum"
+msgstr "Forum"
+
+msgid "Community"
+msgstr "Gemeenschap"
+
 msgid "Copy System Info"
 msgstr "Systeem­informatie kopiëren"
 
 msgid "Report a Bug"
 msgstr "Een bug melden"
+
+msgid "Suggest a Feature"
+msgstr "Functionaliteit voorstellen"
+
+msgid "Send Docs Feedback"
+msgstr "Documentatiefeedback geven"
+
+msgid "About Godot..."
+msgstr "Over Godot…"
+
+msgid "Support Godot Development"
+msgstr "Godot-ontwikkeling steunen"
 
 msgid "Open 2D Workspace"
 msgstr "2D-werkruimte openen"
@@ -5258,6 +5668,9 @@ msgstr "Script­bewerker openen"
 msgid "Open Game View"
 msgstr "Gameweergave openen"
 
+msgid "Open Asset Store"
+msgstr "Asset-winkel openen"
+
 msgid "Open the next Editor"
 msgstr "Volgende bewerker openen"
 
@@ -5266,6 +5679,24 @@ msgstr "Vorige bewerker openen"
 
 msgid "Project"
 msgstr "Project"
+
+msgid ""
+"Choose a renderer.\n"
+"\n"
+"Notes:\n"
+"- On mobile platforms, the Mobile renderer is used if Forward+ is selected "
+"here.\n"
+"- On the web platform, the Compatibility renderer is always used."
+msgstr ""
+"Kies een renderer.\n"
+"\n"
+"Opmerkingen:\n"
+"- Op mobiele platforms wordt de Mobiele renderer gebruikt als hier Vooruit+ "
+"is geselecteerd.\n"
+"- Op het webplatform wordt altijd de Compatibiliteitsrenderer gebruikt."
+
+msgid "Renderer"
+msgstr "Renderer"
 
 msgid "Update Continuously"
 msgstr "Continu bijwerken"
@@ -5300,7 +5731,7 @@ msgid "Export Library"
 msgstr "Bibliotheek exporteren"
 
 msgid "Files have been modified outside Godot"
-msgstr "Bestanden zijn buiten Iron Engine gewijzigd"
+msgstr "Bestanden zijn buiten Godot gewijzigd"
 
 msgid "The following files are newer on disk:"
 msgstr "De volgende bestanden zijn nieuwer op de schijf:"
@@ -5560,6 +5991,15 @@ msgstr "Kopiëren van gedeeld object \"%s\" mislukt."
 msgid "Plugin \"%s\" is not supported on \"%s\""
 msgstr "Plugin \"%s\" is niet ondersteund op \"%s\""
 
+msgid "Official export templates aren't available for development builds."
+msgstr "Officiële export sjablonen zijn niet beschikbaar voor ontwikkel builds."
+
+msgid "Template downloading is disabled in offline mode."
+msgstr "Het downloaden van sjablonen is uitgeschakeld in de offline-modus."
+
+msgid "Error getting the list of mirrors."
+msgstr "Fout bij het laden van spiegelservers."
+
 msgid "Extracting Export Templates"
 msgstr "Export Sjablonen Uitpakken"
 
@@ -5630,11 +6070,41 @@ msgid "Line breaking dictionaries for TextServer, used by certain languages."
 msgstr ""
 "Regelafbrekingswoordenboeken voor TextServer, gebruikt voor sommige talen."
 
+msgctxt "Platform Group"
+msgid "Desktop"
+msgstr "Bureaublad"
+
+msgctxt "Platform Group"
+msgid "Web"
+msgstr "Web"
+
 msgid "Common"
 msgstr "Gemeen­schappelijk"
 
+msgid "Download this missing file."
+msgstr "Dit ontbrekende bestand downloaden."
+
+msgid "Some files have failed to download."
+msgstr "Sommige bestanden konden niet worden gedownloaded."
+
+msgid "All templates installed."
+msgstr "Alle sjablonen geïnstalleerd."
+
 msgid "No templates installed."
 msgstr "Geen sjablonen geïnstalleerd."
+
+msgid "Download not available in offline mode."
+msgstr "Downloaden is niet beschikbaar in de offline-modus."
+
+msgid "Canceled by the user"
+msgstr "Door de gebruiken afgebroken"
+
+msgid ""
+"Download failed.\n"
+"Reason: %s."
+msgstr ""
+"Download mislukt.\n"
+"Reden: %s."
 
 msgid "Uncompressing Android Build Sources"
 msgstr "Android build-sjablonen aan het uitpakken"
@@ -5642,14 +6112,35 @@ msgstr "Android build-sjablonen aan het uitpakken"
 msgid "Export Template Manager"
 msgstr "Export Sjabloon Manager"
 
+msgid "Download from:"
+msgstr "Downloaden van:"
+
 msgid "Select Template File"
 msgstr "Selecteer sjabloonbestand"
 
-msgid "Iron Engine Export Templates"
-msgstr "Iron Engine Export Templates"
+msgid "Godot Export Templates"
+msgstr "Godot Export Templates"
 
 msgid "Installed Templates"
 msgstr "Geïnstalleerde sjablonen"
+
+msgid "Offline mode, some functionality is not available."
+msgstr "Offline-modus, sommige functionaliteit is niet beschikbaar."
+
+msgid "Archive fragment too small. Loaded: %d, required: %d."
+msgstr "Archieffragment te klein. Ingeladen: %d, vereist: %d."
+
+msgid "ZIP reader could not open mini-ZIP."
+msgstr "ZIP-lezer kon mini-ZIP niet openen."
+
+msgid "Unable to read file information from ZIP archive."
+msgstr "Kan geen bestandsinformatie lezen uit ZIP-archief."
+
+msgid "IO/zlib error reading file from ZIP archive."
+msgstr "IO/zlib-foutmelding bij het lezen van bestand uit ZIP-archief."
+
+msgid "CRC error reading file from ZIP archive."
+msgstr "CRC-foutmelding bij het lezen van bestand uit ZIP-archief."
 
 msgid "Export templates for this platform are missing:"
 msgstr "Vermiste Exportsjablonen voor dit platform:"
@@ -5775,6 +6266,13 @@ msgstr "Minimum Groottereductie Delta-encodering"
 msgid "Delta Encoding Include Filters"
 msgstr "Insluitingsfilters Delta-encodering"
 
+msgid ""
+"Filters to include files/folders from being delta-encoded\n"
+"(comma-separated, e.g: *.gdc, scripts/*)"
+msgstr ""
+"Filters om bestanden/mappen mee te nemen bij delta-encoderen\n"
+"(scheiden met een komma, bijv.: *.gdc, scripts/*)"
+
 msgid "Delta Encoding Exclude Filters"
 msgstr "Uitsluitingsfilters Delta-encodering"
 
@@ -5811,6 +6309,18 @@ msgstr ""
 "bestand.\n"
 "Je moet de export-templates bouwen van de bron."
 
+msgid "Scripts"
+msgstr "Scripts"
+
+msgid "Text (easier debugging)"
+msgstr "Tekst (makkelijker debuggen)"
+
+msgid "Binary tokens (faster loading)"
+msgstr "Binaire tokens (sneller laden)"
+
+msgid "Compressed binary tokens (smaller files)"
+msgstr "Gecomprimeerde binaire tokens (kleinere bestanden)"
+
 msgid ""
 "No presets found.\n"
 "Create one so that its parameters can be edited here."
@@ -5821,19 +6331,21 @@ msgstr ""
 msgid "Export PCK/ZIP..."
 msgstr "Exporteer PCK/Zip..."
 
-msgid "Export the project resources as a PCK or ZIP package. This is not a playable build, only the project data without an Iron Engine executable."
+msgid ""
+"Export the project resources as a PCK or ZIP package. This is not a playable "
+"build, only the project data without a Godot executable."
 msgstr ""
 "Exporteer de project resources als een PCK of ZIP pakket. Dit is geen "
-"uitvoerbare build, alleen de project data zonder Iron Engine executable."
+"uitvoerbare build, alleen de project data zonder Godot executable."
 
 msgid "Export Project..."
 msgstr "Exporteer project..."
 
 msgid ""
-"Export the project as a playable build (Iron Engine executable and project data) "
+"Export the project as a playable build (Godot executable and project data) "
 "for the selected preset."
 msgstr ""
-"Exporteer het project als een speelbare build (Iron Engine ecxecutable en project "
+"Exporteer het project als een speelbare build (Godot ecxecutable en project "
 "data) voor de geselecteerde voorinstelling."
 
 msgid "Export All"
@@ -6108,6 +6620,45 @@ msgctxt "Job Title"
 msgid "Project Manager"
 msgstr "Projectbeheer"
 
+msgid "Credits"
+msgstr "Bijdragen"
+
+msgid "Project Founders"
+msgstr "Projectoprichters"
+
+msgid "Lead Developer"
+msgstr "Hoofdontwikkelaar"
+
+msgid "Developers"
+msgstr "Ontwikkelaars"
+
+msgid "Patrons"
+msgstr "Sponsors"
+
+msgid "Platinum Sponsors"
+msgstr "Platina Sponsors"
+
+msgid "Gold Sponsors"
+msgstr "Gouden Sponsors"
+
+msgid "Silver Sponsors"
+msgstr "Zilveren Sponsors"
+
+msgid "Diamond Members"
+msgstr "Diamanten Leden"
+
+msgid "Titanium Members"
+msgstr "Titanium Leden"
+
+msgid "Platinum Members"
+msgstr "Platina Leden"
+
+msgid "Gold Members"
+msgstr "Gouden Leden"
+
+msgid "Thank you for choosing Godot Engine!"
+msgstr "Bedankt dat je voor Godot Engine gekozen hebt!"
+
 msgid "Name cannot be empty."
 msgstr "Naam kan niet leeg zijn."
 
@@ -6160,8 +6711,31 @@ msgstr "Mapnaam is ongeldig."
 msgid "Godot Engine contributors"
 msgstr "Bijdragers aan Godot Engine"
 
+msgid "Double-click to open in browser."
+msgstr "Dubbelklik om in een browser te openen."
+
+msgid "Thanks from the Godot community!"
+msgstr "Bedankt van de Godot-gemeenschap!"
+
+msgid "Authors"
+msgstr "Auteurs"
+
+msgid "Donors"
+msgstr "Donoren"
+
 msgid "Third-party Licenses"
 msgstr "Licenties van derden"
+
+msgid ""
+"Godot Engine relies on a number of third-party free and open source "
+"libraries, all compatible with the terms of its MIT license. The following is "
+"an exhaustive list of all such third-party components with their respective "
+"copyright statements and license terms."
+msgstr ""
+"Godot Engine maakt gebruik van een aantal gratis en open-source bibliotheken, "
+"ontwikkeld door derden, die compatibel zijn met de MIT-licentie. Wat volgt is "
+"een uitputtende lijst van alle componenten van derde partijen met hun "
+"respectievelijke copyrightberichten en licentietermen."
 
 msgid "All Components"
 msgstr "Alle componenten"
@@ -6919,6 +7493,9 @@ msgstr "%s (%d Geselecteerd)"
 msgid "Select Property"
 msgstr "Selecteer Eigenschap"
 
+msgid "Select Virtual Method"
+msgstr "Selecteer Virtuele Method"
+
 msgid "Select Method"
 msgstr "Methode selecteren"
 
@@ -7059,14 +7636,49 @@ msgstr "Scriptextensie is geldig."
 msgid "Subfolder name is valid."
 msgstr "Submapnaam is geldig."
 
+msgid "Failed to check for updates. Error: %d."
+msgstr "Mislukt om naar updates te zoeken. Error: %d."
+
+msgid "Failed to check for updates. Response code: %d."
+msgstr "Mislukt om naar updates te zoeken. Antwoord code: %d."
+
+msgid "Failed to parse version JSON."
+msgstr "Parseren van versie-JSON is mislukt."
+
+msgid "Received JSON data is not a valid version array."
+msgstr "Ontvangen JSON gegevens is niet een valide versie reeks."
+
+msgid "Update available: %s."
+msgstr "Update beschikbaar: %s."
+
+msgid "Offline mode, update checks disabled."
+msgstr "Offline-modus, update-controles zijn uitgeschakeld."
+
+msgid "An error has occurred. Click to try again."
+msgstr "Er is een fout opgetreden. Klik om opnieuw te proberen."
+
+msgid "Click to open download page."
+msgstr "Klik om naar de download pagina te openen."
+
 msgid "It would be a good idea to name your project."
 msgstr "Het zou een goed idee zijn om uw project een naam te geven."
 
 msgid "Invalid \".zip\" project file; it is not in ZIP format."
 msgstr "Ongeldig \".zip\"-projectbestand; het is niet in ZIP-formaat."
 
+msgid ""
+"Invalid \".zip\" project file; it doesn't contain a \"project.godot\" file."
+msgstr ""
+"Ongeldig \".zip\"-projectbestand; het bevat geen \"project.godot\"-bestand."
+
 msgid "Valid project found at path."
 msgstr "Geldig project gevonden op pad."
+
+msgid ""
+"Please choose a \"project.godot\", a directory with one, or a \".zip\" file."
+msgstr ""
+"Kies een \"project.godot\", een project waar er een in zit, of een \".zip\"-"
+"bestand."
 
 msgid "The path specified is invalid."
 msgstr "Het opgegeven pad is ongeldig."
@@ -7118,6 +7730,48 @@ msgstr "Kan een project niet in zichzelf kopiëren."
 msgid "New Game Project"
 msgstr "Nieuw gameproject"
 
+msgid "Supports desktop platforms only."
+msgstr "Ondersteunt alleen desktopplatforms."
+
+msgid "Advanced 3D graphics available."
+msgstr "Geavanceerde 3D-graphics beschikbaar."
+
+msgid "Can scale to large complex scenes."
+msgstr "Kan worden opgeschaald naar grote, complexe scènes."
+
+msgid "Uses RenderingDevice backend."
+msgstr "Gebruikt RenderingDevice-backend."
+
+msgid "Slower rendering of simple scenes."
+msgstr "Trager renderen van eenvoudige scènes."
+
+msgid "Supports desktop + mobile platforms."
+msgstr "Ondersteunt desktop + mobiele platforms."
+
+msgid "Less advanced 3D graphics."
+msgstr "Minder geavanceerde 3D-graphics."
+
+msgid "Less scalable for complex scenes."
+msgstr "Minder schaalbaar voor complexe scènes."
+
+msgid "Fast rendering of simple scenes."
+msgstr "Snel renderen van eenvoudige scènes."
+
+msgid "Supports desktop, mobile + web platforms."
+msgstr "Ondersteunt desktop-, mobiele en webplatforms."
+
+msgid "Least advanced 3D graphics."
+msgstr "Minst geavanceerde 3D-graphics."
+
+msgid "Intended for low-end/older devices."
+msgstr "Bedoeld voor low-end/oude toestellen."
+
+msgid "Uses OpenGL 3 backend (OpenGL 3.3/ES 3.0/WebGL2)."
+msgstr "Gebruik OpenGL 3-backend (OpenGL 3.3/ES 3.0/WebGL2)."
+
+msgid "Fastest rendering of simple scenes."
+msgstr "Snelst renderen van eenvoudige scènes."
+
 msgid "Warning: This folder is not empty"
 msgstr "Waarschuwing: Deze map is niet leeg"
 
@@ -7127,13 +7781,16 @@ msgid ""
 "\n"
 "Are you sure you wish to continue?"
 msgstr ""
-"Je staat op het punt een Iron Engine-project te maken in een map die niet leeg is.\n"
+"Je staat op het punt een Godot-project te maken in een map die niet leeg is.\n"
 "De volledige inhoud van deze map wordt geïmporteerd als projectbronnen!\n"
 "\n"
 "Weet je zeker dat je wilt doorgaan?"
 
 msgid "Couldn't create project directory, check permissions."
 msgstr "Kon projectmap niet aanmaken, controleer toestemmingen."
+
+msgid "Couldn't create project.godot in project path."
+msgstr "Kan project.godot niet in projectpad maken."
 
 msgid "Couldn't create icon.svg in project path."
 msgstr "Kon icon.svg niet aamaken in projectpad."
@@ -7174,6 +7831,26 @@ msgstr "Projectpad:"
 msgid "Project Installation Path:"
 msgstr "Project Installatie Path:"
 
+msgid "Renderer:"
+msgstr "Renderer:"
+
+msgid "More information"
+msgstr "Meer informatie"
+
+msgid ""
+"RenderingDevice-based methods not available on this GPU:\n"
+"%s\n"
+"Please use the Compatibility renderer."
+msgstr ""
+"Op RenderingDevice gebaseerde methoden zijn niet beschikbaar op deze GPU:\n"
+"%s\n"
+"Gebruik de Compatibiliteitsrenderer."
+
+msgid "The renderer can be changed later, but scenes may need to be adjusted."
+msgstr ""
+"De renderer kan later worden gewijzigd, maar scènes moeten mogelijk worden "
+"aangepast."
+
 msgid "Version Control Metadata:"
 msgstr "Versiebeheer-metadata:"
 
@@ -7189,20 +7866,20 @@ msgstr "Projectnaam"
 msgid "Project Path"
 msgstr "Projectpad"
 
-msgid "This project was last edited in a different engine version: "
-msgstr "Dit project is voor het laatst bewerkt in een andere Iron Engine-versie: "
+msgid "This project was last edited in a different Godot version: "
+msgstr "Dit project is voor het laatst bewerkt in een andere Godot-versie: "
 
-msgid "Opening it will upgrade it to version %s.%s."
-msgstr "Bij het openen wordt het naar Iron Engine %s.%s geüpgraded."
+msgid "Opening it will upgrade it to Godot %s.%s."
+msgstr "Bij het openen wordt het naar Godot %s.%s geüpgraded."
 
-msgid "Opening it will downgrade it to version %s.%s."
-msgstr "Als je het opent, wordt het gedowngraded naar Iron Engine %s.%s."
+msgid "Opening it will downgrade it to Godot %s.%s."
+msgstr "Als je het opent, wordt het gedowngraded naar Godot %s.%s."
 
 msgid "Downgrading projects is not recommended."
 msgstr "Het downgraden van projecten wordt niet aanbevolen."
 
-msgid "This project uses an unknown engine version."
-msgstr "Dit project gebruikt een onbekende versie van Iron Engine."
+msgid "This project uses an unknown version of Godot."
+msgstr "Dit project gebruikt een onbekende versie van Godot."
 
 msgid "This project uses features unsupported by the current build:"
 msgstr ""
@@ -7255,6 +7932,17 @@ msgstr "Projectbeheer"
 msgid "You don't have any projects yet."
 msgstr "Je hebt nog geen projecten."
 
+msgid ""
+"Get started by creating a new one,\n"
+"importing one that exists, or by downloading a project template from the "
+"Asset Store!"
+msgstr ""
+"Begin door een nieuw project aan te maken, een bestaand project te importeren "
+"of een project­sjabloon te downloaden uit de asset-store!"
+
+msgid "Go Online and Open Asset Store"
+msgstr "Ga online en open de itemwinkel"
+
 msgid "Are you sure to run %d projects at once?"
 msgstr "Weet je zeker dat je %d projecten wilt uitvoeren?"
 
@@ -7298,6 +7986,64 @@ msgstr ""
 "engineversies worden overgeslagen."
 
 msgid ""
+"The selected project \"%s\" does not specify its supported Godot version in "
+"its configuration file (\"project.godot\").\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"If you proceed with opening it, it will be converted to Godot's current "
+"configuration file format.\n"
+"\n"
+"Warning: You won't be able to open the project with previous versions of the "
+"engine anymore."
+msgstr ""
+"Het geselecteerde project \"%s\" vermeldt de ondersteunde Godot-versie niet "
+"in het configuratiebestand (\"project.godot\").\n"
+"\n"
+"Projectpad: %s\n"
+"\n"
+"Als je doorgaat met het openen ervan, wordt het geconverteerd naar de huidige "
+"indeling van het configuratiebestand van Godot.\n"
+"\n"
+"Waarschuwing: Je kunt het project daarna niet meer openen met eerdere versies "
+"van de engine."
+
+msgid ""
+"The selected project \"%s\" was generated by Godot 3.x, and needs to be "
+"converted for Godot 4.x.\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"You have three options:\n"
+"- Convert only the configuration file (\"project.godot\"). Use this to open "
+"the project without attempting to convert its scenes, resources and scripts.\n"
+"- Convert the entire project including its scenes, resources and scripts "
+"(recommended if you are upgrading).\n"
+"- Do nothing and go back.\n"
+"\n"
+"Warning: If you select a conversion option, you won't be able to open the "
+"project with previous versions of the engine anymore."
+msgstr ""
+"Het geselecteerde project \"%s\" is gemaakt met Godot 3.x en moet worden "
+"geconverteerd voor Godot 4.x.\n"
+"\n"
+"Projectpad: %s\n"
+"\n"
+"Je hebt drie opties:\n"
+"- Alleen het configuratiebestand (\"project.godot\") converteren. Gebruik dit "
+"om het project te openen zonder te proberen de scènes, bronnen en scripts te "
+"converteren.\n"
+"- Het volledige project converteren, inclusief de scènes, bronnen en scripts "
+"(aanbevolen bij een upgrade).\n"
+"- Niets doen en teruggaan.\n"
+"\n"
+"Waarschuwing: Als je een conversieoptie selecteert, kun je het project niet "
+"meer openen met eerdere versies van de engine."
+
+msgid "Convert project.godot Only"
+msgstr "Alleen project.godot converteren"
+
+msgid ""
 "The selected project \"%s\" was generated by an older engine version, and "
 "needs to be converted for this version.\n"
 "\n"
@@ -7317,6 +8063,9 @@ msgstr ""
 "\n"
 "Waarschuwing: Je kunt het project daarna niet meer openen met eerdere versies "
 "van de engine."
+
+msgid "Convert project.godot"
+msgstr "project.godot converteren"
 
 msgid ""
 "Can't open project \"%s\" at the following path:\n"
@@ -7341,7 +8090,7 @@ msgid ""
 msgstr ""
 "Waarschuwing: Dit project gebruikt floats met dubbele precisie, maar deze "
 "versie van\n"
-"Iron Engine gebruikt floats met enkele precisie. Het openen van dit project kan "
+"Godot gebruikt floats met enkele precisie. Het openen van dit project kan "
 "leiden tot dataverlies.\n"
 "\n"
 
@@ -7350,14 +8099,17 @@ msgid ""
 "the Mono module. If you proceed you will not be able to use any C# scripts.\n"
 "\n"
 msgstr ""
-"Waarschuwing: Dit project gebruikt C#, maar deze kopie van Iron Engine heeft\n"
+"Waarschuwing: Dit project gebruikt C#, maar deze kopie van Godot heeft\n"
 "de Mono-module niet. Als je verder gaat, kun je geen C#-scripts gebruiken.\n"
 "\n"
 
-msgid "Warning: This project was last edited in engine version %s. Opening will change it to version %s.\n\n"
+msgid ""
+"Warning: This project was last edited in Godot %s. Opening will change it to "
+"Godot %s.\n"
+"\n"
 msgstr ""
-"Waarschuwing: Dit project is voor het laatst bewerkt in Iron Engine %s. Als u het "
-"opent, wordt het gewijzigd naar Iron Engine %s.\n"
+"Waarschuwing: Dit project is voor het laatst bewerkt in Godot %s. Als u het "
+"opent, wordt het gewijzigd naar Godot %s.\n"
 "\n"
 
 msgid ""
@@ -7368,7 +8120,7 @@ msgid ""
 "\n"
 msgstr ""
 "Waarschuwing: Dit project gebruikt de volgende functionaliteiten die niet "
-"worden ondersteund in deze kopie van Iron Engine:\n"
+"worden ondersteund in deze kopie van Godot:\n"
 "\n"
 "%s\n"
 "\n"
@@ -7394,7 +8146,7 @@ msgid ""
 "you're having problems editing this project, you can try to open it in "
 "Recovery Mode."
 msgstr ""
-"Het lijkt erop dat Iron Engine is gecrasht toen je dit project voor het laatst "
+"Het lijkt erop dat Godot is gecrasht toen je dit project voor het laatst "
 "opende. Als je problemen hebt met het bewerken van dit project, kun je "
 "proberen het te openen in herstelmodus."
 
@@ -7445,6 +8197,9 @@ msgstr ""
 msgid "These characters are not allowed in tags: %s."
 msgstr "Deze tekens zijn niet toegestaan in labels: %s."
 
+msgid "About Godot"
+msgstr "Over Godot"
+
 msgid "Window"
 msgstr "Venster"
 
@@ -7487,6 +8242,13 @@ msgstr "Laatst bewerkt"
 msgid "Tags"
 msgstr "Labels"
 
+msgid ""
+"Note: The Asset Store requires an online connection and involves sending data "
+"over the internet."
+msgstr ""
+"Opmerking: De Asset-winkel heeft een online verbinding nodig en verstuurt "
+"data over het internet."
+
 msgid "Edit Project"
 msgstr "Project bewerken"
 
@@ -7502,6 +8264,16 @@ msgstr "Project verwijderen"
 msgid "Remove Missing"
 msgstr "Lijst opruimen"
 
+msgid "Donate"
+msgstr "Doneren"
+
+msgid ""
+"Asset Store not available (due to using Web editor, or because SSL support "
+"disabled)."
+msgstr ""
+"Asset-winkel niet beschikbaar (omdat de Web-editor wordt gebruikt of omdat "
+"SSL-ondersteuning is uitgezet)."
+
 msgid "Select a Folder to Scan"
 msgstr "Selecteer een map om te doorzoeken"
 
@@ -7514,8 +8286,34 @@ msgstr "Normaal bewerken"
 msgid "Edit in Recovery Mode"
 msgstr "In herstelmodus bewerken"
 
+msgid "Convert Full Project"
+msgstr "Volledig Project Converteren"
+
 msgid "See Migration Guide"
 msgstr "Zie Migratiehandleiding"
+
+msgid ""
+"This option will perform full project conversion, updating scenes, resources "
+"and scripts from Godot 3 to work in Godot 4.\n"
+"\n"
+"Note that this is a best-effort conversion, i.e. it makes upgrading the "
+"project easier, but it will not open out-of-the-box and will still require "
+"manual adjustments.\n"
+"\n"
+"IMPORTANT: Make sure to backup your project before converting, as this "
+"operation makes it impossible to open it in older versions of Godot."
+msgstr ""
+"Deze optie voert een volledige projectconversie uit, waarbij scènes, bronnen "
+"en scripts van Godot 3 worden bijgewerkt zodat ze in Godot 4 werken.\n"
+"\n"
+"Houd er rekening mee dat dit een conversie op basis van beste inspanning is. "
+"Dit betekent dat het upgraden van het project eenvoudiger wordt gemaakt, maar "
+"dat het project niet direct zonder aanpassingen zal werken en nog handmatige "
+"aanpassingen vereist.\n"
+"\n"
+"BELANGRIJK: Zorg ervoor dat je een back-up van je project maakt voordat je "
+"het converteert, omdat je het project na deze bewerking niet meer kunt openen "
+"in oudere versies van Godot."
 
 msgid "Error"
 msgstr "Fout"
@@ -7573,6 +8371,9 @@ msgstr "Weergaveschaal"
 
 msgid "Network Mode"
 msgstr "Netwerkmodus"
+
+msgid "Check for Updates"
+msgstr "Naar updates zoeken"
 
 msgid "Directory Naming Convention"
 msgstr "Mapnaamgevingsbeleid"
@@ -7644,6 +8445,10 @@ msgstr "Herlaad de afgespeelde scène die bewerkt is."
 msgid "Reload the played main scene."
 msgstr "Herlaad de afgespeelde startscène."
 
+msgid "Failed to run the project because the project.godot file is missing."
+msgstr ""
+"Kon het project niet opstarten omdat het project.godot-bestand ontbreekt."
+
 msgid ""
 "Movie Maker mode is enabled, but no movie file path has been specified.\n"
 "A default movie file path can be specified in the project settings under the "
@@ -7689,7 +8494,7 @@ msgid ""
 "help recover projects that crash the engine upon initialization. The "
 "following features have been temporarily disabled:"
 msgstr ""
-"Iron Engine heeft het project geopend in Herstelmodus. Dit is een speciale modus is "
+"Godot heeft het project geopend in Herstelmodus. Dit is een speciale modus is "
 "die kan helpen om projecten te herstellen die de engine doen crashen tijdens "
 "initialisatie. De volgende functionaliteiten zijn tijdelijk uitgeschakeld:"
 
@@ -7874,6 +8679,18 @@ msgid ""
 msgstr ""
 "Verander de geavanceerde projectinstelling\n"
 "display/display_server/driver naar een\n"
+"stuurprogramma dat HDR-uitvoer ondersteunt."
+
+msgid ""
+"Change the rendering/renderer/rendering_method\n"
+"project setting to a renderer that supports HDR output and\n"
+"the rendering/rendering_device/driver advanced project\n"
+"setting to a driver that supports HDR output."
+msgstr ""
+"Verander de \"rendering/renderer/rendering_method\"-\n"
+"projectinstelling naar een renderer die HDR-uitvoer\n"
+"ondersteunt en de geavanceerde projectinstelling\n"
+"rendering/rendering_device/driver naar een\n"
 "stuurprogramma dat HDR-uitvoer ondersteunt."
 
 msgid "%s+Drag: Rotate selected node around pivot."
@@ -8495,8 +9312,42 @@ msgstr "Verander Notifier AABB"
 msgid "Low"
 msgstr "Laag"
 
+msgid "Moderate"
+msgstr "Gematigd"
+
 msgid "High"
 msgstr "Hoog"
+
+msgid "Subdivisions: %s"
+msgstr "Onderverdelingen: %s"
+
+msgid "Cell size: %s"
+msgstr "Celgrootte: %s"
+
+msgid "Video RAM size: %s MB (%s)"
+msgstr "Video-RAM-grootte: %s MB (%s)"
+
+msgid "Bake SDF"
+msgstr "SDF bakken"
+
+msgid "Select path for SDF Texture"
+msgstr "Pad voor SDF-Texture selecteren"
+
+msgid ""
+"Can't determine a save path for lightmap images.\n"
+"Save your scene and try again."
+msgstr ""
+"Kan geen opslagplaats voor de lichtmap afbeeldingen bepalen.\n"
+"Sla uw scène op en probeer opnieuw."
+
+msgid "Bake Lightmaps"
+msgstr "Bak Lichtmappen"
+
+msgid "LightMap Bake"
+msgstr "LightMap bakken"
+
+msgid "Select lightmap bake file:"
+msgstr "Selecteer lightmap bake-bestand:"
 
 msgid "Couldn't create a Trimesh collision shape."
 msgstr "Kan geen Trimesh-botsingsvorm maken."
@@ -8822,6 +9673,9 @@ msgstr "Grondkleur Voorvertoningsomgeving Instellen"
 
 msgid "Set Preview Environment Energy"
 msgstr "Energie Voorvertoningsomgeving Instellen"
+
+msgid "Set Preview Environment Glow"
+msgstr "Gloed Voorvertoningsomgeving Instellen"
 
 msgid "Transform Mode"
 msgstr "Transformatiemodus"
@@ -9161,8 +10015,17 @@ msgstr "Grondkleur"
 msgid "Sky Energy"
 msgstr "Luchtenergie"
 
+msgid "AO"
+msgstr "AO"
+
+msgid "Glow"
+msgstr "Gloed"
+
 msgid "Tonemap"
 msgstr "Tonemap"
+
+msgid "GI"
+msgstr "GI"
 
 msgid "Add Environment to Scene"
 msgstr "Omgeving Toevoegen aan Scène"
@@ -9177,8 +10040,17 @@ msgstr ""
 "Houd Shift ingedrukt tijdens het klikken om ook de voorvertoningszon toe te "
 "voegen aan de huidige scène."
 
+msgid "Very Low"
+msgstr "Erg Laag"
+
 msgid "Medium"
 msgstr "Midden"
+
+msgid "Very High"
+msgstr "Erg Hoog"
+
+msgid "Save to Project Settings"
+msgstr "Opslaan in Projectinstellingen"
 
 msgid "Transform Aborted."
 msgstr "Transformatie Afgebroken."
@@ -9209,6 +10081,18 @@ msgstr "Animatiesleutel Ingevoegd."
 
 msgid "Rotating %s degrees."
 msgstr "Roteren %s graden."
+
+msgid ""
+"This debug draw mode is only supported when using the Forward+ or Mobile "
+"renderer."
+msgstr ""
+"Deze foutopsporingsweergavemodus wordt alleen ondersteund bij gebruik van de "
+"Vooruit+- of Mobiele renderer."
+
+msgid "This debug draw mode is only supported when using the Forward+ renderer."
+msgstr ""
+"Deze foutopsporingsweergavemodus wordt alleen ondersteund bij gebruik van de "
+"Vooruit+-renderer."
 
 msgid "Following %s"
 msgstr "Volg %s"
@@ -9347,8 +10231,38 @@ msgstr "Weergave Wireframe"
 msgid "Display Overdraw"
 msgstr "Weergave Overdraw"
 
+msgid "Display Lighting"
+msgstr "Weergave Belichting"
+
 msgid "Display Unshaded"
 msgstr "Weergave Zonder Shading"
+
+msgid "Normal Buffer"
+msgstr "Normaalbuffer"
+
+msgid "Shadow Atlas"
+msgstr "Schaduwatlas"
+
+msgid "VoxelGI Albedo"
+msgstr "VoxelGI-albedo"
+
+msgid "SSAO"
+msgstr "SSAO"
+
+msgid "SSIL"
+msgstr "SSIL"
+
+msgid "VoxelGI/SDFGI Buffer"
+msgstr "VoxelGI/SDFGI-buffer"
+
+msgid "OmniLight3D Cluster"
+msgstr "OmniLight3D-cluster"
+
+msgid "SpotLight3D Cluster"
+msgstr "SpotLight3D-cluster"
+
+msgid "Decal Cluster"
+msgstr "Decal-cluster"
 
 msgid "View Environment"
 msgstr "Bekijk Omgeving"
@@ -9411,7 +10325,7 @@ msgid "View Rotation Locked"
 msgstr "Beeldrotatie vergrendeld"
 
 msgid "Generate Visibility AABB"
-msgstr "Genereer Zichtbaarheid AABB"
+msgstr "Genereer Zichtbaarheids-AABB"
 
 msgid "\"%s\" doesn't contain geometry."
 msgstr "\"%s\" bevat geen geometrie."
@@ -9420,7 +10334,7 @@ msgid "\"%s\" doesn't contain face geometry."
 msgstr "\"%s\" bevat geen vlak geometrie."
 
 msgid "Create Emission Points From Node"
-msgstr "Produceer emissiepunt vanuit knoop"
+msgstr "Emissiepunten Aanmaken Uit Knoop"
 
 msgid "The geometry's faces don't contain any area."
 msgstr "De vlakken van de geometrie bevatten geen enkel gebied."
@@ -9445,6 +10359,9 @@ msgstr "Oppervlakte Punten"
 
 msgid "Surface Points+Normal (Directed)"
 msgstr "Oppervlakte Punten+Normaal (Gericht)"
+
+msgid "Create Emission Points"
+msgstr "Emissiepunten Aanmaken"
 
 msgid "GPUParticles3D"
 msgstr "GPUParticles3D"
@@ -11358,9 +12275,15 @@ msgid "Exclude the files with the following expressions. Use \",\" to separate."
 msgstr ""
 "Sluit bestanden uit met de volgende expressies. Gebruik \",\" als scheiding."
 
+msgid "Example: res://addons,scenes/test/*.gd"
+msgstr "Voorbeeld: res://addons,scenes/test/*.gd"
+
 msgid "Include the files with the following expressions. Use \",\" to separate."
 msgstr ""
 "Neem bestanden mee met de volgende expressies. Gebruik \",\" als scheiding."
+
+msgid "Example: scripts,scenes/*/test.gd"
+msgstr "Voorbeeld: scripts,scenes/*/test.gd"
 
 msgid "Rename Symbol"
 msgstr "Symbool Hernoemen"
@@ -11575,18 +12498,20 @@ msgid "Importing theme failed. File is not a text editor theme file (.tet)."
 msgstr ""
 "Thema importeren mislukt. Bestand is geen teksteditorthemabestand (.tet)."
 
-msgid "Importing theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
+msgid ""
+"Importing theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
 msgstr ""
 "Thema importeren mislukt. Bestandsnaam mag niet \"Default\", \"Custom\" of "
-"\"Classic 2\" zijn."
+"\"Godot 2\" zijn."
 
 msgid "Importing theme failed. Failed to copy theme file."
 msgstr "Thema importeren mislukt. Kon themabestand niet kopiëren."
 
-msgid "Saving theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
+msgid ""
+"Saving theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
 msgstr ""
 "Thema opslaan mislukt. Bestandsnaam mag niet \"Default\", \"Custom\" of "
-"\"Classic 2\" zijn."
+"\"Godot 2\" zijn."
 
 msgid "Saving theme failed."
 msgstr "Thema opslaan mislukt."
@@ -11624,8 +12549,8 @@ msgstr "Thema importeren"
 msgid "Save Theme As..."
 msgstr "Thema opslaan als..."
 
-msgid "Open '%s' in online documentation."
-msgstr "\"%s\" in de Iron Engine-onlinedocumentatie openen."
+msgid "Open '%s' in Godot online documentation."
+msgstr "\"%s\" in de Godot-onlinedocumentatie openen."
 
 msgid "Open in Online Docs"
 msgstr "In onlinedocumentatie openen"
@@ -11633,8 +12558,8 @@ msgstr "In onlinedocumentatie openen"
 msgid "Online Docs"
 msgstr "Onlinedocumentatie"
 
-msgid "Open online documentation."
-msgstr "Iron Engine-onlinedocumentatie openen."
+msgid "Open Godot online documentation."
+msgstr "Godot-onlinedocumentatie openen."
 
 msgid "Find..."
 msgstr "Zoeken…"
@@ -12075,14 +13000,41 @@ msgstr "PulseAudio"
 msgid "ALSA"
 msgstr "ALSA"
 
+msgid "RenderingDevice"
+msgstr "RenderingDevice"
+
+msgid "Forward+ Renderer"
+msgstr "Vooruit+-renderer"
+
+msgid "Mobile Renderer"
+msgstr "Mobiele renderer"
+
+msgid "Vulkan"
+msgstr "Vulkan"
+
+msgid "D3D12"
+msgstr "D3D12"
+
+msgid "Metal"
+msgstr "Metal"
+
 msgid "OpenGL"
 msgstr "OpenGL"
 
 msgid "Physics Server (2D)"
 msgstr "Fysica-server (2D)"
 
+msgid "Godot Physics (2D)"
+msgstr "Godot Physics (2D)"
+
 msgid "Physics Server (3D)"
 msgstr "Fysica-server (3D)"
+
+msgid "Godot Physics (3D)"
+msgstr "Godot Physics (3D)"
+
+msgid "Jolt Physics"
+msgstr "Jolt Physics"
 
 msgid "Text Server: Fallback"
 msgstr "Tekstserver: Fallback"
@@ -12156,6 +13108,34 @@ msgstr "PulseAudio audiostuurprogramma (alleen op Linux)."
 msgid "ALSA audio driver (Linux only)."
 msgstr "ALSA audiostuurprogramma (alleen op Linux)."
 
+msgid "Forward+ renderer for advanced 3D graphics."
+msgstr "Vooruit+-renderer voor geavanceerde 3D-graphics."
+
+msgid "Mobile renderer for less advanced 3D graphics."
+msgstr "Mobiele renderer voor minder geavanceerd 3D-beeld."
+
+msgid "Vulkan backend of RenderingDevice."
+msgstr "Vulkan-backend voor RenderingDevice."
+
+msgid "Direct3D 12 backend of RenderingDevice."
+msgstr "Direct3D 12-backend voor RenderingDevice."
+
+msgid "Metal backend of RenderingDevice (Apple arm64 only)."
+msgstr "Metal-backend voor RenderingDevice (alleen op Apple arm64)."
+
+msgid "OpenGL backend (if disabled, the RenderingDevice backend is required)."
+msgstr ""
+"OpenGL-backend (indien uitgeschakeld is de RenderingDevice-backend vereist)."
+
+msgid "Godot Physics backend (2D)."
+msgstr "Godot Physics-backend (2D)."
+
+msgid "Godot Physics backend (3D)."
+msgstr "Godot Physics-backend (3D)."
+
+msgid "Jolt Physics backend (3D only)."
+msgstr "Jolt Physics-backend (alleen voor 3D)."
+
 msgid ""
 "Fallback implementation of Text Server\n"
 "Supports basic text layouts."
@@ -12215,6 +13195,13 @@ msgstr ""
 "Dit zal alle bestanden in het huidige project scannen om de gebruikte klassen "
 "te herkennen.\n"
 "De eerste scan kan een tijdje duren, zeker in grote projecten."
+
+msgid ""
+"Warning: Class detection for C# scripts is not currently available, and such "
+"files will be ignored."
+msgstr ""
+"Let op: Klasseherkenning is momenteel niet beschikbaar voor C#-scripts, en "
+"dergelijke bestanden zullen dus genegeerd worden."
 
 msgid "Scanning Project for Used Classes"
 msgstr "Project op gebruikte klassen scannen"
@@ -12321,6 +13308,9 @@ msgstr ""
 "Faciliteert het bewerken van scripts door middel van de geïntegreerde script-"
 "bewerker."
 
+msgid "Provides built-in access to the Asset Store."
+msgstr "Geeft ingebouwde toegang tot de Asset-winkel."
+
 msgid "Allows editing the node hierarchy in the Scene dock."
 msgstr ""
 "Faciliteert het bewerken van de knoop-hiërarchie langs het Scène-paneel."
@@ -12420,8 +13410,8 @@ msgstr ""
 msgid "New profile name:"
 msgstr "Nieuwe profielnaam:"
 
-msgid "Iron Engine Feature Profile"
-msgstr "Iron Engine-eigenschappenprofiel"
+msgid "Godot Feature Profile"
+msgstr "Godot-eigenschappenprofiel"
 
 msgid "Import Profile(s)"
 msgstr "Profiel(en) importeren"
@@ -12708,6 +13698,9 @@ msgstr "Invoeractie Hernoemen"
 msgid "Update Input Action Order"
 msgstr "Volgorde Invoeracties Bijwerken"
 
+msgid "Project Settings (project.godot)"
+msgstr "Projectinstellingen (project.godot)"
+
 msgid "Changed settings will be applied to the editor after restarting."
 msgstr ""
 "Gewijzigde instellingen zullen worden toegepast op de editor na herstarten."
@@ -12765,6 +13758,9 @@ msgstr "Shader Aanmaken"
 
 msgid "Shader Editor"
 msgstr "Shader-bewerker"
+
+msgid "ShaderFile"
+msgstr "Shader-bestand"
 
 msgctxt "Locale"
 msgid "Script:"
@@ -13123,6 +14119,15 @@ msgstr "Vorige"
 
 msgid "AudioStreamInteractive Transition Editor"
 msgstr "AudoStreamInteractie Overgangseditor"
+
+msgid "Determining optimal atlas size"
+msgstr "Optimale atlasgrootte aan het bepalen"
+
+msgid "Begin Bake"
+msgstr "Begin lichtberekening"
+
+msgid "Denoising"
+msgstr "Ruisvrij maken"
 
 msgid "Class name can't be a reserved keyword"
 msgstr "Klassennaam kan geen gereserveerd sleutelwoord zijn"
@@ -14699,9 +15704,12 @@ msgstr ""
 msgid "4D vector parameter."
 msgstr "4D-vectorparameter."
 
-msgid "Custom Iron shader language expression, with custom amount of input and output ports. This is a direct injection of code into the vertex/fragment/light function, do not use it to write the function declarations inside."
+msgid ""
+"Custom Godot Shader Language expression, with custom amount of input and "
+"output ports. This is a direct injection of code into the vertex/fragment/"
+"light function, do not use it to write the function declarations inside."
 msgstr ""
-"Aangepaste Iron Engine Shader Language expressie, met aangepast aantal in- en "
+"Aangepaste Godot Shader Language expressie, met aangepast aantal in- en "
 "uitvoerpoorten. Dit is een directe injectie van code in de vertex/fragment/"
 "light functie, niet gebruiken om functie declaraties in te schrijven."
 
@@ -14797,6 +15805,13 @@ msgstr "Kon Android sdk build-tools apksigner commando niet vinden."
 
 msgid "Please check in the Android SDK directory specified in Editor Settings."
 msgstr "Controleer de opgegeven Android SDK map in de editor-instellingen."
+
+msgid ""
+"The \"%s\" renderer is designed for Desktop devices, and is not suitable for "
+"Android devices."
+msgstr ""
+"De \"%s-renderer is ontworpen voor Desktop-toestellen, en is niet geschikt "
+"voor Android-toestellen."
 
 msgid "Signing release APK..."
 msgstr "Release-APK signeren..."
@@ -15009,13 +16024,41 @@ msgstr ""
 msgid "Nothing is visible because no mesh has been assigned."
 msgstr "Niets is zichtbaar want geen mesh is toegewezen."
 
+msgid "Fog Volumes are only visible when using the Forward+ renderer."
+msgstr ""
+"Mistvolumes zijn alleen beschikbaar wanneer je de Forward+-renderer gebruikt."
+
 msgid "Nothing is visible because meshes have not been assigned to draw passes."
 msgstr ""
 "Niets is zichtbaar want meshes zijn niet toegewezen aan de tekendoorlopen "
 "(draw passes)."
 
+msgid "Generating Probe Volumes"
+msgstr "Sonde volumes aan het genereren"
+
+msgid ""
+"Lightmaps can only be baked from a GPU that supports the RenderingDevice "
+"backends.\n"
+"Your GPU (%s) does not support RenderingDevice, as it does not support "
+"Vulkan, Direct3D 12, or Metal.\n"
+"Lightmap baking will not be available on this device, although rendering "
+"existing baked lightmaps will work."
+msgstr ""
+"Lightmaps kunnen alleen worden gebakken vanaf een GPU die de RenderingDevice-"
+"backends ondersteunt.\n"
+"Je GPU (%s) ondersteunt geen RenderingDevice, omdat het geen ondersteuning "
+"heeft voor Vulkan, Direct3D 12 of Metal.\n"
+"Lightmap-bakken zal niet beschikbaar zijn op dit toestel, maar het renderen "
+"van bestaande gebakken lightmaps zal nog wel werken."
+
 msgid "This body will be ignored until you set a mesh."
 msgstr "Dit lichaam zal worden genegeerd totdat je een mesh instelt."
+
+msgid "Plotting Meshes"
+msgstr "Plotten van Meshes"
+
+msgid "Finishing Plot"
+msgstr "Plotten Voltooid"
 
 msgid "XROrigin3D requires an XRCamera3D child node."
 msgstr "XROrigin3D heeft een XRCamera3D nodig als kindknoop."

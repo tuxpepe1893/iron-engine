@@ -216,14 +216,14 @@
 # DatVex <kinorealme241@gmail.com>, 2026.
 # Alexander Dmitriev <dmitriev8925@gmail.com>, 2026.
 # bobojon ToT CaMuu Bob <bobojonwarcraftleft@users.noreply.hosted.weblate.org>, 2026.
+# Daleon <daleonog@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Iron Engine properties\n"
+"Project-Id-Version: Godot Engine properties\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-11-17 17:48+0000\n"
-"Last-Translator: bobojon ToT CaMuu Bob "
-"<bobojonwarcraftleft@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-07 16:12+0000\n"
+"Last-Translator: Daleon <daleonog@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/godot-engine/"
 "godot-properties/ru/>\n"
 "Language: ru\n"
@@ -232,7 +232,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgid "Application"
 msgstr "Приложение"
@@ -414,6 +414,9 @@ msgstr "Шины"
 msgid "Default Bus Layout"
 msgstr "Макет шины по умолчанию"
 
+msgid "GUI Theme Bus"
+msgstr "Шина тем GUI"
+
 msgid "Default Playback Type"
 msgstr "Тип воспроизведения по умолчанию"
 
@@ -579,14 +582,62 @@ msgstr "Динамические шрифты"
 msgid "Use Oversampling"
 msgstr "Использовать передискретизацию"
 
+msgid "Auto Focus Strategy"
+msgstr "Стратегия автоматической установки фокуса"
+
+msgid "Rendering Device"
+msgstr "Устройство рендеринга"
+
 msgid "V-Sync"
 msgstr "Вертикальная синхронизация"
+
+msgid "Frame Queue Size"
+msgstr "Размер очереди кадров"
+
+msgid "Swapchain Image Count"
+msgstr "Количество изображений цепочки буферов"
+
+msgid "Staging Buffer"
+msgstr "Промежуточный буфер"
+
+msgid "Block Size (KB)"
+msgstr "Размер блока (КБ)"
 
 msgid "Max Size (MB)"
 msgstr "Макс. размер (МБ)"
 
+msgid "Texture Upload Region Size Px"
+msgstr "Размер области для отправки текстуры, пкс"
+
+msgid "Texture Download Region Size Px"
+msgstr "Размер области загрузки текстуры Px"
+
+msgid "Pipeline Cache"
+msgstr "Кэш конвейера"
+
 msgid "Enable"
 msgstr "Включить"
+
+msgid "Save Chunk Size (MB)"
+msgstr "Размер блока сохранения (МБ)"
+
+msgid "Vulkan"
+msgstr "Vulkan"
+
+msgid "Max Descriptors per Pool"
+msgstr "Макс. кол-во дескрипторов на пул"
+
+msgid "D3D12"
+msgstr "Direct3D 12"
+
+msgid "Max Resource Descriptors"
+msgstr "Максимальное количество дескрипторов ресурсов"
+
+msgid "Max Sampler Descriptors"
+msgstr "Дескрипторы Max Sampler"
+
+msgid "Agility SDK Version"
+msgstr "Версия Agility SDK"
 
 msgid "Textures"
 msgstr "Текстуры"
@@ -629,6 +680,9 @@ msgstr "Отключить мертвую зону для прокрутки"
 
 msgid "Windows"
 msgstr "Windows"
+
+msgid "Disable Raw Event Bulk Processing"
+msgstr "Отключить пакетную обработку необработанных событий"
 
 msgid "Navigation"
 msgstr "Навигация"
@@ -987,6 +1041,9 @@ msgstr "Unix"
 msgid "Packet Peer Stream"
 msgstr "Пакетный одноранговый поток"
 
+msgid "Max Buffer (Power of 2)"
+msgstr "Макс. буфер (степень двух)"
+
 msgid "TLS"
 msgstr "TLS"
 
@@ -1004,6 +1061,9 @@ msgstr "Коэффициент потоков с низким приоритет
 
 msgid "Target"
 msgstr "Цель"
+
+msgid "Score"
+msgstr "Очки"
 
 msgid "Start Offset"
 msgstr "Начальное смещение"
@@ -1236,6 +1296,9 @@ msgstr "Возможности"
 msgid "Access Wi-Fi"
 msgstr "Доступ к Wi-Fi"
 
+msgid "Shader Baker"
+msgstr "Бейкер шейдеров"
+
 msgid "Enabled"
 msgstr "Включено"
 
@@ -1310,6 +1373,9 @@ msgstr "Редактирование целого числа"
 
 msgid "Deferred Drag Mode"
 msgstr "Режим отложенного перетаскивания"
+
+msgid "Inspector Property Height"
+msgstr "Высота свойства инспектора"
 
 msgid "Font Uneditable Color"
 msgstr "Цвет текста, когда редактирование отключено"
@@ -1632,6 +1698,9 @@ msgstr "Библиотека сеток"
 
 msgid "Use Node Names as Mesh Names"
 msgstr "Использовать названия узлов как названия имен"
+
+msgid "Create Categories From Hierarchy"
+msgstr "Создавать категории на основе иерархии"
 
 msgid "Array Mesh"
 msgstr "Массив мешей"
@@ -2116,8 +2185,14 @@ msgstr "Локализация"
 msgid "Editor Language"
 msgstr "Язык редактора"
 
+msgid "Asset Store"
+msgstr "Магазин Ассетов"
+
 msgid "Use Threads"
 msgstr "Использовать потоки"
+
+msgid "Available URLs"
+msgstr "Доступные URL-лы"
 
 msgid "Localize Settings"
 msgstr "Настройки Локализации"
@@ -2155,6 +2230,9 @@ msgstr "Драйвер планшета"
 msgid "Project Manager Screen"
 msgstr "Экран менеджера проекта"
 
+msgid "Check for Updates"
+msgstr "Проверьте наличие обновлений"
+
 msgid "Use Embedded Menu"
 msgstr "Использовать встроенное меню"
 
@@ -2163,6 +2241,9 @@ msgstr "Использовать нативные файловые диалог�
 
 msgid "Expand to Title"
 msgstr "Развернуть до заголовка"
+
+msgid "Max Sticky Tree Items"
+msgstr "Максимальное количество закреплённых элементов дерева"
 
 msgid "Main Font Size"
 msgstr "Размер основного шрифта"
@@ -2258,6 +2339,9 @@ msgstr "Непрерывное обновление"
 
 msgid "Collapse Main Menu"
 msgstr "Свернуть главное меню"
+
+msgid "Show Renderer Selector"
+msgstr "Показывать выбор рендерера"
 
 msgid "Scene Tree"
 msgstr "Дерево сцены"
@@ -2764,6 +2848,9 @@ msgstr "Открывать основной скрипт при смене сц�
 msgid "Drop Preload Resources as UID"
 msgstr "Отменить предварительную загрузку ресурсов как UID"
 
+msgid "Diagnostics"
+msgstr "Диагностика"
+
 msgid "Enable Tooltips"
 msgstr "Включить подсказки"
 
@@ -2868,6 +2955,9 @@ msgstr "Примеры референсов на класс"
 
 msgid "Sort Functions Alphabetically"
 msgstr "Сортировать функции по алфавиту"
+
+msgid "Show Property Setters and Getters"
+msgstr "Показывать сеттеры и геттеры свойств"
 
 msgid "Grid Map"
 msgstr "Карта с сеткой"
@@ -3376,8 +3466,17 @@ msgstr "Удалённый хост"
 msgid "Language Server"
 msgstr "Языковой сервер"
 
+msgid "Enable Smart Resolve"
+msgstr "Включить интеллектуальное разрешение"
+
+msgid "Show Native Symbols in Editor"
+msgstr "Показывать нативные символы в редакторе"
+
 msgid "Use Thread"
 msgstr "Использовать поток"
+
+msgid "Poll Limit (µsec)"
+msgstr "Лимит опроса (мкс)"
 
 msgid "Debugger"
 msgstr "Отладчик"
@@ -3432,6 +3531,9 @@ msgstr "Порядок сортировки"
 
 msgid "Directory Naming Convention"
 msgstr "Соглашение об именовании каталогов"
+
+msgid "Default Renderer"
+msgstr "Рендерер по умолчанию"
 
 msgid "Connection Colors"
 msgstr "Цвета соединения"
@@ -3538,6 +3640,15 @@ msgstr "Макс. кол-во файлов журнала"
 msgid "Driver"
 msgstr "Драйвер"
 
+msgid "Fallback to Vulkan"
+msgstr "Использовать запасной вариант (Vulkan)"
+
+msgid "Fallback to D3D12"
+msgstr "Использовать запасной вариант (D3D12)"
+
+msgid "Fallback to OpenGL 3"
+msgstr "Возврат к OpenGL 3"
+
 msgid "GL Compatibility"
 msgstr "GL-совместимость"
 
@@ -3642,6 +3753,9 @@ msgstr "Фовеация с отслеживанием глаз"
 
 msgid "Foveation with Subsampled Images"
 msgstr "Фовеация с субсемплированными изображениями"
+
+msgid "Create Default Foveated Inset Viewport"
+msgstr "Создать стандартное встроенное окно просмотра с фовеальным рендерингом"
 
 msgid "Submit Depth Buffer"
 msgstr "Применить буфер глубины"
@@ -4039,6 +4153,156 @@ msgstr "FBX2glTF"
 msgid "GDScript"
 msgstr "GDScript"
 
+msgid "Max Call Stack"
+msgstr "Макс. размер стека вызовов"
+
+msgid "Always Track Call Stacks"
+msgstr "Всегда отслеживать стек вызовов"
+
+msgid "Always Track Local Variables"
+msgstr "Всегда отслеживать локальные переменные"
+
+msgid "Renamed in Godot 4 Hint"
+msgstr "Переименовано в Godot 4 Hint"
+
+msgid "Unassigned Variable"
+msgstr "Неназначенная Переменная"
+
+msgid "Unassigned Variable Op Assign"
+msgstr "Неназначенная переменная Операция Назначение"
+
+msgid "Unused Variable"
+msgstr "Неиспользуемая переменная"
+
+msgid "Unused Local Constant"
+msgstr "Неиспользуемая Локальная Константа"
+
+msgid "Unused Private Class Variable"
+msgstr "Неиспользуемая Частная Переменная Класса"
+
+msgid "Unused Parameter"
+msgstr "Неиспользуемый параметр"
+
+msgid "Unused Signal"
+msgstr "Неиспользованный сигнал"
+
+msgid "Shadowed Variable"
+msgstr "Затененная переменная"
+
+msgid "Shadowed Variable Base Class"
+msgstr "Базовый класс затенённой переменной"
+
+msgid "Shadowed Global Identifier"
+msgstr "Теневой глобальный идентификатор"
+
+msgid "Unreachable Code"
+msgstr "Недопустимый код"
+
+msgid "Unreachable Pattern"
+msgstr "Недопустимый шаблон"
+
+msgid "Standalone Expression"
+msgstr "Отдельное выражение"
+
+msgid "Standalone Ternary"
+msgstr "Автономный тернарный"
+
+msgid "Incompatible Ternary"
+msgstr "Несовместимые троичные (Ternary)"
+
+msgid "Untyped Declaration"
+msgstr "Нетипизированное объявление"
+
+msgid "Inferred Declaration"
+msgstr "Выведенное объявление"
+
+msgid "Unsafe Property Access"
+msgstr "Небезопасный доступ к Свойству"
+
+msgid "Unsafe Method Access"
+msgstr "Небезопасный метод доступа"
+
+msgid "Unsafe Cast"
+msgstr "Небезопасный состав (Cast)"
+
+msgid "Unsafe Call Argument"
+msgstr "Небезопасный аргумент вызова"
+
+msgid "Unsafe Void Return"
+msgstr "Небезопасный Недействительный Возврат"
+
+msgid "Return Value Discarded"
+msgstr "Возвращаемое Значение Выброшено"
+
+msgid "Static Called On Instance"
+msgstr "Статический Вызывается в Экземпляре класса"
+
+msgid "Missing Tool"
+msgstr "Отсутствует инструмент"
+
+msgid "Redundant Static Unload"
+msgstr "Избыточная Статическая Разгрузка"
+
+msgid "Redundant Await"
+msgstr "Избыточное Ожидание"
+
+msgid "Missing Await"
+msgstr "Отсутствующее ожидание"
+
+msgid "Assert Always True"
+msgstr "Утверждать Всегда Верно (Assert Always True)"
+
+msgid "Assert Always False"
+msgstr "Утверждать всегда ложно (Assert Always False)"
+
+msgid "Integer Division"
+msgstr "Целочисленное Деление"
+
+msgid "Narrowing Conversion"
+msgstr "Сужающее преобразование"
+
+msgid "Int As Enum Without Cast"
+msgstr "Int как перечисление без приведения типа"
+
+msgid "Int As Enum Without Match"
+msgstr "Int как перечисление без сопоставления"
+
+msgid "Enum Variable Without Default"
+msgstr "Переменная Enum без значения по умолчанию"
+
+msgid "Empty File"
+msgstr "Пустой файл"
+
+msgid "Deprecated Keyword"
+msgstr "Устаревшее ключевое слово"
+
+msgid "Confusable Identifier"
+msgstr "Запутанный идентификатор"
+
+msgid "Confusable Local Declaration"
+msgstr "Запутанная локальная декларация"
+
+msgid "Confusable Local Usage"
+msgstr "Запутанное локальное использование"
+
+msgid "Confusable Capture Reassignment"
+msgstr "Спутанное переназначение захвата"
+
+msgid "Confusable Temporary Modification"
+msgstr "Запутанная временная модификация"
+
+msgid "Inference On Variant"
+msgstr "Вывод по варианту"
+
+msgid "Native Method Override"
+msgstr "Переопределение Собственного Метода"
+
+msgid "Get Node Default Without Onready"
+msgstr "Получить узел по умолчанию без Onready"
+
+msgid "Onready With Export"
+msgstr "Готово к экспорту"
+
 msgid "Copyright"
 msgstr "Авторские права"
 
@@ -4298,10 +4562,10 @@ msgid "Visible"
 msgstr "Видимый"
 
 msgid "glTF to Godot Expression"
-msgstr "glTF к выражению Iron Engine"
+msgstr "glTF к выражению Godot"
 
 msgid "Godot to glTF Expression"
-msgstr "Iron Engine к выражению glTF"
+msgstr "Godot к выражению glTF"
 
 msgid "Node Paths"
 msgstr "Пути к узлам"
@@ -4322,7 +4586,7 @@ msgid "Roots"
 msgstr "Корни"
 
 msgid "Godot Bone Node"
-msgstr "Узел кости Iron Engine"
+msgstr "Узел кости Godot"
 
 msgid "Skin Root"
 msgstr "Корень скина"
@@ -4334,7 +4598,7 @@ msgid "Non Joints"
 msgstr "Не суставы"
 
 msgid "Godot Skin"
-msgstr "Скин Iron Engine"
+msgstr "Скин Godot"
 
 msgid "Src Image"
 msgstr "Исходное изображение"
@@ -4393,17 +4657,110 @@ msgstr "Время затухания"
 msgid "Stream Count"
 msgstr "Количество потоков"
 
+msgid "Jolt Physics 3D"
+msgstr "Jolt Physics 3D"
+
 msgid "Simulation"
 msgstr "Симуляция"
+
+msgid "Velocity Steps"
+msgstr "Шаги скорости"
+
+msgid "Position Steps"
+msgstr "Шаги позиции"
+
+msgid "Use Enhanced Internal Edge Removal"
+msgstr "Использовать расширенное удаление внутренних сторон"
+
+msgid "Generate All Kinematic Contacts"
+msgstr "Генерировать все кинематические контакты"
+
+msgid "Penetration Slop"
+msgstr "Допуск проникновения"
+
+msgid "Speculative Contact Distance"
+msgstr "Расстояние предположительного контакта"
+
+msgid "Baumgarte Stabilization Factor"
+msgstr "Коэффициент стабилизации Баумгарта"
+
+msgid "Soft Body Point Radius"
+msgstr "Радиус точки мягкого тела"
+
+msgid "Bounce Velocity Threshold"
+msgstr "Порог скорости отскока"
+
+msgid "Allow Sleep"
+msgstr "Разрешить сон"
+
+msgid "Sleep Velocity Threshold"
+msgstr "Пороговая скорость для перехода в спящий режим"
+
+msgid "Sleep Time Threshold"
+msgstr "Порог времени для сна"
+
+msgid "Continuous CD Movement Threshold"
+msgstr "Порог продолжительного движения CD"
+
+msgid "Continuous CD Max Penetration"
+msgstr "Максимальное проникновение при непрерывном обнаружении столкновений"
+
+msgid "Body Pair Contact Cache Enabled"
+msgstr "Кэш контакта пары тел включен"
+
+msgid "Body Pair Contact Cache Distance Threshold"
+msgstr "Порог расстояния кэша контакта пары тел"
+
+msgid "Body Pair Contact Cache Angle Threshold"
+msgstr "Порог угла кэша контакта пары тел"
 
 msgid "Queries"
 msgstr "Запросы"
 
+msgid "Enable Ray Cast Face Index"
+msgstr "Включить индекс лица Ray Cast"
+
+msgid "Motion Queries"
+msgstr "Запросы движения"
+
+msgid "Recovery Iterations"
+msgstr "Итерации восстановления"
+
+msgid "Recovery Amount"
+msgstr "Объём восстановления"
+
 msgid "Collisions"
 msgstr "Столкновения"
 
+msgid "Collision Margin Fraction"
+msgstr "Доля отступа при столкновении"
+
+msgid "Active Edge Threshold"
+msgstr "Порог активного края"
+
+msgid "World Node"
+msgstr "Основной узел физической среды"
+
+msgid "Temporary Memory Buffer Size"
+msgstr "Размер буфера памяти"
+
+msgid "World Boundary Shape Size"
+msgstr "Размер формы границы мира"
+
+msgid "Max Linear Velocity"
+msgstr "Максимальная линейная скорость"
+
 msgid "Max Angular Velocity"
 msgstr "Максимальная угловая скорость"
+
+msgid "Max Bodies"
+msgstr "Макс. количество тел"
+
+msgid "Max Body Pairs"
+msgstr "Макс. количество пар тел"
+
+msgid "Max Contact Constraints"
+msgstr "Ограничение макс. количества контактов"
 
 msgid "Lightmapping"
 msgstr "Карты освещения"
@@ -4411,8 +4768,47 @@ msgstr "Карты освещения"
 msgid "Bake Quality"
 msgstr "Качество запекания"
 
+msgid "Low Quality Ray Count"
+msgstr "Количество лучей низкого качества"
+
+msgid "Medium Quality Ray Count"
+msgstr "Количество лучей среднего качества"
+
+msgid "High Quality Ray Count"
+msgstr "Количество лучей высокого качества"
+
+msgid "Ultra Quality Ray Count"
+msgstr "Количество лучей ультракачества"
+
+msgid "Bake Performance"
+msgstr "Производительность запекания"
+
+msgid "Max Rays per Pass"
+msgstr "Макс. кол-во лучей за проход"
+
 msgid "Region Size"
 msgstr "Размер области"
+
+msgid "Max Transparency Rays"
+msgstr "Макс. количество лучей прозрачности"
+
+msgid "Low Quality Probe Ray Count"
+msgstr "Количество лучей зонда низкого качества"
+
+msgid "Medium Quality Probe Ray Count"
+msgstr "Количество лучей зонда среднего качества"
+
+msgid "High Quality Probe Ray Count"
+msgstr "Количество лучей зонда высокого качества"
+
+msgid "Ultra Quality Probe Ray Count"
+msgstr "Количество лучей зонда ультракачества"
+
+msgid "Max Rays per Probe Pass"
+msgstr "Макс. кол-во лучей за проход зонда"
+
+msgid "Denoising"
+msgstr "Шумоподавление"
 
 msgid "Denoiser"
 msgstr "Шумоподавитель"
@@ -4440,6 +4836,9 @@ msgstr "K1"
 
 msgid "K2"
 msgstr "K2"
+
+msgid "Vulkan VRS"
+msgstr "Vulkan VRS"
 
 msgid "Min Radius"
 msgstr "Мин. радиус"
@@ -5238,7 +5637,7 @@ msgid "Splash Screen"
 msgstr "Экран заставки"
 
 msgid "Disable Godot Boot Splash"
-msgstr "Отключить загрузочную заставку Iron Engine"
+msgstr "Отключить загрузочную заставку Godot"
 
 msgid "Background Color"
 msgstr "Цвет фона"
@@ -5711,6 +6110,9 @@ msgstr "Описание использования портативных то�
 msgid "Removable Volumes Usage Description Localized"
 msgstr "Локализованное описание использования портативных томов"
 
+msgid "Min visionOS Version"
+msgstr "Минимальная версия visionOS"
+
 msgid "Web"
 msgstr "Web"
 
@@ -5790,7 +6192,7 @@ msgid "Emscripten Pool Size"
 msgstr "Размер пула памяти Emscripten"
 
 msgid "Godot Pool Size"
-msgstr "Размера пула памяти Iron Engine"
+msgstr "Размера пула памяти Godot"
 
 msgid "signtool"
 msgstr "signtool"
@@ -5833,6 +6235,12 @@ msgstr "Описание файла"
 
 msgid "Trademarks"
 msgstr "Торговые марки"
+
+msgid "Export D3D12"
+msgstr "Экспорт D3D12"
+
+msgid "D3D12 Agility SDK Multiarch"
+msgstr "Мультиархитектура Agility SDK D3D12"
 
 msgid "Sprite Frames"
 msgstr "Кадры спрайта"
@@ -10316,6 +10724,9 @@ msgstr "Пути"
 msgid "Geometry Color"
 msgstr "Цвет геометрии"
 
+msgid "Geometry Width"
+msgstr "Ширина геометрии"
+
 msgid "Max Contacts Displayed"
 msgstr "Макс. кол-во отображаемых контактов"
 
@@ -11006,6 +11417,27 @@ msgstr "Кол-во строк Texture2D в спрайтовой таблице"
 
 msgid "Particles Anim Loop"
 msgstr "Цикл анимации частиц"
+
+msgid "Effect Callback Type"
+msgstr "Тип обратного вызова эффекта"
+
+msgid "Access Resolved Color"
+msgstr "Доступ к разрешённому цвету"
+
+msgid "Access Resolved Depth"
+msgstr "Доступ к разрешённой глубине"
+
+msgid "Needs Motion Vectors"
+msgstr "Требуются векторы движения"
+
+msgid "Needs Normal Roughness"
+msgstr "Требуется шероховатость нормалей"
+
+msgid "Needs Separate Specular"
+msgstr "Требуется отдельный блик"
+
+msgid "Compositor Effects"
+msgstr "Эффекты компоновщика"
 
 msgid "Load Path"
 msgstr "Путь к файлу"
@@ -12084,17 +12516,29 @@ msgstr "Включить краевые линии"
 msgid "Enable Geometry Face Random Color"
 msgstr "Включить случайный цвет каждой грани геометрии"
 
+msgid "Enable Link Connections"
+msgstr "Включить соединения по каналу"
+
 msgid "Enable Agent Paths"
 msgstr "Включить пути агентов"
 
 msgid "Agent Path Point Size"
 msgstr "Размер точки пути агента"
 
+msgid "Agents Radius Color"
+msgstr "Цвет радиуса агентов"
+
 msgid "Obstacles Radius Color"
 msgstr "Цвет радиуса препятствий"
 
+msgid "Obstacles Static Face Pushin Color"
+msgstr "Цвет граней статичных препятствий при вталкивании"
+
 msgid "Obstacles Static Edge Pushin Color"
 msgstr "Цвет краёв статичных препятствий при вталкивании"
+
+msgid "Obstacles Static Face Pushout Color"
+msgstr "Цвет граней статичных препятствий при выталкивании"
 
 msgid "Obstacles Static Edge Pushout Color"
 msgstr "Цвет краёв статичных препятствий при выталкивании"
@@ -12168,6 +12612,9 @@ msgstr "Пороговая угловая скорость для сна"
 msgid "Time Before Sleep"
 msgstr "Время до сна"
 
+msgid "Solver Iterations"
+msgstr "Итерации решателя"
+
 msgid "Contact Recycle Radius"
 msgstr ""
 "Макс. расстояние, на которое должна переместиться пара тел для пересчёта "
@@ -12240,8 +12687,26 @@ msgstr "Вершина"
 msgid "Fragment"
 msgstr "Фрагмент"
 
+msgid "Tesselation Control"
+msgstr "Настройка тесселяции"
+
+msgid "Tesselation Evaluation"
+msgstr "Расчёт тесселяции"
+
 msgid "Compute"
 msgstr "Расчёт"
+
+msgid "Raygen"
+msgstr "Генерация лучей"
+
+msgid "Any Hit"
+msgstr "Любой результат"
+
+msgid "Closest Hit"
+msgstr "Ближайшее пересечение"
+
+msgid "Miss"
+msgstr "Промах"
 
 msgid "Intersection"
 msgstr "Пересечение"
@@ -12249,8 +12714,26 @@ msgstr "Пересечение"
 msgid "Syntax"
 msgstr "Синтаксис"
 
+msgid "Bytecode"
+msgstr "Байт-код"
+
+msgid "Compile Error"
+msgstr "Ошибка компиляции"
+
+msgid "Base Error"
+msgstr "Базовая ошибка"
+
 msgid "IDs"
 msgstr "Идентификаторы"
+
+msgid "Constant ID"
+msgstr "Идентификатор константы"
+
+msgid "Sample Masks"
+msgstr "Маски сэмплирования"
+
+msgid "Specialization Constants"
+msgstr "Константы специализации"
 
 msgid "Render Loop Enabled"
 msgstr "Включить цикл рендеринга"
@@ -12263,6 +12746,12 @@ msgstr "Импорт S3TC BPTC"
 
 msgid "Import ETC2 ASTC"
 msgstr "Импорт ETC2 ASTC"
+
+msgid "Compress with GPU"
+msgstr "Сжатие на GPU"
+
+msgid "Cache GPU Compressor"
+msgstr "Кэш-компрессор GPU"
 
 msgid "Lossless Compression"
 msgstr "Сжатие без потерь"
@@ -12285,11 +12774,23 @@ msgstr "Перенос времени (в секундах)"
 msgid "Use Physical Light Units"
 msgstr "Использовать для источников света единицы на физической основе"
 
+msgid "Soft Shadow Filter Quality"
+msgstr "Качество фильтра мягких теней"
+
+msgid "Atlas 16 Bits"
+msgstr "Атлас 16 бит"
+
 msgid "Shadow Atlas"
 msgstr "Атлас теней"
 
+msgid "Batching"
+msgstr "Пакетирование"
+
 msgid "Item Buffer Size"
 msgstr "Размер буфера элементов"
+
+msgid "Uniform Set Cache Size"
+msgstr "Размер кэша наборов униформ"
 
 msgid "Shader Compiler"
 msgstr "Компилятор шейдеров"
@@ -12297,20 +12798,80 @@ msgstr "Компилятор шейдеров"
 msgid "Shader Cache"
 msgstr "Кэш шейдеров"
 
+msgid "Use Zstd Compression"
+msgstr "Использовать сжатие zstd"
+
+msgid "Strip Debug"
+msgstr "Убрать данные отладки"
+
 msgid "Reflections"
 msgstr "Отражения"
+
+msgid "Sky Reflections"
+msgstr "Отражения неба"
+
+msgid "Roughness Layers"
+msgstr "Слои шероховатости"
+
+msgid "Texture Array Reflections"
+msgstr "Массивы текстур для отражений"
+
+msgid "GGX Samples"
+msgstr "Сэмплы GGX"
+
+msgid "Fast Filter High Quality"
+msgstr "Высокое качество быстрого фильтра"
+
+msgid "Reflection Atlas"
+msgstr "Атлас отражений"
+
+msgid "Reflection Size"
+msgstr "Размер отражения"
+
+msgid "Reflection Count"
+msgstr "Количество отражений"
+
+msgid "Specular Occlusion"
+msgstr "Эффект затенения бликов"
 
 msgid "GI"
 msgstr "Глобальное освещение"
 
+msgid "Use Half Resolution"
+msgstr "Использовать половинное разрешение"
+
 msgid "Overrides"
 msgstr "Переопределить"
+
+msgid "Force Vertex Shading"
+msgstr "Принудительное затенение вершин"
+
+msgid "Force Lambert over Burley"
+msgstr "Принудительное использование модели освещения Ламберта, а не Берли"
+
+msgid "Depth Prepass"
+msgstr "Предпроход глубины"
+
+msgid "Disable for Vendors"
+msgstr "Отключить для поставщиков"
 
 msgid "Default Filters"
 msgstr "Фильтры по умолчанию"
 
 msgid "Use Nearest Mipmap Filter"
 msgstr "Использовать фильтр по ближайшей MIP-карте"
+
+msgid "Depth of Field"
+msgstr "Глубина резкости"
+
+msgid "Depth of Field Bokeh Shape"
+msgstr "Форма боке глубины резкости"
+
+msgid "Depth of Field Bokeh Quality"
+msgstr "Качество боке глубины резкости"
+
+msgid "Depth of Field Use Jitter"
+msgstr "Использовать джиттер для глубины резкости"
 
 msgid "Half Size"
 msgstr "Половинный размер"
@@ -12330,20 +12891,50 @@ msgstr "Исчезание до"
 msgid "HDR 2D"
 msgstr "2D HDR"
 
+msgid "Screen Space Roughness Limiter"
+msgstr "Ограничитель шероховатости экранного пространства"
+
+msgid "SMAA Edge Detection Threshold"
+msgstr "Порог чувствительности обнаружения краёв при применении SMAA"
+
 msgid "Decals"
 msgstr "Декали"
+
+msgid "Light Projectors"
+msgstr "Прожекторы света"
 
 msgid "Occlusion Rays per Thread"
 msgstr "Лучи окклюзии на поток"
 
+msgid "Upscale Mode"
+msgstr "Режим увеличения разрешения"
+
+msgid "Screen Space Reflection"
+msgstr "Отражение экранного пространства"
+
 msgid "Subsurface Scattering"
 msgstr "Подповерхностное рассеяние"
+
+msgid "Subsurface Scattering Quality"
+msgstr "Качество подповерхностного рассеяния"
+
+msgid "Subsurface Scattering Scale"
+msgstr "Масштаб подповерхностного рассеяния"
+
+msgid "Subsurface Scattering Depth Scale"
+msgstr "Шкала глубины подповерхностного рассеяния"
 
 msgid "Global Shader Variables"
 msgstr "Глобальные переменные шейдера"
 
 msgid "Buffer Size"
 msgstr "Размер буфера"
+
+msgid "Probe Capture"
+msgstr "Захват зонда"
+
+msgid "Update Speed"
+msgstr "Скорость обновления"
 
 msgid "Primitive Meshes"
 msgstr "Сетки примитивов"
@@ -12354,6 +12945,27 @@ msgstr "Размер текселя"
 msgid "Lightmap GI"
 msgstr "Карта глобального освещения"
 
+msgid "Use Bicubic Filter"
+msgstr "Использовать бикубический фильтр"
+
+msgid "Probe Ray Count"
+msgstr "Количество лучей зонда"
+
+msgid "Frames to Converge"
+msgstr "Кадры для совмещения"
+
+msgid "Frames to Update Lights"
+msgstr "Кадры для обновления источников света"
+
+msgid "Use Legacy Blending"
+msgstr "Использовать устаревшее смешивание"
+
+msgid "Volume Size"
+msgstr "Размер объёма"
+
+msgid "Volume Depth"
+msgstr "Глубина объёма"
+
 msgid "Spatial Indexer"
 msgstr "Пространственный индексатор"
 
@@ -12363,8 +12975,23 @@ msgstr "Итерации обновления на кадр"
 msgid "Threaded Cull Minimum Instances"
 msgstr "Мин. кол-во экземпляров поточного отсечения"
 
+msgid "Cluster Builder"
+msgstr "Сборщик кластеров"
+
+msgid "Max Clustered Elements"
+msgstr "Макс. кол-во кластеризованных элементов"
+
 msgid "OpenGL"
 msgstr "OpenGL"
+
+msgid "Max Renderable Elements"
+msgstr "Макс. кол-во элементов для рендеринга"
+
+msgid "Max Renderable Lights"
+msgstr "Макс. кол-во источников света для рендеринга"
+
+msgid "Max Lights per Object"
+msgstr "Макс. кол-во источников света на объект"
 
 msgid "Shaders"
 msgstr "Шейдеры"

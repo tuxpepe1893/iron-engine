@@ -57,10 +57,10 @@
 # Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Iron Engine editor interface\n"
+"Project-Id-Version: Godot Engine editor interface\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-11-15 22:58+0000\n"
+"PO-Revision-Date: 2026-12-05 23:16+0000\n"
 "Last-Translator: Daniel Nylander "
 "<yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/godot-engine/"
@@ -70,7 +70,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgid "OK"
 msgstr "OK"
@@ -1135,12 +1135,22 @@ msgstr "Spara animationsbibliotek till fil: %s"
 msgid "Save Animation to File: %s"
 msgstr "Spara animation till fil: %s"
 
-msgid "The file you selected is an imported scene from a 3D model such as glTF or FBX.\n\nIn Iron Engine, 3D models can be imported as either scenes or animation libraries, which is why they show up here.\n\nIf you want to use animations from this 3D model, open the Advanced Import Settings\ndialog and save the animations using Actions... → Set Animation Save Paths,\nor import the whole scene as a single AnimationLibrary in the Import dock."
+msgid ""
+"The file you selected is an imported scene from a 3D model such as glTF or "
+"FBX.\n"
+"\n"
+"In Godot, 3D models can be imported as either scenes or animation libraries, "
+"which is why they show up here.\n"
+"\n"
+"If you want to use animations from this 3D model, open the Advanced Import "
+"Settings\n"
+"dialog and save the animations using Actions... → Set Animation Save Paths,\n"
+"or import the whole scene as a single AnimationLibrary in the Import dock."
 msgstr ""
 "Filen du har valt är en importerad scen från en 3D‑modell, till exempel glTF "
 "eller FBX.\n"
 "\n"
-"I Iron Engine kan 3D‑modeller importeras antingen som scener eller som "
+"I Godot kan 3D‑modeller importeras antingen som scener eller som "
 "animationsbibliotek, vilket är anledningen till att de visas här.\n"
 "\n"
 "Om du vill använda animationer från den här 3D‑modellen, öppna dialogrutan "
@@ -2404,35 +2414,348 @@ msgstr "Sökväg:"
 msgid "Errors"
 msgstr "Fel"
 
+msgid "Thumbnail"
+msgstr "Miniatyrbild"
+
+msgid "Title"
+msgstr "Titel"
+
 msgid "Author"
 msgstr "Författare"
+
+msgid "Verified Author"
+msgstr "Verifierad författare"
 
 msgid "License"
 msgstr "Licens"
 
+msgid "Review Score"
+msgstr "Recensionsbetyg"
+
+msgid "Open Asset Details"
+msgstr "Öppna tillgångsdetaljer"
+
+msgid "No changelog provided for this version."
+msgstr "Ingen ändringslogg har tillhandahållits för denna version."
+
+msgid "This release is only compatible with Godot versions between %s and %s."
+msgstr ""
+"Den här versionen är endast kompatibel med Godot-versioner mellan %s och %s."
+
+msgid "This release is only compatible with Godot version %s and newer."
+msgstr "Den här versionen är endast kompatibel med Godot version %s och senare."
+
+msgid "This release is only compatible with Godot version %s and older."
+msgstr "Den här versionen är endast kompatibel med Godot version %s och äldre."
+
+msgid "Using it may result in errors and crashes."
+msgstr "Användning av den kan leda till fel och krascher."
+
 msgid "Loading..."
 msgstr "Laddar…"
+
+msgid "Tags:"
+msgstr "Taggar:"
+
+msgid "Download"
+msgstr "Hämta"
+
+msgid "Downloading..."
+msgstr "Hämtar..."
+
+msgid "Install..."
+msgstr "Installera..."
 
 msgid "Version:"
 msgstr "Version:"
 
+msgid "Download other versions."
+msgstr "Ladda hem andra versioner."
+
+msgid "Store Page"
+msgstr "Butikssida"
+
+msgid "Open the web browser to show the asset in the online store page."
+msgstr "Öppna webbläsaren för att visa tillgången på sidan i nätbutiken."
+
+msgid "View Source"
+msgstr "Visa källa"
+
+msgid "Open the web browser to show a page with the source files."
+msgstr "Öppna webbläsaren för att visa en sida med källfilerna."
+
 msgid "Description"
 msgstr "Beskrivning"
+
+msgid "Changelog"
+msgstr "Ändringslogg"
+
+msgid "Toggle full view of preview images."
+msgstr "Växla full vy för förhandsgranskningsbilder."
+
+msgid "Connection error, please try again."
+msgstr "Anslutningsfel, försök igen."
+
+msgid "Can't connect."
+msgstr "Kan inte ansluta."
+
+msgid "Can't connect to host:"
+msgstr "Kan inte ansluta till värd:"
+
+msgid "No response from host:"
+msgstr "Inget svar från värd:"
+
+msgid "No response."
+msgstr "Inget svar."
+
+msgid "Can't resolve hostname:"
+msgstr "Hittar inte värdnamn:"
+
+msgid "Can't resolve."
+msgstr "Hittar inte."
+
+msgid "Request failed, return code:"
+msgstr "Förfrågan misslyckades, statuskod:"
+
+msgid "Request failed."
+msgstr "Begäran misslyckades."
+
+msgid "Cannot save response to:"
+msgstr "Kan inte spara svar till:"
+
+msgid "Write error."
+msgstr "Skrivfel."
+
+msgid "Request failed, too many redirects"
+msgstr "Förfrågan misslyckades, för många omdirigeringar"
+
+msgid "Redirect loop."
+msgstr "Omdirigeringsslinga."
+
+msgid "Request failed, timeout"
+msgstr "Förfrågan misslyckades, tiden gick ut"
+
+msgid "Timeout."
+msgstr "Tiden gick ut."
+
+msgid "Failed:"
+msgstr "Misslyckades:"
+
+msgid "Bad download hash, assuming file has been tampered with."
+msgstr "Ogiltig hashsumma för hämtning, antag att filen har manipulerats."
+
+msgid "Expected:"
+msgstr "Förväntade:"
+
+msgid "Got:"
+msgstr "Fick:"
+
+msgid "Failed SHA-256 hash check"
+msgstr "Underkänd SHA-256 hashkontroll"
+
+msgid "Asset Download Error:"
+msgstr "Fel vid hämtning av tillgång:"
+
+msgid "Ready to install."
+msgstr "Redo att installera."
+
+msgid "Downloading (%s / %s)..."
+msgstr "Hämtar (%s / %s)…"
+
+msgid "Resolving..."
+msgstr "Löser…"
+
+msgid "Connecting..."
+msgstr "Ansluter…"
+
+msgid "Requesting..."
+msgstr "Begär…"
+
+msgid "Error making request"
+msgstr "Fel vid begäran"
 
 msgid "Idle"
 msgstr "Inaktiv"
 
+msgid "Retry"
+msgstr "Försök igen"
+
+msgid "Download Error"
+msgstr "Hämtningsfel"
+
+msgid "Relevance"
+msgstr "Relevans"
+
+msgid "Updated (Newest First)"
+msgstr "Uppdaterad (Nyast först)"
+
+msgid "Updated (Oldest First)"
+msgstr "Uppdaterad (Äldst först)"
+
+msgid "Reviews (Highest Score First)"
+msgstr "Recensioner (Högst poäng först)"
+
+msgid "Reviews (Lowest Score First)"
+msgstr "Recensioner (Längst poäng först)"
+
+msgid "Created (Newest First)"
+msgstr "Skapad (Nyast först)"
+
+msgid "Created (Oldest First)"
+msgstr "Skapad (Äldst först)"
+
+msgctxt "Pagination"
+msgid "First"
+msgstr "Första"
+
+msgctxt "Pagination"
+msgid "Previous"
+msgstr "Förra"
+
+msgctxt "Pagination"
+msgid "Next"
+msgstr "Nästa"
+
+msgctxt "Pagination"
+msgid "Last"
+msgstr "Sista"
+
+msgid ""
+"The Asset Store requires an online connection and involves sending data over "
+"the internet."
+msgstr ""
+"Tillgångsbutiken kräver en internetanslutning och innebär att data skickas "
+"över internet."
+
+msgid "Go Online"
+msgstr "Gå online"
+
+msgid "Failed to verify repository."
+msgstr "Det gick inte att verifiera arkivet."
+
 msgid "All"
 msgstr "Alla"
+
+msgid "Repository returned with invalid data."
+msgstr "Arkivet returnerade ogiltiga data."
 
 msgid "No results for \"%s\"."
 msgstr "Inga resultat för ”%s”."
 
+msgid "No results compatible with %s %s."
+msgstr "Inga resultat som är kompatibla med %s %s."
+
+msgid "Unstable"
+msgstr "Ostabil"
+
+msgid "Asset Store"
+msgstr "Tillgångsbutik"
+
+msgid "Search templates. Use tags by including \"#tagname\"."
+msgstr "Sök mallar. Använd taggar genom att inkludera ”#tagname”."
+
+msgid "Search assets (excluding templates). Use tags by including \"#tagname\"."
+msgstr ""
+"Sök efter tillgångar (exklusive mallar). Lägg till taggar genom att skriva "
+"”#tagname”."
+
+msgid "Import..."
+msgstr "Importera…"
+
+msgid "Plugins..."
+msgstr "Plugin..."
+
 msgid "Sort:"
 msgstr "Sortera:"
 
+msgid "Category:"
+msgstr "Kategori:"
+
+msgid "Source:"
+msgstr "Källa:"
+
 msgid "Licenses"
 msgstr "Licenser"
+
+msgid "Assets ZIP File"
+msgstr "ZIP-fil med tillgångar"
+
+msgid "Error opening asset file for \"%s\" (not in ZIP format)."
+msgstr ""
+"Fel när tillgångsfilen för ”%s” skulle öppnas (filen är inte i ZIP-format)."
+
+msgid "%s (already exists)"
+msgstr "%s (finns redan)"
+
+msgid "%d file conflicts with your project and won't be installed"
+msgid_plural "%d files conflict with your project and won't be installed"
+msgstr[0] ""
+"%d fil har en konflikt med ditt projekt och kommer inte att installeras"
+msgstr[1] ""
+"%d filer har en konflikt med ditt projekt och kommer inte att installeras"
+
+msgid "This asset doesn't have a root directory, so it can't be ignored."
+msgstr "Den här tillgången saknar en rotmapp och kan därför inte ignoreras."
+
+msgid "Ignore the root directory when extracting files."
+msgstr "Ignorera rotsökväg när filer ska extraheras."
+
+msgid "Select Install Folder"
+msgstr "Välj installationsmapp"
+
+msgid "Uncompressing Assets"
+msgstr "Packar upp tillgångar"
+
+msgid "The following files failed extraction from asset \"%s\":"
+msgstr "Det gick inte att extrahera följande filer från tillgången ”%s”:"
+
+msgid "(and %s more files)"
+msgstr "(och ytterligare %s filer)"
+
+msgid "Asset \"%s\" installed successfully!"
+msgstr "Tillgången ”%s” har installerats!"
+
+msgid "Success!"
+msgstr "Klart!"
+
+msgid "Asset:"
+msgstr "Tillgång:"
+
+msgid "Open the list of the asset contents and select which files to install."
+msgstr ""
+"Öppna listan över tillgångens innehåll och välj vilka filer som ska "
+"installeras."
+
+msgid "Change Install Folder"
+msgstr "Ändra installationsmapp"
+
+msgid ""
+"Change the folder where the contents of the asset are going to be installed."
+msgstr "Ändra mappen där tillgångens innehåll ska installeras."
+
+msgid "Ignore Asset Root"
+msgstr "Ignorera tillgångens rotmapp"
+
+msgid "No files conflict with your project."
+msgstr "Inga filer i konflikt med ditt projekt."
+
+msgid "Show contents of the asset and conflicting files."
+msgstr "Visa tillgångens innehåll och filer som krockar."
+
+msgid "Contents of the asset:"
+msgstr "Tillgångens innehåll:"
+
+msgid "Source Files"
+msgstr "Källfiler"
+
+msgid "Installation preview:"
+msgstr "Installationsförhandsvisning:"
+
+msgid "Destination Files"
+msgstr "Mål för filer"
+
+msgid "Configure Asset Before Installing"
+msgstr "Konfigurera tillgången före installation"
 
 msgid "Install"
 msgstr "Installera"
@@ -2602,6 +2925,21 @@ msgstr "Felök med extern redigerare"
 msgid "Deploy with Remote Debug"
 msgstr "Sjösätt med fjärr-avlusning"
 
+msgid ""
+"When this option is enabled, using remote deploy will make the executable "
+"attempt to connect to this computer's IP so the running project can be "
+"debugged.\n"
+"This option is intended to be used for remote debugging (typically with a "
+"mobile device).\n"
+"You don't need to enable it to use the GDScript debugger locally."
+msgstr ""
+"När detta alternativ är aktiverat kommer användning av fjärrdistribution att "
+"göra att den körbara filen försöker ansluta till den här datorns IP-adress så "
+"att det körande projektet kan felsökas.\n"
+"Detta alternativ är avsett för fjärrfelsökning (vanligtvis med en mobil "
+"enhet).\n"
+"Du behöver inte aktivera det för att använda GDScript-felsökaren lokalt."
+
 msgid "Small Deploy with Network Filesystem"
 msgstr "Liten sjösättning med nätverks-filsystem"
 
@@ -2613,11 +2951,11 @@ msgid ""
 "On Android, deploying will use the USB cable for faster performance. This "
 "option speeds up testing for projects with large assets."
 msgstr ""
-"När detta alternativ är aktiverat kommer fjärrdistribution för Android endast "
-"att exportera en körbar fil utan projektdata.\n"
-"Filsystemet tillhandahålls från projektet av redigeraren via nätverket.\n"
-"På Android används USB-kabeln vid distribution för bättre prestanda. Detta "
-"alternativ gör testning snabbare för projekt med stora resurser."
+"När det här alternativet är aktiverat exporterar fjärrdistribution för "
+"Android endast en körbar fil, utan projektdata.\n"
+"Projektets filsystem tillhandahålls av redigeraren via nätverket.\n"
+"På Android används USB-kabeln för snabbare distribution. Alternativet snabbar "
+"upp testningen av projekt med stora tillgångar."
 
 msgid "Visible Collision Shapes"
 msgstr "Synliga kollisionsformer"
@@ -2791,7 +3129,7 @@ msgid "Evaluate"
 msgstr "Utvärdera"
 
 msgid "Updating assets on target device:"
-msgstr "Uppdaterar assets på målenhet:"
+msgstr "Uppdaterar tillgångar på målenheten:"
 
 msgid "Syncing headers"
 msgstr "Synkar rubriker"
@@ -3129,6 +3467,27 @@ msgstr "Konstruktorn har ingen beskrivning än."
 msgid "There is currently no description for this operator."
 msgstr "Operatören har ingen beskrivning än."
 
+msgid ""
+"There is currently no description for this method. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Metoden har ingen beskrivning än. Hjälp oss gärna genom att [color=$color]"
+"[url=$url]bidra med en[/url][/color]!"
+
+msgid ""
+"There is currently no description for this constructor. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Konstruktorn har ingen beskrivning än. Hjälp oss gärna genom att "
+"[color=$color][url=$url]bidra med en[/url][/color]!"
+
+msgid ""
+"There is currently no description for this operator. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Operatören har ingen beskrivning än. Hjälp oss gärna genom att [color=$color]"
+"[url=$url]bidra med en[/url][/color]!"
+
 msgid "Top"
 msgstr "Topp"
 
@@ -3148,8 +3507,22 @@ msgstr "Ärvd av:"
 msgid "There is currently no description for this class."
 msgstr "Klassen har ingen beskrivning än."
 
+msgid ""
+"There is currently no description for this class. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Klassen har ingen beskrivning än. Hjälp oss gärna genom att [color=$color]"
+"[url=$url]bidra med en[/url][/color]!"
+
 msgid "Note:"
 msgstr "Obs:"
+
+msgid ""
+"There are notable differences when using this API with C#. See [url=%s]C# API "
+"differences to GDScript[/url] for more information."
+msgstr ""
+"Det finns märkbara skillnader när det här API:et används med C#. Se "
+"[url=%s]C# API differences to GDScript[/url] för ytterligare information."
 
 msgid "Online Tutorials"
 msgstr "Online-tutorials"
@@ -3197,6 +3570,13 @@ msgstr ""
 msgid "There is currently no description for this theme property."
 msgstr "Den här temaegenskapen har ingen beskrivning än."
 
+msgid ""
+"There is currently no description for this theme property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Den här temaegenskapen har ingen beskrivning än. Hjälp oss gärna genom att "
+"[color=$color][url=$url]bidra med en[/url][/color]!"
+
 msgid "Signals"
 msgstr "Signaler"
 
@@ -3206,6 +3586,13 @@ msgstr ""
 
 msgid "There is currently no description for this signal."
 msgstr "Den här signalen har ingen beskrivning än."
+
+msgid ""
+"There is currently no description for this signal. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Den här signalen har ingen beskrivning än. Hjälp oss gärna genom att "
+"[color=$color][url=$url]bidra med en[/url][/color]!"
 
 msgid "Enumerations"
 msgstr "Uppräkningar"
@@ -3224,6 +3611,13 @@ msgstr "Anteckningar"
 msgid "There is currently no description for this annotation."
 msgstr "Den här anteckningen har ingen beskrivning än."
 
+msgid ""
+"There is currently no description for this annotation. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Den här anteckningen har ingen beskrivning än. Hjälp oss gärna genom att "
+"[color=$color][url=$url]bidra med en[/url][/color]!"
+
 msgid "Property Descriptions"
 msgstr "Egenskapsbeskrivningar"
 
@@ -3236,6 +3630,13 @@ msgstr ""
 
 msgid "There is currently no description for this property."
 msgstr "Den här egenskapen har ingen beskrivning än."
+
+msgid ""
+"There is currently no description for this property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Den här egenskapen har ingen beskrivning än. Hjälp oss gärna genom att "
+"[color=$color][url=$url]bidra med en[/url][/color]!"
 
 msgid ""
 "[b]Note:[/b] The returned array is [i]copied[/i] and any changes to it will "
@@ -3443,7 +3844,7 @@ msgid "Focus on the %s dock."
 msgstr "Fokusera på %s fliken."
 
 msgid "%s - Godot Engine"
-msgstr "%s - Iron Engine"
+msgstr "%s - Godot Engine"
 
 msgid "Move this dock right one tab."
 msgstr "Flytta den här fliken åt höger."
@@ -3982,8 +4383,8 @@ msgid ""
 "WARNING: Assets exist that use this resource. They may stop loading properly "
 "after changing type."
 msgstr ""
-"Varning: Befintlig asset använder den här resursen. Om typen ändras kan de "
-"sluta läsas in korrekt."
+"Varning: Det finns tillgångar som använder den här resursen. De kanske inte "
+"läses in korrekt om typen ändras."
 
 msgid ""
 "Select a resource file in the filesystem or in the inspector to adjust import "
@@ -4223,6 +4624,9 @@ msgstr ""
 "Kan inte spara en gren som är del av en redan instansierad scen.\n"
 "För att spara den här scenen som sin egen scen: öppna ursprungscenen, "
 "högerklicka på den här grenen och tryck på \"Spara gren som ny scen\"."
+
+msgid "Toggle Load as Placeholder"
+msgstr "Ladda som platshållare"
 
 msgid "Make Local"
 msgstr "Gör lokal"
@@ -4538,6 +4942,31 @@ msgstr "Lokal"
 msgid "Delete Related Animation Tracks"
 msgstr "Radera relaterade animationsspår"
 
+msgid ""
+"Disabling \"Editable Children\" will cause all properties of this subscene's "
+"descendant nodes to be reverted to their default.\n"
+"For the reversion to be immediate, the scene needs to be reloaded (changes "
+"won't be discarded, but there's no undo)."
+msgstr ""
+"Om du inaktiverar \"Redigerbara barn\" kommer alla egenskaper för den här "
+"underscenens underordnade noder att återställas till sina standardvärden.\n"
+"För att återställningen ska ske omedelbart måste scenen laddas om "
+"(ändringarna går inte förlorade, men det finns ingen ångra-funktion)."
+
+msgid "OK (No Reload)"
+msgstr "OK (ingen omladdning)"
+
+msgid ""
+"Enabling \"Load as Placeholder\" will disable \"Editable Children\" and cause "
+"all properties of the node to be reverted to their default.\n"
+"For the reversion to be immediate, the scene needs to be reloaded (changes "
+"won't be discarded, but there's no undo)"
+msgstr ""
+"Om du aktiverar \"Ladda som platshållare\" inaktiveras \"Redigerbara barn\", "
+"och alla nodens egenskaper återställs till sina standardvärden.\n"
+"För att återställningen ska ske omedelbart måste scenen laddas om "
+"(ändringarna går inte förlorade, men det finns ingen ångra-funktion)."
+
 msgid "Save New Scene As..."
 msgstr "Spara ny scen som..."
 
@@ -4645,6 +5074,9 @@ msgstr "Namnlöst projekt"
 msgid "Toggle Selected Node(s) Visibility"
 msgstr "Växla synlighet för markerade nod(er)"
 
+msgid "%s (Overridden)"
+msgstr "%s (Åsidosatt)"
+
 msgid "Recovery Mode is enabled. Editor functionality has been restricted."
 msgstr ""
 "Återställningsläge är aktiverad. Åtkomst till editorns funktioner är "
@@ -4728,9 +5160,9 @@ msgstr "Saknar filen \"%s\" eller någon av dess beroenden."
 
 msgid ""
 "File '%s' is saved in a format that is newer than the formats supported by "
-"this version of Iron Engine, so it can't be opened."
+"this version of Godot, so it can't be opened."
 msgstr ""
-"Filen \"%s\" är sparad i ett format av en nyare version än den här Iron Engine-"
+"Filen \"%s\" är sparad i ett format av en nyare version än den här Godot-"
 "versionen stödjer och kan därför inte öppnas."
 
 msgid "Error while loading file '%s'."
@@ -4966,6 +5398,9 @@ msgstr "Stoppa körningen av projektet innan editorn stängs?"
 msgid "Stop & Quit"
 msgstr "Stanna & stäng"
 
+msgid "The export templates are still being downloaded."
+msgstr "Exportmallarna håller fortfarande på att laddas ned."
+
 msgid "Save modified resources before reloading?"
 msgstr "Spara modifierade resurser innan omladdning?"
 
@@ -5151,6 +5586,13 @@ msgid "Cannot run the script because it doesn't extend EditorScript."
 msgstr "Kan inte köra skriptet eftersom det inte förlänger EditorScript."
 
 msgid ""
+"Cannot run the script because it's not a tool script (add the @tool "
+"annotation at the top)."
+msgstr ""
+"Kan inte köra skriptet eftersom det inte är ett verktygsskript (lägg till "
+"@tool högst upp)."
+
+msgid ""
 "Cannot run the script because it's not a tool script (add the [Tool] "
 "attribute above the class definition)."
 msgstr ""
@@ -5213,6 +5655,30 @@ msgstr "Omladdning klar."
 
 msgid "Save & Restart"
 msgstr "Spara & starta om"
+
+msgid ""
+"Changing the renderer requires restarting the editor.\n"
+"\n"
+"Choosing Save & Restart will change the renderer to:\n"
+"- Desktop platforms: %s\n"
+"- Mobile platforms: %s\n"
+"- Web platform: %s"
+msgstr ""
+"Att byta renderare kräver att editorn startas om.\n"
+"\n"
+"Om du väljer Spara & Starta om ändras renderaren till:\n"
+"- Skrivbordsplattformar: %s\n"
+"- Mobilplattformar: %s\n"
+"- Webbplattform: %s"
+
+msgid "Forward+"
+msgstr "Forward+"
+
+msgid "Mobile"
+msgstr "Mobil"
+
+msgid "Compatibility"
+msgstr "Kompatibilitet"
 
 msgid "Open Recent"
 msgstr "Öppna senaste"
@@ -5311,15 +5777,15 @@ msgid ""
 "solved by clearing the cache, please report this bug (\"Help > Report a "
 "Bug\") with reproduction steps."
 msgstr ""
-"Rensa alla cachefiler för det aktuella projektet, inklusive cache för "
-"importerade resurser, exporterade resurser, shaders, UID:er, skript och "
-"scengrupper. Nya cachefiler kommer att byggas upp när projektet startas om "
-"eller exporteras.\n"
+"Rensa alla cachefiler för det aktuella projektet, bland annat cache för "
+"importerade och exporterade tillgångar, shaders, UID:er, skript och "
+"scengrupper. Nya cachefiler skapas när projektet startas om eller "
+"exporteras.\n"
 "\n"
-"Observera att rensning av cache nästan alltid är en tillfällig lösning på ett "
-"fel. Om du konsekvent kan återskapa den felaktiga cachen eller det oväntade "
-"beteendet som löses genom att rensa cachen, rapportera gärna felet (\"Hjälp > "
-"Rapportera ett fel\") och inkludera steg för att återskapa problemet."
+"Att rensa cachen är nästan alltid en tillfällig lösning på ett fel. Om du kan "
+"återskapa den felaktiga cachen eller det oväntade beteendet som försvinner "
+"när cachen rensas, rapportera gärna felet (”Hjälp > Rapportera ett fel”) och "
+"ange hur det kan återskapas."
 
 msgid "Clear & Restart"
 msgstr "Rensa och starta om"
@@ -5432,11 +5898,29 @@ msgstr "Sök i hjälp…"
 msgid "Online Documentation"
 msgstr "Onlinedokumentation"
 
+msgid "Forum"
+msgstr "Forum"
+
+msgid "Community"
+msgstr "Gemenskap"
+
 msgid "Copy System Info"
 msgstr "Kopiera systeminformation"
 
 msgid "Report a Bug"
 msgstr "Anmäl ett fel"
+
+msgid "Suggest a Feature"
+msgstr "Föreslå en ny funktion"
+
+msgid "Send Docs Feedback"
+msgstr "Skicka dokumentations-återkoppling"
+
+msgid "About Godot..."
+msgstr "Om Godot..."
+
+msgid "Support Godot Development"
+msgstr "Stöd utvecklingen av Godot"
 
 msgid "Open 2D Workspace"
 msgstr "Öppna 2D‑arbetsyta"
@@ -5450,6 +5934,9 @@ msgstr "Öppna Skriptredigerare"
 msgid "Open Game View"
 msgstr "Öppna spelvy"
 
+msgid "Open Asset Store"
+msgstr "Öppna tillgångsbutiken"
+
 msgid "Open the next Editor"
 msgstr "Öppna nästa redigerare"
 
@@ -5458,6 +5945,23 @@ msgstr "Öppna föregående redigerare"
 
 msgid "Project"
 msgstr "Projekt"
+
+msgid ""
+"Choose a renderer.\n"
+"\n"
+"Notes:\n"
+"- On mobile platforms, the Mobile renderer is used if Forward+ is selected "
+"here.\n"
+"- On the web platform, the Compatibility renderer is always used."
+msgstr ""
+"Välj en renderare.\n"
+"\n"
+"Noteringar:\n"
+"- På mobilplattformar används mobilrenderaren om Forward+ väljs här.\n"
+"- På webbplattformen används alltid kompatibilitetsrenderaren."
+
+msgid "Renderer"
+msgstr "Renderare"
 
 msgid "Update Mode"
 msgstr "Uppdateringsläge"
@@ -5496,7 +6000,7 @@ msgid "Export Library"
 msgstr "Exportera bibliotek"
 
 msgid "Files have been modified outside Godot"
-msgstr "Filer har modifierats på disk utanför Iron Engine"
+msgstr "Filer har modifierats på disk utanför Godot"
 
 msgid "The following files are newer on disk:"
 msgstr "Följande filer är nyare på disk:"
@@ -5558,6 +6062,9 @@ msgstr "Installerar Android SDK…"
 msgid "Installing Java SDK..."
 msgstr "Installerar Java SDK..."
 
+msgid "Installing Android SDK package: %s"
+msgstr "Installerar Android SDK-paket: %s"
+
 msgid "Installation of Android SDK packages failed. Check output for the error."
 msgstr ""
 "Installationen av Android SDK-projekt misslyckades, se utmatningen för fel."
@@ -5577,6 +6084,9 @@ msgstr ""
 
 msgid "Invalid Android SDK path in Editor Settings."
 msgstr "Ogiltig Android SDK-sökväg i redigerarinställningar."
+
+msgid "Unable to find Android SDK package '%s'."
+msgstr "Kan inte hitta Android SDK-paketet '%s'."
 
 msgid ""
 "Unable to find Android SDK platform-tools' adb command. Please check in the "
@@ -5753,6 +6263,18 @@ msgstr "Minst en åtkomstanledning för diskutrymme måste markeras."
 msgid "At least one system boot time access reason should be selected."
 msgstr "Minst en åtkomstanledning för systemstarttid måste markeras."
 
+msgid "\"Shader Baker\" doesn't work with the Compatibility renderer."
+msgstr "\"Shader Baker\" kan inte användas med kompatibilitetsrenderaren."
+
+msgid ""
+"The editor is currently using a different renderer than what the target "
+"platform will use. \"Shader Baker\" won't be able to include core shaders. "
+"Switch to the \"%s\" renderer temporarily to fix this."
+msgstr ""
+"Editorn använder för närvarande en annan renderare än den som målplattformen "
+"kommer att använda. 'Shader Baker' kan därför inte inkludera kärnskuggare. "
+"Växla till renderaren \\\"%s\\\" tillfälligt för att åtgärda detta."
+
 msgid "Target folder does not exist or is inaccessible: \"%s\""
 msgstr "Målmappen finns inte eller är otillgänglig: \"%s\""
 
@@ -5823,7 +6345,7 @@ msgid "Xcode Build"
 msgstr "Xcode‑bygge"
 
 msgid "Failed to run xcodebuild with code %d"
-msgstr "xcodebuild kunde inte köras (felkod %d)"
+msgstr "Det gick inte att köra xcodebuild (felkod %d)"
 
 msgid "Xcode project build failed, see editor log for details."
 msgstr ""
@@ -5906,6 +6428,16 @@ msgstr "Installation misslyckades, se logg för detaljer."
 msgid "Running failed, see editor log for details."
 msgstr "Körning misslyckades, se logg för detaljer."
 
+msgid "\"Shader Baker\" is not supported when using the Compatibility renderer."
+msgstr "\"Shader Baker\" kan inte användas med kompatibilitetsrenderaren."
+
+msgid ""
+"Export Debug Symbols is set, but no export template .debugsymbols "
+"nor .debugsymbols.zip found for: %s"
+msgstr ""
+"\"Exportera felsökningssymboler\" är aktiverat, men ingen exportmall av "
+"typen .debugsymbols eller .debugsymbols.zip hittades för: %s"
+
 msgid ""
 "A texture format must be selected to export the project. Please select at "
 "least one texture format."
@@ -5955,6 +6487,41 @@ msgstr "Misslyckades att kopiera delat objekt \"%s\"."
 
 msgid "Plugin \"%s\" is not supported on \"%s\""
 msgstr "Pluginet \"%s\" stöds inte på \"%s\""
+
+msgid "Official export templates aren't available for development builds."
+msgstr "Inga officiella exportmallar tillgängliga för utveckingsbyggen."
+
+msgid "Official export templates aren't available for double-precision builds."
+msgstr "Officiella exportmallar är inte tillgängliga för dubbelprecisionbyggen."
+
+msgid "Template downloading is disabled in offline mode."
+msgstr "Mallnedladdning är inaktiverad i offline-läge."
+
+msgid "Error getting the list of mirrors."
+msgstr "Fel när listan över spegelsajter skulle hämtas."
+
+msgid ""
+"No mirrors found for this version. Template download is only available for "
+"official releases."
+msgstr ""
+"Inga speglar hittades för den här versionen. Hämtning av mallar är endast "
+"tillgänglig för officiella utgåvor."
+
+msgid ""
+"Result: %d\n"
+"Response code: %d"
+msgstr ""
+"Resultat: %d\n"
+"Svarskod: %d"
+
+msgid "Error parsing JSON with the list of mirrors. Please report this issue!"
+msgstr "Fel vid JSON-tolkning av spegelsajt-listan. Vänligen rapportera felet!"
+
+msgid "Official Releases mirror"
+msgstr "Spegelserver för officiella utgåvor"
+
+msgid "No mirrors"
+msgstr "Inga speglar"
 
 msgid ""
 "Remove all installed template files? (Cannot be undone.)\n"
@@ -6046,23 +6613,74 @@ msgstr "Android‑APK‑mall och källkod för Gradle‑byggen."
 msgid "Build for Apple's iOS."
 msgstr "Build för Apples iOS."
 
+msgid "Build for Apple's visionOS."
+msgstr "Bygg för Apples visionOS."
+
 msgid "ICU Data"
 msgstr "ICU Data"
 
 msgid "Line breaking dictionaries for TextServer, used by certain languages."
 msgstr "Radbrytningsordlistor för TextServer, använda av vissa språk."
 
+msgctxt "Platform Group"
+msgid "Desktop"
+msgstr "Skrivbord"
+
+msgctxt "Platform Group"
+msgid "Mobile"
+msgstr "Mobil"
+
+msgctxt "Platform Group"
+msgid "Web"
+msgstr "Webb"
+
 msgid "Common"
 msgstr "Vanliga"
+
+msgid "Downloads are only available for the current Godot version."
+msgstr "Nedladdningar är endast tillgängliga för den aktuella Godot‑versionen."
+
+msgid "Cancel downloading this template."
+msgstr "Avbryt nedladdningen av denna mall."
+
+msgid "Cancel downloading this file."
+msgstr "Avbryt nedladdningen av denna fil."
 
 msgid "Remove this file."
 msgstr "Ta bort denna fil."
 
+msgid "Download this missing file."
+msgstr "Ladda ned den här saknade filen."
+
+msgid "Some files have failed to download."
+msgstr "Vissa filer kunde inte laddas ned."
+
+msgid "Download missing template files."
+msgstr "Ladda ned saknade mallfiler."
+
 msgid "Remove this template."
 msgstr "Ta bort denna mall."
 
+msgid "All templates installed."
+msgstr "Samtliga mallar installerades."
+
 msgid "No templates installed."
 msgstr "Inga mallar installerade."
+
+msgid "Downloading templates..."
+msgstr "Hämtar mallar..."
+
+msgid "Install All Templates"
+msgstr "Installera alla mallar"
+
+msgid "Install Selected Templates"
+msgstr "Installera valda mallar"
+
+msgid "Download not available in offline mode."
+msgstr "Nedladdning är inte tillgänglig i offline‑läge."
+
+msgid "No mirrors available for download."
+msgstr "Inga speglar finns tillgängliga för nedladdning."
 
 msgid ""
 "Remove the selected template files? (Cannot be undone.)\n"
@@ -6073,6 +6691,25 @@ msgstr ""
 "Beroende på din filsystemskonfiguration kommer filerna antingen att flyttas "
 "till systemets papperskorg eller raderas permanent."
 
+msgid "Download Failed"
+msgstr "Hämtning misslyckades"
+
+msgid "Downloading export templates..."
+msgstr "Hämtar exportmallar..."
+
+msgid "Download request failed: %s."
+msgstr "Nedladdningsbegäran misslyckades: %s."
+
+msgid "Canceled by the user"
+msgstr "Avbrutet av användaren"
+
+msgid ""
+"Download failed.\n"
+"Reason: %s."
+msgstr ""
+"Nedladdning misslyckades.\n"
+"Orsak: %s."
+
 msgid "Deleting Android Build Directory"
 msgstr "Tar bort Android-byggkatalogen"
 
@@ -6082,17 +6719,32 @@ msgstr "Dekomprimerar Android-byggkällor"
 msgid "Export Template Manager"
 msgstr "Exportmallshanterare"
 
+msgid "Download from:"
+msgstr "Hämta från:"
+
+msgid "Mirror"
+msgstr "Spegel"
+
+msgid "Open in Web Browser"
+msgstr "Öppna i webbläsare"
+
+msgid "Install from a TPZ file."
+msgstr "Installera från en TPZ‑fil."
+
 msgid "Select Template File"
 msgstr "Välj mallfil"
 
-msgid "Iron Engine Export Templates"
-msgstr "Iron Engine-exportmallar"
+msgid "Godot Export Templates"
+msgstr "Godot-exportmallar"
 
-msgid "Engine Version"
-msgstr "Iron Engine-version"
+msgid "Godot Version"
+msgstr "Godot-version"
 
-msgid "Engine Version List"
-msgstr "Lista över Iron Engine‑versioner"
+msgid "Godot Version List"
+msgstr "Lista över Godot‑versioner"
+
+msgid "Available Templates"
+msgstr "Tillgängliga mallar"
 
 msgid "Installed Templates"
 msgstr "Installerade mallar"
@@ -6102,6 +6754,81 @@ msgstr "Öppna mallkatalogen."
 
 msgid "Remove all installed templates."
 msgstr "Ta bort alla installerade mallar."
+
+msgid "Offline mode, some functionality is not available."
+msgstr "Offline‑läge, viss funktionalitet är inte tillgänglig."
+
+msgid "Can't resolve the requested address"
+msgstr "Kan inte lösa den begärda adressen"
+
+msgid "Can't connect to the mirror"
+msgstr "Kan inte ansluta till spegeln"
+
+msgid "No response from the mirror"
+msgstr "Inget svar från spegeln"
+
+msgid "Request timed out"
+msgstr "Begäran tog för lång tid"
+
+msgid "Request failed"
+msgstr "Begäran misslyckades"
+
+msgid "Request ended up in a redirect loop"
+msgstr "Begäran hamnade i en omdirigeringsslinga"
+
+msgid "Forbidden"
+msgstr "Förbjuden"
+
+msgid "Not found"
+msgstr "Hittades ej"
+
+msgid "Response code: %d"
+msgstr "Svarskod: %d"
+
+msgid "Invalid template archive header."
+msgstr "Ogiltigt arkivhuvud för mall."
+
+msgid "Requested template not found in the archive."
+msgstr "Begärd mall hittades inte i arkivet."
+
+msgid "%s. Download failed after %d retries."
+msgstr "%s. Nedladdningen misslyckades efter %d försök."
+
+msgid "Failed to open downloaded template fragment."
+msgstr "Det gick inte att öppna det nedladdade mallfragmentet."
+
+msgid "Failed to read downloaded template fragment."
+msgstr "Det gick inte att läsa det nedladdade mallfragmentet."
+
+msgid "Archive fragment too small. Loaded: %d, required: %d."
+msgstr "Arkivfragmentet är för litet. Läste in: %d, krävs: %d."
+
+msgid "Failed to open mini-ZIP for writing."
+msgstr "Det gick inte att öppna mini‑ZIP för skrivning."
+
+msgid "ZIP reader could not open mini-ZIP."
+msgstr "ZIP‑läsaren kunde inte öppna mini‑ZIP."
+
+msgid "File does not exist in ZIP archive."
+msgstr "Filen finns inte i ZIP‑arkivet."
+
+msgid "Could not open file within ZIP archive."
+msgstr "Kunde inte öppna filen i ZIP‑arkivet."
+
+msgid "Unable to read file information from ZIP archive."
+msgstr "Det går inte att läsa filinformationen från ZIP‑arkivet."
+
+msgid "IO/zlib error reading file from ZIP archive."
+msgstr "IO/zlib‑fel vid läsning av fil från ZIP‑arkivet."
+
+msgid "CRC error reading file from ZIP archive."
+msgstr "CRC‑fel vid läsning av fil från ZIP‑arkivet."
+
+msgid "Mini-ZIP data was empty."
+msgstr "Mini‑ZIP‑data var tom."
+
+msgid "Failed to open template file for writing."
+msgstr "Det gick inte att öppna mallfilen för skrivning."
 
 msgid ""
 "No \"%s\" library found for GDExtension: \"%s\". Possible feature flags for "
@@ -6290,6 +7017,13 @@ msgstr "Minimal storleksminskning för delta‑kodning"
 msgid "Delta Encoding Include Filters"
 msgstr "Inkluderingsfilter för delta‑kodning"
 
+msgid ""
+"Filters to include files/folders from being delta-encoded\n"
+"(comma-separated, e.g: *.gdc, scripts/*)"
+msgstr ""
+"Filter för att inkludera filer/mappar i delta‑kodning\n"
+"(separerade med kommatecken, t.ex: .gdc, scripts/)"
+
 msgid "Delta Encoding Exclude Filters"
 msgstr "Exkluderingsfilter för delta‑kodning"
 
@@ -6303,8 +7037,8 @@ msgstr ""
 msgid "Base Packs:"
 msgstr "Baspaket:"
 
-msgid "Iron Engine Project Pack"
-msgstr "Iron Engine-projektpaket"
+msgid "Godot Project Pack"
+msgstr "Godot-projektpaket"
 
 msgid "Android App Bundle"
 msgstr "Android‑app‑paket"
@@ -6363,6 +7097,21 @@ msgstr ""
 msgid "More Info..."
 msgstr "Mer info..."
 
+msgid "Scripts"
+msgstr "Skript"
+
+msgid "GDScript Export Mode:"
+msgstr "GDScript-exportläge:"
+
+msgid "Text (easier debugging)"
+msgstr "Text (enklare avlusning)"
+
+msgid "Binary tokens (faster loading)"
+msgstr "Binära tokens (snabbare inläsning)"
+
+msgid "Compressed binary tokens (smaller files)"
+msgstr "Komprimerade binära tokens (mindre filstorlek)"
+
 msgid ""
 "No presets found.\n"
 "Create one so that its parameters can be edited here."
@@ -6373,19 +7122,21 @@ msgstr ""
 msgid "Export PCK/ZIP..."
 msgstr "Exportera PCK/ZIP..."
 
-msgid "Export the project resources as a PCK or ZIP package. This is not a playable build, only the project data without an Iron Engine executable."
+msgid ""
+"Export the project resources as a PCK or ZIP package. This is not a playable "
+"build, only the project data without a Godot executable."
 msgstr ""
 "Exportera projektresurserna som ett PCK- eller ZIP-arkiv. Det här är inte ett "
-"körbart bygge, bara projektets data utan en körbar Iron Engine-fil."
+"körbart bygge, bara projektets data utan en körbar Godot-fil."
 
 msgid "Export Project..."
 msgstr "Exportera projekt…"
 
 msgid ""
-"Export the project as a playable build (Iron Engine executable and project data) "
+"Export the project as a playable build (Godot executable and project data) "
 "for the selected preset."
 msgstr ""
-"Exportera projektet som ett körbart bygge (körbar Iron Engine-fil och projektdata) "
+"Exportera projektet som ett körbart bygge (körbar Godot-fil och projektdata) "
 "för den valda förinställningen."
 
 msgid "Export All"
@@ -6405,6 +7156,9 @@ msgstr "Exportera projekt"
 
 msgid "Manage Export Templates"
 msgstr "Hantera exportmallar"
+
+msgid "Baking shaders"
+msgstr "Bakar shaders"
 
 msgid "Search Replacement For: %s"
 msgstr "Sök ersättning för: %s"
@@ -6573,7 +7327,7 @@ msgstr ""
 "avbruten"
 
 msgid "(Re)Importing Assets"
-msgstr "(Om)importerar assets"
+msgstr "Importerar/återimporterar tillgångar"
 
 msgid "Preparing files to reimport..."
 msgstr "Förbereder scener för omladdning..."
@@ -6585,7 +7339,7 @@ msgid "Import resources of type: %s"
 msgstr "Importerar resurser av typen: %s"
 
 msgid "Finalizing Asset Import..."
-msgstr "Slutför import av Asset..."
+msgstr "Slutför importen av tillgångar..."
 
 msgid "Executing post-reimport operations..."
 msgstr "Kör åtgärder efter återimport..."
@@ -6711,6 +7465,45 @@ msgctxt "Job Title"
 msgid "Project Manager"
 msgstr "Projektledare"
 
+msgid "Credits"
+msgstr "Krediter"
+
+msgid "Project Founders"
+msgstr "Projektgrundare"
+
+msgid "Lead Developer"
+msgstr "Utvecklingsledare"
+
+msgid "Developers"
+msgstr "Utvecklare"
+
+msgid "Patrons"
+msgstr "Patroner"
+
+msgid "Platinum Sponsors"
+msgstr "Platina-sponsorer"
+
+msgid "Gold Sponsors"
+msgstr "Guld-sponsorer"
+
+msgid "Silver Sponsors"
+msgstr "Silver-sponsorer"
+
+msgid "Diamond Members"
+msgstr "Diamant-medlemmar"
+
+msgid "Titanium Members"
+msgstr "Titan-medlemmar"
+
+msgid "Platinum Members"
+msgstr "Platina-medlemmar"
+
+msgid "Gold Members"
+msgstr "Guld-medlemmar"
+
+msgid "Thank you for choosing Godot Engine!"
+msgstr "Tack för att du har valt Godot!"
+
 msgid "Name cannot be empty."
 msgstr "Namnet får inte vara tomt."
 
@@ -6763,8 +7556,34 @@ msgstr "Mappnamnet är giltigt."
 msgid "Godot Engine contributors"
 msgstr "Godot Engine-bidragsgivare"
 
+msgid "Double-click to open in browser."
+msgstr "Dubbelklicka för att öppna i webbläsare."
+
+msgid "No distractions for this, close that game first."
+msgstr "Inga distraktioner för detta, stäng spelet först."
+
+msgid "Thanks from the Godot community!"
+msgstr "Tack från Godot-gemenskapen!"
+
+msgid "Authors"
+msgstr "Författare"
+
+msgid "Donors"
+msgstr "Donatörer"
+
 msgid "Third-party Licenses"
 msgstr "Tredje-partslicens"
+
+msgid ""
+"Godot Engine relies on a number of third-party free and open source "
+"libraries, all compatible with the terms of its MIT license. The following is "
+"an exhaustive list of all such third-party components with their respective "
+"copyright statements and license terms."
+msgstr ""
+"Godot Engine förlitar sig på ett antal gratis och öppen källkod- tredje-parts "
+"kodbibliotek. Alla dessa är kompatibla med Godot Engine:s MIT-licens. "
+"Följande lista är en komplett förteckning över alla sådana tredje-"
+"partskomponenter med deras respektive copyright-information och licensvillkor."
 
 msgid "All Components"
 msgstr "Alla komponenter"
@@ -6879,6 +7698,9 @@ msgid ""
 msgstr ""
 "Git-commitdatum: %s\n"
 "Tryck för att kopiera versionsinfo."
+
+msgid "Copied Godot editor version."
+msgstr "Kopierad Godot-editorversion."
 
 msgid "Switch Layout"
 msgstr "Växla layout"
@@ -7326,6 +8148,13 @@ msgstr "Dynamiskt renderad TrueType-/OpenType-typsnitt"
 
 msgid "Prerendered multichannel(+true) signed distance field"
 msgstr "Förberäknat flerkanaligt (+true) signerat avståndsfält"
+
+msgid ""
+"Error importing GLSL shader file: '%s'. Open the file in the filesystem dock "
+"in order to see the reason."
+msgstr ""
+"Fel vid import av GLSL-shaderfilen: \"%s\". Öppna filen i filsystem-fliken "
+"för att se anledningen."
 
 msgid ""
 "%s: Texture detected as used as a normal map in 3D. Enabling red-green "
@@ -7858,6 +8687,9 @@ msgstr "%s (%d valda)"
 msgid "Select Property"
 msgstr "Välj egenskap"
 
+msgid "Select Virtual Method"
+msgstr "Välj virtuell metod"
+
 msgid "Select Method"
 msgstr "Välj metod"
 
@@ -7905,11 +8737,26 @@ msgstr "Plugin-namn får inte lämnas blankt."
 msgid "Subfolder name is not a valid folder name."
 msgstr "Undermappens namn är inget giltigt mappnamn."
 
+msgid ""
+"Subfolder name cannot start with \".\", as it will make it a hidden folder on "
+"some systems."
+msgstr ""
+"Namnet på undermappen får inte börja med \".\", eftersom det gör den till en "
+"dold mapp på vissa system."
+
 msgid "Subfolder cannot be one which already exists."
 msgstr "Undermapp får inte redan finnas."
 
 msgid "Script extension must match chosen language extension (.%s)."
 msgstr "Skripttillägg måste överensstämma med det valda språkets tillägg (.%s)."
+
+msgid ""
+"Consider enabling GDScript warnings for this plugin by adding an entry for it "
+"to the project setting Debug > GDScript > Warnings > Directory Rules."
+msgstr ""
+"Överväg att aktivera GDScript‑varningar för detta plugin genom att lägga till "
+"en post för det i projektinställningen Debug > GDScript > Warnings > "
+"Directory Rules."
 
 msgid "Edit a Plugin"
 msgstr "Redigera ett plugin"
@@ -7993,14 +8840,52 @@ msgstr "Skripttillägget är giltigt."
 msgid "Subfolder name is valid."
 msgstr "Undermappens namn är giltigt."
 
+msgid "Failed to check for updates. Error: %d."
+msgstr "Uppdaterings-sök misslyckades. Felkod: %d."
+
+msgid "Failed to check for updates. Response code: %d."
+msgstr "Uppdaterings-sök misslyckades. Svarskod: %d."
+
+msgid "Failed to parse version JSON."
+msgstr "Tolkning av versions-JSON misslyckades."
+
+msgid "Received JSON data is not a valid version array."
+msgstr "Mottagen JSON-data är inte en giltig versionslista."
+
+msgid "Update available: %s."
+msgstr "Uppdatering tillgänglig: %s."
+
+msgid "Offline mode, update checks disabled."
+msgstr "Offlineläge, uppdaterings-sök avaktiverat."
+
+msgid "Update checks disabled."
+msgstr "Uppdaterings-sök avaktiverat."
+
+msgid "An error has occurred. Click to try again."
+msgstr "Ett fel har uppstått. Tryck för att försöka igen."
+
+msgid "Click to open download page."
+msgstr "Tryck för att öppna nedladdningssidan."
+
 msgid "It would be a good idea to name your project."
 msgstr "Det är en bra idé att namnge ditt projekt."
 
 msgid "Invalid \".zip\" project file; it is not in ZIP format."
 msgstr "Ogiltig \".zip\"-projektfil; den är inte av ZIP-format."
 
+msgid ""
+"Invalid \".zip\" project file; it doesn't contain a \"project.godot\" file."
+msgstr ""
+"Ogiltig \".zip\"-projektfil; den innehåller ingen \"project.godot\"-fil."
+
 msgid "Valid project found at path."
 msgstr "Giltigt projekt hittat i sökväg."
+
+msgid ""
+"Please choose a \"project.godot\", a directory with one, or a \".zip\" file."
+msgstr ""
+"Var vänlig välj en \"project.godot\"-fil, en mapp där en finns eller en "
+"\".zip\"-fil."
 
 msgid "The path specified is invalid."
 msgstr "Den angivna sökvägen är ogiltig."
@@ -8053,6 +8938,48 @@ msgstr "Kan inte duplicera ett projekt till sig självt."
 msgid "New Game Project"
 msgstr "Nytt spelprojekt"
 
+msgid "Supports desktop platforms only."
+msgstr "Stödjer endast stationära plattformar."
+
+msgid "Advanced 3D graphics available."
+msgstr "Tillgång till avancerad 3D-grafik."
+
+msgid "Can scale to large complex scenes."
+msgstr "Kan skalas upp till stora, komplexa scener."
+
+msgid "Uses RenderingDevice backend."
+msgstr "Använder RenderingDevice-backend."
+
+msgid "Slower rendering of simple scenes."
+msgstr "Långsammare rendering av enkla scener."
+
+msgid "Supports desktop + mobile platforms."
+msgstr "Stödjer stationära- och mobilplattformar."
+
+msgid "Less advanced 3D graphics."
+msgstr "Mindre avancerad 3D-grafik."
+
+msgid "Less scalable for complex scenes."
+msgstr "Mindre skalbar för komplexa scener."
+
+msgid "Fast rendering of simple scenes."
+msgstr "Snabb rendering av enkla scener."
+
+msgid "Supports desktop, mobile + web platforms."
+msgstr "Stödjer stationära-, webb- och mobilplattformar."
+
+msgid "Least advanced 3D graphics."
+msgstr "Lägsta nivå för 3D-grafik."
+
+msgid "Intended for low-end/older devices."
+msgstr "Avsedd för sämre/äldre enheter."
+
+msgid "Uses OpenGL 3 backend (OpenGL 3.3/ES 3.0/WebGL2)."
+msgstr "Använder OpenGL 3 som backend (OpenGL 3.3/ES 3.0/WebGL2)."
+
+msgid "Fastest rendering of simple scenes."
+msgstr "Snabbast rendering av enkla scener."
+
 msgid "Warning: This folder is not empty"
 msgstr "Varning: Den här mappen är inte tom"
 
@@ -8062,13 +8989,16 @@ msgid ""
 "\n"
 "Are you sure you wish to continue?"
 msgstr ""
-"Du håller på att skapa ett Iron Engine-projekt i en mapp som inte är tom.\n"
+"Du håller på att skapa ett Godot-projekt i en mapp som inte är tom.\n"
 "Allt innehåll i mappen kommer att importeras som projektresurser!\n"
 "\n"
 "Vill du verkligen fortsätta?"
 
 msgid "Couldn't create project directory, check permissions."
 msgstr "Kunde inte skapa projektmapp, kontrollera åtkomst."
+
+msgid "Couldn't create project.godot in project path."
+msgstr "Kunde inte skapa project.godot i projektsökväg."
 
 msgid "Couldn't create icon.svg in project path."
 msgstr "Kunde inte skapa icon.svg i projektsökväg."
@@ -8115,6 +9045,39 @@ msgstr "Projektsökväg:"
 msgid "Project Installation Path:"
 msgstr "Projektinstallationssökväg:"
 
+msgid "Renderer:"
+msgstr "Renderare:"
+
+msgid ""
+"Either RenderingDevice or the Forward+ rendering method was disabled at "
+"compile time."
+msgstr ""
+"Antingen RenderingDevice eller renderingsmetoden Forward+ inaktiverades vid "
+"kompileringen."
+
+msgid ""
+"Either RenderingDevice or the Mobile rendering method was disabled at compile "
+"time."
+msgstr ""
+"Antingen RenderingDevice eller renderingsmetoden för mobila enheter "
+"inaktiverades vid kompileringen."
+
+msgid "More information"
+msgstr "Mer information"
+
+msgid ""
+"RenderingDevice-based methods not available on this GPU:\n"
+"%s\n"
+"Please use the Compatibility renderer."
+msgstr ""
+"RenderingDevice‑baserade metoder är inte tillgängliga på denna GPU:\n"
+"%s\n"
+"Använd kompatibilitetsrenderaren i stället."
+
+msgid "The renderer can be changed later, but scenes may need to be adjusted."
+msgstr ""
+"Renderingsläget kan ändras senare, men scener kan komma att behöva justeras."
+
 msgid "Version Control Metadata:"
 msgstr "Versionshantering-metadata:"
 
@@ -8130,20 +9093,20 @@ msgstr "Projektnamn"
 msgid "Project Path"
 msgstr "Projektsökväg"
 
-msgid "This project was last edited in a different engine version: "
-msgstr "Projektet ändrades senast i en annan version av Iron Engine: "
+msgid "This project was last edited in a different Godot version: "
+msgstr "Projektet ändrades senast i en annan version av Godot: "
 
-msgid "Opening it will upgrade it to version %s.%s."
-msgstr "Om du öppnar den kommer den att uppgraderas till Iron Engine %s.%s."
+msgid "Opening it will upgrade it to Godot %s.%s."
+msgstr "Om du öppnar den kommer den att uppgraderas till Godot %s.%s."
 
-msgid "Opening it will downgrade it to version %s.%s."
-msgstr "Om du öppnar den kommer den att nedgraderas till Iron Engine %s.%s."
+msgid "Opening it will downgrade it to Godot %s.%s."
+msgstr "Om du öppnar den kommer den att nedgraderas till Godot %s.%s."
 
 msgid "Downgrading projects is not recommended."
 msgstr "Nedgradering av projekt rekommenderas inte."
 
-msgid "This project uses an unknown engine version."
-msgstr "Det här projektet använder en okänd version av Iron Engine."
+msgid "This project uses an unknown version of Godot."
+msgstr "Det här projektet använder en okänd version av Godot."
 
 msgid "This project uses features unsupported by the current build:"
 msgstr "Projektet använder funktioner som inte stöds av det aktuella bygget:"
@@ -8194,6 +9157,17 @@ msgstr "Projekthanterare"
 msgid "You don't have any projects yet."
 msgstr "Du har inga projekt än."
 
+msgid ""
+"Get started by creating a new one,\n"
+"importing one that exists, or by downloading a project template from the "
+"Asset Store!"
+msgstr ""
+"Kom igång genom att skapa ett nytt projekt,\n"
+"importera ett befintligt eller hämta en projektmall från Tillgångsbutiken!"
+
+msgid "Go Online and Open Asset Store"
+msgstr "Gå online och öppna Tillgångsbutiken"
+
 msgid "Are you sure to run %d projects at once?"
 msgstr "Vill du verkligen köra %d projekt samtidigt?"
 
@@ -8210,8 +9184,8 @@ msgid ""
 "Can't run project: Assets need to be imported first.\n"
 "Please edit the project to trigger the initial import."
 msgstr ""
-"Kan inte köra projekt: Assets måste importeras först.\n"
-"Redigera projektet för att trigga initial import."
+"Det går inte att köra projektet: tillgångarna måste importeras först.\n"
+"Redigera projektet för att starta den första importen."
 
 msgid ""
 "Can't open project at '%s'.\n"
@@ -8236,6 +9210,64 @@ msgstr ""
 "förbises."
 
 msgid ""
+"The selected project \"%s\" does not specify its supported Godot version in "
+"its configuration file (\"project.godot\").\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"If you proceed with opening it, it will be converted to Godot's current "
+"configuration file format.\n"
+"\n"
+"Warning: You won't be able to open the project with previous versions of the "
+"engine anymore."
+msgstr ""
+"Det valda projektet \"%s\" anger inte sin stödda Godot-version i sin "
+"konfigurationsfil (\"project.godot\").\n"
+"\n"
+"Projektsökväg: %s\n"
+"\n"
+"Om du går vidare med öppnandet kommer den att konverteras till Godots "
+"aktuella konfigurationsfilformat.\n"
+"\n"
+"Varning: Du kommer inte längre att kunna öppna projektet i tidigare versioner "
+"av Godot."
+
+msgid ""
+"The selected project \"%s\" was generated by Godot 3.x, and needs to be "
+"converted for Godot 4.x.\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"You have three options:\n"
+"- Convert only the configuration file (\"project.godot\"). Use this to open "
+"the project without attempting to convert its scenes, resources and scripts.\n"
+"- Convert the entire project including its scenes, resources and scripts "
+"(recommended if you are upgrading).\n"
+"- Do nothing and go back.\n"
+"\n"
+"Warning: If you select a conversion option, you won't be able to open the "
+"project with previous versions of the engine anymore."
+msgstr ""
+"Det valda projektet \"%s\" generades av Godot 3.x och måste konverteras till "
+"Godot 4.x.\n"
+"\n"
+"Projektsökväg: %s\n"
+"\n"
+"Du har 3 val:\n"
+"- Konvertera bara konfigurationsfilen (\"project.godot\"). Använd den för att "
+"öppna projektet utan att försöka konvertera dess scener, resurser eller "
+"skript.\n"
+"- Konvertera hela projektet, inklusive scener, resurser och skript "
+"(rekommenderas om du uppgraderar).\n"
+"- Gör ingenting och avbryt.\n"
+"\n"
+"Varning: Om du väljer ett konverteringsalternativ kommer du inte längre att "
+"kunna öppna projektet i tidigare versioner av Godot."
+
+msgid "Convert project.godot Only"
+msgstr "Konvertera bara projekt.godot"
+
+msgid ""
 "The selected project \"%s\" was generated by an older engine version, and "
 "needs to be converted for this version.\n"
 "\n"
@@ -8254,7 +9286,10 @@ msgstr ""
 "Vill du konvertera det?\n"
 "\n"
 "Varning: Du kommer inte längre att kunna öppna projektet i tidigare versioner "
-"av Iron Engine."
+"av Godot."
+
+msgid "Convert project.godot"
+msgstr "Konvertera projekt.godot"
 
 msgid ""
 "Can't open project \"%s\" at the following path:\n"
@@ -8279,7 +9314,7 @@ msgid ""
 msgstr ""
 "Varning: Det här projektet använder flyttal med dubbel precision, men den "
 "här\n"
-"versionen av Iron Engine använder enkel precision. Data kan förloras om du öppnar "
+"versionen av Godot använder enkel precision. Data kan förloras om du öppnar "
 "projektet.\n"
 "\n"
 
@@ -8288,15 +9323,18 @@ msgid ""
 "the Mono module. If you proceed you will not be able to use any C# scripts.\n"
 "\n"
 msgstr ""
-"Varning: Det här projektet använder C#, men det här Iron Engine-bygget har inte\n"
+"Varning: Det här projektet använder C#, men det här Godot-bygget har inte\n"
 "Mono-modulen. Om du fortsätter kommer du inte att kunna använda några C#-"
 "skript.\n"
 "\n"
 
-msgid "Warning: This project was last edited in engine version %s. Opening will change it to version %s.\n\n"
+msgid ""
+"Warning: This project was last edited in Godot %s. Opening will change it to "
+"Godot %s.\n"
+"\n"
 msgstr ""
-"Varning: Projektet redigerades senast i Iron Engine %s. Att öppna det kommer att "
-"ändra det till Iron Engine %s.\n"
+"Varning: Projektet redigerades senast i Godot %s. Att öppna det kommer att "
+"ändra det till Godot %s.\n"
 "\n"
 
 msgid ""
@@ -8307,7 +9345,7 @@ msgid ""
 "\n"
 msgstr ""
 "Varning: Det här projektet använder följande funktioner som inte stöds i det "
-"här Iron Engine-bygget:\n"
+"här Godot-bygget:\n"
 "\n"
 "%s\n"
 "\n"
@@ -8333,7 +9371,7 @@ msgid ""
 "you're having problems editing this project, you can try to open it in "
 "Recovery Mode."
 msgstr ""
-"Det verkar som Iron Engine kraschade när projektet öppnades förra gången. Om du har "
+"Det verkar som Godot kraschade när projektet öppnades förra gången. Om du har "
 "fortsatt problem med att redigera projektet kan du försöka öppna det i "
 "återställningsläge."
 
@@ -8387,6 +9425,9 @@ msgstr "Taggnamn får inte innehålla flera understreck eller mellanslag i följ
 msgid "These characters are not allowed in tags: %s."
 msgstr "Följande tecken är otillåtna i etiketter: %s."
 
+msgid "About Godot"
+msgstr "Om Godot"
+
 msgid "Window"
 msgstr "Fönster"
 
@@ -8429,6 +9470,13 @@ msgstr "Senast ändrat"
 msgid "Tags"
 msgstr "Etiketter"
 
+msgid ""
+"Note: The Asset Store requires an online connection and involves sending data "
+"over the internet."
+msgstr ""
+"Obs! Tillgångsbutiken kräver en internetanslutning och innebär att data "
+"skickas över internet."
+
 msgid "Edit Project"
 msgstr "Redigera projekt"
 
@@ -8443,6 +9491,16 @@ msgstr "Ta bort projekt"
 
 msgid "Remove Missing"
 msgstr "Ta bort saknade"
+
+msgid "Donate"
+msgstr "Donera"
+
+msgid ""
+"Asset Store not available (due to using Web editor, or because SSL support "
+"disabled)."
+msgstr ""
+"Tillgångsbutiken är inte tillgänglig (på grund av att webbredigeraren används "
+"eller att SSL-stöd är inaktiverat)."
 
 msgid "Select a Folder to Scan"
 msgstr "Välj en mapp att skanna"
@@ -8469,8 +9527,33 @@ msgstr ""
 "Kör uppgraderingsverktyget automatiskt. Det kan ta en stund att slutföra. "
 "Redigeraren kan komma att starta om under processen."
 
+msgid "Convert Full Project"
+msgstr "Konvertera hela projektet"
+
 msgid "See Migration Guide"
 msgstr "Se migrationsguiden"
+
+msgid ""
+"This option will perform full project conversion, updating scenes, resources "
+"and scripts from Godot 3 to work in Godot 4.\n"
+"\n"
+"Note that this is a best-effort conversion, i.e. it makes upgrading the "
+"project easier, but it will not open out-of-the-box and will still require "
+"manual adjustments.\n"
+"\n"
+"IMPORTANT: Make sure to backup your project before converting, as this "
+"operation makes it impossible to open it in older versions of Godot."
+msgstr ""
+"Det här alternativet utför en komplett projektkonvertering och uppdaterar "
+"scener, resurser och skript från Godot 3 för användning i Godot 4.\n"
+"\n"
+"Notera att det här är efter bästa ansträngning och är till för att "
+"underlätta, projektet kommer inte att kunna köras som det är och behöver "
+"fortfarande justeras manuellt.\n"
+"\n"
+"VIKTIGT: Säkerhetskopiera projektet innan du konverterar det, eftersom den "
+"här åtgärden gör det omöjligt att öppna projektet i tidigare versioner av "
+"Godot."
 
 msgid "Error"
 msgstr "Fel"
@@ -8533,6 +9616,9 @@ msgstr "Visningsskala"
 
 msgid "Network Mode"
 msgstr "Nätverksläge"
+
+msgid "Check for Updates"
+msgstr "Sök efter uppdateringar"
 
 msgid "Directory Naming Convention"
 msgstr "Sökvägsnamnkonvention"
@@ -8609,6 +9695,9 @@ msgstr "Ladda om den spelade anpassade scenen."
 msgid "Reload the played main scene."
 msgstr "Ladda om den spelade huvudscenen."
 
+msgid "Failed to run the project because the project.godot file is missing."
+msgstr "Det gick inte att köra projektet eftersom filen project.godot saknas."
+
 msgid ""
 "Movie Maker mode is enabled, but no movie file path has been specified.\n"
 "A default movie file path can be specified in the project settings under the "
@@ -8654,7 +9743,7 @@ msgid ""
 "help recover projects that crash the engine upon initialization. The "
 "following features have been temporarily disabled:"
 msgstr ""
-"Iron Engine öppnade projektet i återställningsläge, vilket är ett specialläge som "
+"Godot öppnade projektet i återställningsläge, vilket är ett specialläge som "
 "kan hjälpa till att återställa projekt som kraschar motorn vid "
 "initialisering. Följande funktioner har tillfälligt inaktiverats:"
 
@@ -8893,6 +9982,17 @@ msgstr ""
 "Ändra den avancerade projektinställningen display/display_server/driver\n"
 "till en drivrutin \n"
 "som stöder HDR‑utdata."
+
+msgid ""
+"Change the rendering/renderer/rendering_method\n"
+"project setting to a renderer that supports HDR output and\n"
+"the rendering/rendering_device/driver advanced project\n"
+"setting to a driver that supports HDR output."
+msgstr ""
+"Ändra projektinställningen rendering/renderer/rendering_method\n"
+"till en renderer som stöder HDR‑utdata och\n"
+"den avancerade projektinställningen rendering/rendering_device/driver\n"
+"till en drivrutin som stöder HDR‑utdata."
 
 msgid "%s+RMB: Show list of all nodes at position clicked, including locked."
 msgstr ""
@@ -9782,8 +10882,144 @@ msgstr "Ändra Notifier AABB"
 msgid "Low"
 msgstr "Låg"
 
+msgid "Moderate"
+msgstr "Medel"
+
 msgid "High"
 msgstr "Hög"
+
+msgid "Subdivisions: %s"
+msgstr "Indelningar: %s"
+
+msgid "Cell size: %s"
+msgstr "Rutstorlek: %s"
+
+msgid "Video RAM size: %s MB (%s)"
+msgstr "Grafikminnesstorlek: %s MB (%s)"
+
+msgid "Bake SDF"
+msgstr "Baka SDF"
+
+msgid ""
+"No faces detected during GPUParticlesCollisionSDF3D bake.\n"
+"Check whether there are visible meshes matching the bake mask within its "
+"extents."
+msgstr ""
+"Inga sidytor hittades när GPUParticlesCollisionSDF3D bakades.\n"
+"Kontrollera att det finns synliga mesher som matchar bakmasken inom dess "
+"utsträckning."
+
+msgid "Select path for SDF Texture"
+msgstr "Ange sökväg för SDF-textur"
+
+msgid ""
+"Can't determine a save path for lightmap images.\n"
+"Save your scene and try again."
+msgstr ""
+"Kan inte hitta en sparsökväg för lightmap-bilder.\n"
+"Spara scenen och försök igen."
+
+msgid ""
+"No meshes with lightmapping support to bake. Make sure they contain UV2 data "
+"and their Global Illumination property is set to Static."
+msgstr ""
+"Inga mesh:er med stöd för lightmapping att baka. Kontrollera att de "
+"innehåller UV2‑data och att deras egenskap för Global Illumination är "
+"inställd på Statisk."
+
+msgid ""
+"To import a scene with lightmapping support, set Meshes > Light Baking to "
+"Static Lightmaps in the Import dock."
+msgstr ""
+"För att kunna importera en scen med lightmapping, välj Meshes > Light Baking "
+"och sätt till Static Lightmaps i Import‑panelen."
+
+msgid ""
+"To enable lightmapping support on a primitive mesh, edit the PrimitiveMesh "
+"resource in the inspector and check Add UV2."
+msgstr ""
+"För att aktivera stöd för ljusmappning på ett primitivt nät, redigera "
+"PrimitiveMesh-resursen i inspektören och markera Lägg till UV2."
+
+msgid ""
+"To enable lightmapping support on a CSG mesh, select the root CSG node and "
+"choose CSG > Bake Mesh Instance at the top of the 3D editor viewport.\n"
+"Select the generated MeshInstance3D node and choose Mesh > Unwrap UV2 for "
+"Lightmap/AO at the top of the 3D editor viewport."
+msgstr ""
+"För att aktivera stöd för lightmapping på ett CSG‑mesh, välj rot‑CSG‑noden "
+"och välj CSG > Bake Mesh Instance högst upp i 3D‑redigerarens vyfönster.\n"
+"Markera den genererade MeshInstance3D‑noden och välj Mesh > Unwrap UV2 for "
+"Lightmap/AO högst upp i 3D‑redigerarens vyfönster."
+
+msgid ""
+"Failed creating lightmap images. Make sure the lightmap destination path is "
+"writable."
+msgstr "Kunde inte skapa lightmap-bilder, kontrollera att sökvägen är skrivbar."
+
+msgid "No editor scene root found."
+msgstr "Ingen redigerar-scenrot hittades."
+
+msgid "Lightmap data is not local to the scene."
+msgstr "Lightmap-datan är inte lokal för scenen."
+
+msgid ""
+"Maximum texture size is too small for the lightmap images.\n"
+"While this can be fixed by increasing the maximum texture size, it is "
+"recommended you split the scene into more objects instead."
+msgstr ""
+"Maximal texturstorlek är för liten för lightmap-bilderna.\n"
+"Det här kan lösas genom att höja den maximala texturstorleken, men du "
+"rekommenderas dela upp scenen på fler objekt i stället."
+
+msgid ""
+"Failed creating lightmap images. Make sure all meshes to bake have the "
+"Lightmap Size Hint property set high enough, and the LightmapGI's Texel Scale "
+"value is not too low."
+msgstr ""
+"Kunde inte skapa lightmap-bilder. Kontrollera att alla markerade mesher som "
+"ska bakas har tillräckligt högt \"lightmap_size_hint\"-värde, och att "
+"\"texel_scale\"-värdet för LightmapGI inte är för lågt."
+
+msgid ""
+"Failed fitting a lightmap image into an atlas. This should never happen and "
+"should be reported."
+msgstr ""
+"Kunde inte passa in lightmap-bilden i en atlas. Det här borde aldrig hända "
+"och bör rapporteras."
+
+msgid ""
+"The lightmap images exceed the maximum texture size supported by the "
+"rendering device used for baking.\n"
+"Decrease the supersampling factor or the texel scale, or split the scene into "
+"more objects."
+msgstr ""
+"Lightmap-bilderna överskrider den maximala texturstorlek som stöds av den "
+"renderingsenhet som används för beräkningen (baking).\n"
+"Minska supersampling-faktorn eller texelskalan, eller dela upp scenen i fler "
+"objekt."
+
+msgid "Bake Lightmaps"
+msgstr "Baka lightmaps"
+
+msgid "Lightmap baking is not supported on this GPU (%s)."
+msgstr "Lightmap-bakning stöds inte på denna GPU (%s)."
+
+msgid "Lightmaps cannot be baked on %s."
+msgstr "Ljuskartor kan inte bakas på %s."
+
+msgid ""
+"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
+"compile-time."
+msgstr ""
+"Lightmaps kan inte bakas eftersom modulen `lightmapper_rd` inaktiverades vid "
+"kompilering."
+
+msgid "LightMap Bake"
+msgstr "Baka LightMap"
+
+msgid "Select lightmap bake file:"
+msgstr "Välj lightmap-bak-fil:"
 
 msgid "First Light"
 msgstr "Första ljuskälla"
@@ -10380,8 +11616,17 @@ msgstr "Ställ in markens färg i förhandsvisningens miljö"
 msgid "Set Preview Environment Energy"
 msgstr "Ställ in förhandsvisningens miljöstyrka"
 
+msgid "Set Preview Environment Ambient Occlusion"
+msgstr "Ställ in ambient­ocklusion i förhandsvisningens miljö"
+
+msgid "Set Preview Environment Glow"
+msgstr "Ställ in glödeffekten i förhandsvisningens miljö"
+
 msgid "Set Preview Environment Tonemap"
 msgstr "Ställ in tonmappningen i förhandsvisningens miljö"
+
+msgid "Set Preview Environment Global Illumination"
+msgstr "Ställ in global belysning i förhandsvisningens miljö"
 
 msgid "Transform Mode"
 msgstr "Transformläge"
@@ -10583,6 +11828,9 @@ msgstr "Vy"
 msgid "Textures"
 msgstr "Texturer"
 
+msgid "Edit texture streaming quality settings."
+msgstr "Ändra inställningar för texturströmningens kvalitet."
+
 msgid "1 Viewport"
 msgstr "1 vyruta"
 
@@ -10724,8 +11972,17 @@ msgstr "Markfärg"
 msgid "Sky Energy"
 msgstr "Himmelsenergi"
 
+msgid "AO"
+msgstr "AO"
+
+msgid "Glow"
+msgstr "Glöd"
+
 msgid "Tonemap"
 msgstr "Tonemap"
+
+msgid "GI"
+msgstr "GI"
 
 msgid "Post Process"
 msgstr "Efterbehandling"
@@ -10743,8 +12000,32 @@ msgstr ""
 "Håll in Skift när du klickar för att också lägga till förhandsvisningssolen i "
 "den aktuella scenen."
 
+msgid "Very Low"
+msgstr "Mycket låg"
+
 msgid "Medium"
 msgstr "Medium"
+
+msgid "Very High"
+msgstr "Mycket hög"
+
+msgid "Quality Presets"
+msgstr "Kvalitetsförinställningar"
+
+msgid "Max LOD"
+msgstr "Max LOD"
+
+msgid "Min LOD"
+msgstr "Min LOD"
+
+msgid "Limit Maximum Texture Memory Budget"
+msgstr "Begränsa maximalt minnesutrymme för texturer"
+
+msgid "Memory Budget:"
+msgstr "Minnesbudget:"
+
+msgid "Save to Project Settings"
+msgstr "Spara i projektinställningarna"
 
 msgid "Transform Aborted."
 msgstr "Transformering avbruten."
@@ -10787,6 +12068,17 @@ msgstr "Roterar %s grader."
 
 msgid "Move Camera \"%s\""
 msgstr "Flytta kamera \"%s\""
+
+msgid ""
+"This debug draw mode is only supported when using the Forward+ or Mobile "
+"renderer."
+msgstr ""
+"Detta felsökningsritläge stöds endast vid användning av Forward+‑ eller "
+"Mobile‑renderaren."
+
+msgid "This debug draw mode is only supported when using the Forward+ renderer."
+msgstr ""
+"Detta felsökningsritläge stöds endast vid användning av Forward+‑renderaren."
 
 msgid "Following %s"
 msgstr "Följer %s"
@@ -11008,8 +12300,133 @@ msgstr "Visa nät"
 msgid "Display Overdraw"
 msgstr "Visa ritningsöverflöd"
 
+msgid "Display Lighting"
+msgstr "Visa belysning"
+
 msgid "Display Unshaded"
 msgstr "Visa oskuggat"
+
+msgid "Directional Shadow Splits"
+msgstr "Riktade skugg-delningar"
+
+msgid ""
+"Displays directional shadow splits in different colors to make adjusting "
+"split thresholds easier. \n"
+"Red: 1st split (closest to the camera), Green: 2nd split, Blue: 3rd split, "
+"Yellow: 4th split (furthest from the camera)"
+msgstr ""
+"Visar riktade skuggdelningar i olika färger för att göra det enklare att "
+"justera delningströsklarna.\n"
+"Röd: 1:a delningen (närmast kameran), Grön: 2:a delningen, Blå: 3:e "
+"delningen, Gul: 4:e delningen (längst bort från kameran)"
+
+msgid "Normal Buffer"
+msgstr "Normal-buffer"
+
+msgid "Shadow Atlas"
+msgstr "Skuggatlas"
+
+msgid ""
+"Displays the shadow atlas used for positional (omni/spot) shadow mapping.\n"
+"Requires a visible OmniLight3D or SpotLight3D node with shadows enabled to "
+"have a visible effect."
+msgstr ""
+"Visar skuggatlassen som används för positionsbaserad (omni/spot) "
+"skuggmappning.\n"
+"Kräver en synlig OmniLight3D‑ eller SpotLight3D‑nod med skuggor aktiverade "
+"för att ha en synlig effekt."
+
+msgid "Directional Shadow Map"
+msgstr "Riktade skuggor-karta"
+
+msgid ""
+"Displays the shadow map used for directional shadow mapping.\n"
+"Requires a visible DirectionalLight3D node with shadows enabled to have a "
+"visible effect."
+msgstr ""
+"Visar skuggkartan som används för riktad skuggmappning.\n"
+"Kräver en synlig DirectionalLight3D‑nod med skuggor aktiverade för att ha en "
+"synlig effekt."
+
+msgid "Decal Atlas"
+msgstr "Dekalatlas"
+
+msgid "AreaLight3D Atlas"
+msgstr "AreaLight3D Atlas"
+
+msgid "VoxelGI Lighting"
+msgstr "VoxelGI-belysning"
+
+msgid ""
+"Requires a visible VoxelGI node that has been baked to have a visible effect."
+msgstr ""
+"Kräver en synlig VoxelGI‑nod som har bakats för att ge en synlig effekt."
+
+msgid "VoxelGI Albedo"
+msgstr "VoxelGI-albedo"
+
+msgid "VoxelGI Emission"
+msgstr "VoxelGI-utstrålning"
+
+msgid "SDFGI Cascades"
+msgstr "SDFGI-cascades"
+
+msgid "Requires SDFGI to be enabled in Environment to have a visible effect."
+msgstr ""
+"Kräver att SDFGI är aktiverat i Environment för att ge en synlig effekt."
+
+msgid "SDFGI Probes"
+msgstr "SDFGI-sonder"
+
+msgid ""
+"Left-click a SDFGI probe to display its occlusion information (white = not "
+"occluded, red = fully occluded).\n"
+"Requires SDFGI to be enabled in Environment to have a visible effect."
+msgstr ""
+"Vänsterklicka på en SDFGI‑prob för att visa dess ocklusionsinformation (vitt "
+"= inte ockluderad, rött = helt ockluderad).\n"
+"Kräver att SDFGI är aktiverat i Environment för att ha synlig effekt."
+
+msgid "Scene Luminance"
+msgstr "Scen-luminans"
+
+msgid ""
+"Displays the scene luminance computed from the 3D buffer. This is used for "
+"Auto Exposure calculation.\n"
+"Requires Auto Exposure to be enabled in CameraAttributes to have a visible "
+"effect."
+msgstr ""
+"Visar scenens luminans beräknad från 3D‑bufferten. Detta används för "
+"beräkning av automatisk exponering.\n"
+"Kräver att automatisk exponering är aktiverad i CameraAttributes för att ge "
+"en synlig effekt."
+
+msgid "SSAO"
+msgstr "SSAO"
+
+msgid ""
+"Displays the screen-space ambient occlusion buffer. Requires SSAO to be "
+"enabled in Environment to have a visible effect."
+msgstr ""
+"Visar SSAO‑bufferten (screen‑space ambient occlusion). Kräver att SSAO är "
+"påslaget i Environment för att effekten ska synas."
+
+msgid "SSIL"
+msgstr "SSIL"
+
+msgid ""
+"Displays the screen-space indirect lighting buffer. Requires SSIL to be "
+"enabled in Environment to have a visible effect."
+msgstr ""
+"Bufferten för screen‑space indirect lighting visas här. För att den ska ha "
+"effekt måste SSIL vara aktiverat i Environment."
+
+msgid "VoxelGI/SDFGI Buffer"
+msgstr "VoxelGI/SDFGI-buffer"
+
+msgid "Requires SDFGI or VoxelGI to be enabled to have a visible effect."
+msgstr ""
+"Kräver att SDFGI eller VoxelGI är aktiverat för att ha en synlig effekt."
 
 msgid "Disable Mesh LOD"
 msgstr "Avaktivera mesh-LOD"
@@ -11020,6 +12437,70 @@ msgid ""
 msgstr ""
 "Renderar alla mesh:er med deras högsta detaljnivå oavsett avstånd från "
 "kameran."
+
+msgid "OmniLight3D Cluster"
+msgstr "OmniLight3D-kluster"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one OmniLight3D."
+msgstr "Framhäver block av pixlar som påverkas av minst en OmniLight3D."
+
+msgid "SpotLight3D Cluster"
+msgstr "SpotLight3D-kluster"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one SpotLight3D."
+msgstr "Framhäver block av pixlar som påverkas av minst en SpotLight3D."
+
+msgid "AreaLight3D Cluster"
+msgstr "AreaLight3D-kluster"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one AreaLight3D."
+msgstr "Markerar pixelrutor som påverkas av minst en AreaLight3D."
+
+msgid "Decal Cluster"
+msgstr "Dekalkluster"
+
+msgid "Highlights tiles of pixels that are affected by at least one Decal."
+msgstr "Framhäver block av pixlar som påverkas av minst en Decal."
+
+msgid "ReflectionProbe Cluster"
+msgstr "ReflectionProbe-kluster"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one ReflectionProbe."
+msgstr "Framhäver block av pixlar som påverkas av minst en ReflectionProbe."
+
+msgid "Occlusion Culling Buffer"
+msgstr "Ockluderingsgallring-buffer"
+
+msgid ""
+"Represents occluders with black pixels. Requires occlusion culling to be "
+"enabled to have a visible effect."
+msgstr ""
+"Representerar occluders med svarta pixlar. Kräver att occlusion culling är "
+"aktiverat för att ge en synlig effekt."
+
+msgid "Motion Vectors"
+msgstr "Rörelsevektorer"
+
+msgid ""
+"Represents motion vectors with colored lines in the direction of motion. Gray "
+"dots represent areas with no per-pixel motion."
+msgstr ""
+"Representerar rörelsevektorer med färgade linjer i rörelsens riktning. Grå "
+"punkter representerar områden utan rörelse per pixel."
+
+msgid "Internal Buffer"
+msgstr "Intern buffer"
+
+msgid ""
+"Shows the scene rendered in linear colorspace before any tonemapping or post-"
+"processing."
+msgstr ""
+"Visar scenen renderad i linjärt färgrum innan någon tonemapping eller post-"
+"processing tillämpas."
 
 msgid "Display Advanced..."
 msgstr "Visa avancerade..."
@@ -11406,6 +12887,21 @@ msgstr "Ben-transform"
 
 msgid "Play IK"
 msgstr "Spela IK"
+
+msgid "Voxel GI data is not local to the scene."
+msgstr "VoxelGI-data är inte lokalt för scenen."
+
+msgid "Voxel GI data is part of an imported resource."
+msgstr "VoxelGI-data är en del av en importerad resurs."
+
+msgid "Voxel GI data is an imported resource."
+msgstr "VoxelGI-data är en importerad resurs."
+
+msgid "Bake VoxelGI"
+msgstr "Baka VoxelGI"
+
+msgid "Select path for VoxelGI Data File"
+msgstr "Ange sökväg för VoxelGI-datafil"
 
 msgid "Configure Snap"
 msgstr "Konfigurera snäpp"
@@ -12648,6 +14144,9 @@ msgstr "Fäst stylebox"
 msgid "Unpin Stylebox"
 msgstr "Släpp stylebox"
 
+msgid "A type cannot be set as a variation of itself."
+msgstr "En typ kan inte anges som en variant av sig själv."
+
 msgid "Set Theme Type Variation"
 msgstr "Ställ in tematypvariant"
 
@@ -13465,11 +14964,17 @@ msgstr "Exkluderingar"
 msgid "Exclude the files with the following expressions. Use \",\" to separate."
 msgstr "Exkludera filerna enligt följande uttryck. Separera med ','."
 
+msgid "Example: res://addons,scenes/test/*.gd"
+msgstr "Exempel: res://addons,scenes/test/*.gd"
+
 msgid "Includes"
 msgstr "Inkluderar"
 
 msgid "Include the files with the following expressions. Use \",\" to separate."
 msgstr "Ta med filerna som matchar följande uttryck. Använd ',' som avgränsare."
+
+msgid "Example: scripts,scenes/*/test.gd"
+msgstr "Exempel: scripts,scenes/*/test.gd"
 
 msgid "Rename Symbol"
 msgstr "Byt namn på symbol"
@@ -13702,18 +15207,20 @@ msgstr ""
 "Import av temat misslyckades. Filen är inte en mall för textredigeraren "
 "(.tet)."
 
-msgid "Importing theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
+msgid ""
+"Importing theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
 msgstr ""
 "Import av temat misslyckades. Filnamnet får inte vara 'Default', 'Custom' "
-"eller 'Classic 2'."
+"eller 'Godot 2'."
 
 msgid "Importing theme failed. Failed to copy theme file."
 msgstr "Import av temat misslyckades. Kunde inte kopiera tema-filen."
 
-msgid "Saving theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
+msgid ""
+"Saving theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
 msgstr ""
 "Gick ej att spara temat. Filnamnet får inte vara 'Default', 'Custom' eller "
-"'Classic 2'."
+"'Godot 2'."
 
 msgid "Saving theme failed."
 msgstr "Kunde ej spara tema."
@@ -13751,7 +15258,7 @@ msgstr "Importera tema"
 msgid "Save Theme As..."
 msgstr "Spara tema som…"
 
-msgid "Open '%s' in online documentation."
+msgid "Open '%s' in Godot online documentation."
 msgstr "Öppna \"%s\" i Godots onlinedokumentation."
 
 msgid "Open in Online Docs"
@@ -13760,7 +15267,7 @@ msgstr "Öppna i onlinedokumentation"
 msgid "Online Docs"
 msgstr "Onlinedokumentation"
 
-msgid "Open online documentation."
+msgid "Open Godot online documentation."
 msgstr "Öppna Godots onlinedokumentation."
 
 msgid "Find..."
@@ -14262,14 +15769,41 @@ msgstr "PulseAudio"
 msgid "ALSA"
 msgstr "ALSA"
 
+msgid "RenderingDevice"
+msgstr "RenderingDevice"
+
+msgid "Forward+ Renderer"
+msgstr "Framåt+ Renderare"
+
+msgid "Mobile Renderer"
+msgstr "Mobil Renderare"
+
+msgid "Vulkan"
+msgstr "Vulkan"
+
+msgid "D3D12"
+msgstr "D3D12"
+
+msgid "Metal"
+msgstr "Metal"
+
 msgid "OpenGL"
 msgstr "OpenGL"
 
 msgid "Physics Server (2D)"
 msgstr "Fysikserver (2D)"
 
+msgid "Godot Physics (2D)"
+msgstr "Godot Fysik (2D)"
+
 msgid "Physics Server (3D)"
 msgstr "Fysikserver (3D)"
+
+msgid "Godot Physics (3D)"
+msgstr "Godot Fysik (3D)"
+
+msgid "Jolt Physics"
+msgstr "Jolt Fysik"
 
 msgid "Text Server: Fallback"
 msgstr "Textserver: Fallback"
@@ -14342,11 +15876,43 @@ msgstr "Wayland ljud-drivrutin (endast Linux)."
 msgid "ALSA audio driver (Linux only)."
 msgstr "ALSA ljud-drivrutin (endast Linux)."
 
+msgid ""
+"RenderingDevice-based rendering (if disabled, the OpenGL backend is required)."
+msgstr ""
+"RenderingDevice‑baserad rendering (om inaktiverad krävs OpenGL‑backend)."
+
+msgid "Forward+ renderer for advanced 3D graphics."
+msgstr "Framåt+ rendering för avancerad 3D-grafik."
+
+msgid "Mobile renderer for less advanced 3D graphics."
+msgstr "Mobil rendering för mindre avancerad 3D-grafik."
+
+msgid "Vulkan backend of RenderingDevice."
+msgstr "Vulkan back-end av RenderingDevice."
+
+msgid "Direct3D 12 backend of RenderingDevice."
+msgstr "Direct3D 12 back-end av RenderingDevice."
+
+msgid "Metal backend of RenderingDevice (Apple arm64 only)."
+msgstr "Metal back-end av RenderingDevice (endast Apple arm64)."
+
+msgid "OpenGL backend (if disabled, the RenderingDevice backend is required)."
+msgstr "OpenGL-backend (om av krävs det RenderingDevice-backend)."
+
 msgid "PhysicsServer and capabilities for 2D."
 msgstr "Fysikserver och funktioner för 2D."
 
+msgid "Godot Physics backend (2D)."
+msgstr "Godot Physics‑backend (2D)."
+
 msgid "PhysicsServer and capabilities for 3D."
 msgstr "Fysikserver och möjligheter för 3D."
+
+msgid "Godot Physics backend (3D)."
+msgstr "Godot Physics‑backend (3D)."
+
+msgid "Jolt Physics backend (3D only)."
+msgstr "Jolt Physics‑backend (3D endast)."
 
 msgid ""
 "Fallback implementation of Text Server\n"
@@ -14417,6 +15983,13 @@ msgstr ""
 "klasser.\n"
 "Notera att första skanningen kan eventuellt ta en längre tid, speciellt i "
 "stora projekt."
+
+msgid ""
+"Warning: Class detection for C# scripts is not currently available, and such "
+"files will be ignored."
+msgstr ""
+"Varning: Klassdetektion för C# skript är i nuläget otillgänglig, och sådana "
+"filer kommer ignoreras."
 
 msgid ""
 "Clear cache of used classes per file? This will make it so that those files "
@@ -14519,7 +16092,7 @@ msgid "Node Dock (deprecated)"
 msgstr "Nodpanel (föråldrad)"
 
 msgid "FileSystem Dock"
-msgstr "FileSystem-docka"
+msgstr "Filsystemsdocka"
 
 msgid "Import Dock"
 msgstr "Import-flik"
@@ -14542,6 +16115,9 @@ msgstr "Tillåter 3D-scener att visas och redigeras."
 msgid "Allows to edit scripts using the integrated script editor."
 msgstr "Tillåter redigering av skript med den inbyggda skriptredigeraren."
 
+msgid "Provides built-in access to the Asset Store."
+msgstr "Ger inbyggd åtkomst till tillgångsbutiken."
+
 msgid "Allows editing the node hierarchy in the Scene dock."
 msgstr "Tillåter redigering av nodhierarkin i scen-fliken."
 
@@ -14558,8 +16134,8 @@ msgid ""
 "Allows to configure import settings for individual assets. Requires the "
 "FileSystem dock to function."
 msgstr ""
-"Tillåter inställning av importinställningar för individuella assets. Kräver "
-"filsystem-fliken för att fungera."
+"Gör det möjligt att konfigurera importinställningar för enskilda tillgångar. "
+"Kräver filsystemsdockan."
 
 msgid "Provides an overview of the editor's and each scene's undo history."
 msgstr "Ger en översikt över redigerarens- och varje scens ångringshistorik."
@@ -14648,8 +16224,8 @@ msgstr ""
 msgid "New profile name:"
 msgstr "Nytt profilnamn:"
 
-msgid "Iron Engine Feature Profile"
-msgstr "Iron Engine funktions profil"
+msgid "Godot Feature Profile"
+msgstr "Godot funktions profil"
 
 msgid "Import Profile(s)"
 msgstr "Importera profil(er)"
@@ -14943,6 +16519,9 @@ msgstr "Byt namn på inmatningshandling"
 msgid "Update Input Action Order"
 msgstr "Uppdatera inmatningshandling"
 
+msgid "Project Settings (project.godot)"
+msgstr "Projektinställningar (projekt.godot)"
+
 msgid "Select a Setting or Type its Name"
 msgstr "Markera en inställning eller skriv dess namn"
 
@@ -15032,6 +16611,25 @@ msgstr "Shaderredigerare"
 
 msgid "Toggle Shader Editor Dock"
 msgstr "Växla skadereditorpanel"
+
+msgid "No valid shader stages found."
+msgstr "Inga giltiga shader-stadier hittades."
+
+msgid "Shader stage compiled without errors."
+msgstr "Shader-stadie kompilerades utan fel."
+
+msgid ""
+"File structure for '%s' contains unrecoverable errors:\n"
+"\n"
+msgstr ""
+"Filstrukturen för \"%s\" innehåller fel som inte kan återställas:\n"
+"\n"
+
+msgid "ShaderFile"
+msgstr "ShaderFile"
+
+msgid "Toggle ShaderFile Dock"
+msgstr "Växla ShaderFile-panel"
 
 msgid "Set Shader Global Variable"
 msgstr "Ställ in shader-globalvariabel"
@@ -15796,6 +17394,54 @@ msgstr "Fyllnadsklipp:"
 msgid "Hold Previous:"
 msgstr "Håll i föregående:"
 
+msgid "Determining optimal atlas size"
+msgstr "Bestämmer optimal atlas-storlek"
+
+msgid "Blitting albedo and emission"
+msgstr "Blittar albedo och utstrålning"
+
+msgid "Plotting mesh into acceleration structure %d/%d"
+msgstr "Plottar mesh till accelerationsstruktur %d/%d"
+
+msgid "Optimizing acceleration structure"
+msgstr "Optimerar accelerationsstruktur"
+
+msgid "Denoising %d%%"
+msgstr "Brusreducerar %d%%"
+
+msgid "Begin Bake"
+msgstr "Påbörja bakning"
+
+msgid "Preparing shaders"
+msgstr "Förbereder shaders"
+
+msgid "Un-occluding geometry"
+msgstr "Av-ockluderar geometri"
+
+msgid "Plot direct lighting"
+msgstr "Plotta direktbelysning"
+
+msgid "Plot direct lighting %d%%"
+msgstr "Plotta direktbelysning %d%%"
+
+msgid "Integrate indirect lighting"
+msgstr "Integrera indirekt belysning"
+
+msgid "Integrate indirect lighting %d%%"
+msgstr "Integrerar indirekt belysning %d%%"
+
+msgid "Baking light probes"
+msgstr "Bakar ljus-sonder"
+
+msgid "Integrating light probes %d%%"
+msgstr "Integrerar ljus-sonder %d%%"
+
+msgid "Denoising"
+msgstr "Brusreducerar"
+
+msgid "Retrieving textures"
+msgstr "Hämtar texturer"
+
 msgid "Class name can't be a reserved keyword"
 msgstr "Klassnamnet får inte vara ett reserverat nyckelord"
 
@@ -15805,6 +17451,20 @@ msgstr "Klassnamnet måste vara en giltig identifierare"
 msgid "Not enough bytes for decoding bytes, or invalid format."
 msgstr ""
 "Inte tillräckligt med byts för att avkoda bytes, eller också ogiltigt format."
+
+msgid ""
+"Unable to load .NET runtime, no compatible version was found.\n"
+"Attempting to create/edit a project will lead to a crash.\n"
+"\n"
+"Please install the .NET SDK 10.0 or later from https://get.dot.net and "
+"restart Godot."
+msgstr ""
+"Det gick inte att läsa in .NET-körningsmiljön; ingen kompatibel version "
+"hittades.\n"
+"Att försöka skapa eller redigera ett projekt kommer att leda till en krasch.\n"
+"\n"
+"Installera .NET SDK 10.0 eller senare från https://get.dot.net och starta om "
+"Godot."
 
 msgid "Failed to load .NET runtime"
 msgstr "Kunde inte läsa in .NET runtime"
@@ -15818,6 +17478,19 @@ msgstr ""
 
 msgid ".NET assemblies not found"
 msgstr "Kunde inte hitta .NET assembly"
+
+msgid ""
+"Unable to load .NET runtime, specifically hostfxr.\n"
+"Attempting to create/edit a project will lead to a crash.\n"
+"\n"
+"Please install the .NET SDK 10.0 or later from https://get.dot.net and "
+"restart Godot."
+msgstr ""
+"Det gick inte att läsa in .NET-körningsmiljön, närmare bestämt hostfxr.\n"
+"Att försöka skapa eller redigera ett projekt kommer att leda till en krasch.\n"
+"\n"
+"Installera .NET SDK 10.0 eller senare från https://get.dot.net och starta om "
+"Godot."
 
 msgctxt "Network"
 msgid "Down"
@@ -16268,7 +17941,7 @@ msgstr ""
 msgid ""
 "Memory in Godot is either owned natively by the engine or owned by the "
 "ObjectDB."
-msgstr "Minnet i Iron Engine ägs antingen inbyggt av motorn eller av ObjectDB."
+msgstr "Minnet i Godot ägs antingen inbyggt av motorn eller av ObjectDB."
 
 msgid "ObjectDB Snapshots capture only memory owned by the ObjectDB."
 msgstr "ObjectDB‑ögonblicksbilder fångar endast minne som ägs av ObjectDB."
@@ -17533,7 +19206,7 @@ msgid "Sqrt2 constant (1.414214). Square root of 2."
 msgstr "Konstanten sqrt(2) (1,414214). Kvadratroten ur 2."
 
 msgid "Add Group Port"
-msgstr "Lägg till gruppport"
+msgstr "Lägg till port för grupper"
 
 msgid "Remove Group Port"
 msgstr "Ta bort grupp-port"
@@ -17844,6 +19517,15 @@ msgstr "Kopiera parametrar från material"
 msgid "Paste Parameters To Material"
 msgstr "Klistra in parametrar till material"
 
+msgid "Forward+/Mobile"
+msgstr "Forward+/Mobil"
+
+msgid ""
+"Only supported in the Forward+ and Mobile rendering methods, not "
+"Compatibility."
+msgstr ""
+"Stöds endast i renderingsmetoderna Forward+ och Mobil, inte i Kompatibilitet."
+
 msgid "Create Shader Node"
 msgstr "Skapa shader-nod"
 
@@ -18037,7 +19719,7 @@ msgstr "Boolesk konstant."
 msgid "Boolean parameter."
 msgstr "Boolesk parameter."
 
-msgid "Translated to '%s' in Iron shading language."
+msgid "Translated to '%s' in Godot Shading Language."
 msgstr "Översatt till \"%s\" i Godots shaderspråk."
 
 msgid "'%s' input parameter for all shader modes."
@@ -18438,10 +20120,10 @@ msgid "Perform the 3D texture lookup."
 msgstr "Utför 3D textur-looup."
 
 msgid "Apply panning function on texture coordinates."
-msgstr "Tillämpa panoreringsfunktion på texturkooordinaterna."
+msgstr "Tillämpa panoreringsfunktionen på texturkoordinaterna."
 
 msgid "Apply scaling function on texture coordinates."
-msgstr "Tillämpa skalningsfunktion på texturkooordinaterna."
+msgstr "Tillämpa skalningsfunktionen på texturkoordinaterna."
 
 msgid "Cubic texture parameter lookup."
 msgstr "Kubisk texturparameter-lookup."
@@ -18787,9 +20469,12 @@ msgid ""
 msgstr ""
 "En rektangulär area med en beskrivningstext för bättre diagramorganisering."
 
-msgid "Custom Iron shader language expression, with custom amount of input and output ports. This is a direct injection of code into the vertex/fragment/light function, do not use it to write the function declarations inside."
+msgid ""
+"Custom Godot Shader Language expression, with custom amount of input and "
+"output ports. This is a direct injection of code into the vertex/fragment/"
+"light function, do not use it to write the function declarations inside."
 msgstr ""
-"Anpassat uttryck i Iron Engine Shader Language, med anpassat antal in- och "
+"Anpassat uttryck i Godot Shader Language, med anpassat antal in- och "
 "utgångsportar. Detta injicerar kod direkt i vertex/fragment/light‑funktionen "
 "och ska inte användas för funktionsdeklarationer."
 
@@ -18798,9 +20483,13 @@ msgid ""
 msgstr ""
 "En nodgrupp/undergraf. Motsvarar en funktion i textbaserade shader-språk."
 
-msgid "Custom Iron shader language expression, which is placed on top of the resulted shader. You can place various function definitions inside and call it later in the Expressions. You can also declare varyings, parameters and constants."
+msgid ""
+"Custom Godot Shader Language expression, which is placed on top of the "
+"resulted shader. You can place various function definitions inside and call "
+"it later in the Expressions. You can also declare varyings, parameters and "
+"constants."
 msgstr ""
-"Anpassat Iron Engine Shader språkets uttryck som placeras högst upp i den "
+"Anpassat Godot Shader språkets uttryck som placeras högst upp i den "
 "resulterande shadern. Du kan lägga in olika funktionsdefinitioner inuti och "
 "anropa dem senare i uttrycken. Du kan också deklarera varyings, parametrar "
 "och konstanter."
@@ -19018,9 +20707,11 @@ msgid "\"Min SDK\" should be a valid integer, but got \"%s\" which is invalid."
 msgstr ""
 "\"Min SDK\" ska vara ett giltigt heltal, fick \"%s\" vilket är ogiltigt."
 
-msgid "\"Min SDK\" cannot be lower than %d, which is the version needed by the Iron Engine library."
+msgid ""
+"\"Min SDK\" cannot be lower than %d, which is the version needed by the Godot "
+"library."
 msgstr ""
-"\"Min SDK\" får inte vara lägre än %d, den version som krävs av Iron Engine-"
+"\"Min SDK\" får inte vara lägre än %d, den version som krävs av Godot-"
 "biblioteket."
 
 msgid ""
@@ -19177,6 +20868,16 @@ msgid ""
 msgstr ""
 "\"Target SDK\" %d är högre än standardversionen %d. Kombinationen kanske "
 "fungerar, men har ej testats och kan vara instabil."
+
+msgid ""
+"The \"%s\" renderer is designed for Desktop devices, and is not suitable for "
+"Android devices."
+msgstr ""
+"\"%s\"-renderaren är utformad för stationära enheter och ej lämpad för "
+"Android-enheter."
+
+msgid "\"Min SDK\" should be greater or equal to %d for the \"%s\" renderer."
+msgstr "”Min SDK” måste vara större än eller lika med %d för renderaren ”%s”."
 
 msgid ""
 "The project name does not meet the requirement for the package name format "
@@ -19362,6 +21063,9 @@ msgstr "Justerar APK..."
 
 msgid "Could not unzip temporary unaligned APK."
 msgstr "Kunde inte packa upp temporärt ojusterat APK."
+
+msgid "Metal renderer require iOS 14+."
+msgstr "Metal-renderare kräver iOS 14+."
 
 msgid "Debug Script Export"
 msgstr "Felsök skript-export"
@@ -19710,6 +21414,9 @@ msgstr ""
 "Använd \"chmod +x\" för att ställa in den efter att du har överfört den "
 "exporterade .app till macOS eller Linux."
 
+msgid "Unable to create universal binary \"%s\""
+msgstr "Kan inte skapa universell binärfil \"%s\""
+
 msgid ""
 "Requested template binary \"%s\" not found. It might be missing from your "
 "template archive."
@@ -19785,6 +21492,20 @@ msgstr ""
 "inaktiverat. Aktivera det i projektinställningarna (Rendering > Texturer > "
 "VRAM-komprimering > Importera ETC2 ASTC)."
 
+msgid ""
+"Export Debug Symbols is set, but no debug export template .dSYM "
+"nor .debugsymbols.zip found."
+msgstr ""
+"\"Exportera felsökningssymboler\" är aktiverat, men ingen felsöknings-"
+"exportmall av typen .dSYM eller .debugsymbols.zip hittades."
+
+msgid ""
+"Export Debug Symbols is set, but no release export template .dSYM "
+"nor .debugsymbols.zip found."
+msgstr ""
+"\"Exportera felsökningssymboler\" är aktiverat, men ingen release-exportmall "
+"av typen .dSYM eller .debugsymbols.zip hittades."
+
 msgid "Notarization: Xcode command line tools are not installed."
 msgstr "Notarisering: Xcodes kommandoradsverktyg är inte installerade."
 
@@ -19850,10 +21571,12 @@ msgstr "Kunde inte läsa från filen: \"%s\"."
 msgid "PWA"
 msgstr "PWA"
 
-msgid "Exporting to Web is currently not supported when using C#/.NET."
+msgid ""
+"Exporting to Web is currently not supported in Godot 4 when using C#/.NET. "
+"Use Godot 3 to target Web with C#/Mono instead."
 msgstr ""
-"Export till webben stöds för närvarande inte i Iron Engine 4 när C#/.NET används. "
-"Använd Iron Engine 3 för använda webben med C#/Mono istället."
+"Export till webben stöds för närvarande inte i Godot 4 när C#/.NET används. "
+"Använd Godot 3 för använda webben med C#/Mono istället."
 
 msgid ""
 "If this project does not use C#, use a non-C# editor build to export the "
@@ -20026,6 +21749,17 @@ msgid ""
 msgstr ""
 "Particles2D-animation kräver ett CanvasItemMaterial med \"Partikelanimation\" "
 "påslaget."
+
+msgid ""
+"Particle trails are only available when using the Forward+ or Mobile renderer."
+msgstr ""
+"Partikelspår är endast tillgängliga när Forward+‑ eller Mobile‑renderaren "
+"används."
+
+msgid ""
+"Particle sub-emitters are not available when using the Compatibility renderer."
+msgstr ""
+"Partikel‑subemitterare stöds inte när kompatibilitetsrenderaren används."
 
 msgid ""
 "A texture with the shape of the light must be supplied to the \"Texture\" "
@@ -20301,6 +22035,14 @@ msgstr ""
 "att måla objekt i något lager.\n"
 "Slå på minst en bit i klippmask-egenskapen för att lösa det här."
 
+msgid "Fog Volumes are only visible when using the Forward+ renderer."
+msgstr "Dimvolymer är bara synliga när du använder Forward+-renderaren."
+
+msgid ""
+"Fog Volumes need volumetric fog to be enabled in the scene's Environment in "
+"order to be visible."
+msgstr "Dimvolymer syns bara om volumetrisk dimma är påslaget i scenens miljö."
+
 msgid "Nothing is visible because meshes have not been assigned to draw passes."
 msgstr "Ingenting är synligt eftersom mesh:ar inte har tilldelats till ritpass."
 
@@ -20335,6 +22077,22 @@ msgid ""
 msgstr ""
 "Spår påslagna, men en eller flera meshmaterial saknas eller är inte inställda "
 "för spårrendering."
+
+msgid ""
+"Particle sub-emitters are only available when using the Forward+ or Mobile "
+"renderer."
+msgstr ""
+"Partikel‑subemitterare är endast tillgängliga när Forward+‑ eller "
+"Mobile‑renderaren används."
+
+msgid ""
+"The Bake Mask has no bits enabled, which means baking will not produce any "
+"collision for this GPUParticlesCollisionSDF3D.\n"
+"To resolve this, enable at least one bit in the Bake Mask property."
+msgstr ""
+"Bakmasken har inga bit:ar påslagna, och bakning kommer därför inte att "
+"producera någon kollision för den här GPUParticlesCollisionSDF3D.\n"
+"Slå på minst en bit i bakmask-egenskapen för att lösa det här."
 
 msgid ""
 "Detecting settings with no target set! IterateIK3D must have a target to work."
@@ -20376,6 +22134,66 @@ msgid ""
 "Rendering area light shadows does not work in the Compatibility rendering "
 "mode."
 msgstr "Skuggor från områdesljus fungerar inte i kompatibilitetsläget."
+
+msgid "Finding meshes, lights and probes"
+msgstr "Söker mesher, ljuskällor och sonder"
+
+msgid "Preparing geometry %d/%d"
+msgstr "Förbereder geometri %d/%d"
+
+msgid "Creating probes"
+msgstr "Skapar sonder"
+
+msgid "Creating probes from mesh %d/%d"
+msgstr "Skapar sonder från mesh %d/%d"
+
+msgid "Preparing Lightmapper"
+msgstr "Förbereder lightmapper"
+
+msgid "Preparing Environment"
+msgstr "Förbereder miljö"
+
+msgid "Generating Probe Volumes"
+msgstr "Genererar sond-volymer"
+
+msgid "Generating Probe Acceleration Structures"
+msgstr "Genererar sond-accelerationsstrukturer"
+
+msgid ""
+"Lightmaps can only be baked from a GPU that supports the RenderingDevice "
+"backends.\n"
+"Your GPU (%s) does not support RenderingDevice, as it does not support "
+"Vulkan, Direct3D 12, or Metal.\n"
+"Lightmap baking will not be available on this device, although rendering "
+"existing baked lightmaps will work."
+msgstr ""
+"Ljuskartor kan bara bakas från en GPU som stöder RenderingDevice-backends.\n"
+"Din GPU (%s) stöder inte RenderingDevice, eftersom den inte stöder Vulkan, "
+"Direct3D 12 eller Metal.\n"
+"Ljuskartbakning kommer inte att vara tillgängligt på den här enheten, även om "
+"rendering av befintliga bakade ljuskartor kommer att fungera."
+
+msgid ""
+"The lightmap has no baked shadowmask textures. Please rebake with the "
+"Shadowmask Mode set to anything other than None."
+msgstr ""
+"Ljusmappen har inga bakade skuggmasktexturer. Baka om med Skuggmaskläge "
+"inställt på något annat än Ingen."
+
+msgid ""
+"Lightmaps cannot be baked on %s. Rendering existing baked lightmaps will "
+"still work."
+msgstr ""
+"Ljuskartor kan inte bakas på %s. Att rendera befintliga bakade ljuskartor "
+"fungerar fortfarande."
+
+msgid ""
+"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
+"compile-time. Rendering existing baked lightmaps will still work."
+msgstr ""
+"Ljuskartor kan inte bakas eftersom `lightmapper_rd`-modulen inaktiverades vid "
+"kompilering. Att rendera befintliga bakade ljuskartor kommer fortfarande att "
+"fungera."
 
 msgid "Forward axis and primary rotation axis must not be parallel."
 msgstr "Framaxel och primär rotationsaxel får inte vara parallella."
@@ -20726,6 +22544,48 @@ msgstr ""
 "GeometryInstance3D är konfigurerad att tonas ut mjukt över avstånd, men "
 "fade‑övergångsavståndet är inställt på 0. \n"
 "För att åtgärda detta, öka Visibility Range End Margin till ett värde över 0."
+
+msgid ""
+"GeometryInstance3D transparency is only available when using the Forward+ "
+"renderer."
+msgstr ""
+"GeometryInstance3D‑transparens är endast tillgänglig när Forward+‑renderaren "
+"används."
+
+msgid ""
+"GeometryInstance3D visibility range transparency fade is only available when "
+"using the Forward+ renderer."
+msgstr ""
+"GeometryInstance3D‑synlighetsområdets transparensavtoning är endast "
+"tillgänglig när Forward+‑renderaren används."
+
+msgid "Plotting Meshes"
+msgstr "Plotta mesh‑objekt"
+
+msgid "Generating Distance Field"
+msgstr "Genererar Distance Field"
+
+msgid "Finishing Plot"
+msgstr "Slutför plottning"
+
+msgid ""
+"VoxelGI nodes are not supported when using the Compatibility renderer yet. "
+"Support will be added in a future release."
+msgstr ""
+"Projektor-texturer stöds inte än med GL-kompatibilitetsbackend. Stöd för det "
+"kommer i en framtida version."
+
+msgid "VoxelGI nodes are not supported when using the Dummy renderer."
+msgstr ""
+"Projektor-texturer stöds inte än med GL-kompatibilitetsbackend. Stöd för det "
+"kommer i en framtida version."
+
+msgid ""
+"No VoxelGI data set, so this node is disabled. Bake static objects to enable "
+"GI."
+msgstr ""
+"Ingen VoxelGI‑data har angetts, så denna nod är inaktiverad. Baka statiska "
+"objekt för att aktivera GI."
 
 msgid ""
 "To have any visible effect, WorldEnvironment requires its \"Environment\" "
@@ -21148,7 +23008,7 @@ msgid ""
 msgstr ""
 "Denna nod är markerad som föråldrad och kommer att tas bort i framtida "
 "versioner.\n"
-"Kontrollera Iron Engine‑dokumentationen för information om migrering."
+"Kontrollera Godot‑dokumentationen för information om migrering."
 
 msgid ""
 "This node is marked as experimental and may be subject to removal or major "
@@ -21674,6 +23534,16 @@ msgstr "Endast instans‑uniformindex inom intervallet [0..%d] är tillåtna."
 
 msgid "'hint_screen_texture' is not supported in '%s' shaders."
 msgstr "'hint_depth_texture' stöds ej i '%s'-shaders."
+
+msgid ""
+"'hint_normal_roughness_texture' is only available when using the Forward+ "
+"renderer."
+msgstr ""
+"hint_normal_roughness_texture' är endast tillgänglig vid användning av "
+"Forward+‑renderaren."
+
+msgid "'hint_normal_roughness_texture' is not supported in '%s' shaders."
+msgstr "'hint_normal_roughness_texture' stöds inte i '%s'-shaders."
 
 msgid "'hint_depth_texture' is not supported in '%s' shaders."
 msgstr "'hint_depth_texture' stöds inte i '%s'-shaders."

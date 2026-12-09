@@ -65,10 +65,10 @@
 # NoNormal <no123normal@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Iron Engine editor interface\n"
+"Project-Id-Version: Godot Engine editor interface\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-11-13 02:45+0000\n"
+"PO-Revision-Date: 2026-12-01 04:51+0000\n"
 "Last-Translator: NoNormal <no123normal@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Czech <https://hosted.weblate.org/projects/godot-engine/godot/"
 "cs/>\n"
@@ -864,6 +864,9 @@ msgstr ""
 msgid "Position"
 msgstr "Pozice"
 
+msgid "Blend Point Position"
+msgstr "Pozice bodu prolnutí"
+
 msgid "Min"
 msgstr "Min"
 
@@ -920,6 +923,12 @@ msgstr "Krok mřížky X"
 
 msgid "Grid Y Step"
 msgstr "Krok mřížky Y"
+
+msgid "Blend Point X Position"
+msgstr "Pozice X bodu prolnutí"
+
+msgid "Blend Point Y Position"
+msgstr "Pozice Y bodu prolnutí"
 
 msgid "Max Y"
 msgstr "Max Y"
@@ -1130,7 +1139,17 @@ msgstr "Uložit knihovnu animace do souboru: %s"
 msgid "Save Animation to File: %s"
 msgstr "Uložit animaci do souboru: %s"
 
-msgid "The file you selected is an imported scene from a 3D model such as glTF or FBX.\n\nIn Iron Engine, 3D models can be imported as either scenes or animation libraries, which is why they show up here.\n\nIf you want to use animations from this 3D model, open the Advanced Import Settings\ndialog and save the animations using Actions... → Set Animation Save Paths,\nor import the whole scene as a single AnimationLibrary in the Import dock."
+msgid ""
+"The file you selected is an imported scene from a 3D model such as glTF or "
+"FBX.\n"
+"\n"
+"In Godot, 3D models can be imported as either scenes or animation libraries, "
+"which is why they show up here.\n"
+"\n"
+"If you want to use animations from this 3D model, open the Advanced Import "
+"Settings\n"
+"dialog and save the animations using Actions... → Set Animation Save Paths,\n"
+"or import the whole scene as a single AnimationLibrary in the Import dock."
 msgstr ""
 "Soubor, který jste vybrali, je importovaná scéna z 3D modelu jako například "
 "glTF nebo FBX.\n"
@@ -1442,6 +1461,9 @@ msgstr "Přechod od \"Konce\" není možný!"
 msgid "Transition from \"%s\" to \"%s\" already exists!"
 msgstr "Přechod z \"%s\" do \"%s\" už existuje!"
 
+msgid "Play/Travel to %s."
+msgstr "Přehrát/Přejít na %s."
+
 msgid "Open %s in editor."
 msgstr "Otevřít %s v editoru."
 
@@ -1726,11 +1748,17 @@ msgstr "Lineární"
 msgid "Cubic"
 msgstr "Kubický"
 
+msgid "Makima"
+msgstr "Makima"
+
 msgid "Linear Angle"
 msgstr "Lineární úhlová"
 
 msgid "Cubic Angle"
 msgstr "Kubická úhlová"
+
+msgid "Makima Angle"
+msgstr "Makima úhel"
 
 msgid "Clamp Loop Interp"
 msgstr "Přerušená interpolace smyčky"
@@ -2372,35 +2400,343 @@ msgstr "Cesta:"
 msgid "Errors"
 msgstr "Chyby"
 
+msgid "Thumbnail"
+msgstr "Miniatura"
+
+msgid "Title"
+msgstr "Název"
+
 msgid "Author"
 msgstr "Autor"
+
+msgid "Verified Author"
+msgstr "Ověřený Autor"
 
 msgid "License"
 msgstr "Licence"
 
+msgid "Review Score"
+msgstr "Revize Skóre"
+
+msgid "Open Asset Details"
+msgstr "Otevřít Detaily Zdroje"
+
+msgid "No changelog provided for this version."
+msgstr "Pro tuto verzi není dostupný žádný seznam změn."
+
+msgid "This release is only compatible with Godot versions between %s and %s."
+msgstr "Tohle vydání je kompatibilní pouze s verzemi Godotu mezi %s a %s."
+
+msgid "This release is only compatible with Godot version %s and newer."
+msgstr "Tohle vydání je kompatibilní pouze s verzemi Godotu %s a novější."
+
+msgid "This release is only compatible with Godot version %s and older."
+msgstr "Tohle vydání je kompatibilní pouze s verzemi Godotu %s a starší."
+
+msgid "Using it may result in errors and crashes."
+msgstr "Použití může způsobit chyby a pády."
+
 msgid "Loading..."
 msgstr "Načítání..."
+
+msgid "Tags:"
+msgstr "Štítky:"
+
+msgid "Download"
+msgstr "Stáhnout"
+
+msgid "Downloading..."
+msgstr "Stahování..."
+
+msgid "Install..."
+msgstr "Instalovat..."
 
 msgid "Version:"
 msgstr "Verze:"
 
+msgid "Download other versions."
+msgstr "Stáhnout další verze."
+
+msgid "Store Page"
+msgstr "Stránka Obchodu"
+
+msgid "Open the web browser to show the asset in the online store page."
+msgstr "Otevřít prohlížeč pro zobrazení zdroje v online stránce obchodu."
+
+msgid "View Source"
+msgstr "Zobrazit Původ"
+
+msgid "Open the web browser to show a page with the source files."
+msgstr "Otevřít prohlížeč pro zobrazení stránky s soubory původu."
+
 msgid "Description"
 msgstr "Popis"
+
+msgid "Changelog"
+msgstr "Seznam změn"
+
+msgid "Toggle full view of preview images."
+msgstr "Přepnout plný náhled obrázků."
+
+msgid "Connection error, please try again."
+msgstr "Chyba připojení, zkuste to prosím znovu."
+
+msgid "Can't connect."
+msgstr "Nelze se připojit."
+
+msgid "Can't connect to host:"
+msgstr "Nelze se připojit k hostiteli:"
+
+msgid "No response from host:"
+msgstr "Žádná odpověď od hostitele:"
+
+msgid "No response."
+msgstr "Žádná odpověď."
+
+msgid "Can't resolve hostname:"
+msgstr "Nelze vyhodnotit název hostitele:"
+
+msgid "Can't resolve."
+msgstr "Nelze vyhodnotit."
+
+msgid "Request failed, return code:"
+msgstr "Požadavek se nezdařil, návratový kód:"
+
+msgid "Request failed."
+msgstr "Požadavek selhal."
+
+msgid "Cannot save response to:"
+msgstr "Odpověď nelze uložit do:"
+
+msgid "Write error."
+msgstr "Chyba zápisu."
+
+msgid "Request failed, too many redirects"
+msgstr "Požadavek se nezdařil, příliš mnoho přesměrování"
+
+msgid "Redirect loop."
+msgstr "Zacyklené přesměrování."
+
+msgid "Request failed, timeout"
+msgstr "Požadavek selhal, vypršel časový limit"
+
+msgid "Timeout."
+msgstr "Čas vypršel."
+
+msgid "Failed:"
+msgstr "Selhalo:"
+
+msgid "Bad download hash, assuming file has been tampered with."
+msgstr "Špatný hash staženého souboru, soubor byl nejspíše zfalšován."
+
+msgid "Expected:"
+msgstr "Očekávané:"
+
+msgid "Got:"
+msgstr "Získané:"
+
+msgid "Failed SHA-256 hash check"
+msgstr "Neúspěšná kontrola SHA-256 hashe"
+
+msgid "Asset Download Error:"
+msgstr "Chyba při stahování zdroje:"
+
+msgid "Ready to install."
+msgstr "Připraveno k instalaci."
+
+msgid "Downloading (%s / %s)..."
+msgstr "Stahování (%s / %s)..."
+
+msgid "Resolving..."
+msgstr "Překládání..."
+
+msgid "Connecting..."
+msgstr "Připojování..."
+
+msgid "Requesting..."
+msgstr "Posílá se žádost..."
+
+msgid "Error making request"
+msgstr "Chyba při vytváření požadavku"
 
 msgid "Idle"
 msgstr "Nečinný"
 
+msgid "Retry"
+msgstr "Zkusit znovu"
+
+msgid "Download Error"
+msgstr "Chyba stahování"
+
+msgid "Relevance"
+msgstr "Relevantnost"
+
+msgid "Updated (Newest First)"
+msgstr "Aktualizováno (od Nejnovějších)"
+
+msgid "Updated (Oldest First)"
+msgstr "Aktualizováno (od Nejstarších)"
+
+msgid "Reviews (Highest Score First)"
+msgstr "Recenze (od Nejvyššího Skóre)"
+
+msgid "Reviews (Lowest Score First)"
+msgstr "Recenze (od Nejnižšího Skóre)"
+
+msgid "Created (Newest First)"
+msgstr "Vytvořeno (od Nejnovějšího)"
+
+msgid "Created (Oldest First)"
+msgstr "Vytvořeno (od Nejstaršího)"
+
+msgctxt "Pagination"
+msgid "First"
+msgstr "První"
+
+msgctxt "Pagination"
+msgid "Previous"
+msgstr "Předchozí"
+
+msgctxt "Pagination"
+msgid "Next"
+msgstr "Další"
+
+msgctxt "Pagination"
+msgid "Last"
+msgstr "Poslední"
+
+msgid ""
+"The Asset Store requires an online connection and involves sending data over "
+"the internet."
+msgstr ""
+"Knihovna zdrojů vyžaduje připojení k internetu a zahrnuje posílání dat přes "
+"internet."
+
+msgid "Go Online"
+msgstr "Jít online"
+
+msgid "Failed to verify repository."
+msgstr "Verifikace repozitáře selhala."
+
 msgid "All"
 msgstr "Vše"
+
+msgid "Repository returned with invalid data."
+msgstr "Repozitář vrátil neplatná data."
 
 msgid "No results for \"%s\"."
 msgstr "Žádné výsledky pro \"%s\"."
 
+msgid "No results compatible with %s %s."
+msgstr "Žádné výsledky nejsou kompatibilní s %s %s."
+
+msgid "Unstable"
+msgstr "Nestabilní"
+
+msgid "Asset Store"
+msgstr "Obchod Zdrojů"
+
+msgid "Search templates. Use tags by including \"#tagname\"."
+msgstr "Vyhledat šablony. Pro použití značek přidejte \"#názevznačky\"."
+
+msgid "Search assets (excluding templates). Use tags by including \"#tagname\"."
+msgstr ""
+"Vyhledat zdroje (kromě šablon). Pro použití značek přidejte \"#názevznačky\"."
+
+msgid "Import..."
+msgstr "Importovat..."
+
+msgid "Plugins..."
+msgstr "Pluginy..."
+
 msgid "Sort:"
 msgstr "Řadit podle:"
 
+msgid "Category:"
+msgstr "Kategorie:"
+
+msgid "Source:"
+msgstr "Zdroj:"
+
 msgid "Licenses"
 msgstr "Licence"
+
+msgid "Assets ZIP File"
+msgstr "Soubor zdrojů ZIP"
+
+msgid "Error opening asset file for \"%s\" (not in ZIP format)."
+msgstr "Chyba při otevírání balíčku \"%s\" (není ve formátu ZIP)."
+
+msgid "%s (already exists)"
+msgstr "%s (již existuje)"
+
+msgid "%d file conflicts with your project and won't be installed"
+msgid_plural "%d files conflict with your project and won't be installed"
+msgstr[0] "%d soubor je v konfliktu s vaším projektem a nebude nainstalován"
+msgstr[1] ""
+"%d soubory jsou v konfliktu s vaším projektem a nebudou nainstalovány"
+msgstr[2] "%d souborů je v konfliktu s vaším projektem a nebudou nainstalovány"
+
+msgid "This asset doesn't have a root directory, so it can't be ignored."
+msgstr "Tento zdroj nemá kořenový adresář, proto jej nelze ignorovat."
+
+msgid "Ignore the root directory when extracting files."
+msgstr "Ignorovat kořenový adresář při extrakci souborů."
+
+msgid "Select Install Folder"
+msgstr "Vybrat složku pro instalaci"
+
+msgid "Uncompressing Assets"
+msgstr "Dekomprese zdrojů"
+
+msgid "The following files failed extraction from asset \"%s\":"
+msgstr "Následující soubory se nepodařilo extrahovat z balíčku \"%s\":"
+
+msgid "(and %s more files)"
+msgstr "(a %s dalších souborů)"
+
+msgid "Asset \"%s\" installed successfully!"
+msgstr "Zdroj \"%s\" byl úspěšně přidán!"
+
+msgid "Success!"
+msgstr "Úspěch!"
+
+msgid "Asset:"
+msgstr "Zdroj:"
+
+msgid "Open the list of the asset contents and select which files to install."
+msgstr "Otevřít obsah zdroje a vybrat ze seznamu soubory pro instalaci."
+
+msgid "Change Install Folder"
+msgstr "Změnit složku pro instalaci"
+
+msgid ""
+"Change the folder where the contents of the asset are going to be installed."
+msgstr "Změnit složku, do které bude obsah zdroje nainstalován."
+
+msgid "Ignore Asset Root"
+msgstr "Ignorovat kořen zdroje"
+
+msgid "No files conflict with your project."
+msgstr "Žádné soubory nejsou v konfliktu s vaším projektem."
+
+msgid "Show contents of the asset and conflicting files."
+msgstr "Ukázat obsah zdroje a soubory, které jsou v konfliktu."
+
+msgid "Contents of the asset:"
+msgstr "Obsah zdroje:"
+
+msgid "Source Files"
+msgstr "Zdrojové soubory"
+
+msgid "Installation preview:"
+msgstr "Náhled instalace:"
+
+msgid "Destination Files"
+msgstr "Cílové soubory"
+
+msgid "Configure Asset Before Installing"
+msgstr "Konfigurovat zdroj před instalací"
 
 msgid "Install"
 msgstr "Instalovat"
@@ -2527,6 +2863,12 @@ msgstr "Přepnout dokování Audia"
 
 msgid "Layout:"
 msgstr "Rozvržení:"
+
+msgid "New Layout..."
+msgstr "Nové rozvržení..."
+
+msgid "Load Default Layout"
+msgstr "Načíst výchozí rozvržení"
 
 msgid "Save As..."
 msgstr "Uložit jako..."
@@ -3070,6 +3412,27 @@ msgstr "Momentálně neexistuje žádný popis tohoto konstruktoru."
 msgid "There is currently no description for this operator."
 msgstr "Momentálně neexistuje žádný popis tohoto operátoru."
 
+msgid ""
+"There is currently no description for this method. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Momentálně neexistuje žádný popis této metody. Pomozte nám prosím tím, že ho "
+"[color=$color][url=$url]vytvoříte[/url][/color]!"
+
+msgid ""
+"There is currently no description for this constructor. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Momentálně neexistuje žádný popis tohoto konstruktoru. Pomozte nám prosím "
+"tím, že ho [color=$color][url=$url]vytvoříte[/url][/color]!"
+
+msgid ""
+"There is currently no description for this operator. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Momentálně neexistuje žádný popis tohoto operátoru. Pomozte nám prosím tím, "
+"že ho [color=$color][url=$url]vytvoříte[/url][/color]!"
+
 msgid "Top"
 msgstr "Začátek"
 
@@ -3088,8 +3451,22 @@ msgstr "Děděno:"
 msgid "There is currently no description for this class."
 msgstr "Momentálně neexistuje žádný popis této třídy."
 
+msgid ""
+"There is currently no description for this class. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Momentálně neexistuje žádný popis této třídy. Pomozte nám prosím tím, že ho "
+"[color=$color][url=$url]vytvoříte[/url][/color]!"
+
 msgid "Note:"
 msgstr "Poznámka:"
+
+msgid ""
+"There are notable differences when using this API with C#. See [url=%s]C# API "
+"differences to GDScript[/url] for more information."
+msgstr ""
+"Existují významné rozdíly při použití tohoto API s C#. Pro více informací viz "
+"[url=%s]Rozdíly C# API ve srovnání s GDScript[/url]."
 
 msgid "Online Tutorials"
 msgstr "Online návody"
@@ -3127,12 +3504,22 @@ msgstr "Ikony"
 msgid "Styles"
 msgstr "Styly"
 
+msgid "Sounds"
+msgstr "Zvuky"
+
 msgid "This theme property may be changed or removed in future versions."
 msgstr ""
 "Tato vlastnost motivu může být v budoucích verzích změněna nebo odstraněna."
 
 msgid "There is currently no description for this theme property."
 msgstr "Momentálně neexistuje žádný popis této vlastnosti motivu."
+
+msgid ""
+"There is currently no description for this theme property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Momentálně neexistuje žádný popis této vlastnosti motivu. Pomozte nám prosím "
+"tím, že ho [color=$color][url=$url]vytvoříte[/url][/color]!"
 
 msgid "Signals"
 msgstr "Signály"
@@ -3142,6 +3529,13 @@ msgstr "Tento signál může být v budoucích verzích změněn nebo odstraněn
 
 msgid "There is currently no description for this signal."
 msgstr "Momentálně neexistuje žádný popis tohoto signálu."
+
+msgid ""
+"There is currently no description for this signal. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Momentálně neexistuje žádný popis tohoto signálu. Pomozte nám prosím tím, že "
+"ho [color=$color][url=$url]vytvoříte[/url][/color]!"
 
 msgid "Enumerations"
 msgstr "Výčty"
@@ -3158,6 +3552,13 @@ msgstr "Anotace"
 msgid "There is currently no description for this annotation."
 msgstr "Momentálně neexistuje žádný popis této anotace."
 
+msgid ""
+"There is currently no description for this annotation. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Momentálně neexistuje žádný popis této anotace. Pomozte nám prosím tím, že ho "
+"[color=$color][url=$url]vytvoříte[/url][/color]!"
+
 msgid "Property Descriptions"
 msgstr "Popisy vlastností"
 
@@ -3171,6 +3572,13 @@ msgid "There is currently no description for this property."
 msgstr "Momentálně neexistuje žádný popis této vlastnosti."
 
 msgid ""
+"There is currently no description for this property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"Momentálně neexistuje žádný popis této vlastnosti. Pomozte nám prosím tím, že "
+"ho [color=$color][url=$url]vytvoříte[/url][/color]!"
+
+msgid ""
 "[b]Note:[/b] The returned array is [i]copied[/i] and any changes to it will "
 "not update the original property value. See [%s] for more details."
 msgstr ""
@@ -3182,6 +3590,12 @@ msgstr "Editor"
 
 msgid "Click to copy."
 msgstr "Kliknutím zkopírujete."
+
+msgid "Important:"
+msgstr "Důležité:"
+
+msgid "Tip:"
+msgstr "Tip:"
 
 msgid "Click to open in browser."
 msgstr "Kliknutím otevřete v prohlížeci."
@@ -3370,7 +3784,7 @@ msgid "Focus on the %s dock."
 msgstr "Zaměřit dok %s."
 
 msgid "%s - Godot Engine"
-msgstr "%s - Iron Engine"
+msgstr "%s - Godot Engine"
 
 msgid "Move this dock right one tab."
 msgstr "Posunout dok o jednu záložku doprava."
@@ -3578,6 +3992,12 @@ msgstr "Otevřít v terminálu"
 msgid "Open Folder in Terminal"
 msgstr "Otevřít složku v terminálu"
 
+msgid "Download Folder as ZIP"
+msgstr "Stáhnout složku jako ZIP"
+
+msgid "Download File"
+msgstr "Stáhnout soubor"
+
 msgid "New Folder..."
 msgstr "Nová složka..."
 
@@ -3647,6 +4067,9 @@ msgstr "Kopírovat UID"
 msgid "Open in External Program"
 msgstr "Otevřít v externím programu"
 
+msgid "Download File(s)"
+msgstr "Stáhnout soubor(y)"
+
 msgid "Red"
 msgstr "Červená"
 
@@ -3691,6 +4114,9 @@ msgstr "Adresáře"
 
 msgid "Files"
 msgstr "Soubory"
+
+msgid "Thumbnail Size"
+msgstr "Velikost miniatury"
 
 msgid "Display Mode"
 msgstr "Režim Zobrazení"
@@ -4005,6 +4431,12 @@ msgstr ""
 
 msgid "Error loading audio stream from %s"
 msgstr "Chyba při načítání audio streamu z %s"
+
+msgid "Create AudioStreamPlayer"
+msgstr "Vytvořit AudioStreamPlayer"
+
+msgid "Create AudioStreamPlayers"
+msgstr "Vytvořit AudioStreamPlayery"
 
 msgid "Replace with Branch Scene"
 msgstr "Nahradit scénou z větve"
@@ -4484,6 +4916,9 @@ msgstr "Zprávy Editoru"
 msgid "Toggle visibility of editor messages."
 msgstr "Přepnout viditelnost zpráv editoru."
 
+msgid "The Android build template is already installed."
+msgstr "Šablona sestavení pro Android je již nainstalovaná."
+
 msgid ""
 "This will set up your project for gradle Android builds by installing the "
 "source template to \"%s\".\n"
@@ -4501,6 +4936,9 @@ msgstr "Nepojmenovaný projekt"
 
 msgid "Toggle Selected Node(s) Visibility"
 msgstr "Přepnout viditelnost vybraného(ých) uzlu(ů)"
+
+msgid "%s (Overridden)"
+msgstr "%s (Přepsáno)"
 
 msgid "Recovery Mode is enabled. Editor functionality has been restricted."
 msgstr "Režim obnovy je aktivní. Funkčnost editoru byla omezena."
@@ -4583,7 +5021,7 @@ msgstr "Chybí soubor '%s' nebo některá z jeho závislostí."
 
 msgid ""
 "File '%s' is saved in a format that is newer than the formats supported by "
-"this version of Iron Engine, so it can't be opened."
+"this version of Godot, so it can't be opened."
 msgstr ""
 "Soubor '%s' nelze otevřít, protože je uložen v novějším formátu, než který "
 "podporuje tato verze Godotu."
@@ -4815,6 +5253,9 @@ msgstr "Zastavit běh projektu před ukončením editoru?"
 msgid "Stop & Quit"
 msgstr "Zastavit a Ukončit"
 
+msgid "The export templates are still being downloaded."
+msgstr "Exportní šablony se ještě stále stahujou."
+
 msgid "Save modified resources before reloading?"
 msgstr "Uložit změněné zdroje před opětovným načtením?"
 
@@ -4993,6 +5434,13 @@ msgid "Cannot run the script because it doesn't extend EditorScript."
 msgstr "Skript nelze spustit, protože není rozšířením EditorScript."
 
 msgid ""
+"Cannot run the script because it's not a tool script (add the @tool "
+"annotation at the top)."
+msgstr ""
+"Skript nelze spustit, protože se nejedná o nástrojový skript (nahoře přidejte "
+"anotaci @tool)."
+
+msgid ""
 "Cannot run the script because it's not a tool script (add the [Tool] "
 "attribute above the class definition)."
 msgstr ""
@@ -5056,6 +5504,30 @@ msgstr "Opětovné načítání dokončeno."
 msgid "Save & Restart"
 msgstr "Uložit a restartovat"
 
+msgid ""
+"Changing the renderer requires restarting the editor.\n"
+"\n"
+"Choosing Save & Restart will change the renderer to:\n"
+"- Desktop platforms: %s\n"
+"- Mobile platforms: %s\n"
+"- Web platform: %s"
+msgstr ""
+"Změna vykreslovacího nástroje vyžaduje restart editoru.\n"
+"\n"
+"Volbou Uložit a Restartovat změníte způsob vykreslování na:\n"
+"- Desktopové platformy: %s\n"
+"- Mobilní platformy: %s\n"
+"- Webová platforma: %s"
+
+msgid "Forward+"
+msgstr "Forward+"
+
+msgid "Mobile"
+msgstr "Mobilní"
+
+msgid "Compatibility"
+msgstr "Kompatibilita"
+
 msgid "Open Recent"
 msgstr "Otevřít nedávné"
 
@@ -5073,6 +5545,9 @@ msgstr "Nastavení správy verzí..."
 
 msgid "Pack Project as ZIP..."
 msgstr "Zabalit projekt jako ZIP..."
+
+msgid "Setup Android Build..."
+msgstr "Nastavit sestavení Android..."
 
 msgid "Open User Data Folder"
 msgstr "Otevřít složku s daty uživatele"
@@ -5224,6 +5699,9 @@ msgstr "Editor konfigurace kompilace enginu..."
 msgid "Upgrade Project Files..."
 msgstr "Aktualizovat soubory projektu..."
 
+msgid "Download Project"
+msgstr "Stáhnout projekt"
+
 msgid "Reload Current Project"
 msgstr "Znovu načíst aktuální projekt"
 
@@ -5242,11 +5720,29 @@ msgstr "Hledat v dokumentaci..."
 msgid "Online Documentation"
 msgstr "Online dokumentace"
 
+msgid "Forum"
+msgstr "Fórum"
+
+msgid "Community"
+msgstr "Komunita"
+
 msgid "Copy System Info"
 msgstr "Kopírovat informace o systému"
 
 msgid "Report a Bug"
 msgstr "Nahlásit chybu"
+
+msgid "Suggest a Feature"
+msgstr "Navrhnout funkci"
+
+msgid "Send Docs Feedback"
+msgstr "Odeslat zpětnou vazbu k dokumentaci"
+
+msgid "About Godot..."
+msgstr "O aplikaci Godot..."
+
+msgid "Support Godot Development"
+msgstr "Podpořit projekt Godot"
 
 msgid "Open 2D Workspace"
 msgstr "Otevřít 2D Pracovní prostor"
@@ -5260,6 +5756,9 @@ msgstr "Otevřít editor skriptů"
 msgid "Open Game View"
 msgstr "Otevřít zobrazení hry"
 
+msgid "Open Asset Store"
+msgstr "Otevřít Obchod Zdrojů"
+
 msgid "Open the next Editor"
 msgstr "Otevřít další editor"
 
@@ -5268,6 +5767,24 @@ msgstr "Otevřít předchozí editor"
 
 msgid "Project"
 msgstr "Projekt"
+
+msgid ""
+"Choose a renderer.\n"
+"\n"
+"Notes:\n"
+"- On mobile platforms, the Mobile renderer is used if Forward+ is selected "
+"here.\n"
+"- On the web platform, the Compatibility renderer is always used."
+msgstr ""
+"Zvolte metodu vykreslování.\n"
+"\n"
+"Poznámky:\n"
+"- Zvolíte-li zde Forward+, bude na mobilních platformách použito vykreslování "
+"Mobile.\n"
+"- Na webové platformě se vždy použije vykreslování Compatibility."
+
+msgid "Renderer"
+msgstr "Vykreslovací nástroj"
 
 msgid "Update Mode"
 msgstr "Režim Aktualizace"
@@ -5308,7 +5825,7 @@ msgid "Export Library"
 msgstr "Exportovat knihovnu"
 
 msgid "Files have been modified outside Godot"
-msgstr "Soubory byly změněny mimo Iron Engine"
+msgstr "Soubory byly změněny mimo Godot"
 
 msgid "The following files are newer on disk:"
 msgstr "Následující soubory jsou na disku novější:"
@@ -5346,11 +5863,57 @@ msgstr "Otevřít Nastavení projektu"
 msgid "Warning!"
 msgstr "Varování!"
 
+msgid "Enable online mode for Android SDK setup?"
+msgstr "Zapnout režim online pro nastavení Android SDK?"
+
+msgid "Setup Android SDK?"
+msgstr "Nastavit Android SDK?"
+
+msgid "Enable online mode for Java SDK setup?"
+msgstr "Zapnout režim online pro nastavení Java SDK?"
+
+msgid "Setup Java SDK?"
+msgstr "Nastavit Java SDK?"
+
+msgid "Downloading Android SDK..."
+msgstr "Stahování Android SDK..."
+
+msgid "Downloading Java SDK..."
+msgstr "Stahování Java SDK..."
+
+msgid "Installing Android SDK..."
+msgstr "Instalování Android SDK..."
+
+msgid "Installing Java SDK..."
+msgstr "Instalování Java SDK..."
+
+msgid "Installing Android SDK package: %s"
+msgstr "Instalování balíčku Android SDK: %s"
+
+msgid "Installation of Android SDK packages failed. Check output for the error."
+msgstr "Instalace balíčků Android SDK selhala. Zkontrolujte výstup pro chyby."
+
 msgid "Invalid Java SDK path in Editor Settings."
 msgstr "Neplatná cesta k Java SDK v Nastavení editoru."
 
+msgid "Invalid Java SDK setup."
+msgstr "Neplatné nastavení Java SDK."
+
+msgid ""
+"Unable to find 'java' command using the Java SDK path. Please check the Java "
+"SDK directory specified in Editor Settings."
+msgstr ""
+"Nelze najít příkaz 'java' přes cestu Java SDK. Zkontrolujte prosím složku "
+"Java SDK uvedenou v nastavení editoru."
+
 msgid "Invalid Android SDK path in Editor Settings."
 msgstr "Neplatná cesta k Android SDK v Nastavení editoru."
+
+msgid "Unable to find Android SDK package '%s'."
+msgstr "Nelze najít balíček Android SDK '%s'."
+
+msgid "Android SDK Manager"
+msgstr "Správce Android SDK"
 
 msgid "Can't get filesystem access."
 msgstr "Nelze získat přístup k souborovému systému."
@@ -5516,6 +6079,18 @@ msgid "At least one system boot time access reason should be selected."
 msgstr ""
 "Měl by být vybrán alespoň jeden důvod pro přístup k času spuštění systému."
 
+msgid "\"Shader Baker\" doesn't work with the Compatibility renderer."
+msgstr "\"Shader Baker\" nefunguje s rendererem kompatibility."
+
+msgid ""
+"The editor is currently using a different renderer than what the target "
+"platform will use. \"Shader Baker\" won't be able to include core shaders. "
+"Switch to the \"%s\" renderer temporarily to fix this."
+msgstr ""
+"Editor používá jiný renderer než ten, který bude používat cílová platforma. "
+"\"Shader Baker\" nebude obsahovat základní shadery. Přepněte dočasně na "
+"\"%s\" renderer, abyste problém opravili."
+
 msgid "Target folder does not exist or is inaccessible: \"%s\""
 msgstr "Cílová složka neexistuje, nebo k ní nelze přistoupit: \"%s\""
 
@@ -5657,6 +6232,11 @@ msgstr "Instalace selhala, více informací naleznete v logu editoru."
 msgid "Running failed, see editor log for details."
 msgstr "Běh selhal, více informací naleznete v logu editoru."
 
+msgid "\"Shader Baker\" is not supported when using the Compatibility renderer."
+msgstr ""
+"\"Shader Baker\" není při použití vykreslovacího nástroje Compatibility "
+"podporován."
+
 msgid ""
 "A texture format must be selected to export the project. Please select at "
 "least one texture format."
@@ -5690,6 +6270,42 @@ msgstr "Nepodařilo se zkopírovat sdílený objekt \"%s\"."
 
 msgid "Plugin \"%s\" is not supported on \"%s\""
 msgstr "Plugin \"%s\" není podporován pro \"%s\""
+
+msgid "Official export templates aren't available for development builds."
+msgstr "Oficiální šablony exportu nejsou k dispozici pro vývojová sestavení."
+
+msgid "Official export templates aren't available for double-precision builds."
+msgstr ""
+"Oficiální šablony exportu nejsou k dispozici pro sestavení s dvojitou "
+"přesností."
+
+msgid "Template downloading is disabled in offline mode."
+msgstr "Stahování šablon je v offline režimu zakázáno."
+
+msgid "Error getting the list of mirrors."
+msgstr "Chyba při získávání seznamu zrcadlových serverů."
+
+msgid ""
+"No mirrors found for this version. Template download is only available for "
+"official releases."
+msgstr ""
+"Nebyly nalezeny žádné zrcadlové servery pro tuto verzi. Stažení šablon je "
+"dostupné pouze pro oficiální vydání."
+
+msgid ""
+"Result: %d\n"
+"Response code: %d"
+msgstr ""
+"Výsledek: %d\n"
+"Kód odpovědi: %d"
+
+msgid "Error parsing JSON with the list of mirrors. Please report this issue!"
+msgstr ""
+"Chyba při rozboru JSONu se seznamem zrcadlových serverů. Nahlaste prosím "
+"tento problém!"
+
+msgid "No mirrors"
+msgstr "Žádné zrcadlové servery"
 
 msgid ""
 "Remove all installed template files? (Cannot be undone.)\n"
@@ -5789,17 +6405,65 @@ msgstr "Data ICU"
 msgid "Line breaking dictionaries for TextServer, used by certain languages."
 msgstr "Slovníky zalamovací řádku pro TextServer, používané některými jazyky."
 
+msgctxt "Platform Group"
+msgid "Desktop"
+msgstr "Počítač"
+
+msgctxt "Platform Group"
+msgid "Mobile"
+msgstr "Mobil"
+
+msgctxt "Platform Group"
+msgid "Web"
+msgstr "Prohlížeč"
+
 msgid "Common"
 msgstr "Společné"
+
+msgid "Downloads are only available for the current Godot version."
+msgstr "Stažení jsou pouze dostupná pro aktuální verzi Godot."
+
+msgid "Cancel downloading this template."
+msgstr "Zrušit stahování této šablony."
+
+msgid "Cancel downloading this file."
+msgstr "Zrušit stahování tohoto souboru."
 
 msgid "Remove this file."
 msgstr "Odstranit tento soubor."
 
+msgid "Download this missing file."
+msgstr "Stáhnout chybějicí soubor."
+
+msgid "Some files have failed to download."
+msgstr "Některé soubory se nepodařilo stáhnout."
+
+msgid "Download missing template files."
+msgstr "Stáhnout chybějící soubory šablony."
+
 msgid "Remove this template."
 msgstr "Odstranit tuto šablonu."
 
+msgid "All templates installed."
+msgstr "Všechny šablony jsou nainstalované."
+
 msgid "No templates installed."
 msgstr "Nejsou nainstalované žadné šablony."
+
+msgid "Downloading templates..."
+msgstr "Stahování šablon..."
+
+msgid "Install All Templates"
+msgstr "Instalovat všechny šablony"
+
+msgid "Install Selected Templates"
+msgstr "Nainstalovat Vybrané Šablony"
+
+msgid "Download not available in offline mode."
+msgstr "Stahování není dostupné v offline režimu."
+
+msgid "No mirrors available for download."
+msgstr "Nejsou k dispozici žádné zrcadlové servery pro stahování."
 
 msgid ""
 "Remove the selected template files? (Cannot be undone.)\n"
@@ -5810,23 +6474,57 @@ msgstr ""
 "V závislosti na konfiguraci souborového systému budou soubory buď přesunuty "
 "do systémového koše, nebo trvale odstraněny."
 
+msgid "Download Failed"
+msgstr "Stahování selhalo"
+
+msgid "Downloading export templates..."
+msgstr "Stahování šablon exportu..."
+
+msgid "Download request failed: %s."
+msgstr "Stahovací požadavek selhal: %s."
+
+msgid "Canceled by the user"
+msgstr "Uživatel zrušil"
+
+msgid ""
+"Download failed.\n"
+"Reason: %s."
+msgstr ""
+"Stáhnutí selhalo.\n"
+"Důvod: %s."
+
 msgid "Uncompressing Android Build Sources"
 msgstr "Dekomprese zdrojů sestavení pro Android"
 
 msgid "Export Template Manager"
 msgstr "Správce exportních šablon"
 
+msgid "Download from:"
+msgstr "Stáhnout z:"
+
+msgid "Mirror"
+msgstr "Zrcadlový server"
+
+msgid "Open in Web Browser"
+msgstr "Otevřít ve webovém prohlížeči"
+
+msgid "Install from a TPZ file."
+msgstr "Instalovat ze souboru TPZ."
+
 msgid "Select Template File"
 msgstr "Vybrat soubor šablony"
 
-msgid "Iron Engine Export Templates"
+msgid "Godot Export Templates"
 msgstr "Exportní šablony Godotu"
 
-msgid "Engine Version"
+msgid "Godot Version"
 msgstr "Verze Godotu"
 
-msgid "Engine Version List"
+msgid "Godot Version List"
 msgstr "Seznam Verzí Godotu"
+
+msgid "Available Templates"
+msgstr "Dostupné šablony"
 
 msgid "Installed Templates"
 msgstr "Nainstalované šablony"
@@ -5836,6 +6534,69 @@ msgstr "Otevřít složku s šablony."
 
 msgid "Remove all installed templates."
 msgstr "Odebrat všechny nainstalované šablony."
+
+msgid "Offline mode, some functionality is not available."
+msgstr "Offline režim, některé funkce nejsou k dispozici."
+
+msgid "Can't resolve the requested address"
+msgstr "Nelze vyřešit požadovanou adresu"
+
+msgid "Can't connect to the mirror"
+msgstr "Nelze se připojit k zrcadlovému serveru"
+
+msgid "No response from the mirror"
+msgstr "Zrcadlový server neodpověděl"
+
+msgid "Request failed"
+msgstr "Požadavek selhal"
+
+msgid "Request ended up in a redirect loop"
+msgstr "Požadavek skončil ve smyčce přesměrování"
+
+msgid "Forbidden"
+msgstr "Zakázáno"
+
+msgid "Not found"
+msgstr "Nebylo nalezeno"
+
+msgid "Response code: %d"
+msgstr "Kód odpovědi: %d"
+
+msgid "Invalid template archive header."
+msgstr "Neplatné záhlaví archivu šablon."
+
+msgid "Requested template not found in the archive."
+msgstr "Požadováná šablona nebyla nalezena v archivu šablon."
+
+msgid "Archive fragment too small. Loaded: %d, required: %d."
+msgstr "Fragment archivu je příliš malý. Načtené: %d, vyžadované: %d."
+
+msgid "Failed to open mini-ZIP for writing."
+msgstr "Nelze otevřít soubor mini-ZIP pro zápis."
+
+msgid "ZIP reader could not open mini-ZIP."
+msgstr "Čtečka ZIP nemohla otevřít mini-ZIP."
+
+msgid "File does not exist in ZIP archive."
+msgstr "Soubor neexistuje v ZIP archivu."
+
+msgid "Could not open file within ZIP archive."
+msgstr "Nelze otevřít soubor uvnitř ZIP archivu."
+
+msgid "Unable to read file information from ZIP archive."
+msgstr "Nelze přečíst informace o souboru ze ZIP archivu."
+
+msgid "IO/zlib error reading file from ZIP archive."
+msgstr "IO/zlib chyba při čtení souboru ze ZIP archivu."
+
+msgid "CRC error reading file from ZIP archive."
+msgstr "CRC chyba při čtení souboru ze ZIP archivu."
+
+msgid "Mini-ZIP data was empty."
+msgstr "Data Mini-ZIP byla prázdná."
+
+msgid "Failed to open template file for writing."
+msgstr "Nelze otevřít šablonový soubor pro zápis."
 
 msgid ""
 "No \"%s\" library found for GDExtension: \"%s\". Possible feature flags for "
@@ -6003,6 +6764,13 @@ msgstr "Minimální zmenšení velikost Delta kódování"
 msgid "Delta Encoding Include Filters"
 msgstr "Zahrnuté filtry Delta kódování"
 
+msgid ""
+"Filters to include files/folders from being delta-encoded\n"
+"(comma-separated, e.g: *.gdc, scripts/*)"
+msgstr ""
+"Filtry pro zahrnutí souborů/složek z delta kódování\n"
+"(oddělené čárkou, např. *.gdc, skripty/*)"
+
 msgid "Delta Encoding Exclude Filters"
 msgstr "Zahrnuté filtry Delta kódování"
 
@@ -6016,8 +6784,8 @@ msgstr ""
 msgid "Base Packs:"
 msgstr "Základní balíčky:"
 
-msgid "Iron Engine Project Pack"
-msgstr "Balíček Projektu Iron Engine"
+msgid "Godot Project Pack"
+msgstr "Balíček Projektu Godot"
 
 msgid "Android App Bundle"
 msgstr "Balíček Aplikace Android"
@@ -6076,6 +6844,21 @@ msgstr ""
 msgid "More Info..."
 msgstr "Více informací..."
 
+msgid "Scripts"
+msgstr "Skripty"
+
+msgid "GDScript Export Mode:"
+msgstr "Režim exportu GDScriptu:"
+
+msgid "Text (easier debugging)"
+msgstr "Text (jednodušší lazení)"
+
+msgid "Binary tokens (faster loading)"
+msgstr "Binární tokeny (rychlejší načítání)"
+
+msgid "Compressed binary tokens (smaller files)"
+msgstr "Komprimované binární tokeny (menší soubory)"
+
 msgid ""
 "No presets found.\n"
 "Create one so that its parameters can be edited here."
@@ -6086,7 +6869,9 @@ msgstr ""
 msgid "Export PCK/ZIP..."
 msgstr "Exportovat PCK/ZIP..."
 
-msgid "Export the project resources as a PCK or ZIP package. This is not a playable build, only the project data without an Iron Engine executable."
+msgid ""
+"Export the project resources as a PCK or ZIP package. This is not a playable "
+"build, only the project data without a Godot executable."
 msgstr ""
 "Exportovat zdroje projektu jako PCK nebo balíček ZIP. Toto není hratelný "
 "program, ale pouze data projektu bez spustitelného souboru."
@@ -6095,7 +6880,7 @@ msgid "Export Project..."
 msgstr "Exportovat projekt..."
 
 msgid ""
-"Export the project as a playable build (Iron Engine executable and project data) "
+"Export the project as a playable build (Godot executable and project data) "
 "for the selected preset."
 msgstr ""
 "Exportovat projekt jako hratelný soubor (spustitelný soubor Godotu a data "
@@ -6118,6 +6903,9 @@ msgstr "Export projektu"
 
 msgid "Manage Export Templates"
 msgstr "Spravovat exportní šablony"
+
+msgid "Baking shaders"
+msgstr "Baking Shaders"
 
 msgid "Search Replacement For: %s"
 msgstr "Hledat náhradu za: %s"
@@ -6422,6 +7210,45 @@ msgctxt "Job Title"
 msgid "Project Manager"
 msgstr "Projektový manažer"
 
+msgid "Credits"
+msgstr "Kredity"
+
+msgid "Project Founders"
+msgstr "Zakladatelé projektu"
+
+msgid "Lead Developer"
+msgstr "Vedoucí vývojář"
+
+msgid "Developers"
+msgstr "Vývojáři"
+
+msgid "Patrons"
+msgstr "Patroni"
+
+msgid "Platinum Sponsors"
+msgstr "Platinoví sponzoři"
+
+msgid "Gold Sponsors"
+msgstr "Zlatí sponzoři"
+
+msgid "Silver Sponsors"
+msgstr "Stříbrní sponzoři"
+
+msgid "Diamond Members"
+msgstr "Diamantoví členové"
+
+msgid "Titanium Members"
+msgstr "Titanoví členové"
+
+msgid "Platinum Members"
+msgstr "Platinoví členové"
+
+msgid "Gold Members"
+msgstr "Zlatí členové"
+
+msgid "Thank you for choosing Godot Engine!"
+msgstr "Děkujeme, že jste si vybrali Godot Engine!"
+
 msgid "Name cannot be empty."
 msgstr "Název nesmí být prázdný."
 
@@ -6474,8 +7301,34 @@ msgstr "Název složky je platný."
 msgid "Godot Engine contributors"
 msgstr "Přispěvatelé do enginu Godot"
 
+msgid "Double-click to open in browser."
+msgstr "Dvakrát klikněte pro otevření v prohlížeči."
+
+msgid "No distractions for this, close that game first."
+msgstr "Žádné rušivé elementy, nejdříve zavřete tuto hru."
+
+msgid "Thanks from the Godot community!"
+msgstr "Děkujeme za komunitu Godotu!"
+
+msgid "Authors"
+msgstr "Autoři"
+
+msgid "Donors"
+msgstr "Dárci"
+
 msgid "Third-party Licenses"
 msgstr "Licence třetích stran"
+
+msgid ""
+"Godot Engine relies on a number of third-party free and open source "
+"libraries, all compatible with the terms of its MIT license. The following is "
+"an exhaustive list of all such third-party components with their respective "
+"copyright statements and license terms."
+msgstr ""
+"Engine Godot závisí na různých volně dostupných a open source knihovnách od "
+"třetích stran. Všechny jsou kompatibilní s podmínkami jeho MIT licence. "
+"Následuje plný výčet těchto komponent třetích stran společně s jejich "
+"příslušnými popisy autorských práv a licenčními podmínkami."
 
 msgid "All Components"
 msgstr "Všechny komponenty"
@@ -6591,6 +7444,9 @@ msgid ""
 msgstr ""
 "Datum Git commitu: %s\n"
 "Kliknutím zkopírujete informace o verzi."
+
+msgid "Copied Godot editor version."
+msgstr "Verze Godot editoru byla zkopírovaná."
 
 msgid "Switch Layout"
 msgstr "Změnit rozvržení"
@@ -6816,11 +7672,23 @@ msgstr "Smyčka:"
 msgid "BPM:"
 msgstr "Tempo:"
 
+msgid ""
+"The stream's tempo, in beats per minute, used for tempo-synced looping and "
+"interactive streams.\n"
+"This is required in order to configure beat and bar information."
+msgstr ""
+"Tempo streamu, v dobách na minutu, použivané pro opakování synchronizované s "
+"tempem a interaktivní streamy.\n"
+"Toto je potřeba pro nastavení informací o době a taktu."
+
 msgid "Beat Count:"
 msgstr "Počet dob:"
 
 msgid "Bar Beats:"
 msgstr "Doby v taktu:"
+
+msgid "Music Information:"
+msgstr "Informace o hudbě:"
 
 msgid "Preview:"
 msgstr "Náhled:"
@@ -6992,6 +7860,13 @@ msgstr "Dynamicky vykreslovaný TrueType/OpenType font"
 
 msgid "Prerendered multichannel(+true) signed distance field"
 msgstr "Předem vykreslené vícekanálové(+true) pole vzdáleností se znaménkem"
+
+msgid ""
+"Error importing GLSL shader file: '%s'. Open the file in the filesystem dock "
+"in order to see the reason."
+msgstr ""
+"Chyba při importu souboru GLSL shaderu: '%s'. Otevřete soubor v doku "
+"souborového systému pro zobrazení důvodu."
 
 msgid ""
 "%s: Texture detected as used as a normal map in 3D. Enabling red-green "
@@ -7304,6 +8179,9 @@ msgstr "Dočasný Euler"
 msgid "Temporary Euler %s"
 msgstr "Dočasný Euler %s"
 
+msgid "Invalid node path \"%s\" (relative to %s)."
+msgstr "Neplatná cesta k uzlu \"%s\" (relativní k %s)."
+
 msgid "Copy as Text"
 msgstr "Kopírovat jako text"
 
@@ -7526,6 +8404,9 @@ msgstr "%s (%d vybráno)"
 msgid "Select Property"
 msgstr "Vybrat vlastnost"
 
+msgid "Select Virtual Method"
+msgstr "Vybrat virtuální metodu"
+
 msgid "Select Method"
 msgstr "Vybrat metodu"
 
@@ -7573,11 +8454,25 @@ msgstr "Název zásuvného modulu nesmí být prázdný."
 msgid "Subfolder name is not a valid folder name."
 msgstr "Název podsložky není platný název složky."
 
+msgid ""
+"Subfolder name cannot start with \".\", as it will make it a hidden folder on "
+"some systems."
+msgstr ""
+"Název podsložky nemůže začínat \".\", protože to vytvoří skrytou složku na "
+"některých systémech."
+
 msgid "Subfolder cannot be one which already exists."
 msgstr "Podsložka nesmí být jako již existující."
 
 msgid "Script extension must match chosen language extension (.%s)."
 msgstr "Přípona skriptu se musí shodovat s příponou zvoleného jazyka (.%s)."
+
+msgid ""
+"Consider enabling GDScript warnings for this plugin by adding an entry for it "
+"to the project setting Debug > GDScript > Warnings > Directory Rules."
+msgstr ""
+"Zvažte povolení varování GDScriptu pro tento zásuvný modul přidáním položky "
+"do nastavení projektu Ladění > GDScript > Varování > Pravidla Adresářů."
 
 msgid "Edit a Plugin"
 msgstr "Upravit zásuvný modul"
@@ -7659,14 +8554,51 @@ msgstr "Přípona skriptu je platná."
 msgid "Subfolder name is valid."
 msgstr "Název podsložky je platný."
 
+msgid "Failed to check for updates. Error: %d."
+msgstr "Selhala kontrola aktualizací. Chyba: %d."
+
+msgid "Failed to check for updates. Response code: %d."
+msgstr "Selhala kontrola aktualizací. Kód odpovědi: %d."
+
+msgid "Failed to parse version JSON."
+msgstr "Selhal rozbor JSONu verzí."
+
+msgid "Received JSON data is not a valid version array."
+msgstr "Přijatá data JSONu nejsou platným polem verzí."
+
+msgid "Update available: %s."
+msgstr "Dostupná aktualizace: %s."
+
+msgid "Offline mode, update checks disabled."
+msgstr "Režim offline, kontrola aktualizací zakázána."
+
+msgid "Update checks disabled."
+msgstr "Kontrola aktualizací zakázána."
+
+msgid "An error has occurred. Click to try again."
+msgstr "Došlo k chybě. Kliknutím zkusíte znovu."
+
+msgid "Click to open download page."
+msgstr "Kliknutím otevřete stránku pro stažení."
+
 msgid "It would be a good idea to name your project."
 msgstr "Bylo by dobré váš projekt pojmenovat."
 
 msgid "Invalid \".zip\" project file; it is not in ZIP format."
 msgstr "Neplatný soubor projektu \".zip\"; není ve formátu ZIP."
 
+msgid ""
+"Invalid \".zip\" project file; it doesn't contain a \"project.godot\" file."
+msgstr "Neplatný soubor projektu \".zip\"; neobsahuje soubor \"project.godot\"."
+
 msgid "Valid project found at path."
 msgstr "Na cestě byl nalezen platný projekt."
+
+msgid ""
+"Please choose a \"project.godot\", a directory with one, or a \".zip\" file."
+msgstr ""
+"Vyberte prosím soubor \"project.godot\", složku, která jej obsahuje, nebo "
+"soubor \".zip\"."
 
 msgid "The path specified is invalid."
 msgstr "Zadaná cesta není platná."
@@ -7716,6 +8648,48 @@ msgstr "Projekt nelze duplikovat sám so sebe."
 msgid "New Game Project"
 msgstr "Nový projekt hry"
 
+msgid "Supports desktop platforms only."
+msgstr "Podporuje pouze desktopové platformy."
+
+msgid "Advanced 3D graphics available."
+msgstr "Dostupná pokročilá 3D grafika."
+
+msgid "Can scale to large complex scenes."
+msgstr "Dokáže škálovat pro velké, komplexní scény."
+
+msgid "Uses RenderingDevice backend."
+msgstr "Používá backend RenderingDevice."
+
+msgid "Slower rendering of simple scenes."
+msgstr "Pomalejší vykreslování jednoduchých scén."
+
+msgid "Supports desktop + mobile platforms."
+msgstr "Podporuje desktopové a mobilní platformy."
+
+msgid "Less advanced 3D graphics."
+msgstr "Méně pokročilá 3D grafika."
+
+msgid "Less scalable for complex scenes."
+msgstr "Hůře škálovatelný pro komplexní scény."
+
+msgid "Fast rendering of simple scenes."
+msgstr "Rychlé vykreslování jednoduchých scén."
+
+msgid "Supports desktop, mobile + web platforms."
+msgstr "Podporuje desktopové, mobilní i webové platformy."
+
+msgid "Least advanced 3D graphics."
+msgstr "Nejméně pokročilá 3D grafika."
+
+msgid "Intended for low-end/older devices."
+msgstr "Určeno pro málo výkonná/starší zařízení."
+
+msgid "Uses OpenGL 3 backend (OpenGL 3.3/ES 3.0/WebGL2)."
+msgstr "Používá OpenGL 3 backend (OpenGL 3.3/ES 3.0/WebGL2)."
+
+msgid "Fastest rendering of simple scenes."
+msgstr "Nejrychlejší vykreslování jednoduchých scén."
+
 msgid "Warning: This folder is not empty"
 msgstr "Varování: Tato složka není prázdná"
 
@@ -7725,13 +8699,16 @@ msgid ""
 "\n"
 "Are you sure you wish to continue?"
 msgstr ""
-"Chystáte se vytvořit projekt Iron Engine ve složce, která není prázdná.\n"
+"Chystáte se vytvořit projekt Godot ve složce, která není prázdná.\n"
 "Celý obsah této složky bude importován jako zdroje projektu!\n"
 "\n"
 "Opravdu chcete pokračovat?"
 
 msgid "Couldn't create project directory, check permissions."
 msgstr "Nepodařilo se vytvořit adresář projektu, zkontrolujte oprávnění."
+
+msgid "Couldn't create project.godot in project path."
+msgstr "Nepodařilo se vytvořit project.godot v cestě projektu."
 
 msgid "Couldn't create icon.svg in project path."
 msgstr "Nepodařilo se vytvořit icon.svg v cestě projektu."
@@ -7778,6 +8755,40 @@ msgstr "Cesta k projektu:"
 msgid "Project Installation Path:"
 msgstr "Cesta k instalaci projektu:"
 
+msgid "Renderer:"
+msgstr "Vykreslovací nástroj:"
+
+msgid ""
+"Either RenderingDevice or the Forward+ rendering method was disabled at "
+"compile time."
+msgstr ""
+"Bud' RenderingDevice nebo metoda renderování Forward+ byla zakázaná při "
+"kompilaci."
+
+msgid ""
+"Either RenderingDevice or the Mobile rendering method was disabled at compile "
+"time."
+msgstr ""
+"Bud' RenderingDevice nebo metoda renderování Mobile byla zakázaná při "
+"kompilaci."
+
+msgid "More information"
+msgstr "Více informací"
+
+msgid ""
+"RenderingDevice-based methods not available on this GPU:\n"
+"%s\n"
+"Please use the Compatibility renderer."
+msgstr ""
+"Metody založené na RenderingDevice na této GPU nejsou dostpuné:\n"
+"%s\n"
+"Použijte prosím vykreslovací nástroj Compatibility."
+
+msgid "The renderer can be changed later, but scenes may need to be adjusted."
+msgstr ""
+"Vykraslovací nástroj je možné změnit později, ale scény mohou vyžadovat "
+"úpravy."
+
 msgid "Version Control Metadata:"
 msgstr "Metadata správy verzí:"
 
@@ -7793,19 +8804,19 @@ msgstr "Název projektu"
 msgid "Project Path"
 msgstr "Cesta k projektu"
 
-msgid "This project was last edited in a different engine version: "
+msgid "This project was last edited in a different Godot version: "
 msgstr "Tento projekt byl naposledy upraven v jiné verzi Godotu: "
 
-msgid "Opening it will upgrade it to version %s.%s."
-msgstr "Otevřením se vylepší na Iron Engine %s.%s."
+msgid "Opening it will upgrade it to Godot %s.%s."
+msgstr "Otevřením se vylepší na Godot %s.%s."
 
-msgid "Opening it will downgrade it to version %s.%s."
-msgstr "Otevření projektu ho degraduje na Iron Engine %s.%s."
+msgid "Opening it will downgrade it to Godot %s.%s."
+msgstr "Otevření projektu ho degraduje na Godot %s.%s."
 
 msgid "Downgrading projects is not recommended."
 msgstr "Degradování projektů není doporučeno."
 
-msgid "This project uses an unknown engine version."
+msgid "This project uses an unknown version of Godot."
 msgstr "Tenhle projekt používá neznámou verzi Godotu."
 
 msgid "This project uses features unsupported by the current build:"
@@ -7858,6 +8869,18 @@ msgstr "Správce projektů"
 msgid "You don't have any projects yet."
 msgstr "Zatím nemáte žádné projekty."
 
+msgid ""
+"Get started by creating a new one,\n"
+"importing one that exists, or by downloading a project template from the "
+"Asset Store!"
+msgstr ""
+"Začněte vytvořením nového projektu,\n"
+"importováním již existujícího, nebo stažením projektové šablony z obchodu "
+"zdrojů (Asset Store)!"
+
+msgid "Go Online and Open Asset Store"
+msgstr "Jít online a otevřít obchod zdrojů (Asset Store)"
+
 msgid "Are you sure to run %d projects at once?"
 msgstr "Jste si jisti, že chcete spustit %d projektů najednou?"
 
@@ -7899,6 +8922,63 @@ msgstr ""
 "Obvyklé kontroly kompatibility verzí enginu budou vynechány."
 
 msgid ""
+"The selected project \"%s\" does not specify its supported Godot version in "
+"its configuration file (\"project.godot\").\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"If you proceed with opening it, it will be converted to Godot's current "
+"configuration file format.\n"
+"\n"
+"Warning: You won't be able to open the project with previous versions of the "
+"engine anymore."
+msgstr ""
+"Zvolený projekt \"%s\" ve svém konfiguračním souboru (\"project.godot\") "
+"nespecifikuje podporovanou verzi Godotu.\n"
+"\n"
+"Cesta k projektu: %s\n"
+"\n"
+"Pokud se rozhodnete ho otevřít, bude převeden do aktuálního formátu "
+"konfiguračního souboru Godotu.\n"
+"\n"
+"Varování: Nebude dále možné projekt otevřít v dřívějších verzích enginu."
+
+msgid ""
+"The selected project \"%s\" was generated by Godot 3.x, and needs to be "
+"converted for Godot 4.x.\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"You have three options:\n"
+"- Convert only the configuration file (\"project.godot\"). Use this to open "
+"the project without attempting to convert its scenes, resources and scripts.\n"
+"- Convert the entire project including its scenes, resources and scripts "
+"(recommended if you are upgrading).\n"
+"- Do nothing and go back.\n"
+"\n"
+"Warning: If you select a conversion option, you won't be able to open the "
+"project with previous versions of the engine anymore."
+msgstr ""
+"Vybraný projekt \"%s\" byl vygenerován v Godotu 3.x a je třeba jej převést na "
+"Godot 4.x.\n"
+"\n"
+"Cesta k projektu: %s\n"
+"\n"
+"Máte tři možnosti:\n"
+"- Převést pouze konfigurační soubor (\"project.godot\"). Toto použijte pro "
+"otevření projektu, aniž byste se pokoušeli převádět jeho scény, zdroje a "
+"skripty.\n"
+"- Převést celý projekt včetně jeho scén, zdrojů a skriptů (doporučeno, pokud "
+"provádíte celkovou aktualizaci).\n"
+"- Nedělat nic a vrátit se.\n"
+"\n"
+"Varování: Pokud vyberete možnost převodu, nebude dále možné projekt otevřít "
+"ve dřívějších verzích enginu."
+
+msgid "Convert project.godot Only"
+msgstr "Převést pouze project.godot"
+
+msgid ""
 "The selected project \"%s\" was generated by an older engine version, and "
 "needs to be converted for this version.\n"
 "\n"
@@ -7917,6 +8997,9 @@ msgstr ""
 "Přejete si ho převést?\n"
 "\n"
 "Varování: Nebude dále možné projekt otevřít v předchozích verzích enginu."
+
+msgid "Convert project.godot"
+msgstr "Převést project.godot"
 
 msgid ""
 "Can't open project \"%s\" at the following path:\n"
@@ -7954,10 +9037,13 @@ msgstr ""
 "modul Mono. Budete-li pokračovat, nebudete moci používat žádné skripty C#.\n"
 "\n"
 
-msgid "Warning: This project was last edited in engine version %s. Opening will change it to version %s.\n\n"
+msgid ""
+"Warning: This project was last edited in Godot %s. Opening will change it to "
+"Godot %s.\n"
+"\n"
 msgstr ""
 "Varování: Tento projekt byl naposledy upraven v Godotu %s. Jeho otevřením ho "
-"změníte na Iron Engine %s.\n"
+"změníte na Godot %s.\n"
 "\n"
 
 msgid ""
@@ -7994,7 +9080,7 @@ msgid ""
 "you're having problems editing this project, you can try to open it in "
 "Recovery Mode."
 msgstr ""
-"Zdá se, že Iron Engine během posledního otevírání tohoto projektu přestal fungovat. "
+"Zdá se, že Godot během posledního otevírání tohoto projektu přestal fungovat. "
 "Máte-li problémy s úpravami tohoto projektu, můžete ho zkusit otevřít v "
 "Režimu obnovy."
 
@@ -8046,6 +9132,9 @@ msgstr "Název štítku nesmí obsahovat souvislá podtržítka nebo mezery."
 msgid "These characters are not allowed in tags: %s."
 msgstr "Tyto znaky nejsou ve štítcích povoleny: %s."
 
+msgid "About Godot"
+msgstr "O aplikaci Godot"
+
 msgid "Window"
 msgstr "Okno"
 
@@ -8088,6 +9177,13 @@ msgstr "Naposledy upraveno"
 msgid "Tags"
 msgstr "Štítky"
 
+msgid ""
+"Note: The Asset Store requires an online connection and involves sending data "
+"over the internet."
+msgstr ""
+"Poznámka: Obchod zdrojů vyžaduje online připojení a zahrnuje posílání dat "
+"přes internet."
+
 msgid "Edit Project"
 msgstr "Upravit projekt"
 
@@ -8103,6 +9199,16 @@ msgstr "Odstranit projekt"
 msgid "Remove Missing"
 msgstr "Odstranit nenalezené"
 
+msgid "Donate"
+msgstr "Podpořit"
+
+msgid ""
+"Asset Store not available (due to using Web editor, or because SSL support "
+"disabled)."
+msgstr ""
+"Obchod zdrojů není dostupná (buď používáte webový editor, nebo je zakázána "
+"podpora SSL)."
+
 msgid "Select a Folder to Scan"
 msgstr "Vyberte složku pro prohledání"
 
@@ -8115,8 +9221,37 @@ msgstr "Upravovat normálně"
 msgid "Edit in Recovery Mode"
 msgstr "Upravit v Režimu obnovy"
 
+msgid "Back Up Project First"
+msgstr "Nejprve zálohujte projekt"
+
+msgid "Upgrade All Project Files"
+msgstr "Aktualizovat všechny soubory projektu"
+
+msgid "Convert Full Project"
+msgstr "Převést celý projekt"
+
 msgid "See Migration Guide"
 msgstr "Čtěte Průvodce migrací"
+
+msgid ""
+"This option will perform full project conversion, updating scenes, resources "
+"and scripts from Godot 3 to work in Godot 4.\n"
+"\n"
+"Note that this is a best-effort conversion, i.e. it makes upgrading the "
+"project easier, but it will not open out-of-the-box and will still require "
+"manual adjustments.\n"
+"\n"
+"IMPORTANT: Make sure to backup your project before converting, as this "
+"operation makes it impossible to open it in older versions of Godot."
+msgstr ""
+"Tato možnost provede úplnou konverzi projektu; aktualizuje scény, zdroje a "
+"skripty z Godotu 3, aby fungovaly v Godotu 4.\n"
+"\n"
+"Jde o konverzi s nejvyšší snahou, která usnadňuje aktualizaci projektu, ten "
+"ale nebude fungovat okamžitě a bude stále vyžadovat manuální úpravy.\n"
+"\n"
+"DŮLEŽITÉ: Před převodem si nezapomeňte projekt zálohovat, protože tato "
+"operace znemožňuje jeho otevření ve starších verzích Godotu."
 
 msgid "Error"
 msgstr "Chyba"
@@ -8174,6 +9309,9 @@ msgstr "Měřítko zobrazení"
 
 msgid "Network Mode"
 msgstr "Režim sítě"
+
+msgid "Check for Updates"
+msgstr "Zkontrolovat aktualizace"
 
 msgid "Directory Naming Convention"
 msgstr "Konvence pojmenování složek"
@@ -8247,6 +9385,9 @@ msgstr "Znovu načíst přehrávanou vlastní scénu."
 msgid "Reload the played main scene."
 msgstr "Znovu načíst přehrávanou hlavní scénu."
 
+msgid "Failed to run the project because the project.godot file is missing."
+msgstr "Nepodařilo se spustit projekt, protože chybí soubor \"project.godot\"."
+
 msgid ""
 "Movie Maker mode is enabled, but no movie file path has been specified.\n"
 "A default movie file path can be specified in the project settings under the "
@@ -8292,7 +9433,7 @@ msgid ""
 "help recover projects that crash the engine upon initialization. The "
 "following features have been temporarily disabled:"
 msgstr ""
-"Iron Engine otevřel projekt v režimu obnovy, což je speciální režim pro pomoc s "
+"Godot otevřel projekt v režimu obnovy, což je speciální režim pro pomoc s "
 "obnovou projektů, které při inicializaci způsobují pád enginu. Následující "
 "funkce byly dočasně zakázány:"
 
@@ -8402,6 +9543,9 @@ msgstr "Vzdálené nasazení"
 msgid "Project Run"
 msgstr "Běh projektu"
 
+msgid "Suspend/Resume Embedded Game"
+msgstr "Pozastavit/Obnovit vloženou hru"
+
 msgid "Next Frame"
 msgstr "Další snímek"
 
@@ -8416,6 +9560,15 @@ msgstr "Spouštění hry..."
 
 msgid "Game running not embedded."
 msgstr "Hra běží nevložená."
+
+msgid "The game will run in a floating window with an attached toolbar."
+msgstr "Hra se spustí v plovoucím okně s přípojeným panelem nástrojů."
+
+msgid "The game will run here within the Game workspace."
+msgstr "Hra se spustí zde, v pracovní ploše hry."
+
+msgid "The game will run in a floating window without the toolbar."
+msgstr "Hra se spustí v plovoucím okně bez panelu nástrojů."
 
 msgid "Game embedding not available on your OS."
 msgstr "Na vašem OS není vložení hry dostupné."
@@ -8474,6 +9627,12 @@ msgstr ""
 "Referenční světelnost: %.0f nitů\n"
 "Maximální světelnost: %.0f nitů"
 
+msgid "Show selection indicators."
+msgstr "Zobrazit indikátory selekce."
+
+msgid "Hide selection indicators."
+msgstr "Skrýt indikátory selekce."
+
 msgid "Unmute game audio."
 msgstr "Zapnout herní zvuk."
 
@@ -8508,8 +9667,29 @@ msgstr ""
 "display/display_server/driver na ovladač,\n"
 "který podporuje výstup HDR."
 
+msgid ""
+"Change the rendering/renderer/rendering_method\n"
+"project setting to a renderer that supports HDR output and\n"
+"the rendering/rendering_device/driver advanced project\n"
+"setting to a driver that supports HDR output."
+msgstr ""
+"Změňte nastavení projektu rendering/renderer/rendering_method \n"
+"na vykreslovač, který podporuje výstup HDR a\n"
+"pokročilé nastavení projektu rendering/rendering_device/driver\n"
+"na ovladač, který podporuje výstup HDR."
+
+msgid "%s+RMB: Show list of all nodes at position clicked, including locked."
+msgstr ""
+"%s+PTM: Zobrazit seznam všech uzlů na kliknuté pozici, včetně uzamčených."
+
 msgid "%s+Drag: Rotate selected node around pivot."
 msgstr "%s+Táhnutí: Otočit vybraný uzel kolem pivotu."
+
+msgid "%s+Drag: Move selected node."
+msgstr "%s+Táhnutí: Přesunout vybraný uzel."
+
+msgid "%s+%s+Drag: Scale selected node."
+msgstr "%s+%s+Táhnutí: Škálovat vybraný uzel."
 
 msgid "V: Set selected node's pivot position."
 msgstr "V: Nastavit pozici pivotu vybraného uzlu."
@@ -8538,6 +9718,9 @@ msgid ""
 msgstr ""
 "Můžete také použít zkratku pro posun pohledu (výchozí Mezerník) pro posouvání "
 "v jakémkoli režimu."
+
+msgid "%s+%s+RMB: Show list of all nodes at position clicked."
+msgstr "%s+%s+PTM: Zobrazit seznam všech uzlů na kliknuté pozici."
 
 msgid "Game"
 msgstr "Hra"
@@ -9276,8 +10459,134 @@ msgstr "Změnit notifikační AABB"
 msgid "Low"
 msgstr "Nízká"
 
+msgid "Moderate"
+msgstr "Střední"
+
 msgid "High"
 msgstr "Vysoká"
+
+msgid "Subdivisions: %s"
+msgstr "Pododdíly: %s"
+
+msgid "Cell size: %s"
+msgstr "Velikost buňky: %s"
+
+msgid "Video RAM size: %s MB (%s)"
+msgstr "Velikost video RAM: %s MB (%s)"
+
+msgid "Bake SDF"
+msgstr "Vypálit SDF"
+
+msgid ""
+"No faces detected during GPUParticlesCollisionSDF3D bake.\n"
+"Check whether there are visible meshes matching the bake mask within its "
+"extents."
+msgstr ""
+"Při vypalování GPUParticlesCollisionSDF3D nebyly detekovány žádné stěny.\n"
+"Zkontrolujte, zda jsou v rozsahu masky pálení viditelné odpovídající modely."
+
+msgid "Select path for SDF Texture"
+msgstr "Vybrat cestu pro SDF texturu"
+
+msgid ""
+"Can't determine a save path for lightmap images.\n"
+"Save your scene and try again."
+msgstr ""
+"Nelze určit cestu pro uložení obrázků světelné mapy.\n"
+"Uložte scénu a zkuste to znovu."
+
+msgid ""
+"No meshes with lightmapping support to bake. Make sure they contain UV2 data "
+"and their Global Illumination property is set to Static."
+msgstr ""
+"Neexistují žádné sítě s podporou světelného mapování pro vypálění. Ujistěte "
+"se, že obsahují UV2 data a jejich vlastnost Globální osvětlení je nastavena "
+"na Statické."
+
+msgid ""
+"To import a scene with lightmapping support, set Meshes > Light Baking to "
+"Static Lightmaps in the Import dock."
+msgstr ""
+"Chcete-li importovat scénu s podporou světelného mapování, nastavte Sítě > "
+"Vypalování světla v doku Import na Statické světelné mapy."
+
+msgid ""
+"To enable lightmapping support on a primitive mesh, edit the PrimitiveMesh "
+"resource in the inspector and check Add UV2."
+msgstr ""
+"Pro povolení podpory světelného mapování na primitivní síti upravte zdroj "
+"PrimitiveMesh v inspektoru a zaškrtněte Přidat UV2."
+
+msgid ""
+"To enable lightmapping support on a CSG mesh, select the root CSG node and "
+"choose CSG > Bake Mesh Instance at the top of the 3D editor viewport.\n"
+"Select the generated MeshInstance3D node and choose Mesh > Unwrap UV2 for "
+"Lightmap/AO at the top of the 3D editor viewport."
+msgstr ""
+"Pro povolení podpory světelného mapování na CSG síti vyberte kořenový CSG "
+"uzel a v horní části průzoru 3D editoru vyberte CSG > Vypálit instanci sítě.\n"
+"Poté zvolte vygenerovaný uzel MeshInstance3D a v horní části průzoru 3D "
+"editoru vyberte Síť > Rozbalit UV2 pro světelnou mapu/AO."
+
+msgid ""
+"Failed creating lightmap images. Make sure the lightmap destination path is "
+"writable."
+msgstr ""
+"Vytváření obrázků světelné mapy selhalo. Ujistěte se, že cílová cesta není "
+"pouze pro čtení."
+
+msgid "No editor scene root found."
+msgstr "Nenalezen žádný kořen scény editoru."
+
+msgid "Lightmap data is not local to the scene."
+msgstr "Data světelné mapy nejsou pro scénu místní."
+
+msgid ""
+"Maximum texture size is too small for the lightmap images.\n"
+"While this can be fixed by increasing the maximum texture size, it is "
+"recommended you split the scene into more objects instead."
+msgstr ""
+"Maximální velikost textur je pro obrázky světelné mapy příliš malá.\n"
+"Přestože je možné tento problém opravit zvýšením maximální velikosti textury, "
+"doporučuje se raději rozdělit scénu na více objektů."
+
+msgid ""
+"Failed creating lightmap images. Make sure all meshes to bake have the "
+"Lightmap Size Hint property set high enough, and the LightmapGI's Texel Scale "
+"value is not too low."
+msgstr ""
+"Vytvoření obrázků světelné mapy se nezdařilo. Ujistěte se, že všechny sítě "
+"vybrané k vypálení mají vlastnost Určení velikosti světelné mapy nastavenou "
+"dostatečně vysoko a hodnota Měřítko texelů LightmapGI není příliš nízká."
+
+msgid ""
+"Failed fitting a lightmap image into an atlas. This should never happen and "
+"should be reported."
+msgstr ""
+"Nepodařilo se vložit obrázek světelné mapy do atlasu. To by se nikdy nemělo "
+"stát, prosím nahlaste to."
+
+msgid "Bake Lightmaps"
+msgstr "Vypálit světelné mapy"
+
+msgid "Lightmap baking is not supported on this GPU (%s)."
+msgstr "Vypalování světelných map není na této GPU (%s) podporováno."
+
+msgid "Lightmaps cannot be baked on %s."
+msgstr "Světelné mapy nelze vypálit na %s."
+
+msgid ""
+"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
+"compile-time."
+msgstr ""
+"Světelné mapy nelze vypálit, protože modul `lightmapper_rd` byl při kompilaci "
+"deaktivován."
+
+msgid "LightMap Bake"
+msgstr "Vypálit světelnou mapu"
+
+msgid "Select lightmap bake file:"
+msgstr "Vybrat soubor pro vypálení světelných map:"
 
 msgid "First Light"
 msgstr "Primární světlo"
@@ -9865,8 +11174,17 @@ msgstr "Nastavení náhledu: Barva podkladu prostředí"
 msgid "Set Preview Environment Energy"
 msgstr "Nastavení náhledu: Energie prostředí"
 
+msgid "Set Preview Environment Ambient Occlusion"
+msgstr "Nastavení náhledu: Zastínění okolím prostředí"
+
+msgid "Set Preview Environment Glow"
+msgstr "Nastavení náhledu: Záře prostředí"
+
 msgid "Set Preview Environment Tonemap"
 msgstr "Nastavení náhledu: Tónová mapa prostředí"
+
+msgid "Set Preview Environment Global Illumination"
+msgstr "Nastavení náhledu: Globální osvětlení prostředí"
 
 msgid "Transform Mode"
 msgstr "Režim Transformace"
@@ -10202,8 +11520,17 @@ msgstr "Barva podkladu"
 msgid "Sky Energy"
 msgstr "Energie nebe"
 
+msgid "AO"
+msgstr "Zastínění okolím (AO)"
+
+msgid "Glow"
+msgstr "Záře"
+
 msgid "Tonemap"
 msgstr "Mapa tónování"
+
+msgid "GI"
+msgstr "Globální iluminace (GI)"
 
 msgid "Post Process"
 msgstr "Následné zpracování"
@@ -10258,6 +11585,17 @@ msgstr "Otočení o %s stupňů."
 
 msgid "Move Camera \"%s\""
 msgstr "Přesunout Kameru \"%s\""
+
+msgid ""
+"This debug draw mode is only supported when using the Forward+ or Mobile "
+"renderer."
+msgstr ""
+"Tento ladící režim kreslení je podporován jen při použití Forward+ nebo "
+"Mobile rendereru."
+
+msgid "This debug draw mode is only supported when using the Forward+ renderer."
+msgstr ""
+"Tento ladící režim kreslení je podporován je při použití Forward+ rendereru."
 
 msgid "Following %s"
 msgstr "Sledování %s"
@@ -10439,8 +11777,130 @@ msgstr "Drátový pohled"
 msgid "Display Overdraw"
 msgstr "Rentgenový pohled"
 
+msgid "Display Lighting"
+msgstr "Zobrazit osvětlení"
+
 msgid "Display Unshaded"
 msgstr "Bezestínový pohled"
+
+msgid "Directional Shadow Splits"
+msgstr "Směrová rozdělení stínů"
+
+msgid ""
+"Displays directional shadow splits in different colors to make adjusting "
+"split thresholds easier. \n"
+"Red: 1st split (closest to the camera), Green: 2nd split, Blue: 3rd split, "
+"Yellow: 4th split (furthest from the camera)"
+msgstr ""
+"Zobrazí směrové rozdělení stínů v různých barvách, aby se usnadnilo nastavení "
+"prahů rozdělení. \n"
+"Červená: 1. rozdělení (nejblíže ke kameře), Zelená: druhé rozdělení, Modrá: "
+"třetí rozdělení, Žlutá, čtvrté rozdělení (nejdále od kamery)"
+
+msgid "Normal Buffer"
+msgstr "Normální vyrovnávací paměť"
+
+msgid "Shadow Atlas"
+msgstr "Atlas stínů"
+
+msgid ""
+"Displays the shadow atlas used for positional (omni/spot) shadow mapping.\n"
+"Requires a visible OmniLight3D or SpotLight3D node with shadows enabled to "
+"have a visible effect."
+msgstr ""
+"Zobrazí atlas stínů používaný pro poziční (vše/bodové) mapování stínů.\n"
+"Pro viditelný efekt vyžaduje viditelný uzel OmniLight3D nebo SpotLight3D s "
+"povolenými stíny."
+
+msgid "Directional Shadow Map"
+msgstr "Směrová mapa stínů"
+
+msgid ""
+"Displays the shadow map used for directional shadow mapping.\n"
+"Requires a visible DirectionalLight3D node with shadows enabled to have a "
+"visible effect."
+msgstr ""
+"Zobrazí mapu stínů používanou pro směrové mapování stínů.\n"
+"Pro viditelný efekt vyžaduje viditelný uzel DirectionalLight3D s povolenými "
+"stíny."
+
+msgid "Decal Atlas"
+msgstr "Atlas nálepek"
+
+msgid "AreaLight3D Atlas"
+msgstr "Atlas AreaLight3D"
+
+msgid "VoxelGI Lighting"
+msgstr "VoxelGI osvětlení"
+
+msgid ""
+"Requires a visible VoxelGI node that has been baked to have a visible effect."
+msgstr ""
+"Vyžaduje viditelný uzel VoxelGI, který byl baked aby měl viditelný efekt."
+
+msgid "VoxelGI Albedo"
+msgstr "VoxelGI albedo"
+
+msgid "VoxelGI Emission"
+msgstr "VoxelGI emise"
+
+msgid "SDFGI Cascades"
+msgstr "SDFGI kaskády"
+
+msgid "Requires SDFGI to be enabled in Environment to have a visible effect."
+msgstr "Pro viditelný efekt vyžaduje povolení SDFGI v prostředí."
+
+msgid "SDFGI Probes"
+msgstr "SDFGI sondy"
+
+msgid ""
+"Left-click a SDFGI probe to display its occlusion information (white = not "
+"occluded, red = fully occluded).\n"
+"Requires SDFGI to be enabled in Environment to have a visible effect."
+msgstr ""
+"Kliknutí levým tlačítkem na sondu SDFGI zobrazíte informaci o okluzi (bílá = "
+"neuzavřená, červená = zcela uzavřená).\n"
+"Pro viditelný efekt vyžaduje povolení SDFGI v prostředí."
+
+msgid "Scene Luminance"
+msgstr "Světelnost scény"
+
+msgid ""
+"Displays the scene luminance computed from the 3D buffer. This is used for "
+"Auto Exposure calculation.\n"
+"Requires Auto Exposure to be enabled in CameraAttributes to have a visible "
+"effect."
+msgstr ""
+"Zobrazuji jas scény vypočítaný z 3D vyrovnávací paměti. To se používá pro "
+"výpočet automatické expozice.\n"
+"Pro viditelný efekt vyžaduje, aby byla v CameraAttributes povolena "
+"automatická expozice."
+
+msgid "SSAO"
+msgstr "Zastínění okolím prostoru obrazovky (SSAO)"
+
+msgid ""
+"Displays the screen-space ambient occlusion buffer. Requires SSAO to be "
+"enabled in Environment to have a visible effect."
+msgstr ""
+"Zobrazuje vyrovnávací paměť okolní okluze v prostoru obrazovky. Pro viditelný "
+"efekt vyžaduje povolení SSAO v prostředí."
+
+msgid "SSIL"
+msgstr "Nepřímé osvětlení prostoru obrazovky (SSIL)"
+
+msgid ""
+"Displays the screen-space indirect lighting buffer. Requires SSIL to be "
+"enabled in Environment to have a visible effect."
+msgstr ""
+"Zobrazuje vyrovnávací paměť nepřímého osvětlení v prostoru. Pro dosažení "
+"viditelného efektu je nutné v prostředí povolit SSIL."
+
+msgid "VoxelGI/SDFGI Buffer"
+msgstr "Vyrovnávací paměť VoxelGI/SDFGI"
+
+msgid "Requires SDFGI or VoxelGI to be enabled to have a visible effect."
+msgstr "Pro dosažení viditelného efektu je nutné povolit SDFGI nebo VoxelGI."
 
 msgid "Disable Mesh LOD"
 msgstr "Deaktivovat LOD sítě"
@@ -10451,6 +11911,77 @@ msgid ""
 msgstr ""
 "Vykreslí všechny sítě s nejvyšší úrovní detailů bez ohledu na jejich "
 "vzdálenost od kamery."
+
+msgid "OmniLight3D Cluster"
+msgstr "Shluk OmniLight3D"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one OmniLight3D."
+msgstr ""
+"Zobrazuje dlaždice pixelů, které jsou ovlivněny alespoň jedním OmniLight3D."
+
+msgid "SpotLight3D Cluster"
+msgstr "Shluk SpotLight3D"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one SpotLight3D."
+msgstr ""
+"Zvýrazňuje dlaždice pixelů, které jsou ovlivněny alespoň jedním objektem "
+"SpotLight3D."
+
+msgid "AreaLight3D Cluster"
+msgstr "Shluk AreaLight3D"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one AreaLight3D."
+msgstr ""
+"Zvýrazňuje dlaždice pixelů, které jsou ovlivněny alespoň jedním AreaLight3D."
+
+msgid "Decal Cluster"
+msgstr "Shluk nálepek"
+
+msgid "Highlights tiles of pixels that are affected by at least one Decal."
+msgstr ""
+"Zobrazuje dlaždice pixelů, které jsou ovlivněny alespoň jedním objektem Decal."
+
+msgid "ReflectionProbe Cluster"
+msgstr "Shluk ReflectionProbe"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one ReflectionProbe."
+msgstr ""
+"Zobrazuje dlaždice pixelů, které jsou ovlivněny alespoň jedním objektem "
+"ReflectionProbe."
+
+msgid "Occlusion Culling Buffer"
+msgstr "Vyrovnávací paměť pro vyřazování zakrytých objektů"
+
+msgid ""
+"Represents occluders with black pixels. Requires occlusion culling to be "
+"enabled to have a visible effect."
+msgstr ""
+"Zobrazuje překrývající se objekty černými pixely. Pro viditelný efekt je "
+"nutné povolit Vyřazování zakrytých objektů."
+
+msgid "Motion Vectors"
+msgstr "Pohybové vektory"
+
+msgid ""
+"Represents motion vectors with colored lines in the direction of motion. Gray "
+"dots represent areas with no per-pixel motion."
+msgstr ""
+"Zobrazuje vektory pohyby barevnými čarami ve směru pohybu. Šedé tečky "
+"zobrazují oblasti bez pohybu na pixel."
+
+msgid "Internal Buffer"
+msgstr "Interní vyrovnávací paměť"
+
+msgid ""
+"Shows the scene rendered in linear colorspace before any tonemapping or post-"
+"processing."
+msgstr ""
+"Zobrazuje scénu vykreslenou v lineárním barevném prostoru před jakýmkoliv "
+"mapováním tónů nebo následným zpracováním."
 
 msgid "Display Advanced..."
 msgstr "Zobrazit pokročilé..."
@@ -10833,6 +12364,21 @@ msgstr "Transformace kosti"
 
 msgid "Play IK"
 msgstr "Spustit IK"
+
+msgid "Voxel GI data is not local to the scene."
+msgstr "Voxel GI data nejsou lokální vůči scéně."
+
+msgid "Voxel GI data is part of an imported resource."
+msgstr "Voxel GI data jsou součástí importovaného zdroje."
+
+msgid "Voxel GI data is an imported resource."
+msgstr "Voxel GI data jsou importovaný zdroj."
+
+msgid "Bake VoxelGI"
+msgstr "Vypálit VoxelGI"
+
+msgid "Select path for VoxelGI Data File"
+msgstr "Vybrat cestu pro soubor VoxelGI dat"
 
 msgid "Configure Snap"
 msgstr "Nastavení přichycení"
@@ -12929,18 +14475,20 @@ msgstr ""
 "Importování motivu selhalo. Soubor není souborem motivu textového editoru "
 "(.tet)."
 
-msgid "Importing theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
+msgid ""
+"Importing theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
 msgstr ""
 "Importování motivu selhalo. Název souboru nemůže být 'Default', 'Custom', "
-"nebo 'Classic 2'."
+"nebo 'Godot 2'."
 
 msgid "Importing theme failed. Failed to copy theme file."
 msgstr "Importování motivu selhalo. Chyba při kopírování souboru motivu."
 
-msgid "Saving theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
+msgid ""
+"Saving theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
 msgstr ""
 "Ukládání motivu selhalo. Název souboru nemůže být 'Default', 'Custom' nebo "
-"'Classic 2'."
+"'Godot 2'."
 
 msgid "Saving theme failed."
 msgstr "Ukládání motivu selhalo."
@@ -12978,7 +14526,7 @@ msgstr "Importovat motiv"
 msgid "Save Theme As..."
 msgstr "Uložit motiv jako..."
 
-msgid "Open '%s' in online documentation."
+msgid "Open '%s' in Godot online documentation."
 msgstr "Otevřít '%s' v online dokumentaci Godotu."
 
 msgid "Open in Online Docs"
@@ -12987,7 +14535,7 @@ msgstr "Otevřít v online dokumentaci"
 msgid "Online Docs"
 msgstr "Online dokumentace"
 
-msgid "Open online documentation."
+msgid "Open Godot online documentation."
 msgstr "Otevřít online dokumentaci Godotu."
 
 msgid "Find..."
@@ -13411,14 +14959,41 @@ msgstr "PulseAudio"
 msgid "ALSA"
 msgstr "ALSA"
 
+msgid "RenderingDevice"
+msgstr "RenderingDevice"
+
+msgid "Forward+ Renderer"
+msgstr "Vykreslování Forward+"
+
+msgid "Mobile Renderer"
+msgstr "Vykreslování Mobile"
+
+msgid "Vulkan"
+msgstr "Vulkan"
+
+msgid "D3D12"
+msgstr "D3D12"
+
+msgid "Metal"
+msgstr "Metal"
+
 msgid "OpenGL"
 msgstr "OpenGL"
 
 msgid "Physics Server (2D)"
 msgstr "Fyzický server (2D)"
 
+msgid "Godot Physics (2D)"
+msgstr "Godot Fyzika (2D)"
+
 msgid "Physics Server (3D)"
 msgstr "Fyzický server (3D)"
+
+msgid "Godot Physics (3D)"
+msgstr "Godot Fyzika (3D)"
+
+msgid "Jolt Physics"
+msgstr "Fyzika nárazů"
 
 msgid "Text Server: Fallback"
 msgstr "Textový server: Záložní"
@@ -13485,11 +15060,44 @@ msgstr "PulseAudio zvukový ovladač (pouze pro Linux)."
 msgid "ALSA audio driver (Linux only)."
 msgstr "ALSA zvukový ovladač (pouze pro Linux)."
 
+msgid ""
+"RenderingDevice-based rendering (if disabled, the OpenGL backend is required)."
+msgstr ""
+"Vykreslování založené na RenderingDevice (je-li zakázáno, je vyžadován "
+"backend OpenGL)."
+
+msgid "Forward+ renderer for advanced 3D graphics."
+msgstr "Vykreslování Forward+ pro pokročilejší 3D grafiku."
+
+msgid "Mobile renderer for less advanced 3D graphics."
+msgstr "Vykreslování Mobile pro méně pokročilou 3D grafiku."
+
+msgid "Vulkan backend of RenderingDevice."
+msgstr "Back-end Vulkan pro RenderingDevice."
+
+msgid "Direct3D 12 backend of RenderingDevice."
+msgstr "Back-end Direct3D 12 pro RenderingDevice."
+
+msgid "Metal backend of RenderingDevice (Apple arm64 only)."
+msgstr "Back-end Metal pro RenderingDevice (jen pro Apple arm64)."
+
+msgid "OpenGL backend (if disabled, the RenderingDevice backend is required)."
+msgstr "OpenGL back-end (je-li zakázán, je vyžadován back-end RenderingDevice)."
+
 msgid "PhysicsServer and capabilities for 2D."
 msgstr "Fyzikální Server a schopnosti pro 2D."
 
+msgid "Godot Physics backend (2D)."
+msgstr "Backend Godot Fyziky (2D)."
+
 msgid "PhysicsServer and capabilities for 3D."
 msgstr "Fyzikální Server a schopnosti pro 3D."
+
+msgid "Godot Physics backend (3D)."
+msgstr "Backend Godot Fyziky (3D)."
+
+msgid "Jolt Physics backend (3D only)."
+msgstr "Backend Jolt Fyziky (pouze 3D)."
 
 msgid ""
 "Fallback implementation of Text Server\n"
@@ -13557,6 +15165,13 @@ msgstr ""
 "tříd.\n"
 "Upozorňujeme že první prohledání může chvíli trvat, zejména u větších "
 "projektů."
+
+msgid ""
+"Warning: Class detection for C# scripts is not currently available, and such "
+"files will be ignored."
+msgstr ""
+"Varování: Detekce tříd pro C# skripty není aktuálně dostupná, takové soubory "
+"budou ignorovány."
 
 msgid ""
 "Clear cache of used classes per file? This will make it so that those files "
@@ -13676,6 +15291,9 @@ msgstr "Umožňuje prohlížet a upravovat 3D scény."
 msgid "Allows to edit scripts using the integrated script editor."
 msgstr "Umožňuje upravovat skripty pomocí integrovaného editoru skriptů."
 
+msgid "Provides built-in access to the Asset Store."
+msgstr "Poskytuje integrovaný přístup k obchodu zdrojů."
+
 msgid "Allows editing the node hierarchy in the Scene dock."
 msgstr "Umožňuje upravovat hierarchii uzlů v doku scény."
 
@@ -13777,7 +15395,7 @@ msgstr ""
 msgid "New profile name:"
 msgstr "Název nového profilu:"
 
-msgid "Iron Engine Feature Profile"
+msgid "Godot Feature Profile"
 msgstr "Profil funkcí Godotu"
 
 msgid "Import Profile(s)"
@@ -14066,6 +15684,9 @@ msgstr "Přejmenovat vstupní akci"
 msgid "Update Input Action Order"
 msgstr "Upravit pořadí vstupních akcí"
 
+msgid "Project Settings (project.godot)"
+msgstr "Nastavení projektu (project.godot)"
+
 msgid "Select a Setting or Type its Name"
 msgstr "Vyberte nastavení nebo zadejte jeho název"
 
@@ -14152,6 +15773,25 @@ msgstr "Editor shaderů"
 
 msgid "Toggle Shader Editor Dock"
 msgstr "Přepnout dok Editoru shaderů"
+
+msgid "No valid shader stages found."
+msgstr "Nebyly nalezeny žádné platné fáze shaderu."
+
+msgid "Shader stage compiled without errors."
+msgstr "Fáze shaderu byla zkompilována bez chyb."
+
+msgid ""
+"File structure for '%s' contains unrecoverable errors:\n"
+"\n"
+msgstr ""
+"Souborová struktura pro '%s' obsahuje neopravitelné chyby:\n"
+"\n"
+
+msgid "ShaderFile"
+msgstr "Soubor shaderu"
+
+msgid "Toggle ShaderFile Dock"
+msgstr "Přepnout dok ShaderFile"
 
 msgid "Set Shader Global Variable"
 msgstr "Nastavit globální proměnnou shaderu"
@@ -14881,6 +16521,54 @@ msgstr "Výplňový klip:"
 
 msgid "Hold Previous:"
 msgstr "Držet předchozí:"
+
+msgid "Determining optimal atlas size"
+msgstr "Určení optimální velikosti atlasu"
+
+msgid "Blitting albedo and emission"
+msgstr "Blitting albeda a emise"
+
+msgid "Plotting mesh into acceleration structure %d/%d"
+msgstr "Vynesení sítě do akcelerační struktury %d/%d"
+
+msgid "Optimizing acceleration structure"
+msgstr "Optimalizace akcelerační struktury"
+
+msgid "Denoising %d%%"
+msgstr "Odstraňování šumu %d%%"
+
+msgid "Begin Bake"
+msgstr "Začít vypálení"
+
+msgid "Preparing shaders"
+msgstr "Příprava shaderů"
+
+msgid "Un-occluding geometry"
+msgstr "Odkrývání geometrie"
+
+msgid "Plot direct lighting"
+msgstr "Zakreslit přímé osvětlení"
+
+msgid "Plot direct lighting %d%%"
+msgstr "Zakreslit přímé osvětlení: %d%%"
+
+msgid "Integrate indirect lighting"
+msgstr "Integrovat nepřímé osvětlení"
+
+msgid "Integrate indirect lighting %d%%"
+msgstr "Integrovat nepřímé osvětlení %d%%"
+
+msgid "Baking light probes"
+msgstr "Vypalování světelných sond"
+
+msgid "Integrating light probes %d%%"
+msgstr "Integrování světelných sond %d%%"
+
+msgid "Denoising"
+msgstr "Odstraňování šumu"
+
+msgid "Retrieving textures"
+msgstr "Načítání textur"
 
 msgid "Class name can't be a reserved keyword"
 msgstr "Název třídy nemůže být rezervované klíčové slovo"
@@ -16886,6 +18574,16 @@ msgstr "Kopírovat parametry z materiálu"
 msgid "Paste Parameters To Material"
 msgstr "Vložit parametry do materiálu"
 
+msgid "Forward+/Mobile"
+msgstr "Forward+/Mobile"
+
+msgid ""
+"Only supported in the Forward+ and Mobile rendering methods, not "
+"Compatibility."
+msgstr ""
+"Podporováno jen ve vykreslovacích metodách Forward+ a Mobile, nikoli v režimu "
+"Compatibility."
+
 msgid "Create Shader Node"
 msgstr "Vytvořit shader uzel"
 
@@ -17068,8 +18766,8 @@ msgstr "Booleovská konstanta."
 msgid "Boolean parameter."
 msgstr "Booleovský parametr."
 
-msgid "Translated to '%s' in Iron shading language."
-msgstr "Do jazyka Iron Engine Shading Language přeloženo jako '%s'."
+msgid "Translated to '%s' in Godot Shading Language."
+msgstr "Do jazyka Godot Shading Language přeloženo jako '%s'."
 
 msgid "'%s' input parameter for all shader modes."
 msgstr "Vstupní parametr '%s' pro všechny režimy shaderu."
@@ -17808,15 +19506,22 @@ msgid ""
 "A rectangular area with a description string for better graph organization."
 msgstr "Obdélníková oblast s popisným řetězcem pro lepší organizaci grafu."
 
-msgid "Custom Iron shader language expression, with custom amount of input and output ports. This is a direct injection of code into the vertex/fragment/light function, do not use it to write the function declarations inside."
+msgid ""
+"Custom Godot Shader Language expression, with custom amount of input and "
+"output ports. This is a direct injection of code into the vertex/fragment/"
+"light function, do not use it to write the function declarations inside."
 msgstr ""
-"Vlastní výraz v jazyce Iron Engine Shader Language s vlastním počtem vstupních a "
+"Vlastní výraz v jazyce Godot Shader Language s vlastním počtem vstupních a "
 "výstupních portů. Toto je přímé vkládání kódu do funkcí vertex/fragment/"
 "light, nepoužívat k deklaraci funkcí."
 
-msgid "Custom Iron shader language expression, which is placed on top of the resulted shader. You can place various function definitions inside and call it later in the Expressions. You can also declare varyings, parameters and constants."
+msgid ""
+"Custom Godot Shader Language expression, which is placed on top of the "
+"resulted shader. You can place various function definitions inside and call "
+"it later in the Expressions. You can also declare varyings, parameters and "
+"constants."
 msgstr ""
-"Vlastní výraz v jazyce Iron Engine Shader Language, který bude umístěn na začátek "
+"Vlastní výraz v jazyce Godot Shader Language, který bude umístěn na začátek "
 "výsledného shaderu. Dovnitř můžete umístit různé definice funkcí a později je "
 "volat pomocí Expressions. Můžete také deklarovat interpolované i uniformní "
 "proměnné a konstanty."
@@ -18002,10 +19707,12 @@ msgstr ""
 "\"Minimální SDK\" by mělo být platné celé číslo, ale je \"%s\", což je "
 "neplatné."
 
-msgid "\"Min SDK\" cannot be lower than %d, which is the version needed by the Iron Engine library."
+msgid ""
+"\"Min SDK\" cannot be lower than %d, which is the version needed by the Godot "
+"library."
 msgstr ""
 "\"Minimální SDK\" nesmí být nižší než %d, což je verze vyžadovaná knihovnou "
-"Iron Engine."
+"Godot."
 
 msgid ""
 "\"Target SDK\" can only be overridden when \"Use Gradle Build\" is enabled."
@@ -18142,6 +19849,17 @@ msgid ""
 msgstr ""
 "\"Výchozí SDK\" %d je vyšší než výchozí verze %d. Toto může fungovat, ale "
 "nebylo to testováno a nemusí být stabilní."
+
+msgid ""
+"The \"%s\" renderer is designed for Desktop devices, and is not suitable for "
+"Android devices."
+msgstr ""
+"Vykreslovací modul \"%s\" je navržen pro desktopová zařízení a není vhodný "
+"pro zařízení Android."
+
+msgid "\"Min SDK\" should be greater or equal to %d for the \"%s\" renderer."
+msgstr ""
+"\"Minimální SDK\" musí být vyšší nebo rovna verzi %d pro vykreslovač \"%s\"."
 
 msgid ""
 "The project name does not meet the requirement for the package name format "
@@ -18294,6 +20012,9 @@ msgstr "Zarovnávání APK..."
 
 msgid "Could not unzip temporary unaligned APK."
 msgstr "Nepodařilo se rozbalit dočasné nezarovnané APK."
+
+msgid "Metal renderer require iOS 14+."
+msgstr "Vykreslovací nástroj Metal vyžaduje iOS 14+."
 
 msgid "Debug Script Export"
 msgstr "Export ladícího skriptu"
@@ -18753,10 +20474,12 @@ msgstr "Nelze přečíst soubor: \"%s\"."
 msgid "PWA"
 msgstr "Progresivní webová aplikace (PWA)"
 
-msgid "Exporting to Web is currently not supported when using C#/.NET."
+msgid ""
+"Exporting to Web is currently not supported in Godot 4 when using C#/.NET. "
+"Use Godot 3 to target Web with C#/Mono instead."
 msgstr ""
 "Exportování na web v současnosti není v Godotu 4 za použití C#/.NET "
-"podporováno. Pro zacílení na web využijte Iron Engine 3 s použitím C#/Mono."
+"podporováno. Pro zacílení na web využijte Godot 3 s použitím C#/Mono."
 
 msgid ""
 "If this project does not use C#, use a non-C# editor build to export the "
@@ -18914,6 +20637,18 @@ msgid ""
 msgstr ""
 "Animace Particles2D vyžaduje použití CanvasItemMaterial se zapnutou funkcí "
 "\"Animace částic\"."
+
+msgid ""
+"Particle trails are only available when using the Forward+ or Mobile renderer."
+msgstr ""
+"Stopy částic jsou dostupné pouze při použití vykreslovacích nástrojů Forward+ "
+"nebo Mobile."
+
+msgid ""
+"Particle sub-emitters are not available when using the Compatibility renderer."
+msgstr ""
+"Dílčí emitory částic nejsou při použití vykreslovcího nástroje Compatibility "
+"dostupné."
 
 msgid ""
 "A texture with the shape of the light must be supplied to the \"Texture\" "
@@ -19181,6 +20916,18 @@ msgstr ""
 "objekty na žádné vrstvě.\n"
 "Chcete-li to vyřešit, povolte alespoň jeden bit ve vlastnosti Maska vyřazení."
 
+msgid "Fog Volumes are only visible when using the Forward+ renderer."
+msgstr ""
+"Mlhové objemy jsou viditelné pouze při použití vykreslovacího nástroje "
+"Forward+."
+
+msgid ""
+"Fog Volumes need volumetric fog to be enabled in the scene's Environment in "
+"order to be visible."
+msgstr ""
+"Aby byly mlhové objekty viditelné, je nutné v Prostředí scény povolit "
+"volumetrickou mlhu."
+
 msgid "Nothing is visible because meshes have not been assigned to draw passes."
 msgstr "Nic není viditelné, protože sítě nebyly přiřazeny do průchodů kreslení."
 
@@ -19207,6 +20954,23 @@ msgid ""
 msgstr ""
 "Stopy jsou povolené, ale jeden nebo více materiálů sítí buď chybí, nebo "
 "nejsou nastaveny pro vykreslování stop."
+
+msgid ""
+"Particle sub-emitters are only available when using the Forward+ or Mobile "
+"renderer."
+msgstr ""
+"Dílčí emitory částic jsou dostupné pouze při použití vykreslovacích nástrojů "
+"Forward+ nebo Mobile."
+
+msgid ""
+"The Bake Mask has no bits enabled, which means baking will not produce any "
+"collision for this GPUParticlesCollisionSDF3D.\n"
+"To resolve this, enable at least one bit in the Bake Mask property."
+msgstr ""
+"Vypalovací maska nemá nastaveny žádné bity, což znamená, že vypalování "
+"nevytvoří žádnou kolizi pro tuto GPUParticlesCollisionSDF3D.\n"
+"Chcete-li toto vyřešit, povolte alespoň jeden bit ve vlastnosti Vypalovací "
+"maska."
 
 msgid ""
 "Detecting settings with no target set! IterateIK3D must have a target to work."
@@ -19250,6 +21014,68 @@ msgid ""
 msgstr ""
 "Vykreslování stínu plošných světel nefunguje v vykreslovacím režimu "
 "Kompatibilita."
+
+msgid "Finding meshes, lights and probes"
+msgstr "Vyhledávání sítí, světel a sond"
+
+msgid "Preparing geometry %d/%d"
+msgstr "Příprava geometrie %d/%d"
+
+msgid "Creating probes"
+msgstr "Vytváření sond"
+
+msgid "Creating probes from mesh %d/%d"
+msgstr "Vytváření sond ze sítě %d/%d"
+
+msgid "Preparing Lightmapper"
+msgstr "Příprava světelného mapovače"
+
+msgid "Preparing Environment"
+msgstr "Příprava prostředí"
+
+msgid "Generating Probe Volumes"
+msgstr "Generování objemů sond"
+
+msgid "Generating Probe Acceleration Structures"
+msgstr "Generování akceleračních struktur sond"
+
+msgid ""
+"Lightmaps can only be baked from a GPU that supports the RenderingDevice "
+"backends.\n"
+"Your GPU (%s) does not support RenderingDevice, as it does not support "
+"Vulkan, Direct3D 12, or Metal.\n"
+"Lightmap baking will not be available on this device, although rendering "
+"existing baked lightmaps will work."
+msgstr ""
+"Světelné mapy lze vypálit pouze na GPU, která podporuje backendy "
+"RenderingDevice.\n"
+"Vaše GPU (%s) RenderingDevice nepodporuje, jelikož nepodporuje Vulkan, "
+"Direct3D 12, ani Metal.\n"
+"Vypalování světelných map na tomto zařízení nebude dostupné, nicméně "
+"vykreslování existujících vypálených světelných map bude fungovat podle "
+"očekávání."
+
+msgid ""
+"The lightmap has no baked shadowmask textures. Please rebake with the "
+"Shadowmask Mode set to anything other than None."
+msgstr ""
+"Světelná mapa nemá žádné vypálené textury stínových masek. Vypalte ji prosím "
+"znovu s Režimem stínové masky nastaveným na jakoukoli hodnotu jinou než Žádný."
+
+msgid ""
+"Lightmaps cannot be baked on %s. Rendering existing baked lightmaps will "
+"still work."
+msgstr ""
+"Na %s nelze vypálit světelné mapy. Vykreslování existujících světelných map "
+"bude stále fungovat podle očekávání."
+
+msgid ""
+"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
+"compile-time. Rendering existing baked lightmaps will still work."
+msgstr ""
+"Světelné mapy není možné vypálit, protože modul `lightmapper_rd` byl při "
+"kompilaci deaktivován. Vykreslování existujících světelných map bude stále "
+"fungovat podle očekávání."
 
 msgid "Forward axis and primary rotation axis must not be parallel."
 msgstr "Dopředná osa a primární osa otáčení nesmí být rovnoběžné."
@@ -19581,6 +21407,48 @@ msgstr ""
 "GeometryInstance3D je nakonfigurována tak, aby plynule mizela s rostoucí "
 "vzdáleností, ale vzdálenost přechodu slábnutí je nastavena na 0.\n"
 "Chcete-li to vyřešit, zvyšte koncové odsazení rozsahu viditelnosti nad 0."
+
+msgid ""
+"GeometryInstance3D transparency is only available when using the Forward+ "
+"renderer."
+msgstr ""
+"Průhlednost GeometryInstance3D je dostupná pouze při využití vykreslovací "
+"metody Forward+."
+
+msgid ""
+"GeometryInstance3D visibility range transparency fade is only available when "
+"using the Forward+ renderer."
+msgstr ""
+"Prolínání průhlednosti rozsahu viditelnosti GeometryInstance3D je dostupný "
+"pouze při použití metody vykreslování Forward+."
+
+msgid "Plotting Meshes"
+msgstr "Vykreslení sítí"
+
+msgid "Generating Distance Field"
+msgstr "Generování pole vzdáleností"
+
+msgid "Finishing Plot"
+msgstr "Dokončování vykreslení"
+
+msgid ""
+"VoxelGI nodes are not supported when using the Compatibility renderer yet. "
+"Support will be added in a future release."
+msgstr ""
+"Uzly VoxelGI zatím nejsou při využití vykreslovacího nástroje Compatibility "
+"podporovány. Podpora bude přidána v budoucím vydání."
+
+msgid "VoxelGI nodes are not supported when using the Dummy renderer."
+msgstr ""
+"Uzly VoxelGI zatím nejsou podporovány při použití základního vykreslovacího "
+"nástroje."
+
+msgid ""
+"No VoxelGI data set, so this node is disabled. Bake static objects to enable "
+"GI."
+msgstr ""
+"Nejsou nastavena žádná VoxelGI data, takže je tento uzel deaktivovaný. Pro "
+"povolení GI vypalte statické objekty."
 
 msgid ""
 "To have any visible effect, WorldEnvironment requires its \"Environment\" "
@@ -20494,6 +22362,16 @@ msgstr "Hodnoty indexů instancí uniformních proměnných musí být mezi [0..
 
 msgid "'hint_screen_texture' is not supported in '%s' shaders."
 msgstr "'hint_screen_texture' není podporované v '%s' shaderech."
+
+msgid ""
+"'hint_normal_roughness_texture' is only available when using the Forward+ "
+"renderer."
+msgstr ""
+"'hint_normal_roughness_texture' je dostupné pouze při využití vykreslovacího "
+"nástroje Forward+."
+
+msgid "'hint_normal_roughness_texture' is not supported in '%s' shaders."
+msgstr "'hint_normal_roughness_texture' není podporované v '%s' shaderech."
 
 msgid "'hint_depth_texture' is not supported in '%s' shaders."
 msgstr "'hint_depth_texture' není podporované v '%s' shaderech."

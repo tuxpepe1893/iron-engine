@@ -80,10 +80,10 @@
 # Luka van der Plas <lukavdplas@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Iron Engine properties\n"
+"Project-Id-Version: Godot Engine properties\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-11-23 04:13+0000\n"
+"PO-Revision-Date: 2026-12-07 16:12+0000\n"
 "Last-Translator: Luka van der Plas "
 "<lukavdplas@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Dutch <https://hosted.weblate.org/projects/godot-engine/godot-"
@@ -93,7 +93,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgid "Application"
 msgstr "Applicatie"
@@ -437,14 +437,59 @@ msgstr "Dynamische lettertypen"
 msgid "Use Oversampling"
 msgstr "Oversampling gebruiken"
 
+msgid "Rendering Device"
+msgstr "Renderingapparaat"
+
 msgid "V-Sync"
 msgstr "Verticale synchronisatie"
+
+msgid "Frame Queue Size"
+msgstr "Framewachtrijgrootte"
+
+msgid "Swapchain Image Count"
+msgstr "Aantal swapchainafbeeldingen"
+
+msgid "Staging Buffer"
+msgstr "Stagingbuffer"
+
+msgid "Block Size (KB)"
+msgstr "Blokgrootte (KB)"
 
 msgid "Max Size (MB)"
 msgstr "Maximale grootte (MB)"
 
+msgid "Texture Upload Region Size Px"
+msgstr "Regiogrootte voor texture-upload in px"
+
+msgid "Texture Download Region Size Px"
+msgstr "Regiogrootte voor texture-download in px"
+
+msgid "Pipeline Cache"
+msgstr "Pijplijnbuffer"
+
 msgid "Enable"
 msgstr "Inschakelen"
+
+msgid "Save Chunk Size (MB)"
+msgstr "Grootte van opgeslagen fragment (MB)"
+
+msgid "Vulkan"
+msgstr "Vulkan"
+
+msgid "Max Descriptors per Pool"
+msgstr "Max descriptors per pool"
+
+msgid "D3D12"
+msgstr "D3D12"
+
+msgid "Max Resource Descriptors"
+msgstr "Max brondescriptors"
+
+msgid "Max Sampler Descriptors"
+msgstr "Max samplerdescriptors"
+
+msgid "Agility SDK Version"
+msgstr "Agility SDK-versie"
 
 msgid "Textures"
 msgstr "Textures"
@@ -842,6 +887,9 @@ msgstr "Unix"
 msgid "Packet Peer Stream"
 msgstr "Packetpeer-stream"
 
+msgid "Max Buffer (Power of 2)"
+msgstr "Max buffer (macht van 2)"
+
 msgid "TLS"
 msgstr "TLS"
 
@@ -1072,6 +1120,9 @@ msgstr "Mogelijkheden"
 
 msgid "Access Wi-Fi"
 msgstr "Toegang tot wifi"
+
+msgid "Shader Baker"
+msgstr "Shaderbakker"
 
 msgid "Enabled"
 msgstr "Ingeschakeld"
@@ -1885,8 +1936,14 @@ msgstr "Lokalisatie"
 msgid "Editor Language"
 msgstr "Editortaal"
 
+msgid "Asset Store"
+msgstr "Asset-winkel"
+
 msgid "Use Threads"
 msgstr "Threads gebruiken"
+
+msgid "Available URLs"
+msgstr "Beschikbare URL's"
 
 msgid "Localize Settings"
 msgstr "Instellingen vertalen"
@@ -1923,6 +1980,9 @@ msgstr "Tabletstuurprogramma"
 
 msgid "Project Manager Screen"
 msgstr "Projectbeheerdersscherm"
+
+msgid "Check for Updates"
+msgstr "Op updates controleren"
 
 msgid "Use Embedded Menu"
 msgstr "Geëmbed menu gebruiken"
@@ -2680,8 +2740,14 @@ msgstr "Remote Host"
 msgid "Language Server"
 msgstr "Taal­server"
 
+msgid "Show Native Symbols in Editor"
+msgstr "Systeemiconen Tonen in Editor"
+
 msgid "Use Thread"
 msgstr "Thread gebruiken"
+
+msgid "Poll Limit (µsec)"
+msgstr "Poll-limiet (µsec)"
 
 msgid "Debugger"
 msgstr "Fout­opsporing"
@@ -2721,6 +2787,9 @@ msgstr "Sorteervolgorde"
 
 msgid "Directory Naming Convention"
 msgstr "Naamgeving Mappen"
+
+msgid "Default Renderer"
+msgstr "Standaardrenderer"
 
 msgid "Scalar Color"
 msgstr "Kleur Scalaire"
@@ -2805,6 +2874,15 @@ msgstr "Max Logbestanden"
 
 msgid "Driver"
 msgstr "Stuurprogramma"
+
+msgid "Fallback to Vulkan"
+msgstr "Terugvallen op Vulkan"
+
+msgid "Fallback to D3D12"
+msgstr "Terugvallen op D3D12"
+
+msgid "Fallback to OpenGL 3"
+msgstr "Terugvallen op OpenGL 3"
 
 msgid "GL Compatibility"
 msgstr "GL-compatibiliteit"
@@ -2983,6 +3061,12 @@ msgstr "Botsing"
 msgid "Cone"
 msgstr "Kegel"
 
+msgid "Inner Radius"
+msgstr "Binnenste Straal"
+
+msgid "Outer Radius"
+msgstr "Buitenste Straal"
+
 msgid "Depth"
 msgstr "Diepte"
 
@@ -3000,6 +3084,114 @@ msgstr "Naamgevingsversie"
 
 msgid "GDScript"
 msgstr "GDScript"
+
+msgid "Always Track Call Stacks"
+msgstr "Call Stacks Altijd Bijhouden"
+
+msgid "Always Track Local Variables"
+msgstr "Lokale Variabelen Altijd Bijhouden"
+
+msgid "Renamed in Godot 4 Hint"
+msgstr "Hernoemd in Godot 4 Hint"
+
+msgid "Unassigned Variable"
+msgstr "Niet-toegewezen Variabele"
+
+msgid "Unused Variable"
+msgstr "Niet-toegewezen Variabele"
+
+msgid "Unused Local Constant"
+msgstr "Ongebruikte Lokale Constante"
+
+msgid "Unused Parameter"
+msgstr "Ongebruikte Parameter"
+
+msgid "Unused Signal"
+msgstr "Ongebruikt Signaal"
+
+msgid "Shadowed Variable"
+msgstr "Overschaduwde Variabele"
+
+msgid "Shadowed Variable Base Class"
+msgstr "Overschaduwde Variabele Basisklasse"
+
+msgid "Unreachable Code"
+msgstr "Onbereikbare Code"
+
+msgid "Unreachable Pattern"
+msgstr "Onbereikbaar Patroon"
+
+msgid "Standalone Expression"
+msgstr "Alleenstaande Expressie"
+
+msgid "Untyped Declaration"
+msgstr "Ongetypeerde Declaratie"
+
+msgid "Inferred Declaration"
+msgstr "Afgeleide Declaratie"
+
+msgid "Unsafe Property Access"
+msgstr "Onveilige Eigenschap-aanroep"
+
+msgid "Unsafe Method Access"
+msgstr "Onveilige Methode-aanroep"
+
+msgid "Unsafe Cast"
+msgstr "Onveilige Omvorming"
+
+msgid "Unsafe Call Argument"
+msgstr "Onveilige Aanroepargument"
+
+msgid "Unsafe Void Return"
+msgstr "Onveilige Lege Return"
+
+msgid "Static Called On Instance"
+msgstr "Statische Methode Aangeroepen Op Instantie"
+
+msgid "Missing Tool"
+msgstr "Ontbrekende Tool"
+
+msgid "Redundant Await"
+msgstr "Overbodige Await"
+
+msgid "Missing Await"
+msgstr "Ontbrekende Await"
+
+msgid "Assert Always True"
+msgstr "Assert Altijd True"
+
+msgid "Assert Always False"
+msgstr "Assert Altijd False"
+
+msgid "Integer Division"
+msgstr "Integer-deling"
+
+msgid "Narrowing Conversion"
+msgstr "Vernauwende Conversie"
+
+msgid "Int As Enum Without Cast"
+msgstr "Int Als Enum Zonder Omvorming"
+
+msgid "Int As Enum Without Match"
+msgstr "Int Als Enum Zonder Match"
+
+msgid "Enum Variable Without Default"
+msgstr "Enum-variabele Zonder Standaardwaarde"
+
+msgid "Empty File"
+msgstr "Leeg Bestand"
+
+msgid "Deprecated Keyword"
+msgstr "Verouderd Sleutelwoord"
+
+msgid "Inference On Variant"
+msgstr "Inferentie Op Variant"
+
+msgid "Native Method Override"
+msgstr "Overschrijving van Ingebouwde Methode"
+
+msgid "Onready With Export"
+msgstr "Onready met Export"
 
 msgid "Copyright"
 msgstr "Auteursrecht"
@@ -3134,10 +3326,10 @@ msgid "Visible"
 msgstr "Zichtbaar"
 
 msgid "glTF to Godot Expression"
-msgstr "GlTF naar Iron Engine-expressie"
+msgstr "GlTF naar Godot-expressie"
 
 msgid "Godot to glTF Expression"
-msgstr "Iron Engine naar glTF-expressie"
+msgstr "Godot naar glTF-expressie"
 
 msgid "Node Paths"
 msgstr "Knooppaden"
@@ -3154,11 +3346,56 @@ msgstr "Sampler"
 msgid "Priority"
 msgstr "Prioriteit"
 
+msgid "Bounce Velocity Threshold"
+msgstr "Snelheidsgrenswaarde Stuiteren"
+
+msgid "Sleep Time Threshold"
+msgstr "Tijdgrenswaarde Sluimeren"
+
+msgid "Continuous CD Movement Threshold"
+msgstr "Grenswaarde Continue CD Beweging"
+
+msgid "Body Pair Contact Cache Enabled"
+msgstr "Cache Contact Lichaamstweetallen Actief"
+
+msgid "Body Pair Contact Cache Distance Threshold"
+msgstr "Afstand-grenswaarde Cache Contact Lichaamstweetallen"
+
+msgid "Body Pair Contact Cache Angle Threshold"
+msgstr "Hoek-grenswaarde Cache Contact Lichaamstweetallen"
+
 msgid "Collisions"
 msgstr "Botsingen"
 
+msgid "World Node"
+msgstr "Wereldknoop"
+
+msgid "World Boundary Shape Size"
+msgstr "Grootte Wereldgrensvorm"
+
+msgid "Max Bodies"
+msgstr "Max Lichamen"
+
+msgid "Max Body Pairs"
+msgstr "Max Lichaamstweetallen"
+
 msgid "Bake Quality"
 msgstr "Bakkwaliteit"
+
+msgid "Low Quality Ray Count"
+msgstr "Stralenaantal Lage Kwaliteit"
+
+msgid "Medium Quality Ray Count"
+msgstr "Stralenaantal Middenkwaliteit"
+
+msgid "High Quality Ray Count"
+msgstr "Stralenaantal Hoge Kwaliteit"
+
+msgid "Ultra Quality Ray Count"
+msgstr "Stralenaantal Ultra Kwaliteit"
+
+msgid "Bake Performance"
+msgstr "Bakprestaties"
 
 msgid "Region Size"
 msgstr "Regiogrootte"
@@ -3183,6 +3420,9 @@ msgstr "Breedte"
 
 msgid "Noise"
 msgstr "Ruis"
+
+msgid "Color Ramp"
+msgstr "Kleurovergang"
 
 msgid "Seamless"
 msgstr "Naadloos"
@@ -3596,7 +3836,7 @@ msgid "Use Wi-Fi for Remote Debug"
 msgstr "Wi-Fi Gebruiken voor Debuggen op Afstand"
 
 msgid "Disable Godot Boot Splash"
-msgstr "Iron Engine Opstartscherm Uitzetten"
+msgstr "Godot Opstartscherm Uitzetten"
 
 msgid "Background Color"
 msgstr "Achtergrondkleur"
@@ -4174,6 +4414,9 @@ msgstr "Marge Wissen"
 msgid "Use Mipmaps"
 msgstr "Mipmaps Gebruiken"
 
+msgid "Emitting"
+msgstr "Uitzendend"
+
 msgid "Lifetime"
 msgstr "Levensduur"
 
@@ -4208,7 +4451,7 @@ msgid "Draw Order"
 msgstr "Tekenvolgorde"
 
 msgid "Emission Shape"
-msgstr "Emissievorm"
+msgstr "Uitzendvorm"
 
 msgid "Shape"
 msgstr "Vorm"
@@ -4216,11 +4459,23 @@ msgstr "Vorm"
 msgid "Sphere Radius"
 msgstr "Bolradius"
 
+msgid "Rect Extents"
+msgstr "Rechthoekomvang"
+
 msgid "Normals"
 msgstr "Normalen"
 
 msgid "Colors"
 msgstr "Kleuren"
+
+msgid "Ring Inner Radius"
+msgstr "Binnenste Straal Ring"
+
+msgid "Ring Radius"
+msgstr "Straal Ring"
+
+msgid "Particle Flags"
+msgstr "Partikelopties"
 
 msgid "Align Y"
 msgstr "Y Uitlijnen"
@@ -4238,10 +4493,10 @@ msgid "Initial Velocity"
 msgstr "Beginsnelheid"
 
 msgid "Velocity Min"
-msgstr "Min Snelheid"
+msgstr "Snelheid Min"
 
 msgid "Velocity Max"
-msgstr "Max Snelheid"
+msgstr "Snelheid Max"
 
 msgid "Velocity Curve"
 msgstr "Snelheidscurve"
@@ -4300,6 +4555,9 @@ msgstr "Schaalcurve X"
 msgid "Scale Curve Y"
 msgstr "Schaalcurve Y"
 
+msgid "Color Initial Ramp"
+msgstr "Overgang Beginkleur"
+
 msgid "Hue Variation"
 msgstr "Tintvariatie"
 
@@ -4321,6 +4579,21 @@ msgstr "Snelheid Max"
 msgid "Speed Curve"
 msgstr "Snelheidscurve"
 
+msgid "Offset Min"
+msgstr "Verschuiving Min"
+
+msgid "Offset Max"
+msgstr "Verschuiving Max"
+
+msgid "Offset Curve"
+msgstr "Verschuiving Curve"
+
+msgid "Amount Ratio"
+msgstr "Hoeveelheidsverhouding"
+
+msgid "Sub Emitter"
+msgstr "Sub-uitzender"
+
 msgid "Interp to End"
 msgstr "Interp tot Einde"
 
@@ -4335,6 +4608,15 @@ msgstr "Zichtbaarheidsrechthoek"
 
 msgid "Trails"
 msgstr "Sporen"
+
+msgid "Sections"
+msgstr "Secties"
+
+msgid "Section Subdivisions"
+msgstr "Onderverdelingen Secties"
+
+msgid "Process Material"
+msgstr "Procesmateriaal"
 
 msgid "Editor Only"
 msgstr "Alleen Editor"
@@ -4358,7 +4640,7 @@ msgid "Layer Max"
 msgstr "Laag Max"
 
 msgid "Item Cull Mask"
-msgstr "Objectselectiemasker"
+msgstr "Object-cullmasker"
 
 msgid "Shadow"
 msgstr "Schaduw"
@@ -4413,6 +4695,9 @@ msgstr "Afrondprecisie"
 
 msgid "Antialiased"
 msgstr "Anti-alias"
+
+msgid "Gizmo Extents"
+msgstr "Gizmo-omvang"
 
 msgid "Multimesh"
 msgstr "Multimesh"
@@ -4570,6 +4855,12 @@ msgstr "Cullmasker"
 msgid "Attributes"
 msgstr "Eigenschappen"
 
+msgid "Projection"
+msgstr "Projectie"
+
+msgid "Frustum Offset"
+msgstr "Frustrumverschuiving"
+
 msgid "Near"
 msgstr "Dichtbij"
 
@@ -4578,6 +4869,21 @@ msgstr "Verte"
 
 msgid "Visibility AABB"
 msgstr "Zichtbaarheid AABB"
+
+msgid "Box Extents"
+msgstr "Doosomvang"
+
+msgid "Ring Axis"
+msgstr "Ringas"
+
+msgid "Ring Height"
+msgstr "Ringhoogte"
+
+msgid "Ring Cone Angle"
+msgstr "Ringkegelhoek"
+
+msgid "Rotate Y"
+msgstr "Y Roteren"
 
 msgid "Disable Z"
 msgstr "Z Uitschakelen"
@@ -4625,8 +4931,38 @@ msgstr "Vervaging Onder"
 msgid "Distance Fade"
 msgstr "Afstandsvervaging"
 
+msgid "Transform Align"
+msgstr "Transformatie Uitlijnen"
+
+msgid "Transform Align Axis"
+msgstr "Transformatie Uitlijnen As"
+
+msgid "Transform Align Channel Filter"
+msgstr "Transformatie Uitlijnen Kanaalfilter"
+
+msgid "Draw Passes"
+msgstr "Tekendoorgangen"
+
+msgid "Passes"
+msgstr "Doorgangen"
+
 msgid "Thickness"
 msgstr "Dikte"
+
+msgid "Bake Mask"
+msgstr "Bakmasker"
+
+msgid "Update Mode"
+msgstr "Bijwerkmodus"
+
+msgid "Follow Camera Enabled"
+msgstr "Camera Volgen Ingeschakeld"
+
+msgid "Heightfield Mask"
+msgstr "Hoogteveldmasker"
+
+msgid "Directionality"
+msgstr "Directionaliteit"
 
 msgid "Layer Mask"
 msgstr "Laagmasker"
@@ -4862,6 +5198,9 @@ msgstr "Z"
 msgid "Equilibrium Point"
 msgstr "Evenwichtspunt"
 
+msgid "Friction"
+msgstr "Wrijving"
+
 msgid "Bounce"
 msgstr "Stuitering"
 
@@ -4919,8 +5258,41 @@ msgstr "Verouderd"
 msgid "Active"
 msgstr "Actief"
 
+msgid "Influence"
+msgstr "Invloed"
+
+msgid "External Force"
+msgstr "Externe Kracht"
+
+msgid "Limit Mode"
+msgstr "Limietmodus"
+
 msgid "Max Length"
 msgstr "Max Lengte"
+
+msgid "Color Gradient"
+msgstr "Kleurgradiënt"
+
+msgid "Mesh Alignment"
+msgstr "Mesh-uitlijning"
+
+msgid "Material Mode"
+msgstr "Materiaalmodus"
+
+msgid "Tiling Mode"
+msgstr "Tegelmodus"
+
+msgid "Tiling Multiplier"
+msgstr "Tegelmultiplicator"
+
+msgid "Pin UV"
+msgstr "UV Vastzetten"
+
+msgid "Min Section Length"
+msgstr "Min Sectielengte"
+
+msgid "Sorting"
+msgstr "Sorteren"
 
 msgid "Geometry"
 msgstr "Geometrie"
@@ -6212,6 +6584,9 @@ msgstr "Quad 2"
 msgid "Quad 3"
 msgstr "Quad 3"
 
+msgid "Canvas Cull Mask"
+msgstr "Canvas-cullmasker"
+
 msgid "Current Screen"
 msgstr "Huidig scherm"
 
@@ -6305,8 +6680,38 @@ msgstr "Dichtheid"
 msgid "Add UV2"
 msgstr "UV2 Toevoegen"
 
+msgid "Top Radius"
+msgstr "Straal Boven"
+
+msgid "Bottom Radius"
+msgstr "Straal Onder"
+
+msgid "Cap Top"
+msgstr "Uiteinde Boven"
+
+msgid "Cap Bottom"
+msgstr "Uiteinde Onder"
+
+msgid "Left to Right"
+msgstr "Links naar Rechts"
+
 msgid "Is Hemisphere"
 msgstr "Is Halfrond"
+
+msgid "Ring Segments"
+msgstr "Ringsegmenten"
+
+msgid "Radial Steps"
+msgstr "Radiale Stappen"
+
+msgid "Section Length"
+msgstr "Sectielengte"
+
+msgid "Section Rings"
+msgstr "Sectieringen"
+
+msgid "Section Segments"
+msgstr "Sectiesegmenten"
 
 msgid "Sky"
 msgstr "Lucht"
@@ -6417,19 +6822,31 @@ msgid "Particles Animation"
 msgstr "Partikelanimatie"
 
 msgid "Particles Anim H Frames"
-msgstr "Partikelsanim H Frames"
+msgstr "Partikelanim H Frames"
 
 msgid "Particles Anim V Frames"
-msgstr "Partikelsanim V Frames"
+msgstr "Partikelanim V Frames"
 
 msgid "Particles Anim Loop"
-msgstr "Partikelsanim Lus"
+msgstr "Partikelanim Lus"
+
+msgid "Needs Motion Vectors"
+msgstr "Heeft Bewegingsvectoren Nodig"
 
 msgid "Min Domain"
 msgstr "Min Domein"
 
 msgid "Max Domain"
 msgstr "Max Domein"
+
+msgid "Curve X"
+msgstr "Curve X"
+
+msgid "Curve Y"
+msgstr "Curve Y"
+
+msgid "Curve Z"
+msgstr "Curve Z"
 
 msgid "Canvas Max Layer"
 msgstr "Max Canvaslaag"
@@ -6440,11 +6857,17 @@ msgstr "Omgevingslicht"
 msgid "Sky Contribution"
 msgstr "Luchtbijdrage"
 
+msgid "Reflected Light"
+msgstr "Gereflecteerd Licht"
+
 msgid "White"
 msgstr "Wit"
 
 msgid "Depth Tolerance"
 msgstr "Dieptetolerantie"
+
+msgid "SSAO"
+msgstr "SSAO"
 
 msgid "Detail"
 msgstr "Details"
@@ -6454,6 +6877,21 @@ msgstr "Horizon"
 
 msgid "Sharpness"
 msgstr "Scherpte"
+
+msgid "SSIL"
+msgstr "SSIL"
+
+msgid "SDFGI"
+msgstr "SDFGI"
+
+msgid "Use Occlusion"
+msgstr "Verhulling Gebruiken"
+
+msgid "Cascades"
+msgstr "Cascades"
+
+msgid "Min Cell Size"
+msgstr "Min Celgrootte"
 
 msgid "Y Scale"
 msgstr "Y-schaal"
@@ -6690,7 +7128,7 @@ msgid "Shadow to Opacity"
 msgstr "Schaduw naar Dekking"
 
 msgid "Particles Anim"
-msgstr "Partikelsanim"
+msgstr "Partikelanimatie"
 
 msgid "H Frames"
 msgstr "H Frames"
@@ -6782,23 +7220,35 @@ msgstr "Details"
 msgid "Low Hanging Obstacles"
 msgstr "Laaghangende Obstakels"
 
+msgid "Damping as Friction"
+msgstr "Demping als Wrijving"
+
 msgid "Preserve Color"
 msgstr "Kleur Behouden"
 
 msgid "Spawn"
 msgstr "Spawn"
 
+msgid "Emission Shape Offset"
+msgstr "Verschuiving Emissievorm"
+
 msgid "Emission Shape Scale"
 msgstr "Schaal Emissievorm"
 
+msgid "Emission Box Extents"
+msgstr "Omvang Emissiedoos"
+
 msgid "Emission Point Texture"
-msgstr "Texture Emissiepunt"
+msgstr "Texture Emissiepunten"
 
 msgid "Emission Normal Texture"
 msgstr "Texture Emissienormaal"
 
 msgid "Emission Color Texture"
 msgstr "Texture Emissiekleur"
+
+msgid "Emission Point Count"
+msgstr "Aantal Emissiepunten"
 
 msgid "Rotation 3D"
 msgstr "Rotatie 3D"
@@ -6809,11 +7259,23 @@ msgstr "Rotatie 3D Min"
 msgid "Rotation 3D Max"
 msgstr "Rotatie 3D Max"
 
+msgid "Inherit Velocity Ratio"
+msgstr "Verhouding Snelheid Overerven"
+
+msgid "Velocity Pivot"
+msgstr "Snelheidsdraaipunt"
+
 msgid "Animated Velocity"
 msgstr "Geanimeerde Snelheid"
 
 msgid "Velocity Limit"
 msgstr "Snelheidslimiet"
+
+msgid "Directional Velocity"
+msgstr "Richtingssnelheid"
+
+msgid "Radial Velocity"
+msgstr "Radiale Snelheid"
 
 msgid "Rotation Velocity 3D"
 msgstr "Rotatiesnelheid 3D"
@@ -6830,6 +7292,9 @@ msgstr "Rotatiesnelheid 3D Curve"
 msgid "Accelerations"
 msgstr "Versnellingen"
 
+msgid "Attractor Interaction"
+msgstr "Attractor-interactie"
+
 msgid "Use Scale 3D"
 msgstr "Schaal 3D Gebruiken"
 
@@ -6841,6 +7306,12 @@ msgstr "Schaal 3D Max"
 
 msgid "Scale Curve"
 msgstr "Schaalcurve"
+
+msgid "Scale Over Velocity"
+msgstr "Schalen met Snelheid"
+
+msgid "Scale over Velocity Curve"
+msgstr "Curve Schalen met Snelheid"
 
 msgid "Color Curves"
 msgstr "Kleurcurves"
@@ -6868,6 +7339,9 @@ msgstr "Ruissnelheid Willekeurig"
 
 msgid "Influence over Life"
 msgstr "Invloed over Levensduur"
+
+msgid "Use Scale"
+msgstr "Schaal Gebruiken"
 
 msgid "Amount at End"
 msgstr "Aantal bij Einde"
@@ -7037,17 +7511,65 @@ msgstr "Compressie­methode"
 msgid "Use Physical Light Units"
 msgstr "Fysieke Lichteenheden Gebruiken"
 
+msgid "Contact Shadow"
+msgstr "Contactschaduw"
+
+msgid "Shadow Length"
+msgstr "Schaduwlengte"
+
+msgid "Surface Thickness"
+msgstr "Oppervlaktedikte"
+
+msgid "Soft Shadow Filter Quality"
+msgstr "Zachte Schaduwfilterkwaliteit"
+
+msgid "Atlas 16 Bits"
+msgstr "Atlas 16 Bits"
+
 msgid "Shadow Atlas"
 msgstr "Schaduwatlas"
+
+msgid "Batching"
+msgstr "Batchen"
 
 msgid "Shader Cache"
 msgstr "Shadercache"
 
+msgid "Use Zstd Compression"
+msgstr "Zstd-compressie Gebruiken"
+
 msgid "Reflections"
 msgstr "Reflecties"
 
+msgid "Sky Reflections"
+msgstr "Luchtreflecties"
+
+msgid "Roughness Layers"
+msgstr "Ruwheidslagen"
+
+msgid "Reflection Atlas"
+msgstr "Reflectieatlas"
+
+msgid "Reflection Size"
+msgstr "Reflectiegrootte"
+
+msgid "Reflection Count"
+msgstr "Reflectieaantal"
+
+msgid "Use Half Resolution"
+msgstr "Halve Resolutie Gebruiken"
+
 msgid "Overrides"
 msgstr "Overschrijvers"
+
+msgid "Depth of Field"
+msgstr "Scherptediepte"
+
+msgid "Depth of Field Bokeh Shape"
+msgstr "Scherptediepte Bokehvorm"
+
+msgid "Depth of Field Bokeh Quality"
+msgstr "Scherptediepte Bokehkwaliteit"
 
 msgid "Half Size"
 msgstr "Halve Grootte"
@@ -7055,11 +7577,23 @@ msgstr "Halve Grootte"
 msgid "Decals"
 msgstr "Decals"
 
+msgid "Light Projectors"
+msgstr "Lichtprojectoren"
+
 msgid "Occlusion Rays per Thread"
 msgstr "Occlusiestralen per Thread"
 
 msgid "Subsurface Scattering"
 msgstr "Volumestrooiing"
+
+msgid "Subsurface Scattering Quality"
+msgstr "Kwaliteit Volumestrooiing"
+
+msgid "Subsurface Scattering Scale"
+msgstr "Schaal Volumestrooiing"
+
+msgid "Subsurface Scattering Depth Scale"
+msgstr "Diepteschaal Volumestrooiing"
 
 msgid "Buffer Size"
 msgstr "Buffergrootte"
@@ -7067,11 +7601,35 @@ msgstr "Buffergrootte"
 msgid "Texel Size"
 msgstr "Texelgrootte"
 
+msgid "Frames to Update Lights"
+msgstr "Frames om Lichten bij te Werken"
+
+msgid "Volume Size"
+msgstr "Volumegrootte"
+
+msgid "Volume Depth"
+msgstr "Volumediepte"
+
 msgid "Update Iterations per Frame"
 msgstr "Iteraties Bijwerken per Frame"
 
+msgid "Cluster Builder"
+msgstr "Clusterbouwer"
+
+msgid "Max Clustered Elements"
+msgstr "Max Geclusterde Elementen"
+
 msgid "OpenGL"
 msgstr "OpenGL"
+
+msgid "Max Renderable Elements"
+msgstr "Max Renderbare Elementen"
+
+msgid "Max Renderable Lights"
+msgstr "Max Renderbare Lichten"
+
+msgid "Max Lights per Object"
+msgstr "Max Lichten per Object"
 
 msgid "Shaders"
 msgstr "Shaders"

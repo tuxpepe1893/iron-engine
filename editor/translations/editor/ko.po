@@ -85,13 +85,14 @@
 # Snow Furfox <furfoxsnow6@gmail.com>, 2026.
 # Myeongjin <ara@users.noreply.hosted.weblate.org>, 2026.
 # Baby Jung <salvation77990@users.noreply.hosted.weblate.org>, 2026.
+# LEE ZHONGHAO <smlie@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Iron Engine editor interface\n"
+"Project-Id-Version: Godot Engine editor interface\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-11-22 06:51+0000\n"
-"Last-Translator: Baby Jung <salvation77990@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-06 14:41+0000\n"
+"Last-Translator: Myeongjin <ara@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Korean <https://hosted.weblate.org/projects/godot-engine/godot/"
 "ko/>\n"
 "Language: ko\n"
@@ -99,7 +100,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 msgid "OK"
 msgstr "확인"
@@ -1161,7 +1162,17 @@ msgstr "애니메이션 라이브러리를 파일에 저장: %s"
 msgid "Save Animation to File: %s"
 msgstr "애니메이션을 파일에 저장: %s"
 
-msgid "The file you selected is an imported scene from a 3D model such as glTF or FBX.\n\nIn Iron Engine, 3D models can be imported as either scenes or animation libraries, which is why they show up here.\n\nIf you want to use animations from this 3D model, open the Advanced Import Settings\ndialog and save the animations using Actions... → Set Animation Save Paths,\nor import the whole scene as a single AnimationLibrary in the Import dock."
+msgid ""
+"The file you selected is an imported scene from a 3D model such as glTF or "
+"FBX.\n"
+"\n"
+"In Godot, 3D models can be imported as either scenes or animation libraries, "
+"which is why they show up here.\n"
+"\n"
+"If you want to use animations from this 3D model, open the Advanced Import "
+"Settings\n"
+"dialog and save the animations using Actions... → Set Animation Save Paths,\n"
+"or import the whole scene as a single AnimationLibrary in the Import dock."
 msgstr ""
 "선택된 파일은 glTF 또는 FBX와 같은 3D 모델에서 가져온 씬입니다.\n"
 "\n"
@@ -2425,35 +2436,339 @@ msgstr "경로:"
 msgid "Errors"
 msgstr "오류"
 
+msgid "Thumbnail"
+msgstr "썸네일"
+
+msgid "Title"
+msgstr "제목"
+
 msgid "Author"
 msgstr "저자"
+
+msgid "Verified Author"
+msgstr "검증된 저자"
 
 msgid "License"
 msgstr "라이선스"
 
+msgid "Review Score"
+msgstr "리뷰 평점"
+
+msgid "Open Asset Details"
+msgstr "애셋 세부 사항 열기"
+
+msgid "No changelog provided for this version."
+msgstr "이 버전을 위해 제공된 변경이력이 없습니다."
+
+msgid "This release is only compatible with Godot versions between %s and %s."
+msgstr "이 릴리스는 Godot 버전 %s 및 %s 사이만 호환됩니다."
+
+msgid "This release is only compatible with Godot version %s and newer."
+msgstr "이 릴리스는 Godot 버전 %s 이상만 호환됩니다."
+
+msgid "This release is only compatible with Godot version %s and older."
+msgstr "이 릴리스는 Godot 버전 %s 이하만 호환됩니다."
+
+msgid "Using it may result in errors and crashes."
+msgstr "이를 사용하면 오류와 충돌이 발생할 수 있습니다."
+
 msgid "Loading..."
 msgstr "불러오는 중..."
+
+msgid "Tags:"
+msgstr "태그:"
+
+msgid "Download"
+msgstr "다운로드"
+
+msgid "Downloading..."
+msgstr "다운로드 중..."
+
+msgid "Install..."
+msgstr "설치..."
 
 msgid "Version:"
 msgstr "버전:"
 
+msgid "Download other versions."
+msgstr "다른 버전을 다운로드합니다."
+
+msgid "Store Page"
+msgstr "스토어 페이지"
+
+msgid "Open the web browser to show the asset in the online store page."
+msgstr "웹 브라우저를 열어 온라인 스토어 페이지에서 애셋을 보여줍니다."
+
+msgid "View Source"
+msgstr "소스 보기"
+
+msgid "Open the web browser to show a page with the source files."
+msgstr "웹 브라우저를 열어 소스 파일이 있는 페이지를 보여줍니다."
+
 msgid "Description"
 msgstr "설명"
+
+msgid "Changelog"
+msgstr "변경이력"
+
+msgid "Toggle full view of preview images."
+msgstr "미리보기 이미지의 전체 보기를 토글합니다."
+
+msgid "Connection error, please try again."
+msgstr "연결 오류, 다시 시도해 주세요."
+
+msgid "Can't connect."
+msgstr "연결할 수 없습니다."
+
+msgid "Can't connect to host:"
+msgstr "호스트에 연결할 수 없음:"
+
+msgid "No response from host:"
+msgstr "호스트로부터 응답 없음:"
+
+msgid "No response."
+msgstr "응답이 없습니다."
+
+msgid "Can't resolve hostname:"
+msgstr "호스트 이름을 해결할 수 없음:"
+
+msgid "Can't resolve."
+msgstr "해결할 수 없습니다."
+
+msgid "Request failed, return code:"
+msgstr "요청 실패, 반환 코드:"
+
+msgid "Request failed."
+msgstr "요청에 실패했습니다."
+
+msgid "Cannot save response to:"
+msgstr "응답을 저장할 수 없음:"
+
+msgid "Write error."
+msgstr "쓰기 오류."
+
+msgid "Request failed, too many redirects"
+msgstr "요청 실패, 너무 많은 리다이렉트"
+
+msgid "Redirect loop."
+msgstr "리다이렉트 루프."
+
+msgid "Request failed, timeout"
+msgstr "요청 실패, 시간 초과"
+
+msgid "Timeout."
+msgstr "시간 초과."
+
+msgid "Failed:"
+msgstr "실패:"
+
+msgid "Bad download hash, assuming file has been tampered with."
+msgstr "잘못된 다운로드 해시, 파일이 변조된 것 같습니다."
+
+msgid "Expected:"
+msgstr "예상:"
+
+msgid "Got:"
+msgstr "받음:"
+
+msgid "Failed SHA-256 hash check"
+msgstr "SHA-256 해시 확인 실패"
+
+msgid "Asset Download Error:"
+msgstr "애셋 다운로드 오류:"
+
+msgid "Ready to install."
+msgstr "설치할 준비가 되었습니다."
+
+msgid "Downloading (%s / %s)..."
+msgstr "다운로드 중 (%s / %s)..."
+
+msgid "Resolving..."
+msgstr "해결 중..."
+
+msgid "Connecting..."
+msgstr "연결 중..."
+
+msgid "Requesting..."
+msgstr "요청 중..."
+
+msgid "Error making request"
+msgstr "요청 만드는 중 오류"
 
 msgid "Idle"
 msgstr "대기"
 
+msgid "Retry"
+msgstr "다시 시도"
+
+msgid "Download Error"
+msgstr "다운로드 오류"
+
+msgid "Relevance"
+msgstr "관련성"
+
+msgid "Updated (Newest First)"
+msgstr "업데이트 날짜 (최신을 먼저)"
+
+msgid "Updated (Oldest First)"
+msgstr "업데이트 날짜 (최초를 먼저)"
+
+msgid "Reviews (Highest Score First)"
+msgstr "리뷰 (높은 평점을 먼저)"
+
+msgid "Reviews (Lowest Score First)"
+msgstr "리뷰 (낮은 평점을 먼저)"
+
+msgid "Created (Newest First)"
+msgstr "만든 날짜 (최신을 먼저)"
+
+msgid "Created (Oldest First)"
+msgstr "만든 날짜 (최초를 먼저)"
+
+msgctxt "Pagination"
+msgid "First"
+msgstr "처음"
+
+msgctxt "Pagination"
+msgid "Previous"
+msgstr "이전"
+
+msgctxt "Pagination"
+msgid "Next"
+msgstr "다음"
+
+msgctxt "Pagination"
+msgid "Last"
+msgstr "마지막"
+
+msgid ""
+"The Asset Store requires an online connection and involves sending data over "
+"the internet."
+msgstr ""
+"애셋 스토어는 온라인 연결이 필요하며 인터넷을 통해 데이터를 전송하는 과정을 포"
+"함합니다."
+
+msgid "Go Online"
+msgstr "온라인으로 이동"
+
+msgid "Failed to verify repository."
+msgstr "저장소 검증에 실패했습니다."
+
 msgid "All"
 msgstr "모두"
+
+msgid "Repository returned with invalid data."
+msgstr "저장소가 잘못된 데이터로 반환되었습니다."
 
 msgid "No results for \"%s\"."
 msgstr "\"%s\"에 대한 결과가 없습니다."
 
+msgid "No results compatible with %s %s."
+msgstr "%s %s와(과) 호환되는 결과가 없습니다."
+
+msgid "Unstable"
+msgstr "불안정"
+
+msgid "Asset Store"
+msgstr "애셋 스토어"
+
+msgid "Search templates. Use tags by including \"#tagname\"."
+msgstr "템플릿을 검색합니다. \"#태그이름\"을 포함하여 태그를 사용합니다."
+
+msgid "Search assets (excluding templates). Use tags by including \"#tagname\"."
+msgstr "애셋 검색 (템플릿 제외). \"#태그이름\"을 포함하여 태그를 사용합니다."
+
+msgid "Import..."
+msgstr "가져오기..."
+
+msgid "Plugins..."
+msgstr "플러그인..."
+
 msgid "Sort:"
 msgstr "정렬:"
 
+msgid "Category:"
+msgstr "카테고리:"
+
+msgid "Source:"
+msgstr "소스:"
+
 msgid "Licenses"
 msgstr "라이선스"
+
+msgid "Assets ZIP File"
+msgstr "애셋 ZIP 파일"
+
+msgid "Error opening asset file for \"%s\" (not in ZIP format)."
+msgstr "\"%s\"에 대한 애셋 파일을 여는 중 오류 (ZIP 형식이 아닙니다)."
+
+msgid "%s (already exists)"
+msgstr "%s (이미 존재함)"
+
+msgid "%d file conflicts with your project and won't be installed"
+msgid_plural "%d files conflict with your project and won't be installed"
+msgstr[0] "%d개 파일이 프로젝트와 충돌하기 때문에 설치되지 않습니다"
+
+msgid "This asset doesn't have a root directory, so it can't be ignored."
+msgstr "이 애셋에는 루트 디렉터리가 없으므로 무시할 수 없습니다."
+
+msgid "Ignore the root directory when extracting files."
+msgstr "파일을 압축 해제할 때 루트 디렉터리를 무시합니다."
+
+msgid "Select Install Folder"
+msgstr "설치 폴더 선택"
+
+msgid "Uncompressing Assets"
+msgstr "애셋 압축 풀기"
+
+msgid "The following files failed extraction from asset \"%s\":"
+msgstr "다음 파일을 애셋 \"%s\"에서 압축 해제하는 데 실패함:"
+
+msgid "(and %s more files)"
+msgstr "(및 더 많은 파일 %s개)"
+
+msgid "Asset \"%s\" installed successfully!"
+msgstr "애셋 \"%s\"이(가) 성공적으로 설치되었습니다!"
+
+msgid "Success!"
+msgstr "성공!"
+
+msgid "Asset:"
+msgstr "애셋:"
+
+msgid "Open the list of the asset contents and select which files to install."
+msgstr "애셋의 내용의 목록을 열고 그 중 설치할 파일을 선택합니다."
+
+msgid "Change Install Folder"
+msgstr "설치 폴더 변경"
+
+msgid ""
+"Change the folder where the contents of the asset are going to be installed."
+msgstr "애셋의 내용이 설치될 폴더를 변경합니다."
+
+msgid "Ignore Asset Root"
+msgstr "애셋 루트 무시"
+
+msgid "No files conflict with your project."
+msgstr "프로젝트와 충돌하는 파일이 없습니다."
+
+msgid "Show contents of the asset and conflicting files."
+msgstr "애셋과 충돌하는 파일의 내용을 보여줍니다."
+
+msgid "Contents of the asset:"
+msgstr "애셋의 내용:"
+
+msgid "Source Files"
+msgstr "소스 파일"
+
+msgid "Installation preview:"
+msgstr "설치 미리보기:"
+
+msgid "Destination Files"
+msgstr "목적 파일"
+
+msgid "Configure Asset Before Installing"
+msgstr "설치 전 애셋 구성"
 
 msgid "Install"
 msgstr "설치"
@@ -3130,6 +3445,27 @@ msgstr "현재 이 생성자를 위한 설명이 없습니다."
 msgid "There is currently no description for this operator."
 msgstr "현재 이 연산자를 위한 설명이 없습니다."
 
+msgid ""
+"There is currently no description for this method. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"현재 이 메서드를 위한 설명이 없습니다. [color=$color][url=$url]기여[/url][/"
+"color]하여 우리를 도와주세요!"
+
+msgid ""
+"There is currently no description for this constructor. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"현재 이 생성자를 위한 설명이 없습니다. [color=$color][url=$url]기여[/url][/"
+"color]하여 우리를 도와주세요!"
+
+msgid ""
+"There is currently no description for this operator. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"현재 이 연산자를 위한 설명이 없습니다. [color=$color][url=$url]기여[/url][/"
+"color]하여 우리를 도와주세요!"
+
 msgid "Top"
 msgstr "위"
 
@@ -3148,8 +3484,22 @@ msgstr "파생:"
 msgid "There is currently no description for this class."
 msgstr "현재 이 클래스를 위한 설명이 없습니다."
 
+msgid ""
+"There is currently no description for this class. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"현재 이 클래스를 위한 설명이 없습니다. [color=$color][url=$url]기여[/url][/"
+"color]하여 우리를 도와주세요!"
+
 msgid "Note:"
 msgstr "참고:"
+
+msgid ""
+"There are notable differences when using this API with C#. See [url=%s]C# API "
+"differences to GDScript[/url] for more information."
+msgstr ""
+"이 API를 C#와 함께 사용할 때 주목할 만한 차이점이 있습니다. 자세한 정보는 "
+"[url=%s]C# API와 GDScript의 차이점[/url]을 참조하세요."
 
 msgid "Online Tutorials"
 msgstr "온라인 튜토리얼"
@@ -3196,6 +3546,13 @@ msgstr "이 테마 속성은 향후 버전에서 변경되거나 제거될 수 �
 msgid "There is currently no description for this theme property."
 msgstr "현재 이 테마 속성을 위한 설명이 없습니다."
 
+msgid ""
+"There is currently no description for this theme property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"현재 이 테마 속성을 위한 설명이 없습니다. [color=$color][url=$url]기여[/url][/"
+"color]하여 우리를 도와주세요!"
+
 msgid "Signals"
 msgstr "시그널"
 
@@ -3204,6 +3561,13 @@ msgstr "이 시그널은 향후 버전에서 변경되거나 제거될 수 있�
 
 msgid "There is currently no description for this signal."
 msgstr "현재 이 시그널을 위한 설명이 없습니다."
+
+msgid ""
+"There is currently no description for this signal. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"현재 이 시그널을 위한 설명이 없습니다. [color=$color][url=$url]기여[/url][/"
+"color]하여 우리를 도와주세요!"
 
 msgid "Enumerations"
 msgstr "열거형"
@@ -3220,6 +3584,13 @@ msgstr "어노테이션"
 msgid "There is currently no description for this annotation."
 msgstr "현재 이 어노테이션을 위한 설명이 없습니다."
 
+msgid ""
+"There is currently no description for this annotation. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"현재 이 어노테이션을 위한 설명이 없습니다. [color=$color][url=$url]기여[/url]"
+"[/color]하여 우리를 도와주세요!"
+
 msgid "Property Descriptions"
 msgstr "속성 설명"
 
@@ -3231,6 +3602,13 @@ msgstr "이 속성은 향후 버전에서 변경되거나 제거될 수 있습�
 
 msgid "There is currently no description for this property."
 msgstr "현재 이 속성을 위한 설명이 없습니다."
+
+msgid ""
+"There is currently no description for this property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"현재 이 속성을 위한 설명이 없습니다. [color=$color][url=$url]기여[/url][/"
+"color]하여 우리를 도와주세요!"
 
 msgid ""
 "[b]Note:[/b] The returned array is [i]copied[/i] and any changes to it will "
@@ -3431,7 +3809,7 @@ msgid "Focus on the %s dock."
 msgstr "%s 독을 포커스합니다."
 
 msgid "%s - Godot Engine"
-msgstr "%s - Iron Engine 엔진"
+msgstr "%s - Godot 엔진"
 
 msgid "Move this dock right one tab."
 msgstr "이 독을 오른쪽으로 한 탭만큼 이동합니다."
@@ -4562,6 +4940,9 @@ msgstr "이름 없는 프로젝트"
 msgid "Toggle Selected Node(s) Visibility"
 msgstr "선택된 노드 가시성 토글"
 
+msgid "%s (Overridden)"
+msgstr "%s (오버라이드됨)"
+
 msgid "Recovery Mode is enabled. Editor functionality has been restricted."
 msgstr "복구 모드가 활성화되었습니다. 편집기의 기능이 제한됩니다."
 
@@ -4643,7 +5024,7 @@ msgstr "파일 '%s' 또는 종속 관계 중 하나가 누락되어 있습니다
 
 msgid ""
 "File '%s' is saved in a format that is newer than the formats supported by "
-"this version of Iron Engine, so it can't be opened."
+"this version of Godot, so it can't be opened."
 msgstr ""
 "파일 '%s'은(는) 이 버전의 Godot에서 지원하는 형식보다 더 새로운 형식으로 저장"
 "되어 있으므로 열 수 없습니다."
@@ -4869,6 +5250,9 @@ msgstr "편집기를 끝내기 전에 프로젝트 실행을 정지하시겠습�
 msgid "Stop & Quit"
 msgstr "정지 및 종료"
 
+msgid "The export templates are still being downloaded."
+msgstr "내보내기 템플릿이 아직 다운로드되는 중입니다."
+
 msgid "Save modified resources before reloading?"
 msgstr "다시 불러오기 전에 수정된 리소스를 저장하시겠습니까?"
 
@@ -5055,6 +5439,13 @@ msgid "Cannot run the script because it doesn't extend EditorScript."
 msgstr "스크립트가 EditorScript를 상속하고 있지 않아 실행할 수 없습니다."
 
 msgid ""
+"Cannot run the script because it's not a tool script (add the @tool "
+"annotation at the top)."
+msgstr ""
+"스크립트가 툴 스크립트가 아니기 때문에 실행할 수 없습니다 (상단에 @tool 어노테"
+"이션을 추가하세요)."
+
+msgid ""
 "Cannot run the script because it's not a tool script (add the [Tool] "
 "attribute above the class definition)."
 msgstr ""
@@ -5116,6 +5507,30 @@ msgstr "다시 불러오기가 완료되었습니다."
 
 msgid "Save & Restart"
 msgstr "저장 및 다시 시작"
+
+msgid ""
+"Changing the renderer requires restarting the editor.\n"
+"\n"
+"Choosing Save & Restart will change the renderer to:\n"
+"- Desktop platforms: %s\n"
+"- Mobile platforms: %s\n"
+"- Web platform: %s"
+msgstr ""
+"렌더러를 변경하려면 편집기를 다시 시작해야 합니다.\n"
+"\n"
+"저장 및 다시 시작을 선택하면 다음으로 렌더러를 변경합니다:\n"
+"- 데스크톱 플랫폼: %s\n"
+"- 모바일 플랫폼: %s\n"
+"- 웹 플랫폼: %s"
+
+msgid "Forward+"
+msgstr "Forward+"
+
+msgid "Mobile"
+msgstr "모바일"
+
+msgid "Compatibility"
+msgstr "호환성"
 
 msgid "Open Recent"
 msgstr "최근 기록 열기"
@@ -5322,11 +5737,29 @@ msgstr "도움말 검색..."
 msgid "Online Documentation"
 msgstr "온라인 문서"
 
+msgid "Forum"
+msgstr "포럼"
+
+msgid "Community"
+msgstr "커뮤니티"
+
 msgid "Copy System Info"
 msgstr "시스템 정보 복사"
 
 msgid "Report a Bug"
 msgstr "버그 보고"
+
+msgid "Suggest a Feature"
+msgstr "기능 제안"
+
+msgid "Send Docs Feedback"
+msgstr "문서 피드백 보내기"
+
+msgid "About Godot..."
+msgstr "Godot 정보..."
+
+msgid "Support Godot Development"
+msgstr "Godot 개발 지원"
 
 msgid "Open 2D Workspace"
 msgstr "2D 작업 공간 열기"
@@ -5340,6 +5773,9 @@ msgstr "스크립트 편집기 열기"
 msgid "Open Game View"
 msgstr "게임 뷰 열기"
 
+msgid "Open Asset Store"
+msgstr "애셋 스토어 열기"
+
 msgid "Open the next Editor"
 msgstr "다음 편집기 열기"
 
@@ -5348,6 +5784,23 @@ msgstr "이전 편집기 열기"
 
 msgid "Project"
 msgstr "프로젝트"
+
+msgid ""
+"Choose a renderer.\n"
+"\n"
+"Notes:\n"
+"- On mobile platforms, the Mobile renderer is used if Forward+ is selected "
+"here.\n"
+"- On the web platform, the Compatibility renderer is always used."
+msgstr ""
+"렌더러를 선택합니다.\n"
+"\n"
+"참고:\n"
+"- 모바일 플랫폼에서는 Forward+를 여기에 선택하면 모바일 렌더러가 사용됩니다.\n"
+"- 웹 플랫폼에서는 호환성 렌더러가 항상 사용됩니다."
+
+msgid "Renderer"
+msgstr "렌더러"
 
 msgid "Update Mode"
 msgstr "업데이트 모드"
@@ -5386,7 +5839,7 @@ msgid "Export Library"
 msgstr "라이브러리 내보내기"
 
 msgid "Files have been modified outside Godot"
-msgstr "파일이 Iron Engine 밖에서 수정됨"
+msgstr "파일이 Godot 밖에서 수정됨"
 
 msgid "The following files are newer on disk:"
 msgstr "다음 파일은 디스크에 있는 것이 더 새로운 것입니다:"
@@ -5426,13 +5879,54 @@ msgid "Warning!"
 msgstr "경고!"
 
 msgid "Enable online mode for Android SDK setup?"
-msgstr "Android SDK 설정 시 온라인 모드를 활성화할까요?"
+msgstr "Android SDK 설정을 위한 온라인 모드를 활성화하시겠습니까?"
+
+msgid "Setup Android SDK?"
+msgstr "Android SDK를 설정하시겠습니까?"
+
+msgid "Enable online mode for Java SDK setup?"
+msgstr "Java SDK 설정을 위한 온라인 모드를 활성화하시겠습니까?"
+
+msgid "Setup Java SDK?"
+msgstr "Java SDK를 설정하시겠습니까?"
+
+msgid "Downloading Android SDK..."
+msgstr "Android SDK 다운로드 중..."
+
+msgid "Downloading Java SDK..."
+msgstr "Java SDK 다운로드 중..."
+
+msgid "Installing Android SDK..."
+msgstr "Android SDK 설치 중..."
+
+msgid "Installing Java SDK..."
+msgstr "Java SDK 설치 중..."
+
+msgid "Installing Android SDK package: %s"
+msgstr "Android SDK 패키지 설치 중: %s"
+
+msgid "Installation of Android SDK packages failed. Check output for the error."
+msgstr ""
+"Android SDK 패키지의 설치에 실패했습니다. 오류를 위해서는 출력을 확인하세요."
 
 msgid "Invalid Java SDK path in Editor Settings."
 msgstr "편집기 설정에서 잘못된 Jav SDK 경로입니다."
 
+msgid "Invalid Java SDK setup."
+msgstr "Java SDK 설정이 올바르지 않습니다."
+
+msgid ""
+"Unable to find 'java' command using the Java SDK path. Please check the Java "
+"SDK directory specified in Editor Settings."
+msgstr ""
+"Java SDK 경로를 사용하여 'java' 명령을 찾을 수 없습니다. 편집기 설정에서 지정"
+"된 Java SDK 디렉터리를 확인해 주세요."
+
 msgid "Invalid Android SDK path in Editor Settings."
 msgstr "편집기 설정에서 잘못된 Android SDK 경로입니다."
+
+msgid "Android SDK Manager"
+msgstr "Android SDK 매니저"
 
 msgid "Can't get filesystem access."
 msgstr "파일시스템 접근 권한을 얻지 못했습니다."
@@ -5595,6 +6089,18 @@ msgstr "최소한 하나의 디스크 공간 접근 이유를 선택해야 합�
 msgid "At least one system boot time access reason should be selected."
 msgstr "최소한 하나의 시스템 부팅 시간 접근 이유를 선택해야 합니다."
 
+msgid "\"Shader Baker\" doesn't work with the Compatibility renderer."
+msgstr "\"셰이더 베이커\"는 호환성 렌더러로 작동되지 않습니다."
+
+msgid ""
+"The editor is currently using a different renderer than what the target "
+"platform will use. \"Shader Baker\" won't be able to include core shaders. "
+"Switch to the \"%s\" renderer temporarily to fix this."
+msgstr ""
+"편집기는 현재 대상 플랫폼에서 사용할 렌더러와 다른 렌더러를 사용하고 있습니"
+"다. \"셰이더 베이커\"는 코어 셰이더를 포함할 수 없습니다. 이를 고치려면 일시적"
+"으로 \"%s\" 렌더러로 전환하세요."
+
 msgid "Target folder does not exist or is inaccessible: \"%s\""
 msgstr "대상 폴더가 존재하지 않거나 접근할 수 없습니다: \"%s\""
 
@@ -5735,6 +6241,9 @@ msgstr "설치에 실패했습니다. 자세한 사항은 편집기 로그를 �
 msgid "Running failed, see editor log for details."
 msgstr "실행에 실패했습니다. 자세한 사항은 편집기 로그를 참조하세요."
 
+msgid "\"Shader Baker\" is not supported when using the Compatibility renderer."
+msgstr "\"셰이더 베이커\"는 호환성 렌더러를 사용할 때는 지원되지 않습니다."
+
 msgid ""
 "A texture format must be selected to export the project. Please select at "
 "least one texture format."
@@ -5768,6 +6277,38 @@ msgstr "공유 오브젝트 \"%s\"의 복사에 실패했습니다."
 
 msgid "Plugin \"%s\" is not supported on \"%s\""
 msgstr "플러그인 \"%s\"은(는) \"%s\"에서는 지원되지 않습니다"
+
+msgid "Official export templates aren't available for development builds."
+msgstr "공식 내보내기 템플릿은 개발 빌드에서는 사용할 수 없습니다."
+
+msgid "Official export templates aren't available for double-precision builds."
+msgstr "공식 내보내기 템플릿은 이중 정밀도 빌드에서는 사용할 수 없습니다."
+
+msgid "Template downloading is disabled in offline mode."
+msgstr "오프라인 모드에서는 템플릿 다운로드가 비활성화됩니다."
+
+msgid "Error getting the list of mirrors."
+msgstr "미러의 목록을 얻는 중 오류."
+
+msgid ""
+"No mirrors found for this version. Template download is only available for "
+"official releases."
+msgstr ""
+"이 버전을 위한 미러를 찾을 수 없습니다. 템플릿 다운로드는 공식 출시에서만 사"
+"용 가능합니다."
+
+msgid ""
+"Result: %d\n"
+"Response code: %d"
+msgstr ""
+"결과: %d\n"
+"응답 코드: %d"
+
+msgid "Error parsing JSON with the list of mirrors. Please report this issue!"
+msgstr "미러의 목록의 JSON 구문 분석 중 오류. 이 문제를 보고해 주세요!"
+
+msgid "No mirrors"
+msgstr "미러 없음"
 
 msgid ""
 "Remove all installed template files? (Cannot be undone.)\n"
@@ -5864,17 +6405,65 @@ msgstr "ICU 데이터"
 msgid "Line breaking dictionaries for TextServer, used by certain languages."
 msgstr "TextServer를 위한 줄 바꿈 딕셔너리이며, 특정 언어에서 사용됩니다."
 
+msgctxt "Platform Group"
+msgid "Desktop"
+msgstr "데스크톱"
+
+msgctxt "Platform Group"
+msgid "Mobile"
+msgstr "모바일"
+
+msgctxt "Platform Group"
+msgid "Web"
+msgstr "웹"
+
 msgid "Common"
 msgstr "일반"
+
+msgid "Downloads are only available for the current Godot version."
+msgstr "다운로드는 현재 Godot 버전을 위해서만 사용 가능합니다."
+
+msgid "Cancel downloading this template."
+msgstr "이 템플릿의 다운로드를 취소합니다."
+
+msgid "Cancel downloading this file."
+msgstr "이 파일의 다운로드를 취소합니다."
 
 msgid "Remove this file."
 msgstr "이 파일을 제거합니다."
 
+msgid "Download this missing file."
+msgstr "이 누락된 파일을 다운로드합니다."
+
+msgid "Some files have failed to download."
+msgstr "일부 파일을 다운로드하는 데 실패했습니다."
+
+msgid "Download missing template files."
+msgstr "누락된 템플릿 파일을 다운로드합니다."
+
 msgid "Remove this template."
 msgstr "이 템플릿을 제거합니다."
 
+msgid "All templates installed."
+msgstr "모든 템플릿이 설치되어 있습니다."
+
 msgid "No templates installed."
 msgstr "설치된 템플릿이 없습니다."
+
+msgid "Downloading templates..."
+msgstr "템플릿 다운로드 중..."
+
+msgid "Install All Templates"
+msgstr "모든 템플릿 설치"
+
+msgid "Install Selected Templates"
+msgstr "선택된 템플릿 설치"
+
+msgid "Download not available in offline mode."
+msgstr "오프라인 모드에서 다운로드가 사용 가능하지 않습니다."
+
+msgid "No mirrors available for download."
+msgstr "다운로드를 위해 사용 가능한 미러가 없습니다."
 
 msgid ""
 "Remove the selected template files? (Cannot be undone.)\n"
@@ -5885,23 +6474,57 @@ msgstr ""
 "파일시스템 구성에 따라, 파일은 시스템 휴지통으로 이동되거나 영구적으로 삭제됩"
 "니다."
 
+msgid "Download Failed"
+msgstr "다운로드 실패"
+
+msgid "Downloading export templates..."
+msgstr "내보내기 템플릿 다운로드 중..."
+
+msgid "Download request failed: %s."
+msgstr "다운로드 요청 실패됨: %s."
+
+msgid "Canceled by the user"
+msgstr "사용자에 의해 취소됨"
+
+msgid ""
+"Download failed.\n"
+"Reason: %s."
+msgstr ""
+"다운로드 실패.\n"
+"이유: %s."
+
 msgid "Uncompressing Android Build Sources"
 msgstr "Android 빌드 소스 압축 푸는 중"
 
 msgid "Export Template Manager"
 msgstr "내보내기 템플릿 매니저"
 
+msgid "Download from:"
+msgstr "다음으로부터 다운로드:"
+
+msgid "Mirror"
+msgstr "미러"
+
+msgid "Open in Web Browser"
+msgstr "웹 브라우저에서 열기"
+
+msgid "Install from a TPZ file."
+msgstr "TPZ 파일에서 설치합니다."
+
 msgid "Select Template File"
 msgstr "템플릿 파일 선택"
 
-msgid "Iron Engine Export Templates"
-msgstr "Iron Engine 내보내기 템플릿"
+msgid "Godot Export Templates"
+msgstr "Godot 내보내기 템플릿"
 
-msgid "Engine Version"
-msgstr "Iron Engine 버전"
+msgid "Godot Version"
+msgstr "Godot 버전"
 
-msgid "Engine Version List"
-msgstr "Iron Engine 버전 목록"
+msgid "Godot Version List"
+msgstr "Godot 버전 목록"
+
+msgid "Available Templates"
+msgstr "사용 가능한 템플릿"
 
 msgid "Installed Templates"
 msgstr "설치된 템플릿"
@@ -5911,6 +6534,69 @@ msgstr "템플릿 폴더를 엽니다."
 
 msgid "Remove all installed templates."
 msgstr "설치된 모든 템플릿을 제거합니다."
+
+msgid "Offline mode, some functionality is not available."
+msgstr "오프라인 모드, 일부 기능을 사용할 수 없습니다."
+
+msgid "Can't resolve the requested address"
+msgstr "요청한 주소를 확인할 수 없음"
+
+msgid "Can't connect to the mirror"
+msgstr "미러에 연결할 수 없음"
+
+msgid "No response from the mirror"
+msgstr "미러로부터 응답 없음"
+
+msgid "Request failed"
+msgstr "요청 실패"
+
+msgid "Request ended up in a redirect loop"
+msgstr "요청이 리디렉션 루프로 종료됨"
+
+msgid "Forbidden"
+msgstr "금지됨"
+
+msgid "Not found"
+msgstr "찾을 수 없음"
+
+msgid "Response code: %d"
+msgstr "응답 코드: %d"
+
+msgid "Invalid template archive header."
+msgstr "잘못된 템플릿 아카이브 헤더입니다."
+
+msgid "Requested template not found in the archive."
+msgstr "요청한 템플릿을 아카이브에서 찾을 수 없습니다."
+
+msgid "Archive fragment too small. Loaded: %d, required: %d."
+msgstr "아카이브 조각이 너무 작습니다. 불러옴: %d, 필요: %d."
+
+msgid "Failed to open mini-ZIP for writing."
+msgstr "mini-ZIP을 쓰기 모드로 여는 데 실패했습니다."
+
+msgid "ZIP reader could not open mini-ZIP."
+msgstr "ZIP 리더가 mini-ZIP을 열 수 없습니다."
+
+msgid "File does not exist in ZIP archive."
+msgstr "ZIP 아카이브에 파일이 존재하지 않습니다."
+
+msgid "Could not open file within ZIP archive."
+msgstr "ZIP 아카이브 안에 파일을 열 수 없없습니다."
+
+msgid "Unable to read file information from ZIP archive."
+msgstr "ZIP 아카이브의 파일 정보를 읽을 수 없습니다."
+
+msgid "IO/zlib error reading file from ZIP archive."
+msgstr "ZIP 아카이브에서 파일을 읽는 중 IO/zlib 오류입니다."
+
+msgid "CRC error reading file from ZIP archive."
+msgstr "ZIP 아카이브에서 파일을 읽는 중 CRC 오류입니다."
+
+msgid "Mini-ZIP data was empty."
+msgstr "Mini-ZIP 데이터가 비어 있습니다."
+
+msgid "Failed to open template file for writing."
+msgstr "템플릿 파일을 쓰기 모드로 여는 데 실패했습니다."
 
 msgid ""
 "No \"%s\" library found for GDExtension: \"%s\". Possible feature flags for "
@@ -6077,6 +6763,13 @@ msgstr "델타 인코딩 최소 크기 줄이기"
 msgid "Delta Encoding Include Filters"
 msgstr "필터 델타 인코딩 포함"
 
+msgid ""
+"Filters to include files/folders from being delta-encoded\n"
+"(comma-separated, e.g: *.gdc, scripts/*)"
+msgstr ""
+"델타 인코딩에서 파일/폴더를 포함할 필터\n"
+"(쉼표로 구분, 예: *.gdc, scripts/*)"
+
 msgid "Delta Encoding Exclude Filters"
 msgstr "필터 델타 인코딩 제외"
 
@@ -6090,8 +6783,8 @@ msgstr ""
 msgid "Base Packs:"
 msgstr "기본 팩:"
 
-msgid "Iron Engine Project Pack"
-msgstr "Iron Engine 프로젝트 팩"
+msgid "Godot Project Pack"
+msgstr "Godot 프로젝트 팩"
 
 msgid "Android App Bundle"
 msgstr "Android 앱 번들"
@@ -6150,6 +6843,21 @@ msgstr ""
 msgid "More Info..."
 msgstr "추가 정보..."
 
+msgid "Scripts"
+msgstr "스크립트"
+
+msgid "GDScript Export Mode:"
+msgstr "GDScript 내보내기 모드:"
+
+msgid "Text (easier debugging)"
+msgstr "텍스트 (쉬운 디버깅)"
+
+msgid "Binary tokens (faster loading)"
+msgstr "바이너리 토큰 (빠른 불러오기)"
+
+msgid "Compressed binary tokens (smaller files)"
+msgstr "압축된 바이너리 토큰 (작은 크기)"
+
 msgid ""
 "No presets found.\n"
 "Create one so that its parameters can be edited here."
@@ -6160,19 +6868,21 @@ msgstr ""
 msgid "Export PCK/ZIP..."
 msgstr "PCK/ZIP 내보내기..."
 
-msgid "Export the project resources as a PCK or ZIP package. This is not a playable build, only the project data without an Iron Engine executable."
+msgid ""
+"Export the project resources as a PCK or ZIP package. This is not a playable "
+"build, only the project data without a Godot executable."
 msgstr ""
 "프로젝트 리소스를 PCK 또는 ZIP 패키지로 내보냅니다. 이것은 플레이할 수 있는 빌"
-"드가 아니며, Iron Engine 실행 파일 없이 프로젝트 데이터만을 포함합니다."
+"드가 아니며, Godot 실행 파일 없이 프로젝트 데이터만을 포함합니다."
 
 msgid "Export Project..."
 msgstr "프로젝트 내보내기..."
 
 msgid ""
-"Export the project as a playable build (Iron Engine executable and project data) "
+"Export the project as a playable build (Godot executable and project data) "
 "for the selected preset."
 msgstr ""
-"선택된 프리셋에 대해 프로젝트를 플레이할 수 있는 빌드(Iron Engine 실행 파일 및 프로"
+"선택된 프리셋에 대해 프로젝트를 플레이할 수 있는 빌드(Godot 실행 파일 및 프로"
 "젝트 데이터)로 내보냅니다."
 
 msgid "Export All"
@@ -6192,6 +6902,9 @@ msgstr "프로젝트 내보내기"
 
 msgid "Manage Export Templates"
 msgstr "내보내기 템플릿 관리"
+
+msgid "Baking shaders"
+msgstr "셰이더 굽는 중"
 
 msgid "Search Replacement For: %s"
 msgstr "바꿀 대상 검색: %s"
@@ -6493,6 +7206,45 @@ msgctxt "Job Title"
 msgid "Project Manager"
 msgstr "프로젝트 매니저"
 
+msgid "Credits"
+msgstr "제작진"
+
+msgid "Project Founders"
+msgstr "프로젝트 창립자"
+
+msgid "Lead Developer"
+msgstr "리드 개발자"
+
+msgid "Developers"
+msgstr "개발자"
+
+msgid "Patrons"
+msgstr "후원자"
+
+msgid "Platinum Sponsors"
+msgstr "플래티넘 스폰서"
+
+msgid "Gold Sponsors"
+msgstr "골드 스폰서"
+
+msgid "Silver Sponsors"
+msgstr "실버 스폰서"
+
+msgid "Diamond Members"
+msgstr "다이아몬드 멤버"
+
+msgid "Titanium Members"
+msgstr "티타늄 멤버"
+
+msgid "Platinum Members"
+msgstr "플래티넘 멤버"
+
+msgid "Gold Members"
+msgstr "골드 멤버"
+
+msgid "Thank you for choosing Godot Engine!"
+msgstr "Godot 엔진을 선택해주셔서 고맙습니다!"
+
 msgid "Name cannot be empty."
 msgstr "이름은 비워 둘 수 없습니다."
 
@@ -6546,8 +7298,33 @@ msgstr "폴더 이름이 올바릅니다."
 msgid "Godot Engine contributors"
 msgstr "Godot 엔진 기여자"
 
+msgid "Double-click to open in browser."
+msgstr "더블 클릭하여 브라우저에서 엽니다."
+
+msgid "No distractions for this, close that game first."
+msgstr "이것에 방해받지 않도록 먼저 저 게임을 닫으세요."
+
+msgid "Thanks from the Godot community!"
+msgstr "Godot 커뮤니티에서 감사드립니다!"
+
+msgid "Authors"
+msgstr "저자"
+
+msgid "Donors"
+msgstr "기부자"
+
 msgid "Third-party Licenses"
 msgstr "서드 파티 라이선스"
+
+msgid ""
+"Godot Engine relies on a number of third-party free and open source "
+"libraries, all compatible with the terms of its MIT license. The following is "
+"an exhaustive list of all such third-party components with their respective "
+"copyright statements and license terms."
+msgstr ""
+"Godot 엔진은 MIT 라이선스와 호환되는 수많은 서드 파티 자유 및 오픈소스 라이브"
+"러리에 의존합니다. 다음은 그러한 서드 파티 컴포넌트의 전체 목록과 이에 대응하"
+"는 저작권 선언문 및 라이선스 조항입니다."
 
 msgid "All Components"
 msgstr "모든 컴포넌트"
@@ -7048,6 +7825,13 @@ msgstr "동적으로 렌더링된 트루타입/오픈타입 글꼴"
 
 msgid "Prerendered multichannel(+true) signed distance field"
 msgstr "사전 렌더링된 다채널(+true) 부호화 디스턴스 필드"
+
+msgid ""
+"Error importing GLSL shader file: '%s'. Open the file in the filesystem dock "
+"in order to see the reason."
+msgstr ""
+"GLSL 셰이더 파일을 가져오는 중 오류: '%s'. 파일시스템 독에서 파일을 열어 원인"
+"을 확인하세요."
 
 msgid ""
 "%s: Texture detected as used as a normal map in 3D. Enabling red-green "
@@ -7572,6 +8356,9 @@ msgstr "%s (%d개 선택됨)"
 msgid "Select Property"
 msgstr "속성 선택"
 
+msgid "Select Virtual Method"
+msgstr "가상 메서드 선택"
+
 msgid "Select Method"
 msgstr "메서드 선택"
 
@@ -7624,6 +8411,13 @@ msgstr "이미 존재하는 하위 폴더를 사용할 수 없습니다."
 
 msgid "Script extension must match chosen language extension (.%s)."
 msgstr "스크립트 확장자는 반드시 지정된 언어 확장자와 일치해야 합니다 (.%s)."
+
+msgid ""
+"Consider enabling GDScript warnings for this plugin by adding an entry for it "
+"to the project setting Debug > GDScript > Warnings > Directory Rules."
+msgstr ""
+"프로젝트 설정 디버그 > GDScript > 경고 > 디렉터리 규칙에 항목을 추가하여 이 플"
+"러그인을 위한 GDScript 경고를 활성화하는 것을 고려하세요."
 
 msgid "Edit a Plugin"
 msgstr "플러그인 편집"
@@ -7701,14 +8495,53 @@ msgstr "스크립트 확장이 올바릅니다."
 msgid "Subfolder name is valid."
 msgstr "하위 폴더 이름이 올바릅니다."
 
+msgid "Failed to check for updates. Error: %d."
+msgstr "업데이트 확인에 실패했습니다. 오류: %d."
+
+msgid "Failed to check for updates. Response code: %d."
+msgstr "업데이트 확인에 실패했습니다. 응답 코드: %d."
+
+msgid "Failed to parse version JSON."
+msgstr "버전 JSON을 구문 분석하는 데 실패했습니다."
+
+msgid "Received JSON data is not a valid version array."
+msgstr "받은 JSON 데이터가 올바르지 않은 버전 배열입니다."
+
+msgid "Update available: %s."
+msgstr "업데이트가 사용 가능합니다: %s."
+
+msgid "Offline mode, update checks disabled."
+msgstr "오프라인 모드, 업데이트 확인이 비활성화되었습니다."
+
+msgid "Update checks disabled."
+msgstr "업데이트 확인이 비활성화되었습니다."
+
+msgid "An error has occurred. Click to try again."
+msgstr "오류가 발생했습니다. 다시 시도하려면 클릭하세요."
+
+msgid "Click to open download page."
+msgstr "다운로드 페이지를 열려면 클릭하세요."
+
 msgid "It would be a good idea to name your project."
 msgstr "프로젝트 이름을 정하는 게 좋을 것입니다."
 
 msgid "Invalid \".zip\" project file; it is not in ZIP format."
 msgstr "잘못된 \".zip\" 프로젝트 파일입니다. 올바른 ZIP 포맷이 아닙니다."
 
+msgid ""
+"Invalid \".zip\" project file; it doesn't contain a \"project.godot\" file."
+msgstr ""
+"잘못된 \".zip\" 프로젝트 파일입니다. \"project.godot\" 파일이 들어있지 않습니"
+"다."
+
 msgid "Valid project found at path."
 msgstr "경로에서 올바른 프로젝트를 찾았습니다."
+
+msgid ""
+"Please choose a \"project.godot\", a directory with one, or a \".zip\" file."
+msgstr ""
+"\"project.godot\" 파일, 해당 파일을 포함하는 디렉터리 또는 \".zip\" 파일을 선"
+"택해주세요."
 
 msgid "The path specified is invalid."
 msgstr "지정된 경로가 올바르지 않습니다."
@@ -7759,6 +8592,48 @@ msgstr "프로젝트를 자신 안으로 복제할 수 없습니다."
 msgid "New Game Project"
 msgstr "새 게임 프로젝트"
 
+msgid "Supports desktop platforms only."
+msgstr "데스크톱 플랫폼만 지원합니다."
+
+msgid "Advanced 3D graphics available."
+msgstr "고급 3D 그래픽이 사용 가능합니다."
+
+msgid "Can scale to large complex scenes."
+msgstr "크고 복잡한 씬을 충분히 그려낼 수 있습니다."
+
+msgid "Uses RenderingDevice backend."
+msgstr "RenderingDevice 백엔드를 사용합니다."
+
+msgid "Slower rendering of simple scenes."
+msgstr "단순한 씬을 그려내는 성능은 떨어집니다."
+
+msgid "Supports desktop + mobile platforms."
+msgstr "데스크톱과 모바일 플랫폼을 지원합니다."
+
+msgid "Less advanced 3D graphics."
+msgstr "중고급 3D 그래픽을 사용할 수 있습니다."
+
+msgid "Less scalable for complex scenes."
+msgstr "크고 복잡한 씬을 그려내기는 힘듭니다."
+
+msgid "Fast rendering of simple scenes."
+msgstr "단순한 씬을 빠르게 그려낼 수 있습니다."
+
+msgid "Supports desktop, mobile + web platforms."
+msgstr "데스크톱, 모바일, 웹 플랫폼을 지원합니다."
+
+msgid "Least advanced 3D graphics."
+msgstr "기본적인 3D 그래픽을 사용할 수 있습니다."
+
+msgid "Intended for low-end/older devices."
+msgstr "저성능이거나 오래된 기기에서 사용합니다."
+
+msgid "Uses OpenGL 3 backend (OpenGL 3.3/ES 3.0/WebGL2)."
+msgstr "OpenGL 3 백엔드 (OpenGL 3.3/ES 3.0/WebGL2)를 사용합니다."
+
+msgid "Fastest rendering of simple scenes."
+msgstr "단순한 씬을 가장 빠르게 그려낼 수 있습니다."
+
 msgid "Warning: This folder is not empty"
 msgstr "경고: 빈 폴더가 아닙니다"
 
@@ -7768,13 +8643,16 @@ msgid ""
 "\n"
 "Are you sure you wish to continue?"
 msgstr ""
-"비어 있지 않은 폴더에 Iron Engine 프로젝트를 만들고 있습니다.\n"
+"비어 있지 않은 폴더에 Godot 프로젝트를 만들고 있습니다.\n"
 "이 폴더의 전체 내용을 프로젝트 리소스로 가져옵니다!\n"
 "\n"
 "계속하길 원하십니까?"
 
 msgid "Couldn't create project directory, check permissions."
 msgstr "프로젝트 디렉터리를 만들 수 없었습니다. 권한을 확인하세요."
+
+msgid "Couldn't create project.godot in project path."
+msgstr "프로젝트 경로에 project.godot 파일을 만들 수 없었습니다."
 
 msgid "Couldn't create icon.svg in project path."
 msgstr "프로젝트 경로에 icon.svg 파일을 만들 수 없었습니다."
@@ -7821,6 +8699,24 @@ msgstr "프로젝트 경로:"
 msgid "Project Installation Path:"
 msgstr "프로젝트 설치 경로:"
 
+msgid "Renderer:"
+msgstr "렌더러:"
+
+msgid "More information"
+msgstr "자세한 정보"
+
+msgid ""
+"RenderingDevice-based methods not available on this GPU:\n"
+"%s\n"
+"Please use the Compatibility renderer."
+msgstr ""
+"RenderingDevice 기반 메서드가 이 GPU에서 사용 가능하지 않습니다:\n"
+"%s\n"
+"호환성 렌더러를 사용해주세요."
+
+msgid "The renderer can be changed later, but scenes may need to be adjusted."
+msgstr "렌더러는 나중에 바꿀 수 있지만, 씬을 조정해야 할 수도 있습니다."
+
 msgid "Version Control Metadata:"
 msgstr "버전 컨트롤 메타데이터:"
 
@@ -7836,19 +8732,19 @@ msgstr "프로젝트 이름"
 msgid "Project Path"
 msgstr "프로젝트 경로"
 
-msgid "This project was last edited in a different engine version: "
-msgstr "이 프로젝트는 다른 Iron Engine 버전에서 마지막으로 편집되었습니다: "
+msgid "This project was last edited in a different Godot version: "
+msgstr "이 프로젝트는 다른 Godot 버전에서 마지막으로 편집되었습니다: "
 
-msgid "Opening it will upgrade it to version %s.%s."
-msgstr "열게 될 경우 Iron Engine %s.%s버전으로 업그레이드됩니다."
+msgid "Opening it will upgrade it to Godot %s.%s."
+msgstr "열게 될 경우 Godot %s.%s버전으로 업그레이드됩니다."
 
-msgid "Opening it will downgrade it to version %s.%s."
-msgstr "열게 될 경우 Iron Engine %s.%s버전으로 다운그레이드됩니다."
+msgid "Opening it will downgrade it to Godot %s.%s."
+msgstr "열게 될 경우 Godot %s.%s버전으로 다운그레이드됩니다."
 
 msgid "Downgrading projects is not recommended."
 msgstr "프로젝트 다운그레이드는 권장되지 않습니다."
 
-msgid "This project uses an unknown engine version."
+msgid "This project uses an unknown version of Godot."
 msgstr "이 프로젝트는 알 수 없는 버전의 Godot를 사용합니다."
 
 msgid "This project uses features unsupported by the current build:"
@@ -7900,6 +8796,18 @@ msgstr "프로젝트 매니저"
 msgid "You don't have any projects yet."
 msgstr "아직 프로젝트가 없습니다."
 
+msgid ""
+"Get started by creating a new one,\n"
+"importing one that exists, or by downloading a project template from the "
+"Asset Store!"
+msgstr ""
+"새로운 프로젝트를 만들거나,\n"
+"기존 프로젝트를 가져오거나, 애셋 스토어에서 프로젝트 템플릿을 다운로드하여 시"
+"작해 보세요!"
+
+msgid "Go Online and Open Asset Store"
+msgstr "온라인으로 이동 및 애셋 스토어 열기"
+
 msgid "Are you sure to run %d projects at once?"
 msgstr "%d개의 프로젝트를 동시에 실행하시겠습니까?"
 
@@ -7941,6 +8849,61 @@ msgstr ""
 "엔진 버전 호환성에 대한 일반적인 체크를 건너뛸 것이니 주의하세요."
 
 msgid ""
+"The selected project \"%s\" does not specify its supported Godot version in "
+"its configuration file (\"project.godot\").\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"If you proceed with opening it, it will be converted to Godot's current "
+"configuration file format.\n"
+"\n"
+"Warning: You won't be able to open the project with previous versions of the "
+"engine anymore."
+msgstr ""
+"선택된 프로젝트 \"%s\"은(는) 지원되는 Godot 버전을 구성 파일"
+"(\"project.godot\")에 지정하지 않았습니다.\n"
+"\n"
+"프로젝트 경로: %s\n"
+"\n"
+"파일 열기를 계속한다면, Godot의 현재 구성 파일 형식으로 변환될 것입니다.\n"
+"\n"
+"경고: 더 이상 프로젝트를 이전 버전의 엔진에서 열 수 없을 것입니다."
+
+msgid ""
+"The selected project \"%s\" was generated by Godot 3.x, and needs to be "
+"converted for Godot 4.x.\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"You have three options:\n"
+"- Convert only the configuration file (\"project.godot\"). Use this to open "
+"the project without attempting to convert its scenes, resources and scripts.\n"
+"- Convert the entire project including its scenes, resources and scripts "
+"(recommended if you are upgrading).\n"
+"- Do nothing and go back.\n"
+"\n"
+"Warning: If you select a conversion option, you won't be able to open the "
+"project with previous versions of the engine anymore."
+msgstr ""
+"선택된 프로젝트 \"%s\"은(는) Godot 3.x에서 생성되었으며, Godot 4.x에 맞게 변환"
+"되어야 합니다.\n"
+"\n"
+"프로젝트 경로: %s\n"
+"\n"
+"세 가지 옵션이 있습니다:\n"
+"- 구성 파일(\"project.godot\")만을 변환합니다. 씬, 리소스와 스크립트를 변환하"
+"려 하지 않고도 프로젝트를 여는데 사용합니다.\n"
+"- 씬, 리소스와 스크립트를 포함한 프로젝트 전체를 변환합니다 (프로젝트를 업그레"
+"이드하는 경우 권장).\n"
+"- 아무 것도 하지 않고 뒤로 돌아갑니다.\n"
+"\n"
+"경고: 변한 옵션을 선택하는 경우, 더 이상 프로젝트를 이전 버전의 엔진에서 열 "
+"수 없을 것입니다."
+
+msgid "Convert project.godot Only"
+msgstr "project.godot만 변환"
+
+msgid ""
 "The selected project \"%s\" was generated by an older engine version, and "
 "needs to be converted for this version.\n"
 "\n"
@@ -7959,6 +8922,9 @@ msgstr ""
 "변환하시겠습니까?\n"
 "\n"
 "경고: 더 이상 프로젝트를 이전 버전의 엔진에서 열 수 없을 것입니다."
+
+msgid "Convert project.godot"
+msgstr "project.godot 변환"
 
 msgid ""
 "Can't open project \"%s\" at the following path:\n"
@@ -7995,9 +8961,12 @@ msgstr ""
 "지원하지 않습니다. 계속 진행할 경우 C# 스크립트를 사용할 수 없습니다.\n"
 "\n"
 
-msgid "Warning: This project was last edited in engine version %s. Opening will change it to version %s.\n\n"
+msgid ""
+"Warning: This project was last edited in Godot %s. Opening will change it to "
+"Godot %s.\n"
+"\n"
 msgstr ""
-"경고: 이 프로젝트는 Iron Engine %s에서 마지막으로 편집되었습니다. 이를 열면 Iron Engine "
+"경고: 이 프로젝트는 Godot %s에서 마지막으로 편집되었습니다. 이를 열면 Godot "
 "%s(으)로 변경됩니다.\n"
 "\n"
 
@@ -8087,6 +9056,9 @@ msgstr "태그 이름은 연속된 밑줄이나 공백이 포함될 수 없습�
 msgid "These characters are not allowed in tags: %s."
 msgstr "다음 문자들을 태그에 넣을 수 없습니다: %s."
 
+msgid "About Godot"
+msgstr "Godot 정보"
+
 msgid "Window"
 msgstr "창"
 
@@ -8129,6 +9101,12 @@ msgstr "마지막 편집"
 msgid "Tags"
 msgstr "태그"
 
+msgid ""
+"Note: The Asset Store requires an online connection and involves sending data "
+"over the internet."
+msgstr ""
+"참고: 애셋 스토어는 온라인 연결이 필요하며 인터넷을 통해 데이터를 전송합니다."
+
 msgid "Edit Project"
 msgstr "프로젝트 편집"
 
@@ -8144,6 +9122,16 @@ msgstr "프로젝트 제거"
 msgid "Remove Missing"
 msgstr "누락된 부분 제거"
 
+msgid "Donate"
+msgstr "기부"
+
+msgid ""
+"Asset Store not available (due to using Web editor, or because SSL support "
+"disabled)."
+msgstr ""
+"애셋 스토어를 사용할 수 없습니다 (웹 편집기를 사용하거나, SSL 지원이 비활성화"
+"되어 있기 때문)."
+
 msgid "Select a Folder to Scan"
 msgstr "스캔할 폴더 선택"
 
@@ -8156,8 +9144,32 @@ msgstr "평범하게 편집"
 msgid "Edit in Recovery Mode"
 msgstr "복구 모드에서 편집"
 
+msgid "Convert Full Project"
+msgstr "전체 프로젝트 변환"
+
 msgid "See Migration Guide"
 msgstr "마이그레이션 가이드 보기"
+
+msgid ""
+"This option will perform full project conversion, updating scenes, resources "
+"and scripts from Godot 3 to work in Godot 4.\n"
+"\n"
+"Note that this is a best-effort conversion, i.e. it makes upgrading the "
+"project easier, but it will not open out-of-the-box and will still require "
+"manual adjustments.\n"
+"\n"
+"IMPORTANT: Make sure to backup your project before converting, as this "
+"operation makes it impossible to open it in older versions of Godot."
+msgstr ""
+"이것은 씬이나 리소스, 스크립트를 포함한 프로젝트 전체를 Godot 3에서 Godot 4에 "
+"맞게 변환합니다.\n"
+"\n"
+"이것은 가장 힘이 덜 드는 선택지이지만, 그렇다고 해도 프로젝트가 아무 문제 없"
+"이 작동하지는 않을 것이며 여전히 여러 것들을 수동으로 조정해주어야 할 것입니"
+"다.\n"
+"\n"
+"중요: 반드시 변환하기 전에 프로젝트를 어딘가에 백업해 두세요. 이 작업은 이전 "
+"버전의 Godot에서 프로젝트를 열지 못하게 됩니다."
 
 msgid "Error"
 msgstr "오류"
@@ -8215,6 +9227,9 @@ msgstr "표시 배율"
 
 msgid "Network Mode"
 msgstr "네트워크 모드"
+
+msgid "Check for Updates"
+msgstr "업데이트 확인"
 
 msgid "Directory Naming Convention"
 msgstr "디렉터리 명명 규정"
@@ -8288,6 +9303,9 @@ msgstr "플레이 중인 커스텀 씬을 다시 불러옵니다."
 
 msgid "Reload the played main scene."
 msgstr "플레이 중인 메인 씬을 다시 불러옵니다."
+
+msgid "Failed to run the project because the project.godot file is missing."
+msgstr "project.godot 파일이 누락되어 프로젝트를 실행하는 데 실패했습니다."
 
 msgid ""
 "Movie Maker mode is enabled, but no movie file path has been specified.\n"
@@ -8547,6 +9565,17 @@ msgstr ""
 "display/display_server/driver 고급 프로젝트\n"
 "설정에서 HDR 출력을 지원하는 드라이브로\n"
 "변경하세요."
+
+msgid ""
+"Change the rendering/renderer/rendering_method\n"
+"project setting to a renderer that supports HDR output and\n"
+"the rendering/rendering_device/driver advanced project\n"
+"setting to a driver that supports HDR output."
+msgstr ""
+"rendering/renderer/rendering_method 프로젝트\n"
+"설정에서 HDR 출력을 지원하는 렌더러로 및\n"
+"rendering/rendering_device/driver 고급 프로젝트\n"
+"설정에서 HDR 출력을 지원하는 드라이버로 변경하세요."
 
 msgid "%s+Drag: Rotate selected node around pivot."
 msgstr "%s+드래그: 선택된 노드를 피벗 주위로 회전시킵니다."
@@ -9313,8 +10342,132 @@ msgstr "알림이 AABB 바꾸기"
 msgid "Low"
 msgstr "낮음"
 
+msgid "Moderate"
+msgstr "중간"
+
 msgid "High"
 msgstr "높음"
+
+msgid "Subdivisions: %s"
+msgstr "분할: %s"
+
+msgid "Cell size: %s"
+msgstr "셀 크기: %s"
+
+msgid "Video RAM size: %s MB (%s)"
+msgstr "비디오 RAM 크기: %s MB (%s)"
+
+msgid "Bake SDF"
+msgstr "SDF 굽기"
+
+msgid ""
+"No faces detected during GPUParticlesCollisionSDF3D bake.\n"
+"Check whether there are visible meshes matching the bake mask within its "
+"extents."
+msgstr ""
+"GPUParticlesCollisionSDF3D를 굽는 중 감지된 면이 없습니다.\n"
+"이 범위 내에 일치하는 굽기 마스크를 지닌 보이는 메시가 있는지 확인하세요."
+
+msgid "Select path for SDF Texture"
+msgstr "SDF 텍스처에 대한 경로 선택"
+
+msgid ""
+"Can't determine a save path for lightmap images.\n"
+"Save your scene and try again."
+msgstr ""
+"라이트맵 이미지를 위한 저장 경로를 결정할 수 없습니다.\n"
+"씬을 저장하고 다시 시도하세요."
+
+msgid ""
+"No meshes with lightmapping support to bake. Make sure they contain UV2 data "
+"and their Global Illumination property is set to Static."
+msgstr ""
+"라이트매핑 굽기를 지원하는 메시가 없습니다. 메시에 UV2 데이터가 포함되어 있고 "
+"메시의 글로벌 일루미네이션 속성이 정적으로 설정되어 있는지 확인해 주세요."
+
+msgid ""
+"To import a scene with lightmapping support, set Meshes > Light Baking to "
+"Static Lightmaps in the Import dock."
+msgstr ""
+"라이트매핑 지원으로 씬을 가져오려면, 가져오기 독에서 매시 > Light Baking to "
+"Static Lightmaps를 설정하세요."
+
+msgid ""
+"To enable lightmapping support on a primitive mesh, edit the PrimitiveMesh "
+"resource in the inspector and check Add UV2."
+msgstr ""
+"프리미티브 매시에서 라이트매핑 지원을 활성화하려면, 인스펙터에서 "
+"PrimitiveMesh 리소스를 편집하고 UV2 추가를 체크하세요."
+
+msgid ""
+"To enable lightmapping support on a CSG mesh, select the root CSG node and "
+"choose CSG > Bake Mesh Instance at the top of the 3D editor viewport.\n"
+"Select the generated MeshInstance3D node and choose Mesh > Unwrap UV2 for "
+"Lightmap/AO at the top of the 3D editor viewport."
+msgstr ""
+"CSG 메시에서 라이트매핑 지원을 활성화하려면, 루트 CSG 노드를 선택하고 3D 편집"
+"기 뷰포트의 상단에서 CSG > 메시 인스턴스 굽기를 선택하세요.\n"
+"생성된 MeshInstance3D 노드를 선택하고 3D 편집기 뷰포트의 상단에서 메시 > 라이"
+"트맵/AO를 위한 UV2 풀기를 선택하세요."
+
+msgid ""
+"Failed creating lightmap images. Make sure the lightmap destination path is "
+"writable."
+msgstr ""
+"라이트맵 이미지 생성에 실패했습니다. 쓰기 가능한 경로인지 확인해 주세요."
+
+msgid "No editor scene root found."
+msgstr "편집기 씬의 루트를 찾을 수 없습니다."
+
+msgid "Lightmap data is not local to the scene."
+msgstr "라이트맵 데이터가 씬에 로컬이 아닙니다."
+
+msgid ""
+"Maximum texture size is too small for the lightmap images.\n"
+"While this can be fixed by increasing the maximum texture size, it is "
+"recommended you split the scene into more objects instead."
+msgstr ""
+"최대 텍스처 크기가 라이트맵 이미지에 비해 너무 작습니다.\n"
+"최대 텍스처 크기를 늘려 해결할 수 있지만, 대신 씬을 더 많은 오브젝트로 분할하"
+"는 것이 좋습니다."
+
+msgid ""
+"Failed creating lightmap images. Make sure all meshes to bake have the "
+"Lightmap Size Hint property set high enough, and the LightmapGI's Texel Scale "
+"value is not too low."
+msgstr ""
+"라이트맵 이미지 생성에 실패했습니다. 굽기 위해 선택한 모든 메시가 충분히 높은 "
+"라이트맵 크기 힌트 값을 지니고 있는지, 라이트맵GI의 텍셀 스케일 값이 너무 낮"
+"진 않은지 확인하세요."
+
+msgid ""
+"Failed fitting a lightmap image into an atlas. This should never happen and "
+"should be reported."
+msgstr ""
+"라이트맵 이미지를 아틀라스에 맞추는 데 실패했습니다. 이런 일이 발생해서는 안 "
+"되며, 보고되어야 합니다."
+
+msgid "Bake Lightmaps"
+msgstr "라이트맵 굽기"
+
+msgid "Lightmap baking is not supported on this GPU (%s)."
+msgstr "라이트맵 굽기는 이 GPU (%s)에서는 지원되지 않습니다."
+
+msgid "Lightmaps cannot be baked on %s."
+msgstr "%s에는 라이트맵을 구울 수 없습니다."
+
+msgid ""
+"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
+"compile-time."
+msgstr ""
+"라이트맵을 구울 수 없습니다. 컴파일 시점에 `lightmapper_rd` 모듈이 비활성화되"
+"었습니다."
+
+msgid "LightMap Bake"
+msgstr "LightMap 굽기"
+
+msgid "Select lightmap bake file:"
+msgstr "라이트맵을 구울 파일 선택:"
 
 msgid "First Light"
 msgstr "주요 조명"
@@ -9901,8 +11054,17 @@ msgstr "미리보기 환경 땅 색상 설정"
 msgid "Set Preview Environment Energy"
 msgstr "미리보기 환경 에너지 설정"
 
+msgid "Set Preview Environment Ambient Occlusion"
+msgstr "미리보기 환경 앰비언트 오클루전 설정"
+
+msgid "Set Preview Environment Glow"
+msgstr "미리보기 환경 빛번짐 설정"
+
 msgid "Set Preview Environment Tonemap"
 msgstr "미리보기 환경 톤맵 설정"
+
+msgid "Set Preview Environment Global Illumination"
+msgstr "미리보기 환경 글로벌 일루미네이션 설정"
 
 msgid "Transform Mode"
 msgstr "변형 모드"
@@ -10236,8 +11398,17 @@ msgstr "땅 색상"
 msgid "Sky Energy"
 msgstr "하늘빛 강도"
 
+msgid "AO"
+msgstr "AO"
+
+msgid "Glow"
+msgstr "빛번짐"
+
 msgid "Tonemap"
 msgstr "톤맵"
+
+msgid "GI"
+msgstr "GI"
 
 msgid "Post Process"
 msgstr "후처리"
@@ -10291,6 +11462,16 @@ msgstr "%s도로 회전."
 
 msgid "Move Camera \"%s\""
 msgstr "카메라 \"%s\" 이동"
+
+msgid ""
+"This debug draw mode is only supported when using the Forward+ or Mobile "
+"renderer."
+msgstr ""
+"이 디버그 그리기 모드는 Forward+ 또는 모바일 렌더러를 사용할 때에만 지원됩니"
+"다."
+
+msgid "This debug draw mode is only supported when using the Forward+ renderer."
+msgstr "이 디버그 그리기 모드는 Forward+ 렌더러를 사용할 때에만 지원됩니다."
 
 msgid "Following %s"
 msgstr "%s 따라가기"
@@ -10472,8 +11653,127 @@ msgstr "와이어프레임 표시"
 msgid "Display Overdraw"
 msgstr "오버드로 표시"
 
+msgid "Display Lighting"
+msgstr "조명 표시"
+
 msgid "Display Unshaded"
 msgstr "셰이더 없이 표시"
+
+msgid "Directional Shadow Splits"
+msgstr "방향성 그림자 분할"
+
+msgid ""
+"Displays directional shadow splits in different colors to make adjusting "
+"split thresholds easier. \n"
+"Red: 1st split (closest to the camera), Green: 2nd split, Blue: 3rd split, "
+"Yellow: 4th split (furthest from the camera)"
+msgstr ""
+"분할 임계값 조정을 용이하게 하기 위해 방향 그림자 분할을 서로 다른 색상으로 표"
+"시합니다.\n"
+"빨간색: 1차 분할 (카메라에 가장 가까움), 녹색: 2차 분할, 파란색: 3차 분할, 노"
+"란색: 4차 분할 (카메라에서 가장 멀리 떨어져 있음)"
+
+msgid "Normal Buffer"
+msgstr "법선 버퍼"
+
+msgid "Shadow Atlas"
+msgstr "그림자 아틀라스"
+
+msgid ""
+"Displays the shadow atlas used for positional (omni/spot) shadow mapping.\n"
+"Requires a visible OmniLight3D or SpotLight3D node with shadows enabled to "
+"have a visible effect."
+msgstr ""
+"위치 (전방향/스포트) 그림자 매핑에 사용되는 그림자 아틀라스를 표시합니다.\n"
+"가시적인 효과를 얻으려면 그림자가 활성화된 보이는 OmniLight3D 또는 "
+"SpotLight3D 노드가 필요합니다."
+
+msgid "Directional Shadow Map"
+msgstr "방향성 그림자 맵"
+
+msgid ""
+"Displays the shadow map used for directional shadow mapping.\n"
+"Requires a visible DirectionalLight3D node with shadows enabled to have a "
+"visible effect."
+msgstr ""
+"방향성 그림자 매핑에 사용되는 그림자 맵을 표시합니다.\n"
+"가시적인 효과를 얻으려면 그림자가 활성화된 DirectionalLight3D 노드가 표시되어"
+"야 합니다."
+
+msgid "Decal Atlas"
+msgstr "데칼 아틀라스"
+
+msgid "AreaLight3D Atlas"
+msgstr "AreaLight3D 아틀라스"
+
+msgid "VoxelGI Lighting"
+msgstr "VoxelGI 명암"
+
+msgid ""
+"Requires a visible VoxelGI node that has been baked to have a visible effect."
+msgstr "가시적인 효과를 얻으려면 구워진 VoxelGI 노드가 표시되어야 합니다."
+
+msgid "VoxelGI Albedo"
+msgstr "VoxelGI 알베도"
+
+msgid "VoxelGI Emission"
+msgstr "VoxelGI 방출"
+
+msgid "SDFGI Cascades"
+msgstr "SDFGI 캐스케이드"
+
+msgid "Requires SDFGI to be enabled in Environment to have a visible effect."
+msgstr "가시적인 효과를 얻으려면 환경에서 SDFGI가 활성화되어야 합니다."
+
+msgid "SDFGI Probes"
+msgstr "SDFGI 프로브"
+
+msgid ""
+"Left-click a SDFGI probe to display its occlusion information (white = not "
+"occluded, red = fully occluded).\n"
+"Requires SDFGI to be enabled in Environment to have a visible effect."
+msgstr ""
+"SDFGI 프로브를 왼쪽 클릭하여 오클루전 정보를 표시합니다 (하양 = 가려지지 않"
+"음, 빨강 = 완전히 가려짐).\n"
+"가시적인 효과를 얻으려면 환경에서 SDFGI가 활성화되어야 합니다."
+
+msgid "Scene Luminance"
+msgstr "씬 광도"
+
+msgid ""
+"Displays the scene luminance computed from the 3D buffer. This is used for "
+"Auto Exposure calculation.\n"
+"Requires Auto Exposure to be enabled in CameraAttributes to have a visible "
+"effect."
+msgstr ""
+"3D 버퍼에서 계산된 씬 휘도를 표시합니다. 이는 자동 노출 계산에 사용됩니다.\n"
+"가시적인 효과를 얻으려면 CameraAttributes에서 자동 노출이 활성화되어야 합니다."
+
+msgid "SSAO"
+msgstr "SSAO"
+
+msgid ""
+"Displays the screen-space ambient occlusion buffer. Requires SSAO to be "
+"enabled in Environment to have a visible effect."
+msgstr ""
+"화면 공간 앰비언트 오클루전 버퍼를 표시합니다. 가시적인 효과를 얻으려면 환경에"
+"서 SSAO가 활성화되어야 합니다."
+
+msgid "SSIL"
+msgstr "SSIL"
+
+msgid ""
+"Displays the screen-space indirect lighting buffer. Requires SSIL to be "
+"enabled in Environment to have a visible effect."
+msgstr ""
+"화면 공간 간접 조명 버퍼를 표시합니다. 가시적인 효과를 얻으려면 환경에서 SSIL"
+"이 활성화되어야 합니다."
+
+msgid "VoxelGI/SDFGI Buffer"
+msgstr "VoxelGI/SDFGI 버퍼"
+
+msgid "Requires SDFGI or VoxelGI to be enabled to have a visible effect."
+msgstr "가시적인 효과를 얻으려면 SDFGI 또는 VoxelGI가 활성화되어야 합니다."
 
 msgid "Disable Mesh LOD"
 msgstr "메시 LOD 비활성화"
@@ -10483,6 +11783,69 @@ msgid ""
 "distance from the camera."
 msgstr ""
 "카메라와의 거리에 관계없이 모든 메시를 최고 수준의 디테일로 렌더링합니다."
+
+msgid "OmniLight3D Cluster"
+msgstr "OmniLight3D 클러스터"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one OmniLight3D."
+msgstr "하나 이상의 OmniLight3D에 의해 영향을 받는 픽셀의 타일을 강조합니다."
+
+msgid "SpotLight3D Cluster"
+msgstr "SpotLight3D 클러스터"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one SpotLight3D."
+msgstr "하나 이상의 SpotLight3D에 의해 영향을 받는 픽셀의 타일을 강조합니다."
+
+msgid "AreaLight3D Cluster"
+msgstr "AreaLight3D 클러스터"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one AreaLight3D."
+msgstr "하나 이상의 AreaLight3D에 의해 영향을 받는 픽셀 타일을 강조합니다."
+
+msgid "Decal Cluster"
+msgstr "데칼 클러스터"
+
+msgid "Highlights tiles of pixels that are affected by at least one Decal."
+msgstr "하나 이상의 데칼에 의해 영향을 받는 픽셀 타일을 강조 표시합니다."
+
+msgid "ReflectionProbe Cluster"
+msgstr "ReflectionProbe 클러스터"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one ReflectionProbe."
+msgstr ""
+"하나 이상의 리플렉션 프로브에 의해 영향을 받는 픽셀 타일을 강조 표시합니다."
+
+msgid "Occlusion Culling Buffer"
+msgstr "오클루전 컬링 버퍼"
+
+msgid ""
+"Represents occluders with black pixels. Requires occlusion culling to be "
+"enabled to have a visible effect."
+msgstr ""
+"검은 픽셀로 오클루더를 나타냅니다. 가시적인 효과를 내려면 오클루전 컬링이 활성"
+"화되어야 합니다."
+
+msgid "Motion Vectors"
+msgstr "모션 벡터"
+
+msgid ""
+"Represents motion vectors with colored lines in the direction of motion. Gray "
+"dots represent areas with no per-pixel motion."
+msgstr ""
+"모션 방향으로 색상이 지정된 선으로 모션 벡터를 나타냅니다. 회색 점은 픽셀당 모"
+"션이 없는 영역을 나타냅니다."
+
+msgid "Internal Buffer"
+msgstr "내부 버퍼"
+
+msgid ""
+"Shows the scene rendered in linear colorspace before any tonemapping or post-"
+"processing."
+msgstr "톤 매핑 또는 후처리 전에 선형 색 공간으로 렌더링된 씬을 표시합니다."
 
 msgid "Display Advanced..."
 msgstr "고급 표시..."
@@ -10861,6 +12224,21 @@ msgstr "본 변형"
 
 msgid "Play IK"
 msgstr "IK 재생"
+
+msgid "Voxel GI data is not local to the scene."
+msgstr "Voxel GI 데이터가 씬에 로컬이 아닙니다."
+
+msgid "Voxel GI data is part of an imported resource."
+msgstr "Voxel GI 데이터가 가져온 리소스의 일부입니다."
+
+msgid "Voxel GI data is an imported resource."
+msgstr "Voxel GI 데이터가 가져온 리소스입니다."
+
+msgid "Bake VoxelGI"
+msgstr "VoxelGI 굽기"
+
+msgid "Select path for VoxelGI Data File"
+msgstr "VoxelGI 데이터 파일 경로 선택"
 
 msgid "Configure Snap"
 msgstr "스냅 구성"
@@ -12942,17 +14320,19 @@ msgid "Importing theme failed. File is not a text editor theme file (.tet)."
 msgstr ""
 "테마 가져오기를 실패했습니다. 파일이 텍스트 편집기 테마 파일(.tet)이 아닙니다."
 
-msgid "Importing theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
+msgid ""
+"Importing theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
 msgstr ""
-"테마 가져오기를 실패했습니다. 파일 이름은 'Default', 'Custom', 또는 'Classic 2' "
+"테마 가져오기를 실패했습니다. 파일 이름은 'Default', 'Custom', 또는 'Godot 2' "
 "일 수 없습니다."
 
 msgid "Importing theme failed. Failed to copy theme file."
 msgstr "테마 가져오기를 실패했습니다. 테마 파일 복사에 실패했습니다."
 
-msgid "Saving theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
+msgid ""
+"Saving theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
 msgstr ""
-"테마 저장에 실패했습니다. 파일 이름은 'Default', 'Custom', 또는 'Classic 2' 일 "
+"테마 저장에 실패했습니다. 파일 이름은 'Default', 'Custom', 또는 'Godot 2' 일 "
 "수 없습니다."
 
 msgid "Saving theme failed."
@@ -12991,8 +14371,8 @@ msgstr "테마 가져오기"
 msgid "Save Theme As..."
 msgstr "테마를 다른 이름으로 저장..."
 
-msgid "Open '%s' in online documentation."
-msgstr "Iron Engine 온라인 문서에서 '%s'을(를) 엽니다."
+msgid "Open '%s' in Godot online documentation."
+msgstr "Godot 온라인 문서에서 '%s'을(를) 엽니다."
 
 msgid "Open in Online Docs"
 msgstr "온라인 문서에서 열기"
@@ -13000,8 +14380,8 @@ msgstr "온라인 문서에서 열기"
 msgid "Online Docs"
 msgstr "온라인 문서"
 
-msgid "Open online documentation."
-msgstr "Iron Engine 온라인 문서를 엽니다."
+msgid "Open Godot online documentation."
+msgstr "Godot 온라인 문서를 엽니다."
 
 msgid "Find..."
 msgstr "찾기..."
@@ -13426,14 +14806,41 @@ msgstr "PulseAudio"
 msgid "ALSA"
 msgstr "ALSA"
 
+msgid "RenderingDevice"
+msgstr "RenderingDevice"
+
+msgid "Forward+ Renderer"
+msgstr "Forward+ 렌더러"
+
+msgid "Mobile Renderer"
+msgstr "모바일 렌더러"
+
+msgid "Vulkan"
+msgstr "Vulkan"
+
+msgid "D3D12"
+msgstr "D3D12"
+
+msgid "Metal"
+msgstr "Metal"
+
 msgid "OpenGL"
 msgstr "OpenGL"
 
 msgid "Physics Server (2D)"
 msgstr "물리 서버 (2D)"
 
+msgid "Godot Physics (2D)"
+msgstr "Godot 물리 (2D)"
+
 msgid "Physics Server (3D)"
 msgstr "물리 서버 (3D)"
+
+msgid "Godot Physics (3D)"
+msgstr "Godot 물리 (3D)"
+
+msgid "Jolt Physics"
+msgstr "Jolt 물리"
 
 msgid "Text Server: Fallback"
 msgstr "텍스트 서버: 폴백"
@@ -13498,11 +14905,44 @@ msgstr "PulseAudio 오디오 드라이버 (Linux 전용)."
 msgid "ALSA audio driver (Linux only)."
 msgstr "ALSA 오디오 드라이버 (Linux 전용)."
 
+msgid ""
+"RenderingDevice-based rendering (if disabled, the OpenGL backend is required)."
+msgstr ""
+"RenderingDevice 기반 렌더링 (비활성화되어 있으면 OpenGL 백엔드가 필요합니다)."
+
+msgid "Forward+ renderer for advanced 3D graphics."
+msgstr "고급 3D 그래픽을 위한 Forward+ 렌더러."
+
+msgid "Mobile renderer for less advanced 3D graphics."
+msgstr "덜 고급 3D 그래픽을 위한 모바일 렌더러."
+
+msgid "Vulkan backend of RenderingDevice."
+msgstr "RenderingDevice의 Vulkan 백엔드."
+
+msgid "Direct3D 12 backend of RenderingDevice."
+msgstr "RenderingDevice의 Direct3D 12 백엔드."
+
+msgid "Metal backend of RenderingDevice (Apple arm64 only)."
+msgstr "RenderingDevice의 Metal 백엔드 (Apple arm64 전용)."
+
+msgid "OpenGL backend (if disabled, the RenderingDevice backend is required)."
+msgstr ""
+"OpenGL 기반 렌더링 (비활성화된 경우, RenderingDevice 백엔드가 필요합니다)."
+
 msgid "PhysicsServer and capabilities for 2D."
 msgstr "2D를 위한 PhysicsServer와 능력."
 
+msgid "Godot Physics backend (2D)."
+msgstr "Godot 물리 백엔드 (2D)."
+
 msgid "PhysicsServer and capabilities for 3D."
 msgstr "3D를 위한 PhysicsServer와 능력."
+
+msgid "Godot Physics backend (3D)."
+msgstr "Godot 물리 백엔드 (3D)."
+
+msgid "Jolt Physics backend (3D only)."
+msgstr "Jolt 물리 백엔드 (3D 전용)."
 
 msgid ""
 "Fallback implementation of Text Server\n"
@@ -13567,6 +15007,13 @@ msgid ""
 msgstr ""
 "현재 프로젝트의 모든 파일을 스캔하여 사용된 클래스를 감지할 것입니다.\n"
 "첫 스캔에는 특히 대규모 프로젝트에서 시간이 걸릴 수 있음을 참고하세요."
+
+msgid ""
+"Warning: Class detection for C# scripts is not currently available, and such "
+"files will be ignored."
+msgstr ""
+"경고: C# 스크립트에 대한 클래스 감지를 현재 사용할 수 없으므로, 이러한 파일은 "
+"무시됩니다."
 
 msgid ""
 "Clear cache of used classes per file? This will make it so that those files "
@@ -13685,6 +15132,9 @@ msgstr "3D 씬을 보고 편집할 수 있도록 합니다."
 msgid "Allows to edit scripts using the integrated script editor."
 msgstr "통합 스크립트 편집기를 사용하여 스크립트를 편집할 수 있도록 합니다."
 
+msgid "Provides built-in access to the Asset Store."
+msgstr "애셋 스토어로의 내장 접근을 제공합니다."
+
 msgid "Allows editing the node hierarchy in the Scene dock."
 msgstr "씬 독에서 노드 계층 구조를 편집할 수 있도록 합니다."
 
@@ -13786,8 +15236,8 @@ msgstr "사용 가능한 클래스와 속성을 편집하려면 프로필을 만
 msgid "New profile name:"
 msgstr "새 프로필 이름:"
 
-msgid "Iron Engine Feature Profile"
-msgstr "Iron Engine 기능 프로필"
+msgid "Godot Feature Profile"
+msgstr "Godot 기능 프로필"
 
 msgid "Import Profile(s)"
 msgstr "프로필 가져오기"
@@ -14074,6 +15524,9 @@ msgstr "입력 액션 이름 바꾸기"
 msgid "Update Input Action Order"
 msgstr "입력 액션 순서 업데이트"
 
+msgid "Project Settings (project.godot)"
+msgstr "프로젝트 설정 (project.godot)"
+
 msgid "Select a Setting or Type its Name"
 msgstr "설정을 선택하거나 그 이름을 입력"
 
@@ -14160,6 +15613,25 @@ msgstr "셰이더 편집기"
 
 msgid "Toggle Shader Editor Dock"
 msgstr "셰이더 편집기 독 토글"
+
+msgid "No valid shader stages found."
+msgstr "올바른 셰이더 스테이지를 찾을 수 없습니다."
+
+msgid "Shader stage compiled without errors."
+msgstr "셰이더 스테이지를 오류 없이 컴파일했습니다."
+
+msgid ""
+"File structure for '%s' contains unrecoverable errors:\n"
+"\n"
+msgstr ""
+"'%s'의 파일 구조에 복구할 수 없는 오류가 포함되어 있습니다:\n"
+"\n"
+
+msgid "ShaderFile"
+msgstr "셰이더파일"
+
+msgid "Toggle ShaderFile Dock"
+msgstr "셰이더파일 독 토글"
 
 msgid "Set Shader Global Variable"
 msgstr "셰이더 전역 변수 설정"
@@ -14879,6 +16351,54 @@ msgstr "보간 클립:"
 
 msgid "Hold Previous:"
 msgstr "이전 유지:"
+
+msgid "Determining optimal atlas size"
+msgstr "최적의 아틀라스 크기 찾는 중"
+
+msgid "Blitting albedo and emission"
+msgstr "알베도와 에미션을 블리팅하는 중"
+
+msgid "Plotting mesh into acceleration structure %d/%d"
+msgstr "메시를 가속 구조에 그리는 중 %d/%d"
+
+msgid "Optimizing acceleration structure"
+msgstr "가속 구조를 최적화하는 중"
+
+msgid "Denoising %d%%"
+msgstr "노이즈 감소 중 %d%%"
+
+msgid "Begin Bake"
+msgstr "굽기 시작"
+
+msgid "Preparing shaders"
+msgstr "셰이더 준비 중"
+
+msgid "Un-occluding geometry"
+msgstr "지오메트리 오클루전 해제 중"
+
+msgid "Plot direct lighting"
+msgstr "직접 조명 그리기"
+
+msgid "Plot direct lighting %d%%"
+msgstr "직접광 그리는 중 %d%%"
+
+msgid "Integrate indirect lighting"
+msgstr "간접 조명 통합"
+
+msgid "Integrate indirect lighting %d%%"
+msgstr "간접 라이팅 통합 %d%%"
+
+msgid "Baking light probes"
+msgstr "라이트 프로브 굽는 중"
+
+msgid "Integrating light probes %d%%"
+msgstr "라이트 프로브 통합 중 %d%%"
+
+msgid "Denoising"
+msgstr "노이즈 감소 중"
+
+msgid "Retrieving textures"
+msgstr "텍스처 받아오는 중"
 
 msgid "Class name can't be a reserved keyword"
 msgstr "클래스 이름은 키워드가 될 수 없음"
@@ -16364,8 +17884,8 @@ msgid ""
 "Atlas setup. Add/Remove tiles tool (use the shift key to create big tiles, "
 "control for rectangle editing)."
 msgstr ""
-"아틀라스 설정입니다. 타일을 추가/제거합니다 (Shift 키로 큰 타일을 만들고, "
-"Ctrl 키로 여러 타일을 조작할 수 있습니다)."
+"아틀라스 설정. 타일을 추가/제거합니다 (Shift 키로 큰 타일을 만들고, Ctrl 키로 "
+"여러 타일을 조작할 수 있습니다)."
 
 msgid "Select tiles."
 msgstr "타일을 선택합니다."
@@ -16855,6 +18375,16 @@ msgstr "머티리얼에서 매개변수 복사"
 msgid "Paste Parameters To Material"
 msgstr "머티리얼으로 매개변수 붙여넣기"
 
+msgid "Forward+/Mobile"
+msgstr "Forward+/모바일"
+
+msgid ""
+"Only supported in the Forward+ and Mobile rendering methods, not "
+"Compatibility."
+msgstr ""
+"Forward+ 및 모바일 렌더링 메서드에서만 지원되며, 호환성에서는 지원되지 않습니"
+"다."
+
 msgid "Create Shader Node"
 msgstr "셰이더 노드 만들기"
 
@@ -17025,8 +18555,8 @@ msgstr "불리언 상수입니다."
 msgid "Boolean parameter."
 msgstr "불리언 매개변수입니다."
 
-msgid "Translated to '%s' in Iron shading language."
-msgstr "Iron Engine 셰이딩 언어에서 '%s'로 번역됩니다."
+msgid "Translated to '%s' in Godot Shading Language."
+msgstr "Godot 셰이딩 언어에서 '%s'로 번역됩니다."
 
 msgid "'%s' input parameter for all shader modes."
 msgstr "모든 셰이더 모드를 위한 '%s' 입력 매개변수입니다."
@@ -17744,15 +19274,22 @@ msgid ""
 "A rectangular area with a description string for better graph organization."
 msgstr "더 나은 그래프 조직을 위한 설명 문자열이 있는 직사각형 영역입니다."
 
-msgid "Custom Iron shader language expression, with custom amount of input and output ports. This is a direct injection of code into the vertex/fragment/light function, do not use it to write the function declarations inside."
+msgid ""
+"Custom Godot Shader Language expression, with custom amount of input and "
+"output ports. This is a direct injection of code into the vertex/fragment/"
+"light function, do not use it to write the function declarations inside."
 msgstr ""
-"커스텀 입력 및 출력 포트의 양으로 된 커스텀 Iron Engine 셰이더 언어 표현식입니다. 버"
+"커스텀 입력 및 출력 포트의 양으로 된 커스텀 Godot 셰이더 언어 표현식입니다. 버"
 "텍스/프래그먼트/라이트 함수 안에 직접 코드를 넣는 것이므로 코드 안에 함수 선언"
 "을 작성하는 용도로 사용하지 마세요."
 
-msgid "Custom Iron shader language expression, which is placed on top of the resulted shader. You can place various function definitions inside and call it later in the Expressions. You can also declare varyings, parameters and constants."
+msgid ""
+"Custom Godot Shader Language expression, which is placed on top of the "
+"resulted shader. You can place various function definitions inside and call "
+"it later in the Expressions. You can also declare varyings, parameters and "
+"constants."
 msgstr ""
-"결과 셰이더 위에 배치되는 커스텀 Iron Engine 셰이더 언어 표현식입니다. 안에 다양한 "
+"결과 셰이더 위에 배치되는 커스텀 Godot 셰이더 언어 표현식입니다. 안에 다양한 "
 "함수 선언을 작성하고 표현식에서 호출할 수 있습니다. Varying, 매개변수, 상수도 "
 "선언할 수 있습니다."
 
@@ -17931,9 +19468,11 @@ msgid "\"Min SDK\" should be a valid integer, but got \"%s\" which is invalid."
 msgstr ""
 "\"최소 SDK\"는 올바른 정수여야 하지만, 다음 값은 올바르지 않습니다(\"%s\")."
 
-msgid "\"Min SDK\" cannot be lower than %d, which is the version needed by the Iron Engine library."
+msgid ""
+"\"Min SDK\" cannot be lower than %d, which is the version needed by the Godot "
+"library."
 msgstr ""
-"\"최소 SDK\"는 Iron Engine 라이브러리에 필요한 버전인 %d보다 낮을 수 없습니다."
+"\"최소 SDK\"는 Godot 라이브러리에 필요한 버전인 %d보다 낮을 수 없습니다."
 
 msgid ""
 "\"Target SDK\" can only be overridden when \"Use Gradle Build\" is enabled."
@@ -18062,6 +19601,16 @@ msgid ""
 msgstr ""
 "\"대상 SDK\"(%d)는 디폴트 버전(%d)보다 높아야 합니다. 이것은 동작하지만, 테스"
 "트되지 않았고 불안정할 수 있습니다."
+
+msgid ""
+"The \"%s\" renderer is designed for Desktop devices, and is not suitable for "
+"Android devices."
+msgstr ""
+"\"%s\" 렌더러는 데스크톱 기기용으로 설계되었고, Android 기기에 적합하지 않습니"
+"다."
+
+msgid "\"Min SDK\" should be greater or equal to %d for the \"%s\" renderer."
+msgstr "\"최소 SDK\"는 \"%s\" 렌더러를 위해 %d보다 크거나 같아야 합니다."
 
 msgid ""
 "The project name does not meet the requirement for the package name format "
@@ -18213,6 +19762,9 @@ msgstr "APK를 정렬 중..."
 
 msgid "Could not unzip temporary unaligned APK."
 msgstr "임시 정렬되지 않은 APK의 압축을 풀 수 없었습니다."
+
+msgid "Metal renderer require iOS 14+."
+msgstr "Metal 렌더러는 iOS 14 이상이 필요합니다."
 
 msgid "Debug Script Export"
 msgstr "디버그 스크립트 내보내기"
@@ -18668,10 +20220,12 @@ msgstr "파일을 읽을 수 없음: \"%s\"."
 msgid "PWA"
 msgstr "프로그레시브 웹 앱"
 
-msgid "Exporting to Web is currently not supported when using C#/.NET."
+msgid ""
+"Exporting to Web is currently not supported in Godot 4 when using C#/.NET. "
+"Use Godot 3 to target Web with C#/Mono instead."
 msgstr ""
-"C#/.NET을 사용하는 Iron Engine 4에서는 아직 웹으로 내보내기를 지원하지 않습니다. 웹"
-"을 대상으로 하려면 대신 C#/Mono를 사용하는 Iron Engine 3을 사용하세요."
+"C#/.NET을 사용하는 Godot 4에서는 아직 웹으로 내보내기를 지원하지 않습니다. 웹"
+"을 대상으로 하려면 대신 C#/Mono를 사용하는 Godot 3을 사용하세요."
 
 msgid ""
 "If this project does not use C#, use a non-C# editor build to export the "
@@ -18830,6 +20384,15 @@ msgid ""
 msgstr ""
 "Particles2D 애니메이션은 \"Particles Animation\"이 활성화되어 있는 "
 "CanvasItemMaterial을 사용해야 합니다."
+
+msgid ""
+"Particle trails are only available when using the Forward+ or Mobile renderer."
+msgstr ""
+"입자 트레일은 Forward+ 또는 모바일 렌더러를 사용할 때만 사용 가능합니다."
+
+msgid ""
+"Particle sub-emitters are not available when using the Compatibility renderer."
+msgstr "입자 서브이미터는 호환성 렌더러를 사용할 때는 사용 가능하지 않습니다."
 
 msgid ""
 "A texture with the shape of the light must be supplied to the \"Texture\" "
@@ -19085,6 +20648,16 @@ msgstr ""
 "어의 오브젝트에도 그려지지 않을 것입니다.\n"
 "컬링 마스크 속성에서 하나 이상의 비트를 켜 주세요."
 
+msgid "Fog Volumes are only visible when using the Forward+ renderer."
+msgstr "안개 볼륨은 Forward+ 렌더러를 사용할 때만 보입니다."
+
+msgid ""
+"Fog Volumes need volumetric fog to be enabled in the scene's Environment in "
+"order to be visible."
+msgstr ""
+"씬의 Environment에서 볼류메트릭 안개가 활성화되어 있어야 안개 볼륨을 볼 수 있"
+"습니다."
+
 msgid "Nothing is visible because meshes have not been assigned to draw passes."
 msgstr "메시가 패스를 그리도록 지정하지 않아서, 아무 것도 보이지 않습니다."
 
@@ -19111,6 +20684,21 @@ msgid ""
 msgstr ""
 "트레일이 켜져 있지만, 하나 이상의 머티리얼이 누락되어 있거나 트레일 렌더링용으"
 "로 설정되지 않았습니다."
+
+msgid ""
+"Particle sub-emitters are only available when using the Forward+ or Mobile "
+"renderer."
+msgstr ""
+"입자 서브이미터는 Forward+ 또는 모바일 렌더러를 사용할 때만 사용 가능합니다."
+
+msgid ""
+"The Bake Mask has no bits enabled, which means baking will not produce any "
+"collision for this GPUParticlesCollisionSDF3D.\n"
+"To resolve this, enable at least one bit in the Bake Mask property."
+msgstr ""
+"굽기 마스크에 아무 비트도 설정되지 않았습니다. 즉, 구워도 이 "
+"GPUParticlesCollisionSDF3D에 대해 아무 콜리전도 만들어내지 않을 것입니다.\n"
+"굽기 마스크 속성에서 하나 이상의 비트를 설정해 주세요."
 
 msgid ""
 "Detecting settings with no target set! IterateIK3D must have a target to work."
@@ -19153,6 +20741,65 @@ msgid ""
 "mode."
 msgstr ""
 "영역 조명 그림자를 렌더링하는 것은 호환성 렌더링 모드에서 구현되지 않습니다."
+
+msgid "Finding meshes, lights and probes"
+msgstr "메시와 라이트와 프로브를 찾는 중"
+
+msgid "Preparing geometry %d/%d"
+msgstr "지오메트리 준비 중 %d/%d"
+
+msgid "Creating probes"
+msgstr "프로브 생성 중"
+
+msgid "Creating probes from mesh %d/%d"
+msgstr "프로브를 메시에서 생성 중 %d/%d"
+
+msgid "Preparing Lightmapper"
+msgstr "Lightmapper 준비 중"
+
+msgid "Preparing Environment"
+msgstr "Environment 준비 중"
+
+msgid "Generating Probe Volumes"
+msgstr "프로브 볼륨 생성 중"
+
+msgid "Generating Probe Acceleration Structures"
+msgstr "프로브 가속 구조 생성 중"
+
+msgid ""
+"Lightmaps can only be baked from a GPU that supports the RenderingDevice "
+"backends.\n"
+"Your GPU (%s) does not support RenderingDevice, as it does not support "
+"Vulkan, Direct3D 12, or Metal.\n"
+"Lightmap baking will not be available on this device, although rendering "
+"existing baked lightmaps will work."
+msgstr ""
+"라이트맵은 RenderingDevice 백엔드를 지원하는 GPU에서만 구울 수 있습니다.\n"
+"사용 중인 GPU(%s)는 Vulkan, Direct3D 12, 또는 Metal을 지원하지 않으므로 "
+"RenderingDevice를 지원하지 않습니다.\n"
+"라이트맵 굽기는 이 기기에서 사용할 수 없지만, 기존에 구워진 라이트맵을 렌더링"
+"하는 것은 작동할 것입니다."
+
+msgid ""
+"The lightmap has no baked shadowmask textures. Please rebake with the "
+"Shadowmask Mode set to anything other than None."
+msgstr ""
+"라이드맵에 구워진 섀도우마스크 텍스처가 없습니다. 섀도우마스크 모드를 None 이"
+"외의 값으로 설정하여 다시 구워주세요."
+
+msgid ""
+"Lightmaps cannot be baked on %s. Rendering existing baked lightmaps will "
+"still work."
+msgstr ""
+"라이트맵을 %s에 구울 수 없습니다. 기존에 구워진 라이트맵을 렌더링하는 것은 여"
+"전히 작동할 것입니다."
+
+msgid ""
+"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
+"compile-time. Rendering existing baked lightmaps will still work."
+msgstr ""
+"라이트맵을 `lightmapper_rd` 모듈이 컴파일 시점에 비활성화되어서 구울 수 없습니"
+"다. 기존에 구워진 라이트맵을 렌더링하는 것은 여전히 작동할 것입니다."
 
 msgid "Forward axis and primary rotation axis must not be parallel."
 msgstr "정방향 축과 주요 회전축은 평행해서는 안 됩니다."
@@ -19482,6 +21129,45 @@ msgstr ""
 "GeometryInstance3D가 거리 기반으로 부드럽게 페이드 아웃되도록 구성되어 있지"
 "만, 페이드 전환 거리가 0으로 설정되어 있습니다.\n"
 "이를 해결하려면 가시성 범위 끝 여백을 0보다 큰 값으로 증가하세요."
+
+msgid ""
+"GeometryInstance3D transparency is only available when using the Forward+ "
+"renderer."
+msgstr ""
+"GeometryInstance3D 투명도는 Forward+ 렌더러를 사용할 때만 사용 가능합니다."
+
+msgid ""
+"GeometryInstance3D visibility range transparency fade is only available when "
+"using the Forward+ renderer."
+msgstr ""
+"GeometryInstance3D 가시성 범위 투명도 페이딩은 Forward+ 렌더러를 사용할 때만 "
+"사용 가능합니다."
+
+msgid "Plotting Meshes"
+msgstr "메시 구분 중"
+
+msgid "Generating Distance Field"
+msgstr "디스턴스 필드 생성 중"
+
+msgid "Finishing Plot"
+msgstr "구분 마치는 중"
+
+msgid ""
+"VoxelGI nodes are not supported when using the Compatibility renderer yet. "
+"Support will be added in a future release."
+msgstr ""
+"VoxelGI 노드는 호환성 렌더러를 사용할 때는 아직 지원되지 않습니다. 지원이 향"
+"후 릴리스에서 추가될 예정입니다."
+
+msgid "VoxelGI nodes are not supported when using the Dummy renderer."
+msgstr "VoxelGI 노드는 더미 렌더러를 사용할 때는 지원되지 않습니다."
+
+msgid ""
+"No VoxelGI data set, so this node is disabled. Bake static objects to enable "
+"GI."
+msgstr ""
+"설정된 VoxelGI 데이터가 없어서 이 노드는 비활성화되었습니다. 정적 오브젝트를 "
+"구워서 GI를 활성화하세요."
 
 msgid ""
 "To have any visible effect, WorldEnvironment requires its \"Environment\" "
@@ -19853,7 +21539,7 @@ msgid ""
 "Please check the Godot documentation for information about migration."
 msgstr ""
 "이 노드는 더 이상 사용되지 않으며 이후 버전에서는 제거될 것입니다.\n"
-"더 자세한 사항은 Iron Engine 문서를 참조해 주세요."
+"더 자세한 사항은 Godot 문서를 참조해 주세요."
 
 msgid ""
 "This node is marked as experimental and may be subject to removal or major "
@@ -20374,6 +22060,16 @@ msgstr "허용되는 인스턴스 uniform 인덱스는 [0..%d] 범위 안에 있
 
 msgid "'hint_screen_texture' is not supported in '%s' shaders."
 msgstr "'hint_screen_texture'는 '%s' 셰이더에서 지원되지 않습니다."
+
+msgid ""
+"'hint_normal_roughness_texture' is only available when using the Forward+ "
+"renderer."
+msgstr ""
+"'hint_normal_roughness_texture'는 Forward+ 렌더러를 사용할 때만 사용 가능합니"
+"다."
+
+msgid "'hint_normal_roughness_texture' is not supported in '%s' shaders."
+msgstr "'hint_normal_roughness_texture'는 '%s' 셰이더에서 지원되지 않습니다."
 
 msgid "'hint_depth_texture' is not supported in '%s' shaders."
 msgstr "'hint_depth_texture'는 '%s' 셰이더에서 지원되지 않습니다."

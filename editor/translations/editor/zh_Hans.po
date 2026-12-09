@@ -126,10 +126,10 @@
 # 张华 <user-87646@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Chinese (Simplified) (Iron Engine)\n"
+"Project-Id-Version: Chinese (Simplified) (Godot Engine)\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: 2018-01-20 12:15+0200\n"
-"PO-Revision-Date: 2026-11-15 22:58+0000\n"
+"PO-Revision-Date: 2026-11-26 02:51+0000\n"
 "Last-Translator: 风青山 <bee@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
 "projects/godot-engine/godot/zh_Hans/>\n"
@@ -1190,11 +1190,21 @@ msgstr "将动画库保存到文件：%s"
 msgid "Save Animation to File: %s"
 msgstr "将动画保存到文件：%s"
 
-msgid "The file you selected is an imported scene from a 3D model such as glTF or FBX.\n\nIn Iron Engine, 3D models can be imported as either scenes or animation libraries, which is why they show up here.\n\nIf you want to use animations from this 3D model, open the Advanced Import Settings\ndialog and save the animations using Actions... → Set Animation Save Paths,\nor import the whole scene as a single AnimationLibrary in the Import dock."
+msgid ""
+"The file you selected is an imported scene from a 3D model such as glTF or "
+"FBX.\n"
+"\n"
+"In Godot, 3D models can be imported as either scenes or animation libraries, "
+"which is why they show up here.\n"
+"\n"
+"If you want to use animations from this 3D model, open the Advanced Import "
+"Settings\n"
+"dialog and save the animations using Actions... → Set Animation Save Paths,\n"
+"or import the whole scene as a single AnimationLibrary in the Import dock."
 msgstr ""
 "您选择的文件是从 glTF 或 FBX 等 3D 模型导入的场景。\n"
 "\n"
-"在 Iron Engine 中，3D 模型可以作为场景或动画库导入，这就是它们出现在这里的原因。\n"
+"在 Godot 中，3D 模型可以作为场景或动画库导入，这就是它们出现在这里的原因。\n"
 "\n"
 "如果您想使用这个 3D 模型的动画，请打开高级导入设置\n"
 "对话框，使用“操作...→设置动画保存路径”来保存动画，\n"
@@ -2441,35 +2451,337 @@ msgstr "路径："
 msgid "Errors"
 msgstr "错误"
 
+msgid "Thumbnail"
+msgstr "缩略图"
+
+msgid "Title"
+msgstr "标题"
+
 msgid "Author"
 msgstr "作者"
+
+msgid "Verified Author"
+msgstr "已验证作者"
 
 msgid "License"
 msgstr "许可证"
 
+msgid "Review Score"
+msgstr "审核分数"
+
+msgid "Open Asset Details"
+msgstr "打开资源详情"
+
+msgid "No changelog provided for this version."
+msgstr "该版本没有更新说明。"
+
+msgid "This release is only compatible with Godot versions between %s and %s."
+msgstr "此版本仅与%s和%s之间的Godot版本兼容。"
+
+msgid "This release is only compatible with Godot version %s and newer."
+msgstr "此版本仅与Godot版本%s及更新版本兼容。"
+
+msgid "This release is only compatible with Godot version %s and older."
+msgstr "此版本仅与Godot版本%s及更早版本兼容。"
+
+msgid "Using it may result in errors and crashes."
+msgstr "使用它可能会导致错误和崩溃。"
+
 msgid "Loading..."
 msgstr "载入中…"
+
+msgid "Tags:"
+msgstr "标签："
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Downloading..."
+msgstr "下载中…"
+
+msgid "Install..."
+msgstr "安装…"
 
 msgid "Version:"
 msgstr "版本："
 
+msgid "Download other versions."
+msgstr "下载其他版本。"
+
+msgid "Store Page"
+msgstr "商店页面"
+
+msgid "Open the web browser to show the asset in the online store page."
+msgstr "打开网页浏览器，以在在线商店页面中显示该资源。"
+
+msgid "View Source"
+msgstr "查看源代码"
+
+msgid "Open the web browser to show a page with the source files."
+msgstr "打开网页浏览器，以显示包含源文件的页面。"
+
 msgid "Description"
 msgstr "描述"
+
+msgid "Changelog"
+msgstr "更新日志"
+
+msgid "Toggle full view of preview images."
+msgstr "切换预览图片的全屏视图。"
+
+msgid "Connection error, please try again."
+msgstr "连接错误，请重试。"
+
+msgid "Can't connect."
+msgstr "无法连接。"
+
+msgid "Can't connect to host:"
+msgstr "无法连接到主机："
+
+msgid "No response from host:"
+msgstr "主机无响应："
+
+msgid "No response."
+msgstr "无响应。"
+
+msgid "Can't resolve hostname:"
+msgstr "无法解析主机名："
+
+msgid "Can't resolve."
+msgstr "无法解析。"
+
+msgid "Request failed, return code:"
+msgstr "请求失败，返回代码："
+
+msgid "Request failed."
+msgstr "请求失败。"
+
+msgid "Cannot save response to:"
+msgstr "无法将响应保存到："
+
+msgid "Write error."
+msgstr "写入错误。"
+
+msgid "Request failed, too many redirects"
+msgstr "请求失败，重定向次数过多"
+
+msgid "Redirect loop."
+msgstr "重定向循环。"
+
+msgid "Request failed, timeout"
+msgstr "请求失败，超时"
+
+msgid "Timeout."
+msgstr "超时。"
+
+msgid "Failed:"
+msgstr "失败："
+
+msgid "Bad download hash, assuming file has been tampered with."
+msgstr "下载的哈希值错误，假定文件已被篡改。"
+
+msgid "Expected:"
+msgstr "期望："
+
+msgid "Got:"
+msgstr "实际："
+
+msgid "Failed SHA-256 hash check"
+msgstr "SHA-256 哈希校验失败"
+
+msgid "Asset Download Error:"
+msgstr "资产下载错误："
+
+msgid "Ready to install."
+msgstr "准备安装。"
+
+msgid "Downloading (%s / %s)..."
+msgstr "下载中（%s / %s）…"
+
+msgid "Resolving..."
+msgstr "解析中…"
+
+msgid "Connecting..."
+msgstr "正在连接…"
+
+msgid "Requesting..."
+msgstr "正在请求…"
+
+msgid "Error making request"
+msgstr "请求错误"
 
 msgid "Idle"
 msgstr "空闲"
 
+msgid "Retry"
+msgstr "重试"
+
+msgid "Download Error"
+msgstr "下载错误"
+
+msgid "Relevance"
+msgstr "相关性"
+
+msgid "Updated (Newest First)"
+msgstr "更新时间（最新优先）"
+
+msgid "Updated (Oldest First)"
+msgstr "更新时间（最旧优先）"
+
+msgid "Reviews (Highest Score First)"
+msgstr "评价（最高分优先）"
+
+msgid "Reviews (Lowest Score First)"
+msgstr "评价（最低分优先）"
+
+msgid "Created (Newest First)"
+msgstr "创建时间（最新优先）"
+
+msgid "Created (Oldest First)"
+msgstr "创建时间（最旧优先）"
+
+msgctxt "Pagination"
+msgid "First"
+msgstr "首页"
+
+msgctxt "Pagination"
+msgid "Previous"
+msgstr "上一页"
+
+msgctxt "Pagination"
+msgid "Next"
+msgstr "下一页"
+
+msgctxt "Pagination"
+msgid "Last"
+msgstr "末页"
+
+msgid ""
+"The Asset Store requires an online connection and involves sending data over "
+"the internet."
+msgstr "资产库需要在线连接，涉及通过互联网发送数据。"
+
+msgid "Go Online"
+msgstr "连接网络"
+
+msgid "Failed to verify repository."
+msgstr "仓库验证失败。"
+
 msgid "All"
 msgstr "全部"
+
+msgid "Repository returned with invalid data."
+msgstr "仓库返回了无效数据。"
 
 msgid "No results for \"%s\"."
 msgstr "未找到 “%s”。"
 
+msgid "No results compatible with %s %s."
+msgstr "与 “%s” “%s” 无兼容结果。"
+
+msgid "Unstable"
+msgstr "不稳定"
+
+msgid "Asset Store"
+msgstr "资源商店"
+
+msgid "Search templates. Use tags by including \"#tagname\"."
+msgstr "搜索模板。使用标签时，请包含 \"#标签名\"。"
+
+msgid "Search assets (excluding templates). Use tags by including \"#tagname\"."
+msgstr "搜索资产（不包括模板）。使用标签时，请包含 \"#标签名\"。"
+
+msgid "Import..."
+msgstr "导入..."
+
+msgid "Plugins..."
+msgstr "插件..."
+
 msgid "Sort:"
 msgstr "排序："
 
+msgid "Category:"
+msgstr "分类："
+
+msgid "Source:"
+msgstr "来源："
+
 msgid "Licenses"
 msgstr "许可证"
+
+msgid "Assets ZIP File"
+msgstr "资产 ZIP 文件"
+
+msgid "Error opening asset file for \"%s\" (not in ZIP format)."
+msgstr "打开“%s”的资产文件时出错（不是 ZIP 格式）。"
+
+msgid "%s (already exists)"
+msgstr "%s（已存在）"
+
+msgid "%d file conflicts with your project and won't be installed"
+msgid_plural "%d files conflict with your project and won't be installed"
+msgstr[0] "%d 个文件与你的项目冲突，不会被安装"
+
+msgid "This asset doesn't have a root directory, so it can't be ignored."
+msgstr "此资产没有根目录，所以无法忽略。"
+
+msgid "Ignore the root directory when extracting files."
+msgstr "提取文件时忽略根目录。"
+
+msgid "Select Install Folder"
+msgstr "选择安装文件夹"
+
+msgid "Uncompressing Assets"
+msgstr "正在解压缩资产"
+
+msgid "The following files failed extraction from asset \"%s\":"
+msgstr "以下文件无法从资产“%s”中提取："
+
+msgid "(and %s more files)"
+msgstr "（还有 %s 个文件）"
+
+msgid "Asset \"%s\" installed successfully!"
+msgstr "资产“%s”安装成功！"
+
+msgid "Success!"
+msgstr "成功！"
+
+msgid "Asset:"
+msgstr "资产："
+
+msgid "Open the list of the asset contents and select which files to install."
+msgstr "打开资产内容列表，选择要安装的文件。"
+
+msgid "Change Install Folder"
+msgstr "修改安装文件夹"
+
+msgid ""
+"Change the folder where the contents of the asset are going to be installed."
+msgstr "更改资产内容将要安装的文件夹。"
+
+msgid "Ignore Asset Root"
+msgstr "忽略资产根目录"
+
+msgid "No files conflict with your project."
+msgstr "没有文件与你的项目冲突。"
+
+msgid "Show contents of the asset and conflicting files."
+msgstr "显示资产内容和冲突文件。"
+
+msgid "Contents of the asset:"
+msgstr "资产内容："
+
+msgid "Source Files"
+msgstr "源文件"
+
+msgid "Installation preview:"
+msgstr "安装预览："
+
+msgid "Destination Files"
+msgstr "目标文件"
+
+msgid "Configure Asset Before Installing"
+msgstr "安装前配置资产"
 
 msgid "Install"
 msgstr "安装"
@@ -2638,6 +2950,19 @@ msgstr "使用外部编辑器调试"
 
 msgid "Deploy with Remote Debug"
 msgstr "使用远程调试部署"
+
+msgid ""
+"When this option is enabled, using remote deploy will make the executable "
+"attempt to connect to this computer's IP so the running project can be "
+"debugged.\n"
+"This option is intended to be used for remote debugging (typically with a "
+"mobile device).\n"
+"You don't need to enable it to use the GDScript debugger locally."
+msgstr ""
+"启用此选项时，使用远程部署将使可执行文件尝试连接到此计算机的 IP，以便调试正在"
+"运行的项目。\n"
+"此选项用于远程调试（通常与移动设备一起使用）。\n"
+"你不需要启用它就可以在本地使用 GDScript 调试器。"
 
 msgid "Small Deploy with Network Filesystem"
 msgstr "使用网络文件系统的小型部署"
@@ -3142,6 +3467,27 @@ msgstr "此构造函数目前没有描述。"
 msgid "There is currently no description for this operator."
 msgstr "此运算符目前没有描述。"
 
+msgid ""
+"There is currently no description for this method. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"此方法目前没有描述。请帮助我们，[color=$color][url=$url]贡献一个[/url][/color]"
+"吧！"
+
+msgid ""
+"There is currently no description for this constructor. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"此构造函数目前没有描述。请帮助我们，[color=$color][url=$url]贡献一个[/url][/"
+"color]吧！"
+
+msgid ""
+"There is currently no description for this operator. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"此运算符目前没有描述。请帮助我们，[color=$color][url=$url]贡献一个[/url][/"
+"color]吧！"
+
 msgid "Top"
 msgstr "顶部"
 
@@ -3160,8 +3506,22 @@ msgstr "派生："
 msgid "There is currently no description for this class."
 msgstr "此类目前没有描述。"
 
+msgid ""
+"There is currently no description for this class. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"此类目前没有描述。请帮助我们，[color=$color][url=$url]贡献一个[/url][/color]"
+"吧！"
+
 msgid "Note:"
 msgstr "注意："
+
+msgid ""
+"There are notable differences when using this API with C#. See [url=%s]C# API "
+"differences to GDScript[/url] for more information."
+msgstr ""
+"使用 C# 时，此 API 存在显著差异。有关详细信息，请参阅 [url=%s]C# API 与 "
+"GDScript 的差异[/url]。"
 
 msgid "Online Tutorials"
 msgstr "在线教程"
@@ -3208,6 +3568,13 @@ msgstr "未来版本中可能会修改或移除此主题属性。"
 msgid "There is currently no description for this theme property."
 msgstr "此主题属性目前没有描述。"
 
+msgid ""
+"There is currently no description for this theme property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"此主题属性目前没有描述。请帮助我们，[color=$color][url=$url]贡献一个[/url][/"
+"color]吧！"
+
 msgid "Signals"
 msgstr "信号"
 
@@ -3216,6 +3583,13 @@ msgstr "未来版本中可能会修改或移除此信号。"
 
 msgid "There is currently no description for this signal."
 msgstr "此信号目前没有描述。"
+
+msgid ""
+"There is currently no description for this signal. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"此信号目前没有描述。请帮助我们，[color=$color][url=$url]贡献一个[/url][/color]"
+"吧！"
 
 msgid "Enumerations"
 msgstr "枚举"
@@ -3232,6 +3606,13 @@ msgstr "注解"
 msgid "There is currently no description for this annotation."
 msgstr "此注解目前没有描述。"
 
+msgid ""
+"There is currently no description for this annotation. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"此注解目前没有描述。请帮助我们，[color=$color][url=$url]贡献一个[/url][/color]"
+"吧！"
+
 msgid "Property Descriptions"
 msgstr "属性描述"
 
@@ -3243,6 +3624,13 @@ msgstr "未来版本中可能会修改或移除此属性。"
 
 msgid "There is currently no description for this property."
 msgstr "此属性目前没有描述。"
+
+msgid ""
+"There is currently no description for this property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"此属性目前没有描述。请帮助我们，[color=$color][url=$url]贡献一个[/url][/color]"
+"吧！"
 
 msgid ""
 "[b]Note:[/b] The returned array is [i]copied[/i] and any changes to it will "
@@ -3446,7 +3834,7 @@ msgid "Focus on the %s dock."
 msgstr "聚焦 %s 面板。"
 
 msgid "%s - Godot Engine"
-msgstr "%s - Iron Engine 引擎"
+msgstr "%s - Godot 引擎"
 
 msgid "Move this dock right one tab."
 msgstr "将该面板向右移动一个选项卡。"
@@ -4199,6 +4587,9 @@ msgstr ""
 "要将此分支保存为其自己的场景，请打开原始场景，右键单击此分支，然后选择“将分支"
 "保存为场景”。"
 
+msgid "Toggle Load as Placeholder"
+msgstr "切换加载为占位符"
+
 msgid "Make Local"
 msgstr "转为本地"
 
@@ -4504,6 +4895,27 @@ msgstr "本地"
 msgid "Delete Related Animation Tracks"
 msgstr "删除相关的动画轨道"
 
+msgid ""
+"Disabling \"Editable Children\" will cause all properties of this subscene's "
+"descendant nodes to be reverted to their default.\n"
+"For the reversion to be immediate, the scene needs to be reloaded (changes "
+"won't be discarded, but there's no undo)."
+msgstr ""
+"禁用“可编辑子项”将导致该子场景后代节点的所有属性恢复为默认值。\n"
+"要使恢复立即生效，需要重新加载场景（更改不会被丢弃，但无法撤销）。"
+
+msgid "OK (No Reload)"
+msgstr "确定（不会重新加载）"
+
+msgid ""
+"Enabling \"Load as Placeholder\" will disable \"Editable Children\" and cause "
+"all properties of the node to be reverted to their default.\n"
+"For the reversion to be immediate, the scene needs to be reloaded (changes "
+"won't be discarded, but there's no undo)"
+msgstr ""
+"启用“加载为占位符”将禁用“可编辑子项”，并导致该节点的所有属性恢复为默认值。\n"
+"要使恢复立即生效，需要重新加载场景（更改不会被丢弃，但无法撤销）"
+
 msgid "Save New Scene As..."
 msgstr "将新场景另存为..."
 
@@ -4607,6 +5019,9 @@ msgstr "未命名项目"
 msgid "Toggle Selected Node(s) Visibility"
 msgstr "切换所选节点的可见性"
 
+msgid "%s (Overridden)"
+msgstr "%s（已覆盖）"
+
 msgid "Recovery Mode is enabled. Editor functionality has been restricted."
 msgstr "已启用恢复模式。编辑器功能受到限制。"
 
@@ -4682,8 +5097,8 @@ msgstr "缺少文件“%s”或其依赖项之一。"
 
 msgid ""
 "File '%s' is saved in a format that is newer than the formats supported by "
-"this version of Iron Engine, so it can't be opened."
-msgstr "文件“%s”被保存为较新的格式，此 Iron Engine 版本不支持，因此无法打开。"
+"this version of Godot, so it can't be opened."
+msgstr "文件“%s”被保存为较新的格式，此 Godot 版本不支持，因此无法打开。"
 
 msgid "Error while loading file '%s'."
 msgstr "加载文件“%s”时出错。"
@@ -4902,6 +5317,9 @@ msgstr "是否在退出编辑器前停止正在运行的项目？"
 msgid "Stop & Quit"
 msgstr "停止并退出"
 
+msgid "The export templates are still being downloaded."
+msgstr "导出模板仍在下载中。"
+
 msgid "Save modified resources before reloading?"
 msgstr "是否在重新加载前保存已修改的资源？"
 
@@ -5065,6 +5483,11 @@ msgid "Cannot run the script because it doesn't extend EditorScript."
 msgstr "无法运行脚本，因为它没有扩展 EditorScript。"
 
 msgid ""
+"Cannot run the script because it's not a tool script (add the @tool "
+"annotation at the top)."
+msgstr "无法运行脚本，因为它不是工具脚本（请在顶部添加@tool 注解）。"
+
+msgid ""
 "Cannot run the script because it's not a tool script (add the [Tool] "
 "attribute above the class definition)."
 msgstr "无法运行脚本，因为它不是工具脚本（请在类定义上方添加 [Tool] 属性）。"
@@ -5123,6 +5546,30 @@ msgstr "重新加载完成。"
 
 msgid "Save & Restart"
 msgstr "保存并重启"
+
+msgid ""
+"Changing the renderer requires restarting the editor.\n"
+"\n"
+"Choosing Save & Restart will change the renderer to:\n"
+"- Desktop platforms: %s\n"
+"- Mobile platforms: %s\n"
+"- Web platform: %s"
+msgstr ""
+"更改渲染器需要重新启动编辑器。\n"
+"\n"
+"选择保存并重启将更改渲染器为：\n"
+"- 桌面平台：%s\n"
+"- 移动平台：%s\n"
+"- Web 平台：%s"
+
+msgid "Forward+"
+msgstr "Forward+"
+
+msgid "Mobile"
+msgstr "移动"
+
+msgid "Compatibility"
+msgstr "兼容"
 
 msgid "Open Recent"
 msgstr "最近打开"
@@ -5338,11 +5785,29 @@ msgstr "搜索帮助..."
 msgid "Online Documentation"
 msgstr "在线文档"
 
+msgid "Forum"
+msgstr "论坛"
+
+msgid "Community"
+msgstr "社区"
+
 msgid "Copy System Info"
 msgstr "复制系统信息"
 
 msgid "Report a Bug"
 msgstr "报告问题"
+
+msgid "Suggest a Feature"
+msgstr "提交新特性建议"
+
+msgid "Send Docs Feedback"
+msgstr "发送文档反馈"
+
+msgid "About Godot..."
+msgstr "关于 Godot..."
+
+msgid "Support Godot Development"
+msgstr "支持 Godot 开发"
 
 msgid "Open 2D Workspace"
 msgstr "打开 2D 工作区"
@@ -5356,6 +5821,9 @@ msgstr "打开脚本编辑器"
 msgid "Open Game View"
 msgstr "打开游戏视图"
 
+msgid "Open Asset Store"
+msgstr "打开资产商店"
+
 msgid "Open the next Editor"
 msgstr "打开下一个编辑器"
 
@@ -5364,6 +5832,23 @@ msgstr "打开上一个编辑器"
 
 msgid "Project"
 msgstr "项目"
+
+msgid ""
+"Choose a renderer.\n"
+"\n"
+"Notes:\n"
+"- On mobile platforms, the Mobile renderer is used if Forward+ is selected "
+"here.\n"
+"- On the web platform, the Compatibility renderer is always used."
+msgstr ""
+"选择渲染器。\n"
+"\n"
+"注意：\n"
+"- 在移动平台上，如果此处选择 Forward+，则使用移动渲染器。\n"
+"- 在 Web 平台上，将始终使用兼容性渲染器。"
+
+msgid "Renderer"
+msgstr "渲染器"
 
 msgid "Update Mode"
 msgstr "更新模式"
@@ -5402,7 +5887,7 @@ msgid "Export Library"
 msgstr "导出库"
 
 msgid "Files have been modified outside Godot"
-msgstr "文件已在 Iron Engine 外部被修改"
+msgstr "文件已在 Godot 外部被修改"
 
 msgid "The following files are newer on disk:"
 msgstr "磁盘上的下列文件较新："
@@ -5464,6 +5949,9 @@ msgstr "正在安装 Android SDK..."
 msgid "Installing Java SDK..."
 msgstr "正在安装 Java SDK..."
 
+msgid "Installing Android SDK package: %s"
+msgstr "正在安装 Android SDK 软件包：%s"
+
 msgid "Installation of Android SDK packages failed. Check output for the error."
 msgstr "Android SDK 软件包安装失败。请检查输出中显示的错误。"
 
@@ -5481,6 +5969,9 @@ msgstr ""
 
 msgid "Invalid Android SDK path in Editor Settings."
 msgstr "编辑器设置中的 Android SDK 路径无效。"
+
+msgid "Unable to find Android SDK package '%s'."
+msgstr "找不到 Android SDK 包 ‘%s’。"
 
 msgid ""
 "Unable to find Android SDK platform-tools' adb command. Please check in the "
@@ -5650,6 +6141,17 @@ msgstr "至少应选择一个磁盘空间访问原因。"
 msgid "At least one system boot time access reason should be selected."
 msgstr "至少应选择一个系统启动时间访问原因。"
 
+msgid "\"Shader Baker\" doesn't work with the Compatibility renderer."
+msgstr "“着色器烘焙器”不适用于兼容性渲染器。"
+
+msgid ""
+"The editor is currently using a different renderer than what the target "
+"platform will use. \"Shader Baker\" won't be able to include core shaders. "
+"Switch to the \"%s\" renderer temporarily to fix this."
+msgstr ""
+"编辑器当前使用的渲染器与目标平台不同。“着色器烘焙器”将无法包括核心着色器。暂时"
+"切换到“%s”渲染器来解决这个问题。"
+
 msgid "Target folder does not exist or is inaccessible: \"%s\""
 msgstr "目标文件夹不存在或无法访问：“%s”"
 
@@ -5787,6 +6289,16 @@ msgstr "安装失败，详见编辑器日志。"
 msgid "Running failed, see editor log for details."
 msgstr "运行失败，详见编辑器日志。"
 
+msgid "\"Shader Baker\" is not supported when using the Compatibility renderer."
+msgstr "使用兼容性渲染器时不支持“着色器烘焙器”。"
+
+msgid ""
+"Export Debug Symbols is set, but no export template .debugsymbols "
+"nor .debugsymbols.zip found for: %s"
+msgstr ""
+"已设置导出调试符号，但未找到用于以下项的导出模板 .debugsymbols "
+"或 .debugsymbols.zip：%s"
+
 msgid ""
 "A texture format must be selected to export the project. Please select at "
 "least one texture format."
@@ -5833,6 +6345,39 @@ msgstr "复制共享对象“%s”失败。"
 
 msgid "Plugin \"%s\" is not supported on \"%s\""
 msgstr "插件“%s”在“%s”上不受支持"
+
+msgid "Official export templates aren't available for development builds."
+msgstr "官方不提供开发构建的导出模板。"
+
+msgid "Official export templates aren't available for double-precision builds."
+msgstr "官方不提供双精度构建的导出模板。"
+
+msgid "Template downloading is disabled in offline mode."
+msgstr "离线模式下禁用模板下载功能。"
+
+msgid "Error getting the list of mirrors."
+msgstr "获取镜像列表时出错。"
+
+msgid ""
+"No mirrors found for this version. Template download is only available for "
+"official releases."
+msgstr "未找到此版本的镜像。模板下载仅适用于正式发行版本。"
+
+msgid ""
+"Result: %d\n"
+"Response code: %d"
+msgstr ""
+"结果：%d\n"
+"响应代码：%d"
+
+msgid "Error parsing JSON with the list of mirrors. Please report this issue!"
+msgstr "解析镜像列表 JSON 时出错。请报告此问题！"
+
+msgid "Official Releases mirror"
+msgstr "官方发布镜像"
+
+msgid "No mirrors"
+msgstr "无可用镜像"
 
 msgid ""
 "Remove all installed template files? (Cannot be undone.)\n"
@@ -5922,23 +6467,74 @@ msgstr "用于 Gradle 构建的 Android APK 模板和源文件。"
 msgid "Build for Apple's iOS."
 msgstr "用于 Apple iOS 构建。"
 
+msgid "Build for Apple's visionOS."
+msgstr "用于 Apple visionOS 构建。"
+
 msgid "ICU Data"
 msgstr "ICU 数据"
 
 msgid "Line breaking dictionaries for TextServer, used by certain languages."
 msgstr "TextServer 的自动换行词典，供某些语言使用。"
 
+msgctxt "Platform Group"
+msgid "Desktop"
+msgstr "桌面版"
+
+msgctxt "Platform Group"
+msgid "Mobile"
+msgstr "移动端"
+
+msgctxt "Platform Group"
+msgid "Web"
+msgstr "Web"
+
 msgid "Common"
 msgstr "通用"
+
+msgid "Downloads are only available for the current Godot version."
+msgstr "下载仅适用于当前版本的 Godot。"
+
+msgid "Cancel downloading this template."
+msgstr "取消下载此模板。"
+
+msgid "Cancel downloading this file."
+msgstr "取消下载此文件。"
 
 msgid "Remove this file."
 msgstr "移除该文件。"
 
+msgid "Download this missing file."
+msgstr "下载此缺失的文件。"
+
+msgid "Some files have failed to download."
+msgstr "部分文件下载失败。"
+
+msgid "Download missing template files."
+msgstr "下载缺失的模板文件。"
+
 msgid "Remove this template."
 msgstr "移除该模板。"
 
+msgid "All templates installed."
+msgstr "所有模板已安装。"
+
 msgid "No templates installed."
 msgstr "未找到导出模板。"
+
+msgid "Downloading templates..."
+msgstr "下载模板中…"
+
+msgid "Install All Templates"
+msgstr "安装所有模板"
+
+msgid "Install Selected Templates"
+msgstr "安装所选模板"
+
+msgid "Download not available in offline mode."
+msgstr "离线模式下无法下载。"
+
+msgid "No mirrors available for download."
+msgstr "没有可用的下载镜像。"
 
 msgid ""
 "Remove the selected template files? (Cannot be undone.)\n"
@@ -5947,6 +6543,25 @@ msgid ""
 msgstr ""
 "是否移除所选的模板文件？（此操作无法撤销。）\n"
 "根据您的文件系统配置，文件将被移至系统回收站或被永久删除。"
+
+msgid "Download Failed"
+msgstr "下载失败"
+
+msgid "Downloading export templates..."
+msgstr "正在下载导出模板…"
+
+msgid "Download request failed: %s."
+msgstr "请求失败：%s。"
+
+msgid "Canceled by the user"
+msgstr "用户取消"
+
+msgid ""
+"Download failed.\n"
+"Reason: %s."
+msgstr ""
+"下载失败。\n"
+"原因：%s。"
 
 msgid "Deleting Android Build Directory"
 msgstr "正在删除 Android 构建目录"
@@ -5957,17 +6572,32 @@ msgstr "正在解压 Android 构建源码"
 msgid "Export Template Manager"
 msgstr "导出模板管理器"
 
+msgid "Download from:"
+msgstr "从以下位置下载："
+
+msgid "Mirror"
+msgstr "镜像"
+
+msgid "Open in Web Browser"
+msgstr "在 Web 浏览器中打开"
+
+msgid "Install from a TPZ file."
+msgstr "从 TPZ 文件安装。"
+
 msgid "Select Template File"
 msgstr "选择模板文件"
 
-msgid "Iron Engine Export Templates"
-msgstr "Iron Engine 导出模板"
+msgid "Godot Export Templates"
+msgstr "Godot 导出模板"
 
-msgid "Engine Version"
+msgid "Godot Version"
 msgstr "Godot版本"
 
-msgid "Engine Version List"
+msgid "Godot Version List"
 msgstr "Godot版本列表"
+
+msgid "Available Templates"
+msgstr "可用模板"
 
 msgid "Installed Templates"
 msgstr "已安装模板"
@@ -5977,6 +6607,81 @@ msgstr "打开模板目录。"
 
 msgid "Remove all installed templates."
 msgstr "移除所有已安装的模板。"
+
+msgid "Offline mode, some functionality is not available."
+msgstr "离线模式，部分功能不可用。"
+
+msgid "Can't resolve the requested address"
+msgstr "无法解析请求的地址"
+
+msgid "Can't connect to the mirror"
+msgstr "无法连接到镜像"
+
+msgid "No response from the mirror"
+msgstr "镜像无响应"
+
+msgid "Request timed out"
+msgstr "请求超时"
+
+msgid "Request failed"
+msgstr "请求失败"
+
+msgid "Request ended up in a redirect loop"
+msgstr "请求陷入了重定向循环"
+
+msgid "Forbidden"
+msgstr "禁止"
+
+msgid "Not found"
+msgstr "未找到"
+
+msgid "Response code: %d"
+msgstr "响应代码：%d"
+
+msgid "Invalid template archive header."
+msgstr "无效的模板归档头信息。"
+
+msgid "Requested template not found in the archive."
+msgstr "未找到请求的模板在归档中。"
+
+msgid "%s. Download failed after %d retries."
+msgstr "%s。重试 %d 次后下载失败。"
+
+msgid "Failed to open downloaded template fragment."
+msgstr "打开已下载的模板片段失败。"
+
+msgid "Failed to read downloaded template fragment."
+msgstr "读取已下载的模板片段失败。"
+
+msgid "Archive fragment too small. Loaded: %d, required: %d."
+msgstr "归档片段过小。已加载：%d，需要：%d。"
+
+msgid "Failed to open mini-ZIP for writing."
+msgstr "无法打开 mini-ZIP 以进行写入操作。"
+
+msgid "ZIP reader could not open mini-ZIP."
+msgstr "ZIP 读取器无法打开mini-ZIP。"
+
+msgid "File does not exist in ZIP archive."
+msgstr "ZIP 压缩包中不存在该文件。"
+
+msgid "Could not open file within ZIP archive."
+msgstr "无法打开 ZIP 压缩包内的文件。"
+
+msgid "Unable to read file information from ZIP archive."
+msgstr "无法从 ZIP 压缩包中读取文件信息。"
+
+msgid "IO/zlib error reading file from ZIP archive."
+msgstr "从 ZIP 压缩包中读取文件时发生 IO/zlib 错误。"
+
+msgid "CRC error reading file from ZIP archive."
+msgstr "从 ZIP 压缩包中读取文件时发生 CRC 错误。"
+
+msgid "Mini-ZIP data was empty."
+msgstr "Mini-ZIP 数据为空。"
+
+msgid "Failed to open template file for writing."
+msgstr "无法打开模板文件进行写入。"
 
 msgid ""
 "No \"%s\" library found for GDExtension: \"%s\". Possible feature flags for "
@@ -6156,6 +6861,13 @@ msgstr "增量编码最小尺寸缩减"
 msgid "Delta Encoding Include Filters"
 msgstr "增量编码包含筛选器"
 
+msgid ""
+"Filters to include files/folders from being delta-encoded\n"
+"(comma-separated, e.g: *.gdc, scripts/*)"
+msgstr ""
+"要包括进行增量编码的文件/文件夹的筛选器\n"
+"（以英文逗号分隔，例如：*.gdc, scripts/*）"
+
 msgid "Delta Encoding Exclude Filters"
 msgstr "增量编码排除筛选器"
 
@@ -6169,8 +6881,8 @@ msgstr ""
 msgid "Base Packs:"
 msgstr "基础包："
 
-msgid "Iron Engine Project Pack"
-msgstr "Iron Engine 项目包"
+msgid "Godot Project Pack"
+msgstr "Godot 项目包"
 
 msgid "Android App Bundle"
 msgstr "Android App Bundle"
@@ -6229,6 +6941,21 @@ msgstr ""
 msgid "More Info..."
 msgstr "更多信息..."
 
+msgid "Scripts"
+msgstr "脚本"
+
+msgid "GDScript Export Mode:"
+msgstr "GDScript 导出模式："
+
+msgid "Text (easier debugging)"
+msgstr "文本（便于调试）"
+
+msgid "Binary tokens (faster loading)"
+msgstr "二进制标记（加载较快）"
+
+msgid "Compressed binary tokens (smaller files)"
+msgstr "压缩二进制标记（文件较小）"
+
 msgid ""
 "No presets found.\n"
 "Create one so that its parameters can be edited here."
@@ -6239,18 +6966,20 @@ msgstr ""
 msgid "Export PCK/ZIP..."
 msgstr "导出 PCK/ZIP..."
 
-msgid "Export the project resources as a PCK or ZIP package. This is not a playable build, only the project data without an Iron Engine executable."
+msgid ""
+"Export the project resources as a PCK or ZIP package. This is not a playable "
+"build, only the project data without a Godot executable."
 msgstr ""
-"将项目资源以 PCK 或 ZIP 包的形式导出。无法运行，仅包含项目数据，不包含 Iron Engine "
+"将项目资源以 PCK 或 ZIP 包的形式导出。无法运行，仅包含项目数据，不包含 Godot "
 "可执行文件。"
 
 msgid "Export Project..."
 msgstr "导出项目..."
 
 msgid ""
-"Export the project as a playable build (Iron Engine executable and project data) "
+"Export the project as a playable build (Godot executable and project data) "
 "for the selected preset."
-msgstr "使用选中的预设将项目导出为可运行的构建（Iron Engine 可执行文件和项目数据）。"
+msgstr "使用选中的预设将项目导出为可运行的构建（Godot 可执行文件和项目数据）。"
 
 msgid "Export All"
 msgstr "全部导出"
@@ -6269,6 +6998,9 @@ msgstr "项目导出"
 
 msgid "Manage Export Templates"
 msgstr "管理导出模板"
+
+msgid "Baking shaders"
+msgstr "正在烘焙着色器"
 
 msgid "Search Replacement For: %s"
 msgstr "搜索替换为：%s"
@@ -6567,6 +7299,45 @@ msgctxt "Job Title"
 msgid "Project Manager"
 msgstr "项目管理员"
 
+msgid "Credits"
+msgstr "致谢"
+
+msgid "Project Founders"
+msgstr "项目创始人"
+
+msgid "Lead Developer"
+msgstr "主要开发者"
+
+msgid "Developers"
+msgstr "开发人员"
+
+msgid "Patrons"
+msgstr "赞助人"
+
+msgid "Platinum Sponsors"
+msgstr "白金赞助"
+
+msgid "Gold Sponsors"
+msgstr "黄金赞助"
+
+msgid "Silver Sponsors"
+msgstr "白银赞助"
+
+msgid "Diamond Members"
+msgstr "钻石会员"
+
+msgid "Titanium Members"
+msgstr "钛金会员"
+
+msgid "Platinum Members"
+msgstr "白金会员"
+
+msgid "Gold Members"
+msgstr "黄金会员"
+
+msgid "Thank you for choosing Godot Engine!"
+msgstr "感谢选择 Godot 引擎！"
+
 msgid "Name cannot be empty."
 msgstr "名称不能为空。"
 
@@ -6617,8 +7388,32 @@ msgstr "文件夹名称有效。"
 msgid "Godot Engine contributors"
 msgstr "Godot Engine 贡献者"
 
+msgid "Double-click to open in browser."
+msgstr "双击在浏览器中打开。"
+
+msgid "No distractions for this, close that game first."
+msgstr "对于这个，不要分心，先关掉那个游戏。"
+
+msgid "Thanks from the Godot community!"
+msgstr "Godot 社区感谢大家！"
+
+msgid "Authors"
+msgstr "作者"
+
+msgid "Donors"
+msgstr "捐助者"
+
 msgid "Third-party Licenses"
 msgstr "第三方许可证"
+
+msgid ""
+"Godot Engine relies on a number of third-party free and open source "
+"libraries, all compatible with the terms of its MIT license. The following is "
+"an exhaustive list of all such third-party components with their respective "
+"copyright statements and license terms."
+msgstr ""
+"Godot 引擎依赖多个第三方免费开源代码库，这些库全部兼容 MIT 许可证的条款。以下"
+"是所有此类第三方组件及其各自版权声明和许可条款的详尽列表。"
 
 msgid "All Components"
 msgstr "所有组件"
@@ -6732,6 +7527,9 @@ msgid ""
 msgstr ""
 "Git 提交日期：%s\n"
 "点击复制版本信息。"
+
+msgid "Copied Godot editor version."
+msgstr "已复制 Godot 编辑器版本。"
 
 msgid "Switch Layout"
 msgstr "切换布局"
@@ -7155,6 +7953,13 @@ msgstr "动态渲染的 TrueType/OpenType 字体"
 
 msgid "Prerendered multichannel(+true) signed distance field"
 msgstr "预渲染的多通道（+true）有符号距离场"
+
+msgid ""
+"Error importing GLSL shader file: '%s'. Open the file in the filesystem dock "
+"in order to see the reason."
+msgstr ""
+"在导入 GLSL 着色器文件时出错：“%s”。在文件系统停靠面板中打开该文件，以便查看原"
+"因。"
 
 msgid ""
 "%s: Texture detected as used as a normal map in 3D. Enabling red-green "
@@ -7670,6 +8475,9 @@ msgstr "%s（选中 %d 个）"
 msgid "Select Property"
 msgstr "选择属性"
 
+msgid "Select Virtual Method"
+msgstr "选择虚方法"
+
 msgid "Select Method"
 msgstr "选择方法"
 
@@ -7715,11 +8523,23 @@ msgstr "插件名称不能为空。"
 msgid "Subfolder name is not a valid folder name."
 msgstr "子文件夹名称不是有效的文件夹名。"
 
+msgid ""
+"Subfolder name cannot start with \".\", as it will make it a hidden folder on "
+"some systems."
+msgstr "子文件夹名称不能以“.”开头，否则在某些系统上会使其成为隐藏文件夹。"
+
 msgid "Subfolder cannot be one which already exists."
 msgstr "子文件夹不能已存在。"
 
 msgid "Script extension must match chosen language extension (.%s)."
 msgstr "脚本扩展名必须与所选语言的扩展名一致（.%s）。"
+
+msgid ""
+"Consider enabling GDScript warnings for this plugin by adding an entry for it "
+"to the project setting Debug > GDScript > Warnings > Directory Rules."
+msgstr ""
+"请考虑为这个插件启用GDScript警告，通过在项目设置中 调试> GDScript > 警告 > 目"
+"录规则下添加一个条目来实现。"
 
 msgid "Edit a Plugin"
 msgstr "编辑插件"
@@ -7794,14 +8614,49 @@ msgstr "脚本扩展名有效。"
 msgid "Subfolder name is valid."
 msgstr "子文件夹名称有效。"
 
+msgid "Failed to check for updates. Error: %d."
+msgstr "检查更新失败。错误：%d。"
+
+msgid "Failed to check for updates. Response code: %d."
+msgstr "检查更新失败。响应代码：%d。"
+
+msgid "Failed to parse version JSON."
+msgstr "解析版本 JSON 失败。"
+
+msgid "Received JSON data is not a valid version array."
+msgstr "收到的 JSON 数据不是有效的版本数组。"
+
+msgid "Update available: %s."
+msgstr "可用更新：%s。"
+
+msgid "Offline mode, update checks disabled."
+msgstr "离线模式，已禁用更新检查。"
+
+msgid "Update checks disabled."
+msgstr "已禁用更新检查。"
+
+msgid "An error has occurred. Click to try again."
+msgstr "出错。点击重试。"
+
+msgid "Click to open download page."
+msgstr "点击打开下载页面。"
+
 msgid "It would be a good idea to name your project."
 msgstr "最好为项目起个名字。"
 
 msgid "Invalid \".zip\" project file; it is not in ZIP format."
 msgstr "无效的“.zip”项目文件；不是 ZIP 格式。"
 
+msgid ""
+"Invalid \".zip\" project file; it doesn't contain a \"project.godot\" file."
+msgstr "无效的“.zip”项目文件；没有包含 “project.godot” 文件。"
+
 msgid "Valid project found at path."
 msgstr "路径处存在有效项目。"
+
+msgid ""
+"Please choose a \"project.godot\", a directory with one, or a \".zip\" file."
+msgstr "请选择“project.godot”、包含该文件的目录或“.zip”文件。"
 
 msgid "The path specified is invalid."
 msgstr "指定的路径无效。"
@@ -7848,6 +8703,48 @@ msgstr "不能将项目复制到自身中。"
 msgid "New Game Project"
 msgstr "新建游戏项目"
 
+msgid "Supports desktop platforms only."
+msgstr "仅支持桌面平台。"
+
+msgid "Advanced 3D graphics available."
+msgstr "有先进的 3D 图形。"
+
+msgid "Can scale to large complex scenes."
+msgstr "可以扩展到大型复杂场景。"
+
+msgid "Uses RenderingDevice backend."
+msgstr "使用 RenderingDevice 后端。"
+
+msgid "Slower rendering of simple scenes."
+msgstr "简单场景的渲染速度较慢。"
+
+msgid "Supports desktop + mobile platforms."
+msgstr "支持桌面 + 移动平台。"
+
+msgid "Less advanced 3D graphics."
+msgstr "不太先进的 3D 图形。"
+
+msgid "Less scalable for complex scenes."
+msgstr "对复杂场景的可扩展性较差。"
+
+msgid "Fast rendering of simple scenes."
+msgstr "简单场景的渲染速度较快。"
+
+msgid "Supports desktop, mobile + web platforms."
+msgstr "支持桌面、移动 + 网络平台。"
+
+msgid "Least advanced 3D graphics."
+msgstr "最不先进的 3D 图形。"
+
+msgid "Intended for low-end/older devices."
+msgstr "针对低端/较老的设备。"
+
+msgid "Uses OpenGL 3 backend (OpenGL 3.3/ES 3.0/WebGL2)."
+msgstr "使用 OpenGL 3 后端（OpenGL 3.3/ES 3.0/WebGL2）。"
+
+msgid "Fastest rendering of simple scenes."
+msgstr "简单场景的渲染速度最快。"
+
 msgid "Warning: This folder is not empty"
 msgstr "警告：该文件夹非空"
 
@@ -7857,13 +8754,16 @@ msgid ""
 "\n"
 "Are you sure you wish to continue?"
 msgstr ""
-"你将在非空的文件夹中创建 Iron Engine 项目。\n"
+"你将在非空的文件夹中创建 Godot 项目。\n"
 "这个文件夹中的所有内容都将作为项目资源导入!\n"
 "\n"
 "你确定要继续吗？"
 
 msgid "Couldn't create project directory, check permissions."
 msgstr "无法创建项目目录，请检查权限。"
+
+msgid "Couldn't create project.godot in project path."
+msgstr "无法在项目路径下创建 project.godot 文件。"
 
 msgid "Couldn't create icon.svg in project path."
 msgstr "无法在项目路径下创建 icon.svg 文件。"
@@ -7908,6 +8808,34 @@ msgstr "项目路径："
 msgid "Project Installation Path:"
 msgstr "项目安装路径："
 
+msgid "Renderer:"
+msgstr "渲染器："
+
+msgid ""
+"Either RenderingDevice or the Forward+ rendering method was disabled at "
+"compile time."
+msgstr "编译时禁用了 RenderingDevice 或 Forward+ 渲染方法。"
+
+msgid ""
+"Either RenderingDevice or the Mobile rendering method was disabled at compile "
+"time."
+msgstr "编译时禁用了 RenderingDevice 或 Mobile 渲染方法。"
+
+msgid "More information"
+msgstr "更多信息"
+
+msgid ""
+"RenderingDevice-based methods not available on this GPU:\n"
+"%s\n"
+"Please use the Compatibility renderer."
+msgstr ""
+"基于 RenderingDevice 的方法在该 GPU 上不可用：\n"
+"%s\n"
+"请使用兼容渲染器。"
+
+msgid "The renderer can be changed later, but scenes may need to be adjusted."
+msgstr "渲染器可以稍后更改，但可能需要调整场景。"
+
 msgid "Version Control Metadata:"
 msgstr "版本控制元数据："
 
@@ -7923,23 +8851,23 @@ msgstr "项目名称"
 msgid "Project Path"
 msgstr "项目路径"
 
-msgid "This project was last edited in a different engine version: "
-msgstr "该项目的最近一次编辑使用了不同的 Iron Engine 版本： "
+msgid "This project was last edited in a different Godot version: "
+msgstr "该项目的最近一次编辑使用了不同的 Godot 版本： "
 
-msgid "Opening it will upgrade it to version %s.%s."
-msgstr "打开它将升级到 Iron Engine %s.%s。"
+msgid "Opening it will upgrade it to Godot %s.%s."
+msgstr "打开它将升级到 Godot %s.%s。"
 
-msgid "Opening it will downgrade it to version %s.%s."
-msgstr "打开它将降级到 Iron Engine %s.%s。"
+msgid "Opening it will downgrade it to Godot %s.%s."
+msgstr "打开它将降级到 Godot %s.%s。"
 
 msgid "Downgrading projects is not recommended."
 msgstr "不建议降级项目。"
 
-msgid "This project uses an unknown engine version."
-msgstr "该项目使用了未知版本的 Iron Engine。"
+msgid "This project uses an unknown version of Godot."
+msgstr "该项目使用了未知版本的 Godot。"
 
 msgid "This project uses features unsupported by the current build:"
-msgstr "该项目使用了当前 Iron Engine 构建不支持的功能："
+msgstr "该项目使用了当前 Godot 构建不支持的功能："
 
 msgid "Error: Project is missing on the filesystem."
 msgstr "错误：文件系统上缺失项目。"
@@ -7987,6 +8915,17 @@ msgstr "项目管理器"
 msgid "You don't have any projects yet."
 msgstr "你目前还没有任何项目。"
 
+msgid ""
+"Get started by creating a new one,\n"
+"importing one that exists, or by downloading a project template from the "
+"Asset Store!"
+msgstr ""
+"首先新建项目、\n"
+"导入现有项目或从资产商店下载项目模板！"
+
+msgid "Go Online and Open Asset Store"
+msgstr "联机打开资产商店"
+
 msgid "Are you sure to run %d projects at once?"
 msgstr "确定要同时运行 %d 个项目吗？"
 
@@ -8027,6 +8966,57 @@ msgstr ""
 "注意，将跳过对引擎版本兼容性的常规检查。"
 
 msgid ""
+"The selected project \"%s\" does not specify its supported Godot version in "
+"its configuration file (\"project.godot\").\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"If you proceed with opening it, it will be converted to Godot's current "
+"configuration file format.\n"
+"\n"
+"Warning: You won't be able to open the project with previous versions of the "
+"engine anymore."
+msgstr ""
+"所选项目“%s”没有在配置文件（“project.godot”）中指定其支持的 Godot 版本。\n"
+"\n"
+"项目路径：%s\n"
+"\n"
+"如果继续打开，该项目会转换为 Godot 当前的配置文件格式。\n"
+"\n"
+"警告：将无法再使用以前版本的引擎打开该项目。"
+
+msgid ""
+"The selected project \"%s\" was generated by Godot 3.x, and needs to be "
+"converted for Godot 4.x.\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"You have three options:\n"
+"- Convert only the configuration file (\"project.godot\"). Use this to open "
+"the project without attempting to convert its scenes, resources and scripts.\n"
+"- Convert the entire project including its scenes, resources and scripts "
+"(recommended if you are upgrading).\n"
+"- Do nothing and go back.\n"
+"\n"
+"Warning: If you select a conversion option, you won't be able to open the "
+"project with previous versions of the engine anymore."
+msgstr ""
+"所选项目“%s”是由 Godot 3.x 生成的，需要转换至 Godot 4.x。\n"
+"\n"
+"项目路径：%s\n"
+"\n"
+"你有三个选择：\n"
+"- 仅转换配置文件（“project.godot”）。此选项可以打开项目，但不尝试转换其中的场"
+"景、资源、脚本。\n"
+"- 转换整个项目，包括其中的场景、资源、脚本（升级时推荐）。\n"
+"- 什么都不做，返回。\n"
+"\n"
+"警告：选择转换选项后，将无法再使用以前版本的引擎打开该项目。"
+
+msgid "Convert project.godot Only"
+msgstr "仅转换 project.godot"
+
+msgid ""
 "The selected project \"%s\" was generated by an older engine version, and "
 "needs to be converted for this version.\n"
 "\n"
@@ -8044,6 +9034,9 @@ msgstr ""
 "是否要转换？\n"
 "\n"
 "警告：将无法再使用以前版本的引擎打开该项目。"
+
+msgid "Convert project.godot"
+msgstr "转换 project.godot"
 
 msgid ""
 "Can't open project \"%s\" at the following path:\n"
@@ -8066,7 +9059,7 @@ msgid ""
 "\n"
 msgstr ""
 "警告：这个项目使用双精度浮点数，但这个版本的\n"
-"Iron Engine 使用单精度浮点数。打开这个项目可能会导致数据丢失。\n"
+"Godot 使用单精度浮点数。打开这个项目可能会导致数据丢失。\n"
 "\n"
 
 msgid ""
@@ -8074,13 +9067,16 @@ msgid ""
 "the Mono module. If you proceed you will not be able to use any C# scripts.\n"
 "\n"
 msgstr ""
-"警告：该项目使用 C#，但 Iron Engine 的这个版本没有\n"
+"警告：该项目使用 C#，但 Godot 的这个版本没有\n"
 "Mono 模块。如果继续，你将无法使用任何 C# 脚本。\n"
 "\n"
 
-msgid "Warning: This project was last edited in engine version %s. Opening will change it to version %s.\n\n"
+msgid ""
+"Warning: This project was last edited in Godot %s. Opening will change it to "
+"Godot %s.\n"
+"\n"
 msgstr ""
-"警告：该项目的最近一次编辑使用的是 Iron Engine %s。打开后将修改为 Iron Engine %s。\n"
+"警告：该项目的最近一次编辑使用的是 Godot %s。打开后将修改为 Godot %s。\n"
 "\n"
 
 msgid ""
@@ -8090,7 +9086,7 @@ msgid ""
 "%s\n"
 "\n"
 msgstr ""
-"警告：这个项目使用了如下该 Iron Engine 构建不支持的功能：\n"
+"警告：这个项目使用了如下该 Godot 构建不支持的功能：\n"
 "\n"
 "%s\n"
 "\n"
@@ -8116,7 +9112,7 @@ msgid ""
 "you're having problems editing this project, you can try to open it in "
 "Recovery Mode."
 msgstr ""
-"看起来上次打开该项目时 Iron Engine 崩溃了。如果你在编辑该项目时遇到了问题，可以尝试"
+"看起来上次打开该项目时 Godot 崩溃了。如果你在编辑该项目时遇到了问题，可以尝试"
 "在“恢复模式”中打开。"
 
 msgid ""
@@ -8165,6 +9161,9 @@ msgstr "标签名不能包含连续的下划线或空格。"
 msgid "These characters are not allowed in tags: %s."
 msgstr "标签中不允许使用以下字符：%s。"
 
+msgid "About Godot"
+msgstr "关于 Godot"
+
 msgid "Window"
 msgstr "窗口"
 
@@ -8206,6 +9205,11 @@ msgstr "最近编辑"
 msgid "Tags"
 msgstr "标签"
 
+msgid ""
+"Note: The Asset Store requires an online connection and involves sending data "
+"over the internet."
+msgstr "注意：资产商店需要连接网络，会通过互联网传输数据。"
+
 msgid "Edit Project"
 msgstr "编辑项目"
 
@@ -8220,6 +9224,14 @@ msgstr "移除项目"
 
 msgid "Remove Missing"
 msgstr "移除缺失项"
+
+msgid "Donate"
+msgstr "捐赠"
+
+msgid ""
+"Asset Store not available (due to using Web editor, or because SSL support "
+"disabled)."
+msgstr "资产商店不可用（使用的是 Web 编辑器或禁用了 SSL 支持）。"
 
 msgid "Select a Folder to Scan"
 msgstr "选择要扫描的文件夹"
@@ -8245,8 +9257,31 @@ msgid ""
 msgstr ""
 "自动运行升级工具。这可能需要一段时间才能完成。在此期间，编辑器可能会重启。"
 
+msgid "Convert Full Project"
+msgstr "转换完整项目"
+
 msgid "See Migration Guide"
 msgstr "查看迁移指南"
+
+msgid ""
+"This option will perform full project conversion, updating scenes, resources "
+"and scripts from Godot 3 to work in Godot 4.\n"
+"\n"
+"Note that this is a best-effort conversion, i.e. it makes upgrading the "
+"project easier, but it will not open out-of-the-box and will still require "
+"manual adjustments.\n"
+"\n"
+"IMPORTANT: Make sure to backup your project before converting, as this "
+"operation makes it impossible to open it in older versions of Godot."
+msgstr ""
+"该选项将执行完整的项目转换，更新 Godot 3 的场景、资源和脚本，以便在 Godot 4 中"
+"运行。\n"
+"\n"
+"注意，转换是尽力而为的，也就是说，它可以让项目的升级更容易，但无法做到开箱即"
+"用，仍然需要手动调整。\n"
+"\n"
+"重要：转换前请一定要备份你的项目，因为本操作会使它无法在旧版本的 Godot 中打"
+"开。"
 
 msgid "Error"
 msgstr "错误"
@@ -8307,6 +9342,9 @@ msgstr "显示缩放"
 
 msgid "Network Mode"
 msgstr "网络模式"
+
+msgid "Check for Updates"
+msgstr "检查更新"
 
 msgid "Directory Naming Convention"
 msgstr "目录命名规范"
@@ -8377,6 +9415,9 @@ msgstr "重新加载上次运行的自定义场景。"
 msgid "Reload the played main scene."
 msgstr "重新加载上次运行的主场景。"
 
+msgid "Failed to run the project because the project.godot file is missing."
+msgstr "无法运行项目，因为 project.godot 文件丢失。"
+
 msgid ""
 "Movie Maker mode is enabled, but no movie file path has been specified.\n"
 "A default movie file path can be specified in the project settings under the "
@@ -8416,7 +9457,7 @@ msgid ""
 "help recover projects that crash the engine upon initialization. The "
 "following features have been temporarily disabled:"
 msgstr ""
-"Iron Engine 在打开项目时使用了“恢复模式”，该模式能够帮助恢复引擎初始化时崩溃的项目。"
+"Godot 在打开项目时使用了“恢复模式”，该模式能够帮助恢复引擎初始化时崩溃的项目。"
 "已临时禁用下列功能："
 
 msgid ""
@@ -8644,6 +9685,17 @@ msgstr ""
 "请将 display/display_server/driver\n"
 "高级项目设置更改为\n"
 "支持 HDR 输出的驱动程序。"
+
+msgid ""
+"Change the rendering/renderer/rendering_method\n"
+"project setting to a renderer that supports HDR output and\n"
+"the rendering/rendering_device/driver advanced project\n"
+"setting to a driver that supports HDR output."
+msgstr ""
+"请将 rendering/renderer/rendering_method \n"
+"项目设置更改为支持 HDR 输出的渲染器，\n"
+"并将 rendering/rendering_device/driver 高级项目\n"
+"设置更改为支持 HDR 输出的驱动程序。"
 
 msgid "%s+RMB: Show list of all nodes at position clicked, including locked."
 msgstr "%s+鼠标右键：显示点击位置处所有节点的列表，包括已锁定的节点。"
@@ -9499,8 +10551,135 @@ msgstr "修改通知器 AABB"
 msgid "Low"
 msgstr "低"
 
+msgid "Moderate"
+msgstr "中"
+
 msgid "High"
 msgstr "高"
+
+msgid "Subdivisions: %s"
+msgstr "细分：%s"
+
+msgid "Cell size: %s"
+msgstr "单元格大小：%s"
+
+msgid "Video RAM size: %s MB (%s)"
+msgstr "显存大小：%s MB（%s）"
+
+msgid "Bake SDF"
+msgstr "烘焙 SDF"
+
+msgid ""
+"No faces detected during GPUParticlesCollisionSDF3D bake.\n"
+"Check whether there are visible meshes matching the bake mask within its "
+"extents."
+msgstr ""
+"烘焙 GPUParticlesCollisionSDF3D 时没有检测到面。\n"
+"请检查是否有符合烘焙掩码的可见网格在其范围内。"
+
+msgid "Select path for SDF Texture"
+msgstr "为 SDF 纹理选择路径"
+
+msgid ""
+"Can't determine a save path for lightmap images.\n"
+"Save your scene and try again."
+msgstr ""
+"无法确定光照贴图的保存路径。\n"
+"请先保存场景（光照贴图将被存在同一目录下）或从属性面板中手动保存 "
+"BakedLightmap 属性。"
+
+msgid ""
+"No meshes with lightmapping support to bake. Make sure they contain UV2 data "
+"and their Global Illumination property is set to Static."
+msgstr ""
+"没有支持光照贴图烘焙的网格。请确保网格包含 UV2 数据，并且其 Global "
+"Illumination 属性已设为 Static。"
+
+msgid ""
+"To import a scene with lightmapping support, set Meshes > Light Baking to "
+"Static Lightmaps in the Import dock."
+msgstr ""
+"要导入支持光照贴图的场景，请在导入面板中将“网格 > 光照烘培”设置为 Static "
+"Lightmaps。"
+
+msgid ""
+"To enable lightmapping support on a primitive mesh, edit the PrimitiveMesh "
+"resource in the inspector and check Add UV2."
+msgstr ""
+"要在基本网格上启用光照贴图支持，请在检查器中编辑该 PrimitiveMesh 资源并勾"
+"选“Add UV2”。"
+
+msgid ""
+"To enable lightmapping support on a CSG mesh, select the root CSG node and "
+"choose CSG > Bake Mesh Instance at the top of the 3D editor viewport.\n"
+"Select the generated MeshInstance3D node and choose Mesh > Unwrap UV2 for "
+"Lightmap/AO at the top of the 3D editor viewport."
+msgstr ""
+"要为 CSG 网格启用光照贴图支持，请先选中根 CSG 节点，然后在 3D 编辑器视口顶部选"
+"择“CSG > 烘焙网格实例”。\n"
+"请选中生成的 MeshInstance3D，然后在 3D 编辑器视口顶部选择“网格 > 为光照映射或"
+"环境光遮蔽展开 UV2”。"
+
+msgid ""
+"Failed creating lightmap images. Make sure the lightmap destination path is "
+"writable."
+msgstr "创建光照贴图失败，请确保光照的目标路径可写。"
+
+msgid "No editor scene root found."
+msgstr "没有找到编辑器场景根节点。"
+
+msgid "Lightmap data is not local to the scene."
+msgstr "光照贴图数据未设置本地于场景。"
+
+msgid ""
+"Maximum texture size is too small for the lightmap images.\n"
+"While this can be fixed by increasing the maximum texture size, it is "
+"recommended you split the scene into more objects instead."
+msgstr ""
+"光照贴图图像的最大纹理尺寸过小。\n"
+"虽然将最大纹理尺寸调大也可以解决问题，但是推荐将场景拆分为多个对象。"
+
+msgid ""
+"Failed creating lightmap images. Make sure all meshes to bake have the "
+"Lightmap Size Hint property set high enough, and the LightmapGI's Texel Scale "
+"value is not too low."
+msgstr ""
+"创建光照贴图图像失败。请确保所选需要烘焙的网格的 `lightmap_size_hint` 属性的值"
+"足够大，且 LightmapGI 的 `texel_scale` 没有过低。"
+
+msgid ""
+"Failed fitting a lightmap image into an atlas. This should never happen and "
+"should be reported."
+msgstr "图集中无法容纳光照贴图。该情况不应发生，请汇报这个问题。"
+
+msgid ""
+"The lightmap images exceed the maximum texture size supported by the "
+"rendering device used for baking.\n"
+"Decrease the supersampling factor or the texel scale, or split the scene into "
+"more objects."
+msgstr ""
+"光照贴图图像超过了用于烘焙的渲染设备所支持的最大纹理大小。\n"
+"请降低超采样系数或纹素缩放比例，或将场景拆分为更多对象。"
+
+msgid "Bake Lightmaps"
+msgstr "烘焙光照贴图"
+
+msgid "Lightmap baking is not supported on this GPU (%s)."
+msgstr "该 GPU 不支持烘焙光照贴图（%s）。"
+
+msgid "Lightmaps cannot be baked on %s."
+msgstr "无法在 %s 烘焙光照贴图。"
+
+msgid ""
+"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
+"compile-time."
+msgstr "无法烘焙光照贴图，编译时禁用了 `lightmapper_rd` 模块。"
+
+msgid "LightMap Bake"
+msgstr "LightMap 烘焙"
+
+msgid "Select lightmap bake file:"
+msgstr "选择光照贴图烘焙文件："
 
 msgid "First Light"
 msgstr "一号灯"
@@ -10075,8 +11254,17 @@ msgstr "设置预览环境地面颜色"
 msgid "Set Preview Environment Energy"
 msgstr "设置预览环境能量"
 
+msgid "Set Preview Environment Ambient Occlusion"
+msgstr "设置预览环境环境光遮蔽"
+
+msgid "Set Preview Environment Glow"
+msgstr "设置预览环境辉光"
+
 msgid "Set Preview Environment Tonemap"
 msgstr "设置预览环境色调映射"
+
+msgid "Set Preview Environment Global Illumination"
+msgstr "设置预览环境全局光照"
 
 msgid "Transform Mode"
 msgstr "变换模式"
@@ -10272,6 +11460,9 @@ msgstr "视图"
 msgid "Textures"
 msgstr "纹理"
 
+msgid "Edit texture streaming quality settings."
+msgstr "编辑纹理流式传输质量设置。"
+
 msgid "1 Viewport"
 msgstr "1 个视口"
 
@@ -10409,8 +11600,17 @@ msgstr "地面颜色"
 msgid "Sky Energy"
 msgstr "天空能量"
 
+msgid "AO"
+msgstr "环境光遮蔽"
+
+msgid "Glow"
+msgstr "辉光"
+
 msgid "Tonemap"
 msgstr "色调映射"
+
+msgid "GI"
+msgstr "全局光"
 
 msgid "Post Process"
 msgstr "后期处理"
@@ -10426,8 +11626,32 @@ msgstr ""
 "在当前场景中添加一个匹配预览环境设置的 WorldEnvironment 节点。\n"
 "点击时按住Shift键，也可以将预览太阳添加到当前场景中。"
 
+msgid "Very Low"
+msgstr "极低"
+
 msgid "Medium"
 msgstr "中等"
+
+msgid "Very High"
+msgstr "极高"
+
+msgid "Quality Presets"
+msgstr "质量预设"
+
+msgid "Max LOD"
+msgstr "最大 LOD"
+
+msgid "Min LOD"
+msgstr "最小 LOD"
+
+msgid "Limit Maximum Texture Memory Budget"
+msgstr "限制最大纹理内存预算"
+
+msgid "Memory Budget:"
+msgstr "内存预算："
+
+msgid "Save to Project Settings"
+msgstr "保存到项目设置"
 
 msgid "Transform Aborted."
 msgstr "变换中止。"
@@ -10470,6 +11694,14 @@ msgstr "旋转 %s 度。"
 
 msgid "Move Camera \"%s\""
 msgstr "移动相机 “%s”"
+
+msgid ""
+"This debug draw mode is only supported when using the Forward+ or Mobile "
+"renderer."
+msgstr "该调试绘图模式仅在使用Forward+或Mobile渲染器时可用。"
+
+msgid "This debug draw mode is only supported when using the Forward+ renderer."
+msgstr "该调试绘图模式仅在使用Forward+渲染器时可用。"
 
 msgid "Following %s"
 msgstr "跟随 %s"
@@ -10685,8 +11917,120 @@ msgstr "显示线框"
 msgid "Display Overdraw"
 msgstr "显示重复绘制"
 
+msgid "Display Lighting"
+msgstr "显示光照"
+
 msgid "Display Unshaded"
 msgstr "显示无阴影"
+
+msgid "Directional Shadow Splits"
+msgstr "方向阴影拆分"
+
+msgid ""
+"Displays directional shadow splits in different colors to make adjusting "
+"split thresholds easier. \n"
+"Red: 1st split (closest to the camera), Green: 2nd split, Blue: 3rd split, "
+"Yellow: 4th split (furthest from the camera)"
+msgstr ""
+"用不同的颜色显示方向阴影的不同拆分，方便调整拆分阈值。\n"
+"红色：第一拆分（距离相机最近），绿色：第二拆分，蓝色：第三拆分，黄色：第四拆分"
+"（距离相机最远）"
+
+msgid "Normal Buffer"
+msgstr "法线缓冲"
+
+msgid "Shadow Atlas"
+msgstr "阴影图集"
+
+msgid ""
+"Displays the shadow atlas used for positional (omni/spot) shadow mapping.\n"
+"Requires a visible OmniLight3D or SpotLight3D node with shadows enabled to "
+"have a visible effect."
+msgstr ""
+"显示用作位置阴影贴图（泛光/聚光）的阴影图集。\n"
+"需要有可见的 OmniLight3D 或 SpotLight3D 启用阴影，效果才可见。"
+
+msgid "Directional Shadow Map"
+msgstr "方向阴影图"
+
+msgid ""
+"Displays the shadow map used for directional shadow mapping.\n"
+"Requires a visible DirectionalLight3D node with shadows enabled to have a "
+"visible effect."
+msgstr ""
+"显示方向阴影贴图。\n"
+"需要有可见的 DirectionalLight3D 启用阴影，效果才可见。"
+
+msgid "Decal Atlas"
+msgstr "贴花图集"
+
+msgid "AreaLight3D Atlas"
+msgstr "AreaLight3D 图集"
+
+msgid "VoxelGI Lighting"
+msgstr "VoxelGI 光照"
+
+msgid ""
+"Requires a visible VoxelGI node that has been baked to have a visible effect."
+msgstr "需要有可见的 VoxelGI 节点已进行烘焙，效果才可见。"
+
+msgid "VoxelGI Albedo"
+msgstr "VoxelGI 反照率"
+
+msgid "VoxelGI Emission"
+msgstr "VoxelGI 自发光"
+
+msgid "SDFGI Cascades"
+msgstr "SDFGI 层叠"
+
+msgid "Requires SDFGI to be enabled in Environment to have a visible effect."
+msgstr "需要在 Environment 中启用 SDFGI，效果才可见。"
+
+msgid "SDFGI Probes"
+msgstr "SDFGI 探针"
+
+msgid ""
+"Left-click a SDFGI probe to display its occlusion information (white = not "
+"occluded, red = fully occluded).\n"
+"Requires SDFGI to be enabled in Environment to have a visible effect."
+msgstr ""
+"左键单击一个SDFGI探针以显示其遮挡信息（白色=未遮挡，红色=完全遮挡）。\n"
+"需要环境中的SDFGI已启用才能看到效果。"
+
+msgid "Scene Luminance"
+msgstr "场景亮度"
+
+msgid ""
+"Displays the scene luminance computed from the 3D buffer. This is used for "
+"Auto Exposure calculation.\n"
+"Requires Auto Exposure to be enabled in CameraAttributes to have a visible "
+"effect."
+msgstr ""
+"显示根据 3D 缓冲计算的场景亮度。用于自动曝光的计算。\n"
+"需要在 CameraAttributes 中启用 Auto Exposure，效果才可见。"
+
+msgid "SSAO"
+msgstr "SSAO"
+
+msgid ""
+"Displays the screen-space ambient occlusion buffer. Requires SSAO to be "
+"enabled in Environment to have a visible effect."
+msgstr ""
+"显示屏幕空间环境光遮蔽缓冲。需要在 Environment 中启用 SSAO，效果才可见。"
+
+msgid "SSIL"
+msgstr "SSIL"
+
+msgid ""
+"Displays the screen-space indirect lighting buffer. Requires SSIL to be "
+"enabled in Environment to have a visible effect."
+msgstr "显示屏幕空间间接光照缓冲。需要在 Environment 中启用 SSIL，效果才可见。"
+
+msgid "VoxelGI/SDFGI Buffer"
+msgstr "VoxelGI/SDFGI 缓冲区"
+
+msgid "Requires SDFGI or VoxelGI to be enabled to have a visible effect."
+msgstr "需要启用 SDFGI 或 VoxelGI 才能产生可见效果。"
 
 msgid "Disable Mesh LOD"
 msgstr "禁用网格 LOD"
@@ -10695,6 +12039,64 @@ msgid ""
 "Renders all meshes with their highest level of detail regardless of their "
 "distance from the camera."
 msgstr "所有网格使用最高细节层次渲染，忽略与相机的距离。"
+
+msgid "OmniLight3D Cluster"
+msgstr "OmniLight3D 集群"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one OmniLight3D."
+msgstr "高亮至少受到一个 OmniLight3D 影响的像素块。"
+
+msgid "SpotLight3D Cluster"
+msgstr "SpotLight3D 集群"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one SpotLight3D."
+msgstr "高亮至少受到一个 SpotLight3D 影响的像素块。"
+
+msgid "AreaLight3D Cluster"
+msgstr "AreaLight3D 集群"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one AreaLight3D."
+msgstr "高亮至少受到一个 AreaLight3D 影响的像素图块。"
+
+msgid "Decal Cluster"
+msgstr "贴花集群"
+
+msgid "Highlights tiles of pixels that are affected by at least one Decal."
+msgstr "高亮至少受到一个 Decal 影响的像素块。"
+
+msgid "ReflectionProbe Cluster"
+msgstr "反射探针集群"
+
+msgid ""
+"Highlights tiles of pixels that are affected by at least one ReflectionProbe."
+msgstr "高亮至少受到一个 ReflectionProbe 影响的像素块。"
+
+msgid "Occlusion Culling Buffer"
+msgstr "遮挡剔除缓冲"
+
+msgid ""
+"Represents occluders with black pixels. Requires occlusion culling to be "
+"enabled to have a visible effect."
+msgstr "使用黑色像素代表遮挡器。需要启用遮挡剔除，效果才可见。"
+
+msgid "Motion Vectors"
+msgstr "运动向量"
+
+msgid ""
+"Represents motion vectors with colored lines in the direction of motion. Gray "
+"dots represent areas with no per-pixel motion."
+msgstr "使用沿运动方向的彩色线条代表运动向量。灰色的点代表无像素运动的区域。"
+
+msgid "Internal Buffer"
+msgstr "内部缓冲"
+
+msgid ""
+"Shows the scene rendered in linear colorspace before any tonemapping or post-"
+"processing."
+msgstr "显示未经过色调映射和后期处理的场景渲染结果，使用线性色彩空间。"
 
 msgid "Display Advanced..."
 msgstr "显示高级..."
@@ -11075,6 +12477,21 @@ msgstr "骨骼变换"
 
 msgid "Play IK"
 msgstr "播放 IK"
+
+msgid "Voxel GI data is not local to the scene."
+msgstr "VoxelGI 数据不是场景的本地数据。"
+
+msgid "Voxel GI data is part of an imported resource."
+msgstr "VoxelGI 数据是导入资源的一部分。"
+
+msgid "Voxel GI data is an imported resource."
+msgstr "VoxelGI 数据是导入资源。"
+
+msgid "Bake VoxelGI"
+msgstr "烘焙 VoxelGI"
+
+msgid "Select path for VoxelGI Data File"
+msgstr "选择 VoxelGI 数据文件路径"
 
 msgid "Configure Snap"
 msgstr "配置吸附"
@@ -12291,6 +13708,9 @@ msgstr "固定样式盒"
 msgid "Unpin Stylebox"
 msgstr "解除固定样式盒"
 
+msgid "A type cannot be set as a variation of itself."
+msgstr "类型不能被设为它自身的变体。"
+
 msgid "Set Theme Type Variation"
 msgstr "设置主题类型变种"
 
@@ -13096,11 +14516,17 @@ msgstr "排除"
 msgid "Exclude the files with the following expressions. Use \",\" to separate."
 msgstr "排除下列表达式中的文件。使用“,”分隔。"
 
+msgid "Example: res://addons,scenes/test/*.gd"
+msgstr "示例：res://addons,scenes/test/*.gd"
+
 msgid "Includes"
 msgstr "包含"
 
 msgid "Include the files with the following expressions. Use \",\" to separate."
 msgstr "包含下列表达式中的文件。使用“,”分隔。"
+
+msgid "Example: scripts,scenes/*/test.gd"
+msgstr "示例：scripts,scenes/*/test.gd"
 
 msgid "Rename Symbol"
 msgstr "重命名符号"
@@ -13328,14 +14754,16 @@ msgstr "关闭并保存更改吗？"
 msgid "Importing theme failed. File is not a text editor theme file (.tet)."
 msgstr "导入主题失败。文件不是文本编辑器主题文件（.tet）。"
 
-msgid "Importing theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
-msgstr "导入主题失败。文件名不能为“Default”“Custom”“Classic 2”。"
+msgid ""
+"Importing theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
+msgstr "导入主题失败。文件名不能为“Default”“Custom”“Godot 2”。"
 
 msgid "Importing theme failed. Failed to copy theme file."
 msgstr "导入主题失败。复制主题文件失败。"
 
-msgid "Saving theme failed. File name cannot be 'Default', 'Custom', or 'Classic 2'."
-msgstr "保存主题失败。文件名不能为“Default”“Custom”“Classic 2”。"
+msgid ""
+"Saving theme failed. File name cannot be 'Default', 'Custom', or 'Godot 2'."
+msgstr "保存主题失败。文件名不能为“Default”“Custom”“Godot 2”。"
 
 msgid "Saving theme failed."
 msgstr "保存主题失败。"
@@ -13373,8 +14801,8 @@ msgstr "导入主题"
 msgid "Save Theme As..."
 msgstr "主题另存为..."
 
-msgid "Open '%s' in online documentation."
-msgstr "在 Iron Engine 在线文档中打开“%s”。"
+msgid "Open '%s' in Godot online documentation."
+msgstr "在 Godot 在线文档中打开“%s”。"
 
 msgid "Open in Online Docs"
 msgstr "在线文档中打开"
@@ -13382,8 +14810,8 @@ msgstr "在线文档中打开"
 msgid "Online Docs"
 msgstr "在线文档"
 
-msgid "Open online documentation."
-msgstr "打开 Iron Engine 在线文档。"
+msgid "Open Godot online documentation."
+msgstr "打开 Godot 在线文档。"
 
 msgid "Find..."
 msgstr "查找..."
@@ -13881,14 +15309,41 @@ msgstr "PulseAudio"
 msgid "ALSA"
 msgstr "ALSA"
 
+msgid "RenderingDevice"
+msgstr "RenderingDevice"
+
+msgid "Forward+ Renderer"
+msgstr "Forward+ 渲染器"
+
+msgid "Mobile Renderer"
+msgstr "移动渲染器"
+
+msgid "Vulkan"
+msgstr "Vulkan"
+
+msgid "D3D12"
+msgstr "D3D12"
+
+msgid "Metal"
+msgstr "Metal"
+
 msgid "OpenGL"
 msgstr "OpenGL"
 
 msgid "Physics Server (2D)"
 msgstr "物理服务器（2D）"
 
+msgid "Godot Physics (2D)"
+msgstr "Godot Physics（2D）"
+
 msgid "Physics Server (3D)"
 msgstr "物理服务器（3D）"
+
+msgid "Godot Physics (3D)"
+msgstr "Godot Physics（3D）"
+
+msgid "Jolt Physics"
+msgstr "Jolt Physics"
 
 msgid "Text Server: Fallback"
 msgstr "文本服务器：后备"
@@ -13957,11 +15412,42 @@ msgstr "PulseAudio 音频驱动（仅限 Linux）。"
 msgid "ALSA audio driver (Linux only)."
 msgstr "ALSA 音频驱动（仅限 Linux）。"
 
+msgid ""
+"RenderingDevice-based rendering (if disabled, the OpenGL backend is required)."
+msgstr "基于 RenderingDevice 的渲染（禁用则需要 OpenGL 后端）。"
+
+msgid "Forward+ renderer for advanced 3D graphics."
+msgstr "Forward+ 渲染器，用于高级 3D 图形。"
+
+msgid "Mobile renderer for less advanced 3D graphics."
+msgstr "移动渲染器，用于次高级 3D 图形。"
+
+msgid "Vulkan backend of RenderingDevice."
+msgstr "RenderingDevice 的 Vulkan 后端。"
+
+msgid "Direct3D 12 backend of RenderingDevice."
+msgstr "RenderingDevice 的 Direct3D 12 后端。"
+
+msgid "Metal backend of RenderingDevice (Apple arm64 only)."
+msgstr "RenderingDevice 的 Metal 后端（仅 Apple arm64）。"
+
+msgid "OpenGL backend (if disabled, the RenderingDevice backend is required)."
+msgstr "OpenGL 后端（禁用则需要 RenderingDevice 后端）。"
+
 msgid "PhysicsServer and capabilities for 2D."
 msgstr "2D PhysicsServer及能力。"
 
+msgid "Godot Physics backend (2D)."
+msgstr "Godot Physics 后端（2D）。"
+
 msgid "PhysicsServer and capabilities for 3D."
 msgstr "3D PhysicsServer及功能。"
+
+msgid "Godot Physics backend (3D)."
+msgstr "Godot Physics 后端（3D）。"
+
+msgid "Jolt Physics backend (3D only)."
+msgstr "Jolt Physics 后端（仅 3D）。"
 
 msgid ""
 "Fallback implementation of Text Server\n"
@@ -14026,6 +15512,11 @@ msgid ""
 msgstr ""
 "即将在当前项目的所有文件中扫描用到的类。\n"
 "请注意首次扫描耗时可能较长，尤其是针对大型项目。"
+
+msgid ""
+"Warning: Class detection for C# scripts is not currently available, and such "
+"files will be ignored."
+msgstr "警告：针对 C# 脚本的类检测目前不可用，相关文件会被忽略。"
 
 msgid ""
 "Clear cache of used classes per file? This will make it so that those files "
@@ -14150,6 +15641,9 @@ msgstr "允许查看并编辑 3D 场景。"
 msgid "Allows to edit scripts using the integrated script editor."
 msgstr "允许使用内置脚本编辑器编辑脚本。"
 
+msgid "Provides built-in access to the Asset Store."
+msgstr "提供对资产库的内置访问。"
+
 msgid "Allows editing the node hierarchy in the Scene dock."
 msgstr "允许在场景面板中编辑节点层级。"
 
@@ -14247,8 +15741,8 @@ msgstr "创建或导入配置以编辑可用的类和属性。"
 msgid "New profile name:"
 msgstr "新的配置名称："
 
-msgid "Iron Engine Feature Profile"
-msgstr "Iron Engine 功能配置"
+msgid "Godot Feature Profile"
+msgstr "Godot 功能配置"
 
 msgid "Import Profile(s)"
 msgstr "导入配置"
@@ -14540,6 +16034,9 @@ msgstr "重命名输入动作"
 msgid "Update Input Action Order"
 msgstr "更新输入动作顺序"
 
+msgid "Project Settings (project.godot)"
+msgstr "项目设置（project.godot）"
+
 msgid "Select a Setting or Type its Name"
 msgstr "选择一个设置或输入其名称"
 
@@ -14629,6 +16126,25 @@ msgstr "着色器编辑器"
 
 msgid "Toggle Shader Editor Dock"
 msgstr "切换着色器编辑器面板"
+
+msgid "No valid shader stages found."
+msgstr "没有找到有效的着色器阶段。"
+
+msgid "Shader stage compiled without errors."
+msgstr "着色器阶段已完成编译，没有出错。"
+
+msgid ""
+"File structure for '%s' contains unrecoverable errors:\n"
+"\n"
+msgstr ""
+"“%s”的文件结构包含无法恢复的错误：\n"
+"\n"
+
+msgid "ShaderFile"
+msgstr "ShaderFile"
+
+msgid "Toggle ShaderFile Dock"
+msgstr "切换 ShaderFile 面板"
 
 msgid "Set Shader Global Variable"
 msgstr "设置着色器全局变量"
@@ -15373,6 +16889,54 @@ msgstr "填充片段："
 msgid "Hold Previous:"
 msgstr "保持上一个："
 
+msgid "Determining optimal atlas size"
+msgstr "重在确定最佳图集尺寸"
+
+msgid "Blitting albedo and emission"
+msgstr "正在复制反照率和发光"
+
+msgid "Plotting mesh into acceleration structure %d/%d"
+msgstr "正在加速结构中构造网格 %d/%d"
+
+msgid "Optimizing acceleration structure"
+msgstr "正在优化加速结构"
+
+msgid "Denoising %d%%"
+msgstr "降噪 %d%%"
+
+msgid "Begin Bake"
+msgstr "开始烘焙"
+
+msgid "Preparing shaders"
+msgstr "正在准备着色器"
+
+msgid "Un-occluding geometry"
+msgstr "正在剥离遮挡几何体"
+
+msgid "Plot direct lighting"
+msgstr "构建直接光照"
+
+msgid "Plot direct lighting %d%%"
+msgstr "构建直接光照 %d%%"
+
+msgid "Integrate indirect lighting"
+msgstr "集成间接光照"
+
+msgid "Integrate indirect lighting %d%%"
+msgstr "集成间接光照 %d%%"
+
+msgid "Baking light probes"
+msgstr "正在烘焙光照探针"
+
+msgid "Integrating light probes %d%%"
+msgstr "正在集成光照探针 %d%%"
+
+msgid "Denoising"
+msgstr "降噪"
+
+msgid "Retrieving textures"
+msgstr "正在获取纹理"
+
 msgid "Class name can't be a reserved keyword"
 msgstr "类名不能是保留关键字"
 
@@ -15381,6 +16945,18 @@ msgstr "类名必须是有效的标识符"
 
 msgid "Not enough bytes for decoding bytes, or invalid format."
 msgstr "解码字节数不够，或格式无效。"
+
+msgid ""
+"Unable to load .NET runtime, no compatible version was found.\n"
+"Attempting to create/edit a project will lead to a crash.\n"
+"\n"
+"Please install the .NET SDK 10.0 or later from https://get.dot.net and "
+"restart Godot."
+msgstr ""
+"无法加载 .NET 运行时，未找到兼容的版本。\n"
+"尝试创建/编辑项目会导致崩溃。\n"
+"\n"
+"请从 https://get.dot.net 安装 .NET SDK 10.0 或后续版本，然后重启 Godot。"
 
 msgid "Failed to load .NET runtime"
 msgstr "加载 .NET 运行时失败"
@@ -15394,6 +16970,18 @@ msgstr ""
 
 msgid ".NET assemblies not found"
 msgstr "未找到 .NET 程序集"
+
+msgid ""
+"Unable to load .NET runtime, specifically hostfxr.\n"
+"Attempting to create/edit a project will lead to a crash.\n"
+"\n"
+"Please install the .NET SDK 10.0 or later from https://get.dot.net and "
+"restart Godot."
+msgstr ""
+"无法加载 .NET 运行时的 hostfxr。\n"
+"尝试创建和编辑项目会导致崩溃。\n"
+"\n"
+"请从 https://get.dot.net 安装 .NET SDK 10.0 或后续版本，然后重启 Godot。"
 
 msgctxt "Network"
 msgid "Down"
@@ -17340,6 +18928,14 @@ msgstr "复制材质的参数"
 msgid "Paste Parameters To Material"
 msgstr "粘贴材质的参数"
 
+msgid "Forward+/Mobile"
+msgstr "Forward+/Mobile"
+
+msgid ""
+"Only supported in the Forward+ and Mobile rendering methods, not "
+"Compatibility."
+msgstr "仅被 Forward+ 和 Mobile 渲染方法支持，而非 Compatibility。"
+
 msgid "Create Shader Node"
 msgstr "创建着色器节点"
 
@@ -17507,8 +19103,8 @@ msgstr "布尔常量。"
 msgid "Boolean parameter."
 msgstr "布尔参数。"
 
-msgid "Translated to '%s' in Iron shading language."
-msgstr "在 Iron Engine 着色语言中翻译为“%s”。"
+msgid "Translated to '%s' in Godot Shading Language."
+msgstr "在 Godot 着色语言中翻译为“%s”。"
 
 msgid "'%s' input parameter for all shader modes."
 msgstr "所有着色器模式的 “%s” 输入参数。"
@@ -18217,18 +19813,25 @@ msgid ""
 "A rectangular area with a description string for better graph organization."
 msgstr "带有描述字符串的矩形区域，便于组织图表。"
 
-msgid "Custom Iron shader language expression, with custom amount of input and output ports. This is a direct injection of code into the vertex/fragment/light function, do not use it to write the function declarations inside."
+msgid ""
+"Custom Godot Shader Language expression, with custom amount of input and "
+"output ports. This is a direct injection of code into the vertex/fragment/"
+"light function, do not use it to write the function declarations inside."
 msgstr ""
-"自定义 Iron Engine 着色器语言表达式，可以有任意数量的输入和输出端口。它会往顶点/片"
+"自定义 Godot 着色器语言表达式，可以有任意数量的输入和输出端口。它会往顶点/片"
 "段/灯光函数中直接注入代码，请勿在其中声明函数。"
 
 msgid ""
 "A node group/subgraph. Analogous to a function in textual shader languages."
 msgstr "节点组/子图。类似于文本着色器语言中的函数。"
 
-msgid "Custom Iron shader language expression, which is placed on top of the resulted shader. You can place various function definitions inside and call it later in the Expressions. You can also declare varyings, parameters and constants."
+msgid ""
+"Custom Godot Shader Language expression, which is placed on top of the "
+"resulted shader. You can place various function definitions inside and call "
+"it later in the Expressions. You can also declare varyings, parameters and "
+"constants."
 msgstr ""
-"自定义的 Iron Engine 着色器语言表达式，会被放到最终的着色器开头。你可以在其中放置各"
+"自定义的 Godot 着色器语言表达式，会被放到最终的着色器开头。你可以在其中放置各"
 "种函数定义，然后在表达式中调用。你还可以声明 varying、参数和常量。"
 
 msgid "Input node for the group. Represents the input ports of the group."
@@ -18431,8 +20034,10 @@ msgstr "“最小 SDK”只有在启用“使用 Gradle 构建”时才能覆盖
 msgid "\"Min SDK\" should be a valid integer, but got \"%s\" which is invalid."
 msgstr "“最小 SDK”应当为有效的整数，但获得了无效的“%s”。"
 
-msgid "\"Min SDK\" cannot be lower than %d, which is the version needed by the Iron Engine library."
-msgstr "“最小 SDK”不能低于 %d，这是 Iron Engine 库所需要的版本。"
+msgid ""
+"\"Min SDK\" cannot be lower than %d, which is the version needed by the Godot "
+"library."
+msgstr "“最小 SDK”不能低于 %d，这是 Godot 库所需要的版本。"
 
 msgid ""
 "\"Target SDK\" can only be overridden when \"Use Gradle Build\" is enabled."
@@ -18564,6 +20169,14 @@ msgid ""
 msgstr ""
 "“目标 SDK”%d 比默认版本 %d 要高。这样做也许可行，但并没有经过测试，可能不稳"
 "定。"
+
+msgid ""
+"The \"%s\" renderer is designed for Desktop devices, and is not suitable for "
+"Android devices."
+msgstr "“%s”渲染器专为桌面设备设计，不适用于 Android 设备。"
+
+msgid "\"Min SDK\" should be greater or equal to %d for the \"%s\" renderer."
+msgstr "“最小 SDK”版本必须大于或等于 %d，才能使用“%s”渲染器。"
 
 msgid ""
 "The project name does not meet the requirement for the package name format "
@@ -18741,6 +20354,9 @@ msgstr "正在对齐 APK……"
 
 msgid "Could not unzip temporary unaligned APK."
 msgstr "无法解压未对齐的临时 APK。"
+
+msgid "Metal renderer require iOS 14+."
+msgstr "金属材质渲染器需要iOS 14+。"
 
 msgid "Debug Script Export"
 msgstr "调试脚本导出"
@@ -19059,6 +20675,9 @@ msgstr ""
 "无法为可执行文件“%s”设置Unix权限。请在将转换的导出.app文件转移至macOS或Linux系"
 "统后使用“chmod +x”命令为其重新设置。"
 
+msgid "Unable to create universal binary \"%s\""
+msgstr "无法创建通用二进制文件“%s”"
+
 msgid ""
 "Requested template binary \"%s\" not found. It might be missing from your "
 "template archive."
@@ -19125,6 +20744,16 @@ msgstr ""
 "禁用 ETC2 ASTC 纹理格式时无法为 universal 和 arm64 进行导出。请在“项目设置”中"
 "启用（渲染 > 纹理 > VRAM 压缩 > 导入 ETC2 ASTC）。"
 
+msgid ""
+"Export Debug Symbols is set, but no debug export template .dSYM "
+"nor .debugsymbols.zip found."
+msgstr "已设置导出调试符号，但未找到调试导出模板 .dSYM 或 .debugsymbols.zip。"
+
+msgid ""
+"Export Debug Symbols is set, but no release export template .dSYM "
+"nor .debugsymbols.zip found."
+msgstr "已设置导出调试符号，但未找到发布导出模板 .dSYM 或 .debugsymbols.zip。"
+
 msgid "Notarization: Xcode command line tools are not installed."
 msgstr "公证：未安装 Xcode 命令行工具。"
 
@@ -19187,10 +20816,12 @@ msgstr "无法读取文件：“%s”。"
 msgid "PWA"
 msgstr "PWA"
 
-msgid "Exporting to Web is currently not supported when using C#/.NET."
+msgid ""
+"Exporting to Web is currently not supported in Godot 4 when using C#/.NET. "
+"Use Godot 3 to target Web with C#/Mono instead."
 msgstr ""
-"Iron Engine 4 中目前尚不支持使用 C#/.NET 导出到 Web。要在 Web 目标上使用 C#/Mono，请"
-"改用 Iron Engine 3。"
+"Godot 4 中目前尚不支持使用 C#/.NET 导出到 Web。要在 Web 目标上使用 C#/Mono，请"
+"改用 Godot 3。"
 
 msgid ""
 "If this project does not use C#, use a non-C# editor build to export the "
@@ -19351,6 +20982,14 @@ msgid ""
 "\"Particles Animation\" enabled."
 msgstr ""
 "Particles2D 动画需要使用启用了 “Particles Animation” 的 CanvasItemMaterial。"
+
+msgid ""
+"Particle trails are only available when using the Forward+ or Mobile renderer."
+msgstr "粒子尾迹仅在使用 Forward+ 或 Mobile 渲染器时可用。"
+
+msgid ""
+"Particle sub-emitters are not available when using the Compatibility renderer."
+msgstr "粒子的子发射器在使用 Compatibility 渲染器时不可用。"
 
 msgid ""
 "A texture with the shape of the light must be supplied to the \"Texture\" "
@@ -19592,6 +21231,14 @@ msgstr ""
 "该贴花的 Cull Mask 没有启用任何位，这意味着该贴花不会在任何层上绘制对象。\n"
 "要解决此问题，请在 Cull Mask 属性中至少启用一位。"
 
+msgid "Fog Volumes are only visible when using the Forward+ renderer."
+msgstr "体积雾仅在使用 Forward+ 渲染器时可见。"
+
+msgid ""
+"Fog Volumes need volumetric fog to be enabled in the scene's Environment in "
+"order to be visible."
+msgstr "该场景的 Environment 中启用体积雾后，体积雾才可见。"
+
 msgid "Nothing is visible because meshes have not been assigned to draw passes."
 msgstr "粒子不可见，因为绘制阶段中没有指定网格。"
 
@@ -19619,6 +21266,20 @@ msgid ""
 "Trails enabled, but one or more mesh materials are either missing or not set "
 "for trails rendering."
 msgstr "尾迹已启用，但至少有一个网格材质处于缺失状态，或未设置尾迹渲染。"
+
+msgid ""
+"Particle sub-emitters are only available when using the Forward+ or Mobile "
+"renderer."
+msgstr "粒子的子发射器仅在使用 Forward+ 或 Mobile 渲染器时可用。"
+
+msgid ""
+"The Bake Mask has no bits enabled, which means baking will not produce any "
+"collision for this GPUParticlesCollisionSDF3D.\n"
+"To resolve this, enable at least one bit in the Bake Mask property."
+msgstr ""
+"Bake Mask 没有启用任何位，这意味着烘焙不会为此 GPUParticlesCollisionSDF3D 生成"
+"任何碰撞。\n"
+"要解决此问题，请在 Bake Mask 属性中至少启用一位。"
 
 msgid ""
 "Detecting settings with no target set! IterateIK3D must have a target to work."
@@ -19652,6 +21313,62 @@ msgid ""
 "Rendering area light shadows does not work in the Compatibility rendering "
 "mode."
 msgstr "兼容性渲染模式下，区域光阴影渲染无效。"
+
+msgid "Finding meshes, lights and probes"
+msgstr "正在查找网格、灯光和探针"
+
+msgid "Preparing geometry %d/%d"
+msgstr "正在准备几何体 %d/%d"
+
+msgid "Creating probes"
+msgstr "正在创建探针"
+
+msgid "Creating probes from mesh %d/%d"
+msgstr "正在从网格创建探针 %d/%d"
+
+msgid "Preparing Lightmapper"
+msgstr "正在准备光照贴图器"
+
+msgid "Preparing Environment"
+msgstr "正在准备环境"
+
+msgid "Generating Probe Volumes"
+msgstr "正在生成探针体积"
+
+msgid "Generating Probe Acceleration Structures"
+msgstr "正在生成探针加速结构"
+
+msgid ""
+"Lightmaps can only be baked from a GPU that supports the RenderingDevice "
+"backends.\n"
+"Your GPU (%s) does not support RenderingDevice, as it does not support "
+"Vulkan, Direct3D 12, or Metal.\n"
+"Lightmap baking will not be available on this device, although rendering "
+"existing baked lightmaps will work."
+msgstr ""
+"光照贴图只能在支持 RenderingDevice 后端的 GPU 上烘培。\n"
+"你的GPU（%s）不支持 Vulkan、Direct3D 12 或 Metal，因此不支持 "
+"RenderingDevice。\n"
+"设备无法烘焙光照贴图，但已烘培过的光照贴图仍可正常渲染。"
+
+msgid ""
+"The lightmap has no baked shadowmask textures. Please rebake with the "
+"Shadowmask Mode set to anything other than None."
+msgstr ""
+"光照贴图没有烘焙阴影遮罩纹理。请将 Shadowmask Mode 设置为非 None 值后重新烘"
+"焙。"
+
+msgid ""
+"Lightmaps cannot be baked on %s. Rendering existing baked lightmaps will "
+"still work."
+msgstr "无法在 %s 上烘焙光照贴图。已烘培过的光照贴图仍可正常渲染。"
+
+msgid ""
+"Lightmaps cannot be baked, as the `lightmapper_rd` module was disabled at "
+"compile-time. Rendering existing baked lightmaps will still work."
+msgstr ""
+"无法烘培光照贴图，因为编译时禁用了 `lightmapper_rd` 模块。已烘培过的光照贴图仍"
+"可正常渲染。"
 
 msgid "Forward axis and primary rotation axis must not be parallel."
 msgstr "前向坐标轴和主旋转坐标轴不可平行。"
@@ -19955,6 +21672,38 @@ msgid ""
 msgstr ""
 "GeometryInstance3D 被配置为随距离平滑淡出，但淡出过渡距离被设置为 0。\n"
 "要解决这个问题，请将可见度范围结束边距增加到 0 以上。"
+
+msgid ""
+"GeometryInstance3D transparency is only available when using the Forward+ "
+"renderer."
+msgstr "GeometryInstance3D 的透明度仅在使用 Forward+ 渲染器时可用。"
+
+msgid ""
+"GeometryInstance3D visibility range transparency fade is only available when "
+"using the Forward+ renderer."
+msgstr "GeometryInstance3D 的可见范围透明淡化仅在使用 Forward+ 渲染器时可用。"
+
+msgid "Plotting Meshes"
+msgstr "正在绘制网格"
+
+msgid "Generating Distance Field"
+msgstr "正在生成距离场"
+
+msgid "Finishing Plot"
+msgstr "正在完成绘制"
+
+msgid ""
+"VoxelGI nodes are not supported when using the Compatibility renderer yet. "
+"Support will be added in a future release."
+msgstr "使用 Compatibility 渲染器时暂不支持 VoxelGI 节点。将在后续版本中加入。"
+
+msgid "VoxelGI nodes are not supported when using the Dummy renderer."
+msgstr "使用虚设渲染器时不支持 VoxelGI 节点。"
+
+msgid ""
+"No VoxelGI data set, so this node is disabled. Bake static objects to enable "
+"GI."
+msgstr "没有 VoxelGI 数据集，所以这个节点已禁用。要启用 GI，请烘焙静态对象。"
 
 msgid ""
 "To have any visible effect, WorldEnvironment requires its \"Environment\" "
@@ -20321,7 +22070,7 @@ msgid ""
 "Please check the Godot documentation for information about migration."
 msgstr ""
 "此节点标记为已弃用，会在将来的版本中移除。\n"
-"请查看 Iron Engine 文档中关于迁移的信息。"
+"请查看 Godot 文档中关于迁移的信息。"
 
 msgid ""
 "This node is marked as experimental and may be subject to removal or major "
@@ -20816,6 +22565,14 @@ msgstr "实例 uniform 索引必须在 [0...%d] 范围内。"
 
 msgid "'hint_screen_texture' is not supported in '%s' shaders."
 msgstr "'%s'着色器不支持 'hint_screen_texture'。"
+
+msgid ""
+"'hint_normal_roughness_texture' is only available when using the Forward+ "
+"renderer."
+msgstr "“hint_normal_roughness_texture”仅在使用 Forward+ 渲染器时可用。"
+
+msgid "'hint_normal_roughness_texture' is not supported in '%s' shaders."
+msgstr "“%s”着色器尚未支持“hint_normal_roughness_texture”。"
 
 msgid "'hint_depth_texture' is not supported in '%s' shaders."
 msgstr "“%s”着色器尚未支持“hint_depth_texture”。"

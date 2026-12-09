@@ -116,13 +116,14 @@
 # MedProgAyat <hosseinmehriyari1383@gmail.com>, 2026.
 # الاصيل <a8451321@gmail.com>, 2026.
 # kAPET <dvman814@gmail.com>, 2026.
+# أحمد النور <ahmed2699@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Iron Engine editor interface\n"
+"Project-Id-Version: Godot Engine editor interface\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-08-01 18:57+0000\n"
-"Last-Translator: kAPET <dvman814@gmail.com>\n"
+"PO-Revision-Date: 2026-12-01 04:51+0000\n"
+"Last-Translator: أحمد النور <ahmed2699@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Arabic <https://hosted.weblate.org/projects/godot-engine/godot/"
 "ar/>\n"
 "Language: ar\n"
@@ -131,7 +132,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && "
 "n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
-"X-Generator: Weblate 2026.8.dev0\n"
+"X-Generator: Weblate 2026.12.dev0\n"
 
 msgid "OK"
 msgstr "حسنا"
@@ -243,6 +244,9 @@ msgstr "لا يمكن كتابة (التعديل) قاعدة البيانات"
 
 msgid "Method not found"
 msgstr "لم يعثر على الدالة"
+
+msgid "Link failed"
+msgstr "فشل الربط"
 
 msgid "Invalid declaration"
 msgstr "صيغة غير صالحة"
@@ -2199,23 +2203,171 @@ msgstr "المسار:"
 msgid "Errors"
 msgstr "أخطاء"
 
+msgid "Thumbnail"
+msgstr "صورة مصغرة"
+
+msgid "Title"
+msgstr "عنوان"
+
 msgid "Author"
 msgstr "المالك"
+
+msgid "Verified Author"
+msgstr "مؤلف موثوق"
 
 msgid "License"
 msgstr "الرخصة"
 
+msgid "No changelog provided for this version."
+msgstr "لم يتم توفير سجل تغييرات لهذا المصدر."
+
 msgid "Loading..."
 msgstr "جاري التحميل..."
+
+msgid "Download"
+msgstr "تنزيل"
+
+msgid "Downloading..."
+msgstr "‫جاري التنزيل..."
+
+msgid "Install..."
+msgstr "تثبيت..."
 
 msgid "Version:"
 msgstr "النسخة:"
 
+msgid "Download other versions."
+msgstr "تحميل إصدارات أخرى."
+
+msgid "Open the web browser to show the asset in the online store page."
+msgstr "افتح متصفح الويب لعرض المنتج في صفحة المتجر الإلكترونية."
+
+msgid "Open the web browser to show a page with the source files."
+msgstr "افتح المتصفح لعرض صفحة مع ملفات المصدر."
+
 msgid "Description"
 msgstr "الوصف"
 
+msgid "Connection error, please try again."
+msgstr "خطأ في الاتصال، من فضلك حاول مرة أخرى."
+
+msgid "Can't connect."
+msgstr "لا يمكن الاتصال."
+
+msgid "Can't connect to host:"
+msgstr "لا يمكن الاتصال بالمُضيف:"
+
+msgid "No response from host:"
+msgstr "لا ردّ من المُضيف:"
+
+msgid "No response."
+msgstr "لا يوجد إستجابة."
+
+msgid "Can't resolve hostname:"
+msgstr "لا يمكن حل أسم المُضيف:"
+
+msgid "Can't resolve."
+msgstr "لا يمكن الحل."
+
+msgid "Request failed, return code:"
+msgstr "فشل إتمام الطلب٫ الرمز الذي تم إرجاعه:"
+
+msgid "Request failed."
+msgstr "فشل الطلب."
+
+msgid "Cannot save response to:"
+msgstr "لا يمكن حفظ الرد الى:"
+
+msgid "Write error."
+msgstr "كتابة خطأ."
+
+msgid "Request failed, too many redirects"
+msgstr "فشل الطلب٫ السبب هو اعادة التحويل مرات اكثر من اللازم"
+
+msgid "Redirect loop."
+msgstr "حلقة إعادة التوجيه."
+
+msgid "Request failed, timeout"
+msgstr "فشل الطلب، انتهت المهلة"
+
+msgid "Timeout."
+msgstr "انتهت المهلة."
+
+msgid "Failed:"
+msgstr "فشل:"
+
+msgid "Bad download hash, assuming file has been tampered with."
+msgstr "تجزئة تحميل سيئة، من المتوقع أن يكون الملف قد تم العبث به."
+
+msgid "Expected:"
+msgstr "المُتوقع:"
+
+msgid "Got:"
+msgstr "ما تم الحصول عليه:"
+
+msgid "Failed SHA-256 hash check"
+msgstr "فشل في تجزئة SHA-256"
+
+msgid "Asset Download Error:"
+msgstr "خطأ في تنزيل المُلحق:"
+
+msgid "Downloading (%s / %s)..."
+msgstr "جاري تنزيل (%s / %s)..."
+
+msgid "Resolving..."
+msgstr "جاري الحل..."
+
+msgid "Connecting..."
+msgstr "الاتصال..."
+
+msgid "Requesting..."
+msgstr "جار الطلب..."
+
+msgid "Error making request"
+msgstr "خطأ في إنشاء الطلب"
+
 msgid "Idle"
 msgstr "الخمول (idle)"
+
+msgid "Retry"
+msgstr "إعادة المحاولة"
+
+msgid "Download Error"
+msgstr "خطأ في التحميل"
+
+msgid "Updated (Newest First)"
+msgstr "مُحدّث (الأحدث أولاً)"
+
+msgid "Updated (Oldest First)"
+msgstr "مُحدّث (الأقدم أولاً)"
+
+msgid "Reviews (Highest Score First)"
+msgstr "المراجعات (اعلى الدرجات اولاً)"
+
+msgid "Reviews (Lowest Score First)"
+msgstr "المراجعات (أقل الدرجات اولاً)"
+
+msgid "Created (Newest First)"
+msgstr "تم إنشاؤه (الجديد اولاً)"
+
+msgctxt "Pagination"
+msgid "First"
+msgstr "الأول"
+
+msgctxt "Pagination"
+msgid "Previous"
+msgstr "السابق"
+
+msgctxt "Pagination"
+msgid "Next"
+msgstr "التالي"
+
+msgctxt "Pagination"
+msgid "Last"
+msgstr "الأخير"
+
+msgid "Go Online"
+msgstr "الاتصال بالشبكة"
 
 msgid "All"
 msgstr "الكل"
@@ -2223,11 +2375,101 @@ msgstr "الكل"
 msgid "No results for \"%s\"."
 msgstr "لا نتائج من أجل \"%s\"."
 
+msgid "Asset Store"
+msgstr "متجر الأصول"
+
+msgid "Search templates. Use tags by including \"#tagname\"."
+msgstr "البحث عن قوالب. إستخدم العلامات عن طريقة إضافة \"#إسم_العلامة\"."
+
+msgid "Search assets (excluding templates). Use tags by including \"#tagname\"."
+msgstr ""
+"البحث في الأصول (عدا القوالب، والمشاريع، والأمثلة). إستخدم العلامات عن طريق "
+"وضع \"#اسم_العلامة\"."
+
+msgid "Import..."
+msgstr "استيراد..."
+
+msgid "Plugins..."
+msgstr "إضافات..."
+
 msgid "Sort:"
 msgstr "الترتيب:"
 
+msgid "Category:"
+msgstr "الفئة:"
+
+msgid "Source:"
+msgstr "المصدر:"
+
 msgid "Licenses"
 msgstr "تراخيص"
+
+msgid "Assets ZIP File"
+msgstr "ملف أصول مضغوط"
+
+msgid "Error opening asset file for \"%s\" (not in ZIP format)."
+msgstr "حدث خطأ عند فتح ملف الحزمة لـ \"%s\" (لأنه ليس بصيغة ZIP) ."
+
+msgid "%s (already exists)"
+msgstr "%s (موجود بالفعل)"
+
+msgid "%d file conflicts with your project and won't be installed"
+msgid_plural "%d files conflict with your project and won't be installed"
+msgstr[0] "%d يتعارض مع مشروعك ولن يتم تثبيته"
+msgstr[1] "%d يتعارض مع مشروعك ولن يتم تثبيته"
+msgstr[2] "%d يتعرضان مع مشروعك ولن يتم تثبيته"
+msgstr[3] "%d تتعارض الملفات مع مشروعك ولن يتم تثبيتها"
+msgstr[4] "%d تتعارض الملفات مع مشروعك ولن يتم تثبيتها"
+msgstr[5] "%d تتعارض الملفات مع مشروعك ولن يتم تثبيتها"
+
+msgid "This asset doesn't have a root directory, so it can't be ignored."
+msgstr "لا يحتوي هذا الأصل على دليل جذر، لذا لا يمكن تجاهلها."
+
+msgid "Ignore the root directory when extracting files."
+msgstr "تجاهل المجلد الأصل عند استخراج الملفات."
+
+msgid "Select Install Folder"
+msgstr "حدد مجلد التثبيت"
+
+msgid "Uncompressing Assets"
+msgstr "يفكك الضغط عن الأصول"
+
+msgid "The following files failed extraction from asset \"%s\":"
+msgstr "فشل استخراج الملفات التالية من الحزمة \"%s\":"
+
+msgid "(and %s more files)"
+msgstr "(و %s ملفات اخرى)"
+
+msgid "Asset \"%s\" installed successfully!"
+msgstr "تم تحميل الأصل \"%s\" بنجاح!"
+
+msgid "Success!"
+msgstr "تم بنجاح!"
+
+msgid "Asset:"
+msgstr "الأصول:"
+
+msgid "Open the list of the asset contents and select which files to install."
+msgstr "افتح قائمة محتويات الأصول وحدد الملفات التي تريد تثبيتها."
+
+msgid "Change Install Folder"
+msgstr "تغيير مجلد التثبيت"
+
+msgid ""
+"Change the folder where the contents of the asset are going to be installed."
+msgstr "قم بتغيير المجلد الذي سيتم تثبيت محتويات الأصل فيه."
+
+msgid "Show contents of the asset and conflicting files."
+msgstr "إظهار محتويات الأصل والملفات المتعارضة."
+
+msgid "Contents of the asset:"
+msgstr "محتويات الأصول:"
+
+msgid "Installation preview:"
+msgstr "معاينة التثبيت:"
+
+msgid "Configure Asset Before Installing"
+msgstr "تهيئة إعدادات الأصول والملحقات قبل تثبيتها"
 
 msgid "Install"
 msgstr "تثبيت"
@@ -2825,6 +3067,27 @@ msgstr "لا يوجد حالياً وصف لهذا المعامل."
 msgid "There is currently no description for this operator."
 msgstr "لا يوجد حالياً وصف لهذه العامل."
 
+msgid ""
+"There is currently no description for this method. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"لا يوجد حاليا وصف لهذة دالة. الرجاء مساعدتنا عن طريق [color=$color] "
+"[url=$url]المساهمة بواحدة[/url][/color]!"
+
+msgid ""
+"There is currently no description for this constructor. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"لا يوجد حاليا وصف لهذا المُشَيِّد. الرجاء مساعدتنا عن طريق [color=$color] "
+"[url=$url]المساهمة بواحدة[/url][/color]!"
+
+msgid ""
+"There is currently no description for this operator. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"لا يوجد حاليا وصف لهذه الخاصية. الرجاء مساعدتنا عن طريق [color=$color]"
+"[url=$url]المساهمة فيها [/url][/color]!"
+
 msgid "Top"
 msgstr "فوق"
 
@@ -2840,8 +3103,22 @@ msgstr "يرث:"
 msgid "There is currently no description for this class."
 msgstr "لا يوجد حالياً وصف لهذا الصف."
 
+msgid ""
+"There is currently no description for this class. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"لا يوجد حاليا وصف لهذه الطريقة. الرجاء المساعدة من خلال [color=$color]"
+"[url=$url]المساهمة واحد[/url][/color] !"
+
 msgid "Note:"
 msgstr "ملاحظة:"
+
+msgid ""
+"There are notable differences when using this API with C#. See [url=%s]C# API "
+"differences to GDScript[/url] for more information."
+msgstr ""
+"توجد اختلافات ملحوظة عند استخدام واجهة برمجة التطبيقات(API) هذه مع لغة C#. "
+"راجع [url=%s]اختلافات عن GDScript[/url] لمزيد من المعلومات."
 
 msgid "Online Tutorials"
 msgstr "الشروحات بالشبكة"
@@ -2885,6 +3162,13 @@ msgstr "هذه الخاصية قد تتغير أو تُزال في الاصدا�
 msgid "There is currently no description for this theme property."
 msgstr "خاصية الثِمة هذه لم تُصف بعد."
 
+msgid ""
+"There is currently no description for this theme property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"خاصية الثِمة هذه لم تُصف بعد. ساهم في [color=$color][url=$url]إضافة وصف[/url][/"
+"color]!"
+
 msgid "Signals"
 msgstr "الإشارات"
 
@@ -2893,6 +3177,13 @@ msgstr "قد تُحذف هذه الإشارة أو تغير في الإصدار�
 
 msgid "There is currently no description for this signal."
 msgstr "هذه الإشارة لم تُصف بعد."
+
+msgid ""
+"There is currently no description for this signal. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"هذه الإشارة لم تُصف بعد. ساهم في [color=$color][url=$url]إضافة وصف[/url][/"
+"color]!"
 
 msgid "Enumerations"
 msgstr "حسابات"
@@ -2909,6 +3200,13 @@ msgstr "التأشيرات"
 msgid "There is currently no description for this annotation."
 msgstr "لا يوجد حالياً وصف لهذه التأشيرة."
 
+msgid ""
+"There is currently no description for this annotation. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"لا يوجد حاليا وصف لهذه التأشيرة. الرجاء المساعدة من خلال [color=$color]"
+"[url=$url]المساهمة واحد[/url][/color] !"
+
 msgid "Property Descriptions"
 msgstr "أوصاف المُلكية"
 
@@ -2920,6 +3218,13 @@ msgstr "هذه الخاصية قد تتغير أو تُزال في النسخ ا
 
 msgid "There is currently no description for this property."
 msgstr "لا يوجد حالياً وصف لهذه الخاصية."
+
+msgid ""
+"There is currently no description for this property. Please help us by "
+"[color=$color][url=$url]contributing one[/url][/color]!"
+msgstr ""
+"لا يوجد حاليا وصف لهذه الخاصية. الرجاء مساعدتنا عن طريق [color=$color]"
+"[url=$url]المساهمة فيها [/url][/color]!"
 
 msgid ""
 "[b]Note:[/b] The returned array is [i]copied[/i] and any changes to it will "
@@ -4134,7 +4439,7 @@ msgstr "الملف المفقود '%s' أو أنها إحدى تبعياته."
 
 msgid ""
 "File '%s' is saved in a format that is newer than the formats supported by "
-"this version of Iron Engine, so it can't be opened."
+"this version of Godot, so it can't be opened."
 msgstr ""
 "الملف '%s' قد حُفظ بصيغة أحدث من الصيغ المدعومة بهذا الإصدار من جوْدَتْ، لذا لا "
 "يمكن فتحه."
@@ -4490,6 +4795,13 @@ msgstr "لا يمكن تشغيل النص البرمجي لأنه يحوي أخ�
 msgid "Cannot run the script because it doesn't extend EditorScript."
 msgstr "لا يمكن تشغيل النص البرمجي لأنه لا يمتد إلى نص-المُحرر-البرمجي ."
 
+msgid ""
+"Cannot run the script because it's not a tool script (add the @tool "
+"annotation at the top)."
+msgstr ""
+"لا يمكن تشغيل النص البرمجي لأنه ليس نصا برمجيا للأداة (أضفْ التعليقة @tool في "
+"الأعلى)."
+
 msgid "Cannot run the script because it's not a tool script."
 msgstr "لا يمكن تشغيل النص-البرمجي لأنه ليس نصا-برمجيا للأداة."
 
@@ -4543,6 +4855,15 @@ msgstr "تمتْ إعادة التحميل."
 
 msgid "Save & Restart"
 msgstr "حفظ و إعادة تشغيل"
+
+msgid "Forward+"
+msgstr "المتقدم"
+
+msgid "Mobile"
+msgstr "المتنقل (كالجوال والأجهزة اللوحية والحواسب المحمولة الضعيفة)"
+
+msgid "Compatibility"
+msgstr "المتوافق"
 
 msgid "Open Recent"
 msgstr "فُتح مؤخراً"
@@ -4724,11 +5045,29 @@ msgstr "البحث المساعد..."
 msgid "Online Documentation"
 msgstr "الوثائق الإلكترونية"
 
+msgid "Forum"
+msgstr "المنتدى"
+
+msgid "Community"
+msgstr "المجتمع"
+
 msgid "Copy System Info"
 msgstr "نسخ معلومات الجهاز"
 
 msgid "Report a Bug"
 msgstr "بلِّغْ عن خلل برمجي"
+
+msgid "Suggest a Feature"
+msgstr "اقترح ميزة"
+
+msgid "Send Docs Feedback"
+msgstr "إرسال الاستدراكات على \"التوثيقات\""
+
+msgid "About Godot..."
+msgstr "حول جوْدَتْ..."
+
+msgid "Support Godot Development"
+msgstr "ادعم تطوير جَوْدَتْ"
 
 msgid "Open Script Editor"
 msgstr "فتح محرر النص البرمجي"
@@ -5037,6 +5376,20 @@ msgstr "فشل نسخ الكائن المتشارك \"%s\"."
 msgid "Plugin \"%s\" is not supported on \"%s\""
 msgstr "الإضافة \"%s\" غير مدعومة على \"%s\""
 
+msgid "Official export templates aren't available for development builds."
+msgstr "قوالب التصدير الرسمية غير مدعومة لأجل البناء الخاص بالتطوير."
+
+msgid "Template downloading is disabled in offline mode."
+msgstr "تنزيل القوالب معطل في وضع عدم الاتصال."
+
+msgid "Error getting the list of mirrors."
+msgstr "هناك خطأ في جلب قائمة المرايا mirrors."
+
+msgid "Error parsing JSON with the list of mirrors. Please report this issue!"
+msgstr ""
+"حدث خطأ في تفسير/تحليل ملف JSON الخاص بقائمة المرايا. من فضلك بلّغ عن هذه "
+"المشكلة!"
+
 msgid "Can't open the export templates file."
 msgstr "لا نستطيع فتح ملف القوالب."
 
@@ -5058,19 +5411,28 @@ msgstr "يستورد:"
 msgid "Common"
 msgstr "شائع"
 
+msgid "Download request failed: %s."
+msgstr "فشل طلب التحميل: %s."
+
 msgid "Uncompressing Android Build Sources"
 msgstr "يتم تفكيك مصادر بناء أندرويد Android"
 
 msgid "Export Template Manager"
 msgstr "‌تصدير مدير القوالب"
 
+msgid "Download from:"
+msgstr "التحميل من:"
+
+msgid "Open in Web Browser"
+msgstr "افتحه في المتصفح"
+
 msgid "Select Template File"
 msgstr "حدد ملف القالب"
 
-msgid "Iron Engine Export Templates"
+msgid "Godot Export Templates"
 msgstr "إدارة قوالب التصدير لجَوْدتْ"
 
-msgid "Engine Version"
+msgid "Godot Version"
 msgstr "إصدار جوْدَتْ"
 
 msgid ""
@@ -5186,7 +5548,7 @@ msgstr "احتفظ"
 msgid "Base Packs:"
 msgstr "الحزم الأساسية:"
 
-msgid "Iron Engine Project Pack"
+msgid "Godot Project Pack"
 msgstr "حزمة مشروع جوْدَتْ"
 
 msgid "Add Pack"
@@ -5240,10 +5602,27 @@ msgstr ""
 msgid "More Info..."
 msgstr "معلومات أكثر..."
 
+msgid "Scripts"
+msgstr "النص-البرمجي"
+
+msgid "GDScript Export Mode:"
+msgstr "وضع تصدير لغة جودتْ(GDScript):"
+
+msgid "Text (easier debugging)"
+msgstr "النص (التنقيح أسهل)"
+
+msgid "Binary tokens (faster loading)"
+msgstr "الرموز الثنائية (التحميل أسرع)"
+
+msgid "Compressed binary tokens (smaller files)"
+msgstr "الرموز الثنائية مضغوطة (الملفات أصغر)"
+
 msgid "Export PCK/ZIP..."
 msgstr "تصدير PCK/ Zip..."
 
-msgid "Export the project resources as a PCK or ZIP package. This is not a playable build, only the project data without an Iron Engine executable."
+msgid ""
+"Export the project resources as a PCK or ZIP package. This is not a playable "
+"build, only the project data without a Godot executable."
 msgstr ""
 "تصدير موارد المشروع بصيغة حزمة (.pck) أو (.zip) . هذا التصدير ليس قابلا للعب، "
 "وإنما هي فقط بيانات المشروع بدون تنفيذة جودت (.exe)."
@@ -5252,7 +5631,7 @@ msgid "Export Project..."
 msgstr "تصدير المشروع..."
 
 msgid ""
-"Export the project as a playable build (Iron Engine executable and project data) "
+"Export the project as a playable build (Godot executable and project data) "
 "for the selected preset."
 msgstr ""
 "تصدير المشروع كبناء قابل للعب (ملفات جوْدَتْ التنفيذية و بيانات المشروع) للإعداد "
@@ -5506,6 +5885,42 @@ msgctxt "Job Title"
 msgid "Project Manager"
 msgstr "مدير المشروع"
 
+msgid "Project Founders"
+msgstr "مؤسسون المشروع"
+
+msgid "Lead Developer"
+msgstr "قائد المطوريين"
+
+msgid "Developers"
+msgstr "المطورون"
+
+msgid "Patrons"
+msgstr "رعاة"
+
+msgid "Platinum Sponsors"
+msgstr "الرعاة البلاتينيين"
+
+msgid "Gold Sponsors"
+msgstr "الرعاة الذهبيين"
+
+msgid "Silver Sponsors"
+msgstr "المانحين الفضيين"
+
+msgid "Diamond Members"
+msgstr "الرعاة الماسيين"
+
+msgid "Titanium Members"
+msgstr "الرعاة التيتانيوم"
+
+msgid "Platinum Members"
+msgstr "الرعاة البلاتينيين"
+
+msgid "Gold Members"
+msgstr "الرعاة الذهبيين"
+
+msgid "Thank you for choosing Godot Engine!"
+msgstr "شكراً لاختيارك جودو!"
+
 msgid "Name cannot be empty."
 msgstr "لا يمكن ان يكون الاسم فارغاً."
 
@@ -5558,8 +5973,30 @@ msgstr "اسم المجلد صالح."
 msgid "Godot Engine contributors"
 msgstr "المساهمون في محرك جوْدَتْ"
 
+msgid "Double-click to open in browser."
+msgstr "ضغطة مضاعفة لفتح متصفح الانترنت."
+
+msgid "Thanks from the Godot community!"
+msgstr "شكراً من مجتمع جوْدَتْ!"
+
+msgid "Authors"
+msgstr "المالكون"
+
+msgid "Donors"
+msgstr "مانحين"
+
 msgid "Third-party Licenses"
 msgstr "تراخيص الجهات الخارجية"
+
+msgid ""
+"Godot Engine relies on a number of third-party free and open source "
+"libraries, all compatible with the terms of its MIT license. The following is "
+"an exhaustive list of all such third-party components with their respective "
+"copyright statements and license terms."
+msgstr ""
+"محرك جوْدَتْ يعتمد على عدد من المكتبات و المكونات البرمجية لملاك آخرين و لكنها "
+"مجانية و مفتوحة المصدر، و كلها متفقة مع رخصة \"MIT\". وهذه قائمة تحوي جميع "
+"هذه المكونات إضافةً إلى حقوق النشر و شروط استخدامها."
 
 msgid "All Components"
 msgstr "كل المكونات"
@@ -6001,6 +6438,13 @@ msgid "Prerendered multichannel(+true) signed distance field"
 msgstr "مجال مسافة موقعة متعدد القنوات (+صحيح) تم تحميلها مسبقًا"
 
 msgid ""
+"Error importing GLSL shader file: '%s'. Open the file in the filesystem dock "
+"in order to see the reason."
+msgstr ""
+"خطأ في استيراد ملف الطيف GLSL: '%s'. افتح الملف في رصيف نظام-الملفات لمعرفة "
+"السبب."
+
+msgid ""
 "%s: Texture detected as used as a normal map in 3D. Enabling red-green "
 "texture compression to reduce memory usage (blue channel is discarded)."
 msgstr ""
@@ -6338,6 +6782,9 @@ msgstr "%s (%d المحدد)"
 msgid "Select Property"
 msgstr "انتقاء الخاصية"
 
+msgid "Select Virtual Method"
+msgstr "اختر الطريقة الإفتراضية"
+
 msgid "Select Method"
 msgstr "اختر دالة"
 
@@ -6441,11 +6888,46 @@ msgstr "امتداد النص البرمجي صالح."
 msgid "Subfolder name is valid."
 msgstr "اسم المجلد الفرعي صالح."
 
+msgid "Failed to check for updates. Error: %d."
+msgstr "تعذر البحث عن تحديثات. خطأ %d ."
+
+msgid "Failed to check for updates. Response code: %d."
+msgstr "تعذر البحث عن تحديثات. رمز الرد: %d ."
+
+msgid "Failed to parse version JSON."
+msgstr "فشل تحليل إصدار JSON."
+
+msgid "Received JSON data is not a valid version array."
+msgstr "بيانات JSON التي تم إستقبالها ليست بإصدار مصفوفة مدعوم."
+
+msgid "Update available: %s."
+msgstr "التحديث متاح: %s."
+
+msgid "Offline mode, update checks disabled."
+msgstr "الوضع بلا اتصال، البحث عن تحديثات غير مُفعل."
+
+msgid "Update checks disabled."
+msgstr "التحقق من التحديثات معطل."
+
+msgid "An error has occurred. Click to try again."
+msgstr "حدث خطأ ما, إضغط للمحاولة مرة أخرى."
+
+msgid "Click to open download page."
+msgstr "اضغط لفتح صفحة التنزيلات."
+
 msgid "It would be a good idea to name your project."
 msgstr "إنها لفكرة جيدة أن تقوم بتسمية مشروعك."
 
+msgid ""
+"Invalid \".zip\" project file; it doesn't contain a \"project.godot\" file."
+msgstr "ملف المشروع \".zip\" غير صالح؛ لا يحوي ملف \"project.godot\"."
+
 msgid "Valid project found at path."
 msgstr "وُجد مشروع صالح في المسار."
+
+msgid ""
+"Please choose a \"project.godot\", a directory with one, or a \".zip\" file."
+msgstr "الرجاء اختيار \"project.godot\" أو مجلدا فيه مثله أو ملف \".zip\"."
 
 msgid "The path specified is invalid."
 msgstr "المسار المُحدد غير صالح."
@@ -6485,6 +6967,48 @@ msgstr "المسار المحدد ليس فارغاً. يوصى بشدة باخ�
 msgid "New Game Project"
 msgstr "مشروع لعبة جديد"
 
+msgid "Supports desktop platforms only."
+msgstr "يدعم منصات سطح المكتب فقط."
+
+msgid "Advanced 3D graphics available."
+msgstr "تتوفر رسومات ثلاثية الأبعاد متقدمة."
+
+msgid "Can scale to large complex scenes."
+msgstr "يمكن توسيعه إلى مشاهد معقدة كبيرة."
+
+msgid "Uses RenderingDevice backend."
+msgstr "يستخدم الواجهة الخلفية لـ RenderingDevice."
+
+msgid "Slower rendering of simple scenes."
+msgstr "عرض أبطأ للمشاهد البسيطة."
+
+msgid "Supports desktop + mobile platforms."
+msgstr "يدعم منصات سطح المكتب + الهاتف المحمول."
+
+msgid "Less advanced 3D graphics."
+msgstr "رسومات ثلاثية الأبعاد أقل تقدمًا."
+
+msgid "Less scalable for complex scenes."
+msgstr "أقل قابلية للتوسع للمشاهد المعقدة."
+
+msgid "Fast rendering of simple scenes."
+msgstr "عرض سريع للمشاهد البسيطة."
+
+msgid "Supports desktop, mobile + web platforms."
+msgstr "يدعم منصات سطح المكتب والجوال + الويب."
+
+msgid "Least advanced 3D graphics."
+msgstr "أقل الرسومات ثلاثية الأبعاد تقدمًا."
+
+msgid "Intended for low-end/older devices."
+msgstr "مخصص للأجهزة ذات القوة المنخفضة او القديمة."
+
+msgid "Uses OpenGL 3 backend (OpenGL 3.3/ES 3.0/WebGL2)."
+msgstr "يستخدم الواجهة الخلفية لبرنامج OpenGL 3 (OpenGL 3.3/ES 3.0/WebGL2)."
+
+msgid "Fastest rendering of simple scenes."
+msgstr "أسرع عرض للمشاهد البسيطة."
+
 msgid "Warning: This folder is not empty"
 msgstr "تحذير: هذا المجلد ليس فارغا"
 
@@ -6498,6 +7022,9 @@ msgstr ""
 "كل محويّات هذا المجلد ستُستورد على أنها مصادر المشروع!\n"
 "\n"
 "هل أنت متأكد من المواصلة؟"
+
+msgid "Couldn't create project.godot in project path."
+msgstr "لا قدرة على إنشاء project.godot في مسار المشروع."
 
 msgid "Couldn't create icon.svg in project path."
 msgstr "تعذر إنشاء icon.svg في مسار المشروع."
@@ -6536,6 +7063,15 @@ msgstr "مسار المشروع:"
 msgid "Project Installation Path:"
 msgstr "مسار تنصيب المشروع:"
 
+msgid "Renderer:"
+msgstr "مُحرك الإخراج البصري:"
+
+msgid "More information"
+msgstr "ملعومات أكثر"
+
+msgid "The renderer can be changed later, but scenes may need to be adjusted."
+msgstr "نظام التكوين يمكن تغييره لاحقا، ولكن المَشاهد قد تحتاج إلى تعديل."
+
 msgid "Version Control Metadata:"
 msgstr "البيانات الوصفية للتحكم في الإصدار:"
 
@@ -6551,7 +7087,7 @@ msgstr "اسم المشروع"
 msgid "Project Path"
 msgstr "مسار المشروع"
 
-msgid "This project was last edited in a different engine version: "
+msgid "This project was last edited in a different Godot version: "
 msgstr "تم تحرير هذا المشروع آخر مرة في إصدار جوْدَتْ مختلف: "
 
 msgid "This project uses features unsupported by the current build:"
@@ -6607,6 +7143,60 @@ msgstr ""
 "لاحظ أنه سيتم تجاوز عمليات التحقق المعتادة من توافق إصدار المحرك."
 
 msgid ""
+"The selected project \"%s\" does not specify its supported Godot version in "
+"its configuration file (\"project.godot\").\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"If you proceed with opening it, it will be converted to Godot's current "
+"configuration file format.\n"
+"\n"
+"Warning: You won't be able to open the project with previous versions of the "
+"engine anymore."
+msgstr ""
+"لا يحدد المشروع المحدد \"%s\" إصدار جوْدَتْ المدعوم في ملف الإعدادات الخاص به "
+"(\"project.godot\").\n"
+"\n"
+"مسار المشروع: %s\n"
+"\n"
+"إذا تابعت في فتحه, سيتم تحويله إلى ملف الإعدادات الحالي ل جوْدَتْ.\n"
+"\n"
+"تحذير: لن تتمكن من فتح المشروع باستخدام الإصدارات السابقة من المحرك بعد الآن."
+
+msgid ""
+"The selected project \"%s\" was generated by Godot 3.x, and needs to be "
+"converted for Godot 4.x.\n"
+"\n"
+"Project path: %s\n"
+"\n"
+"You have three options:\n"
+"- Convert only the configuration file (\"project.godot\"). Use this to open "
+"the project without attempting to convert its scenes, resources and scripts.\n"
+"- Convert the entire project including its scenes, resources and scripts "
+"(recommended if you are upgrading).\n"
+"- Do nothing and go back.\n"
+"\n"
+"Warning: If you select a conversion option, you won't be able to open the "
+"project with previous versions of the engine anymore."
+msgstr ""
+"تم إنشاء المشروع المحدد \"%s\" بواسطة جوْدَتْ 3.x، ويجب تحويله إلى جوْدَتْ 4.x.\n"
+"\n"
+"مسار المشروع: %s\n"
+"\n"
+"لديك ثلاثة خيارات:\n"
+"- تحويل ملف التكوين فقط (\"project.godot\"). استخدم هذا لفتح المشروع دون "
+"محاولة تحويل المشاهد والموارد والبرامج النصية الخاصة به.\n"
+"- تحويل المشروع بأكمله بما في ذلك مشاهده وموارده ونصوصه (ينصح به إذا كنت تقوم "
+"بالترقية).\n"
+"- لا تفعل شيئا والعودة.\n"
+"\n"
+"تحذير: إذا قمت بتحديد خيار التحويل، فلن تتمكن من فتح المشروع بالإصدارات "
+"السابقة من المحرك بعد الآن."
+
+msgid "Convert project.godot Only"
+msgstr "تحويل project.godot فقط"
+
+msgid ""
 "The selected project \"%s\" was generated by an older engine version, and "
 "needs to be converted for this version.\n"
 "\n"
@@ -6625,6 +7215,9 @@ msgstr ""
 "هل تريد تحويله؟\n"
 "\n"
 "تحذير: لن تتمكن من فتح المشروع باستخدام الإصدارات السابقة من المحرك بعد الآن."
+
+msgid "Convert project.godot"
+msgstr "تحويل project.godot"
 
 msgid ""
 "Can't open project \"%s\" at the following path:\n"
@@ -6661,7 +7254,10 @@ msgstr ""
 "وحدة \"مونو\". إذا أصريت على الإكمال لن تكون قادرا على استعمال لغة #C.\n"
 "\n"
 
-msgid "Warning: This project was last edited in engine version %s. Opening will change it to version %s.\n\n"
+msgid ""
+"Warning: This project was last edited in Godot %s. Opening will change it to "
+"Godot %s.\n"
+"\n"
 msgstr ""
 "تحذير: هذا المشروع كان قد بُنِيَ بإصدار جوْدَتْ %s.فتح المشروع سوف يُرقيه أو ينزله "
 "إلى إصدار جوْدَت %s.\n"
@@ -6768,6 +7364,29 @@ msgstr "اختر مُجلداً للبحث فيه"
 
 msgid "Remove All"
 msgstr "مسح الكل"
+
+msgid "Convert Full Project"
+msgstr "تحويل المشروع كامل"
+
+msgid ""
+"This option will perform full project conversion, updating scenes, resources "
+"and scripts from Godot 3 to work in Godot 4.\n"
+"\n"
+"Note that this is a best-effort conversion, i.e. it makes upgrading the "
+"project easier, but it will not open out-of-the-box and will still require "
+"manual adjustments.\n"
+"\n"
+"IMPORTANT: Make sure to backup your project before converting, as this "
+"operation makes it impossible to open it in older versions of Godot."
+msgstr ""
+"سيؤدي هذا الخيار إلى تحويل المشروع بالكامل وتحديث المشاهد والموارد والبرامج "
+"النصية من جوْدَتْ 3 للعمل في جوْدَتْ 4.\n"
+"\n"
+"لاحظ أن هذا التحويل هو أفضل مايمكن، أي أنه يجعل ترقية المشروع أسهل، لكنه لنه "
+"سيتطلب تعديلات يدوية.\n"
+"\n"
+"هام: تأكد من عمل نسخة احتياطية لمشروعك قبل التحويل، لأن هذه العملية تجعل من "
+"المستحيل فتحه في الإصدارات الأقدم من جوْدَتْ."
 
 msgid "Error"
 msgstr "خطأ"
@@ -7378,8 +7997,56 @@ msgstr "تعديل Notifier AABB"
 msgid "Low"
 msgstr "منخفض"
 
+msgid "Moderate"
+msgstr "متوسط"
+
 msgid "High"
 msgstr "عالٍ"
+
+msgid "Subdivisions: %s"
+msgstr "التقسيمات: %s"
+
+msgid "Cell size: %s"
+msgstr "حجم الخلية: %s"
+
+msgid "Video RAM size: %s MB (%s)"
+msgstr "حجم ذاكرة الفديو: %s ميقا بايت (%s)"
+
+msgid "Bake SDF"
+msgstr "دمج ال SDF"
+
+msgid ""
+"No faces detected during GPUParticlesCollisionSDF3D bake.\n"
+"Check whether there are visible meshes matching the bake mask within its "
+"extents."
+msgstr ""
+"لم يتم اكتشاف أي وجوه أثناء عمل GPUParticlesCollisionSDF3D.\n"
+"تحقق مما إذا كانت هناك شبكات مرئية تطابق قناع عمل ضمن نطاقاته."
+
+msgid "Select path for SDF Texture"
+msgstr "حدد المسار لنسيج SDF"
+
+msgid ""
+"Can't determine a save path for lightmap images.\n"
+"Save your scene and try again."
+msgstr ""
+"لا يمكن تحديد مسار الحفظ لصور خرائط الضوء.\n"
+"احفظ مشهدك ثم حاول مجدداً."
+
+msgid "No editor scene root found."
+msgstr "لا يوجد جذر أو أصل لمشهد المحرر."
+
+msgid "Lightmap data is not local to the scene."
+msgstr "خريطة الإضاءة غير مرتبطة بهذا المشهد."
+
+msgid "Bake Lightmaps"
+msgstr "طبخ (إعداد) خرائط الضوء"
+
+msgid "LightMap Bake"
+msgstr "طبخ/تجهيز-خريطة-الاضاءة"
+
+msgid "Select lightmap bake file:"
+msgstr "حدد ملف الخريطة الضوئية (lightmap):"
 
 msgid "Couldn't create a Trimesh collision shape."
 msgstr "لا يمكن إنشاء شكل Trimesh تصادمي."
@@ -7957,8 +8624,17 @@ msgstr "اللون الأرض"
 msgid "Sky Energy"
 msgstr "قوة السماء"
 
+msgid "AO"
+msgstr "الانسداد المحيط"
+
+msgid "Glow"
+msgstr "توهُّج"
+
 msgid "Tonemap"
 msgstr "خريطة تناغم الألوان"
+
+msgid "GI"
+msgstr "الإضاءة العالمية"
 
 msgid "Post Process"
 msgstr "مرحلة ما بعد المعالجة"
@@ -8107,11 +8783,79 @@ msgstr "العرض المُخطط"
 msgid "Display Overdraw"
 msgstr "عرض تراكبات الرسم"
 
+msgid "Display Lighting"
+msgstr "عرض الإضاءة"
+
 msgid "Display Unshaded"
 msgstr "عرض من غير ظلال"
 
+msgid "Directional Shadow Splits"
+msgstr "انشقاقات الظل الاتجاهية"
+
+msgid "Normal Buffer"
+msgstr "الذاكرة المؤقتة طبيعه"
+
+msgid "Shadow Atlas"
+msgstr "مِخراط الظل"
+
+msgid "Directional Shadow Map"
+msgstr "خريطة الظل المتوجه"
+
+msgid "Decal Atlas"
+msgstr "مِخراط الطبعات"
+
+msgid "VoxelGI Lighting"
+msgstr "إضاءة ال VoxelGI"
+
+msgid "VoxelGI Albedo"
+msgstr "فوكسلجي البيدو"
+
+msgid "VoxelGI Emission"
+msgstr "قناع فوكسلجي للإنبعاث"
+
+msgid "SDFGI Cascades"
+msgstr "شلالات SDFGI"
+
+msgid "SDFGI Probes"
+msgstr "مجسات SDFGI"
+
+msgid "Scene Luminance"
+msgstr "إضاءة المشهد"
+
+msgid "SSAO"
+msgstr "SSAO"
+
+msgid "SSIL"
+msgstr "SSIL"
+
+msgid "VoxelGI/SDFGI Buffer"
+msgstr "المخزن المؤقت الداخلي ل VoxelGI/SDFGI"
+
 msgid "Disable Mesh LOD"
 msgstr "تعطيل مجسم LOD"
+
+msgid "OmniLight3D Cluster"
+msgstr "مجموعة OmniLight3D"
+
+msgid "SpotLight3D Cluster"
+msgstr "مجموعة SpotLight3D"
+
+msgid "Decal Cluster"
+msgstr "مجموعة طَبْعة"
+
+msgid "ReflectionProbe Cluster"
+msgstr "مجموعة مسبار الانعكاس"
+
+msgid "Occlusion Culling Buffer"
+msgstr ""
+"إعدادات الاخفاء بتقنية الاصطدام (طريقة برمجية لاخفاء الاشياء التي لا تراها "
+"الكاميرا)"
+
+msgid "Motion Vectors"
+msgstr "ناقلات الحركة"
+
+msgid "Internal Buffer"
+msgstr "المخزن المؤقت الداخلي"
 
 msgid "Display Advanced..."
 msgstr "عرض الإعدادات المتقدمة..."
@@ -8378,6 +9122,21 @@ msgstr "تحويل العظام"
 
 msgid "Play IK"
 msgstr "تشغيل IK"
+
+msgid "Voxel GI data is not local to the scene."
+msgstr "بيانات Voxel GI ليست محلية في مكان المشهد."
+
+msgid "Voxel GI data is part of an imported resource."
+msgstr "تعد بيانات Voxel GI جزءًا من مورد مستورد."
+
+msgid "Voxel GI data is an imported resource."
+msgstr "تعد بيانات Voxel GI موردًا مستوردًا."
+
+msgid "Bake VoxelGI"
+msgstr "خبز VoxelGI"
+
+msgid "Select path for VoxelGI Data File"
+msgstr "حدد المسار لملف بيانات VoxelGI"
 
 msgid "Configure Snap"
 msgstr "تعديل اللقطة"
@@ -10220,7 +10979,7 @@ msgstr "استيراد الموضوع Theme"
 msgid "Save Theme As..."
 msgstr "حفظ الموضوع Theme ك..."
 
-msgid "Open '%s' in online documentation."
+msgid "Open '%s' in Godot online documentation."
 msgstr "فتح %s في وثائق جوْدَتْ على الشبكة."
 
 msgid "Open in Online Docs"
@@ -10229,7 +10988,7 @@ msgstr "فتح الوثائق على المتصفح"
 msgid "Online Docs"
 msgstr "مستندات الإنترنت"
 
-msgid "Open online documentation."
+msgid "Open Godot online documentation."
 msgstr "افتح وثائق جوْدَتْ على الشبكة."
 
 msgid "Find..."
@@ -10559,8 +11318,23 @@ msgstr "XR"
 msgid "X11"
 msgstr "X11"
 
+msgid "RenderingDevice"
+msgstr "جهاز-التكوين"
+
+msgid "Vulkan"
+msgstr "فُلقَان"
+
+msgid "D3D12"
+msgstr "D3D12"
+
 msgid "OpenGL"
 msgstr "أُبِن-جي-إل"
+
+msgid "Godot Physics (2D)"
+msgstr "فيزياء جودو (2D)"
+
+msgid "Godot Physics (3D)"
+msgstr "فيزياء جودو (3D)"
 
 msgid "Text Server: Fallback"
 msgstr "خادوم النصوص: الاحتياطي"
@@ -10801,7 +11575,7 @@ msgstr "أنشئ أو استورد تعريفة لتعديل الأصناف وا
 msgid "New profile name:"
 msgstr "اسم التعريفة الجديد:"
 
-msgid "Iron Engine Feature Profile"
+msgid "Godot Feature Profile"
 msgstr "تعريفة مزايا جَوْدَتْ"
 
 msgid "Import Profile(s)"
@@ -11006,6 +11780,9 @@ msgstr "إعادة تسمية إجراء المُدخل"
 msgid "Update Input Action Order"
 msgstr "تحديث ترتيب إجراء الإدخال"
 
+msgid "Project Settings (project.godot)"
+msgstr "إعدادات المشروع (project.godot)"
+
 msgid "Select a Setting or Type its Name"
 msgstr "اختر إعدادا أو اكتبْ اسمه"
 
@@ -11077,6 +11854,22 @@ msgstr "إنشاء تظليل"
 
 msgid "Shader Editor"
 msgstr "محرر الطيف"
+
+msgid "No valid shader stages found."
+msgstr "لا يوجد مراحل طيف صالحة."
+
+msgid "Shader stage compiled without errors."
+msgstr "مرحلة الطيف تمت دون أخطاء."
+
+msgid ""
+"File structure for '%s' contains unrecoverable errors:\n"
+"\n"
+msgstr ""
+"تحتوي بنية الملف لـ '%s' على أخطاء غير قابلة للاسترداد:\n"
+"\n"
+
+msgid "ShaderFile"
+msgstr "ملف-الطيف"
 
 msgid "Set Shader Global Variable"
 msgstr "قم بتعيين متغير تظليل عالمي"
@@ -11434,6 +12227,45 @@ msgid "Give a MeshLibrary resource to this GridMap to use its meshes."
 msgstr ""
 "امنح مكتبة السطوح MeshLibrary وصولاً لخريطة الشبكة لتستخدم السطوح المجسمة "
 "الخاصة بها meshes."
+
+msgid "Determining optimal atlas size"
+msgstr "تحديد حجم المِخراط الأمثل"
+
+msgid "Blitting albedo and emission"
+msgstr "قصف البياض والانبعاث"
+
+msgid "Plotting mesh into acceleration structure %d/%d"
+msgstr "رسم مجسم في بنية التسريع %d/%d"
+
+msgid "Optimizing acceleration structure"
+msgstr "تحسين هيكل التسارع"
+
+msgid "Begin Bake"
+msgstr "ابدأ الخبز (دمج تاثير الضوء في الصورة )"
+
+msgid "Preparing shaders"
+msgstr "تحضير التظليل"
+
+msgid "Un-occluding geometry"
+msgstr "هندسة غير قابلة للانسداد"
+
+msgid "Plot direct lighting"
+msgstr "تحديد الإضاءة المباشرة"
+
+msgid "Integrate indirect lighting"
+msgstr "دمج الإضاءة غير المباشرة"
+
+msgid "Integrate indirect lighting %d%%"
+msgstr "دمج الإضاءة غير المباشرة %d%%"
+
+msgid "Integrating light probes %d%%"
+msgstr "دمج مجسات الضوء %d%%"
+
+msgid "Denoising"
+msgstr "تقليل الضوضاء"
+
+msgid "Retrieving textures"
+msgstr "استرجاع الأنسجة"
 
 msgid "Class name can't be a reserved keyword"
 msgstr "لا يمكن أن يكون اسم الصف كلمة محجوزة"
@@ -12751,7 +13583,7 @@ msgstr "ثابت المنطق (صحيح/خاطئ)."
 msgid "Boolean parameter."
 msgstr "المعلمة المنطقية."
 
-msgid "Translated to '%s' in Iron shading language."
+msgid "Translated to '%s' in Godot Shading Language."
 msgstr "تمت ترجمته إلى '%s' بلغة جوْدَتْ للتظليل."
 
 msgid "'%s' input parameter for all shader modes."
@@ -13448,14 +14280,21 @@ msgstr "ثابت مُتجه رباعي الأبعاد."
 msgid "4D vector parameter."
 msgstr "مَعلم مُتجه رباعي الأبعاد."
 
-msgid "Custom Iron shader language expression, with custom amount of input and output ports. This is a direct injection of code into the vertex/fragment/light function, do not use it to write the function declarations inside."
+msgid ""
+"Custom Godot Shader Language expression, with custom amount of input and "
+"output ports. This is a direct injection of code into the vertex/fragment/"
+"light function, do not use it to write the function declarations inside."
 msgstr ""
 "تعبير إصلاحي (لغوي) خاص بمُظلل غودوت، بواسطة كمية مُخصصة من منافذ المُدخلات "
 "والمُخرجات. إنه إقحام مباشر للنص البرمجي ضمن الوظائف الخاصة بالقمة vertex/ "
 "بالجزء fragment/ بالضوء light ، لذا لا تستخدمها لكي تكتب تعريف وتوضيح الوظيفة "
 "البرمجية داخلها."
 
-msgid "Custom Iron shader language expression, which is placed on top of the resulted shader. You can place various function definitions inside and call it later in the Expressions. You can also declare varyings, parameters and constants."
+msgid ""
+"Custom Godot Shader Language expression, which is placed on top of the "
+"resulted shader. You can place various function definitions inside and call "
+"it later in the Expressions. You can also declare varyings, parameters and "
+"constants."
 msgstr ""
 "تعبير (إصطلاحي) لغوي خاص بمُظلل غودوت، والذي يكون أعلى المُظلل الناتج. يمكنك أن "
 "تضع تعريفات وظيفية برمجية مختلفة ضمنه واستدعاءها لاحقاً في التعابير عنها. كما "
@@ -13536,7 +14375,9 @@ msgid "\"Min SDK\" should be a valid integer, but got \"%s\" which is invalid."
 msgstr ""
 "يجب أن يكون \"Min SDK\" عددًا صحيحًا صالحًا، ولكنه يحتوي على \"%s\" وهو غير صالح."
 
-msgid "\"Min SDK\" cannot be lower than %d, which is the version needed by the Iron Engine library."
+msgid ""
+"\"Min SDK\" cannot be lower than %d, which is the version needed by the Godot "
+"library."
 msgstr ""
 "لا يمكن أن يكون \"Min SDK\" أقل من %d، وهو الإصدار الذي تحتاجه مكتبة جوْدَتْ."
 
@@ -13609,6 +14450,11 @@ msgid ""
 msgstr ""
 "\"Target SDK\" %d أعلى من الإصدار الافتراضي %d. قد ينجح، ولكن لن يتم اختباره "
 "وقد يكون غير مستقر."
+
+msgid ""
+"The \"%s\" renderer is designed for Desktop devices, and is not suitable for "
+"Android devices."
+msgstr "نظام التكوين \"%s\" مصمم لأجهزة سطح المكتب، وليس مناسبا لأجهزة أندرويد."
 
 msgid ""
 "The project name does not meet the requirement for the package name format "
@@ -14041,7 +14887,9 @@ msgstr "لا يمكن كتابة الملف: \"%s\"."
 msgid "Could not read file: \"%s\"."
 msgstr "لا يمكن قراءة الملف: \"%s\"."
 
-msgid "Exporting to Web is currently not supported when using C#/.NET."
+msgid ""
+"Exporting to Web is currently not supported in Godot 4 when using C#/.NET. "
+"Use Godot 3 to target Web with C#/Mono instead."
 msgstr ""
 "التصدير إلى الويب غير مدعوم حاليًا في جوْدَتْ 4 عند استخدام C#/.NET. استخدم جوْدَتْ "
 "3 لاستهداف الويب باستخدام C#/Mono بدلاً من ذلك."
@@ -14323,6 +15171,12 @@ msgstr ""
 "يرسم كائنات على أي طبقة.\n"
 "لحل هذه المشكلة، قم بتمكين بت واحد على الأقل في خاصية إطار الغربلة."
 
+msgid ""
+"Fog Volumes need volumetric fog to be enabled in the scene's Environment in "
+"order to be visible."
+msgstr ""
+"تحتاج أحجام الضباب إلى تمكين الضباب الحجمي في بيئة المشهد حتى تكون مرئية."
+
 msgid "Nothing is visible because meshes have not been assigned to draw passes."
 msgstr "لا يوجد شيء مرئي لأن المجسمات لم يتم تعيين لها رسم التمريرات."
 
@@ -14340,8 +15194,35 @@ msgstr ""
 "تم تمكين الممرات، ولكن هناك مادة مجسّم واحدة أو أكثر إما مفقودة أو لم يتم "
 "تعيينها لعرض الممرات."
 
+msgid ""
+"The Bake Mask has no bits enabled, which means baking will not produce any "
+"collision for this GPUParticlesCollisionSDF3D.\n"
+"To resolve this, enable at least one bit in the Bake Mask property."
+msgstr ""
+"لا يحتوي قناع الخبز على وحدات بت ممكّنة، مما يعني أن الخبز لن ينتج عنه أي "
+"تصادم لوحدة معالجة الرسوميات GPUParticlesCollisionSDF3D.\n"
+"لحل هذه المشكلة، قم بتمكين بت واحد على الأقل في خاصية Bake Mask."
+
 msgid "A light's scale does not affect the visual size of the light."
 msgstr "لا يؤثر مقياس الضوء على الحجم المرئي للضوء."
+
+msgid "Preparing geometry %d/%d"
+msgstr "تحضير الهندسة %d/%d"
+
+msgid "Creating probes"
+msgstr "خلق تحقيقات"
+
+msgid "Preparing Lightmapper"
+msgstr "إعداد مخطط الضوء"
+
+msgid "Preparing Environment"
+msgstr "إعداد البيئة"
+
+msgid "Generating Probe Volumes"
+msgstr "توليد مجلدات التحقيق"
+
+msgid "Generating Probe Acceleration Structures"
+msgstr "توليد هياكل تسريع التحقيق"
 
 msgid ""
 "Occlusion culling is disabled in the Project Settings, which means occlusion "
@@ -14506,6 +15387,22 @@ msgstr ""
 "تم تكوين GeometryInstance3D بحيث يتلاشى بسلاسة عبر المسافة، ولكن تم ضبط مسافة "
 "انتقال الخبو على 0.\n"
 "لحل هذه المشكلة، قم بزيادة هامش نهاية نطاق الرؤية فوق 0."
+
+msgid "Plotting Meshes"
+msgstr "تخطيط المجسمات"
+
+msgid "Generating Distance Field"
+msgstr "توليد مجال المسافة"
+
+msgid "Finishing Plot"
+msgstr "الانتهاء من التخطيط"
+
+msgid ""
+"No VoxelGI data set, so this node is disabled. Bake static objects to enable "
+"GI."
+msgstr ""
+"لا توجد مجموعة بيانات VoxelGI، لذا تم تعطيل هذه العقدة. خبز كائنات ثابتة "
+"لتمكين GI."
 
 msgid ""
 "To have any visible effect, WorldEnvironment requires its \"Environment\" "
@@ -14677,7 +15574,7 @@ msgid ""
 msgstr ""
 "تم وضع علامة على هذه العقدة على أنها مهملة وستتم إزالتها في الإصدارات "
 "المستقبلية.\n"
-"يرجى مراجعة وثائق Iron Engine للحصول على معلومات حول الهجرة."
+"يرجى مراجعة وثائق Godot للحصول على معلومات حول الهجرة."
 
 msgid ""
 "This node is marked as experimental and may be subject to removal or major "

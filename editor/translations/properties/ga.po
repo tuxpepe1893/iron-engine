@@ -4,12 +4,14 @@
 # This file is distributed under the same license as the Godot source code.
 # Rónán Quill <ronan085@gmail.com>, 2019, 2020.
 # Aindriú Mac Giolla Eoin <aindriu80@gmail.com>, 2024, 2025, 2026.
+# Aindriú Mac Giolla Eoin <aindriu80@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Iron Engine properties\n"
+"Project-Id-Version: Godot Engine properties\n"
 "Report-Msgid-Bugs-To: https://github.com/godotengine/godot\n"
-"PO-Revision-Date: 2026-08-08 09:57+0000\n"
-"Last-Translator: Aindriú Mac Giolla Eoin <aindriu80@gmail.com>\n"
+"PO-Revision-Date: 2026-12-01 04:52+0000\n"
+"Last-Translator: Aindriú Mac Giolla Eoin "
+"<aindriu80@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Irish <https://hosted.weblate.org/projects/godot-engine/godot-"
 "properties/ga/>\n"
 "Language: ga\n"
@@ -17,7 +19,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8-bit\n"
 "Plural-Forms: nplurals=5; plural=n==1 ? 0 : n==2 ? 1 : (n>2 && n<7) ? 2 :(n>6 "
 "&& n<11) ? 3 : 4;\n"
-"X-Generator: Weblate 2026.9.dev0\n"
+"X-Generator: Weblate 2026.12.dev0\n"
 
 msgid "Application"
 msgstr "Feidhmchlár"
@@ -148,6 +150,9 @@ msgstr "Íoslaghdaigh Díchumasaithe"
 msgid "Maximize Disabled"
 msgstr "Uasmhéadaigh Díchumasaithe"
 
+msgid "Enable Toggle Fullscreen Shortcut"
+msgstr "Cumasaigh aicearra chun an scáileán iomlán a scoránaigh"
+
 msgid "Window Width Override"
 msgstr "Sáraigh Leithead na Fuinneoige"
 
@@ -195,6 +200,9 @@ msgstr "Busanna"
 
 msgid "Default Bus Layout"
 msgstr "Leagan Amach Réamhshocraithe Bus"
+
+msgid "GUI Theme Bus"
+msgstr "Bus Téama GUI"
 
 msgid "Default Playback Type"
 msgstr "Cineál Athsheinm Réamhshocraithe"
@@ -361,14 +369,62 @@ msgstr "Clónna Dinimiciúla"
 msgid "Use Oversampling"
 msgstr "Úsáid Oversampling"
 
+msgid "Auto Focus Strategy"
+msgstr "Straitéis Fócasaithe Uathoibríoch"
+
+msgid "Rendering Device"
+msgstr "Gléas Rindreála"
+
 msgid "V-Sync"
 msgstr "V- Sioncronú"
+
+msgid "Frame Queue Size"
+msgstr "Méid na scuaine Fráma"
+
+msgid "Swapchain Image Count"
+msgstr "Líon na nÍomhánna Swapchain"
+
+msgid "Staging Buffer"
+msgstr "Maolán Stiúrtha"
+
+msgid "Block Size (KB)"
+msgstr "Méid an Bhloic (KB)"
 
 msgid "Max Size (MB)"
 msgstr "Uasmhéid (MB)"
 
+msgid "Texture Upload Region Size Px"
+msgstr "Uigeacht Uaslódáil Réigiún Méid Px"
+
+msgid "Texture Download Region Size Px"
+msgstr "Uigeacht Íoslódáil Réigiún Méid Px"
+
+msgid "Pipeline Cache"
+msgstr "Taisce píblíne"
+
 msgid "Enable"
 msgstr "Cumasaigh"
+
+msgid "Save Chunk Size (MB)"
+msgstr "Sábháil Méid Smután (MB)"
+
+msgid "Vulkan"
+msgstr "Bolcán"
+
+msgid "Max Descriptors per Pool"
+msgstr "Max Descriptors for Pool"
+
+msgid "D3D12"
+msgstr "D3D12"
+
+msgid "Max Resource Descriptors"
+msgstr "Uasmhéid Tuairiscí Acmhainní"
+
+msgid "Max Sampler Descriptors"
+msgstr "Tuairiscí Samplála Uasta"
+
+msgid "Agility SDK Version"
+msgstr "Agility SDK Leagan"
 
 msgid "Textures"
 msgstr "Uigeachtaí"
@@ -411,6 +467,9 @@ msgstr "Díchumasaigh Crios Marbh Scrollaigh"
 
 msgid "Windows"
 msgstr "Windows"
+
+msgid "Disable Raw Event Bulk Processing"
+msgstr "Díchumasaigh Próiseáil Bulc Imeachta Amh"
 
 msgid "Navigation"
 msgstr "Nascleanúint"
@@ -526,6 +585,9 @@ msgstr "Cumasaigh Gíreascóip"
 msgid "Enable Magnetometer"
 msgstr "Cumasaigh Maighnéadiméadar"
 
+msgid "Enable Device Orientation"
+msgstr "Cumasaigh Treoshuíomh an Ghléis"
+
 msgid "Joypads"
 msgstr "Luamháin stiúrtha"
 
@@ -624,6 +686,9 @@ msgstr "Innéacs"
 
 msgid "Double Tap"
 msgstr "Sconna Dúbailte"
+
+msgid "Long Press"
+msgstr "Brú Fada"
 
 msgid "Action"
 msgstr "Gníomh"
@@ -769,6 +834,9 @@ msgstr "Unix"
 msgid "Packet Peer Stream"
 msgstr "Sruth Piaraí Paicéad"
 
+msgid "Max Buffer (Power of 2)"
+msgstr "Max Buffer (Cumhacht 2)"
+
 msgid "TLS"
 msgstr "TLS"
 
@@ -787,11 +855,35 @@ msgstr "Cóimheas Snáithe Tosaíochta Íseal"
 msgid "Target"
 msgstr "Sprioc"
 
+msgid "Score"
+msgstr "Scór"
+
+msgid "Original Index"
+msgstr "Innéacs Bunaidh"
+
 msgid "Start Offset"
 msgstr "Tosaigh Fritháireamh"
 
 msgid "Max Results"
 msgstr "Torthaí Uasta"
+
+msgid "Max Misses"
+msgstr "Teipeanna Max"
+
+msgid "Use Exact Tokens"
+msgstr "Úsáid Comharthaí Beachta"
+
+msgid "Case Sensitive"
+msgstr "Cás-íogair"
+
+msgid "Filter Low Scores"
+msgstr "Scag Scóir Ísle"
+
+msgid "Filter Factor"
+msgstr "Fachtóir Scagtha"
+
+msgid "Filter Cutoff"
+msgstr "Teorainn an Scagaire"
 
 msgid "Subject"
 msgstr "Ábhar"
@@ -903,6 +995,9 @@ msgstr "Neamhbhuan"
 
 msgid "Closable"
 msgstr "Indhúnta"
+
+msgid "Allow Switch Screen"
+msgstr "Ceadaigh Scáileán an Switch"
 
 msgid "Icon Name"
 msgstr "Ainm Deilbhín"
@@ -1018,6 +1113,9 @@ msgstr "Cumais"
 msgid "Access Wi-Fi"
 msgstr "Rochtain Wi-Fi"
 
+msgid "Shader Baker"
+msgstr "Báicéir Shader"
+
 msgid "Enabled"
 msgstr "Cumasaithe"
 
@@ -1053,6 +1151,9 @@ msgstr "Deilbhín 1024 X 1024 Tinted"
 
 msgid "Export Console Wrapper"
 msgstr "Easpórtáil fillteán consóil"
+
+msgid "Export Debug Symbols"
+msgstr "Easpórtáil Siombailí Dífhabhtaithe"
 
 msgid "Binary Format"
 msgstr "Formáid Dhénártha"
@@ -1093,8 +1194,26 @@ msgstr "Slánuimhir á Eagarthóireacht"
 msgid "Deferred Drag Mode"
 msgstr "Mód Tarraingthe Iarchurtha"
 
+msgid "Inspector Property Height"
+msgstr "Cigire Airde Maoine"
+
+msgid "Line Edit Margin"
+msgstr "Imill Eagarthóireachta Líne"
+
+msgid "Line Edit Margin Empty"
+msgstr "Imeall Eagarthóireachta Líne Folamh"
+
+msgid "Font Color"
+msgstr "Dath an Chló"
+
 msgid "Font Uneditable Color"
 msgstr "Dath Do-aimsithe cló"
+
+msgid "Label Color"
+msgstr "Dath an Lipéid"
+
+msgid "Read Only Label Color"
+msgstr "Dath Lipéid Léite Amháin"
 
 msgid "Font"
 msgstr "Cló"
@@ -1109,8 +1228,14 @@ msgstr "Gnáth"
 msgid "Focus"
 msgstr "Fócas"
 
+msgid "Label BG"
+msgstr "Lipéad BG"
+
 msgid "Updown"
 msgstr "Suas an Dún"
+
+msgid "Updown Disabled"
+msgstr "Díchumasaithe Suas/Síos"
 
 msgid "Grabber Highlight"
 msgstr "Aibhsiú Grabber"
@@ -1156,6 +1281,9 @@ msgstr "Modh Retarget"
 
 msgid "Keep Global Rest on Leftovers"
 msgstr "Coinnigh Scíth Dhomhanda ar Leftovers"
+
+msgid "Copy Bone Skin Scale"
+msgstr "Cóipeáil Scála Craicinn an Chnámha"
 
 msgid "Use Global Pose"
 msgstr "Úsáid Global Pose"
@@ -1415,6 +1543,9 @@ msgstr "Leabharlann Mogalra"
 msgid "Use Node Names as Mesh Names"
 msgstr "Úsáid Ainmneacha Nóid mar Ainmneacha Mogaill"
 
+msgid "Create Categories From Hierarchy"
+msgstr "Cruthaigh Catagóirí ó Ierarcaíocht"
+
 msgid "Array Mesh"
 msgstr "Mogalra Eagar"
 
@@ -1607,6 +1738,9 @@ msgstr "Sliocht"
 msgid "High Quality"
 msgstr "Ardchaighdeáin"
 
+msgid "High Quality Mode"
+msgstr "Mód Ardchaighdeáin"
+
 msgid "Lossy Quality"
 msgstr "Cáilíocht Lossy"
 
@@ -1649,6 +1783,15 @@ msgstr "Gairbhe"
 msgid "Src Normal"
 msgstr "Src Gnáth"
 
+msgid "Streaming"
+msgstr "Sruthú"
+
+msgid "Min LOD Override"
+msgstr "Sárú ar an LOD Íosta"
+
+msgid "Max LOD Override"
+msgstr "Sárú ar an LOD Uasta"
+
 msgid "Base Scale"
 msgstr "Bunscála"
 
@@ -1663,6 +1806,12 @@ msgstr "Deisigh Teorainn Alfa"
 
 msgid "Premult Alpha"
 msgstr "Premult Alfa"
+
+msgid "Preserve Alpha Test Coverage"
+msgstr "Caomhnaigh Clúdach na Tástála Alfa"
+
+msgid "Alpha Test Threshold"
+msgstr "Tairseach Tástála Alfa"
 
 msgid "Process"
 msgstr "Próiseas"
@@ -1863,6 +2012,9 @@ msgstr "Dathanna Gizmo"
 msgid "Particles Emission Shape"
 msgstr "Cruth Astaíochta Cáithníní"
 
+msgid "Category"
+msgstr "Catagóir"
+
 msgid "Mesh"
 msgstr "Mogalra"
 
@@ -1896,8 +2048,17 @@ msgstr "Logánú"
 msgid "Editor Language"
 msgstr "Teanga an Eagarthóra"
 
+msgid "Asset Store"
+msgstr "Siopa Sócmhainní"
+
 msgid "Use Threads"
 msgstr "Úsáid Snáitheanna"
+
+msgid "Show Incompatible Assets"
+msgstr "Taispeáin Sócmhainní Neamh-chomhoiriúnacha"
+
+msgid "Available URLs"
+msgstr "URLanna atá ar fáil"
 
 msgid "Localize Settings"
 msgstr "Logánaigh Socruithe"
@@ -1910,6 +2071,9 @@ msgstr "Stíl Cluaisín Duga"
 
 msgid "Bottom Dock Tab Style"
 msgstr "Stíl an Chluaisín Duga Bun"
+
+msgid "Main Screen Dock Tab Style"
+msgstr "Stíl na gCluaisíní sa Duga ar an bPríomhscáileán"
 
 msgid "UI Layout Direction"
 msgstr "Treo Leagan Amach UI"
@@ -1935,6 +2099,9 @@ msgstr "Tiománaí Táibléid"
 msgid "Project Manager Screen"
 msgstr "Scáileán an Bhainisteora Tionscadail"
 
+msgid "Check for Updates"
+msgstr "Seiceáil le haghaidh Nuashonruithe"
+
 msgid "Use Embedded Menu"
 msgstr "Úsáid Roghchlár Leabaithe"
 
@@ -1943,6 +2110,9 @@ msgstr "Úsáid Dialóga Comhad Dúchais"
 
 msgid "Expand to Title"
 msgstr "Leathnaigh go Teideal"
+
+msgid "Max Sticky Tree Items"
+msgstr "Uasmhéid Míreanna Crann Greamaitheacha"
 
 msgid "Main Font Size"
 msgstr "Méid an Chló Phríomhúil"
@@ -2036,6 +2206,9 @@ msgstr "Nuashonraigh go leanúnach"
 
 msgid "Collapse Main Menu"
 msgstr "Laghdaigh an Príomh-Roghchlár"
+
+msgid "Show Renderer Selector"
+msgstr "Taispeáin Roghnóir Rindreálaí"
 
 msgid "Scene Tree"
 msgstr "Crann Radhairc"
@@ -2472,6 +2645,9 @@ msgstr "Spásáil Líne"
 msgid "Empty Selection Clipboard"
 msgstr "Gearrthaisce Roghnú Folamh"
 
+msgid "Find in File Extensions"
+msgstr "Aimsigh i Síneadh Comhaid"
+
 msgid "Move Caret on Right Click"
 msgstr "Bog Caret ar Dheis Cliceáil"
 
@@ -2540,6 +2716,9 @@ msgstr "Oscail Script Cheannasach ar Athrú Radhairc"
 
 msgid "Drop Preload Resources as UID"
 msgstr "Scaoil Acmhainní Réamhluchtaithe mar UID"
+
+msgid "Diagnostics"
+msgstr "Diagnóisic"
 
 msgid "Enable Tooltips"
 msgstr "Cumasaigh Leideanna Uirlisí"
@@ -2645,6 +2824,9 @@ msgstr "Samplaí Tagartha Ranga"
 
 msgid "Sort Functions Alphabetically"
 msgstr "Sórtáil feidhmeanna in ord aibítre"
+
+msgid "Show Property Setters and Getters"
+msgstr "Taispeáin Socraitheoirí agus Faighteoirí Airíonna"
 
 msgid "Grid Map"
 msgstr "Mapa Greille"
@@ -3153,8 +3335,17 @@ msgstr "Cianóstach"
 msgid "Language Server"
 msgstr "Freastalaí Teanga"
 
+msgid "Enable Smart Resolve"
+msgstr "Cumasaigh Réiteach Cliste"
+
+msgid "Show Native Symbols in Editor"
+msgstr "Taispeáin Siombailí Dúchasacha san Eagarthóir"
+
 msgid "Use Thread"
 msgstr "Úsáid Snáithe"
+
+msgid "Poll Limit (µsec)"
+msgstr "Teorainn Vótaíochta (μsec)"
 
 msgid "Debugger"
 msgstr "Dífhabhtóir"
@@ -3209,6 +3400,9 @@ msgstr "Ordú Sórtála"
 
 msgid "Directory Naming Convention"
 msgstr "Coinbhinsiún Ainmniúcháin Eolaire"
+
+msgid "Default Renderer"
+msgstr "Rindreálaí Réamhshocraithe"
 
 msgid "Connection Colors"
 msgstr "Dathanna ceangail"
@@ -3315,6 +3509,15 @@ msgstr "Uaschomhaid Logchomhaid"
 msgid "Driver"
 msgstr "Tiománaí"
 
+msgid "Fallback to Vulkan"
+msgstr "Fallback go Vulkan"
+
+msgid "Fallback to D3D12"
+msgstr "Fallback go D3D12"
+
+msgid "Fallback to OpenGL 3"
+msgstr "Fill ar ais go OpenGL 3"
+
 msgid "GL Compatibility"
 msgstr "Comhoiriúnacht GL"
 
@@ -3420,6 +3623,9 @@ msgstr "Rianú Súile Foveation"
 msgid "Foveation with Subsampled Images"
 msgstr "Foveation le hÍomhánna Foshampláilte"
 
+msgid "Create Default Foveated Inset Viewport"
+msgstr "Cruthaigh Viewport Ionsáite Foveated Réamhshocraithe"
+
 msgid "Submit Depth Buffer"
 msgstr "Cuir Maolán Doimhneachta isteach"
 
@@ -3438,6 +3644,9 @@ msgstr "Cineálacha Teachtaireachtaí Dífhabhtaithe"
 msgid "Frame Synthesis"
 msgstr "Sintéis Fráma"
 
+msgid "Flip Y"
+msgstr "Smeach Y"
+
 msgid "Hand Tracking"
 msgstr "Rianú Láimhe"
 
@@ -3449,6 +3658,15 @@ msgstr "Foinse Sonraí Rialaitheora Rianaithe Láimhe"
 
 msgid "Hand Interaction Profile"
 msgstr "Próifíl Idirghníomhaíochta Láimhe"
+
+msgid "Spatial Container"
+msgstr "Coimeádán Spásúil"
+
+msgid "Bounds Mode"
+msgstr "Mód Teorainneacha"
+
+msgid "Bounds"
+msgstr "Teorainneacha"
 
 msgid "Spatial Entity"
 msgstr "Eintiteas Spásúil"
@@ -3467,6 +3685,12 @@ msgstr "Cumasaigh Rianú Eitleáin"
 
 msgid "Enable Builtin Plane Detection"
 msgstr "Cumasaigh Brath Plána Insuite"
+
+msgid "Marker Tracking"
+msgstr "Rianú Marcóirí"
+
+msgid "Enable Builtin for Types"
+msgstr "Cumasaigh an fheidhmiúlacht ionsuite do chineálacha"
 
 msgid "Aruco Dict"
 msgstr "Foclóir Aruco"
@@ -3491,6 +3715,27 @@ msgstr "Tairseach Analógach"
 
 msgid "Dpad Binding"
 msgstr "Ceangal Dpad"
+
+msgid "visionOS"
+msgstr "visionOS"
+
+msgid "Enable Hand Tracking"
+msgstr "Cumasaigh Rianú Láimhe"
+
+msgid "Enable Controller Tracking"
+msgstr "Cumasaigh Rianú Rialaitheora"
+
+msgid "Dynamic Render Quality"
+msgstr "Caighdeán Rindreála Dinimiciúil"
+
+msgid "Maximum Quality"
+msgstr "An Caighdeán is Airde"
+
+msgid "Upper Limb Visibility"
+msgstr "Infheictheacht na Géige Uachtaraí"
+
+msgid "Persistent System Overlays"
+msgstr "Forleaganacha Córais Leanúnacha"
 
 msgid "Boot Splash"
 msgstr "Splancscáileán Tosaithe"
@@ -3687,6 +3932,9 @@ msgstr "Loingseoireacht 2T"
 msgid "Navigation 3D"
 msgstr "Loingseoireacht 3T"
 
+msgid "Streaming Texture Mem Used"
+msgstr "Cuimhne Uigeachta Sruthaithe in Úsáid"
+
 msgid "Basis Universal"
 msgstr "Bunús Uilíoch"
 
@@ -3815,6 +4063,159 @@ msgstr "FBX2glTF"
 
 msgid "GDScript"
 msgstr "GDScriptName"
+
+msgid "Max Call Stack"
+msgstr "Uasmhéid Carn Glaonna"
+
+msgid "Always Track Call Stacks"
+msgstr "Rianaigh Cruacha Glaonna i gCónaí"
+
+msgid "Always Track Local Variables"
+msgstr "Rianaigh Athróga Áitiúla i gCónaí"
+
+msgid "Renamed in Godot 4 Hint"
+msgstr "Athainmníodh i Godot 4 Hint"
+
+msgid "Unassigned Variable"
+msgstr "Samhail Rindreála"
+
+msgid "Unassigned Variable Op Assign"
+msgstr "Athróg Neamhshannta Op Sannadh"
+
+msgid "Unused Variable"
+msgstr "Athróg Neamhúsáidte"
+
+msgid "Unused Local Constant"
+msgstr "Tairiseach Áitiúil Neamhúsáidte"
+
+msgid "Unused Private Class Variable"
+msgstr "Athróg Ranga Príobháideach Neamhúsáidte"
+
+msgid "Unused Parameter"
+msgstr "Paraiméadar Neamhúsáidte"
+
+msgid "Unused Signal"
+msgstr "Comhartha Neamhúsáidte"
+
+msgid "Shadowed Variable"
+msgstr "Athróg Scáthaithe"
+
+msgid "Shadowed Variable Base Class"
+msgstr "Rang Bunathróg Scáthaithe"
+
+msgid "Shadowed Global Identifier"
+msgstr "Aitheantóir Domhanda Scáthaithe"
+
+msgid "Unreachable Code"
+msgstr "Cód Do-shroichte"
+
+msgid "Unreachable Pattern"
+msgstr "Patrún Do-shroichte"
+
+msgid "Standalone Expression"
+msgstr "Léiriú Neamhspleách"
+
+msgid "Standalone Ternary"
+msgstr "Tríonóideach Neamhspleách"
+
+msgid "Incompatible Ternary"
+msgstr "Trínártha Neamh-chomhoiriúnach"
+
+msgid "Untyped Declaration"
+msgstr "Dearbhú Gan Chlóscríobh"
+
+msgid "Inferred Declaration"
+msgstr "Dearbhú Infheistithe"
+
+msgid "Unsafe Property Access"
+msgstr "Rochtain Neamhshábháilte ar Mhaoin"
+
+msgid "Unsafe Method Access"
+msgstr "Rochtain Modh Neamhshábháilte"
+
+msgid "Unsafe Cast"
+msgstr "Teilgean Neamhshábháilte"
+
+msgid "Unsafe Call Argument"
+msgstr "Argóint Glao Neamhshábháilte"
+
+msgid "Unsafe Void Return"
+msgstr "Tuairisceán Neamhshábháilte"
+
+msgid "Return Value Discarded"
+msgstr "Luach Tuairisceáin Caillte"
+
+msgid "Static Called On Instance"
+msgstr "Glaoite Statach ar Chás"
+
+msgid "Missing Tool"
+msgstr "Uirlis ar Iarraidh"
+
+msgid "Redundant Static Unload"
+msgstr "Díluchtú Statach Iomarcach"
+
+msgid "Redundant Await"
+msgstr "Fanacht Iomarcach"
+
+msgid "Missing Await"
+msgstr "Fanacht ar Iarraidh"
+
+msgid "Assert Always True"
+msgstr "Dearbhaigh Fíor i gCónaí"
+
+msgid "Assert Always False"
+msgstr "Dearbhaigh i gcónaí bréagach"
+
+msgid "Integer Division"
+msgstr "Roinnt Slánuimhir"
+
+msgid "Narrowing Conversion"
+msgstr "Comhshó a chúngú"
+
+msgid "Int As Enum Without Cast"
+msgstr "Int Mar Enum Gan Réitigh"
+
+msgid "Int As Enum Without Match"
+msgstr "Int Mar Uimhir Gan Mheaitseáil"
+
+msgid "Enum Variable Without Default"
+msgstr "Athróg Enum Gan Réamhshocrú"
+
+msgid "Empty File"
+msgstr "Comhad Folamh"
+
+msgid "Deprecated Keyword"
+msgstr "Eochairfhocal atá imithe i léig"
+
+msgid "Confusable Identifier"
+msgstr "Aitheantóir Mearbhallta"
+
+msgid "Confusable Local Declaration"
+msgstr "Dearbhú Áitiúil Mearbhallta"
+
+msgid "Confusable Local Usage"
+msgstr "Úsáid Áitiúil Mhearbhallta"
+
+msgid "Confusable Capture Reassignment"
+msgstr "Athshannadh Gabhála Mearbhallta"
+
+msgid "Confusable Temporary Modification"
+msgstr "Modhnú Sealadach Mearbhallta"
+
+msgid "Inference On Variant"
+msgstr "Inference On Leagan"
+
+msgid "Native Method Override"
+msgstr "Sárú Modh Dúchasach"
+
+msgid "Get Node Default Without Onready"
+msgstr "Faigh Nód Réamhshocraithe Gan Onready"
+
+msgid "Onready With Export"
+msgstr "Réidh le hEaspórtáil"
+
+msgid "Onready With Cast"
+msgstr "Réidh le Foireann Aisteoirí"
 
 msgid "Copyright"
 msgstr "Cóipcheart"
@@ -4075,10 +4476,10 @@ msgid "Visible"
 msgstr "Infheicthe"
 
 msgid "glTF to Godot Expression"
-msgstr "glTF a Slonn Iron Engine"
+msgstr "glTF a Slonn Godot"
 
 msgid "Godot to glTF Expression"
-msgstr "Iron Engine go glTF Slonn"
+msgstr "Godot go glTF Slonn"
 
 msgid "Node Paths"
 msgstr "Cosáin Nód"
@@ -4099,7 +4500,7 @@ msgid "Roots"
 msgstr "Fréamhacha"
 
 msgid "Godot Bone Node"
-msgstr "Nód Cnámh Iron Engine"
+msgstr "Nód Cnámh Godot"
 
 msgid "Skin Root"
 msgstr "Fréamh an Chraicinn"
@@ -4111,7 +4512,7 @@ msgid "Non Joints"
 msgstr "Neamh-Ailt"
 
 msgid "Godot Skin"
-msgstr "Craiceann Iron Engine"
+msgstr "Craiceann Godot"
 
 msgid "Src Image"
 msgstr "Íomhá Src"
@@ -4155,6 +4556,12 @@ msgstr "Tosaíocht"
 msgid "Bake Navigation"
 msgstr "Nascleanúint Bácála"
 
+msgid "Debug Show Octants"
+msgstr "Dífhabhtú Taispeáin Octáin"
+
+msgid "Debug Octant Color"
+msgstr "Dath an Ochtáin Dífhabhtaithe"
+
 msgid "Clip Count"
 msgstr "Líon na Gearrthóg"
 
@@ -4170,17 +4577,110 @@ msgstr "Am Céimnithe"
 msgid "Stream Count"
 msgstr "Líon na Sruthanna"
 
+msgid "Jolt Physics 3D"
+msgstr "Jolt fisic 3#d"
+
 msgid "Simulation"
 msgstr "Insamhladh"
+
+msgid "Velocity Steps"
+msgstr "Céimeanna Treoluas"
+
+msgid "Position Steps"
+msgstr "Céimeanna an tSuímh"
+
+msgid "Use Enhanced Internal Edge Removal"
+msgstr "Bain úsáid as Baint Imeall Inmheánach Feabhsaithe"
+
+msgid "Generate All Kinematic Contacts"
+msgstr "Gin Gach Teagmhálaí Cinematic"
+
+msgid "Penetration Slop"
+msgstr "Fána Treá"
+
+msgid "Speculative Contact Distance"
+msgstr "Fad Teagmhála Amhantrach"
+
+msgid "Baumgarte Stabilization Factor"
+msgstr "Fachtóir Cobhsaíochta Baumgarte"
+
+msgid "Soft Body Point Radius"
+msgstr "Ga Bogphointe Coirp"
+
+msgid "Bounce Velocity Threshold"
+msgstr "Tairseach Treoluas Preab"
+
+msgid "Allow Sleep"
+msgstr "Ceadaigh Codladh"
+
+msgid "Sleep Velocity Threshold"
+msgstr "Tairseach Treoluas Codlata"
+
+msgid "Sleep Time Threshold"
+msgstr "Tairseach Am Codlata"
+
+msgid "Continuous CD Movement Threshold"
+msgstr "Tairseach Gluaiseachta CD Leanúnach"
+
+msgid "Continuous CD Max Penetration"
+msgstr "Treá uasta CD leanúnach"
+
+msgid "Body Pair Contact Cache Enabled"
+msgstr "Cumasaíodh Taisce Teagmhála Péire Coirp"
+
+msgid "Body Pair Contact Cache Distance Threshold"
+msgstr "Coirp Péire Teagmhála Taisce Cian-thairseach"
+
+msgid "Body Pair Contact Cache Angle Threshold"
+msgstr "Péire Coirp Teagmháil Taisce Uillinn Tairseach"
 
 msgid "Queries"
 msgstr "Ceisteanna"
 
+msgid "Enable Ray Cast Face Index"
+msgstr "Cumasaigh Innéacs Aghaidh Ray Cast"
+
+msgid "Motion Queries"
+msgstr "Ceisteanna Tairisceana"
+
+msgid "Recovery Iterations"
+msgstr "Atriallta Aisghabhála"
+
+msgid "Recovery Amount"
+msgstr "Méid Aisghabhála"
+
 msgid "Collisions"
 msgstr "Imbhuailtí"
 
+msgid "Collision Margin Fraction"
+msgstr "Codán Corrlach Imbhuailte"
+
+msgid "Active Edge Threshold"
+msgstr "Tairseach Imeall Gníomhach"
+
+msgid "World Node"
+msgstr "Nód Domhanda"
+
+msgid "Temporary Memory Buffer Size"
+msgstr "Méid Maolán Cuimhne Sealadach"
+
+msgid "World Boundary Shape Size"
+msgstr "Méid Cruth na Teorann Domhanda"
+
+msgid "Max Linear Velocity"
+msgstr "Luas Líneach Uasta"
+
 msgid "Max Angular Velocity"
 msgstr "Uasta treoluas uilleach"
+
+msgid "Max Bodies"
+msgstr "Comhlachtaí Uas"
+
+msgid "Max Body Pairs"
+msgstr "Uas Péirí Coirp"
+
+msgid "Max Contact Constraints"
+msgstr "Srianta Teagmhála Uasta"
 
 msgid "Lightmapping"
 msgstr "Mapáil solais"
@@ -4188,8 +4688,47 @@ msgstr "Mapáil solais"
 msgid "Bake Quality"
 msgstr "Cáilíocht Bácála"
 
+msgid "Low Quality Ray Count"
+msgstr "Líon Gathanna ar Chaighdeán Íseal"
+
+msgid "Medium Quality Ray Count"
+msgstr "Líon Gathanna Meáncháilíochta"
+
+msgid "High Quality Ray Count"
+msgstr "Líon Ray Ardchaighdeáin"
+
+msgid "Ultra Quality Ray Count"
+msgstr "Líon Ray Cáilíochta Ultra"
+
+msgid "Bake Performance"
+msgstr "Feidhmíocht Bácála"
+
+msgid "Max Rays per Pass"
+msgstr "Ghathanna Max in aghaidh an Phas"
+
 msgid "Region Size"
 msgstr "Méid an Réigiúin"
+
+msgid "Max Transparency Rays"
+msgstr "Ghathanna Trédhearcachta Uas"
+
+msgid "Low Quality Probe Ray Count"
+msgstr "Líon Ray Probe Cáilíochta Íseal"
+
+msgid "Medium Quality Probe Ray Count"
+msgstr "Líon Ray Probe Meáncháilíochta"
+
+msgid "High Quality Probe Ray Count"
+msgstr "Líon Ray Probe Ardchaighdeáin"
+
+msgid "Ultra Quality Probe Ray Count"
+msgstr "Líon Ray Probe Cáilíochta Ultra"
+
+msgid "Max Rays per Probe Pass"
+msgstr "Max Ghathanna in aghaidh an Probe Pass"
+
+msgid "Denoising"
+msgstr "Dífuaimiú"
 
 msgid "Denoiser"
 msgstr "DenoiserName"
@@ -4217,6 +4756,9 @@ msgstr "K1GenericName"
 
 msgid "K2"
 msgstr "K2GenericName"
+
+msgid "Vulkan VRS"
+msgstr "Vulkan VRS"
 
 msgid "Min Radius"
 msgstr "Ga Min"
@@ -4557,6 +5099,27 @@ msgstr "Lorgaire"
 msgid "Make Local to Pose"
 msgstr "Déan Áitiúil le Posáil"
 
+msgid "Memory Budget (MB) Override"
+msgstr "Sárú ar Bhuiséad Cuimhne (MB)"
+
+msgid "Memory Budget Enabled"
+msgstr "Buiséad Cuimhne Cumasaithe"
+
+msgid "Memory Budget (MB)"
+msgstr "Buiséad Cuimhne (MB)"
+
+msgid "Max Ops per Second"
+msgstr "Uas-oibríochtaí in aghaidh an tSoicind"
+
+msgid "Min LOD"
+msgstr "LOD Íosta"
+
+msgid "Max LOD"
+msgstr "LOD Uasta"
+
+msgid "Inactivity Decay Rate (ms)"
+msgstr "Ráta Meatha de Bharr Neamhghníomhaíochta (ms)"
+
 msgid "ID"
 msgstr "Aitheantas"
 
@@ -4836,6 +5399,15 @@ msgstr "Ainm Éagsúil"
 msgid "Varying Type"
 msgstr "Cineál Éagsúil"
 
+msgid "Group Name"
+msgstr "Ainm an Ghrúpa"
+
+msgid "Input Port Count"
+msgstr "Líon na bPort Ionchuir"
+
+msgid "Output Port Count"
+msgstr "Líon na bPort Aschuir"
+
 msgid "Group"
 msgstr "Grúpa"
 
@@ -4953,6 +5525,9 @@ msgstr "Gnéithe Roghnacha"
 msgid "Requested Reference Space Types"
 msgstr "Cineálacha Spáis Tagartha Iarrtha"
 
+msgid "Disable Webxr Layers"
+msgstr "Díchumasaigh Sraitheanna Webxr"
+
 msgid "Reference Space Type"
 msgstr "Cineál Spáis Tagartha"
 
@@ -4970,6 +5545,12 @@ msgstr "Dífhabhtaigh Úsáideoir Eochrach"
 
 msgid "Debug Keystore Pass"
 msgstr "Pas Dífhabhtaithe Eochrach"
+
+msgid "Build"
+msgstr "Tóg"
+
+msgid "Automatically Delete Build Directory"
+msgstr "Scrios an Eolaire Tógála go hUathoibríoch"
 
 msgid "Install Exported APK"
 msgstr "Suiteáil APK Easpórtáilte"
@@ -5014,7 +5595,7 @@ msgid "Splash Screen"
 msgstr "Scáileán Splais"
 
 msgid "Disable Godot Boot Splash"
-msgstr "Díchumasaigh Iron Engine Bútáil Splais"
+msgstr "Díchumasaigh Godot Bútáil Splais"
 
 msgid "Background Color"
 msgstr "Cúlra Dath"
@@ -5051,6 +5632,9 @@ msgstr "Teimpléad Foinse Android"
 
 msgid "Compress Native Libraries"
 msgstr "Comhbhrúigh Leabharlanna Dúchasacha"
+
+msgid "Minification"
+msgstr "Íoslaghdú"
 
 msgid "Export Format"
 msgstr "Easpórtáil Formáid"
@@ -5487,6 +6071,24 @@ msgstr "Cur Síos ar Úsáid Imleabhair Inbhainte"
 msgid "Removable Volumes Usage Description Localized"
 msgstr "Inbhainte Imleabhair Cur síos Úsáid Logánaithe"
 
+msgid "Min visionOS Version"
+msgstr "Leagan OS Min vision"
+
+msgid "App Role"
+msgstr "Ról san Aip"
+
+msgid "Immersion Style"
+msgstr "Stíl Tumoideachais"
+
+msgid "Icon Front Layer 1024 X 1024"
+msgstr "Ciseal Tosaigh an Deilbhín 1024 X 1024"
+
+msgid "Icon Middle Layer 1024 X 1024"
+msgstr "Ciseal Láir Deilbhín 1024 X 1024"
+
+msgid "Icon Back Layer 1024 X 1024"
+msgstr "Ciseal Cúil Deilbhín 1024 X 1024"
+
 msgid "Web"
 msgstr "Gréasán"
 
@@ -5566,7 +6168,7 @@ msgid "Emscripten Pool Size"
 msgstr "Méid Linn Snámha Emscripten"
 
 msgid "Godot Pool Size"
-msgstr "Méid Linn Snámha Iron Engine"
+msgstr "Méid Linn Snámha Godot"
 
 msgid "signtool"
 msgstr "uirlis chomharthaíochta"
@@ -5609,6 +6211,12 @@ msgstr "Cur Síos ar an gComhad"
 
 msgid "Trademarks"
 msgstr "Trádmharcanna"
+
+msgid "Export D3D12"
+msgstr "Easpórtáil D3D12"
+
+msgid "D3D12 Agility SDK Multiarch"
+msgstr "D3D12 Aclaíocht SDK Multiarch"
 
 msgid "Sprite Frames"
 msgstr "Frámaí Sprite"
@@ -6604,6 +7212,12 @@ msgstr "Úsáid Cnámharlach Seachtrach"
 msgid "External Skeleton"
 msgstr "Cnámharlach Seachtrach"
 
+msgid "Use Bone Skin Scale for All Bones"
+msgstr "Úsáid Scála Craicinn Cnámh do Gach Cnámh"
+
+msgid "Setting Size"
+msgstr "Méid an tSocraithe"
+
 msgid "Mutable Bone Axes"
 msgstr "Aiseanna Cnámh Inathraithe"
 
@@ -6878,6 +7492,9 @@ msgstr "Doiléirigh"
 msgid "Caster Mask"
 msgstr "Masc Caster"
 
+msgid "Contact Shadows"
+msgstr "Scáthanna Teagmhála"
+
 msgid "Sky Mode"
 msgstr "Mód Spéire"
 
@@ -6946,6 +7563,9 @@ msgstr "Preab Fuinneamh Indíreach"
 
 msgid "Directional"
 msgstr "Treo"
+
+msgid "Specular Intensity"
+msgstr "Déine an Fhrithchaithimh"
 
 msgid "Shadowmask Mode"
 msgstr "Mód Shadowmask"
@@ -7033,6 +7653,9 @@ msgstr "Teorainn Uillinn"
 
 msgid "Use Angle Limitation"
 msgstr "Úsáid Teorainn Uillinn"
+
+msgid "Use Rest for Limitation"
+msgstr "Úsáid an Sos le haghaidh Teorannaithe"
 
 msgid "Symmetry Limitation"
 msgstr "Teorainn Siméadrachta"
@@ -7193,6 +7816,9 @@ msgstr "Earrach Líneach"
 msgid "Equilibrium Point"
 msgstr "Pointe Cothromaíochta"
 
+msgid "Linear Drive"
+msgstr "Tiomáint Líneach"
+
 msgid "Upper Angle"
 msgstr "Uillinn Uachtarach"
 
@@ -7207,6 +7833,12 @@ msgstr "Mótar uilleach"
 
 msgid "Angular Spring"
 msgstr "Earrach uilleach"
+
+msgid "Angular Drive"
+msgstr "Tiomántán Uilleach"
+
+msgid "Torque Limit"
+msgstr "Teorainn Chasmhóiminte"
 
 msgid "Params"
 msgstr "Paraimí"
@@ -7511,8 +8143,32 @@ msgstr "Laistigh"
 msgid "External Force"
 msgstr "Fórsa Seachtrach"
 
+msgid "Limit Mode"
+msgstr "Mód Teorann"
+
 msgid "Max Length"
 msgstr "Fad Uasta"
+
+msgid "Color Gradient"
+msgstr "Grádán Datha"
+
+msgid "Mesh Alignment"
+msgstr "Ailíniú Mogall"
+
+msgid "Material Mode"
+msgstr "Mód Ábhair"
+
+msgid "Tiling Mode"
+msgstr "Mód Tílithe"
+
+msgid "Tiling Multiplier"
+msgstr "Iolraitheoir Tílithe"
+
+msgid "Pin UV"
+msgstr "Biorán UV"
+
+msgid "Min Section Length"
+msgstr "Íosfhad Roinne"
 
 msgid "Sorting"
 msgstr "Sórtáil"
@@ -7739,6 +8395,9 @@ msgstr "Am Cumaisc Réamhshocraithe"
 msgid "Movie Quit on Finish"
 msgstr "Scannán Scoir ar Críochnaigh"
 
+msgid "Clear Cache on Stop"
+msgstr "Glan an Taisce ar Stad"
+
 msgid "Tree Root"
 msgstr "Fréamh an Chrainn"
 
@@ -7781,11 +8440,29 @@ msgstr "Aiseolas Aicearra"
 msgid "Shortcut in Tooltip"
 msgstr "Aicearra i leid uirlisí"
 
+msgid "Click Margin"
+msgstr "Cliceáil ar an Imeall"
+
+msgid "Focus Sound"
+msgstr "Fuaim Fhócais"
+
+msgid "Hover Sound"
+msgstr "Fuaim ar Hóveráil"
+
+msgid "Pressed Sound"
+msgstr "Fuaim Bhrúite"
+
+msgid "Pressed Disabled Sound"
+msgstr "Fuaim Díchumasaithe Brúite"
+
 msgid "Button Shortcut Feedback Highlight Time"
 msgstr "Aicearra Cnaipe Aiseolas Aibhsiú Am Aibhsithe"
 
 msgid "Allow Unpress"
 msgstr "Ceadaigh Díbhrú"
+
+msgid "Reverse Sort"
+msgstr "Sórtáil i gCúl-Ord"
 
 msgid "Text Behavior"
 msgstr "Oibriú Téacs"
@@ -7822,6 +8499,9 @@ msgstr "Hover Scáthánaithe"
 
 msgid "Hover Pressed"
 msgstr "Hover Brúite"
+
+msgid "Hover Pressed Mirrored"
+msgstr "Brúite ag luí Scáthánaithe"
 
 msgid "Disabled Mirrored"
 msgstr "Díchumasaithe Scáthánaithe"
@@ -8057,6 +8737,9 @@ msgstr "Comhlánú Dath Roghnaithe"
 msgid "Completion Existing Color"
 msgstr "Comhlánaigh an dath atá ann cheana"
 
+msgid "Panel"
+msgstr "Painéal"
+
 msgid "Line Length Guideline Color"
 msgstr "Fad Líne Treoirlíne Dath"
 
@@ -8183,6 +8866,12 @@ msgstr "Cluaisín Gan Roghnú"
 msgid "Tab Selected"
 msgstr "Táb roghnaithe"
 
+msgid "Drag Started Sound"
+msgstr "Fuaim Tús an Tarraingthe"
+
+msgid "Drag Ended Sound"
+msgstr "Fuaim ag Deireadh Tarraingthe"
+
 msgid "BG"
 msgstr "BGName"
 
@@ -8209,6 +8898,9 @@ msgstr "Clómhéideanna"
 
 msgid "Styles"
 msgstr "Stíleanna"
+
+msgid "Sounds"
+msgstr "Fuaimeanna"
 
 msgid "Custom Minimum Size"
 msgstr "Íosmhéid Saincheaptha"
@@ -8345,6 +9037,12 @@ msgstr "Timfhilleadh gluaisteáin"
 msgid "Buttons Separation"
 msgstr "Scaradh Cnaipí"
 
+msgid "Buttons Min Width"
+msgstr "Íosleithead na gCnaipí"
+
+msgid "Buttons Min Height"
+msgstr "Íosairde na gCnaipí"
+
 msgid "Cancel Button Text"
 msgstr "Cealaigh Téacs na gCnaipí"
 
@@ -8398,6 +9096,15 @@ msgstr "Rabhadh Forscríobh Cumasaithe"
 
 msgid "Deleting Enabled"
 msgstr "Scriosadh Cumasaithe"
+
+msgid "Navigation Buttons Enabled"
+msgstr "Cnaipí Nascleanúna Cumasaithe"
+
+msgid "Drive Selector Enabled"
+msgstr "Roghnóir Tiomána Cumasaithe"
+
+msgid "Filters Enabled"
+msgstr "Scagairí Cumasaithe"
 
 msgid "Parent Folder"
 msgstr "Máthairfhillteán"
@@ -8524,6 +9231,12 @@ msgstr "Saighead Leathnaithe Scáthánaithe"
 
 msgid "Folded Arrow Mirrored"
 msgstr "Saighead Fillte Scáthánach"
+
+msgid "Expanded Sound"
+msgstr "Fuaim Leathnaithe"
+
+msgid "Folded Sound"
+msgstr "Fuaim Fhillte"
 
 msgid "Allow Folding All"
 msgstr "Ceadaigh Fillte Uile"
@@ -8765,11 +9478,17 @@ msgstr "Cló Ag faoileáil Dath Roghnaithe"
 msgid "Font Selected Color"
 msgstr "Dath roghnaithe an chló"
 
+msgid "Font Disabled Hovered Color"
+msgstr "Dath Luasctha Cló Díchumasaithe"
+
 msgid "Scroll Hint"
 msgstr "Leid Scrollaigh"
 
 msgid "Scroll Hint Color"
 msgstr "Dath Leid Scrollaigh"
+
+msgid "Line Separation"
+msgstr "Scaradh Líne"
 
 msgid "Icon Margin"
 msgstr "Imeall Deilbhíní"
@@ -8792,8 +9511,20 @@ msgstr "Cúrsóir Neamhdhírithe"
 msgid "Cursor"
 msgstr "Cúrsóir"
 
+msgid "Disabled Hovered"
+msgstr "Díchumasaithe – Os a chionn"
+
 msgid "Guide Color"
 msgstr "Dath treorach"
+
+msgid "Item Hovered Sound"
+msgstr "Fuaim Mír os Cionn"
+
+msgid "Item Selected Sound"
+msgstr "Fuaim an Míre Roghnaithe"
+
+msgid "Item Selected Disabled Sound"
+msgstr "Fuaim don Mír Roghnaithe atá Díchumasaithe"
 
 msgid "Label Settings"
 msgstr "Socruithe Lipéid"
@@ -8806,6 +9537,15 @@ msgstr "Éilipsis Char"
 
 msgid "Tab Stops"
 msgstr "Stadanna Cluaisíní"
+
+msgid "Resize Font to Fit"
+msgstr "Athraigh méid an chló chun go n-oirfidh sé"
+
+msgid "Minimum Font Size"
+msgstr "Íosmhéid Cló"
+
+msgid "Maximum Font Size"
+msgstr "Méid Cló Uasta"
 
 msgid "Displayed Text"
 msgstr "Téacs Ar Taispeáint"
@@ -8935,6 +9675,21 @@ msgstr "Glan Dath an Chnaipe"
 
 msgid "Clear Button Color Pressed"
 msgstr "Glan Dath an Chnaipe Brúite"
+
+msgid "Caret Moved Sound"
+msgstr "Fuaim an Chúrsóra a Bhogadh"
+
+msgid "Caret Move Rejected Sound"
+msgstr "Fuaim dhiúltaithe do ghluaiseacht an chúrsóra"
+
+msgid "Text Submitted Sound"
+msgstr "Fuaim an Téacs a Cuireadh isteach"
+
+msgid "Text Changed Sound"
+msgstr "Fuaim Athraithe Téacs"
+
+msgid "Text Change Rejected Sound"
+msgstr "Fuaim dhiúltaithe d'athrú téacs"
 
 msgid "Underline"
 msgstr "Cuir líne faoi"
@@ -9080,6 +9835,12 @@ msgstr "Méid imlíne deighilteora"
 msgid "Font Separator Outline Color"
 msgstr "Dath Imlíneach an Deighilteora Clónna"
 
+msgid "Item Activated Sound"
+msgstr "Fuaim Gníomhachtaithe Míre"
+
+msgid "Item Activated Disabled Sound"
+msgstr "Mír Gníomhachtaithe Díchumasaithe Fuaim"
+
 msgid "Fill Mode"
 msgstr "Mód Líonta"
 
@@ -9137,6 +9898,9 @@ msgstr "Bratacha Glyph"
 msgid "Relative Index"
 msgstr "Innéacs Coibhneasta"
 
+msgid "Resource Access Flags"
+msgstr "Bratacha Rochtana Acmhainní"
+
 msgid "BBCode Enabled"
 msgstr "BBCode Cumasaithe"
 
@@ -9178,6 +9942,9 @@ msgstr "Roghnú Téacs"
 
 msgid "Horizontal Rule"
 msgstr "Riail Chothrománach"
+
+msgid "Paragraph Separation"
+msgstr "Scaradh Alt"
 
 msgid "Normal Font"
 msgstr "Gnáthchló"
@@ -9269,6 +10036,27 @@ msgstr "Aibhsiú Decrement"
 msgid "Decrement Pressed"
 msgstr "Decrement brúite"
 
+msgid "Icon Max Size"
+msgstr "Uasmhéid an Deilbhín"
+
+msgid "Value Changed Sound"
+msgstr "Fuaim Athraithe Luacha"
+
+msgid "Value Change Rejected Sound"
+msgstr "Fuaim dhiúltaithe d’athrú luacha"
+
+msgid "Padding Left"
+msgstr "Stuáil ar Chlé"
+
+msgid "Padding Right"
+msgstr "Stuáil ar Dheis"
+
+msgid "Padding Top"
+msgstr "Stuáil ag an mBarr"
+
+msgid "Padding Bottom"
+msgstr "Stuáil ag an mBun"
+
 msgid "Follow Focus"
 msgstr "Lean Fócas"
 
@@ -9353,8 +10141,14 @@ msgstr "Ionad Grabber"
 msgid "Grabber Offset"
 msgstr "Fritháireamh Grabber"
 
+msgid "Grabber Max Size"
+msgstr "Méid Uasta an Ghabhálaí"
+
 msgid "Tick Offset"
 msgstr "Fritháireamh Tic"
+
+msgid "Tick Max Size"
+msgstr "Uasmhéid na Marcála"
 
 msgid "Update on Text Changed"
 msgstr "Nuashonrú ar théacs athraithe"
@@ -9367,6 +10161,12 @@ msgstr "Babhta Saighead Saincheaptha"
 
 msgid "Format"
 msgstr "Formáid"
+
+msgid "Plural Format"
+msgstr "Forma Iolra"
+
+msgid "Format Auto Translate Mode"
+msgstr "Mód Formáidithe agus Aistriúcháin Uathoibríoch"
 
 msgid "Buttons Vertical Separation"
 msgstr "Cnaipí Scaradh Ingearach"
@@ -9536,6 +10336,9 @@ msgstr "Cluaisín Reatha"
 msgid "Tab Alignment"
 msgstr "Ailíniú Cluaisíní"
 
+msgid "Tab Sizing"
+msgstr "Méid na gCluaisíní"
+
 msgid "Clip Tabs"
 msgstr "Cluaisíní Gearrthóg"
 
@@ -9571,6 +10374,9 @@ msgstr "Díroghnaigh Cumasaithe"
 
 msgid "Tabs"
 msgstr "Cluaisíní"
+
+msgid "Tab Separation"
+msgstr "Scaradh trí Thaba"
 
 msgid "Hover Switch Wait Msec"
 msgstr "Fanacht Lasc Aghaidh Msoic"
@@ -9643,6 +10449,9 @@ msgstr "Timfhilleadh Mód"
 
 msgid "Tab Input Mode"
 msgstr "Mód Ionchuir Tab"
+
+msgid "Selection Handle Enabled"
+msgstr "Láimhseáil Roghnúcháin Cumasaithe"
 
 msgid "Smooth"
 msgstr "Mín"
@@ -9884,6 +10693,9 @@ msgstr "Scrollaigh Teorainn"
 msgid "Scroll Speed"
 msgstr "Luas Scrollaigh"
 
+msgid "Scroll Max Sticky Items"
+msgstr "Scrollaigh Míreanna Greamaitheacha Uasta"
+
 msgid "Title Button Normal"
 msgstr "Cnaipe Teidil Gnáth"
 
@@ -9995,6 +10807,12 @@ msgstr "Íoslódáil Comhad"
 msgid "Download Chunk Size"
 msgstr "Íosluchtaigh Méid an Smutáin"
 
+msgid "Keep Partial Download"
+msgstr "Coinnigh Íoslódáil Pháirteach"
+
+msgid "Append to Download File"
+msgstr "Cuir leis an gcomhad íoslódála"
+
 msgid "Accept Gzip"
 msgstr "Glac le Gzip"
 
@@ -10081,6 +10899,9 @@ msgstr "Cosáin"
 
 msgid "Geometry Color"
 msgstr "Dath céimseata"
+
+msgid "Geometry Width"
+msgstr "Leithead céimseata"
 
 msgid "Max Contacts Displayed"
 msgstr "Uasteagmhálacha ar taispeáint"
@@ -10330,6 +11151,9 @@ msgstr "Eisia Ó Gabháil"
 
 msgid "Popup Wm Hint"
 msgstr "Leid Wm Aníos"
+
+msgid "Fullscreen Shortcut Enabled"
+msgstr "Aicearra don Scáileán Iomlán Cumasaithe"
 
 msgid "Force Native"
 msgstr "Fórsa Dúchasach"
@@ -10771,6 +11595,27 @@ msgstr "Cáithníní Anim V Frámaí"
 
 msgid "Particles Anim Loop"
 msgstr "Lúb Anim Cáithníní"
+
+msgid "Effect Callback Type"
+msgstr "Cineál aisghlaoigh maisíochta"
+
+msgid "Access Resolved Color"
+msgstr "Rochtain Réitithe Dath"
+
+msgid "Access Resolved Depth"
+msgstr "Rochtain Réitithe Doimhneacht"
+
+msgid "Needs Motion Vectors"
+msgstr "Veicteoirí Gluaisne de Dhíth"
+
+msgid "Needs Normal Roughness"
+msgstr "Riachtanais Roughness Gnáth"
+
+msgid "Needs Separate Specular"
+msgstr "Riachtanais Specular Ar Leith"
+
+msgid "Compositor Effects"
+msgstr "Éifeachtaí Compositor"
 
 msgid "Load Path"
 msgstr "Luchtaigh Conair"
@@ -11333,6 +12178,9 @@ msgstr "Damping mar Frithchuimilt"
 msgid "Inherit Emitter Scale"
 msgstr "Scála Astóra Oidhreachta"
 
+msgid "Preserve Color"
+msgstr "Caomhnaigh Dath"
+
 msgid "Spawn"
 msgstr "Sceith"
 
@@ -11606,6 +12454,9 @@ msgstr "Luachanna cúltaca"
 msgid "Stylebox"
 msgstr "Bosca stíl"
 
+msgid "Sound"
+msgstr "Fuaim"
+
 msgid "Enable Input"
 msgstr "Cumasaigh Ionchur"
 
@@ -11843,17 +12694,29 @@ msgstr "Cumasaigh Línte Ciumhais"
 msgid "Enable Geometry Face Random Color"
 msgstr "Cumasaigh Dath Randamach Aghaidh Céimseata"
 
+msgid "Enable Link Connections"
+msgstr "Cumasaigh Naisc"
+
 msgid "Enable Agent Paths"
 msgstr "Cumasaigh Conairí Gníomhaire"
 
 msgid "Agent Path Point Size"
 msgstr "Méid Phointe Conair an Ghníomhaire"
 
+msgid "Agents Radius Color"
+msgstr "Dath Ga Gníomhairí"
+
 msgid "Obstacles Radius Color"
 msgstr "Constaicí Ga Dath"
 
+msgid "Obstacles Static Face Pushin Color"
+msgstr "Constaicí Statach Aghaidh Pushin Dath"
+
 msgid "Obstacles Static Edge Pushin Color"
 msgstr "Constaicí Dath Pushin Imeall Statach"
+
+msgid "Obstacles Static Face Pushout Color"
+msgstr "Constaicí Dath Pushout Aghaidh Statach"
 
 msgid "Obstacles Static Edge Pushout Color"
 msgstr "Constaicí Statach Imeall Pushout Dath"
@@ -11927,6 +12790,9 @@ msgstr "Tairseach Chodlata Uilleach"
 msgid "Time Before Sleep"
 msgstr "Am Roimh Chodladh"
 
+msgid "Solver Iterations"
+msgstr "Atriall Réitigh"
+
 msgid "Contact Recycle Radius"
 msgstr "Déan teagmháil le Ga Athchúrsála"
 
@@ -11945,8 +12811,32 @@ msgstr "Claonadh Srianta Réamhshocraithe"
 msgid "Physics Engine"
 msgstr "Inneall Fisice"
 
+msgid "Safe Fraction"
+msgstr "Codán Sábháilte"
+
+msgid "Unsafe Fraction"
+msgstr "Codán Neamhshábháilte"
+
 msgid "Max Collisions"
 msgstr "Imbhuailtí Uasta"
+
+msgid "Collider RID"
+msgstr "Imbhuailteoir RID"
+
+msgid "Collider ID"
+msgstr "Aitheantóir Imbhuailteora"
+
+msgid "Collider Shape"
+msgstr "Cruth Imbhuailteora"
+
+msgid "Collider Velocity"
+msgstr "Luas an Luathaitheora"
+
+msgid "Max Intersections"
+msgstr "Uasmhéid Trasnuithe"
+
+msgid "Collider"
+msgstr "Imbhuailteoir"
 
 msgid "Canvas Instance ID"
 msgstr "Aitheantas an Ásc Canbháis"
@@ -11978,6 +12868,9 @@ msgstr "Inbhéartach Táimhe Tensor"
 msgid "Principal Inertia Axes"
 msgstr "Príomh-Aiseanna Táimhe"
 
+msgid "Collider Face Index"
+msgstr "Innéacs Aghaidheanna Imbhuailteora"
+
 msgid "Debug Redraw Time"
 msgstr "Dífhabhtaigh Am Athdhréachtaithe"
 
@@ -11993,8 +12886,26 @@ msgstr "Stuaic"
 msgid "Fragment"
 msgstr "Blúire"
 
+msgid "Tesselation Control"
+msgstr "Rialú Tesselation"
+
+msgid "Tesselation Evaluation"
+msgstr "Meastóireacht Tesselation"
+
 msgid "Compute"
 msgstr "Ríomh"
+
+msgid "Raygen"
+msgstr "Giniúint Ghathanna"
+
+msgid "Any Hit"
+msgstr "Aon Bhuille"
+
+msgid "Closest Hit"
+msgstr "Buille is Gaire"
+
+msgid "Miss"
+msgstr "Ar iarraidh"
 
 msgid "Intersection"
 msgstr "Crosbhealach"
@@ -12002,8 +12913,26 @@ msgstr "Crosbhealach"
 msgid "Syntax"
 msgstr "Comhréir"
 
+msgid "Bytecode"
+msgstr "BytecodeName"
+
+msgid "Compile Error"
+msgstr "Earráid Tiomsaithe"
+
+msgid "Base Error"
+msgstr "Earráid Bhunáite"
+
 msgid "IDs"
 msgstr "IDanna"
+
+msgid "Constant ID"
+msgstr "Aitheantas tairiseach"
+
+msgid "Sample Masks"
+msgstr "Maisc Shamplacha"
+
+msgid "Specialization Constants"
+msgstr "Tairiseacha Speisialtóireachta"
 
 msgid "Render Loop Enabled"
 msgstr "Lúb Rindreála Cumasaithe"
@@ -12016,6 +12945,12 @@ msgstr "Iompórtáil S3TC BPTC"
 
 msgid "Import ETC2 ASTC"
 msgstr "Iompórtáil ASTC ETC2"
+
+msgid "Compress with GPU"
+msgstr "Comhbhrúigh le GPU"
+
+msgid "Cache GPU Compressor"
+msgstr "Comhbhrúiteoir GPU Taisce"
 
 msgid "Lossless Compression"
 msgstr "Comhbhrú gan chailliúint"
@@ -12038,11 +12973,35 @@ msgstr "Secs Rollover Am"
 msgid "Use Physical Light Units"
 msgstr "Úsáid Aonaid Solais Fhisiciúla"
 
+msgid "Contact Shadow"
+msgstr "Déan Teagmháil le Scáth"
+
+msgid "Shadow Length"
+msgstr "Fad na Scáile"
+
+msgid "Surface Thickness"
+msgstr "Tiús Dromchla"
+
+msgid "Soft Shadow Filter Quality"
+msgstr "Caighdeán scagaire scáth bog"
+
+msgid "Multi Bounce Occlusion"
+msgstr "Bac ar Léimneach Ilchúiseach"
+
+msgid "Atlas 16 Bits"
+msgstr "Atlas 16 giotán"
+
 msgid "Shadow Atlas"
 msgstr "Atlas Scáth"
 
+msgid "Batching"
+msgstr "Baisceáil"
+
 msgid "Item Buffer Size"
 msgstr "Méid an mhaoláin míre"
+
+msgid "Uniform Set Cache Size"
+msgstr "Méid Taisce Socraigh Éide"
 
 msgid "Shader Compiler"
 msgstr "Tiomsaitheoir Scáthaigh"
@@ -12050,20 +13009,80 @@ msgstr "Tiomsaitheoir Scáthaigh"
 msgid "Shader Cache"
 msgstr "Taisce Scáthaigh"
 
+msgid "Use Zstd Compression"
+msgstr "Úsáid Comhbhrú Zstd"
+
+msgid "Strip Debug"
+msgstr "Dífhabhtú Stiallacha"
+
 msgid "Reflections"
 msgstr "Machnamh"
+
+msgid "Sky Reflections"
+msgstr "Machnamh spéire"
+
+msgid "Roughness Layers"
+msgstr "Sraitheanna Gairbhe"
+
+msgid "Texture Array Reflections"
+msgstr "Machnamh ar Eagar Uigeachta"
+
+msgid "GGX Samples"
+msgstr "Samplaí GGX"
+
+msgid "Fast Filter High Quality"
+msgstr "Scagaire Fast Ardchaighdeáin"
+
+msgid "Reflection Atlas"
+msgstr "Atlas Machnaimh"
+
+msgid "Reflection Size"
+msgstr "Méid an Mhachnaimh"
+
+msgid "Reflection Count"
+msgstr "Líon na Machnaimh"
+
+msgid "Specular Occlusion"
+msgstr "Oclúchadh Speictreach"
 
 msgid "GI"
 msgstr "GI"
 
+msgid "Use Half Resolution"
+msgstr "Úsáid Leathtaifeach"
+
 msgid "Overrides"
 msgstr "Sáraigh"
+
+msgid "Force Vertex Shading"
+msgstr "Fórsa Scáthú Vertex"
+
+msgid "Force Lambert over Burley"
+msgstr "Fórsa Lambert thar Burley"
+
+msgid "Depth Prepass"
+msgstr "Prepass Doimhneacht"
+
+msgid "Disable for Vendors"
+msgstr "Díchumasaigh do Dhíoltóirí"
 
 msgid "Default Filters"
 msgstr "Scagairí Réamhshocraithe"
 
 msgid "Use Nearest Mipmap Filter"
 msgstr "Úsáid an scagaire Mipmap is gaire"
+
+msgid "Depth of Field"
+msgstr "Doimhneacht réimse"
+
+msgid "Depth of Field Bokeh Shape"
+msgstr "Doimhneacht Cruth Bokeh Réimse"
+
+msgid "Depth of Field Bokeh Quality"
+msgstr "Doimhneacht Réimse Bokeh Cáilíochta"
+
+msgid "Depth of Field Use Jitter"
+msgstr "Doimhneacht Úsáid Réimse Jitter"
 
 msgid "Half Size"
 msgstr "Leathmhéid"
@@ -12083,20 +13102,50 @@ msgstr "Céimnigh go"
 msgid "HDR 2D"
 msgstr "HDR 2D"
 
+msgid "Screen Space Roughness Limiter"
+msgstr "Scáileán Spás Roughness Limiter"
+
+msgid "SMAA Edge Detection Threshold"
+msgstr "Tairseach Braite Imeall SMAA"
+
 msgid "Decals"
 msgstr "Decaileanna"
+
+msgid "Light Projectors"
+msgstr "Teilgeoirí Solais"
 
 msgid "Occlusion Rays per Thread"
 msgstr "Gathanna Occlusion in aghaidh an tSnáithe"
 
+msgid "Upscale Mode"
+msgstr "Mód Upscale"
+
+msgid "Screen Space Reflection"
+msgstr "Machnamh ar Spás Scáileáin"
+
 msgid "Subsurface Scattering"
 msgstr "Scaipeadh Fodhromchla"
+
+msgid "Subsurface Scattering Quality"
+msgstr "Cáilíocht Scaipthe Fodhromchla"
+
+msgid "Subsurface Scattering Scale"
+msgstr "Scála Scaipthe Fodhromchla"
+
+msgid "Subsurface Scattering Depth Scale"
+msgstr "Scála Doimhneachta Scaipthe Fodhromchla"
 
 msgid "Global Shader Variables"
 msgstr "Athróga Scáthaigh Dhomhanda"
 
 msgid "Buffer Size"
 msgstr "Méid an Mhaoláin"
+
+msgid "Probe Capture"
+msgstr "Gabháil tóireadóir"
+
+msgid "Update Speed"
+msgstr "Nuashonraigh Luas"
 
 msgid "Primitive Meshes"
 msgstr "Mogalraí Primitive"
@@ -12107,6 +13156,27 @@ msgstr "Méid Texel"
 msgid "Lightmap GI"
 msgstr "Solas-léarscáil GI"
 
+msgid "Use Bicubic Filter"
+msgstr "Úsáid Scagaire Bicúbach"
+
+msgid "Probe Ray Count"
+msgstr "Líon Ray Probe"
+
+msgid "Frames to Converge"
+msgstr "Frámaí le Cóineasú"
+
+msgid "Frames to Update Lights"
+msgstr "Frámaí chun Soilse a Nuashonrú"
+
+msgid "Use Legacy Blending"
+msgstr "Úsáid Cumasc Oidhreachta"
+
+msgid "Volume Size"
+msgstr "Méid na nImleabhar"
+
+msgid "Volume Depth"
+msgstr "Doimhneacht Imleabhar"
+
 msgid "Spatial Indexer"
 msgstr "Innéacsóir Spásúil"
 
@@ -12116,8 +13186,26 @@ msgstr "Nuashonraigh atriallta in aghaidh an fhráma"
 msgid "Threaded Cull Minimum Instances"
 msgstr "Cásanna Íosta Cuileann Snáithithe"
 
+msgid "Cluster Builder"
+msgstr "Tógálaí Braisle"
+
+msgid "Max Clustered Elements"
+msgstr "Uaseilimintí Cnuasaithe"
+
 msgid "OpenGL"
 msgstr "OpenGLName"
+
+msgid "Max Renderable Elements"
+msgstr "Uaseilimintí Indreáilte"
+
+msgid "Max Decals"
+msgstr "Uasghreamáin"
+
+msgid "Max Renderable Lights"
+msgstr "Max Soilse Indreáilte"
+
+msgid "Max Lights per Object"
+msgstr "Soilse Max in aghaidh an Réada"
 
 msgid "Shaders"
 msgstr "Scáthanna"
@@ -12265,6 +13353,9 @@ msgstr "Cló Réamhshocraithe Gin Mipmaps"
 
 msgid "LCD Subpixel Layout"
 msgstr "Leagan Amach Subpixel LCD"
+
+msgid "MSDF Legacy Scaling"
+msgstr "Scálú Oidhreachta MSDF"
 
 msgid "Include Text Server Data"
 msgstr "Cuir Sonraí Freastalaí Téacs san áireamh"
