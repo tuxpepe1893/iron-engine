@@ -96,7 +96,6 @@ const bool EditorBuildProfile::build_option_disabled_by_default[BUILD_OPTION_MAX
 	false, // OPENGL
 	false, // PHYSICS_2D
 	false, // PHYSICS_3D
-	true, // TEXT_SERVER_FALLBACK
 	false, // TEXT_SERVER_ADVANCED
 	false, // DYNAMIC_FONTS
 	false, // WOFF2_FONTS
@@ -121,7 +120,6 @@ const bool EditorBuildProfile::build_option_disable_values[BUILD_OPTION_MAX] = {
 	false, // OPENGL
 	true, // PHYSICS_2D
 	true, // PHYSICS_3D
-	false, // TEXT_SERVER_FALLBACK
 	false, // TEXT_SERVER_ADVANCED
 	false, // DYNAMIC_FONTS
 	false, // WOFF2_FONTS
@@ -146,7 +144,6 @@ const bool EditorBuildProfile::build_option_explicit_use[BUILD_OPTION_MAX] = {
 	false, // OPENGL
 	false, // PHYSICS_2D
 	false, // PHYSICS_3D
-	false, // TEXT_SERVER_FALLBACK
 	false, // TEXT_SERVER_ADVANCED
 	false, // DYNAMIC_FONTS
 	false, // WOFF2_FONTS
@@ -170,7 +167,6 @@ const EditorBuildProfile::BuildOptionCategory EditorBuildProfile::build_option_c
 	BUILD_OPTION_CATEGORY_GRAPHICS, // OPENGL
 	BUILD_OPTION_CATEGORY_PHYSICS, // PHYSICS_2D
 	BUILD_OPTION_CATEGORY_PHYSICS, // PHYSICS_3D
-	BUILD_OPTION_CATEGORY_TEXT_SERVER, // TEXT_SERVER_FALLBACK
 	BUILD_OPTION_CATEGORY_TEXT_SERVER, // TEXT_SERVER_ADVANCED
 	BUILD_OPTION_CATEGORY_TEXT_SERVER, // DYNAMIC_FONTS
 	BUILD_OPTION_CATEGORY_TEXT_SERVER, // WOFF2_FONTS
@@ -363,7 +359,6 @@ String EditorBuildProfile::get_build_option_name(BuildOption p_build_option) {
 		TTRC("OpenGL"),
 		TTRC("Physics Server (2D)"),
 		TTRC("Physics Server (3D)"),
-		TTRC("Text Server: Fallback"),
 		TTRC("Text Server: Advanced"),
 		TTRC("TTF, OTF, Type 1, WOFF1 Fonts"),
 		TTRC("WOFF2 Fonts"),
@@ -392,7 +387,6 @@ String EditorBuildProfile::get_build_option_description(BuildOption p_build_opti
 		TTRC("OpenGL backend (the only rendering backend)."),
 		TTRC("PhysicsServer and capabilities for 2D."),
 		TTRC("PhysicsServer and capabilities for 3D."),
-		TTRC("Fallback implementation of Text Server\nSupports basic text layouts."),
 		TTRC("Text Server implementation powered by ICU and HarfBuzz libraries.\nSupports complex text layouts, BiDi, and contextual OpenType font features."),
 		TTRC("TrueType, OpenType, Type 1, and WOFF1 font format support using FreeType library (if disabled, WOFF2 support is also disabled)."),
 		TTRC("WOFF2 font format support using FreeType and Brotli libraries."),
@@ -563,7 +557,6 @@ void EditorBuildProfile::_bind_methods() {
 	BIND_ENUM_CONSTANT(BUILD_OPTION_OPENGL);
 	BIND_ENUM_CONSTANT(BUILD_OPTION_PHYSICS_2D);
 	BIND_ENUM_CONSTANT(BUILD_OPTION_PHYSICS_3D);
-	BIND_ENUM_CONSTANT(BUILD_OPTION_TEXT_SERVER_FALLBACK);
 	BIND_ENUM_CONSTANT(BUILD_OPTION_TEXT_SERVER_ADVANCED);
 	BIND_ENUM_CONSTANT(BUILD_OPTION_DYNAMIC_FONTS);
 	BIND_ENUM_CONSTANT(BUILD_OPTION_WOFF2_FONTS);
@@ -1068,9 +1061,6 @@ void EditorBuildProfileManager::_detect_from_project() {
 		}
 	}
 
-	if (edited->is_build_option_disabled(EditorBuildProfile::BUILD_OPTION_TEXT_SERVER_ADVANCED)) {
-		edited->set_disable_build_option(EditorBuildProfile::BUILD_OPTION_TEXT_SERVER_FALLBACK, false);
-	}
 	Dictionary analysis;
 	analysis["schema_version"] = 1;
 	analysis["complete"] = native_dependencies_complete;
