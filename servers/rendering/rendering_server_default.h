@@ -262,8 +262,6 @@ public:
 	FUNC2(texture_set_force_redraw_if_visible, RID, bool)
 	FUNC2RC(uint64_t, texture_get_native_handle, RID, bool)
 
-	FUNC2(texture_2d_attach_streaming_state, RID, RID);
-
 	/* SHADER API */
 
 #undef ServerName

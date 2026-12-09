@@ -141,8 +141,6 @@ public:
 
 	virtual void texture_debug_usage(List<RenderingServerTypes::TextureInfo> *r_info) = 0;
 
-	virtual void texture_2d_attach_streaming_state(RID p_texture, RID p_streaming_state) = 0;
-
 	virtual void texture_set_force_redraw_if_visible(RID p_texture, bool p_enable) = 0;
 
 	virtual uint64_t texture_get_native_handle(RID p_texture, bool p_srgb = false) const = 0;
