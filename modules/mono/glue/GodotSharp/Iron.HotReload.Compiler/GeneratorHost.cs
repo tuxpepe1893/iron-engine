@@ -55,12 +55,17 @@ internal sealed class GeneratorHost : IDisposable
         {
             try
             {
-                if (!File.Exists(path)) continue;
+                if (!File.Exists(path))
+                {
+                    LoadDiagnostics.Add(new DiagnosticInfo("ZHR0001", DiagnosticLevel.Warning, $"analyzer {Path.GetFileName(path)} not found, its source generators are not run: {path}", path, 0, 0, 0, 0));
+                    continue;
+                }
                 var reference = new AnalyzerFileReference(path, _loader);
                 reference.AnalyzerLoadFailed += (_, e) =>
                 {
-                    if (e.ErrorCode != AnalyzerLoadFailureEventArgs.FailureErrorCode.NoAnalyzers)
-                        LoadDiagnostics.Add(new DiagnosticInfo("ZHR0001", DiagnosticLevel.Warning, $"analyzer {Path.GetFileName(path)}: {e.Message}", path, 0, 0, 0, 0));
+                    LoadDiagnostics.Add(new DiagnosticInfo("ZHR0001", DiagnosticLevel.Warning,
+                        $"analyzer {Path.GetFileName(path)} ({e.ErrorCode}): {e.Message}{(e.TypeName is { Length: > 0 } type ? " [" + type + "]" : "")}{(e.Exception is { } reason ? " (" + Describe(reason) + ")" : "")}",
+                        path, 0, 0, 0, 0));
                 };
                 foreach (var generator in reference.GetGenerators(LanguageNames.CSharp))
                     AddSlot(generator, isBodyInsensitive, isSkipped);
@@ -71,6 +76,12 @@ internal sealed class GeneratorHost : IDisposable
             }
         }
         foreach (var generator in extra) AddSlot(generator, isBodyInsensitive, isSkipped);
+    }
+
+    private static string Describe(Exception exception)
+    {
+        while (exception is TargetInvocationException or TypeInitializationException && exception.InnerException is { } inner) exception = inner;
+        return exception.GetType().Name + ": " + exception.Message;
     }
 
     private void AddSlot(ISourceGenerator generator, Func<Type, bool> isBodyInsensitive, Func<Type, bool> isSkipped)

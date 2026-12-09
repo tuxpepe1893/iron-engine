@@ -41,6 +41,7 @@ public sealed class CompilerService : IDisposable
     private readonly ConcurrentDictionary<string, (long Length, long Ticks, MetadataReference Reference)> _references = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _disposed = new();
     private GeneratorHost? _generators;
+    private IReadOnlyList<DiagnosticInfo> _generatorLoadDiagnostics = Array.Empty<DiagnosticInfo>();
     private ProjectModel? _generatorModel;
     private Snapshot? _snapshot;
     private long _sequence;
@@ -480,7 +481,7 @@ public sealed class CompilerService : IDisposable
         var emitOptions = new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb, pdbFilePath: model.AssemblyName + ".pdb");
         var emit = full.Emit(peStream, pdbStream, options: emitOptions, cancellationToken: ct);
         clock.Mark("emit");
-        var diagnostics = _generators.LoadDiagnostics
+        var diagnostics = _generatorLoadDiagnostics
             .Concat(DiagnosticInfo.From(run.Diagnostics.Concat(emit.Diagnostics))).ToArray();
         if (!emit.Success)
             return Finish(clock, CompileKind.Failed, changedFiles, reevaluated, reason: "compile errors", diagnostics: diagnostics, generators: run.Infos);
@@ -659,15 +660,21 @@ public sealed class CompilerService : IDisposable
             _generatorModel = model;
             return;
         }
+        // Whatever the analyzer load reports (missing file, bad image, load or construction failure) goes on every structural result while it holds.
         var created = new GeneratorHost(model.Analyzers, _options.AdditionalGenerators, _options.IsGeneratorBodyInsensitive, _options.IsGeneratorSkipped);
         if (created.Count == 0 && _generators is { Count: > 0 })
         {
             // Not one generator could be loaded from the new location: keep the working ones rather than emit an assembly without generated code.
+            var failures = created.LoadDiagnostics.ToList();
+            failures.Add(new DiagnosticInfo("ZHR0001", DiagnosticLevel.Warning,
+                $"no source generator could be loaded from the {model.Analyzers.Length} analyzer(s) of the current project evaluation; keeping the {_generators.Count} generator(s) loaded before", null, 0, 0, 0, 0));
+            _generatorLoadDiagnostics = failures;
             created.Dispose();
             return;
         }
         _generators?.Dispose();
         _generators = created;
+        _generatorLoadDiagnostics = created.LoadDiagnostics.ToList();
         _generatorModel = model;
     }
 
