@@ -52,6 +52,9 @@ Source: "..\..\..\thirdparty\COPYING*"; DestDir: "{app}\licenses\thirdparty"; Fl
 Source: "..\..\..\thirdparty\COPYRIGHT*"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 Source: "..\..\..\thirdparty\NOTICE*"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 Source: "..\..\..\thirdparty\AUTHORS*"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion recursesubdirs
+Source: "..\..\..\thirdparty\PATENTS*"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+Source: "..\..\..\thirdparty\README.md"; DestDir: "{app}\licenses\thirdparty"; Flags: ignoreversion
+Source: "..\..\..\misc\iron\dependencies.json"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\..\..\thirdparty\libjpeg-turbo\README.ijg"; DestDir: "{app}\licenses\thirdparty\libjpeg-turbo"; Flags: ignoreversion
 Source: "modpath.pas"; DestDir: "{app}\licenses\modpath"; Flags: ignoreversion
 

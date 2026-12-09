@@ -2,6 +2,8 @@
 //
 // Inno Setup Ver:	5.4.2
 // Script Version:	1.4.2
+// Modified by the Iron Engine contributors: the Win9x autoexec.bat check wraps
+//	'updatepath := false; break;' in begin/end so that break only runs on a match.
 // Author:			Jared Breland <jbreland@legroom.net>
 // Homepage:		https://www.legroom.net/software
 // License:			GNU Lesser General Public License (LGPL), version 3
@@ -121,9 +123,10 @@ begin
 				for i := 0 to GetArrayLength(aExecArr)-1 do begin
 					if IsUninstaller() = false then begin
 						// If app dir already exists while installing, skip add
-						if (Pos(pathdir[d], aExecArr[i]) > 0) then
+						if (Pos(pathdir[d], aExecArr[i]) > 0) then begin
 							updatepath := false;
 							break;
+						end;
 					end else begin
 						// If app dir exists and = what we originally set, then delete at uninstall
 						if aExecArr[i] = 'SET PATH=%PATH%;' + pathdir[d] then
