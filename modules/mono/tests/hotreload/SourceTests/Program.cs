@@ -16,6 +16,9 @@ try
     Tests.PumpDeltaUnavailable();
     Tests.PumpFailureRecovery();
     Tests.PumpStaleAndSafePoint();
+    Tests.SharedProtocol();
+    Tests.SharedLateAndMissed();
+    Tests.SharedStandalone();
     Tests.Artifacts(root);
     await Tests.Watcher(root);
     await Tests.WatcherStderrNoise(root);
@@ -239,6 +242,116 @@ internal static class Tests
         Console.WriteLine("PASS stale updates are dropped and safe-point waits time out");
     }
 
+    public static void SharedProtocol()
+    {
+        var inner = new FakeSource();
+        var hub = new ReloadHub(inner);
+        var wire = new Loopback();
+        var followerHost = new FollowerRig(wire, hub, 1);
+        var other = new FollowerRig(new Loopback(), hub, 2);
+        wire.Pump(); other.Wire.Pump();
+        Check(followerHost.Source.Following && hub.PlayerCount == 2, "both games attach");
+        inner.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gens/aaa", Reason = "baseline", ChangedAtUtc = DateTime.UtcNow, Stages = Stage() });
+        Check(hub.TakeLatest() != null, "the editor still gets its update");
+        inner.Revision++;
+        followerHost.Wire.Pump(); other.Wire.Pump();
+        var swap = followerHost.Source.TakeLatest();
+        Check(swap is { Kind: ReloadUpdateKind.Swap, GenerationDirectory: "/gens/aaa" } && swap.Reason == "baseline" && swap.Stages.Compile == Ms(20), "the swap arrives with its details");
+        inner.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = RealDelta(), Reason = "method bodies only" });
+        hub.TakeLatest();
+        followerHost.Wire.Pump();
+        // The delta waits until the swapped-in generation is the active one.
+        Check(followerHost.Source.TakeLatest() == null, "a delta waits for its swap to load");
+        followerHost.Active = "aaa";
+        var delta = followerHost.Source.TakeLatest();
+        Check(delta is { Kind: ReloadUpdateKind.Delta, Delta: ReloadDelta { Sequence: 1, Metadata.Length: 3 } } && ((ReloadDelta)delta.Delta!).Edits.Count == 1, "the delta arrives with its streams");
+        inner.Push(new ReloadUpdate(0, ReloadUpdateKind.Failed) { Reason = "CS1002", Diagnostics = new[] { new ReloadDiagnostic("error", "CS1002", "; expected", "a.cs", 3, 4) } });
+        hub.TakeLatest();
+        followerHost.Wire.Pump();
+        var failed = followerHost.Source.TakeLatest();
+        Check(failed is { Kind: ReloadUpdateKind.Failed } && failed.Diagnostics.Single().Line == 3, "a failure is forwarded");
+        // Refusing a delta asks the one compiler for a swap, once for any number of games.
+        followerHost.Source.RequireSwap("rude"); other.Source.RequireSwap("rude");
+        followerHost.Wire.Pump(); other.Wire.Pump();
+        Check(inner.SwapRequests.Count == 1, "one compilation answers every refusal: " + inner.SwapRequests.Count);
+        followerHost.Source.RequestBuild();
+        followerHost.Wire.Pump();
+        Console.WriteLine("PASS the editor's source feeds games over the channel (swap, delta, failure, one swap request)");
+    }
+
+    public static void SharedLateAndMissed()
+    {
+        var inner = new FakeSource();
+        var hub = new ReloadHub(inner);
+        inner.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gens/bbb" }); hub.TakeLatest();
+        inner.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = RealDelta() }); hub.TakeLatest();
+        inner.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = RealDelta(2) }); hub.TakeLatest();
+        Check(hub.ChainLength == 2, "the hub keeps the chain");
+        // A game that connects after the editor compiled gets the generation and the deltas since.
+        var late = new FollowerRig(new Loopback(), hub, 7);
+        late.Wire.Pump();
+        late.Active = "bbb";
+        var got = new List<ReloadUpdateKind>();
+        for (int i = 0; i < 4; i++) { var u = late.Source.TakeLatest(); if (u != null) got.Add(u.Kind); }
+        Check(got.SequenceEqual(new[] { ReloadUpdateKind.Swap, ReloadUpdateKind.Delta, ReloadUpdateKind.Delta }), "late game catches up: " + string.Join(",", got));
+        // A delta that skips a number means the game missed one: it asks again instead of applying out of order.
+        var rig = new FollowerRig(new Loopback(), hub, 8);
+        rig.Wire.Pump();
+        rig.Active = "bbb";
+        rig.Source.Receive(SharedReloadMessage.Swap, SharedReloadMessage.EncodeUpdate(10, new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gens/ccc" }));
+        rig.Source.Receive(SharedReloadMessage.Delta, SharedReloadMessage.EncodeUpdate(12, new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = RealDelta() }));
+        Check(rig.Wire.ToEditor.Any(m => m.Message == SharedReloadMessage.Resync), "a gap asks for a resync");
+        Check(rig.Source.TakeLatest() == null, "nothing after a gap is applied");
+        rig.Wire.Pump(); // the hub replays its chain
+        rig.Active = "bbb";
+        var replay = new List<ReloadUpdateKind>();
+        for (int i = 0; i < 4; i++) { var u = rig.Source.TakeLatest(); if (u != null) replay.Add(u.Kind); }
+        Check(replay.SequenceEqual(new[] { ReloadUpdateKind.Swap, ReloadUpdateKind.Delta, ReloadUpdateKind.Delta }), "the resync replays the chain: " + string.Join(",", replay));
+        // Compaction of a long chain.
+        var small = new FakeSource();
+        var compact = new ReloadHub(small, maxChain: 2);
+        small.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/g/1" }); compact.TakeLatest();
+        for (int i = 0; i < 3; i++) { small.Push(new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = RealDelta(i + 1) }); compact.TakeLatest(); }
+        Check(small.SwapRequests.Count == 1, "a long chain asks for one complete assembly");
+        Console.WriteLine("PASS late games catch up, gaps resync, long chains compact");
+    }
+
+    public static void SharedStandalone()
+    {
+        // No editor answers: the game compiles by itself after the negotiation time.
+        var own = new FakeSource();
+        var wire = new Loopback();
+        var follower = new FollowerReloadSource(wire, () => "", () => own, negotiation: TimeSpan.FromMilliseconds(30));
+        follower.Start();
+        Check(follower.TakeLatest() == null && !follower.Standalone, "waiting for the editor");
+        Thread.Sleep(80);
+        follower.TakeLatest();
+        Check(follower.Standalone && follower.Name == "fake", "an editor that does not answer leaves the game with its own source");
+        Check(wire.ToEditor.Select(m => m.Message).SequenceEqual(new[] { SharedReloadMessage.Hello, SharedReloadMessage.Detach }), "it says hello and then detaches");
+        own.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/own" }, follower.Revision);
+        Check(follower.TakeLatest()?.GenerationDirectory == "/own", "updates now come from its own source");
+        // Declined, and a connection that goes away.
+        var declined = new FollowerReloadSource(new Loopback(), () => "", () => new FakeSource());
+        declined.Start(); declined.TakeLatest();
+        declined.Receive(SharedReloadMessage.Decline, Array.Empty<object?>()); declined.TakeLatest();
+        Check(declined.Standalone, "a declined game builds by itself");
+        var lost = new Loopback();
+        var gone = new FollowerReloadSource(lost, () => "", () => new FakeSource());
+        gone.Start(); gone.TakeLatest(); gone.Receive(SharedReloadMessage.Attach, new object?[] { 1.0, "service" });
+        Check(gone.Following, "attached");
+        lost.Connected = false;
+        gone.TakeLatest();
+        Check(gone.Standalone, "the game takes over when the editor goes away");
+        // Without a hub the editor-side hub rejects unknown messages.
+        Check(!new ReloadHub(new FakeSource()).Handle(1, "nonsense", Array.Empty<object?>()), "unknown messages are not handled");
+        Console.WriteLine("PASS a game without an answering editor keeps its own source");
+    }
+
+    private static ReloadStages Stage() => new() { Watch = Ms(5), Compile = Ms(20), Emit = Ms(3) };
+
+    private static ReloadDelta RealDelta(int sequence = 1) => new("Game.dll", Guid.NewGuid(), new byte[] { 1, 2, 3 }, new byte[] { 4 }, Array.Empty<byte>(), new[] { 0x06000001 }, new[] { 0x02000002 },
+        new[] { new DeltaEdit(DeltaEditKind.MethodBody, "Game.Run") }, sequence);
+
     public static void Artifacts(string root)
     {
         var build = Path.Combine(root, "build");
@@ -456,4 +569,46 @@ internal sealed class FakeHost : IReloadPumpHost
     public void ReportError(Exception exception) => Errors.Add(exception);
     public void Log(string message) { }
     public void ReloadEnded() => Ended++;
+}
+
+internal sealed class Loopback : IReloadUplink, IReloadPeer
+{
+    public bool Connected { get; set; } = true;
+    public bool Ready => Connected;
+    public List<(string Message, object?[] Fields)> ToEditor { get; } = new();
+    public List<(string Message, object?[] Fields)> ToGame { get; } = new();
+    public Action<string, object?[]>? OnEditor;
+    public Action<string, object?[]>? OnGame;
+    // The game talks to the editor with this.
+    void IReloadUplink.Send(string message, object?[] fields) { ToEditor.Add((message, fields)); }
+    // The editor talks to the game with this.
+    void IReloadPeer.Send(string message, object?[] fields) { ToGame.Add((message, fields)); }
+    public void Pump()
+    {
+        // Deliver in both directions until quiet, like the debugger would between frames.
+        for (int round = 0; round < 10 && (ToEditor.Count > 0 || ToGame.Count > 0); round++)
+        {
+            var up = ToEditor.ToArray(); ToEditor.Clear();
+            foreach (var (m, f) in up) OnEditor?.Invoke(m, f);
+            var down = ToGame.ToArray(); ToGame.Clear();
+            foreach (var (m, f) in down) OnGame?.Invoke(m, f);
+        }
+    }
+}
+
+internal sealed class FollowerRig
+{
+    public Loopback Wire { get; }
+    public FollowerReloadSource Source { get; }
+    public string Active = "";
+
+    public FollowerRig(Loopback wire, ReloadHub hub, int id)
+    {
+        Wire = wire;
+        Source = new FollowerReloadSource(wire, () => Active, () => new FakeSource());
+        wire.OnEditor = (m, f) => { if (m == SharedReloadMessage.Hello) hub.Attach(id, wire); else hub.Handle(id, m, f); };
+        wire.OnGame = (m, f) => Source.Receive(m, f);
+        Source.Start();
+        Source.TakeLatest(); // says hello
+    }
 }

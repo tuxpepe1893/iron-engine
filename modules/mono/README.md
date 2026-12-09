@@ -77,6 +77,19 @@ are core API on every platform, so the API hash is the same everywhere; the `Box
 builds with physics enabled) and return `false` or `0` without them. The 3D renderer is queried through `RenderingServer`
 (`GetRendererFeatures`, `ViewportGetRenderInfo`) and the `rendering/three/*` project settings, see `drivers/three/README.md`.
 
+## Hot reload: one compiler per project
+
+With `IRON_CSHARP_HOT_RELOAD=1` a project's C# is recompiled on save and applied to the running game. Only one process compiles a project:
+
+- The editor owns the persistent compiler. When it runs the game (a debugger session), it sends every update (a metadata delta or a new generation
+  directory) to the game as `iron_hotreload:*` debugger messages (`Iron.HotReload/Source/SharedReload.cs`, `ReloadHub` in the editor, `FollowerReloadSource` in
+  the game). The game applies what it receives and never compiles.
+- Several running games each follow the same compiler. A game that connects late (or lost a message) is sent the newest complete generation and the deltas
+  made since; a delta that arrives out of order triggers a resync. A game that cannot apply a delta asks the editor for one complete assembly.
+- A compile error is reported once, by the editor. The game keeps running its last good code.
+- A game started without an editor, or whose editor does not answer within 10 s, keeps its own compiler (`.build.lock` still serialises such builds).
+- Every compilation logs `C# hot reload: compiled <kind> [pid N]`; a game that follows prints `following the editor's compiler ... this process does not compile`.
+
 ## Mounts
 
 Mounts make the content of games the player owns usable in your game, the way s&box does it: a mount finds a game on
@@ -253,6 +266,7 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Mounts dock initialising in a headless editor (prints `MNT_EDITOR_TEST_PASS`) | `python3 misc/iron/test_mounts_editor.py --engine bin/<editor binary>.mono` |
 | Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
 | Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]` |
+| One compiler per project (the editor builds, the games it runs only apply what it sends over the debugger channel; two games; a compile error; a game without an editor; asserts one compilation per save; prints `HRS_TEST_PASS`) | `python3 misc/iron/test_hot_reload_shared.py --engine bin/<editor binary>.mono [--instances N]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |
 | Exposure smoke (every engine class has a C# type, every Iron subsystem is reachable; the windowed run needs `xvfb-run`) | `python3 misc/iron/smoke/exposure/run.py --engine bin/<editor binary>.mono` |
 | Native dependency analyzer, export manifest and optimization | `dotnet run -c Release --project misc/iron/native_dependency_tests` (prints four `*_PASS` lines; needs `modules/mono/SdkPackageVersions.props` and `Godot.SourceGenerators/Generated`, both written by the `csharp` assembly build) |

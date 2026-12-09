@@ -29,6 +29,22 @@ public static class DevelopmentReload
     private static IReloadSource? _source;
     private static ReloadPump? _pump;
     private static bool _debugCapture;
+    private static ReloadHub? _hub;
+    private static FollowerReloadSource? _follower;
+
+    /// <summary>In the editor: the compiler games launched from it follow. Null in a game or when hot reload is off.</summary>
+    public static ReloadHub? Hub => _hub;
+
+    /// <summary>True when this process was started by an editor (`--remote-debug`): the editor then owns the compiler.</summary>
+    private static bool UnderEditor => EngineDebugger.IsActive();
+
+    private sealed class DebuggerUplink : IReloadUplink
+    {
+        public bool Ready => _debugCapture && EngineDebugger.IsActive();
+        public bool Connected => EngineDebugger.IsActive();
+        public void Send(string message, object?[] fields) =>
+            EngineDebugger.SendMessage(SharedReloadMessage.Capture + ":" + message, ReloadDebuggerWire.ToArray(fields));
+    }
 
     public static Assembly Load(string assemblyPath, Assembly? editorApi, bool exported = false)
     {
@@ -67,8 +83,25 @@ public static class DevelopmentReload
         ServiceReloadSourceFactory.Log = GD.Print;
         ReloadSources.Register(ReloadSources.Service, ServiceReloadSourceFactory.Create);
         ReloadSources.DeltaApplier = new DeltaReloadApplier(new DeltaApplier(() => _coordinator!.ActiveAssemblies, reportError: Report));
-        _source = ReloadSources.Create(new ReloadSourceContext(source, artifacts, exported ? "ExportDebug" : "Debug", packageCache) { InitialGeneration = initial }, out var note);
-        if (note != null) GD.Print("C# hot reload: " + note);
+        var sourceContext = new ReloadSourceContext(source, artifacts, exported ? "ExportDebug" : "Debug", packageCache) { InitialGeneration = initial };
+        IReloadSource Standalone()
+        {
+            var created = ReloadSources.Create(sourceContext, out var note);
+            if (note != null) GD.Print("C# hot reload: " + note);
+            return created;
+        }
+        if (editorApi == null && UnderEditor)
+        {
+            // The editor that started this game compiles the project; this process only applies what the editor sends.
+            _follower = new FollowerReloadSource(new DebuggerUplink(), () => _coordinator!.ActiveGeneration, Standalone, GD.Print);
+            _source = _follower;
+        }
+        else
+        {
+            _source = Standalone();
+            // Games started from this editor follow its compiler instead of building the project a second time.
+            if (editorApi != null) { _hub = new ReloadHub(_source, GD.Print); _source = _hub; }
+        }
         HotReload.Configure(_source.RequestBuild);
         _pump = new ReloadPump(_source, new PumpHost());
         HotReloadBridge.FrameAction = Tick;
@@ -106,6 +139,8 @@ public static class DevelopmentReload
             ReloadReport.Last = report;
             HotReload.Publish(report.Result, DevelopmentReload.Report);
             if (!EngineDebugger.IsActive()) return;
+            // A failure the editor compiled is shown by the editor once; the game only keeps running its last good code.
+            if (_follower is { Following: true } && report.Kind == ReloadReport.KindNone) return;
             using var data = new Godot.Collections.Array();
             foreach (var field in ReloadStatusMessage.Encode(report)) data.Add(field is double number ? (Variant)number : (Variant)(field as string ?? ""));
             EngineDebugger.SendMessage(ReloadStatusMessage.Message, data);
@@ -114,6 +149,7 @@ public static class DevelopmentReload
 
     private static bool Capture(string message, Godot.Collections.Array data)
     {
+        if (_follower != null && message != "request") return _follower.Receive(message, ReloadDebuggerWire.ToObjects(data));
         if (message != "request") return false;
         _source?.RequestBuild();
         return true;
@@ -132,6 +168,8 @@ public static class DevelopmentReload
         _pump = null;
         _source?.Dispose();
         _source = null;
+        _hub = null;
+        _follower = null;
         _network?.CancelDrain();
         _network = null;
         _coordinator?.Dispose();

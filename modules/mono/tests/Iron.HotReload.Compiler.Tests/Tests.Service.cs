@@ -291,4 +291,55 @@ internal static partial class Tests
         T.Check(always.Lambda.Stage("generators") - replay.Lambda.Stage("generators") > 150, "replaying saves the declaration-only generator's time");
         T.Check(replay.Lambda.Generators.Sum(g => g.GeneratedFiles) == always.Lambda.Generators.Sum(g => g.GeneratedFiles), "replay produces the same generated files");
     }
+
+    // ----- generators survive their analyzer assemblies moving ---------------------------------------------------------------------------
+
+    /// <summary>
+    /// An editor build restores the packages into its own cache, so the next evaluation finds the very same analyzers somewhere else. The compile that
+    /// follows must still run them (once it ran none and emitted an assembly without any generated code).
+    /// </summary>
+    public static async Task AnalyzersMoved()
+    {
+        var source = Directory.EnumerateFiles(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "System.Text.RegularExpressions.Generator.dll", SearchOption.AllDirectories).FirstOrDefault()
+            ?? Directory.EnumerateFiles(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "..", "..", "..")), "System.Text.RegularExpressions.Generator.dll", SearchOption.AllDirectories).FirstOrDefault();
+        if (source is null) { T.Log("no regex source generator on this machine: skipped"); return; }
+        using var project = new TempProject(CoreFiles());
+        string Copy(string name)
+        {
+            var directory = project.Abs(name);
+            Directory.CreateDirectory(directory);
+            var target = Path.Combine(directory, Path.GetFileName(source));
+            File.Copy(source, target);
+            return target;
+        }
+        var first = Copy("analyzers-a");
+        var second = Copy("analyzers-b");
+        project.Analyzers.Add(first);
+        string Rx(int count) => "public static partial class Rx {\n" + string.Concat(Enumerable.Range(0, count).Select(n =>
+            $"    [System.Text.RegularExpressions.GeneratedRegex(\"a{n}+\")] public static partial System.Text.RegularExpressions.Regex R{n}();\n")) + "}\n";
+        project.Write("Rx.cs", Rx(1));
+        var cold = await project.Service.InitializeAsync();
+        T.Check(cold.Succeeded, "compiles with the regex generator: " + string.Join("; ", cold.Diagnostics.Select(d => d.Message)));
+        var generated = cold.Generators.Where(g => g.GeneratedFiles > 0).Sum(g => g.GeneratedFiles);
+        T.Check(generated > 0, "the generator produced code");
+
+        project.Analyzers[0] = second;
+        project.Write("Rx.cs", Rx(2));
+        File.WriteAllText(project.ProjectPath, "<Project><!-- evaluated again --></Project>");
+        var moved = await project.Compile("Rx.cs", project.ProjectPath);
+        T.Check(moved.Succeeded, "compiles after the analyzers moved: " + string.Join("; ", moved.Diagnostics.Select(d => d.Message)));
+        T.Equal(CompileKind.Structural, moved.Kind, "a moved analyzer set builds a complete assembly");
+        T.Check(moved.Generators.Count > 0, "generators still loaded after the analyzers moved");
+        T.Equal(generated, moved.Generators.Sum(g => g.GeneratedFiles), "and they still generate their code");
+        T.Check(moved.Image!.Assembly.Length > cold.Image!.Assembly.Length, "which is in the new assembly");
+
+        // Analyzers that cannot be loaded at all must not turn into an assembly without generated code: the working generators are kept.
+        project.Analyzers[0] = project.Abs("analyzers-gone/" + Path.GetFileName(source));
+        project.Write("Rx.cs", Rx(3));
+        File.WriteAllText(project.ProjectPath, "<Project><!-- evaluated a third time --></Project>");
+        var gone = await project.Compile("Rx.cs", project.ProjectPath);
+        T.Check(gone.Succeeded, "compiles when the analyzers vanished: " + string.Join("; ", gone.Diagnostics.Select(d => d.Message)));
+        T.Equal(generated, gone.Generators.Sum(g => g.GeneratedFiles), "the generators that were loaded keep running");
+        T.Check(gone.Image!.Assembly.Length > cold.Image!.Assembly.Length, "and their code is in the assembly");
+    }
 }
