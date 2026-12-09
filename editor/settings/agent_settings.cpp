@@ -346,11 +346,15 @@ void AgentSettings::_cancel() {
 
 void AgentSettings::_interrupt_process() {
 #ifdef UNIX_ENABLED
-	List<String> args;
-	args.push_back("-INT");
-	args.push_back(itos(process_id));
-	String ignored;
-	OS::get_singleton()->execute("/bin/kill", args, &ignored, nullptr, true);
+	// Only signal a child this panel started and that is still alive: is_process_running()
+	// reaps an exited child, so a pid that no longer names our provider is never signaled.
+	if (process_id > 0 && OS::get_singleton()->is_process_running(process_id)) {
+		List<String> args;
+		args.push_back("-INT");
+		args.push_back(itos(process_id));
+		String ignored;
+		OS::get_singleton()->execute("/bin/kill", args, &ignored, nullptr, true);
+	}
 #else
 	OS::get_singleton()->kill(process_id);
 #endif

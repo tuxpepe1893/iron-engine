@@ -74,6 +74,7 @@
 
 #include <dlfcn.h>
 #include <poll.h>
+#include <pthread.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -672,6 +673,44 @@ PackedByteArray OS_Unix::string_to_multibyte(const String &p_encoding, const Str
 	return ret;
 }
 
+#ifndef __EMSCRIPTEN__
+// Signals must not reach a forked child while it still runs the engine's image.
+// Handlers installed by the engine or by the managed runtime (the .NET PAL
+// handles SIGINT/SIGTERM and re-raises them on the parent pid it recorded at
+// startup) would otherwise kill the parent when a signal aimed at the child
+// arrives between fork() and exec(). The parent blocks every signal across
+// fork(); the child restores default dispositions before unblocking.
+class ForkSignalGuard {
+	sigset_t previous_mask;
+
+public:
+	ForkSignalGuard() {
+		sigset_t all;
+		sigfillset(&all);
+		pthread_sigmask(SIG_SETMASK, &all, &previous_mask);
+	}
+	~ForkSignalGuard() {
+		restore();
+	}
+	void restore() {
+		pthread_sigmask(SIG_SETMASK, &previous_mask, nullptr);
+	}
+	// Call in the child, after fork() and before exec().
+	void reset_child_signals() {
+		for (int sig = 1; sig < NSIG; sig++) {
+			if (sig == SIGKILL || sig == SIGSTOP) {
+				continue;
+			}
+			struct sigaction current;
+			if (sigaction(sig, nullptr, &current) == 0 && current.sa_handler != SIG_DFL && current.sa_handler != SIG_IGN) {
+				signal(sig, SIG_DFL);
+			}
+		}
+		pthread_sigmask(SIG_SETMASK, &previous_mask, nullptr);
+	}
+};
+#endif
+
 Dictionary OS_Unix::execute_with_pipe(const String &p_path, const List<String> &p_arguments, bool p_blocking) {
 #define CLEAN_PIPES \
 	if (pipe_in[0] >= 0) { \
@@ -715,13 +754,18 @@ Dictionary OS_Unix::execute_with_pipe(const String &p_path, const List<String> &
 	}
 
 	// Create process.
+	ForkSignalGuard fork_signals;
 	pid_t pid = fork();
+	if (pid != 0) {
+		fork_signals.restore();
+	}
 	if (pid < 0) {
 		CLEAN_PIPES
 		ERR_FAIL_V(ret);
 	}
 
 	if (pid == 0) {
+		fork_signals.reset_child_signals();
 		// The new process
 		// Create a new session-ID so parent won't wait for it.
 		// This ensures the process won't go zombie at the end.
@@ -888,10 +932,15 @@ Error OS_Unix::execute(const String &p_path, const List<String> &p_arguments, St
 		return OK;
 	}
 
+	ForkSignalGuard fork_signals;
 	pid_t pid = fork();
+	if (pid != 0) {
+		fork_signals.restore();
+	}
 	ERR_FAIL_COND_V(pid < 0, ERR_CANT_FORK);
 
 	if (pid == 0) {
+		fork_signals.reset_child_signals();
 		// The child process
 		Vector<CharString> cs;
 		cs.push_back(p_path.utf8());
@@ -926,10 +975,15 @@ Error OS_Unix::create_process(const String &p_path, const List<String> &p_argume
 	// Actual virtual call goes to OS_Web.
 	ERR_FAIL_V(ERR_BUG);
 #else
+	ForkSignalGuard fork_signals;
 	pid_t pid = fork();
+	if (pid != 0) {
+		fork_signals.restore();
+	}
 	ERR_FAIL_COND_V(pid < 0, ERR_CANT_FORK);
 
 	if (pid == 0) {
+		fork_signals.reset_child_signals();
 		// The new process
 		// Create a new session-ID so parent won't wait for it.
 		// This ensures the process won't go zombie at the end.

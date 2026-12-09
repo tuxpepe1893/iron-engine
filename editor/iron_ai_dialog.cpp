@@ -812,10 +812,14 @@ void IronAIDialog::_cancel() {
 	if (pid && !canceled_at) {
 		canceled_at = OS::get_singleton()->get_ticks_msec();
 #ifdef UNIX_ENABLED
-		List<String> args;
-		args.push_back("-INT");
-		args.push_back(itos(pid));
-		OS::get_singleton()->execute("/bin/kill", args);
+		// Only signal a child this dialog started and that is still alive: is_process_running()
+		// reaps an exited child, so a pid that no longer names our provider is never signaled.
+		if (OS::get_singleton()->is_process_running(pid)) {
+			List<String> args;
+			args.push_back("-INT");
+			args.push_back(itos(pid));
+			OS::get_singleton()->execute("/bin/kill", args);
+		}
 #else
 		OS::get_singleton()->kill(pid);
 #endif
