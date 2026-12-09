@@ -167,10 +167,11 @@ def stage_managed_licenses(assets_files, godot_sharp_dir, output_dir=None):
             with open(os.path.join(BUNDLED_TEXTS, CANONICAL_TEXTS[expression]), encoding="utf-8") as stream:
                 text = stream.read()
             copyright_line = meta.get("copyright") or f"Copyright {meta.get('authors', '')}"
+            project_line = f"Project: {meta['projectUrl']}\n" if meta.get("projectUrl") else ""
             with open(os.path.join(target, "LICENSE.txt"), "w", encoding="utf-8", newline="\n") as stream:
                 stream.write(
                     f"{package_id} {version}\n{copyright_line}\nLicense: {expression} (declared in the package's nuspec)\n"
-                    f"Project: {meta.get('projectUrl', '')}\n\n{text}"
+                    f"{project_line}\n{text}"
                 )
             generated = True
         elif package_id in LICENSE_TEXT_FROM_EXPRESSION:
