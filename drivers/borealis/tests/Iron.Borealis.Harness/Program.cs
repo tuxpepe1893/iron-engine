@@ -139,7 +139,11 @@ Console.WriteLine( "pixel checks:" );
 Check( "image is not uniform", distinct.Count > 500, $"{distinct.Count} distinct 8-bit colours" );
 Check( "all values finite", nonFinite == 0, $"{nonFinite} NaN/Inf channels" );
 Regions.Run( Check, Mean, Fmt, Luma );
-lock ( messages ) Check( "no Vulkan validation/driver messages", messages.Count == 0 || !validation, $"{messages.Count} messages" + string.Concat( messages.Take( 5 ).Select( m => "\n      " + m ) ) );
+// Without --validation the layer is not requested, so nothing is claimed about it; with --validation the layer must
+// really be active (the device silently skips it when VK_LAYER_KHRONOS_validation is not installed), else this fails.
+if ( validation ) Check( "Vulkan validation layer active", device.Gpu.ValidationEnabled, device.Gpu.ValidationEnabled ? "VK_LAYER_KHRONOS_validation" : "requested but VK_LAYER_KHRONOS_validation is not installed" );
+else Console.WriteLine( "  validation layer: not run (pass --validation; it only runs if VK_LAYER_KHRONOS_validation is installed)" );
+lock ( messages ) Check( validation ? "no Vulkan validation/driver messages" : "no Vulkan driver messages (validation layer off)", messages.Count == 0, $"{messages.Count} messages" + string.Concat( messages.Take( 5 ).Select( m => "\n      " + m ) ) );
 
 Console.WriteLine( failures.Count == 0 ? "PASS" : $"FAIL: {failures.Count} check(s) failed" );
 return failures.Count == 0 ? 0 : 1;

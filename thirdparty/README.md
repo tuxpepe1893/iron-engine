@@ -86,10 +86,10 @@ Files extracted from upstream source:
   StringToken, JobDispatcher, RealTime, MathX and what they need) plus `IronStubs.cs`, which is not upstream (logger, editor
   attribute markers, Humanizer's metric formatter, `InternalsVisibleTo`)
 - `game/core/shaders/` (the whole shader source tree, without the `*.shader.meta` files, which only hold a guid the loader never reads)
-- `game/thirdpartylegalnotices/licenses/{bend-studio-screen-space-shadows,fidelityfx-sdk,intel-cmaa2,vulkan-headers,xxhash}`
+- `game/thirdpartylegalnotices/licenses/{bend-studio-screen-space-shadows,fidelityfx-sdk,intel-cmaa2,vulkan-headers,xxhash}` and, added by Iron, `{fsr1-amd-mit,glslang,meshoptimizer,zstd}` (from upstream and AMD's FSR1 release; see COPYRIGHT.txt)
 - `LICENSE.md`
 
-Shader files from Source 2 carry a Valve Corporation copyright header; they are distributed as part of upstream's MIT repository.
+25 shader files from Source 2 carry a Valve Corporation copyright header (all in `game/core/shaders`, listed in `COPYRIGHT.txt`); upstream distributes them in its MIT repository, but Valve's terms are not verified and must be resolved before a release. The FSR1 headers in `passes/frame/ffx` are AMD's 20210426 beta revision (beta licence text, unavailable); AMD's 20210629 release is MIT. Both are open licensing items in `COPYRIGHT.txt`.
 The Slang native libraries are not vendored: `misc/scripts/install_slang.py` downloads Slang 2026.14.1 into `thirdparty/slang/<platform>/`.
 
 Patches (apply in order with `git apply` from the repository root; each is also a commit):
