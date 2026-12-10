@@ -199,6 +199,15 @@ A mount is mounted when it is installed and enabled. Enabled means, in order: th
 `Mounts.SetEnabled(ident, bool)` and `Mounts.SetPath(ident, path)` apply a choice and save the file; a file that cannot
 be parsed is logged and ignored until something is saved over it.
 
+### The player's menu
+
+`MountsMenu.Create()` (`Iron/Mounting/MountsMenu.cs`) returns a small `Control` to put in your own settings screen: one row per mount
+with a check box (**enabled**), the **status** and a field for the **install path**. Choices go through `Mounts.SetEnabled` and
+`Mounts.SetPath`, so they are saved in `user://mounts.json`. The rows follow the mounts (an assembly that loads, a game that is
+found, a mount enabled in code). `Mounts.GetStatus(ident)` is the same status without the UI: `MountStatus.NotInstalled`,
+`Installed`, `Mounting`, `Mounted` or `Failed` (the row's tooltip lists `BaseGameMount.Errors`), and `Mounts.GetPath(ident)` is the path the
+player gave. Tests: `misc/iron/test_mounts.py` (`menu-*`).
+
 ### Finding installed games
 
 A mount author never asks for a path: `context.GetFileSystem(appId)` (Steam), `context.GetFileSystem(InstallStore.Gog, "1207658924")`
@@ -287,6 +296,13 @@ setting (saved with the project, so the game requires it; the missing and not in
 resources as a folder tree, or filter by name and type; **Instantiate** (or a double click, or dragging) adds the selected scene or model
 to the edited scene as an instance of its `mount://` path, **Inspect** loads the resource into the inspector and **Copy Path** copies the path.
 Dragging carries the paths in the format the FileSystem dock uses, so the scene tree and the viewports take them where they take files.
+
+**Open as Scene** asks for a `.tscn` in the project, saves a copy of the selected mounted scene or model there and opens it, so it can be
+edited (a mount's scene has no file to open). The copy is a scene of its own, not an instance; textures and materials it uses stay
+`mount://` references. Mounted resources are also offered by **Quick Open** and by the **Quick Load** of resource properties (a texture
+property lists the mounted textures), for the mounts that are already mounted: `EditorInterface.AddQuickOpenSource(callable)` is the hook
+(it returns path-to-class names for the dialog's base types; the paths load through `ResourceLoader` and are not kept in the history).
+Tests: `misc/iron/test_mounts_editor.py` (`quick-open-*`, `open-*`).
 
 ### Thumbnails and third-party notices
 

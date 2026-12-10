@@ -39,6 +39,8 @@ namespace GodotTools.Mounting
         private Button _pathButton = null!;
         private Button _instantiateButton = null!;
         private Button _inspectButton = null!;
+        private Button _openButton = null!;
+        private FileDialog _openDialog = null!;
         private Button _copyButton = null!;
         private FileDialog _pathDialog = null!;
         private Label _details = null!;
@@ -144,6 +146,16 @@ namespace GodotTools.Mounting
             _pathDialog.DirSelected += OnPathSelected;
             AddChild(_pathDialog);
 
+            _openDialog = new FileDialog
+            {
+                FileMode = FileDialog.FileModeEnum.SaveFile,
+                Access = FileDialog.AccessEnum.Resources,
+                Title = "Save as Local Scene".TTR(),
+                Filters = ["*.tscn;Scene"],
+            };
+            _openDialog.FileSelected += path => OpenAsLocalScene(SelectedResourcePath, path);
+            AddChild(_openDialog);
+
             // The resources of the selected mount.
             var bottom = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 120) };
             root.AddChild(bottom);
@@ -186,6 +198,9 @@ namespace GodotTools.Mounting
             _instantiateButton = new Button { Text = "Instantiate".TTR(), TooltipText = "Add the selected scene or model to the edited scene. You can also drag it into the scene.".TTR(), Disabled = true };
             _instantiateButton.Pressed += () => InstantiateSelected();
             resourceButtons.AddChild(_instantiateButton);
+            _openButton = new Button { Text = "Open as Scene".TTR(), TooltipText = "Save a copy of the selected scene or model in the project and open it for editing.".TTR(), Disabled = true };
+            _openButton.Pressed += OpenSelectedAsScene;
+            resourceButtons.AddChild(_openButton);
             _inspectButton = new Button { Text = "Inspect".TTR(), TooltipText = "Load the selected resource and show it in the inspector.".TTR(), Disabled = true };
             _inspectButton.Pressed += InspectSelected;
             resourceButtons.AddChild(_inspectButton);
@@ -587,6 +602,7 @@ namespace GodotTools.Mounting
             }
             var any = path.Length > 0;
             _instantiateButton.Disabled = !any || !CanInstantiate(path);
+            _openButton.Disabled = _instantiateButton.Disabled;
             _inspectButton.Disabled = !any;
             _copyButton.Disabled = !any;
         }
@@ -731,6 +747,60 @@ namespace GodotTools.Mounting
             for (var i = 2; parent.HasNode(name); i++)
                 name = wanted + i;
             return name;
+        }
+
+        private void OpenSelectedAsScene()
+        {
+            var name = System.IO.Path.GetFileNameWithoutExtension(SelectedResourcePath);
+            _openDialog.CurrentPath = $"res://{name}.tscn";
+            _openDialog.PopupCenteredRatio(0.5f);
+        }
+
+        /// <summary>
+        /// Save a copy of a mounted scene or model as <paramref name="savePath"/> (a <c>.tscn</c> in the project) and open it in the editor,
+        /// so it can be studied and changed: a mount's scene has no file to open. Resources the scene uses that are loaded from a mount
+        /// (textures, materials) stay references to their <c>mount://</c> paths. Returns false, with an error, if it could not be done.
+        /// </summary>
+        public bool OpenAsLocalScene(string mountPath, string savePath)
+        {
+            if (!CanInstantiate(mountPath))
+            {
+                GD.PushWarning($"{mountPath} is not a scene or a model.");
+                return false;
+            }
+            if (ResourceLoader.Load(mountPath, "PackedScene") is not PackedScene source || source.Instantiate() is not { } root)
+            {
+                GD.PushError($"Could not load the scene {mountPath}");
+                return false;
+            }
+
+            // The copy is a scene of its own: its nodes belong to its root, and it is not an instance of the mount's scene.
+            root.SceneFilePath = "";
+            SetOwnerRecursive(root, root);
+            var copy = new PackedScene();
+            var error = copy.Pack(root);
+            root.Free();
+            if (error == Error.Ok)
+                error = ResourceSaver.Save(copy, savePath);
+            if (error != Error.Ok)
+            {
+                GD.PushError($"Could not save {savePath}: {error}");
+                return false;
+            }
+
+            EditorInterface.Singleton.GetResourceFilesystem().UpdateFile(savePath);
+            EditorInterface.Singleton.OpenSceneFromPath(savePath);
+            return true;
+        }
+
+        private static void SetOwnerRecursive(Node node, Node root)
+        {
+            foreach (var child in node.GetChildren())
+            {
+                child.Owner ??= root;
+                if (string.IsNullOrEmpty(child.SceneFilePath))
+                    SetOwnerRecursive(child, root);
+            }
         }
 
         /// <summary>Load the selected resource and show it in the inspector.</summary>

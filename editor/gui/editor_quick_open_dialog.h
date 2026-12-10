@@ -107,6 +107,10 @@ public:
 	void save_selected_item();
 	void cleanup();
 
+	// Files from outside the project: the source is called with the base types (PackedStringArray) and returns a Dictionary of paths to Resource class names.
+	static void add_file_source(const Callable &p_source);
+	static void remove_file_source(const Callable &p_source);
+
 	QuickOpenResultContainer();
 
 protected:
@@ -158,6 +162,7 @@ private:
 	void _sort_uids(int p_max_results);
 	void _create_initial_results();
 	void _find_uids_in_folder(EditorFileSystemDirectory *p_directory, bool p_include_addons);
+	void _find_uids_in_sources();
 
 	Vector<ResourceUID::ID> *_get_history();
 	void _add_candidate(QuickOpenResultCandidate &p_candidate);

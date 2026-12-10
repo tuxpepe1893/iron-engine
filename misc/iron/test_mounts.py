@@ -51,6 +51,7 @@ THUMBNAILS = (
     "thumb-placeholder-updated-in-place", "thumb-info-extension", "thumb-provider", "thumb-model-fallback", "thumb-sound-none",
     "thumb-generate-files", "thumb-generate-one",
 )
+MENU = ("menu-row", "menu-disable", "menu-enable", "menu-wrong-path", "menu-right-path", "menu-follows-code", "menu-error")
 EXPECTED = {
     "write": (
         "setting-enabled",
@@ -83,9 +84,10 @@ EXPECTED = {
         *("reload-" + name for name in (*LOADS, *CONTENT)),
         "reload-shut-down-old",
         *THUMBNAILS,
+        *MENU,
         "thumb-texture-source-write",
     ),
-    "read": ("discovered", "installed-from-json", *LOADS, *CONTENT, *THUMBNAILS, "thumb-disk-cache-across-processes"),
+    "read": ("discovered", "installed-from-json", "menu-persisted", *LOADS, *CONTENT, *THUMBNAILS, "thumb-disk-cache-across-processes"),
 }
 
 

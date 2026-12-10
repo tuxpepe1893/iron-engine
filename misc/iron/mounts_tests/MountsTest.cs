@@ -76,7 +76,12 @@ public partial class MountsTest : Node
     {
         try
         {
-            if (_phase == "write") Write();
+            if (_phase == "write")
+            {
+                await Write();
+                CheckMenu();
+                await CheckFailedStatus();
+            }
             else Read();
             await CheckThumbnails();
         }
@@ -452,7 +457,7 @@ public partial class MountsTest : Node
         Check(tag + "unknown-mount-fails", ResourceLoader.Load("mount://nomount/x.png") is null);
     }
 
-    private void Write()
+    private async Task Write()
     {
         // Project settings: the one the project sets, and the one it leaves at its default, are registered.
         var enabled = ProjectSettings.GetSetting("mounts/enabled").AsStringArray();
@@ -553,7 +558,10 @@ public partial class MountsTest : Node
         Check("reload-replaced", after is not null && !ReferenceEquals(after, before) && after.GetType().Assembly == copy,
             $"mount type is in {after?.GetType().Assembly.GetName()} (copy {copy.GetName()}, original {typeof(TestMount).Assembly.GetHashCode()}, copy {copy.GetHashCode()}, now {after?.GetType().Assembly.GetHashCode()}); mount types in the copy: {MountHost.FindMountTypes(copy).Length}; {Describe(copy)}");
         Check("reload-still-enabled", Mounts.IsEnabled("tmount"));
-        Check("reload-evicts-old", preReload is { } && preReload.ResourcePath == "", $"{preReload?.ResourcePath}");
+        // A module with several mounts registers them in parallel, so the old mount can be shut down on a pool thread; then its cache
+        // entries are evicted by the main thread on the next frame.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        Check("reload-evicts-old", preReload is { } && preReload.ResourcePath == "", $"{preReload?.ResourcePath} before {before.State} {before.IsMounted} after {Mounts.Get("tmount")?.State} same {ReferenceEquals(before, Mounts.Get("tmount"))}");
         CheckLoads("reload-");
         CheckContent("reload-");
         Check("reload-shut-down-old", !before.IsMounted);
@@ -579,7 +587,92 @@ public partial class MountsTest : Node
         var mount = Mounts.Get("tmount");
         Check("discovered", mount is not null);
         Check("installed-from-json", mount is { IsInstalled: true } && Mounts.IsEnabled("tmount"));
+        var menu = MountsMenu.Create();
+        AddChild(menu);
+        var row = menu.GetNodeOrNull<HBoxContainer>("Mount_tmount");
+        Check("menu-persisted", row is not null && row.GetNode<CheckBox>("Enabled").ButtonPressed && row.GetNode<LineEdit>("Path").Text == _dir && Mounts.GetStatus("tmount") is MountStatus.Mounting or MountStatus.Mounted
+            && Mounts.GetPath("tmount") == _dir, $"{row?.GetNode<LineEdit>("Path").Text} {Mounts.GetStatus("tmount")}");
+        menu.Free();
         CheckLoads();
         CheckContent();
+    }
+
+    // ----- the player's menu -----
+
+    private static string RowText(Control menu, string child) => menu.GetNode<Control>("Mount_tmount/" + child) switch
+    {
+        Label label => label.Text,
+        LineEdit edit => edit.Text,
+        _ => "",
+    };
+
+    private void CheckMenu()
+    {
+        var menu = MountsMenu.Create();
+        AddChild(menu);
+        var enabled = menu.GetNode<CheckBox>("Mount_tmount/Enabled");
+        var path = menu.GetNode<LineEdit>("Mount_tmount/Path");
+        Check("menu-row", menu.GetChildCount() == 2 && menu.HasNode("Mount_fmount") && enabled.Text == "Test Mount" && enabled.ButtonPressed && path.Text == _dir && RowText(menu, "Status") == "Mounted"
+            && Mounts.GetStatus("tmount") == MountStatus.Mounted, $"{menu.GetChildCount()} '{path.Text}' '{RowText(menu, "Status")}'");
+
+        // The check box is the player's choice and is saved.
+        enabled.ButtonPressed = false;
+        MountsMenu.Update(menu);
+        var json = File.ReadAllText(ProjectSettings.GlobalizePath(Mounts.SettingsFilePath));
+        Check("menu-disable", !Mounts.IsEnabled("tmount") && Mounts.GetStatus("tmount") == MountStatus.Installed && RowText(menu, "Status") == "Installed" && json.Contains("\"enabled\": false"), $"{Mounts.GetStatus("tmount")} {json}");
+        enabled.ButtonPressed = true;
+        Check("menu-enable", Mounts.IsEnabled("tmount") && Mounts.GetStatus("tmount") is MountStatus.Mounting or MountStatus.Mounted && enabled.ButtonPressed, $"{Mounts.GetStatus("tmount")}");
+
+        // A wrong install path: the game is not found. The right one finds it again. Both are saved.
+        path.Text = Path.Combine(_dir, "nowhere");
+        path.EmitSignal(LineEdit.SignalName.TextSubmitted, path.Text);
+        MountsMenu.Update(menu);
+        Check("menu-wrong-path", Mounts.GetStatus("tmount") == MountStatus.NotInstalled && RowText(menu, "Status") == "Not installed" && Mounts.GetPath("tmount") == path.Text
+            && File.ReadAllText(ProjectSettings.GlobalizePath(Mounts.SettingsFilePath)).Contains("nowhere"), $"{Mounts.GetStatus("tmount")} {RowText(menu, "Status")}");
+        path.Text = _dir;
+        path.EmitSignal(LineEdit.SignalName.TextSubmitted, _dir);
+        _ = Mounts.Exists("mount://tmount/readme.txt");
+        MountsMenu.Update(menu);
+        Check("menu-right-path", Mounts.GetStatus("tmount") == MountStatus.Mounted && RowText(menu, "Status") == "Mounted" && Mounts.GetPath("tmount") == _dir, $"{Mounts.GetStatus("tmount")}");
+
+        // Changes made in code show in the open menu, and the menu drops its subscriptions when it leaves the tree.
+        Mounts.SetEnabled("tmount", false);
+        MountsMenu.Update(menu);
+        Check("menu-follows-code", !enabled.ButtonPressed && RowText(menu, "Status") == "Installed");
+        Mounts.SetEnabled("tmount", true);
+        _ = Mounts.Exists("mount://tmount/readme.txt");
+        RemoveChild(menu);
+        menu.Free();
+    }
+
+    /// <summary>A mount whose game is found and whose indexing throws (it is found like TestMount; only the menu test turns it on).</summary>
+    public sealed class FailingMount : BaseGameMount
+    {
+        public override string Ident => "fmount";
+        public override string Title => "Failing Mount";
+
+        protected override void Initialize(InitializeContext context) => IsInstalled = true;
+
+        protected override Task Mount(MountContext context) => throw new InvalidOperationException("the archive is corrupt");
+    }
+
+    private async Task CheckFailedStatus()
+    {
+        var menu = MountsMenu.Create();
+        AddChild(menu);
+        var row = menu.GetNodeOrNull<HBoxContainer>("Mount_fmount");
+
+        // Turning it on in the menu fails to index it: the row says Error and the tooltip says why.
+        row?.GetNode<CheckBox>("Enabled").SetPressed(true);
+        for (var i = 0; i < 100 && Mounts.GetStatus("fmount") != MountStatus.Failed; i++)
+        {
+            _ = Mounts.Exists("mount://fmount/x");
+            await Task.Delay(20);
+        }
+        MountsMenu.Update(menu);
+        var label = row?.GetNode<Label>("Status");
+        Check("menu-error", Mounts.GetStatus("fmount") == MountStatus.Failed && label?.Text == "Error" && label.TooltipText.Contains("the archive is corrupt"), $"{Mounts.GetStatus("fmount")} '{label?.Text}' '{label?.TooltipText}'");
+        RemoveChild(menu);
+        menu.Free();
     }
 }

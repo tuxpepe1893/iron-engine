@@ -35,7 +35,7 @@ public partial class EditorProbe : Node
     private async Task Frames(int count)
     {
         for (var i = 0; i < count; i++)
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(_tree, SceneTree.SignalName.ProcessFrame);
     }
 
     private static Node? FindDock(Node root)
@@ -55,8 +55,12 @@ public partial class EditorProbe : Node
         _ = Run();
     }
 
+    private SceneTree _tree = null!;
+
     private async Task Run()
     {
+        // Opening another scene takes this one (the edited scene) out of the tree.
+        _tree = GetTree();
         try
         {
             await Frames(20);
@@ -68,7 +72,7 @@ public partial class EditorProbe : Node
             _failed = true;
         }
         Print("MNT_EDITOR_DONE");
-        GetTree().Quit(_failed ? 1 : 0);
+        _tree.Quit(_failed ? 1 : 0);
     }
 
     private async Task WaitFor(Func<bool> condition, int frames = 120)
@@ -87,6 +91,8 @@ public partial class EditorProbe : Node
         Check("dock-notices", (bool)dock.Call("CanShowNotices") && notices.Contains("Libfoo") && dock.Call("GetDetails").AsString().Contains("Third-party notices: available") && notices == Mounts.GetThirdPartyNotices("tmount"),
             $"'{dock.Call("GetDetails")}' '{notices}'");
         Check("dock-notices-dialog", dock.Call("ShowThirdPartyNotices").AsString() == notices && dock.Call("GetNoticesDialogText").AsString() == notices);
+        foreach (var dialog in dock.GetChildren().OfType<AcceptDialog>())
+            dialog.Hide(); // an open dialog is exclusive and would stop Quick Open from showing
 
         // The resource list shows a thumbnail instead of the type icon where there is one. The project ships one for quad.model (a
         // model, which a headless editor cannot draw); the texture's is generated.
@@ -136,6 +142,87 @@ public partial class EditorProbe : Node
         dock.Call("SetFilter", "");
     }
 
+    private static Node? FindByClass(Node root, string className)
+    {
+        if (root.GetClass() == className)
+            return root;
+        foreach (var child in root.GetChildren())
+            if (FindByClass(child, className) is { } found)
+                return found;
+        return null;
+    }
+
+    private static AcceptDialog? FindVisibleDialog(Node root)
+    {
+        if (root is AcceptDialog { Visible: true } dialog && root.GetClass() == "EditorQuickOpenDialog")
+            return dialog;
+        foreach (var child in root.GetChildren())
+            if (FindVisibleDialog(child) is { } found)
+                return found;
+        return null;
+    }
+
+    private static bool Lists(Node root, string text) =>
+        root is Label { Visible: true } label && label.IsVisibleInTree() && label.Text == text || root.GetChildren().Any(child => Lists(child, text));
+
+    /// <summary>Opens Quick Open for the base types, types the query and returns the path it picks when OK is pressed, or null.</summary>
+    private async Task<(bool Listed, string? Picked)> QuickOpen(string[] baseTypes, string query)
+    {
+        string? picked = null;
+        var types = new Godot.Collections.Array<StringName>(baseTypes.Select(t => new StringName(t)));
+        EditorInterface.Singleton.PopupQuickOpen(Callable.From<string>(path => picked = path), types);
+        await Frames(5);
+        var dialog = FindVisibleDialog(EditorInterface.Singleton.GetBaseControl())!; // the editor has two Quick Open dialogs
+        var search = dialog.GetChildren().Select(c => FindByClass(c, "LineEdit")).First(n => n is not null) as LineEdit;
+        search!.Text = query;
+        search.EmitSignal(LineEdit.SignalName.TextChanged, query);
+        await Frames(5);
+        var listed = Lists(dialog, Path.GetFileName(query));
+        if (listed)
+            dialog.GetOkButton().EmitSignal(BaseButton.SignalName.Pressed);
+        else
+            dialog.EmitSignal(AcceptDialog.SignalName.Canceled); // so the interface disconnects its callback, as the Cancel button does
+        dialog.Hide();
+        await Frames(2);
+        return (listed, string.IsNullOrEmpty(picked) ? null : picked);
+    }
+
+    private async Task CheckQuickOpen()
+    {
+        // Quick Open (and so the Quick Load of a resource property) lists the mounted resources of the right types.
+        const string tga = "mount://tmount/tex/pic.tga";
+        _ = Mounts.Exists(tga); // indexes the mount on first use
+        await WaitFor(() => Mounts.Get("tmount")!.IsMounted);
+        var (listed, picked) = await QuickOpen(["Texture2D"], "pic.tga");
+        Check("quick-open-lists-mount", listed && picked == tga && ResourceLoader.Load(picked) is Texture2D, $"{listed} '{picked}'");
+        (listed, picked) = await QuickOpen(["PackedScene"], "pic.tga");
+        Check("quick-open-filters-type", !listed && picked is null, $"{listed} '{picked}'");
+        (listed, picked) = await QuickOpen(["AudioStream"], "tone.ogg");
+        Check("quick-open-audio", listed && picked == "mount://tmount/audio/tone.ogg" && ResourceLoader.Load(picked) is AudioStream, $"{listed} '{picked}'");
+    }
+
+    private async Task CheckOpenAsScene(Node dock)
+    {
+        // A mounted scene is saved into the project as a scene of its own and opened.
+        const string level = "mount://tmount/scenes/level.scene";
+        const string saved = "res://local_level.tscn";
+        var ok = (bool)dock.Call("OpenAsLocalScene", level, saved);
+        await WaitFor(() => EditorInterface.Singleton.GetEditedSceneRoot()?.SceneFilePath == saved);
+        var root = EditorInterface.Singleton.GetEditedSceneRoot();
+        Check("open-scene-saved", ok && File.Exists(ProjectSettings.GlobalizePath(saved)) && !File.ReadAllText(ProjectSettings.GlobalizePath(saved)).Contains("mount://tmount/scenes"), $"{ok}");
+        Check("open-scene-edited", root is not null && root.Name == "Level" && root.SceneFilePath == saved && root.GetNodeOrNull<Node3D>("Spawn") is { } spawn && spawn.Position == new Vector3(1, 2, 3)
+            && root.GetNodeOrNull<MeshInstance3D>("Floor") is { Mesh: BoxMesh box } && box.Size == new Vector3(10, 1, 10), $"{root?.Name} {root?.SceneFilePath} {root?.GetChildCount()}");
+
+        // A model (built from raw geometry) becomes a scene with its mesh inside the file.
+        ok = (bool)dock.Call("OpenAsLocalScene", "mount://tmount/models/quad.model", "res://local_quad.tscn");
+        await WaitFor(() => EditorInterface.Singleton.GetEditedSceneRoot()?.SceneFilePath == "res://local_quad.tscn");
+        Check("open-model-edited", ok && EditorInterface.Singleton.GetEditedSceneRoot() is MeshInstance3D { Mesh: ArrayMesh mesh } && mesh.GetSurfaceCount() == 2, $"{ok} {(EditorInterface.Singleton.GetEditedSceneRoot() as MeshInstance3D)?.Mesh?.GetSurfaceCount()}");
+
+        // Only scenes and models can be opened; a missing path or a texture is refused without a file.
+        var texture = (bool)dock.Call("OpenAsLocalScene", "mount://tmount/tex/pic.tga", "res://local_pic.tscn");
+        Check("open-texture-refused", !texture && !File.Exists(ProjectSettings.GlobalizePath("res://local_pic.tscn")));
+    }
+
     private async Task RunChecks()
     {
         var dock = FindDock(EditorInterface.Singleton.GetBaseControl());
@@ -144,7 +231,7 @@ public partial class EditorProbe : Node
             return;
 
         // The game assembly is loaded in the editor, so its mount is listed, not installed yet.
-        Check("dock-lists-mount", (int)dock.Call("GetMountCount") == 1 && Mounts.Get("tmount") is { IsInstalled: false }, $"{dock.Call("GetMountCount")}");
+        Check("dock-lists-mount", (int)dock.Call("GetMountCount") == 2 && Mounts.Get("tmount") is { IsInstalled: false }, $"{dock.Call("GetMountCount")}");
         Check("dock-project-enabled", (bool)Mounts.IsEnabled("tmount") && ProjectSettings.GetSetting("mounts/enabled").AsStringArray().Contains("tmount"));
 
         // Enabling a mount that is not installed does not add it to the project.
@@ -210,5 +297,8 @@ public partial class EditorProbe : Node
         Check("disabled-empty-browser", (int)dock.Call("GetResourceCount") == 0, $"{dock.Call("GetResourceCount")}");
         dock.Call("SetPlayerEnabled", "tmount", true);
         Check("player-enabled", Mounts.Get("tmount")!.IsMounted || Mounts.Get("tmount")!.State == MountState.Pending);
+
+        await CheckQuickOpen();
+        await CheckOpenAsScene(dock);
     }
 }

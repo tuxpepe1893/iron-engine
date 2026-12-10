@@ -591,6 +591,15 @@ void EditorInterface::popup_quick_open(const Callable &p_callback, const TypedAr
 	quick_open->popup_dialog(base_types, callable_mp(this, &EditorInterface::_quick_open).bind(p_callback));
 }
 
+void EditorInterface::add_quick_open_source(const Callable &p_source) {
+	ERR_FAIL_COND(!p_source.is_valid());
+	QuickOpenResultContainer::add_file_source(p_source);
+}
+
+void EditorInterface::remove_quick_open_source(const Callable &p_source) {
+	QuickOpenResultContainer::remove_file_source(p_source);
+}
+
 void EditorInterface::popup_create_dialog(const Callable &p_callback, const StringName &p_base_type, const String &p_current_type, const String &p_dialog_title, const TypedArray<StringName> &p_custom_type_blocklist) {
 	if (!create_dialog) {
 		create_dialog = memnew(CreateDialog);
@@ -657,7 +666,7 @@ void EditorInterface::_method_selected(const String &p_method_name, const Callab
 
 void EditorInterface::_quick_open(const String &p_file_path, const Callable &p_callback) {
 	EditorQuickOpenDialog *quick_open = EditorNode::get_singleton()->get_quick_open_dialog();
-	quick_open->disconnect(SNAME("canceled"), callable_mp(this, &EditorInterface::_quick_open));
+	quick_open->disconnect(SNAME("canceled"), callable_mp(this, &EditorInterface::_quick_open).bind(String(), p_callback));
 	_call_dialog_callback(p_callback, p_file_path, "quick open");
 }
 
@@ -933,6 +942,8 @@ void EditorInterface::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("popup_property_selector", "object", "callback", "type_filter", "current_value"), &EditorInterface::popup_property_selector, DEFVAL(PackedInt32Array()), DEFVAL(String()));
 	ClassDB::bind_method(D_METHOD("popup_method_selector", "object", "callback", "current_value"), &EditorInterface::popup_method_selector, DEFVAL(String()));
 	ClassDB::bind_method(D_METHOD("popup_quick_open", "callback", "base_types"), &EditorInterface::popup_quick_open, DEFVAL(TypedArray<StringName>()));
+	ClassDB::bind_method(D_METHOD("add_quick_open_source", "source"), &EditorInterface::add_quick_open_source);
+	ClassDB::bind_method(D_METHOD("remove_quick_open_source", "source"), &EditorInterface::remove_quick_open_source);
 	ClassDB::bind_method(D_METHOD("popup_create_dialog", "callback", "base_type", "current_type", "dialog_title", "type_blocklist"), &EditorInterface::popup_create_dialog, DEFVAL(""), DEFVAL(""), DEFVAL(""), DEFVAL(TypedArray<StringName>()));
 
 	// Editor docks.

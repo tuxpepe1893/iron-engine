@@ -12,6 +12,25 @@ using Godot;
 
 namespace Iron.Mounting;
 
+/// <summary>What a player sees about a mount, from <see cref="Mounts.GetStatus"/>.</summary>
+public enum MountStatus
+{
+    /// <summary>The game was not found (or there is no such mount). Set its path.</summary>
+    NotInstalled,
+
+    /// <summary>The game is installed and the mount is not enabled.</summary>
+    Installed,
+
+    /// <summary>Enabled and being indexed (it is indexed on first use).</summary>
+    Mounting,
+
+    /// <summary>Enabled and its resources are available.</summary>
+    Mounted,
+
+    /// <summary>Indexing failed; <see cref="BaseGameMount.Errors"/> says why. Enabling it again retries.</summary>
+    Failed,
+}
+
 /// <summary>
 /// Game content mounts: games the player owns, found on disk and made available as <c>mount://ident/path</c> resources.
 /// This is the Godot side of <see cref="MountHost"/>. It finds the <see cref="BaseGameMount"/> subclasses of the game
@@ -211,6 +230,19 @@ public static class Mounts
             return null;
         }
     }
+
+    /// <summary>Where the player said the game is installed (<see cref="SetPath"/>), or null when it is found by itself.</summary>
+    public static string? GetPath(string ident) => Host.GetSettings(ident).Path;
+
+    /// <summary>What to tell the player about a mount: found or not, mounted, failed. See <see cref="MountStatus"/>.</summary>
+    public static MountStatus GetStatus(string ident) => Host.Get(ident) is not { } mount ? MountStatus.NotInstalled : mount.State switch
+    {
+        MountState.Failed => MountStatus.Failed,
+        _ when mount.IsMounted => MountStatus.Mounted,
+        _ when !mount.IsInstalled => MountStatus.NotInstalled,
+        MountState.Pending or MountState.Loading => MountStatus.Mounting,
+        _ => MountStatus.Installed,
+    };
 
     /// <summary>Tell a mount where its game is installed, for games that cannot be found any other way. Saved to <c>user://mounts.json</c>.</summary>
     public static void SetPath(string ident, string? path) => Host.SetPath(ident, path);
