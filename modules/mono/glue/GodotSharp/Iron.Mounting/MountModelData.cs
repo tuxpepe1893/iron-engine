@@ -69,8 +69,12 @@ public sealed class MountModelData
         Collision?.Validate();
         if (Animations.Count > 0 && Skeleton is null)
             throw new InvalidDataException("Animations need a Skeleton to animate.");
+        var names = new HashSet<string>();
         foreach (var animation in Animations)
         {
+            // The names an AnimationLibrary accepts: unique, and without '/', ':', ',' or '['.
+            if (animation.Name.Length == 0 || animation.Name.IndexOfAny(new[] { '/', ':', ',', '[' }) >= 0 || !names.Add(animation.Name))
+                throw new InvalidDataException($"The animation name '{animation.Name}' is empty, duplicated or has one of / : , [.");
             animation.Validate();
             foreach (var track in animation.Tracks.Where(track => Skeleton!.IndexOf(track.Bone) < 0))
                 throw new InvalidDataException($"Animation '{animation.Name}' animates the bone '{track.Bone}', which the skeleton does not have.");

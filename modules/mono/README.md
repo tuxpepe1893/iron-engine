@@ -194,7 +194,7 @@ Without going through the engine: `Mounts.Exists(path)`, `Mounts.Load(path, out 
   `ResourceFlags.Effect` (an effect is not solid, as in s&box).
 - `Lod1`, `Lod2`, ... (`MeshInstance3D`) for `Lods`: each level has its surfaces and the `Distance` it takes over from the level before.
   Godot's visibility ranges switch them (`VisibilityRangeBegin`/`End`), so no renderer support for mesh LODs is needed.
-- `AnimationPlayer` with the model's `Animations` in its default library. Tracks name a bone and a property (`MountTrackKind` position,
+- `AnimationPlayer` with the model's `Animations` in its default library.  Clip names must be unique and free of `/ : , [`. Tracks name a bone and a property (`MountTrackKind` position,
   rotation or scale) and are addressed as `Skeleton:bone`, so a clip from any mount resource works on any model built this way.
 
 `MountMaterialData` also has `NormalTexture` (green up, with `NormalScale`; the builder computes tangents, so the surface needs UVs),
@@ -211,7 +211,7 @@ Tests: `misc/iron/test_mounts.py` (`skinned-*`, `pbr-*`, `animation-*`, `game-re
 ### Flags and tags
 
 `MountResourceLoader.Flags` (`DeveloperOnly`, `NeverRagdoll`, `Effect`) and `Tags` are read by `MountResourceQuery`, which lists a mount's
-resources: `Text` words must all match the path, title or a tag, `tag:name` and `flag:name` words match exactly, `Type` restricts the kind,
+resources: `Text` words must all match the path, title or a tag, `tag:name` and `flag:name` words match exactly (one flag name; `none`, numbers and lists match nothing), `Type` restricts the kind,
 and developer-only resources are left out unless `IncludeDeveloperOnly` is set (as s&box's browsers hide them). `Mounts.Find(ident, query)`
 and `BaseGameMount.Find(query)` run it; `MountResourceInfo` carries `Flags` and `Tags`. The Mounts dock filter field takes the same words, has a
 Developer check box, and shows flags and tags in the row tooltip. `Effect` also decides whether a built model gets collision. `NeverRagdoll`

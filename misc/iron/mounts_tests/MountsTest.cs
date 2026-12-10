@@ -433,7 +433,7 @@ public partial class MountsTest : Node
     {
         var item = ResourceLoader.Load("mount://tmount/data/item.gameres");
         var data = item?.GetMeta("data", new Variant()).AsGodotDictionary();
-        Check(tag + "game-resource", data is { } && data["name"].AsString() == "Crate" && Near((float)data["weight"].AsDouble(), 2.5f) && data["stack"].AsInt64() == 4 && !data["fragile"].AsBool()
+        Check(tag + "game-resource", data is { } && data["name"].AsString() == "Crate" && Near((float)data["weight"].AsDouble(), 2.5f) && data["stack"].VariantType == Variant.Type.Int && data["stack"].AsInt64() == 4 && data["weight"].VariantType == Variant.Type.Float && !data["fragile"].AsBool()
             && data["tags"].AsGodotArray().Count == 2 && data["size"].AsGodotDictionary()["y"].AsInt64() == 2 && item!.GetMeta("mount_path").AsString() == "mount://tmount/data/item.gameres", $"{data}");
 
         var raw = ResourceLoader.Load("mount://tmount/data/raw.gameres");

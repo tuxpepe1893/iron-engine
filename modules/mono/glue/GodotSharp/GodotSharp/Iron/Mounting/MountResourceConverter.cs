@@ -170,7 +170,7 @@ internal static class MountResourceConverter
             case JsonValueKind.String:
                 return element.GetString() ?? "";
             case JsonValueKind.Number:
-                return element.TryGetInt64(out var integer) ? integer : element.GetDouble();
+                return element.TryGetInt64(out var integer) ? Variant.From(integer) : Variant.From(element.GetDouble());
             case JsonValueKind.True:
                 return true;
             case JsonValueKind.False:

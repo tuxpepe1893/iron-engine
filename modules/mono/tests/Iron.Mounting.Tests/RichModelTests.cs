@@ -132,6 +132,15 @@ internal static class RichModelTests
         T.Throws<InvalidDataException>(model.Validate, "a track for a bone the skeleton lacks");
         model.Animations[0].Tracks[0].Bone = "arm";
         model.Validate();
+        var second = new MountAnimationData { Name = "bad" };
+        second.Tracks.Add(model.Animations[0].Tracks[0]);
+        model.Animations.Add(second);
+        T.Throws<InvalidDataException>(model.Validate, "a duplicate clip name");
+        model.Animations[1].Name = "a/b";
+        T.Throws<InvalidDataException>(model.Validate, "a clip name with a slash");
+        model.Animations[1].Name = "";
+        T.Throws<InvalidDataException>(model.Validate, "an empty clip name");
+        model.Animations.RemoveAt(1);
         model.Skeleton = null;
         model.Surfaces[0].Bones = null;
         model.Surfaces[0].Weights = null;

@@ -451,9 +451,13 @@ namespace GodotTools.Mounting
                 : string.Format("{0} matches".TTR(), shown);
         }
 
+        private bool IsVisible(MountResourceLoader loader) => _developer.ButtonPressed || !loader.Flags.HasFlag(ResourceFlags.DeveloperOnly);
+
+        private bool HasVisibleFiles(ResourceFolder folder) => folder.Files.Any(IsVisible) || folder.Folders.Any(HasVisibleFiles);
+
         private void AddFolderContents(TreeItem parent, ResourceFolder folder)
         {
-            foreach (var sub in folder.Folders.OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
+            foreach (var sub in folder.Folders.Where(HasVisibleFiles).OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
             {
                 var item = _resourcesTree.CreateItem(parent);
                 item.SetText(0, sub.Name);
@@ -465,7 +469,7 @@ namespace GodotTools.Mounting
                 _resourcesTree.CreateItem(item).SetText(0, "...");
             }
 
-            foreach (var loader in folder.Files.Where(l => _developer.ButtonPressed || !l.Flags.HasFlag(ResourceFlags.DeveloperOnly)).OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase))
+            foreach (var loader in folder.Files.Where(IsVisible).OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase))
                 AddResourceItem(parent, loader, System.IO.Path.GetFileName(loader.RelativePath));
         }
 

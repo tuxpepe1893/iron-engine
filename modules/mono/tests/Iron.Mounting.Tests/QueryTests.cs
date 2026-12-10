@@ -75,6 +75,9 @@ internal static class QueryTests
         T.SequenceEq([], Names(mount, new MountResourceQuery { Text = "tag:woo" }), "tag: is exact");
         T.SequenceEq(["props/smoke.model"], Names(mount, new MountResourceQuery { Text = "flag:effect" }), "flag:");
         T.SequenceEq([], Names(mount, new MountResourceQuery { Text = "flag:nonsense" }), "an unknown flag matches nothing");
+        T.SequenceEq([], Names(mount, new MountResourceQuery { Text = "flag:none", IncludeDeveloperOnly = true }), "flag:none matches nothing");
+        T.SequenceEq([], Names(mount, new MountResourceQuery { Text = "flag:0", IncludeDeveloperOnly = true }), "a number is not a flag name");
+        T.SequenceEq([], Names(mount, new MountResourceQuery { Text = "flag:Effect,DeveloperOnly", IncludeDeveloperOnly = true }), "a list is not a flag name");
         T.SequenceEq(["dev/marker.model"], Names(mount, new MountResourceQuery { Text = "flag:DeveloperOnly", IncludeDeveloperOnly = true }), "developer flag when asked");
     }
 

@@ -11,7 +11,7 @@ public sealed class MountResourceQuery
 {
     /// <summary>
     /// Words that must all match, separated by spaces, case ignored: a word matches the path, the title or a tag. <c>tag:name</c> matches
-    /// only resources with that tag; <c>flag:name</c> only those with a <see cref="ResourceFlags"/> name (<c>flag:effect</c>).
+    /// only resources with that tag; <c>flag:name</c> only those with that single <see cref="ResourceFlags"/> name (<c>flag:effect</c>); other values match nothing.
     /// </summary>
     public string Text { get; set; } = "";
 
@@ -38,7 +38,7 @@ public sealed class MountResourceQuery
             }
             else if (word.StartsWith("flag:", StringComparison.OrdinalIgnoreCase))
             {
-                if (!Enum.TryParse<ResourceFlags>(word[5..], ignoreCase: true, out var flag) || !loader.Flags.HasFlag(flag))
+                if (!Enum.TryParse<ResourceFlags>(word[5..], ignoreCase: true, out var flag) || !Enum.IsDefined(flag) || flag == 0 || !loader.Flags.HasFlag(flag))
                     return false;
             }
             else if (!loader.RelativePath.Contains(word, StringComparison.OrdinalIgnoreCase)
