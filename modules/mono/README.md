@@ -81,7 +81,7 @@ builds with physics enabled) and return `false` or `0` without them. The 3D rend
 
 A project's C# is recompiled on save and applied to the running game, in the editor and in games run from it. This is on by default
 (project setting `dotnet/hot_reload/enabled`, default true). `IRON_CSHARP_HOT_RELOAD` overrides the setting both ways: `0` turns it off,
-`1` turns it on. Only the editor binary reads the setting; an exported project never hot reloads unless the variable is `1`. A project whose `.csproj` is not found (a prebuilt assembly, a project file outside `res://` without `IRON_CSHARP_PROJECT`)
+`1` turns it on. Only the editor binary reads the setting; an exported project never hot reloads unless the variable is `1`, and neither do command-line tool runs (the Iron CLI, `--export-*`, `--import`, `--build-solutions`, `--doctool`), which keep stdout for their own output (a game the CLI starts reads the setting again). A project whose `.csproj` is not found (a prebuilt assembly, a project file outside `res://` without `IRON_CSHARP_PROJECT`)
 loads the plain way with a warning. Settings reach the game through environment variables; the editor lists the ones it derived in
 `IRON_CSHARP_SETTINGS_ENV` so a game it starts recomputes them from its own settings (a change in the Build menu applies to the next run). Only one process compiles a project:
 

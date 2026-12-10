@@ -61,6 +61,7 @@
 #include "core/os/mutex.h"
 #include "core/os/os.h"
 #include "core/os/thread.h"
+#include "main/main.h"
 #include "servers/text/text_server.h"
 
 #ifdef TOOLS_ENABLED
@@ -138,9 +139,11 @@ void CSharpLanguage::init() {
 		}
 	};
 	// Only the editor binary (the editor and the games it runs) honours the enabled setting; exported builds need the
-	// environment variable. IRON_CSHARP_HOT_RELOAD wins either way: 0 turns hot reload off.
+	// environment variable. Command-line tool runs (the Iron CLI, --export, --import, --build-solutions, --doctool) do
+	// their work once and keep stdout for their own output, so the setting does not start hot reload there either; the
+	// games they launch read the setting again. IRON_CSHARP_HOT_RELOAD wins either way: 1 turns it on, 0 turns it off.
 #ifdef TOOLS_ENABLED
-	if (bool(GLOBAL_GET("dotnet/hot_reload/enabled"))) {
+	if (bool(GLOBAL_GET("dotnet/hot_reload/enabled")) && !Main::is_cmdline_tool()) {
 		set_from_settings("IRON_CSHARP_HOT_RELOAD", "1");
 	}
 #endif
