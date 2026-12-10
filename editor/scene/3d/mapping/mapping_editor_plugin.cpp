@@ -2122,7 +2122,9 @@ void MappingEditorPlugin::_build_ui() {
 	persist_option(selection_overlay, "selection_overlay");
 	persist_option(backface_selection, "backface_selection");
 	selection_overlay->connect(SceneStringName(toggled), callable_mp(this, &MappingEditorPlugin::_modal_toggled));
-	add_op_button(s, OP_SELECT_SIMILAR, TTR("Select Similar"), TTR("Select the faces with the same corner count and area as the selected ones."), "mapping/select_similar");
+	similar_normal = _check(s, TTR("Similar Normal"), TTR("Select Similar only picks faces that face the same way."), false);
+	similar_material = _check(s, TTR("Similar Material"), TTR("Select Similar only picks faces that use the same material."), false);
+	add_op_button(s, OP_SELECT_SIMILAR, TTR("Select Similar"), TTR("Select the faces with the same corner count and area as the selected ones, and the same normal and material when those options are on."), "mapping/select_similar");
 	add_op_button(s, OP_SELECT_BAD_FACES, TTR("Select Bad Faces"), TTR("Select the faces outlined in red: degenerate ones and ones that are not flat."));
 	add_op_button(s, OP_HIDE, TTR("Hide"), TTR("Hide the selected faces in the editor. They still render in the game."), "mapping/hide");
 	add_op_button(s, OP_ISOLATE, TTR("Isolate"), TTR("Hide every face that is not selected."));

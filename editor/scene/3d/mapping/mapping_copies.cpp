@@ -155,6 +155,19 @@ static Ref<PolygonMesh> faces_only(const Ref<PolygonMesh> &p_mesh, const Vector<
 	return part;
 }
 
+// The selected top nodes that are, or hold, mapping meshes: meshes and the groups around them.
+Vector<Node3D *> MappingEditorPlugin::get_mirror_roots() const {
+	Vector<Node3D *> roots;
+	for (Node *n : EditorNode::get_singleton()->get_editor_selection()->get_top_selected_node_list()) {
+		Vector<PolygonMeshInstance3D *> meshes;
+		_collect_meshes(n, meshes);
+		if (Node3D *node = Object::cast_to<Node3D>(n); node && !meshes.is_empty()) {
+			roots.push_back(node);
+		}
+	}
+	return roots;
+}
+
 bool MappingEditorPlugin::start_mirror() {
 	mirror_sources.clear();
 	PolygonMeshInstance3D *node = get_edited();
@@ -163,7 +176,7 @@ bool MappingEditorPlugin::start_mirror() {
 		// Selected faces: the mirrored copy is a new mesh of just those faces.
 		mirror_sources.push_back({ faces_only(node->get_polygon_mesh(), faces), node->get_global_transform() });
 	} else {
-		for (PolygonMeshInstance3D *selected : get_selected_meshes()) {
+		for (Node3D *selected : get_mirror_roots()) {
 			Vector<PolygonMeshInstance3D *> subtree;
 			_collect_meshes(selected, subtree);
 			for (PolygonMeshInstance3D *m : subtree) {
@@ -223,14 +236,14 @@ void MappingEditorPlugin::apply_mirror(const Plane &p_plane) {
 		add_mesh_node(part, MappingModalTool::mirror_transform(edited->get_global_transform(), p_plane), edited->get_name());
 		return;
 	}
-	Vector<PolygonMeshInstance3D *> nodes = get_selected_meshes();
+	Vector<Node3D *> nodes = get_mirror_roots();
 	if (nodes.is_empty()) {
 		return;
 	}
 	EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
 	ur->create_action(TTR("Mirror Selection"), UndoRedo::MERGE_DISABLE, nodes[0]);
 	Vector<Node *> copies;
-	for (PolygonMeshInstance3D *n : nodes) {
+	for (Node3D *n : nodes) {
 		Node3D *copy = Object::cast_to<Node3D>(n->duplicate());
 		if (!copy) {
 			continue;
@@ -240,6 +253,10 @@ void MappingEditorPlugin::apply_mirror(const Plane &p_plane) {
 		ur->add_do_method(n->get_parent(), "add_child", copy, true);
 		ur->add_do_method(n->get_parent(), "move_child", copy, n->get_index() + 1);
 		ur->add_do_method(copy, "set_owner", root);
+		// duplicate() leaves the descendants without an owner, so they would not show or be saved.
+		for (Variant descendant : copy->find_children("*", "", true, false)) {
+			ur->add_do_method(Object::cast_to<Node>(descendant), "set_owner", root);
+		}
 		ur->add_do_reference(copy);
 		ur->add_undo_method(n->get_parent(), "remove_child", copy);
 		copies.push_back(copy);

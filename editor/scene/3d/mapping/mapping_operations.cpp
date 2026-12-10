@@ -253,7 +253,7 @@ void MappingEditorPlugin::run_selection_operation(Operation p_op) {
 			break;
 		case OP_SELECT_SIMILAR:
 		case OP_SELECT_BAD_FACES: {
-			Vector<int> r = p_op == OP_SELECT_BAD_FACES ? mesh->find_bad_faces() : MappingSelection::find_similar_faces(mesh, get_selected_faces(), 0.01, get_hidden_faces(node));
+			Vector<int> r = p_op == OP_SELECT_BAD_FACES ? mesh->find_bad_faces() : MappingSelection::find_similar_faces(mesh, get_selected_faces(), 0.01, get_hidden_faces(node), similar_normal->is_pressed(), similar_material->is_pressed());
 			if (tool == TOOL_VERTEX) {
 				select_vertices(mesh->faces_to_vertices(r));
 			} else if (tool == TOOL_EDGE) {

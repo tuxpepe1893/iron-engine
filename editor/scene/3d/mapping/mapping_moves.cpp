@@ -293,9 +293,11 @@ void MappingEditorPlugin::translate_selection(const Vector3 &p_world_delta, cons
 	Array before = mesh_state(mesh);
 	Pivot pivot_before = pivot;
 	Vector3 local = node->get_global_transform().affine_inverse().basis.xform(p_world_delta);
+	HashMap<int, PolygonMesh::TextureParameters> start_texture = get_start_texture(mesh, vertices);
 	for (int v : vertices) {
 		mesh->vertices[v] += local;
 	}
+	restore_unlocked_textures(mesh, start_texture, TEXTURE_MOVE);
 	mesh->changed();
 	if (pivot.installed) {
 		pivot.position += p_world_delta;

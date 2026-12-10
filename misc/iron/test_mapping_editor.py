@@ -35,13 +35,13 @@ EXPECTED = (
     "pivot-follows-translation", "pivot-follows-undo", "rotate-about-pivot", "set-origin-to-pivot", "set-origin-keeps-geometry",
     "set-origin-undo", "resize-drag", "resize-keeps-opposite-face", "resize-undo", "resize-cancel", "resize-right-cancel", "resize-vertex-snap", "shear-drag",
     "shear-keeps-center", "shear-undo", "translate-vertex-snap", "position-field",
-    "texture-lock-component", "texture-unlock-component", "texture-lock-move-ignores-others", "texture-unlock-scale", "texture-lock-scale",
-    "texture-lock-saved", "texture-lock-saved-on", "select-bad-faces", "select-similar-faces", "select-similar-objects",
+    "texture-lock-component", "texture-unlock-component", "nudge-lock-component", "nudge-unlock-component", "rotate-lock-texture", "rotate-unlock-texture", "texture-lock-move-ignores-others", "texture-unlock-scale", "texture-lock-scale",
+    "texture-lock-saved", "texture-lock-saved-on", "select-bad-faces", "select-similar-faces", "select-similar-normal", "select-similar-material", "select-similar-objects",
     "shortcut-select-similar", "backface-selection-off", "backface-selection-on", "backface-selection-saved", "selection-overlay-saved",
     "copy-faces", "paste-faces", "paste-undo", "paste-redo", "paste-shortcut", "paste-special-copies", "paste-special-placement",
     "paste-special-selected", "paste-special-undo", "paste-special-group", "paste-special-rotation", "paste-special-group-undo",
     "mirror-preview-adds-nothing", "mirror-copy-position", "mirror-copy-faces-outward", "mirror-copy-no-negative-scale",
-    "mirror-copy-selected", "mirror-leaves-original", "mirror-undo", "mirror-redo", "mirror-cancel", "mirror-faces",
+    "mirror-copy-selected", "mirror-leaves-original", "mirror-undo", "mirror-redo", "mirror-cancel", "mirror-faces", "mirror-group-copy", "mirror-group-owners", "mirror-group-owners-redo",
     "quick-bevel", "quick-bevel-undo", "edge-cut-loop-toggle", "shortcut-flip-vertical",
 )
 

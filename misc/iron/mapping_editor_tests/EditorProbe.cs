@@ -464,6 +464,28 @@ public partial class EditorProbe : Node3D
         Check("texture-lock-scale", WorldBounds(_box).Size.X > bounds.Size.X + 0.4f && SameUvs(uvs, Uvs(_box, top)));
         Undo();
         PressMode("Transform");
+
+        // The keyboard follows the same options: an arrow nudge moves (Lock Component), Alt+arrow rotates (Texture Lock).
+        var every = Enumerable.Range(0, _box.PolygonMesh.GetFaceCount()).ToArray();
+        bool Unchanged(Vector2[][] before) => every.All(f => SameUvs(before[f], Uvs(_box, f)));
+        var all = every.Select(f => Uvs(_box, f)).ToArray();
+        SetCheck("Lock Component", true);
+        KeyWith(Godot.Key.Up);
+        Check("nudge-lock-component", !Near(WorldBounds(_box).GetCenter(), bounds.GetCenter()) && Unchanged(all));
+        Undo();
+        SetCheck("Lock Component", false);
+        KeyWith(Godot.Key.Up);
+        Check("nudge-unlock-component", !Near(WorldBounds(_box).GetCenter(), bounds.GetCenter()) && !Unchanged(all));
+        Undo();
+        SetCheck("Lock Component", true);
+        SetCheck("Texture Lock", true);
+        KeyWith(Godot.Key.Right, alt: true);
+        Check("rotate-lock-texture", !Near(WorldBounds(_box).Size, bounds.Size) && Unchanged(all), $"{WorldBounds(_box).Size}");
+        Undo();
+        SetCheck("Texture Lock", false);
+        KeyWith(Godot.Key.Right, alt: true);
+        Check("rotate-unlock-texture", !Near(WorldBounds(_box).Size, bounds.Size) && !Unchanged(all));
+        Undo();
         SetCheck("Texture Lock", true);
 
         SetCheck("Lock Scale", false);
@@ -512,6 +534,27 @@ public partial class EditorProbe : Node3D
         left = Enumerable.Range(0, slab.PolygonMesh.GetFaceCount()).ToArray();
         Check("select-similar-faces", left.Length == 4 && left.All(f => Mathf.Abs(slab.PolygonMesh.GetFaceArea(f) - 6) > 0.1f), $"{left.Length} faces left");
         Undo();
+
+        // The top and bottom of the slab match in area; Similar Normal drops the bottom, Similar Material a bottom with another material.
+        SetCheck("Similar Normal", true);
+        SelectElementsOf(slab, 3, FaceWithNormal(slab, Vector3.Up));
+        await Frames(2);
+        Press("Select Similar");
+        Press("Delete");
+        Check("select-similar-normal", slab.PolygonMesh.GetFaceCount() == 5, $"{slab.PolygonMesh.GetFaceCount()} faces left");
+        Undo();
+        SetCheck("Similar Normal", false);
+        var bottom = FaceWithNormal(slab, Vector3.Down);
+        slab.PolygonMesh.SetFaceMaterial(new[] { bottom }, new StandardMaterial3D());
+        SetCheck("Similar Material", true);
+        SelectElementsOf(slab, 3, FaceWithNormal(slab, Vector3.Up));
+        await Frames(2);
+        Press("Select Similar");
+        Press("Delete");
+        Check("select-similar-material", slab.PolygonMesh.GetFaceCount() == 5, $"{slab.PolygonMesh.GetFaceCount()} faces left");
+        Undo();
+        SetCheck("Similar Material", false);
+        slab.PolygonMesh.SetFaceMaterial(new[] { bottom }, null);
 
         // Select similar in the object tool: every mesh with a box's counts, not the wedge.
         PressTool("Object");
@@ -662,6 +705,35 @@ public partial class EditorProbe : Node3D
         Redo();
         Check("mirror-redo", MappingMeshes().Count() == known.Count + 1);
         Undo();
+
+        // A plain group of meshes mirrors with its descendants, which the copy owns so the scene saves them.
+        var group = new Node3D { Name = "MirrorGroup" };
+        var inner = new Node3D { Name = "Inner" };
+        var member = MakeBox("Member", new Vector3(2, 0, 0), 0.5f);
+        var root = EditorInterface.Singleton.GetEditedSceneRoot();
+        root.AddChild(group);
+        group.Owner = root;
+        group.AddChild(inner);
+        inner.Owner = root;
+        inner.AddChild(member);
+        member.Owner = root;
+        SelectNodes(group);
+        await Frames(2);
+        var groups = root.GetChildren().OfType<Node3D>().Where(n => n.Name.ToString().StartsWith("MirrorGroup")).ToHashSet();
+        Press("Mirror Copy...");
+        ClickGround(a);
+        ClickGround(b);
+        Press("Apply");
+        var groupCopy = root.GetChildren().OfType<Node3D>().First(n => n.Name.ToString().StartsWith("MirrorGroup") && !groups.Contains(n));
+        var descendants = Descendants(groupCopy).ToArray();
+        Check("mirror-group-copy", descendants.OfType<PolygonMeshInstance3D>().Count() == 1 && Selected(groupCopy), $"{descendants.Length} descendants");
+        Check("mirror-group-owners", descendants.Length == 2 && descendants.All(n => n.Owner == root));
+        Undo();
+        Redo();
+        Check("mirror-group-owners-redo", Descendants(groupCopy).All(n => n.Owner == root));
+        Undo();
+        group.QueueFree();
+        await Frames(2);
 
         // Escape cancels.
         SelectNodes(_box);

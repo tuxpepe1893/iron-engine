@@ -924,9 +924,11 @@ void MappingEditorPlugin::rotate_selection(Camera3D *p_camera, const Vector2 &p_
 		verts = mesh->faces_to_vertices(copies);
 		faces = copies;
 	}
+	HashMap<int, PolygonMesh::TextureParameters> start_texture = get_start_texture(mesh, verts);
 	for (int v : verts) {
 		mesh->vertices[v] = inv.xform(MappingModalTool::rotate_about(Transform3D(Basis(), t.xform(mesh->vertices[v])), center, axis, degrees).origin);
 	}
+	restore_unlocked_textures(mesh, start_texture, TEXTURE_ROTATE);
 	mesh->changed();
 	commit_mesh_change(node, before, p_duplicate ? TTR("Rotate Duplicate Mapping Elements") : TTR("Rotate Mapping Elements"));
 	if (p_duplicate && (tool == TOOL_FACE || tool == TOOL_TEXTURE)) {

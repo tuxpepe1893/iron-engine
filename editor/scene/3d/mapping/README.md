@@ -36,8 +36,8 @@ Three checkboxes under the grid decide what a transform does to the texture of t
 `TextureLockScale`, `TextureLockComponent`): **Texture Lock** for rotating, **Lock Scale** for scaling and resizing, **Lock
 Component** for moving vertices, edges and faces (the gizmo, Shear). On, the texture goes along with the geometry; off, it
 keeps its place and density in the world. They are kept in the project's editor metadata. All three start on, which is how
-the single Texture Lock behaved before; s&box starts Lock Scale and Lock Component off. Alt+arrow turns and the arrow-key
-nudges always keep the texture with the geometry, and the Object tool's node gizmo does not touch mesh data.
+the single Texture Lock behaved before; s&box starts Lock Scale and Lock Component off. Alt+arrow turns follow Texture Lock
+and arrow-key nudges follow Lock Component, like the gizmo. The Object tool's node gizmo does not touch mesh data.
 
 ## Selection options
 
@@ -47,8 +47,9 @@ nudges always keep the texture with the geometry, and the Object tool's node giz
   lasso selection are not affected: they use Select Through.
 - **Select Similar** (Ctrl+Alt+O): in the Object tool it selects every visible mapping mesh with the same counts of vertices,
   edges and faces as a selected one (s&box `SelectSimilar`); in the element tools it selects faces with the same corner count
-  and an area within 1% of a selected face. Node selection is not in the undo history, element selection is. Same Material and
-  Same Normal were already there.
+  and an area within 1% of a selected face, and with **Similar Normal** and **Similar Material** on, also the same normal
+  and the same material. Node selection is not in the undo history, element selection is. The Same Material and Same Normal
+  buttons were already there.
 - **Select Bad Faces** selects degenerate faces (fewer than three distinct corners, or no area) and faces whose corners are
   not on one plane. The same faces of the selected meshes are outlined in red in the viewport (s&box `DrawBadFaces`).
 
@@ -70,7 +71,7 @@ are in the panel and Ctrl+Alt+V uses them.
 selection as a wireframe while you click two points on the ground, the work plane or a 2D view's plane. The mirror plane
 stands on that line, perpendicular to the surface drawn on (s&box `MirrorTool`). Enter, the Apply button or a right-click adds
 the copy and selects it; Escape cancels; the preview follows the cursor after the first point. Objects are duplicated with their
-children and their transforms are mirrored: the copy's node transform is a proper rotation (no negative scale), and its mesh is
+children (a plain group of meshes works too, and the copy's descendants are owned by the scene root so they save) and their transforms are mirrored: the copy's node transform is a proper rotation (no negative scale), and its mesh is
 flipped along its local X with the faces turned back outward. With faces selected the copy is one new mesh of just those faces.
 One undo step. Mirror X/Y/Z still mirror in place.
 

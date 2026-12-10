@@ -266,7 +266,7 @@ Vector<int> MappingSelection::apply_drag_selection(const Vector<int> &p_current,
 	return r;
 }
 
-Vector<int> MappingSelection::find_similar_faces(const Ref<PolygonMesh> &p_mesh, const Vector<int> &p_faces, real_t p_tolerance, const HashSet<int> *p_hidden_faces) {
+Vector<int> MappingSelection::find_similar_faces(const Ref<PolygonMesh> &p_mesh, const Vector<int> &p_faces, real_t p_tolerance, const HashSet<int> *p_hidden_faces, bool p_same_normal, bool p_same_material) {
 	Vector<int> r;
 	for (int f = 0; f < p_mesh->get_face_count(); f++) {
 		if (p_hidden_faces && p_hidden_faces->has(f)) {
@@ -275,10 +275,14 @@ Vector<int> MappingSelection::find_similar_faces(const Ref<PolygonMesh> &p_mesh,
 		int corners = p_mesh->get_face_vertices(f).size();
 		real_t area = p_mesh->get_face_area(f);
 		for (int seed : p_faces) {
-			if (seed >= 0 && seed < p_mesh->get_face_count() && p_mesh->get_face_vertices(seed).size() == corners && Math::abs(p_mesh->get_face_area(seed) - area) <= p_tolerance * MAX(area, p_mesh->get_face_area(seed))) {
-				r.push_back(f);
-				break;
+			if (seed < 0 || seed >= p_mesh->get_face_count() || p_mesh->get_face_vertices(seed).size() != corners || Math::abs(p_mesh->get_face_area(seed) - area) > p_tolerance * MAX(area, p_mesh->get_face_area(seed))) {
+				continue;
 			}
+			if ((p_same_normal && !p_mesh->get_face_normal(seed).is_equal_approx(p_mesh->get_face_normal(f))) || (p_same_material && p_mesh->get_face_material(seed) != p_mesh->get_face_material(f))) {
+				continue;
+			}
+			r.push_back(f);
+			break;
 		}
 	}
 	return r;

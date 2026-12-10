@@ -279,6 +279,8 @@ private:
 	CheckBox *lasso_partial = nullptr;
 	CheckBox *selection_overlay = nullptr;
 	CheckBox *backface_selection = nullptr;
+	CheckBox *similar_normal = nullptr;
+	CheckBox *similar_material = nullptr;
 	// Panel checkboxes kept in the project's editor metadata, by key (s&box EditorCookie).
 	HashMap<String, CheckBox *> saved_options;
 	// Paste Special (s&box ScenePasteSpecialDialog).
@@ -541,6 +543,7 @@ private:
 	// Selection and targets.
 	PolygonMeshInstance3D *get_edited() const;
 	Vector<PolygonMeshInstance3D *> get_selected_meshes() const;
+	Vector<Node3D *> get_mirror_roots() const;
 	MeshInstance3D *get_convertible() const;
 	Ref<EditorNode3DGizmo> get_gizmo(PolygonMeshInstance3D *p_node) const;
 	Vector<int> get_selection_ids() const;
