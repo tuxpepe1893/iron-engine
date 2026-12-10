@@ -112,6 +112,8 @@ SINGLE_SUITES = {
             "dtls-plain-client",
             "wss-pinned",
             "wss-system-trust",
+            "expired-generated-renewed",
+            "expired-user-refused",
         ),
     ),
     "compression": ("compression", ("compressed-intact", "plain-intact", "smaller-on-the-wire")),

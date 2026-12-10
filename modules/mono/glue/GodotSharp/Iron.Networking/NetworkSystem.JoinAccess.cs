@@ -36,6 +36,27 @@ internal sealed partial class NetworkSystem
         Config.Password = password ?? "";
         Access.Password = Config.Password;
         RefreshLobbyInfo();
+        foreach (var connection in _connectionList.Where(c => _welcomed.Contains(c.Id)))
+            SendTakeoverVerifier(connection);
+    }
+
+    // The password's verifier lets whoever has it compute a join proof, so it is not published to every player.
+    // Only the players who can take over a lost host (they announced a migration port, and the lobby shares their
+    // addresses for that, see LobbyConfig.ShareAddressesForHostMigration) get it, each on its own. A host handoff
+    // carries it to the successor.
+    private string _takeoverVerifier = "";
+
+    /// <summary>The verifier this player got from the host to check joiners with if it takes over a lost host.</summary>
+    internal string TakeoverVerifier => _takeoverVerifier;
+
+    /// <summary>Host: give <paramref name="connection"/> the password verifier if it may have to take over.</summary>
+    private void SendTakeoverVerifier(Connection connection)
+    {
+        if (connection == LocalConnection || connection.MigrationPort <= 0 || !Config.ShareAddressesForHostMigration || !CanHandoffHost())
+            return;
+        var w = Begin(MsgType.PasswordVerifier);
+        w.WriteString(Access.PasswordVerifier);
+        SendTo(connection, w, NetFlags.Reliable);
     }
 
     private void StartJoinAccess(LobbyConfig config) => Access.Load(config.Privacy, config.Password);

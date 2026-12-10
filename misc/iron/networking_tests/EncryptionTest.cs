@@ -9,7 +9,8 @@ using Iron.Networking;
 /// Single-process test (role <c>encryption</c>): ENet over DTLS and WebSocket over TLS between transports that each have
 /// their own <see cref="SceneMultiplayer"/>. The first server generates a self-signed certificate under user://, the others
 /// reuse it. A client that pins that certificate, or accepts any, connects and exchanges packets; a client that trusts
-/// only the system's certificates, one that pins another certificate and a plain ENet client do not connect.
+/// only the system's certificates, one that pins another certificate and a plain ENet client do not connect. A server whose
+/// generated certificate has expired makes a new one; one whose own certificate has expired refuses to start.
 /// Prints <c>NET_OK encryption case</c> lines.
 /// </summary>
 public partial class EncryptionTest : Node
@@ -41,6 +42,8 @@ public partial class EncryptionTest : Node
 
     private const string CertificateA = "user://encryption_a.crt", KeyA = "user://encryption_a.key";
     private const string CertificateB = "user://encryption_b.crt", KeyB = "user://encryption_b.key";
+    private const string CertificateC = "user://encryption_c.crt", KeyC = "user://encryption_c.key";
+    private const string CertificateD = "user://encryption_d.crt", KeyD = "user://encryption_d.key";
     // How long a client that must not connect gets.
     private const double RefusalWait = 5;
 
@@ -73,10 +76,55 @@ public partial class EncryptionTest : Node
         _cases.Add(new Case(name, works, serverTransport, clientTransport, serverEvents, clientEvents));
     }
 
+    /// <summary>Writes a certificate that expired years ago, issued to <paramref name="name"/>.</summary>
+    private static void WriteExpired(string certificatePath, string keyPath, string name)
+    {
+        var crypto = new Crypto();
+        var key = crypto.GenerateRsa(2048);
+        crypto.GenerateSelfSignedCertificate(key, name, "20100101000000", "20150101000000").Save(certificatePath);
+        key.Save(keyPath);
+    }
+
+    private bool CheckExpiredCertificates()
+    {
+        // One of ours that expired is replaced, so clients can connect again.
+        WriteExpired(CertificateC, KeyC, $"CN={TransportSecurity.SelfSignedName},O=Iron Engine");
+        string expired = FileAccess.GetFileAsString(CertificateC);
+        var renewed = new GodotTransportFactory { Multiplayer = new SceneMultiplayer() }.CreateServer(NetworkTransportKind.ENet, Port + 20, 4, new TransportSecurity { CertificatePath = CertificateC, KeyPath = KeyC });
+        renewed.Close();
+        string current = FileAccess.GetFileAsString(CertificateC);
+        if (current == expired || CertificateValidity.Problem(current, DateTimeOffset.UtcNow, out _) != null)
+        {
+            Fail("an expired generated certificate was not replaced by a valid one");
+            return false;
+        }
+        Print("NET_OK encryption expired-generated-renewed");
+
+        // The user's own certificate is not ours to replace: the host says why it cannot start.
+        WriteExpired(CertificateD, KeyD, "CN=my-server");
+        string theirs = FileAccess.GetFileAsString(CertificateD);
+        try
+        {
+            new GodotTransportFactory { Multiplayer = new SceneMultiplayer() }.CreateServer(NetworkTransportKind.ENet, Port + 21, 4, new TransportSecurity { CertificatePath = CertificateD, KeyPath = KeyD }).Close();
+            Fail("a server started with an expired certificate of the user's");
+            return false;
+        }
+        catch (InvalidOperationException e) when (e.Message.Contains("expired on 2015-01-01", StringComparison.Ordinal))
+        {
+        }
+        if (FileAccess.GetFileAsString(CertificateD) != theirs)
+        {
+            Fail("the user's expired certificate was overwritten");
+            return false;
+        }
+        Print("NET_OK encryption expired-user-refused");
+        return true;
+    }
+
     public override void _Ready()
     {
         // The certificates are made on first use: start without any.
-        foreach (var path in new[] { CertificateA, KeyA, CertificateB, KeyB })
+        foreach (var path in new[] { CertificateA, KeyA, CertificateB, KeyB, CertificateC, KeyC, CertificateD, KeyD })
             if (FileAccess.FileExists(path))
                 DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(path));
         var a = new TransportSecurity { CertificatePath = CertificateA, KeyPath = KeyA };
@@ -100,6 +148,8 @@ public partial class EncryptionTest : Node
         Add("dtls-plain-client", false, NetworkTransportKind.ENet, a, "127.0.0.1:{port}", null);
         Add("wss-pinned", true, NetworkTransportKind.WebSocket, a, "wss://127.0.0.1:{port}", pinA);
         Add("wss-system-trust", false, NetworkTransportKind.WebSocket, a, "wss://127.0.0.1:{port}", new TransportSecurity());
+        if (!CheckExpiredCertificates())
+            return;
         Print("NET_LISTENING");
     }
 

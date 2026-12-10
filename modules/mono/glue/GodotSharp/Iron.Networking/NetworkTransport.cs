@@ -51,7 +51,7 @@ public interface INetTransport
     /// <summary>The address of a peer, if known.</summary>
     public string GetAddress(int peerId);
 
-    /// <summary>Round-trip time to a peer in seconds, if known.</summary>
+    /// <summary>Round-trip time to a peer in seconds, or a negative value when the transport has not measured one (yet).</summary>
     public float GetLatency(int peerId);
 
     /// <summary>Variation of the round-trip time to a peer in seconds, if known.</summary>

@@ -89,8 +89,8 @@ public sealed class Connection
     /// <summary>Seconds since this connection joined.</summary>
     public double Time => (DateTimeOffset.UtcNow - ConnectionTime).TotalSeconds;
 
-    /// <summary>Round-trip latency in seconds as measured by the transport. Only known for the host on clients, and for every connection on the host.</summary>
-    public float Latency => System?.GetLatency(this) ?? 0f;
+    /// <summary>Round-trip latency in seconds as measured by the transport. Only known for the host on clients, and for every connection on the host. 0 when unknown (<see cref="ConnectionStats.Ping"/> tells unmeasured, -1, from 0 ms).</summary>
+    public float Latency => Math.Max(0f, System?.GetLatency(this) ?? 0f);
 
     /// <summary>Round-trip latency in milliseconds.</summary>
     public float Ping => Latency * 1000f;

@@ -215,11 +215,16 @@ public sealed class NetworkObject
         return true;
     }
 
-    /// <summary>Make <paramref name="connection"/> the owner, subject to <see cref="OwnerTransfer"/>.</summary>
+    /// <summary>Make <paramref name="connection"/> the owner, subject to <see cref="OwnerTransfer"/>. Refused (with an error) for an empty connection, see <see cref="Networking.AddEmptyConnection"/>.</summary>
     public bool AssignOwnership(Connection connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
         if (!Registered) return false;
+        if (connection.IsEmpty)
+        {
+            System.World.Log($"Cannot assign {Name} to {connection.Name}: an empty connection has no player behind it.", true);
+            return false;
+        }
         System.RequestOwnership(this, OwnershipKind.Assign, connection.Id);
         return true;
     }

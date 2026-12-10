@@ -4,7 +4,7 @@
 //   engine/Sandbox.Engine/Scene/Networking/SceneNetworkSystem.cs (OnJoined/OnLeave, listeners, snapshots)
 // Adapted to Iron Engine: one class drives a session over an INetTransport (Godot MultiplayerPeer in the engine,
 // loopback in tests) and an INetworkWorld (the Godot scene tree). Clients only talk to the host, which relays.
-// Synced with s&box d8a8c6ce: client name and user data are bounded before the host replicates them (s&box 2662db2e).
+// Synced with s&box 342a97b8: client name and user data are bounded before the host replicates them (s&box 2662db2e).
 
 using System.Security.Cryptography;
 using System.Text;
@@ -45,6 +45,7 @@ internal enum MsgType : byte
     AllowJoin,
     AllowJoinAck,
     Challenge,
+    PasswordVerifier,
 }
 
 internal enum ClientPhase
@@ -61,11 +62,11 @@ internal enum ClientPhase
 /// </summary>
 internal sealed partial class NetworkSystem : INetTransportListener, INetworkSessionState
 {
-    // Wire versions: 9 - the host handoff carries AutoSwitchToBestHost. 8 - the host opens the handshake with a Challenge and Hello carries a password proof instead of the
+    // Wire versions: 10 - the password verifier goes to the players who can take over a lost host (PasswordVerifier) instead of the lobby table. 9 - the host handoff carries AutoSwitchToBestHost. 8 - the host opens the handshake with a Challenge and Hello carries a password proof instead of the
     // password. 7 - transform positions and rotations quantized (NetQuantize), delta sequence numbers and
     // ownership versions as varints, user commands carry field flags with aim angles and mouse movement. 6 and
     // earlier - see git history.
-    internal const int ProtocolVersion = 9;
+    internal const int ProtocolVersion = 10;
     internal const string ConnectionsTable = "$connections";
     internal const string LobbyTable = "$lobby";
     internal static readonly int MetaComponentId = NetworkTypeRegistry.StableHash("$meta");
@@ -91,6 +92,9 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
     private readonly Dictionary<string, StringTable> _tables = new(StringComparer.Ordinal);
     private readonly Queue<(int Peer, byte[] Data)> _deferred = new();
 
+    /// <summary>This system's tuning settings; what they leave unset follows <see cref="Networking"/>.</summary>
+    internal NetworkTuning Tuning { get; } = new();
+
     internal LobbyConfig Config { get; private set; } = new();
     internal Connection LocalConnection { get; private set; }
     internal Connection? HostConnection { get; private set; }
@@ -112,11 +116,12 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
     {
         World = world;
         Chat.EnsureHandlers();
-        _factory = new MeteredTransportFactory(factory, () => World.Now, RecordTraffic);
+        _factory = new MeteredTransportFactory(factory, () => World.Now, RecordTraffic, Tuning);
         LocalConnection = new Connection(this, Guid.NewGuid());
         LocalConnection.Info = new ConnectionInfo { Name = Networking.LocalName, State = ConnectionState.Connected };
         _tables[ConnectionsTable] = new StringTable(this, ConnectionsTable);
         _tables[LobbyTable] = new StringTable(this, LobbyTable);
+        _tables[LobbyTable].OnChangeOrAdd += OnLobbyRowChanged;
         _tables[ConnectionsTable].OnChangeOrAdd += OnConnectionRowChanged;
         _tables[ConnectionsTable].OnRemoved += OnConnectionRowRemoved;
         _tables[FilesTable] = new StringTable(this, FilesTable);
@@ -173,9 +178,26 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
             Safe(() => startup.OnHostInitialize());
     }
 
+    // How often the host sends snapshots is its setting; everyone else follows it.
+    private void OnLobbyRowChanged(string key)
+    {
+        if (key == UpdateRateKey && !IsHost)
+            Tuning.HostUpdateRate = float.TryParse(GetTable(LobbyTable).GetString(key), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rate) && rate > 0 ? rate : 0;
+    }
+
+    private const string UpdateRateKey = "$update_rate";
+    private float _publishedUpdateRate;
+
+    private void PublishUpdateRate()
+    {
+        _publishedUpdateRate = Tuning.EffectiveUpdateRate;
+        GetTable(LobbyTable).SetString(UpdateRateKey, _publishedUpdateRate.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     private void BecomeHostCore(Guid localId)
     {
         IsHost = true;
+        Tuning.HostUpdateRate = 0;
         Phase = ClientPhase.Active;
         LocalConnection.Id = localId;
         var info = LocalConnection.Info;
@@ -204,6 +226,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         lobby.SetString("$name", Config.Name);
         lobby.SetString("$max_players", Config.MaxPlayers.ToString(System.Globalization.CultureInfo.InvariantCulture));
         lobby.SetString("$game", Config.Game);
+        PublishUpdateRate();
         lobby.SetString("$map", World.CurrentScenePath);
         lobby.SetString("$dedicated", Config.DedicatedServer ? "1" : "0");
         lobby.SetString("$migration", CanHandoffHost() ? "1" : "0");
@@ -213,8 +236,6 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         lobby.SetString("$transport", ((int)Config.Transport).ToString(System.Globalization.CultureInfo.InvariantCulture));
         lobby.SetString("$privacy", ((int)Access.Privacy).ToString(System.Globalization.CultureInfo.InvariantCulture));
         lobby.SetString("$password", Access.HasPassword ? "1" : "0");
-        // Lets a successor check joiners' passwords if this host is lost (it may not know the password itself).
-        lobby.SetString("$password_verifier", Access.PasswordVerifier);
         lobby.SetString("$client_invites", Config.ClientsCanInvite ? "1" : "0");
         var permissions = (Config.ClientsCanSpawnObjects ? ConnectionPermissions.SpawnObjects : 0)
             | (Config.ClientsCanRefreshObjects ? ConnectionPermissions.RefreshObjects : 0)
@@ -251,7 +272,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         if (IsSessionActive && (IsHost || Phase == ClientPhase.Active))
         {
             DetectDestroyedObjects();
-            double interval = 1.0 / Math.Clamp(Networking.UpdateRate, 1, 500);
+            double interval = 1.0 / Tuning.EffectiveUpdateRate;
             if (now >= _nextNetworkTick)
             {
                 _nextNetworkTick = Math.Max(_nextNetworkTick + interval, now - interval);
@@ -295,6 +316,13 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         _connections.Clear();
         _connectionList.Clear();
         _byPeer.Clear();
+        // Our own connection id is the same in the next session, and a host's, too, when we join a restarted lobby:
+        // nothing measured against a peer carries over.
+        _clocks.Clear();
+        _sentPackets.Clear();
+        _budgets.Clear();
+        _takeoverVerifier = "";
+        Tuning.HostUpdateRate = 0;
         HostConnection = null;
         IsHost = false;
         Phase = ClientPhase.None;
@@ -653,6 +681,14 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
     {
         if (data.Length == 0)
             return;
+        // A successor that listens before it is the host has no session to welcome anyone into yet, and what a newcomer
+        // sends must not be taken for the old host's: it is told to try again, anything else is dropped.
+        if (_migration == MigrationPhase.BecomingHost && _transport is { IsServer: true })
+        {
+            if ((MsgType)data[0] == MsgType.Hello)
+                RejectPeer(peerId, "The lobby is changing host, try again in a moment");
+            return;
+        }
         if (!IsHost)
             _lastHostPacket = World.Now;
         Connection? source;
@@ -725,6 +761,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
             case MsgType.Reject: _kickReason = DescribeKick(r.ReadString()); Shutdown(_kickReason ?? "Rejected"); break;
             case MsgType.Kick: _kickReason = DescribeKick(r.ReadString()); break;
             case MsgType.AllowJoinAck: OnAllowJoinAck(r); break;
+            case MsgType.PasswordVerifier: _takeoverVerifier = r.ReadString() ?? ""; break;
             case MsgType.TableFull: ReadTableFull(r); break;
             case MsgType.TableSet: GetTable(r.ReadString() ?? "").ApplySet(r.ReadString() ?? "", r.ReadBytes() ?? Array.Empty<byte>()); break;
             case MsgType.TableRemove: GetTable(r.ReadString() ?? "").ApplyRemove(r.ReadString() ?? ""); break;
@@ -904,6 +941,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         SendTo(connection, w, NetFlags.Reliable);
         connection.ReconnectToken = null;
         _welcomed.Add(connection.Id);
+        SendTakeoverVerifier(connection);
 
         PublishMounts();
         foreach (var table in _tables.Values)

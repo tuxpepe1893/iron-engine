@@ -4,7 +4,7 @@
 //   engine/Sandbox.Engine/Scene/Networking/InterpolatedSyncVar.cs (query at now - interpolation time)
 // Adapted to Iron Engine: one unreliable packet stream per connection, split at a fixed payload size instead of
 // s&box clusters; the host keeps a mirror of every object's state and relays client-authored values.
-// Synced with s&box d8a8c6ce: varint sequence numbers and ownership versions in delta headers (s&box 527afc92).
+// Synced with s&box 342a97b8: varint sequence numbers and ownership versions in delta headers (s&box 527afc92).
 
 namespace Iron.Networking;
 
@@ -45,7 +45,10 @@ internal sealed partial class NetworkSystem
             return;
         }
         _tickCount++;
-        double dormancy = Networking.DormancyDelay;
+        double dormancy = Tuning.EffectiveDormancyDelay;
+        // A changed update rate reaches the clients through the lobby table.
+        if (IsHost && _publishedUpdateRate != Tuning.EffectiveUpdateRate)
+            PublishUpdateRate();
         foreach (var networkObject in _objects.Values)
         {
             if (networkObject.Mode != NetworkMode.Object || networkObject.CulledLocally)
@@ -117,7 +120,7 @@ internal sealed partial class NetworkSystem
     {
         double resend = ResendTimeFor(connection);
         if (!_budgets.TryGetValue(connection.Id, out var budget))
-            _budgets[connection.Id] = budget = new SendBudget(now);
+            _budgets[connection.Id] = budget = new SendBudget(now, Tuning);
         budget.Refill(now);
         int packets = 0;
         bool exhausted = budget.Credit <= 0;
@@ -268,7 +271,7 @@ internal sealed partial class NetworkSystem
         var clock = ClockFor(source.Id);
         clock.Sample(senderTime, now);
         double time = clock.ToLocal(senderTime);
-        double sendInterval = 1.0 / Math.Clamp(Networking.UpdateRate, 1, 500);
+        double sendInterval = 1.0 / Tuning.EffectiveUpdateRate;
 
         // Acknowledged at the end, and only when every block was applied or can never apply: an object we do not
         // know yet, or a version ahead of ours, means a reliable ObjectCreate or Ownership message is still on its
@@ -306,7 +309,7 @@ internal sealed partial class NetworkSystem
                 {
                     try
                     {
-                        info.Interpolation.Push(new NetReader(bytes), time, sendInterval, now, InterpolationDelay);
+                        info.Interpolation.Push(new NetReader(bytes), time, sendInterval, now, InterpolationDelayFor(source.Id));
                     }
                     catch (NetReadException)
                     {
@@ -360,37 +363,26 @@ internal sealed partial class NetworkSystem
     }
 
     /// <summary>Delay used when the arrival jitter is zero: two update intervals.</summary>
-    internal static double BaseInterpolation => 2.0 / Math.Clamp(Networking.UpdateRate, 1, 500);
+    internal double BaseInterpolation => 2.0 / Tuning.EffectiveUpdateRate;
 
-    private double _autoInterpolation;
-    private double _interpolationUpdated;
+    /// <summary>
+    /// How far in the past values from <paramref name="sender"/> (the connection their snapshots arrive from) are
+    /// rendered: the pinned value or the one measured for that sender, so a client on a bad link delays only what comes
+    /// from it.
+    /// </summary>
+    internal double InterpolationDelayFor(Guid sender) => Tuning.EffectiveInterpolation > 0
+        ? Tuning.EffectiveInterpolation
+        : _clocks.TryGetValue(sender, out var clock) ? clock.Delay(BaseInterpolation) : BaseInterpolation;
 
-    /// <summary>How far in the past interpolated values are rendered: the pinned value or the measured one.</summary>
-    internal double InterpolationDelay => Networking.InterpolationOverride > 0
-        ? Networking.InterpolationOverride
-        : _autoInterpolation > 0 ? _autoInterpolation : BaseInterpolation;
-
-    // Two update intervals plus the worst arrival jitter of any sender. A bigger target is taken at once (starving the
-    // buffer shows as stutter); a smaller one is approached slowly so the render time does not jump back and forth.
-    private void UpdateInterpolationDelay(double now)
-    {
-        double jitter = 0;
-        foreach (var clock in _clocks.Values)
-            jitter = Math.Max(jitter, clock.Jitter(now));
-        double target = Math.Clamp(BaseInterpolation + jitter, BaseInterpolation, 1.0);
-        double elapsed = Math.Clamp(now - _interpolationUpdated, 0, 1.0);
-        _interpolationUpdated = now;
-        _autoInterpolation = _autoInterpolation <= 0 || target > _autoInterpolation
-            ? target
-            : Math.Max(target, _autoInterpolation - elapsed * 0.05);
-    }
+    /// <summary>The longest delay in use over all senders.</summary>
+    internal double InterpolationDelay => Tuning.EffectiveInterpolation > 0
+        ? Tuning.EffectiveInterpolation
+        : _clocks.Values.Select(clock => clock.Delay(BaseInterpolation)).Prepend(BaseInterpolation).Max();
 
     private void ApplyInterpolation(double now)
     {
-        UpdateInterpolationDelay(now);
-        double interpolationTime = InterpolationDelay;
-        double renderTime = now - interpolationTime;
-        double cullBefore = now - interpolationTime * 3;
+        foreach (var clock in _clocks.Values)
+            clock.UpdateDelay(now, BaseInterpolation);
         foreach (var networkObject in _objects.Values)
         {
             if (!networkObject.Interpolation || networkObject.CulledLocally)
@@ -399,11 +391,14 @@ internal sealed partial class NetworkSystem
             {
                 if (info.Interpolation == null)
                     continue;
-                if (AuthorOf(networkObject, info.Member) == LocalConnection.Id)
+                var author = AuthorOf(networkObject, info.Member);
+                if (author == LocalConnection.Id)
                     continue;
+                // On a client every value arrives through the host.
+                double interpolationTime = InterpolationDelayFor(IsHost ? author : HostConnection?.Id ?? Guid.Empty);
                 try
                 {
-                    info.Interpolation.Apply(info.Component, renderTime, cullBefore);
+                    info.Interpolation.Apply(info.Component, now - interpolationTime, now - interpolationTime * 3);
                 }
                 catch (InvalidCastException)
                 {

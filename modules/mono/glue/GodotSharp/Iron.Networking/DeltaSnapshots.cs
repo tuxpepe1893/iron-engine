@@ -157,7 +157,7 @@ internal sealed class ConnectionObjectState
 }
 
 /// <summary>
-/// How much state one connection may be sent: a bucket that refills at <see cref="Networking.SendRate"/> and is
+/// How much state one connection may be sent: a bucket that refills at <see cref="NetworkTuning.SendRate"/> and is
 /// drained by the packets sent. Ported idea: s&amp;box Networking.SendRate and MaxOutgoingMessagesPerTick.
 /// </summary>
 internal sealed class SendBudget
@@ -168,16 +168,19 @@ internal sealed class SendBudget
     /// <summary>Whether the last tick stopped sending because the budget ran out (so the next orders by waiting time).</summary>
     public bool Congested;
 
-    public SendBudget(double now)
+    private readonly NetworkTuning _tuning;
+
+    public SendBudget(double now, NetworkTuning tuning)
     {
+        _tuning = tuning;
         LastRefill = now;
         Credit = Capacity;
     }
 
-    private static double PerSecond => Math.Clamp(Networking.SendRate, 1, 1024 * 1024) * 1024.0;
+    private double PerSecond => Math.Clamp(_tuning.EffectiveSendRate, 1, 1024 * 1024) * 1024.0;
 
     // Two ticks' worth (and never less than two packets) so a pause does not save up a burst.
-    private static double Capacity => Math.Max(PerSecond * 2.0 / Math.Clamp(Networking.UpdateRate, 1, 500), NetworkSystem.MaxDeltaPacket * 2);
+    private double Capacity => Math.Max(PerSecond * 2.0 / _tuning.EffectiveUpdateRate, NetworkSystem.MaxDeltaPacket * 2);
 
     public void Refill(double now)
     {
@@ -260,9 +263,22 @@ internal sealed class ClockOffset
         _lastSample = localNow;
     }
 
-    public void Reset()
+    private double _delay;
+    private double _delayUpdated;
+
+    /// <summary>The interpolation delay for values from this sender (see <see cref="UpdateDelay"/>), or <paramref name="baseDelay"/> before it was measured.</summary>
+    public double Delay(double baseDelay) => _delay > 0 ? _delay : baseDelay;
+
+    /// <summary>
+    /// Two update intervals (<paramref name="baseDelay"/>) plus this sender's arrival jitter. A bigger target is taken at
+    /// once (starving the buffer shows as stutter); a smaller one is approached slowly so the render time does not jump
+    /// back and forth.
+    /// </summary>
+    public void UpdateDelay(double now, double baseDelay)
     {
-        _known = false;
-        _jitter = 0;
+        double target = Math.Clamp(baseDelay + Jitter(now), baseDelay, 1.0);
+        double elapsed = Math.Clamp(now - _delayUpdated, 0, 1.0);
+        _delayUpdated = now;
+        _delay = _delay <= 0 || target > _delay ? target : Math.Max(target, _delay - elapsed * 0.05);
     }
 }

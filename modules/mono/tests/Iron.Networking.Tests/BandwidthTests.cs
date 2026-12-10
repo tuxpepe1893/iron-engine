@@ -276,7 +276,7 @@ internal static partial class SessionTests
     /// <summary>A new connection's budget holds a full bucket (its first tick sends), and one late packet raises the jitter estimate fully.</summary>
     public static void NewConnectionsCanSendAndLateBurstsRaiseJitterAtOnce()
     {
-        var budget = new SendBudget(10.0);
+        var budget = new SendBudget(10.0, new NetworkTuning());
         budget.Refill(10.0);
         Check(budget.Credit >= NetworkSystem.MaxDeltaPacket * 2, $"a new budget starts full ({budget.Credit})");
 

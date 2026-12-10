@@ -137,15 +137,16 @@ internal sealed partial class NetworkSystem
             Game = lobby.GetString("$game"),
             Port = LocalConnection.MigrationPort,
         };
+        AddLobbyData(config);
         // A lost host could not hand over its invite codes. Keep its privacy and password; the players who were in the
         // game come back with their reconnect secrets.
         var access = new JoinAccess();
         access.Load(config.Privacy, "");
         if (lobby.GetString("$password") == "1")
         {
-            // This player may have got in without the password (with an invite code), so the lost host's verifier
-            // checks joiners. Without a usable one, nobody new gets in without an invite.
-            string verifier = lobby.GetString("$password_verifier");
+            // This player may have got in without the password (with an invite code), so the verifier the lost host gave
+            // it checks joiners. Without a usable one, nobody new gets in without an invite.
+            string verifier = _takeoverVerifier;
             if (Networking.Password.Length > 0 && JoinAccess.MatchesVerifier(verifier, Networking.Password))
                 access.Password = Networking.Password;
             else if (!access.LoadVerifier(verifier))

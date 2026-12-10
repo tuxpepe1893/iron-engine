@@ -3,7 +3,7 @@
 // Adapted to Iron Engine: lobbies are listen servers on Godot transports (ENet/WebSocket) instead of platform
 // lobbies; Connect takes "host:port" or a ws:// URL (plus an optional "#code" invite code); lobby discovery is LAN
 // broadcast. Invites and join access live in Networking.Invite.cs.
-// Synced with s&box d8a8c6ce: default update rate 60 Hz.
+// Synced with s&box 342a97b8: default update rate 60 Hz.
 
 using System.ComponentModel;
 
@@ -56,7 +56,10 @@ public static partial class Networking
     public static NetworkObject? FindObjectOf(object component) =>
         Current is { } system && system.TryGetObjectOf(component, out var networkObject) ? networkObject : null;
 
-    /// <summary>Network ticks per second for synchronized members. Default 60.</summary>
+    /// <summary>
+    /// Network ticks per second for synchronized members. The host's value is the one that counts: it publishes it, and
+    /// clients send and expect snapshots at that rate whatever they set. Default 60.
+    /// </summary>
     public static float UpdateRate { get; set; } = 60f;
 
     /// <summary>
@@ -67,7 +70,7 @@ public static partial class Networking
     /// </summary>
     public static double InterpolationTime
     {
-        get => Current?.InterpolationDelay ?? NetworkSystem.BaseInterpolation;
+        get => Current?.InterpolationDelay ?? 2.0 / Math.Clamp(UpdateRate, 1, 500);
         set => InterpolationOverride = Math.Max(0, value);
     }
 
@@ -214,6 +217,8 @@ public static partial class Networking
         if (key.StartsWith('$'))
             throw new ArgumentException("Keys starting with '$' are reserved", nameof(key));
         Current?.GetTable(NetworkSystem.LobbyTable).SetString(key, value);
+        if (Current is { IsHost: true } system)
+            system.Config.Data[key] = value;
     }
 
     /// <summary>Get lobby data.</summary>

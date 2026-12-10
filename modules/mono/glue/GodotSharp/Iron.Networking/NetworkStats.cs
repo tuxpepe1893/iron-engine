@@ -13,7 +13,7 @@ namespace Iron.Networking;
 /// </summary>
 public readonly struct ConnectionStats
 {
-    /// <summary>Round-trip time in milliseconds, including <see cref="Networking.FakeLag"/>. 0 when the transport does not measure it.</summary>
+    /// <summary>Round-trip time in milliseconds, including <see cref="Networking.FakeLag"/>. -1 when the transport has not measured one (yet): the simulated lag is not added to it.</summary>
     public float Ping { get; init; }
 
     /// <summary>How much the round-trip time varies, in milliseconds (the transport's variance plus the measured variation of the delay <see cref="Networking.FakeJitter"/> adds to this machine's sends).</summary>
@@ -48,7 +48,7 @@ public readonly struct ConnectionStats
 
     /// <inheritdoc />
     public override string ToString() => string.Create(CultureInfo.InvariantCulture,
-        $"ConnectionStats(ping {Ping:0}ms, jitter {Jitter:0}ms, loss {PacketLoss * 100:0.#}%, in {InBytesPerSecond:0} B/s {InMessagesPerSecond:0} msg/s, out {OutBytesPerSecond:0} B/s {OutMessagesPerSecond:0} msg/s)");
+        $"ConnectionStats(ping {(Ping < 0 ? "?" : Ping.ToString("0", CultureInfo.InvariantCulture))}ms, jitter {Jitter:0}ms, loss {PacketLoss * 100:0.#}%, in {InBytesPerSecond:0} B/s {InMessagesPerSecond:0} msg/s, out {OutBytesPerSecond:0} B/s {OutMessagesPerSecond:0} msg/s)");
 }
 
 /// <summary>

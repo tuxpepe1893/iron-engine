@@ -12,6 +12,8 @@ internal static partial class SessionTests
         FakeLagDelaysAndRaisesPing();
         FakeLossAndDuplicationHitUnreliablePackets();
         EmptyConnectionsFillTheLobby();
+        EmptyConnectionsCannotOwnObjects();
+        UnmeasuredPingIsUnknown();
         MessageStatisticsCountTypes();
         NetworkConsoleCommands();
     }
@@ -178,6 +180,56 @@ internal static partial class SessionTests
             ResetConditions();
         }
         Pass("fake loss drops and fake duplication repeats unreliable packets only");
+    }
+
+    public static void EmptyConnectionsCannotOwnObjects()
+    {
+        var lan = new Lan();
+        var host = lan.Host();
+        var alice = lan.Join("alice");
+        var thing = SpawnPlayer(host, "Thing");
+        lan.Pump(0.3);
+        var empty = host.Run(() => Networking.AddEmptyConnection("bot"));
+        var networkObject = host.ObjectOf(thing)!;
+        int logs = host.World.Logs.Count;
+        Check(!host.Run(() => networkObject.AssignOwnership(empty)), "assigning to an empty connection is refused");
+        Check(host.World.Logs.Skip(logs).Any(l => l.Contains("empty connection", StringComparison.Ordinal)), "with an error");
+        Check(networkObject.Owner == host.Run(() => Connection.Local), "the owner is unchanged");
+        // A client can only ask: the host refuses what it would not do itself.
+        host.Run(() => host.System.RequestOwnership(networkObject, OwnershipKind.Assign, empty.Id));
+        lan.Pump(0.3);
+        Check(networkObject.OwnerId != empty.Id && Find(alice, "Thing") is { } copy && alice.ObjectOf(copy)!.OwnerId == networkObject.OwnerId, "the host did not hand it over, and the client saw no empty owner");
+        var other = (Player)host.World.Prefabs["player"]();
+        other.Name = "Bot's";
+        host.World.Root.Add(other);
+        Check(!host.Run(() => host.System.Spawn(other, new NetworkSpawnOptions { Owner = empty }, NetworkMode.Object)), "nor can an object be spawned for one");
+        var real = host.Run(() => Connection.All.First(c => c.Name == "alice"));
+        Check(host.Run(() => networkObject.AssignOwnership(real)) && (lan.PumpUntil(() => networkObject.Owner == real, 2)), "a real player still can");
+        Pass("object ownership cannot be given to an empty connection");
+    }
+
+    /// <summary>The transport reports a round-trip time of -1 for peers the test has not given one.</summary>
+    public static void UnmeasuredPingIsUnknown()
+    {
+        var lan = new Lan();
+        var latency = new LatencyFactory(lan.Network);
+        lan.Factory = latency;
+        var host = lan.Host();
+        var alice = lan.Join("alice");
+        latency.Seconds[2] = -1f;
+        // Only this machine's sends are slowed, and not by the global setting.
+        host.System.Tuning.FakeLag = 80;
+        float Ping() => host.Run(() => Connection.All.First(c => c.Name == "alice").Stats.Ping);
+        float Total() => host.Run(() => Networking.LocalStats.Ping);
+        lan.Pump(0.5);
+        Check(Ping() == -1 && Total() == -1, $"an unmeasured round-trip time is -1, the simulated lag is not added to it ({Ping()}, {Total()})");
+        Check(host.Run(() => Connection.All.First(c => c.Name == "alice").Ping) == 0, "the connection's Ping stays 0 when unknown");
+        Check(host.Run(() => Connection.All.First(c => c.Name == "alice").Stats.ToString()).Contains("ping ?ms", StringComparison.Ordinal), "and the text says so");
+        latency.Seconds[2] = 0.05f;
+        Check(Math.Abs(Ping() - 130) < 1 && Math.Abs(Total() - 130) < 1, $"a measured one carries the lag ({Ping()}, {Total()})");
+        latency.Seconds[2] = 0f;
+        Check(Math.Abs(Ping() - 80) < 1, $"a measured 0 ms link shows the lag alone ({Ping()})");
+        Pass("an unmeasured round-trip time is reported as -1 and not combined with the simulated lag");
     }
 
     public static void EmptyConnectionsFillTheLobby()

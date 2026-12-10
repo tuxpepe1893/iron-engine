@@ -12,6 +12,8 @@ internal static partial class SessionTests
     {
         HandoffKeepsOwnershipTheSuccessorChanged();
         JoinersDuringAHandoffAreRefused();
+        ASuccessorThatListensEarlyRefusesHello();
+        SuccessorListsTheLobbyData();
         CullStateOfAJoinSnapshotIsDecidedOnce();
         ChangesBeforeAJoinAreInItsSnapshotEvenWhenDormant();
         AutoSwitchHandsTheGameToTheBestConnectedPlayer();
@@ -156,6 +158,66 @@ internal static partial class SessionTests
         var later = lan.Join("dave", port: 7000);
         Check(later.System.Phase == ClientPhase.Active && later.Ended.Count == 0, "players can join the new host");
         Pass("a player who asks to join while the host is handing over is refused with a reason");
+    }
+
+    /// <summary>Hello is refused until the successor is host, even if it already listens (it does not today).</summary>
+    public static void ASuccessorThatListensEarlyRefusesHello()
+    {
+        var lan = new Lan();
+        var host = lan.Host();
+        var a = lan.Join("alice", migrationPort: 7001);
+        host.Run(() => host.System.Disconnect());
+        Check(lan.PumpUntil(() => a.System.Migration == NetworkSystem.MigrationPhase.BecomingHost, 5), "alice is about to become host");
+        // Make it listen now and stay in the phase.
+        const System.Reflection.BindingFlags Private = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        typeof(NetworkSystem).GetField("_nextReconnectAttempt", Private)!.SetValue(a.System, double.MaxValue);
+        var early = lan.Network.CreateServer(NetworkTransportKind.ENet, 7050, 4);
+        early.Listener = a.System;
+        typeof(NetworkSystem).GetField("_transport", Private)!.SetValue(a.System, early);
+        var carol = lan.Join("carol", port: 7050, settle: false);
+        lan.PumpUntil(() => carol.Ended.Count > 0, 3);
+        Check(carol.Ended.Count == 1 && carol.Ended[0].Contains("changing host", StringComparison.Ordinal), $"carol is told to try again: {string.Join(";", carol.Ended)}");
+        Check(a.Run(() => Connection.All.All(c => c.Name != "carol")) && a.System.Migration == NetworkSystem.MigrationPhase.BecomingHost, "she was not let in");
+        Pass("a successor that listens before it is host refuses a Hello");
+    }
+
+    public static void SuccessorListsTheLobbyData()
+    {
+        static LobbyConfig Config() => new() { Port = 7000, Game = "demo-game", ShareAddressesForHostMigration = true, Data = { ["mode"] = "ctf" } };
+        var adverts = new List<LobbyConfig?>();
+        NetworkBackend.Advertise = adverts.Add;
+        try
+        {
+            // The host hands the game over.
+            var lan = new Lan();
+            var host = lan.Host(config: Config());
+            host.Run(() => Networking.SetData("round", "3"));
+            var a = lan.Join("alice", migrationPort: 7001);
+            var b = lan.Join("bob", migrationPort: 7002);
+            host.Run(() => host.System.Disconnect());
+            Check(lan.PumpUntil(() => a.Run(() => Networking.IsHost) && b.Run(() => Connection.Host?.Name) == "alice", 20), "alice takes over");
+            adverts.Clear();
+            a.Run(Networking.Tick);
+            Check(adverts.Count == 1 && adverts[0] is { Data: var data } && data.Count == 2 && data["mode"] == "ctf" && data["round"] == "3", $"the new host lists the game's lobby data: {string.Join(",", adverts[0]?.Data.Select(p => p.Key + "=" + p.Value) ?? [])}");
+
+            // The host is lost.
+            var lan2 = new Lan();
+            var host2 = lan2.Host(config: Config());
+            var a2 = lan2.Join("alice", migrationPort: 7001);
+            var b2 = lan2.Join("bob", migrationPort: 7002);
+            Crash(lan2, host2, notifyPeers: true);
+            Check(lan2.PumpUntil(() => a2.Run(() => Networking.IsHost) && b2.Run(() => Connection.Host?.Name) == "alice", 20), "alice takes over the lost host's game");
+            adverts.Clear();
+            a2.Run(Networking.Tick);
+            Check(adverts.Count == 1 && adverts[0] is { Data: var data2 } && data2.Count == 1 && data2["mode"] == "ctf", "so does the successor of a lost host");
+            // Stop listing it, so that the next test starts without a lobby on the LAN.
+            b2.Run(Networking.Tick);
+        }
+        finally
+        {
+            NetworkBackend.Advertise = null;
+        }
+        Pass("a successor lists the lobby data in its LAN reply and directory entry");
     }
 
     public static void CullStateOfAJoinSnapshotIsDecidedOnce()
