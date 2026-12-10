@@ -34,7 +34,7 @@ internal sealed partial class NetworkSystem
     /// <summary>The eligible peer whose link to this host is clearly better than most, or null.</summary>
     private Connection? FindBestHost()
     {
-        var peers = RemoteConnections(includeConnecting: false).Where(c => !c.IsEmpty).ToList();
+        var peers = RemoteConnections(includeConnecting: false).Where(c => !c.IsEmpty && GetStats(c).Ping >= 0).ToList();
         if (peers.Count < 2)
             return null;
         var scores = peers.Select(LinkScore).OrderBy(score => score).ToList();

@@ -51,7 +51,7 @@ public sealed class LobbyConfig
     /// </summary>
     public bool Encrypted { get; set; }
 
-    /// <summary>The certificate and key an <see cref="Encrypted"/> lobby uses. Self-signed ones are generated on first use.</summary>
+    /// <summary>The certificate and key an <see cref="Encrypted"/> lobby uses. Self-signed ones are generated on first use, and again when a generated one has expired; hosting with an expired certificate of your own fails with an error.</summary>
     public TransportSecurity Security { get; set; } = new();
 
     /// <summary>Port to listen on.</summary>

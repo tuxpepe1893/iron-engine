@@ -2,18 +2,18 @@ namespace Iron.Networking;
 
 /// <summary>
 /// Wraps the transports a <see cref="NetworkSystem"/> creates. It measures the traffic of every peer
-/// (<see cref="ConnectionStats"/>) and applies the network conditions of <see cref="Networking.FakeLag"/>,
-/// <see cref="Networking.FakeJitter"/>, <see cref="Networking.FakePacketLoss"/> and
-/// <see cref="Networking.FakePacketDuplication"/> to what this machine sends, so they work on every transport and can
+/// (<see cref="ConnectionStats"/>) and applies the network conditions of <see cref="NetworkTuning"/> (by default
+/// <see cref="Networking.FakeLag"/>, <see cref="Networking.FakeJitter"/>, <see cref="Networking.FakePacketLoss"/> and
+/// <see cref="Networking.FakePacketDuplication"/>) to what this machine sends, so they work on every transport and can
 /// change while a session runs.
 /// </summary>
-internal sealed class MeteredTransportFactory(INetTransportFactory inner, Func<double> now, Action<byte, int, bool> observer) : INetTransportFactory
+internal sealed class MeteredTransportFactory(INetTransportFactory inner, Func<double> now, Action<byte, int, bool> observer, NetworkTuning tuning) : INetTransportFactory
 {
     public INetTransport CreateServer(NetworkTransportKind kind, int port, int maxClients, TransportSecurity? security = null) =>
-        new MeteredTransport(inner.CreateServer(kind, port, maxClients, security), now, observer);
+        new MeteredTransport(inner.CreateServer(kind, port, maxClients, security), now, observer, tuning);
 
     public INetTransport CreateClient(string target, TransportSecurity? security = null) =>
-        new MeteredTransport(inner.CreateClient(target, security), now, observer);
+        new MeteredTransport(inner.CreateClient(target, security), now, observer, tuning);
 }
 
 internal sealed class MeteredTransport : INetTransport, INetTransportListener
@@ -42,17 +42,19 @@ internal sealed class MeteredTransport : INetTransport, INetTransportListener
     private readonly INetTransport _inner;
     private readonly Func<double> _now;
     private readonly Action<byte, int, bool> _observer;
+    private readonly NetworkTuning _tuning;
     private readonly Dictionary<int, Peer> _peers = new();
     private readonly Peer _total = new();
     private readonly PriorityQueue<Action, (double Due, long Sequence)> _delayed = new();
     private double _lastReliableDue;
     private long _sequence;
 
-    public MeteredTransport(INetTransport inner, Func<double> now, Action<byte, int, bool> observer)
+    public MeteredTransport(INetTransport inner, Func<double> now, Action<byte, int, bool> observer, NetworkTuning tuning)
     {
         _inner = inner;
         _now = now;
         _observer = observer;
+        _tuning = tuning;
         inner.Listener = this;
     }
 
@@ -81,18 +83,18 @@ internal sealed class MeteredTransport : INetTransport, INetTransportListener
         if (data.Length > 0)
             _observer(data[0], data.Length, false);
         bool unreliable = (flags & NetFlags.Unreliable) != 0 && (flags & NetFlags.Reliable) == 0;
-        if (unreliable && Chance(Networking.FakePacketLoss))
+        if (unreliable && Chance(_tuning.EffectiveFakePacketLoss))
         {
             peer.Lost.Add(data.Length, now);
             _total.Lost.Add(data.Length, now);
             return;
         }
         // Reliable packets are never lost or duplicated (a real transport hides both), and keep their order.
-        int copies = unreliable && Chance(Networking.FakePacketDuplication) ? 2 : 1;
+        int copies = unreliable && Chance(_tuning.EffectiveFakePacketDuplication) ? 2 : 1;
         byte[]? copy = null;
         for (int i = 0; i < copies; i++)
         {
-            double delay = (Math.Max(0, Networking.FakeLag) + Random.Shared.NextDouble() * Math.Max(0, Networking.FakeJitter)) / 1000.0;
+            double delay = (Math.Max(0, _tuning.EffectiveFakeLag) + Random.Shared.NextDouble() * Math.Max(0, _tuning.EffectiveFakeJitter)) / 1000.0;
             if (delay <= 0 && _delayed.Count == 0)
             {
                 peer.AddDelay(0, now);
@@ -141,7 +143,9 @@ internal sealed class MeteredTransport : INetTransport, INetTransportListener
 
     public string GetAddress(int peerId) => _inner.GetAddress(peerId);
 
-    public float GetLatency(int peerId) => _inner.GetLatency(peerId) + (Math.Max(0, Networking.FakeLag) + Math.Max(0, Networking.FakeJitter) / 2f) / 1000f;
+    public float GetLatency(int peerId) => _inner.GetLatency(peerId) is var measured && measured < 0
+        ? measured
+        : measured + (Math.Max(0, _tuning.EffectiveFakeLag) + Math.Max(0, _tuning.EffectiveFakeJitter) / 2f) / 1000f;
 
     /// <summary>The transport's variance plus the measured variation of the delay simulated on this machine's sends.</summary>
     public float GetJitter(int peerId) => _inner.GetJitter(peerId) + (_peers.TryGetValue(peerId, out var peer) && _now() - peer.LastSend < JitterWindow ? (float)peer.DelayJitter : 0);
@@ -156,21 +160,26 @@ internal sealed class MeteredTransport : INetTransport, INetTransportListener
     }
 
     /// <summary>The measurements of one peer.</summary>
-    public ConnectionStats GetStats(int peerId) => _peers.TryGetValue(peerId, out var peer) ? Describe(peer, GetLatency(peerId), GetJitter(peerId), Loss(peerId, peer, _now())) : default;
+    public ConnectionStats GetStats(int peerId) => _peers.TryGetValue(peerId, out var peer) ? Describe(peer, GetLatency(peerId), GetJitter(peerId), Loss(peerId, peer, _now())) : new ConnectionStats { Ping = -1 };
 
-    /// <summary>Everything this transport sent and received; ping, jitter and loss are averaged over the peers.</summary>
+    /// <summary>Everything this transport sent and received; ping, jitter and loss are averaged over the peers (the ping over those measured).</summary>
     public ConnectionStats GetTotals()
     {
         double now = _now();
         float ping = 0, jitter = 0, loss = 0;
+        int measured = 0;
         foreach (var (peerId, peer) in _peers)
         {
-            ping += GetLatency(peerId);
+            if (GetLatency(peerId) is var latency and >= 0)
+            {
+                ping += latency;
+                measured++;
+            }
             jitter += GetJitter(peerId);
             loss += Loss(peerId, peer, now);
         }
         int count = Math.Max(1, _peers.Count);
-        return Describe(_total, ping / count, jitter / count, loss / count);
+        return Describe(_total, measured > 0 ? ping / measured : -1, jitter / count, loss / count);
     }
 
     private ConnectionStats Describe(Peer peer, float latency, float jitter, float loss)
@@ -178,7 +187,7 @@ internal sealed class MeteredTransport : INetTransport, INetTransportListener
         double now = _now();
         return new ConnectionStats
         {
-            Ping = latency * 1000f,
+            Ping = latency < 0 ? -1 : latency * 1000f,
             Jitter = jitter * 1000f,
             PacketLoss = loss,
             InBytesPerSecond = peer.In.BytesPerSecond(now),

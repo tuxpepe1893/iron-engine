@@ -7,7 +7,7 @@
 // input comes from an INetworkInput the engine installs (Godot's Input singleton), and pressed/released edges become
 // visible at the next frame of each context instead of being cleared at the end of it, so a frame that consumes an
 // edge never races the packet that brought it.
-// Synced with s&box d8a8c6ce: field flags, aim angles and mouse movement (s&box 6a65acc9, c55d1b20).
+// Synced with s&box 342a97b8: field flags, aim angles and mouse movement (s&box 6a65acc9, c55d1b20).
 
 using System.Numerics;
 

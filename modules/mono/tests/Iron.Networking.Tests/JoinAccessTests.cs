@@ -16,6 +16,8 @@ internal static partial class SessionTests
             KickedPlayersLoseTheirInvites();
             KickedPlayersCannotRegisterInvitesOnTheWayOut();
             HostLossKeepsThePassword();
+            PasswordVerifierGoesToSuccessorCandidatesOnly();
+            AnInviteJoinerCannotClaimTheVerifier();
             ClientInvitesAreLimited();
         }
         finally
@@ -174,10 +176,13 @@ internal static partial class SessionTests
         Networking.InviteAddress = "loopback:7000";
         try
         {
+            // Alice and bob give the password too, so they may take over (a player with only an invite code may not).
+            Networking.Password = "pw";
             var a = JoinWith(lan, "alice", host.Run(() => Networking.CreateInvite())!);
             string carolCode = a.Run(() => Networking.CreateInvite())!;
             lan.Pump(0.2);
             var b = JoinWith(lan, "bob", host.Run(() => Networking.CreateInvite())!);
+            Networking.Password = "";
             string daveCode = b.Run(() => Networking.CreateInvite())!;
             lan.Pump(0.2);
             Check(Joined(a) && Joined(b) && host.System.Access.HasToken(NetworkSystem.ParseInvite(carolCode).Token) && host.System.Access.HasToken(NetworkSystem.ParseInvite(daveCode).Token),
@@ -318,15 +323,12 @@ internal static partial class SessionTests
     {
         var lan = new Lan();
         var host = HostWith(lan, new LobbyConfig { Port = 7000, Password = "pw", ShareAddressesForHostMigration = true });
-        Networking.InviteAddress = "loopback:7000";
-        Networking.Password = "";
-        var a = JoinWith(lan, "alice", host.Run(() => Networking.CreateInvite())!, migrationPort: 7001);
         Networking.Password = "pw";
+        var a = JoinWith(lan, "alice", migrationPort: 7001);
         var b = JoinWith(lan, "bob", migrationPort: 7002);
         Networking.Password = "";
-        Networking.InviteAddress = null;
-        Check(Joined(a) && Joined(b), "alice is in on an invite code, bob with the password");
-        Check(a.Run(() => a.System.GetTable(NetworkSystem.LobbyTable).GetString("$password_verifier")).Length > 0, "the players have the password's verifier");
+        Check(Joined(a) && Joined(b), "alice and bob are in with the password");
+        Check(a.System.TakeoverVerifier.Length > 0, "the player who can take over has the password's verifier");
         Crash(lan, host, notifyPeers: true);
         bool done = lan.PumpUntil(() => a.Run(() => Networking.IsHost) && b.Run(() => Connection.Host?.Name) == "alice" && b.Run(() => Connection.All.Count) == 2, 10);
         if (!done) DumpLogs(lan);
@@ -340,6 +342,66 @@ internal static partial class SessionTests
         Networking.Password = "";
         Check(Joined(known), "the right password still gets in");
         Pass("after a lost host, a successor that never knew the password still checks it");
+    }
+
+    public static void PasswordVerifierGoesToSuccessorCandidatesOnly()
+    {
+        var lan = new Lan();
+        var host = HostWith(lan, new LobbyConfig { Port = 7000, Password = "pw", ShareAddressesForHostMigration = true });
+        Networking.Password = "pw";
+        var candidate = JoinWith(lan, "candidate", migrationPort: 7001);
+        var player = JoinWith(lan, "player", migrationPort: 0);
+        Networking.Password = "";
+        string verifier = host.System.Access.PasswordVerifier;
+        Check(verifier.Length > 0 && Joined(candidate) && Joined(player), "everyone is in");
+        foreach (var machine in new[] { host, candidate, player })
+            Check(machine.Run(() => machine.System.GetTable(NetworkSystem.LobbyTable).Entries.Keys.All(k => !k.Contains("verifier", StringComparison.Ordinal))), $"{machine.Name}: the lobby table every player receives carries no verifier");
+        Check(candidate.System.TakeoverVerifier == verifier, "the player who can take over gets it, on its own");
+        Check(player.System.TakeoverVerifier == "", "another player does not, so it cannot compute a join proof");
+
+        host.Run(() => host.System.SetPassword("other"));
+        lan.Pump(0.3);
+        Check(candidate.System.TakeoverVerifier == host.System.Access.PasswordVerifier && candidate.System.TakeoverVerifier != verifier && player.System.TakeoverVerifier == "", "a new password reaches the same player");
+        host.Run(() => host.System.SetPassword(""));
+        lan.Pump(0.3);
+        Check(candidate.System.TakeoverVerifier == "", "and clearing it clears the verifier");
+        candidate.Run(() => candidate.System.Shutdown("test"));
+        Check(candidate.System.TakeoverVerifier == "", "a player that leaves forgets it");
+
+        // Without the lobby sharing addresses for host loss nobody can take over, so nobody needs it.
+        var lan2 = new Lan();
+        var host2 = HostWith(lan2, new LobbyConfig { Port = 7000, Password = "pw" });
+        Networking.Password = "pw";
+        var other = JoinWith(lan2, "other", migrationPort: 7001);
+        Networking.Password = "";
+        Check(Joined(other) && other.System.TakeoverVerifier == "", "a lobby that does not migrate after a host loss hands it to nobody");
+        Pass("the password verifier is sent only to the players who can take over a lost host, not published to every player");
+    }
+
+    /// <summary>The migration port is the client's own claim: a player let in without the password cannot get the verifier with it.</summary>
+    public static void AnInviteJoinerCannotClaimTheVerifier()
+    {
+        var lan = new Lan();
+        var host = HostWith(lan, new LobbyConfig { Port = 7000, Privacy = LobbyPrivacy.Private, Password = "pw", ShareAddressesForHostMigration = true });
+        Networking.InviteAddress = "loopback:7000";
+        try
+        {
+            Networking.Password = "pw";
+            var trusted = JoinWith(lan, "trusted", host.Run(() => Networking.CreateInvite())!, migrationPort: 7001);
+            Networking.Password = "";
+            var invited = JoinWith(lan, "invited", host.Run(() => Networking.CreateInvite())!, migrationPort: 7002);
+            Check(Joined(trusted) && Joined(invited), "both are in");
+            Check(trusted.System.TakeoverVerifier == host.System.Access.PasswordVerifier, "the player who gave the password can take over");
+            Check(invited.System.TakeoverVerifier == "", "a player admitted with an invite code gets no verifier although it announced a port");
+            Check(host.Run(() => Connection.All.First(c => c.Name == "invited").MigrationPort) == 0
+                && invited.Run(() => Connection.All.First(c => c.Name == "invited").MigrationPort) == 0, "and is no successor candidate for anyone");
+            Pass("a password lobby gives the verifier only to players who proved the password");
+        }
+        finally
+        {
+            Networking.InviteAddress = null;
+            Networking.Password = "";
+        }
     }
 
     public static void ClientInvitesAreLimited()

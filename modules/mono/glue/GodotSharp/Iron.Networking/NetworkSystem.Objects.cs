@@ -6,7 +6,7 @@
 //   engine/Sandbox.Engine/Scene/Networking/NetworkObject.cs (DoOrphanedAction)
 // Adapted to Iron Engine: objects are engine objects resolved through INetworkWorld; ownership messages are
 // protocol messages validated by the host and relayed, applying the same rules on every peer.
-// Synced with s&box d8a8c6ce: objects destroyed during a handoff are not re-created from the older snapshot (s&box c199a7bc),
+// Synced with s&box 342a97b8: objects destroyed during a handoff are not re-created from the older snapshot (s&box c199a7bc),
 // and ownership changed since it was taken is kept (s&box aa1b4067).
 
 namespace Iron.Networking;
@@ -162,6 +162,11 @@ internal sealed partial class NetworkSystem
         if (source == null)
         {
             World.Log($"{World.GetName(root)} cannot be network spawned: it is neither a scene instance nor a type the networking source generator registered (a non-abstract Node type of the game assembly with a public or internal parameterless constructor) nor a built-in class.", true);
+            return false;
+        }
+        if (options.Owner is { IsEmpty: true })
+        {
+            World.Log($"{World.GetName(root)} cannot be owned by an empty connection.", true);
             return false;
         }
         var networkObject = new NetworkObject(this, root, Guid.NewGuid())
@@ -917,6 +922,8 @@ internal sealed partial class NetworkSystem
             case OwnershipKind.Assign:
                 if (networkObject.OwnerTransfer != OwnerTransfer.Takeover && !callerIsHost)
                     return false;
+                if (!CanOwn(target))
+                    return false;
                 newOwner = target;
                 break;
             case OwnershipKind.Drop:
@@ -936,6 +943,9 @@ internal sealed partial class NetworkSystem
             OnOwnerChanged(networkObject);
         return true;
     }
+
+    /// <summary>Host: whether <paramref name="id"/> is a connection that can own objects. An empty connection cannot: clients never hear of it.</summary>
+    private bool CanOwn(Guid id) => FindConnection(id) is not { IsEmpty: true };
 
     private void OnOwnerChanged(NetworkObject networkObject)
     {

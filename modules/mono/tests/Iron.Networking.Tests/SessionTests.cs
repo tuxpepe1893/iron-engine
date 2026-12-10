@@ -279,6 +279,7 @@ internal static partial class SessionTests
         RunChat();
         RunBandwidth();
         RunMigration();
+        RunTuning();
         return _passed;
     }
 

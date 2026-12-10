@@ -3,7 +3,7 @@
 //   engine/Sandbox.Engine/Scene/Networking/Rpc.InstanceRpc.cs (owner/host targeting, permission checks)
 // Adapted to Iron Engine: targets are (network object id, component id) and methods are found in the generated
 // NetworkTypeRegistry; filters are resolved to explicit recipient ids by the caller so the host can relay them.
-// Synced with s&box d8a8c6ce: RPC flags without a delivery mode are reliable (s&box 1ebe7ed3, #6995).
+// Synced with s&box 342a97b8: RPC flags without a delivery mode are reliable (s&box 1ebe7ed3, #6995).
 
 namespace Iron.Networking;
 

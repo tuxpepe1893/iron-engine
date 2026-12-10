@@ -6,7 +6,7 @@
 // successor opens a new listen server on the port it advertised when it joined, and the others reconnect to it
 // with their previous connection id so ownership survives. Unlike s&box, a host that crashes or times out is replaced
 // too: see NetworkSystem.HostLoss.cs.
-// Synced with s&box d8a8c6ce: what the successor makes or destroys during a handoff is kept (s&box c199a7bc), and so is
+// Synced with s&box 342a97b8: what the successor makes or destroys during a handoff is kept (s&box c199a7bc), and so is
 // ownership it changed since the snapshot was taken (aa1b4067). A host that is handing over refuses newcomers
 // (29163308, 14ecf7ef) and a join snapshot decides culling once per object (c6ee240c).
 // s&box fixes that do not apply to a star topology where every change goes through the host: dd0e73d8 (a peer ahead of
@@ -311,6 +311,7 @@ internal sealed partial class NetworkSystem
             Game = r.ReadString() ?? "",
         };
         config.Port = LocalConnection.MigrationPort > 0 ? LocalConnection.MigrationPort : (Networking.HostMigrationPort > 0 ? Networking.HostMigrationPort : TargetPort(ClientTarget));
+        AddLobbyData(config);
         _autoSwitchHeld = r.ReadBool();
         int objectCount = (int)r.ReadVarUInt();
         var snapshot = r.ReadRaw(r.Remaining).ToArray();
@@ -319,6 +320,17 @@ internal sealed partial class NetworkSystem
         _migration = MigrationPhase.BecomingHost;
         _migrationStarted = World.Now;
         _nextReconnectAttempt = World.Now + 0.1;
+    }
+
+    /// <summary>
+    /// The game's lobby data (<see cref="LobbyConfig.Data"/> and <see cref="Networking.SetData"/>) lives in the replicated
+    /// lobby table, so a successor rebuilds <paramref name="config"/>'s from it: its LAN reply and directory entry list it.
+    /// </summary>
+    private void AddLobbyData(LobbyConfig config)
+    {
+        foreach (var (key, value) in GetTable(LobbyTable).Entries)
+            if (!key.StartsWith('$'))
+                config.Data[key] = System.Text.Encoding.UTF8.GetString(value);
     }
 
     private void TryOpenSuccessorServer(double now)

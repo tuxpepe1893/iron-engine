@@ -1,6 +1,6 @@
 // Ported from Facepunch s&box (MIT, Copyright (c) 2025 Facepunch Studios Ltd):
 //   engine/Sandbox.Engine/Scene/Networking/DeltaSnapshots/SnapshotWire.cs (WritePosition/ReadPosition,
-//   WriteRotation/ReadRotation, WriteHalfVector3/ReadHalfVector3), at d8a8c6ce
+//   WriteRotation/ReadRotation, WriteHalfVector3/ReadHalfVector3), at 342a97b8
 // Adapted to Iron Engine: the codecs take plain floats so they work for Godot and System.Numerics vectors alike. The
 // position step is 1/1024 unit instead of 1/32: s&box units are inches (1/32 of one is 0.8 mm), Godot units are metres
 // (1/1024 of one is 1 mm), so both keep millimetre precision. A varint axis is still at most 3 bytes, which now covers

@@ -85,10 +85,21 @@ public sealed class GodotTransportFactory : INetTransportFactory
 
     private const string DtlsScheme = "dtls://";
 
-    /// <summary>The server's key and certificate; a self-signed pair is written first if the files are missing.</summary>
+    /// <summary>
+    /// The server's key and certificate; a self-signed pair is written first if the files are missing, or if the
+    /// certificate is a self-signed one of ours that has expired. An expired certificate of the user's is refused.
+    /// </summary>
     private static TlsOptions ServerOptions(TransportSecurity security)
     {
-        if (!FileAccess.FileExists(security.CertificatePath) || !FileAccess.FileExists(security.KeyPath))
+        bool exists = FileAccess.FileExists(security.CertificatePath) && FileAccess.FileExists(security.KeyPath);
+        if (exists && CertificateValidity.Problem(FileAccess.GetFileAsString(security.CertificatePath), DateTimeOffset.UtcNow, out bool ours) is { } problem)
+        {
+            if (!ours)
+                throw new InvalidOperationException($"The certificate {security.CertificatePath} {problem}, so clients could not connect. Renew it, or set TransportSecurity.CertificatePath to another one.");
+            GD.PushWarning($"The generated certificate {security.CertificatePath} {problem}: making a new one. Clients that pin the old one need the new one.");
+            exists = false;
+        }
+        if (!exists)
         {
             var crypto = new Crypto();
             var generated = crypto.GenerateRsa(2048);
@@ -371,7 +382,8 @@ public sealed class GodotNetTransport : INetTransport
             if (packetPeer != null)
                 return (float)packetPeer.GetStatistic(ENetPacketPeer.PeerStatistic.RoundTripTime) / 1000f;
         }
-        return 0f;
+        // Only ENet measures a round-trip time.
+        return -1f;
     }
 
     /// <inheritdoc />
