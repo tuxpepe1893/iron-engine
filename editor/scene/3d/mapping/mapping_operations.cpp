@@ -1208,7 +1208,7 @@ void MappingEditorPlugin::analyze_map() {
 
 // Ported from s&box hammer_find_hidden_faces: reports the faces buried in or pressed against solid
 // geometry, and with p_paint gives them the nodraw material in one undo step.
-void MappingEditorPlugin::find_hidden_faces(bool p_paint) {
+int MappingEditorPlugin::find_hidden_faces(bool p_paint) {
 	Vector<PolygonMeshInstance3D *> nodes;
 	Vector<MappingAnalysis::Source> sources = get_analysis_sources(&nodes, true);
 	Vector<Vector<int>> hidden = MappingAnalysis::find_hidden_faces(sources);
@@ -1257,6 +1257,7 @@ void MappingEditorPlugin::find_hidden_faces(bool p_paint) {
 		ur->commit_action(false);
 	}
 	analysis_report->set_text(vformat(p_paint ? TTR("%d hidden faces painted nodraw.\n%s") : TTR("%d hidden faces.\n%s"), count, text));
+	return count;
 }
 
 // ---------------------------------------------------------------------------

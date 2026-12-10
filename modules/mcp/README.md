@@ -12,6 +12,7 @@ Every tool with an `action` argument declares it as a JSON-schema enum; an unkno
 | `game_control` | Running game: `capture`, `click`, `type`, `trigger_action`, `inspect_live`, `wait`, `input`, `wait_frames`, `pause`, `time_scale` (property get/set and method calls on the live game go through `engine_api` with `context=game`) |
 | `engine_api` | Reflection and calls on any class, node, resource or autoload (see below) |
 | `ui_action` | Panorama UI |
+| `mapping_action` | Brush geometry in the open 3D scene with the editor's mapping tools (see below) |
 | `iron_cli` | The `iron` CLI: every command that is not `mcp_hidden` (`api` and `exec` are, and `shell`, `batch` and `mcp` are refused too); the stateless `game` commands run only with `project` naming another project; `command: "help"` returns the CLI schema |
 
 `project_config run` takes `scene`, `render` (`auto`, `headless`, `background`, `window`), `fixed_fps`, `quit_after` and `args`, and returns `pid`, `port`, `log`, `command_line`, `render`. `auto` uses `--background` when a display exists, otherwise `--headless`. Headless games cannot `capture` (they answer with an `unavailable` error). `fixed_fps` removes the frame pacing, so the game runs as fast as it can and reaches `quit_after` (a frame count) within seconds. A bridge call fails at once with `Game disconnected` when the game exits while it waits. `output` supports `tail` and `since`/`next_offset`. Bridge calls accept `timeout` (seconds, default 5, max 120).
@@ -26,6 +27,24 @@ Rendering needs a display server on Linux (X11 or Wayland); `auto` looks at `DIS
 
 `MCPServer.register_tool(name, description, input_schema, handler)` (callable from C#) adds a custom tool; `unregister_tool` removes it. The handler is a `Callable` that receives the arguments dictionary.
 
+### Mapping
+
+`mapping_action` is the scripted side of the [mapping editor](../../editor/scene/3d/mapping/README.md), like s&box's HammerTools MCP toolset. It needs a 3D scene open in the editor (`engine_api` `call` `EditorInterface.open_scene_from_path`; `save_scene` writes it) and switches the Mapping tools on by itself. Meshes are addressed by their path from the scene root; vectors are `[x, y, z]` in world space. Every edit is an undo step of the scene, as with the panel's buttons.
+
+| `action` | Does |
+| --- | --- |
+| `status`, `list_meshes`, `mesh_info` | The selection and tool, every mesh with its counts and bounds, one mesh's faces (index, material, normal, center, area, texture scale and offset) and optionally its vertices |
+| `list_primitives`, `create_primitive` | Box, Room, Wedge, Cylinder, Cone, Sphere, Stairs, Arch, Doorway, Plane, Torus fitted to `mins` and `maxs`, with `sides`, `wall` and `material` |
+| `create_mesh` | A mesh from `vertices` and `faces` (index lists, counter-clockwise from the front, or `{vertices, material}`) |
+| `select` | `node` or `nodes`, a `mode` (`object`, `vertex`, `edge`, `face`, `texture`) and `vertices`, `edges` (vertex pairs) or `faces`, with `add` to extend the selection |
+| `run` | One `operation` on the selection (`node`, `mode` and the selection arguments of `select` may come along): the selection commands, vertex, edge, face, texture and object operations of the panel, named like its buttons (`face_extrude`, `edge_bevel`, `face_bridge`, `texture_fit`, `object_union`, ...). `params` sets the fields the buttons read (`distance`, `segments`, `width`, `scale_u`, ...). Bevel and bridge are applied at once with the params. A failing edit is a `call_failed` error with the editor's message |
+| `set_material` | Paints the current selection, the `faces` of a `node`, or all faces of a `node` with a material path |
+| `clip` | Cuts `node` or `nodes` with the world plane `point`, `normal`, keeping `front`, `back` or `both` (a second node), with a `cap` |
+| `analyze` | `cost` (faces, triangles and area per mesh and material), `hidden_faces` (faces buried in other geometry) or `nodraw_hidden` (also painted nodraw) |
+| `undo`, `redo` | The scene's history |
+
+Not scripted: what needs a viewport or a file dialog (the block, wall, cable, mirror, path extrude and edge cut tools, brushes, the pivot and move modes, face copy and paste, mesh export and import).
+
 ## Resources and prompts
 
 Resources: `iron://cli/schema`, `iron://project/info`, `iron://project/settings`, `iron://scene/{path}`, `iron://api/singletons`, `iron://api/class/{name}`, `iron://docs/agents` (listed only when the project has an `AGENTS.md`), `iron://docs/llms` (only with an `LLMS.md`), `iron://game/log`. Prompts: `iron_new_feature`, `iron_debug_game`, `iron_add_physics_body`, `iron_new_project`.
@@ -36,4 +55,4 @@ The MCP server hosts a loopback TCP bridge (127.0.0.1 only) and the game it star
 
 ## Tests
 
-`<bin> --headless --test --test-case="*MCP*"`, `misc/iron/test_redot_mcp.py`, `misc/iron/test_mcp_engine_api.py` and, under a display, `xvfb-run -a misc/iron/test_mcp_game.py --engine <bin>`.
+`<bin> --headless --test --test-case="*MCP*"`, `misc/iron/test_redot_mcp.py`, `misc/iron/test_mcp_engine_api.py`, `misc/iron/test_mcp_mapping.py` (mapping_action against a headless editor) and, under a display, `xvfb-run -a misc/iron/test_mcp_game.py --engine <bin>`.

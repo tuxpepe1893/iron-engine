@@ -133,6 +133,10 @@ public:
 	/// Runs an Iron CLI request ({command, args} or {argv}) inside this engine and returns its envelope.
 	static Dictionary run_cli_request(const Dictionary &p_request);
 #endif
+#ifdef TOOLS_ENABLED
+	ToolResult tool_mapping_action(const Dictionary &p_args); // mcp_mapping.cpp
+	static void add_mapping_action_tool_definition(Array &r_tools);
+#endif
 #ifdef MODULE_PANORAMA_ENABLED
 	ToolResult tool_ui_action(const Dictionary &p_args); // mcp_panorama.cpp
 	static void add_ui_action_tool_definition(Array &r_tools);

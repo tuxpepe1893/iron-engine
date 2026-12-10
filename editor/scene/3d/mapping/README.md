@@ -175,6 +175,13 @@ where its command applies. These are s&box's mesh tool shortcuts (`[Shortcut]` a
 | F, M (vertex paint) | Color picker, toggle paint mode | not ported |
 | Enter, Space, Escape | Apply, apply and stay (clip), cancel the tools | Enter, Space (clip), Escape |
 
+## Scripting and MCP
+
+`MappingAutomation` (`mapping_automation.h`, ported from s&box's `HammerTools` MCP toolset) drives the same code as the panel's
+buttons from arguments: create primitives and meshes from polygons, select nodes and elements, run the operations by name, set
+materials, clip with a plane, analyze, undo. The MCP tool `mapping_action` (`modules/mcp`) calls it, see the module's README. The
+panel's fields (distance, segments, bevel width, texture scale, ...) are what the operations read, so `run` takes them as `params`.
+
 ## Tests
 
 - `tests/scene/test_mapping_move_modes.cpp`: the geometry (`mapping_move_modes.cpp`), run with `--headless --test`.
@@ -187,4 +194,6 @@ where its command applies. These are s&box's mesh tool shortcuts (`[Shortcut]` a
 - `tests/scene/test_polygon_mesh_collision.cpp`: the box, simplified hull and decomposed fits and the shapes the node and the compiler build.
 - `tests/scene/test_mapping_analysis.cpp`: the report, hidden faces, nodraw faces, decal placement and the OBJ and glTF round trips.
   The probe repeats export, import (with undo), the analysis buttons and a decal click in the real editor.
+- `python3 misc/iron/test_mcp_mapping.py`: every `mapping_action` action against a headless MCP server (creating, selecting,
+  extrude, bevel, texture alignment, materials, boolean, clip, analysis, undo and redo, and the error cases).
 - `python3 misc/iron/test_mapping.py`: the mesh geometry through the scripting API.

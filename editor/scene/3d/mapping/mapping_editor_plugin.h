@@ -256,6 +256,7 @@ private:
 	friend class MappingGizmoPlugin;
 	friend class MappingFastTextureDialog;
 	friend class MappingMaterialPalette;
+	friend class MappingAutomation;
 
 	Ref<MappingGizmoPlugin> gizmo_plugin;
 
@@ -599,7 +600,7 @@ private:
 	Label *analysis_report = nullptr;
 	Vector<MappingAnalysis::Source> get_analysis_sources(Vector<PolygonMeshInstance3D *> *r_nodes = nullptr, bool p_visible_only = false) const;
 	void analyze_map();
-	void find_hidden_faces(bool p_paint);
+	int find_hidden_faces(bool p_paint); // The number of hidden faces found.
 	// Decals: with Place Decal on, a click on a face adds a Decal lying on it (mapping_decal.h).
 	CheckBox *decal_place = nullptr;
 	CheckBox *decal_fit = nullptr;
@@ -673,6 +674,8 @@ private:
 	void update_brush_ui();
 	bool ray_to_work_plane(Camera3D *p_camera, const Vector2 &p_pos, Vector3 *r_point, Vector3 *r_view_normal) const;
 	void create_block(const AABB &p_bounds);
+	// A primitive filling p_bounds (world space) as a new node, shape as in the Block tool's list.
+	PolygonMeshInstance3D *create_primitive(int p_shape, const AABB &p_bounds, int p_sides, real_t p_wall, const Ref<Material> &p_material);
 	void apply_clip();
 	void brush_stroke(Camera3D *p_camera, const Vector2 &p_pos, bool p_invert, bool p_smooth);
 	void finish_brush(bool p_cancel);

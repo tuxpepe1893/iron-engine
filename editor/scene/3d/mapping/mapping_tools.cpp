@@ -230,61 +230,62 @@ EditorPlugin::AfterGUIInput MappingEditorPlugin::block_input(Camera3D *p_camera,
 }
 
 void MappingEditorPlugin::create_block(const AABB &p_bounds) {
-	Ref<Material> material = active_material ? Ref<Material>(active_material->get_edited_resource()) : Ref<Material>();
+	create_primitive(block_shape->get_selected(), p_bounds, int(block_sides->get_value()), block_wall->get_value(), active_material ? Ref<Material>(active_material->get_edited_resource()) : Ref<Material>());
+}
+
+PolygonMeshInstance3D *MappingEditorPlugin::create_primitive(int p_shape, const AABB &p_bounds, int p_sides, real_t p_wall, const Ref<Material> &p_material) {
 	AABB local(-p_bounds.size * 0.5, p_bounds.size);
-	int sides = int(block_sides->get_value());
-	real_t wall = block_wall->get_value();
 	Ref<PolygonMesh> mesh;
 	String name;
-	switch (block_shape->get_selected()) {
+	switch (p_shape) {
 		case 1:
-			mesh = PolygonMesh::create_hollow_box(local, wall, material);
+			mesh = PolygonMesh::create_hollow_box(local, p_wall, p_material);
 			name = "Room";
 			break;
 		case 2:
-			mesh = PolygonMesh::create_wedge(local, material);
+			mesh = PolygonMesh::create_wedge(local, p_material);
 			name = "Wedge";
 			break;
 		case 3:
-			mesh = PolygonMesh::create_cylinder(local, sides, true, material);
+			mesh = PolygonMesh::create_cylinder(local, p_sides, true, p_material);
 			name = "Cylinder";
 			break;
 		case 4:
-			mesh = PolygonMesh::create_cone(local, sides, material);
+			mesh = PolygonMesh::create_cone(local, p_sides, p_material);
 			name = "Cone";
 			break;
 		case 5:
-			mesh = PolygonMesh::create_sphere(local, sides, MAX(2, sides / 2), material);
+			mesh = PolygonMesh::create_sphere(local, p_sides, MAX(2, p_sides / 2), p_material);
 			name = "Sphere";
 			break;
 		case 6:
-			mesh = PolygonMesh::create_stairs(local, sides, true, material);
+			mesh = PolygonMesh::create_stairs(local, p_sides, true, p_material);
 			name = "Stairs";
 			break;
 		case 7:
-			mesh = PolygonMesh::create_arch(local, sides, wall, 180, material);
+			mesh = PolygonMesh::create_arch(local, p_sides, p_wall, 180, p_material);
 			name = "Arch";
 			break;
 		case 8:
-			mesh = PolygonMesh::create_doorway(local, Vector2(p_bounds.size.x * 0.4, p_bounds.size.y * 0.8), false, 8, material);
+			mesh = PolygonMesh::create_doorway(local, Vector2(p_bounds.size.x * 0.4, p_bounds.size.y * 0.8), false, 8, p_material);
 			name = "Doorway";
 			break;
 		case 9:
-			mesh = PolygonMesh::create_plane(local, 0, 0, material);
+			mesh = PolygonMesh::create_plane(local, 0, 0, p_material);
 			name = "Plane";
 			break;
 		case 10:
-			mesh = PolygonMesh::create_torus(local, sides, MAX(3, sides / 2), 0.25, material);
+			mesh = PolygonMesh::create_torus(local, p_sides, MAX(3, p_sides / 2), 0.25, p_material);
 			name = "Torus";
 			break;
 		default:
-			mesh = PolygonMesh::create_box(local, material);
+			mesh = PolygonMesh::create_box(local, p_material);
 			name = "Block";
 			break;
 	}
 	if (mesh.is_null() || mesh->get_face_count() == 0) {
 		status->set_text(TTR("This shape cannot be built with these dimensions."));
-		return;
+		return nullptr;
 	}
 	Transform3D xform(Basis(), p_bounds.get_center());
 	// World aligned textures, so neighboring blocks line up (Hammer default).
@@ -293,7 +294,7 @@ void MappingEditorPlugin::create_block(const AABB &p_bounds) {
 		all.push_back(f);
 	}
 	mesh->texture_align_to_grid(all, xform);
-	add_mesh_node(mesh, xform, name);
+	return add_mesh_node(mesh, xform, name);
 }
 
 // ---------------------------------------------------------------------------
