@@ -245,6 +245,21 @@ void MaterialStorage::material_free(RID p_rid) {
 	material_owner.free(p_rid);
 }
 
+// Like the GLES3 storage, these report a material that was freed.
+bool MaterialStorage::material_is_animated(RID p_material) {
+	ERR_FAIL_COND_V(!material_owner.owns(p_material), false);
+	return false;
+}
+
+bool MaterialStorage::material_casts_shadows(RID p_material) {
+	ERR_FAIL_COND_V(!material_owner.owns(p_material), false);
+	return false;
+}
+
+void MaterialStorage::material_update_dependency(RID p_material, DependencyTracker *p_instance) {
+	ERR_FAIL_COND(!material_owner.owns(p_material));
+}
+
 void MaterialStorage::material_set_shader(RID p_material, RID p_shader) {
 	DummyMaterial *material = material_owner.get_or_null(p_material);
 	ERR_FAIL_NULL(material);

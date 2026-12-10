@@ -5486,7 +5486,10 @@ void DisplayServerX11::process_events() {
 					// Ensure window focus on click.
 					// RevertToPointerRoot is used to make sure we don't lose all focus in case
 					// a subwindow and its parent are both destroyed.
-					if (!wd.no_focus && !wd.is_popup) {
+					// Not when the window is already focused: without a window manager the focus follows the pointer, and taking
+					// it explicitly makes the X server send FocusOut and FocusIn right behind the press. The FocusOut, handled
+					// before the release that the input buffer still holds, drops the mouse focus of the GUI and the release is lost.
+					if (!wd.no_focus && !wd.is_popup && !wd.focused) {
 						_set_input_focus(wd.x11_window, RevertToPointerRoot);
 					}
 

@@ -71,7 +71,7 @@ sealed class EnvironmentSuite
 	RenderResult Settle( FrameData frame, string png = null )
 	{
 		var result = renderer.Render( frame );
-		var bare = FrameBuilders.Bare( frame );
+		var bare = FrameBuilders.WithoutUpserts( frame );
 		var clock = Stopwatch.StartNew();
 		for ( int n = 1; n < 3 || result.ShadersPending; n++ )
 		{

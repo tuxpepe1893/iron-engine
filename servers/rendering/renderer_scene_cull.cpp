@@ -2184,6 +2184,11 @@ void RendererSceneCull::render_empty_scene(const Ref<RenderSceneBuffers> &p_rend
 #endif
 }
 
+// A material freed while an instance still references it counts as no material, so freeing a material and then its instances without a frame in between does not reach the storage with a stale RID.
+static RID _live_material(RID p_material) {
+	return RSG::material_storage->owns_material(p_material) ? p_material : RID();
+}
+
 void RendererSceneCull::_update_dirty_instance(Instance *p_instance) const {
 	if (p_instance->update_aabb) {
 		_update_instance_aabb(p_instance);
@@ -2196,11 +2201,11 @@ void RendererSceneCull::_update_dirty_instance(Instance *p_instance) const {
 			RSG::utilities->base_update_dependency(p_instance->base, &p_instance->dependency_tracker);
 		}
 
-		if (p_instance->material_override.is_valid()) {
+		if (_live_material(p_instance->material_override).is_valid()) {
 			RSG::material_storage->material_update_dependency(p_instance->material_override, &p_instance->dependency_tracker);
 		}
 
-		if (p_instance->material_overlay.is_valid()) {
+		if (_live_material(p_instance->material_overlay).is_valid()) {
 			RSG::material_storage->material_update_dependency(p_instance->material_overlay, &p_instance->dependency_tracker);
 		}
 
@@ -2216,7 +2221,7 @@ void RendererSceneCull::_update_dirty_instance(Instance *p_instance) const {
 		if (p_instance->base_type == RSE::INSTANCE_PARTICLES) {
 			// update the process material dependency
 
-			RID particle_material = RSG::particles_storage->particles_get_process_material(p_instance->base);
+			RID particle_material = _live_material(RSG::particles_storage->particles_get_process_material(p_instance->base));
 			if (particle_material.is_valid()) {
 				RSG::material_storage->material_update_dependency(particle_material, &p_instance->dependency_tracker);
 			}
@@ -2234,7 +2239,7 @@ void RendererSceneCull::_update_dirty_instance(Instance *p_instance) const {
 				can_cast_shadows = false;
 			}
 
-			if (p_instance->material_override.is_valid()) {
+			if (_live_material(p_instance->material_override).is_valid()) {
 				if (!RSG::material_storage->material_casts_shadows(p_instance->material_override)) {
 					can_cast_shadows = false;
 				}
@@ -2248,7 +2253,7 @@ void RendererSceneCull::_update_dirty_instance(Instance *p_instance) const {
 						bool cast_shadows = false;
 
 						for (int i = 0; i < p_instance->materials.size(); i++) {
-							RID mat = p_instance->materials[i].is_valid() ? p_instance->materials[i] : RSG::mesh_storage->mesh_surface_get_material(mesh, i);
+							RID mat = _live_material(p_instance->materials[i].is_valid() ? p_instance->materials[i] : RSG::mesh_storage->mesh_surface_get_material(mesh, i));
 
 							if (!mat.is_valid()) {
 								cast_shadows = true;
@@ -2279,7 +2284,7 @@ void RendererSceneCull::_update_dirty_instance(Instance *p_instance) const {
 
 						int sc = RSG::mesh_storage->mesh_get_surface_count(mesh);
 						for (int i = 0; i < sc; i++) {
-							RID mat = RSG::mesh_storage->mesh_surface_get_material(mesh, i);
+							RID mat = _live_material(RSG::mesh_storage->mesh_surface_get_material(mesh, i));
 
 							if (!mat.is_valid()) {
 								cast_shadows = true;
@@ -2317,7 +2322,7 @@ void RendererSceneCull::_update_dirty_instance(Instance *p_instance) const {
 
 						int sc = RSG::mesh_storage->mesh_get_surface_count(mesh);
 						for (int j = 0; j < sc; j++) {
-							RID mat = RSG::mesh_storage->mesh_surface_get_material(mesh, j);
+							RID mat = _live_material(RSG::mesh_storage->mesh_surface_get_material(mesh, j));
 
 							if (!mat.is_valid()) {
 								cast_shadows = true;
@@ -2343,7 +2348,7 @@ void RendererSceneCull::_update_dirty_instance(Instance *p_instance) const {
 				}
 			}
 
-			if (p_instance->material_overlay.is_valid()) {
+			if (_live_material(p_instance->material_overlay).is_valid()) {
 				can_cast_shadows = can_cast_shadows && RSG::material_storage->material_casts_shadows(p_instance->material_overlay);
 				is_animated = is_animated || RSG::material_storage->material_is_animated(p_instance->material_overlay);
 				p_instance->instance_uniforms.materials_append(p_instance->material_overlay);

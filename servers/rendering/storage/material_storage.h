@@ -78,6 +78,7 @@ public:
 	virtual RID material_allocate() = 0;
 	virtual void material_initialize(RID p_rid) = 0;
 	virtual void material_free(RID p_rid) = 0;
+	virtual bool owns_material(RID p_rid) = 0;
 
 	virtual void material_set_render_priority(RID p_material, int priority) = 0;
 	virtual void material_set_shader(RID p_shader_material, RID p_shader) = 0;

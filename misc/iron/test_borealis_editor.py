@@ -282,6 +282,7 @@ def main():
                 started = time.monotonic()
                 deadline = time.monotonic() + args.timeout
                 rows, viewport = None, None
+                clicked = False
                 while time.monotonic() < deadline and editor.poll() is None:
                     time.sleep(6)
                     rows = screenshot(display, shot)
@@ -290,13 +291,16 @@ def main():
                     print(f"  t+{time.monotonic() - started:.0f}s viewport: {viewport}, scene visible: {scene_visible(rows, viewport)}, yellow pixels: {outline}", flush=True)
                     if not scene_visible(rows, viewport):
                         continue
-                    if outline <= 150 * scale_for(viewport):
-                        # Select the red box by clicking it in the viewport. A click can be lost while the editor is stalled
-                        # (run-time shader compiles, GPU waits on a loaded machine) and the selection can be dropped, so click
-                        # again on every poll until the outline shows.
+                    if not clicked:
+                        # Select the red box by clicking it in the viewport once. The editor can be stalled for seconds (run-time
+                        # shader compiles, GPU waits on a loaded machine): the click must still select the box, and the outline
+                        # shows with the next frame the editor draws.
                         click(display, *red_box_center(rows, viewport))
+                        clicked = True
                         # Keep the pointer out of the viewport and off the controls: it hovers nothing in the screen's corner.
                         move_pointer(display, 1, 1)
+                        continue
+                    if outline <= 150 * scale_for(viewport):
                         continue
                     time.sleep(3)  # let the frame settle
                     rows = screenshot(display, shot)

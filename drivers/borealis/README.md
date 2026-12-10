@@ -493,7 +493,8 @@ stand-ins meanwhile, and is cached afterwards in the cache dir.
 
 
 The harness (`tests/Iron.Borealis.Harness`, `--frames` for the FrameData scenes) drives `SceneRenderer` directly and checks
-pixels. `FrameReader`, `Host` and `GodotPlugins.InitializeBorealis` need GodotSharp; they compile against it (define
+pixels. `--soak FRAMES [--resize]` (`SoakSuite.cs`) renders one scene for many frames and prints the process memory, to tell
+renderer-side native memory growth from the engine's (see "Resident memory under software Vulkan"). `FrameReader`, `Host` and `GodotPlugins.InitializeBorealis` need GodotSharp; they compile against it (define
 `IRON_GODOT`) but have not been run against a live engine.
 
 `--environment` (`EnvironmentSuite.cs`, 104 checks, all passing with Mesa lavapipe) checks pixels: clear and custom colour, alpha 0
@@ -502,6 +503,16 @@ the panorama's bands, rotation and HDR values, ambient-only lighting for each so
 tone passthrough, and sky churn (version changes and frees leave GPU memory stable). Sky probe checks (`--environment`, "sky probe"): directional ambient from a panorama (left, front, rotated), the drawn sky and the ambient turn together, metal
 spheres reflecting the zenith and near the horizon, reflection source disabled, ambient energy, background energy and sky contribution.
 Not verified: real windowed GPUs (only lavapipe).
+
+Resident memory under software Vulkan (issue 273): in the engine on lavapipe/llvmpipe, RSS climbs by tens of KiB per rendered
+frame to about 1.4 GB and then flattens. It is not a leak. The live malloc heap is flat (heaptrack, 600 versus 1500 frames: 487.34
+versus 487.20 MiB live), the managed heap is not involved (a 16 MiB gen0 budget and a 256 MiB heap limit change nothing), the
+renderer alone reaches the same plateau within 250 frames (`--soak 3000`: anonymous memory 1360 MiB at frame 250, 1409 MiB from
+frame 500, RSS +9 MiB between frames 500 and 3000; it does not show the engine's slow climb, only that the plateau is the same and
+nothing grows past it), the growth is new 64 MiB glibc thread arenas, and
+`malloc_trim(0)` called on the running engine returned 252 MiB at once (1698 to 1446 MiB). The memory is freed but
+kept by glibc's per-thread arenas (not verified on a hardware driver). The harness shows no growth past the plateau; it does not
+prove Borealis retains nothing below it.
 
 ## Shader precompile
 

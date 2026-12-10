@@ -24,6 +24,7 @@ using Sandbox;
 //   --geometry       run the geometry suite (GeometrySuite.cs): lines, points, vertex colours, multimesh, skinning, blend shapes, alpha
 //   --frames         run the FrameData scenes (FrameSuite.cs) instead of the phase 1 scene
 //   --environment    run the environment scenes (EnvironmentSuite.cs): background, skies, ambient, fog
+//   --soak FRAMES    render one scene for FRAMES frames without the engine and print the process memory (SoakSuite.cs); --resize changes the size every frame
 //   --timeout SEC    how long to wait for shader compiles (default 600)
 const int W = 800, H = 500;
 
@@ -36,6 +37,8 @@ var shadersSuite = false;
 var materialsSuite = false;
 var environmentSuite = false;
 var geometrySuite = false;
+var soakFrames = 0;
+var soakResize = false;
 for ( int i = 0; i < args.Length; i++ )
 {
 	switch ( args[i] )
@@ -45,6 +48,8 @@ for ( int i = 0; i < args.Length; i++ )
 		case "--materials": materialsSuite = true; break;
 		case "--environment": environmentSuite = true; break;
 		case "--geometry": geometrySuite = true; break;
+		case "--soak": soakFrames = int.Parse( args[++i] ); break;
+		case "--resize": soakResize = true; break;
 		case "--cache": cacheArg = args[++i]; break;
 		case "--png": pngArg = args[++i]; break;
 		case "--validation": validation = true; break;
@@ -78,6 +83,12 @@ if ( shadersSuite )
 	var code = new ShaderSuite( device, Path.GetDirectoryName( Path.GetFullPath( pngPath ) ), TimeSpan.FromSeconds( timeout ) ).Run();
 	lock ( messages ) { Console.WriteLine( $"driver messages: {messages.Count}" + string.Concat( messages.Take( 5 ).Select( m => "\n      " + m ) ) ); }
 	return code;
+}
+
+if ( soakFrames > 0 )
+{
+	var renderer = new SceneRenderer( device, new RendererSettings { Validation = validation, Message = m => { lock ( messages ) messages.Add( m ); Console.WriteLine( "  message: " + m ); } } );
+	return SoakSuite.Run( renderer, soakFrames, soakResize, TimeSpan.FromSeconds( timeout ) );
 }
 
 if ( geometrySuite )
