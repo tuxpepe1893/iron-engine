@@ -50,6 +50,9 @@ TEST_CASE("[Editor][ScriptTextEditor] Dropped names follow C# naming and strings
 	CHECK(ScriptTextEditor::csharp_member_name("enemy_scene") == "EnemyScene");
 	CHECK(ScriptTextEditor::csharp_member_name("Main Camera") == "MainCamera");
 	CHECK(ScriptTextEditor::csharp_member_name("2d_sprite").is_valid_unicode_identifier());
+	CHECK(ScriptTextEditor::csharp_member_name("name", "Node") == "NameMember");
+	CHECK(ScriptTextEditor::csharp_member_name("position", "Node2D") == "PositionMember");
+	CHECK(ScriptTextEditor::csharp_member_name("Title", "Node") == "Title");
 	CHECK(ScriptTextEditor::csharp_string_literal("res://a\"b\\c") == "\"res://a\\\"b\\\\c\"");
 }
 

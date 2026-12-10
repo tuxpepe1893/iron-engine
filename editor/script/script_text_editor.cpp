@@ -2069,8 +2069,16 @@ String ScriptTextEditor::csharp_string_literal(const String &p_text) {
 	return p_text.c_escape().quote();
 }
 
-String ScriptTextEditor::csharp_member_name(const String &p_name) {
-	return p_name.to_pascal_case().validate_unicode_identifier();
+String ScriptTextEditor::csharp_member_name(const String &p_name, const StringName &p_base_class) {
+	String name = p_name.to_pascal_case().validate_unicode_identifier();
+	if (!p_base_class.is_empty()) {
+		// Do not hide a member the script inherits (a node named "Name" would otherwise hide Node.Name).
+		const StringName snake = name.to_snake_case();
+		if (ClassDB::has_property(p_base_class, snake) || ClassDB::has_method(p_base_class, snake) || ClassDB::has_signal(p_base_class, snake)) {
+			name += "Member";
+		}
+	}
+	return name;
 }
 
 String ScriptTextEditor::csharp_get_node(const String &p_type, const String &p_path) {
@@ -2104,7 +2112,7 @@ static String _get_drop_type(const Object *p_object) {
 	return custom_class_name.is_empty() ? p_object->get_class() : String(custom_class_name);
 }
 
-static String _get_dropped_resource_as_member(const Ref<Resource> &p_resource, bool p_create_field, bool p_allow_uid) {
+static String _get_dropped_resource_as_member(const Ref<Resource> &p_resource, bool p_create_field, bool p_allow_uid, const StringName &p_base_class) {
 	String path = p_resource->get_path();
 	if (p_allow_uid) {
 		ResourceUID::ID id = ResourceLoader::get_resource_uid(path);
@@ -2122,7 +2130,7 @@ static String _get_dropped_resource_as_member(const Ref<Resource> &p_resource, b
 	if (variable_name.is_empty()) {
 		variable_name = p_resource->get_path().get_file().get_basename();
 	}
-	return ScriptTextEditor::csharp_resource_field(type, ScriptTextEditor::csharp_member_name(variable_name), path);
+	return ScriptTextEditor::csharp_resource_field(type, ScriptTextEditor::csharp_member_name(variable_name, p_base_class), path);
 }
 
 String ScriptTextEditor::_get_dropped_resource_as_exported_member(const Ref<Resource> &p_resource, const Vector<ObjectID> &p_script_instance_obj_ids) {
@@ -2131,7 +2139,7 @@ String ScriptTextEditor::_get_dropped_resource_as_exported_member(const Ref<Reso
 		variable_name = p_resource->get_path().get_file().get_basename();
 	}
 
-	variable_name = csharp_member_name(variable_name);
+	variable_name = csharp_member_name(variable_name, Ref<Script>(edited_res)->get_instance_base_type());
 	const String class_name = _get_drop_type(p_resource.ptr());
 
 	for (ObjectID obj_id : p_script_instance_obj_ids) {
@@ -2192,7 +2200,7 @@ void ScriptTextEditor::drop_data_fw(const Point2 &p_point, const Variant &p_data
 				String warning = TTR("Preloading internal resources is not supported.");
 				EditorToaster::get_singleton()->popup_str(warning, EditorToaster::SEVERITY_ERROR);
 			} else {
-				text_to_drop = _get_dropped_resource_as_member(resource, is_empty_line, allow_uid);
+				text_to_drop = _get_dropped_resource_as_member(resource, is_empty_line, allow_uid, Ref<Script>(edited_res)->get_instance_base_type());
 			}
 		} else if (export_drop_modifier_pressed) {
 			Vector<ObjectID> obj_ids = _get_objects_for_export_assignment();
@@ -2221,7 +2229,7 @@ void ScriptTextEditor::drop_data_fw(const Point2 &p_point, const Variant &p_data
 				}
 
 				if (member_drop_modifier_pressed) {
-					parts.append(_get_dropped_resource_as_member(resource, is_empty_line, allow_uid));
+					parts.append(_get_dropped_resource_as_member(resource, is_empty_line, allow_uid, Ref<Script>(edited_res)->get_instance_base_type()));
 				} else if (export_drop_modifier_pressed) {
 					Vector<ObjectID> obj_ids = _get_objects_for_export_assignment();
 					parts.append(_get_dropped_resource_as_exported_member(resource, obj_ids));
@@ -2278,7 +2286,7 @@ void ScriptTextEditor::drop_data_fw(const Point2 &p_point, const Variant &p_data
 
 				const bool is_unique = node->is_unique_name_in_owner() && (node->get_owner() == sn || node->get_owner() == sn->get_owner());
 				const String path = is_unique ? "%" + String(node->get_name()) : String(sn->get_path_to(node));
-				text_to_drop += csharp_node_property(_get_drop_type(node), csharp_member_name(node->get_name()), path);
+				text_to_drop += csharp_node_property(_get_drop_type(node), csharp_member_name(node->get_name(), script->get_instance_base_type()), path);
 				if (i < nodes.size() - 1) {
 					text_to_drop += "\n";
 				}
@@ -2297,7 +2305,7 @@ void ScriptTextEditor::drop_data_fw(const Point2 &p_point, const Variant &p_data
 					continue;
 				}
 
-				const String variable_name = csharp_member_name(node->get_name());
+				const String variable_name = csharp_member_name(node->get_name(), script->get_instance_base_type());
 				const String class_name = _get_drop_type(node);
 				text_to_drop += csharp_exported_property(class_name, variable_name) + "\n";
 
