@@ -654,12 +654,14 @@ public static partial class PassSyntax
 			SurfaceBlend.Additive => ("SRC_ALPHA", "ONE"),
 			SurfaceBlend.Multiply => ("ZERO", "SRC_COLOR"),
 			SurfaceBlend.Mod2x => ("DEST_COLOR", "SRC_COLOR"),
+			SurfaceBlend.Subtract => ("SRC_ALPHA", "ONE"),
 			_ => ("DEST_COLOR", "ONE"),
 		};
 
 		yield return "RenderState( BlendEnable, true );";
 		yield return $"RenderState( SrcBlend, {source} );";
 		yield return $"RenderState( DstBlend, {destination} );";
+		if ( blend == SurfaceBlend.Subtract ) yield return "RenderState( BlendOp, REV_SUBTRACT );";
 	}
 
 	/// <summary>A post-process module's stages: the engine's fullscreen vertex stage and a pixel entry calling the struct's Shade.</summary>

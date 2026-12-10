@@ -155,7 +155,7 @@ public sealed class BorealisDevice : IDisposable
 	/// <summary>A lit material of one colour with the default white colour, flat normal and white occlusion textures.</summary>
 	public GpuMaterial CreateLitMaterial( string name, Color color )
 	{
-		var material = backend.CreateMaterial( name, color );
+		var material = backend.CreateColorMaterial( name, color );
 		backend.SetTextureOnMaterial( material, "g_tColor", white );
 		backend.SetTextureOnMaterial( material, "g_tNormal", flat );
 		backend.SetTextureOnMaterial( material, "g_tAmbientOcclusion", white );
@@ -167,15 +167,6 @@ public sealed class BorealisDevice : IDisposable
 	/// <c>shaders/atmosphere_sky.shader</c>, which draws the procedural sky when set as <c>SceneLighting.SkyMaterial</c>).
 	/// </summary>
 	public GpuMaterial CreateShaderMaterial( string shaderPath ) => backend.MaterialFromShader( shaderPath );
-
-	/// <summary>
-	/// A material of the surface shader <paramref name="shaderPath"/> (<c>shaders/iron_vertex_color.shader</c>) with its defaults, values and
-	/// textures set on it afterwards. Always call this and not <c>Backend.CreateMaterial( name, shader )</c>: <see cref="BackendDevice"/>
-	/// declares <c>CreateMaterial( string, Color )</c>, so C# overload resolution ignores the base class's (string, string) overload
-	/// (an override is not a declaration of the derived type) and converts the shader path to a <see cref="Color"/>: a white standard
-	/// material, silently.
-	/// </summary>
-	public GpuMaterial CreateSurfaceMaterial( string name, string shaderPath ) => ((GpuDevice)backend).CreateMaterial( name, shaderPath );
 
 	/// <summary>
 	/// Starts compiling a surface shader (<c>shaders/x.shader</c>) now instead of at its first draw, so it is ready (or has

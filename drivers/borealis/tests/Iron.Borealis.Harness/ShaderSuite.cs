@@ -47,7 +47,7 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 	/// <summary>A surface shader's material (<c>shaders/x.shader</c>) with the colour, normal and occlusion textures a surface reads.</summary>
 	GpuMaterial Surface( string name, string shader, Color tint, GpuTexture color = null, params (string feature, int value)[] features )
 	{
-		var m = device.CreateSurfaceMaterial( name, shader );
+		var m = backend.CreateMaterial( name, shader );
 		// Surface shaders compile lazily and draw a stand-in meanwhile, which would let a pixel check pass without the shader: force it.
 		if ( shader.Contains( "iron_" ) || shader.Contains( "vertex_color" ) ) ForceCompile( shader );
 		backend.SetValueOnMaterial( m, "g_vColorTint", new[] { tint.r, tint.g, tint.b, 0f } );
@@ -223,6 +223,11 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		Check( "iron_vertex_color (unlit) is the texture times the tint, unlit", Near( c6, 0f, f, 0f, 0.02f ), $"{Fmt( c6 )}, vertex colour {f:F3}" );
 		var c7 = At( image, ColumnOf( -240 ), row );
 		Check( "iron_vertex_color (unlit) is opaque: a red tint replaces the backdrop", Near( c7, f, 0f, 0f, 0.02f ), Fmt( c7 ) );
+		// BackendDevice used to declare CreateMaterial( string, Color ), which hid CreateMaterial( string, string ) for a caller typed as
+		// BackendDevice: a shader path became a colour string and the material a plain standard one (patch 0013 renamed it).
+		var hidden = typeof( BackendDevice ).GetMethods( System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly )
+			.Where( m => m.Name == "CreateMaterial" && m.GetParameters() is [{ ParameterType: var a }, { ParameterType: var b }] && a == typeof( string ) && b == typeof( Color ) ).ToList();
+		Check( "BackendDevice declares no CreateMaterial( string, Color ) that hides the shader path overload", hidden.Count == 0, $"{hidden.Count} declared" );
 		Check( "vertex_color and iron_vertex_color compiled without errors", surfaceErrors.Count == 0, string.Join( "; ", surfaceErrors ) );
 		// line.shader reads its colour from the vertex stream, which MeshVertex does not have: alpha is 0 and every pixel clips, so the
 		// backdrop shows. This only proves the shader compiles and its draw runs (the lines of the engine come with colours).
@@ -262,7 +267,7 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 
 		// The cube map variant: compiles and draws; a cube render target cannot be filled from data yet, so it samples black.
 		var cube = backend.CreateTexture( new TextureDesc { Width = 16, Height = 16, Depth = 1, Format = TextureFormat.RGBA8888, Samples = 1, Mips = 1, Cube = true, RenderTarget = true }, "cube" );
-		var cubeMaterial = device.CreateSurfaceMaterial( "cube sky", "shaders/iron_sky_panorama.shader" );
+		var cubeMaterial = backend.CreateMaterial( "cube sky", "shaders/iron_sky_panorama.shader" );
 		backend.SetFeaturesOnMaterial( cubeMaterial, new Dictionary<string, int> { ["F_CUBEMAP"] = 1 } );
 		backend.SetTextureOnMaterial( cubeMaterial, "g_tSkyCube", cube );
 		world.Lighting.SkyMaterial = cubeMaterial;

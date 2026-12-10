@@ -5,8 +5,7 @@
 // Copyright (c) Iron Engine contributors. MIT licensed (see the repository's LICENSE).
 //
 // The mesh colour arrives as the surface's Varyings (the vertex stage converts it from sRGB, so it interpolates in linear space),
-// is multiplied into the albedo, and its alpha into the opacity of alpha tested and blended materials. Create its materials with
-// BorealisDevice.CreateSurfaceMaterial (not Backend.CreateMaterial( name, shader ), which resolves to the Color overload).
+// is multiplied into the albedo, and its alpha into the opacity of alpha tested and blended materials.
 import sbox.surface.v1;
 
 public struct IronVertexColorPaint

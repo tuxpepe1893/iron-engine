@@ -171,13 +171,7 @@ change without notice and are copied again every 30 frames. Proxy textures resol
 `srgb` flag is true once a material samples it with the `source_color` hint. Texture ids come from their own pool and are
 freed through `freed.textures` after the engine freed the texture (checked every 120 renders).
 
-Extension (additive, optional): `Material.textures[name]` also carries `filter` (`ShaderLanguage::TextureFilter` of the
-uniform: 0 nearest, 1 linear, 2 nearest mipmap, 3 linear mipmap, 4 nearest mipmap anisotropic, 5 linear mipmap
-anisotropic, -1/default for the project default) and `repeat` (`ShaderLanguage::TextureRepeat`: 0 disabled, 1 enabled,
-2 mirrored), the sampler state of the shader uniform. `Materials.cs` maps the `filter` of the albedo texture to the standard
-shader's `F_IRON_TEXTURE_FILTER` (shader patch 0012): nearest and nearest mipmap to a point sampler, linear to bilinear, linear
-mipmap to trilinear, the rest (anisotropic, project default) to the native anisotropic sampler. It applies to the colour and
-normal textures; the other textures keep their fixed samplers, and `repeat` is not read (every texture wraps).
+Extension (additive, optional): `Material.textures[name]` also carries `filter` (`ShaderLanguage::TextureFilter` of the uniform: 0 nearest, 1 linear, 2 nearest mipmap, 3 linear mipmap, 4 nearest mipmap anisotropic, 5 linear mipmap anisotropic, 6 or -1 the project default) and `repeat` (`ShaderLanguage::TextureRepeat`: 0 disabled, 1 enabled, 2 the project default, repeat; shaders have no mirrored repeat), the sampler state of the shader uniform. `Materials.cs` (`SamplerSlot`) makes one Borealis sampler per filter and repeat (nearest and linear without mipmaps, the mipmap variants with, clamp or wrap), and sets its bindless slot plus one in the standard shader's `IronSampler` (shader patch 0015) which the shader uses for every texture it samples (colour, normal, metallic, roughness, occlusion, emission; also the fallback/ShaderMaterial texture). A BaseMaterial3D has one filter and repeat for all its textures; a shader material takes the first texture's. The project default filter, anisotropic filters with repeat leave `IronSampler` 0 (the shader's own anisotropic or trilinear wrapping samplers).
 
 The second uv set: `ambient_occlusion` (`ao_on_uv2`) and `emission_on_uv2` turn on the standard shader's `F_SECONDARY_UV` and read
 the mesh's `uv2` (harness: emission; the occlusion path is not checked by a test). A mesh without `uv2` repeats `uv`.
@@ -259,7 +253,7 @@ the layouts Borealis expects (hemi-octahedral normal + roughness, colour alpha a
 * albedo colour / texture, `uv1_scale` / `uv1_offset`, `unshaded` (F_UNLIT), `fog_disabled`, metallic, roughness (+ channel
   texture), normal map (+ scale; green flipped for Borealis, tangents computed when the mesh has none), emission (+ energy,
   add or multiply), ambient occlusion (+ light affect), ORM textures.
-* alpha blend (F_TRANSLUCENT), alpha scissor (F_ALPHA_TEST), additive (F_TRANSLUCENT + F_ADDITIVE_BLEND), cull disabled
+* alpha blend (F_TRANSLUCENT), subtract (reverse subtract of colour times alpha) and multiply (destination times colour) through `IronSubtractBlend` / `IronMultiplyBlend` (patches 0014 and 0015), alpha scissor (F_ALPHA_TEST), additive (F_TRANSLUCENT + F_ADDITIVE_BLEND), cull disabled
   (F_RENDER_BACKFACES), cull front (mesh with reversed winding).
 * `next_pass` chains (up to 8) and the instance overlay are extra mesh objects drawn after the surface (render order =
   material priority + pass index); they cast no shadows. The instance material override replaces the surface material.
@@ -268,7 +262,7 @@ the layouts Borealis expects (hemi-octahedral normal + roughness, colour alpha a
 
 Unsupported (silently approximated or warned once): clearcoat, rim, anisotropy, heightmap, detail, subsurface, backlight,
 refraction, specular / metallic_specular, triplanar, `shadows_disabled`, depth draw / test flags,
-sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor, linear (non source_color) textures bound as sRGB by the fallback.
+alpha of the albedo with alpha scissor, linear (non source_color) textures bound as sRGB by the fallback.
 
 Lights track: the diffuse term is Lambert (shader patch 0007), so a white surface facing a Godot energy 1 light reads 1.0.
 
@@ -337,7 +331,7 @@ these features do not exist. `get_renderer_features()` reports every entry as `f
   mode other than normal, wireframe, unshaded and overdraw (`debug_draw_other_modes`: they render like the normal mode).
 * Materials (`BaseMaterial3D` features approximated or ignored, each warned once): clearcoat, rim, anisotropy, heightmap, detail,
   subsurface, backlight, refraction, specular / metallic_specular, triplanar, `shadows_disabled`, depth draw
-  and test flags, sub and mul blend (drawn as alpha), alpha of the albedo with alpha scissor.
+  and test flags, alpha of the albedo with alpha scissor.
 
 Limits of what is drawn:
 
@@ -424,9 +418,9 @@ checked by `--geometry` (`tests/Iron.Borealis.Harness/GeometrySuite.cs`, pixel c
   (`pooled: false`) when the skeleton or the weights change.
 * Instance alpha below 1 (and visibility-range fade, which arrives as `alpha`) uses a translucent copy of the material:
   `MaterialTable.Entry.ForceTranslucent` makes `Apply` set `F_TRANSLUCENT`; a material track that rewrites `Apply` must keep that.
-* Wireframe debug draw: `RenderView.Wireframe`.
+* Wireframe debug draw: `RenderView.Wireframe` draws lines with each material's own pixel shader (patch 0016: material colour, as Godot's; Borealis' tools stage drew constant white) and `SceneRenderer` turns the depth prepass off for it: the prepass filled the faces, so back lines were hidden and front lines z-fought into the dashes that were first taken for a lavapipe artifact. Lines are 1 px.
 * Additive API: `BorealisDevice.CompileSurface(shader, out error)` forces a surface compile (surfaces otherwise draw stand-ins).
-* `BorealisDevice.CreateSurfaceMaterial(name, shaderPath)` makes a material of a game surface shader. Do not call `CreateMaterial(name, "shaders/x.shader")` on a `BackendDevice`: its `(string, Color)` overload hides the base `(string, string)` one, the path is taken as a colour string, and the result is a standard material (this is why vertex colours drew black before: not a shader or layout bug).
+* `Backend.CreateMaterial(name, "shaders/x.shader")` makes a material of a game surface shader. The colour overload of `BackendDevice` is `CreateColorMaterial` (patch 0013; it used to be a `CreateMaterial( string, Color )` that hid the shader path overload, took the path as a colour and silently made a standard material, which is why vertex colours drew black before).
 
 Known gaps:
 

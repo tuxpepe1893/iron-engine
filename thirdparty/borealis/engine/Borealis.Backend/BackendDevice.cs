@@ -2746,7 +2746,7 @@ public sealed partial class BackendDevice : GpuDevice, IDisposable
 	/// <c>materials/default/white.vmat</c> (standard, white, flat normal) tinted with <paramref name="albedo"/>, or the
 	/// standard surface with that tint where it isn't built.
 	/// </summary>
-	public GpuMaterial CreateMaterial( string name, Color albedo )
+	public GpuMaterial CreateColorMaterial( string name, Color albedo )
 	{
 		var values = new Dictionary<string, float[]>( StringComparer.OrdinalIgnoreCase ) { ["g_vColorTint"] = [albedo.r, albedo.g, albedo.b, 0] };
 		if ( Content.Find( "materials/default/white.vmat" ) is not null ) return LoadMaterial( "materials/default/white.vmat", values, name );

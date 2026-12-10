@@ -43,11 +43,19 @@ internal static class ToolsViewStage
 
 	/// <summary>The pass to draw and cache: ordinary material draws until the tools stage is ready.</summary>
 	public static ToolsPass ReadyPass( ShaderLibrary shaders, ToolsPass pass )
-		=> pass != ToolsPass.None && Of( shaders ) is not null ? pass : ToolsPass.None;
+		=> pass == ToolsPass.Wireframe || pass != ToolsPass.None && Of( shaders ) is not null ? pass : ToolsPass.None;
 
-	/// <summary>Apply the tools pixel shader and write only the first colour target. Wireframe uses lines and overdraw uses additive blending with depth and stencil disabled.</summary>
+	/// <summary>Apply the tools pixel shader and write only the first colour target. Wireframe only draws lines with the draw's own pixel shader (Iron Engine) and overdraw uses additive blending with depth and stencil disabled.</summary>
 	public static void Apply( ShaderLibrary shaders, ref GraphicsPipelineInfo info, ToolsPass pass, uint shaderColor )
 	{
+		// Iron Engine: wireframe keeps each material's own pixel stage, so the lines have the material's colour (as Godot's)
+		// instead of the tools stage's constant white.
+		if ( pass == ToolsPass.Wireframe )
+		{
+			info.Wireframe = true;
+			return;
+		}
+
 		if ( pass == ToolsPass.None || info.ColorFormats is not { Length: > 0 } || Of( shaders ) is not { Pixel: { } pixel } ) return;
 
 		info.FragmentShader = pixel.Module;
@@ -61,7 +69,6 @@ internal static class ToolsViewStage
 		for ( int i = 1; i < blend.Length; i++ ) blend[i] = BlendState.NoWrites;
 		info.Blend = blend;
 
-		if ( pass == ToolsPass.Wireframe ) info.Wireframe = true;
 		if ( counts )
 		{
 			// Count even fragments that fail the material's depth or stencil tests.

@@ -265,7 +265,7 @@ public static class FrameReader
 		{
 			foreach ( var (key, value) in td )
 			{
-				if ( Dict( value ) is { } r ) m.Textures[key.AsString()] = new TextureRef { Id = Int( r, "id", 0 ), Srgb = Bool( r, "srgb" ), Filter = Int( r, "filter", -1 ) };
+				if ( Dict( value ) is { } r ) m.Textures[key.AsString()] = new TextureRef { Id = Int( r, "id", 0 ), Srgb = Bool( r, "srgb" ), Filter = Int( r, "filter", -1 ), Repeat = Int( r, "repeat", 2 ) };
 			}
 		}
 
