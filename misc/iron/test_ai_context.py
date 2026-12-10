@@ -221,6 +221,9 @@ else:
             or "Unicode parsing error" in result.stdout
         ):
             raise RuntimeError(f"AI context smoke: editor run failed: {describe_status(result.returncode)}")
+        # CSharpLanguage::finalize reports wrappers still holding a native object at shutdown (#241, #260).
+        if "Leaked unsafe reference" in result.stdout:
+            raise RuntimeError("AI context smoke: C# wrappers were still alive at shutdown (Leaked unsafe reference)")
         if not args.live:
             dotnet_build(project, "after the engine ran", env)
 

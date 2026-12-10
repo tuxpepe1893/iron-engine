@@ -174,7 +174,7 @@ freed through `freed.textures` after the engine freed the texture (checked every
 Extension (additive, optional): `Material.textures[name]` also carries `filter` (`ShaderLanguage::TextureFilter` of the uniform: 0 nearest, 1 linear, 2 nearest mipmap, 3 linear mipmap, 4 nearest mipmap anisotropic, 5 linear mipmap anisotropic, 6 or -1 the project default) and `repeat` (`ShaderLanguage::TextureRepeat`: 0 disabled, 1 enabled, 2 the project default, repeat; shaders have no mirrored repeat), the sampler state of the shader uniform. `Materials.cs` (`SamplerSlot`) makes one Borealis sampler per filter and repeat (nearest and linear without mipmaps, the mipmap variants with, clamp or wrap), and sets its bindless slot plus one in the standard shader's `IronSampler` (shader patch 0015) which the shader uses for every texture it samples (colour, normal, metallic, roughness, occlusion, emission; also the fallback/ShaderMaterial texture). A BaseMaterial3D has one filter and repeat for all its textures; a shader material takes the first texture's. The project default filter, anisotropic filters with repeat leave `IronSampler` 0 (the shader's own anisotropic or trilinear wrapping samplers).
 
 The second uv set: `ambient_occlusion` (`ao_on_uv2`) and `emission_on_uv2` turn on the standard shader's `F_SECONDARY_UV` and read
-the mesh's `uv2` (harness: emission; the occlusion path is not checked by a test). A mesh without `uv2` repeats `uv`.
+the mesh's `uv2` (harness: emission, also on a vertex-coloured material; the occlusion path is not checked by a test). A mesh without `uv2` repeats `uv`. Both shaders take the switches.
 
 ### Settings
 
@@ -562,7 +562,7 @@ before/after count. (A few runs were killed by the machine's out-of-memory kille
 Iron's own shaders are in `drivers/borealis/shaders` (MIT, Iron contributors), found by `BorealisDevice` as an extra content
 root (`ExtraContentDirs`, and `<game>/iron/shaders` in built games): `iron_vertex_color.shader` (the twin of a material whose albedo
 is the mesh's vertex colour: lit or unshaded, opaque or translucent, cull and alpha scissor as the material says; it derives from the
-standard surface and adds the colour from `Varyings`)
+standard surface and adds the colour from `Varyings`; it has the standard shader's emission and occlusion uv switches (`emission_on_uv2`, `ao_on_uv2`) and its detail texture and mask (`DetailMode`, `UseSecondaryUvForDetailTexture`, `UseSecondaryUvForDetailMask`), checked by the harness's materials and shaders suites. As in the standard shader, `Materials.cs` does not map Godot's `detail_*` parameters to them, see the unsupported list)
 `iron_sky_panorama.shader` (equirectangular or cube sky) and `iron_sky_godot.shader` (Godot's procedural and physical skies). The vendored shader tree is trimmed to what the harness suites open
 (see "Licence trim" in `thirdparty/README.md`); the renderer therefore has no glass, foliage, fur, skin, eye, terrain, water, sprite,
 post-processing, SSR, GTAO, anti-aliasing or FSR1 shaders, no skinning or meshlet compute passes, and no error or copy-texture shader.

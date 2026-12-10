@@ -672,7 +672,7 @@ sealed partial class FrameSuite
 
 		// Emission on the second uv set: the mesh has the left texel (red) at uv, the right one (green) at uv2.
 		float[] Both( float u ) => new[] { u, 0.5f, u, 0.5f, u, 0.5f, u, 0.5f };
-		(float r, float g, float b, float a) Emit( bool onUv2, bool withUv2 = true )
+		(float r, float g, float b, float a) Emit( bool onUv2, bool withUv2 = true, bool vertexColor = false )
 		{
 			Reset();
 			var f = MScene( dark: true );
@@ -682,8 +682,15 @@ sealed partial class FrameSuite
 			var mesh = MaterialBuilders.QuadT( 10, 2 );
 			mesh.Surfaces[0].Uv = new[] { 0.25f, 0.5f, 0.25f, 0.5f, 0.25f, 0.5f, 0.25f, 0.5f };
 			if ( withUv2 ) mesh.Surfaces[0].Uv2 = Both( 0.75f ).Take( 8 ).ToArray();
+			if ( vertexColor )
+			{
+				// The vertex colour twin (iron_vertex_color.shader) has the same uv switch.
+				mesh.Surfaces[0].Col = new[] { 1f, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+				m.Flag( "color", true );
+			}
+
 			WithMesh( f, mesh, m );
-			return Mean( Settle( f, onUv2 ? "mat-emission-uv2.png" : "mat-emission-uv1.png" ), W / 2, H / 2 );
+			return Mean( Settle( f, $"mat-emission-{(vertexColor ? "vc-" : "")}{(onUv2 ? "uv2" : "uv1")}.png" ), W / 2, H / 2 );
 		}
 
 		var uv1 = Emit( false ); var uv2 = Emit( true );
@@ -691,6 +698,9 @@ sealed partial class FrameSuite
 		Check( "emission_on_uv2 reads the second uv set (green texel)", uv2.g > 0.5f && uv2.r < 0.1f, Fmt( uv2 ) );
 		var noUv2 = Emit( true, false );
 		Check( "emission_on_uv2 on a mesh without uv2 still draws (the first uv set)", noUv2.r > 0.5f && noUv2.g < 0.1f, Fmt( noUv2 ) );
+		var vc1 = Emit( false, vertexColor: true ); var vc2 = Emit( true, vertexColor: true );
+		Check( "vertex coloured material: emission reads the first uv set by default (red texel)", vc1.r > 0.5f && vc1.g < 0.1f, Fmt( vc1 ) );
+		Check( "vertex coloured material: emission_on_uv2 reads the second uv set (green texel)", vc2.g > 0.5f && vc2.r < 0.1f, Fmt( vc2 ) );
 	}
 
 	void Fallback()

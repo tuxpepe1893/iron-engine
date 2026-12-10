@@ -141,6 +141,7 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 	public int Run()
 	{
 		Surfaces();
+		VertexColorDetail();
 		UnknownVariables();
 		Sky();
 		Lights();
@@ -234,6 +235,42 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		// backdrop shows. This only proves the shader compiles and its draw runs (the lines of the engine come with colours).
 		var c8 = At( image, ColumnOf( 320 - slots.Length * 80 ), row );
 		Check( "line.shader compiles and its colourless draw clips", Near( c8, Lin( 0.5f ), Lin( 0.5f ), Lin( 0.5f ), 0.03f ), Fmt( c8 ) );
+	}
+
+	/// <summary>
+	/// iron_vertex_color.shader has the standard shader's detail texture: Mod2X with a quarter grey detail halves the albedo (the
+	/// green texture times the vertex colour), a black mask leaves it alone, and the mode off does not read the detail at all.
+	/// </summary>
+	void VertexColorDetail()
+	{
+		Console.WriteLine( "vertex colour detail texture:" );
+		var world = new RenderWorld();
+		var green = Texture( "detail green", 4, 4, ( x, y ) => (0, 255, 0, 255) );
+		var quarter = Texture( "detail quarter", 4, 4, ( x, y ) => (64, 64, 64, 255) );
+		var white = Texture( "detail white mask", 4, 4, ( x, y ) => (255, 255, 255, 255) );
+		var black = Texture( "detail black mask", 4, 4, ( x, y ) => (0, 0, 0, 255) );
+		var cases = new (string name, int mode, GpuTexture mask)[] { ("off", 0, white), ("Mod2X", 1, white), ("Mod2X with a black mask", 1, black) };
+		for ( int i = 0; i < cases.Length; i++ )
+		{
+			var m = Surface( "detail " + cases[i].name, "shaders/iron_vertex_color.shader", new Color( 1f, 1f, 1f ), green, ("F_UNLIT", 1), ("F_DETAIL_TEXTURE", cases[i].mode) );
+			backend.SetTextureOnMaterial( m, "g_tDetail", quarter );
+			backend.SetTextureOnMaterial( m, "g_tDetailMask", cases[i].mask );
+			world.Add( new MeshObject( Slab( new Vector3( 4, 60, 60 ), m, "detail " + cases[i].name, colored: true ), new Transform( new Vector3( 0, 160 - i * 80, 100 ) ) ) );
+		}
+
+		var view = new RenderView { Name = "vc-detail", FieldOfView = 90, ZNear = 4, ZFar = 3000, ClearColor = new Color( 0.1f, 0.1f, 0.3f ), Viewport = new Rect( 0, 0, W, H ) };
+		view.Position = new Vector3( -400, 0, 100 );
+		view.Rotation = Rotation.LookAt( Vector3.Forward );
+		using var target = device.CreateTarget( W, H );
+		var image = Render( world, view, target, "shaders-vertex-color-detail.png", 150 );
+		var vertexColour = Lin( 0.5f );
+		var off = At( image, 240, H / 2 );
+		var mod2x = At( image, 320, H / 2 );
+		var masked = At( image, 400, H / 2 );
+		Check( "detail off: the albedo is the texture times the vertex colour", Near( off, 0f, vertexColour, 0f, 0.02f ), Fmt( off ) );
+		Check( "detail Mod2X: the quarter grey detail halves the albedo", Near( mod2x, 0f, vertexColour * 0.5f, 0f, 0.02f ), $"{Fmt( mod2x )}, expected green {vertexColour * 0.5f:F3}" );
+		Check( "detail Mod2X with a black mask leaves the albedo alone", Near( masked, 0f, vertexColour, 0f, 0.02f ), Fmt( masked ) );
+		Check( "vertex colour detail shader compiled without errors", surfaceErrors.Count == 0, string.Join( "; ", surfaceErrors ) );
 	}
 
 	/// <summary>A name the surface shader lacks is dropped with one line on stderr (patch 0017); a name it has stays silent.</summary>
