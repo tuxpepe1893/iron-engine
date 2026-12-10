@@ -458,6 +458,10 @@ public abstract class BaseGameMount
         }
     }
 
+    /// <summary>The resources the query lists, ordered by path.</summary>
+    public IEnumerable<MountResourceLoader> Find(MountResourceQuery query) =>
+        Resources.Where(query.Matches).OrderBy(loader => loader.RelativePath, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// Retrieves the resource loader associated with the specified path, if it exists. The path is relative to
     /// the mount, or the full <c>mount://ident/path</c>. Lookups ignore case.

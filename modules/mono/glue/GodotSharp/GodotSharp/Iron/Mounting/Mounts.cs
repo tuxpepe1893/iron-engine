@@ -366,6 +366,14 @@ public static class Mounts
     }
 
     /// <summary>
+    /// The resources of a mount that a query lists, ordered by path: filter by name, tag (<c>tag:prop</c>), flag and type, with
+    /// developer-only resources left out unless <see cref="MountResourceQuery.IncludeDeveloperOnly"/> is set. Indexes the mount
+    /// on first use. Empty if there is no such mount or it is not mounted.
+    /// </summary>
+    public static MountResourceInfo[] Find(string ident, MountResourceQuery query) =>
+        Host.Get(ident) is { IsMounted: true } mount ? mount.Find(query).Select(loader => new MountResourceInfo(loader)).ToArray() : [];
+
+    /// <summary>
     /// Mount a game now, if it can be: enables it for this run without remembering the choice, and waits for its resources
     /// to be indexed. Returns null if there is no such mount, it failed, or it did not index; returns the mount unmounted if
     /// it is not installed.

@@ -34,6 +34,7 @@ namespace GodotTools.Mounting
         // The id of the "All" entry of the type filter; -1 would make Godot use the index, which is a resource type.
         private const int AllTypes = 1000;
         private OptionButton _typeFilter = null!;
+        private CheckBox _developer = null!;
         private Label _status = null!;
         private Button _refreshButton = null!;
         private Button _pathButton = null!;
@@ -162,7 +163,7 @@ namespace GodotTools.Mounting
 
             var filterBar = new HBoxContainer();
             bottom.AddChild(filterBar);
-            _filter = new LineEdit { PlaceholderText = "Filter resources".TTR(), ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            _filter = new LineEdit { PlaceholderText = "Filter by name, tag:name or flag:name".TTR(), ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
             _filter.TextChanged += _ => RebuildResources();
             filterBar.AddChild(_filter);
             _typeFilter = new OptionButton();
@@ -171,6 +172,9 @@ namespace GodotTools.Mounting
                 _typeFilter.AddItem(type.ToString(), (int)type);
             _typeFilter.ItemSelected += _ => RebuildResources();
             filterBar.AddChild(_typeFilter);
+            _developer = new CheckBox { Text = "Developer".TTR(), TooltipText = "Also list resources the game marks as developer only.".TTR() };
+            _developer.Toggled += _ => RebuildResources();
+            filterBar.AddChild(_developer);
 
             _resourcesTree = new Tree
             {
@@ -419,10 +423,9 @@ namespace GodotTools.Mounting
         {
             ClearResources();
             var root = _resourcesTree.CreateItem();
-            var filter = _filter.Text.Trim();
-            var type = CurrentTypeFilter();
+            var query = new MountResourceQuery { Text = _filter.Text.Trim(), Type = CurrentTypeFilter(), IncludeDeveloperOnly = _developer.ButtonPressed };
 
-            if (filter.Length == 0 && type is null)
+            if (query.Text.Length == 0 && query.Type is null)
             {
                 var folder = mount.RootFolder;
                 if (folder is null)
@@ -431,18 +434,14 @@ namespace GodotTools.Mounting
                     return;
                 }
                 AddFolderContents(root, folder);
-                _status.Text = string.Format("{0} resources".TTR(), mount.Resources.Count);
+                _status.Text = string.Format("{0} resources".TTR(), mount.Find(query).Count());
                 return;
             }
 
             // Filtering lists matching files flat, whatever folder they are in.
             var shown = 0;
-            foreach (var loader in mount.Resources.OrderBy(l => l.RelativePath, StringComparer.OrdinalIgnoreCase))
+            foreach (var loader in mount.Find(query))
             {
-                if (type is { } wanted && loader.Type != wanted)
-                    continue;
-                if (filter.Length > 0 && !loader.RelativePath.Contains(filter, StringComparison.OrdinalIgnoreCase))
-                    continue;
                 if (++shown > MaxFilteredResults)
                     break;
                 AddResourceItem(root, loader, loader.RelativePath);
@@ -466,7 +465,7 @@ namespace GodotTools.Mounting
                 _resourcesTree.CreateItem(item).SetText(0, "...");
             }
 
-            foreach (var loader in folder.Files.OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase))
+            foreach (var loader in folder.Files.Where(l => _developer.ButtonPressed || !l.Flags.HasFlag(ResourceFlags.DeveloperOnly)).OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase))
                 AddResourceItem(parent, loader, System.IO.Path.GetFileName(loader.RelativePath));
         }
 
@@ -507,7 +506,10 @@ namespace GodotTools.Mounting
             var title = (loader as ITitleProvider)?.Title;
             item.SetText(0, string.IsNullOrEmpty(title) ? text : $"{text}  ({title})");
             item.SetIcon(0, GetTypeIcon(loader.Type));
-            item.SetTooltipText(0, $"{loader.Path}\n{loader.Type}");
+            var info = new MountResourceInfo(loader);
+            item.SetTooltipText(0, $"{loader.Path}\n{loader.Type}"
+                + (loader.Flags == 0 ? "" : $"\n{"Flags".TTR()}: {loader.Flags}")
+                + (info.Tags.Count == 0 ? "" : $"\n{"Tags".TTR()}: {string.Join(", ", info.Tags)}"));
             item.SetMetadata(0, loader.Path);
             _items[loader.Path] = item;
             RequestThumbnail(item, loader);
@@ -675,6 +677,16 @@ namespace GodotTools.Mounting
 
         /// <summary>The number of rows directly in the resource list (top level folders and files, or the matches of a filter).</summary>
         public int GetResourceCount() => _resourcesTree.GetRoot()?.GetChildCount() ?? 0;
+
+        /// <summary>Show developer-only resources too (the Developer check box).</summary>
+        public void SetShowDeveloper(bool show)
+        {
+            _developer.ButtonPressed = show;
+            RebuildResources();
+        }
+
+        /// <summary>The tooltip of a resource row: path, type, flags and tags. Empty if the resource is not listed.</summary>
+        public string GetResourceTooltip(string path) => _items.TryGetValue(path, out var item) ? item.GetTooltipText(0) : "";
 
         /// <summary>Set the text filter of the resource list.</summary>
         public void SetFilter(string text)

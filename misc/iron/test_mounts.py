@@ -37,13 +37,18 @@ MODELS = (
     "model-type", "glb-scene", "glb-surfaces", "glb-materials", "glb-texture", "gltf-embedded", "obj-surfaces", "obj-materials",
     "obj-texture", "model-data", "model-data-normals", "model-node", "material-data",
 )
+RICH = (
+    "skinned-model", "skinned-weights", "skinned-collision", "skinned-lod", "skinned-animation", "skinned-animation-plays", "pbr-maps", "pbr-tangents",
+    "effect-no-collision", "animation-types", "skeleton-scene", "animation-clip", "animation-graph", "game-resource", "game-resource-bytes",
+    "find-tags-flags", "find-hides-developer",
+)
 SCENES = ("scene-built", "scene-in-tree", "scene-title", "prefab-built", "prefab-metadata")
 TEXTURES = (
     "dds-bc1", "dds-bc1-pixel", "dds-bc3", "dds-bc3-pixel", "dds-bc5", "dds-bc5-pixel", "dds-bc7", "dds-rgba8", "dds-bgra-legacy",
     "dds-bgr-legacy", "dds-alpha8", "tga", "bmp", "webp", "jpg",
 )
 AUDIO = ("ogg", "mp3", "audio-type")
-CONTENT = (*MODELS, *SCENES, *TEXTURES, *AUDIO)
+CONTENT = (*MODELS, *RICH, *SCENES, *TEXTURES, *AUDIO)
 # Thumbnails (a shipped one, generated and cached ones, the headless fallback for a model) and the notices a mount ships.
 THUMBNAILS = (
     "notices", "thumb-headless-cannot-render", "thumb-shipped-model", "thumb-shipped-wins", "thumb-shipped-api", "thumb-texture-generated",

@@ -142,6 +142,35 @@ public partial class EditorProbe : Node
         dock.Call("SetFilter", "");
     }
 
+    private async Task CheckFlagFilters(Node dock)
+    {
+        async Task<int> Count(string filter)
+        {
+            dock.Call("SetFilter", filter);
+            await Frames(10);
+            await Task.Delay(300);
+            await Frames(10);
+            return (int)dock.Call("GetResourceCount");
+        }
+
+        // Developer-only resources stay out of the list until the Developer box is ticked.
+        var hidden = await Count("debug");
+        dock.Call("SetShowDeveloper", true);
+        await Frames(10);
+        await Task.Delay(300);
+        await Frames(10);
+        var shown = (int)dock.Call("GetResourceCount");
+        dock.Call("SetShowDeveloper", false);
+        Check("dock-hides-developer", hidden == 0 && shown == 1, $"{hidden} {shown}");
+
+        var byTag = await Count("tag:fx");
+        var byFlag = await Count("flag:effect");
+        Check("dock-tag-filter", byTag == 1 && byFlag == 1, $"{byTag} {byFlag}");
+        var tooltip = dock.Call("GetResourceTooltip", "mount://tmount/models/smoke.model").AsString();
+        Check("dock-flag-tooltip", tooltip.Contains("Effect") && tooltip.Contains("fx"), tooltip);
+        dock.Call("SetFilter", "");
+    }
+
     private static Node? FindByClass(Node root, string className)
     {
         if (root.GetClass() == className)
@@ -338,6 +367,7 @@ public partial class EditorProbe : Node
         dock.Call("SetFilter", "");
 
         await CheckThumbnails(dock);
+        await CheckFlagFilters(dock);
 
         // The Project checkbox: the mounts/enabled project setting, saved with the project.
         var projectFile = ProjectSettings.GlobalizePath("res://project.iron");

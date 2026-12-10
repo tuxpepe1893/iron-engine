@@ -37,7 +37,7 @@ internal static class MountModelConverter
         {
             if (model.Name.Length == 0)
                 model.Name = loader.Name;
-            return PackNode(loader, MountMeshBuilder.ToNode(model, TextureResolver(loader)), out error);
+            return PackNode(loader, MountMeshBuilder.ToNode(model, TextureResolver(loader), solid: !loader.Flags.HasFlag(ResourceFlags.Effect)), out error);
         }
         catch (System.IO.InvalidDataException e)
         {

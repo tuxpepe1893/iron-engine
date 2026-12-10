@@ -160,12 +160,14 @@ What a loader returns (`MountResourceLoader.Load`) is turned into a Godot resour
 | Bytes of a `ResourceType.Sound` file: WAV, Ogg Vorbis, MP3 | `AudioStreamWav`, `AudioStreamOggVorbis` or `AudioStreamMP3` |
 | Bytes of a `ResourceType.Model`, `Scene` or `PrefabFile` file: GLB, self contained glTF (data URIs), Wavefront OBJ with its MTL | `PackedScene` (glTF by Godot's `GltfDocument` from memory; OBJ by `ObjModelReader`, one surface per material, `map_Kd` textures resolved next to the model) |
 | `MountModelData`: raw geometry, the surfaces with vertices, normals, UVs, colors, indices and a `MountMaterialData` each (s&box mounts do the same with `Model.Builder`) | `PackedScene` with a `MeshInstance3D` holding an `ArrayMesh` (`MountMeshBuilder.ToMesh` gives the mesh itself) |
+| `MountSkeletonData`, `MountAnimationData`, `MountAnimationGraphData` (loaders of `AnimationSkeleton`, `AnimationClip`, `AnimationGraph`) | A `PackedScene` whose root is a `Skeleton3D`, an `Animation`, an `AnimationNodeStateMachine` (see "Rich models and animation") |
+| JSON text or UTF-8 bytes of a `ResourceType.GameResource` (an object or array) | A plain `Resource` with the parsed JSON in `get_meta("data")` (`Dictionary` or `Array`; numbers are `int` when whole) and `get_meta("mount_path")`. Strings such as `"mount://rust/items/axe.json"` stay strings: load them with `ResourceLoader`. A game resource that is not JSON keeps the `bytes` or `text` metadata |
 | A `Node` tree | `PackedScene` (the nodes are packed with `PrefabBuilder` and freed) |
 | `MountMaterialData` | `StandardMaterial3D` |
 | A `string`, or any other bytes | A plain `Resource` with the data in its metadata: `get_meta("text")` or `get_meta("bytes")`, and `get_meta("mount_path")` |
 
-`ResourceLoader.GetResourceType` says `Texture2D`, `AudioStream`, `PackedScene` (models, scenes, prefabs), `Material` or
-`Resource`. A glTF that names external `.bin` or image files cannot be read, because a mount is not a directory Godot can open:
+`ResourceLoader.GetResourceType` says `Texture2D`, `AudioStream`, `PackedScene` (models, scenes, prefabs, skeletons), `Material`,
+`Animation`, `AnimationNodeStateMachine` or `Resource`. A glTF that names external `.bin` or image files cannot be read, because a mount is not a directory Godot can open:
 use a GLB or embed them. An OBJ keeps its axes (both are Y up); its triangle winding and texture v are converted to Godot's.
 
 Scenes and prefabs are made in code, as in s&box: derive `MountSceneLoader<TMount>` and return the root of the nodes from
@@ -178,6 +180,42 @@ A loader runs on the thread pool, but packing a scene needs the main thread (it 
 
 Without going through the engine: `Mounts.Exists(path)`, `Mounts.Load(path, out error)`, `Mounts.ReadAllBytes(path)`,
 `ReadAllBytesAsync`, `ReadAllText`, `Mounts.GetLoader(path)`, `Mounts.GetMetadata(path)` (name, title, type, flags; `MountResourceInfo`). A path of a mount that is not enabled does not exist.
+
+### Rich models and animation
+
+`MountModelData` can carry more than surfaces; `MountMeshBuilder.ToNode` (what `ResourceLoader` uses) builds it into one
+`MeshInstance3D` named after the model with these children:
+
+- `Skeleton` (`Skeleton3D`) when `Skeleton` is set. `MountSkeletonData` lists `MountBoneData` (name, parent index, rest position,
+  rotation quaternion and scale, parents first). A surface's `Bones` (four bone indices per vertex) and `Weights` (four weights) skin
+  the mesh; the mesh instance gets the skeleton path and a `Skin` made from the rest pose.
+- `Collision` (`StaticBody3D`) when `Collision` is set: `MountCollisionShape.Box`, `ConvexHull` and `TriangleMesh`, each a
+  `CollisionShape3D`, with a `PhysicsMaterial` from `Friction` and `Bounce`. It is left out when the loader's `Flags` has
+  `ResourceFlags.Effect` (an effect is not solid, as in s&box).
+- `Lod1`, `Lod2`, ... (`MeshInstance3D`) for `Lods`: each level has its surfaces and the `Distance` it takes over from the level before.
+  Godot's visibility ranges switch them (`VisibilityRangeBegin`/`End`), so no renderer support for mesh LODs is needed.
+- `AnimationPlayer` with the model's `Animations` in its default library. Tracks name a bone and a property (`MountTrackKind` position,
+  rotation or scale) and are addressed as `Skeleton:bone`, so a clip from any mount resource works on any model built this way.
+
+`MountMaterialData` also has `NormalTexture` (green up, with `NormalScale`; the builder computes tangents, so the surface needs UVs),
+`RoughnessTexture`, `MetallicTexture` and `AmbientOcclusionTexture` (each the red channel; unpack ORM images in the mount),
+`EmissionTexture`, `EmissionColor` and `EmissionEnergy`. Texture paths resolve like `AlbedoTexture`.
+
+Standalone resources: a loader of `ResourceType.AnimationSkeleton` returns `MountSkeletonData` (scene with a `Skeleton3D`),
+`AnimationClip` returns `MountAnimationData` (an `Animation`), `AnimationGraph` returns `MountAnimationGraphData` (states that play named
+clips, transitions with a cross fade; an `AnimationNodeStateMachine` for an `AnimationTree`). `MountAnimationBuilder` gives the same
+conversions, plus `ToLibrary` for an `AnimationLibrary`. s&box's graph format is the mount's business; only what a state machine can
+express is carried. GameResource references are not fixed up: values stay as the mount wrote them.
+Tests: `misc/iron/test_mounts.py` (`skinned-*`, `pbr-*`, `animation-*`, `game-resource*`) and `RichModelTests`.
+
+### Flags and tags
+
+`MountResourceLoader.Flags` (`DeveloperOnly`, `NeverRagdoll`, `Effect`) and `Tags` are read by `MountResourceQuery`, which lists a mount's
+resources: `Text` words must all match the path, title or a tag, `tag:name` and `flag:name` words match exactly, `Type` restricts the kind,
+and developer-only resources are left out unless `IncludeDeveloperOnly` is set (as s&box's browsers hide them). `Mounts.Find(ident, query)`
+and `BaseGameMount.Find(query)` run it; `MountResourceInfo` carries `Flags` and `Tags`. The Mounts dock filter field takes the same words, has a
+Developer check box, and shows flags and tags in the row tooltip. `Effect` also decides whether a built model gets collision. `NeverRagdoll`
+is only reported: nothing in the engine builds ragdolls from mounts. Tests: `QueryTests`, and `dock-*` checks in `test_mounts_editor.py`.
 
 ### Enabling mounts and `mounts.json`
 
@@ -365,7 +403,7 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Mounts in the engine (CLI, flags, drop-ins, Steam discovery) | `python3 misc/iron/test_mounts_cli.py` |
 | Networking | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
 | Mounts (engine independent: discovery, install detection, `mounts.json`, lifecycle, failures, indexing, concurrency, thumbnail folders, notices, content versions, the Steam, GOG and Epic locators over fake library trees, a drop-in mount assembly, the mount command-line flags; prints `IRON_MOUNTING_PASS`) | `dotnet run -c Release --project modules/mono/tests/Iron.Mounting.Tests` |
-| Mounts against the engine (`mount://` models (GLB, glTF, OBJ, raw geometry, nodes), scenes and prefabs, DDS (BC1, BC3, BC5, BC7, uncompressed) and the other texture formats, Ogg, MP3, WAV and text through `ResourceLoader`, thumbnails (shipped, generated, cached on disk, model fallback) and notices, cache eviction when a mount is disabled or refreshed, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
+| Mounts against the engine (`mount://` models (GLB, glTF, OBJ, raw geometry, nodes, skinned models with collision, LODs, animation and PBR maps), skeleton, clip, graph and game resources, tags and flags, scenes and prefabs, DDS (BC1, BC3, BC5, BC7, uncompressed) and the other texture formats, Ogg, MP3, WAV and text through `ResourceLoader`, thumbnails (shipped, generated, cached on disk, model fallback) and notices, cache eviction when a mount is disabled or refreshed, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
 | Mounts through the real hot reload (the game assembly that declares a mount is saved while it runs: a swap replaces the mount, keeps its settings, evicts its cached resources and lets the old load context unload; a delta keeps the mount; prints `MNT_HR_TEST_PASS`) | `python3 misc/iron/test_mounts_hot_reload.py --engine bin/<editor binary>.mono` |
 | Mounts dock initialising in a headless editor, including thumbnails, notices and drag previews; fails on any `ERROR:` line or leak warning in the output (prints `MNT_EDITOR_TEST_PASS`) | `python3 misc/iron/test_mounts_editor.py --engine bin/<editor binary>.mono` |
 | Thumbnails drawn by a real renderer under `xvfb-run` (models, bad textures, disabling a mount mid-draw; fails on any `ERROR:` line or leak warning; skipped without `xvfb-run`; prints `MNT_RENDER_TEST_PASS`) | `python3 misc/iron/test_mounts_render.py --engine bin/<editor binary>.mono` |
