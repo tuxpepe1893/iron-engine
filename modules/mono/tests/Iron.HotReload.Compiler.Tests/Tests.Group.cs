@@ -108,6 +108,23 @@ internal static partial class Tests
         T.Equal(101, images.Load().Call("Game", "G.Game", "Run"), "with every edit so far");
     }
 
+    // The first change after StructuralOnNextChange is a complete assembly of the changed project; nothing is built before it.
+    public static async Task GroupStructuralOnNextChange()
+    {
+        using var group = NewGroup();
+        var images = new Images();
+        images.Take(await group.Group.InitializeAsync());
+        group.Group.StructuralOnNextChange();
+        T.Equal(CompileKind.NoChange, (await group.Group.CompileAsync(null)).Kind, "the flag alone builds nothing");
+        group.Write("Lib/Lib.cs", "namespace L { public static class Lib { public static int V() => B.Base.N() + 8; } }");
+        var first = await group.Compile("Lib/Lib.cs");
+        T.Equal(CompileKind.Structural, first.Kind, "the first edit adopts the compiler's image: " + first.Reason);
+        images.Take(first);
+        group.Write("Lib/Lib.cs", "namespace L { public static class Lib { public static int V() => B.Base.N() + 9; } }");
+        var next = await group.Compile("Lib/Lib.cs");
+        T.Equal(CompileKind.Delta, next.Kind, "deltas follow: " + next.Reason);
+    }
+
     public static async Task GroupFailures()
     {
         using var group = NewGroup();

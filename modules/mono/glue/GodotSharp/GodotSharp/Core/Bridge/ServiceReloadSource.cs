@@ -20,7 +20,7 @@ namespace Godot.Bridge;
 /// </summary>
 internal static class ServiceReloadSourceFactory
 {
-    /// <summary>Called with notes the user should see (the source fell back, the baseline was adopted).</summary>
+    /// <summary>Called with notes the user should see (the source fell back).</summary>
     internal static Action<string>? Log;
 
     private static bool _resolver;
@@ -84,7 +84,6 @@ internal sealed class ServiceReloadSource : IReloadSource
     private string? _baseGeneration;
     private Guid? _gateMvid;
     private long _gateSince;
-    private bool _adopted;
     private bool _disposed;
 
     public ServiceReloadSource(ReloadSourceContext context)
@@ -119,8 +118,12 @@ internal sealed class ServiceReloadSource : IReloadSource
             // silently lost its scripts. Better to give up on the in-process compiler. ZHR0001 is an analyzer that exists but failed to load;
             // ZHR0002 (file absent, no generators inside) is only reported.
             if (first.Diagnostics.FirstOrDefault(d => d.Id == "ZHR0001") is { } loadFailure) throw new InvalidOperationException(loadFailure.Message);
+            // The game runs the build it started from, which is not the compiler's image: an unedited game is left alone. The compiler's image is the
+            // baseline that deltas chain from, so it is adopted at the first real change, as a complete assembly, and deltas follow it.
+            if (first.Kind == CompileKind.Structural) { LogCompiled(first); Remember(first); }
+            else Handle(first);
+            _service.StructuralOnNextChange();
             // Edits made while the project was being compiled are caught by the check that follows watching.
-            Handle(first);
             _service.StartWatching();
             _ = _service.RequestCompileAsync(null);
             ServiceReloadSourceFactory.Log?.Invoke($"C# hot reload: in-process compiler ready ({first.FormatTimings()}; {first.Generators.Count} generators; {_service.Projects.Count} project(s))");
@@ -211,8 +214,7 @@ internal sealed class ServiceReloadSource : IReloadSource
             lock (_lock) if (_queue.Count == 0) _changedAt = default;
             return;
         }
-        // One line per compilation, so a log shows how many builds a process ran.
-        ServiceReloadSourceFactory.Log?.Invoke($"C# hot reload: compiled {result.Kind} ({result.TotalMilliseconds:F0} ms) [pid {System.Environment.ProcessId}]");
+        LogCompiled(result);
         try
         {
             var now = DateTime.UtcNow;
@@ -250,23 +252,17 @@ internal sealed class ServiceReloadSource : IReloadSource
                     break;
                 default:
                     var publish = System.Diagnostics.Stopwatch.StartNew();
-                    foreach (var image in result.Results.Select(r => r.Image!))
-                    {
-                        _files[image.AssemblyName + ".dll"] = image.Assembly;
-                        _files[image.AssemblyName + ".pdb"] = image.Pdb;
-                    }
+                    Remember(result);
                     var entry = _service.Projects[^1].AssemblyName + ".dll";
                     var directory = GenerationArtifact.PublishFiles(_context.ArtifactDirectory, entry, _files, _baseGeneration);
                     _baseGeneration ??= directory;
-                    var reason = !_adopted ? "baseline: the in-process compiler's build replaces the one the game started from" : result.Reason;
-                    _adopted = true;
                     Enqueue(new ReloadUpdate(0, ReloadUpdateKind.Swap)
                     {
                         GenerationDirectory = directory,
                         Diagnostics = diagnostics,
                         Stages = stages with { Emit = stages.Emit + publish.Elapsed },
                         ChangedAtUtc = changed,
-                        Reason = reason,
+                        Reason = result.Reason,
                     }, result.Results[^1].Image!.Mvid, supersede: true);
                     break;
             }
@@ -279,6 +275,19 @@ internal sealed class ServiceReloadSource : IReloadSource
                 ChangedAtUtc = changed,
                 Reason = exception.Message,
             }, null, supersede: false);
+        }
+    }
+
+    // One line per compilation, so a log shows how many builds a process ran.
+    private static void LogCompiled(GroupResult result) =>
+        ServiceReloadSourceFactory.Log?.Invoke($"C# hot reload: compiled {result.Kind} ({result.TotalMilliseconds:F0} ms) [pid {System.Environment.ProcessId}]");
+
+    private void Remember(GroupResult result)
+    {
+        foreach (var image in result.Results.Select(r => r.Image!))
+        {
+            _files[image.AssemblyName + ".dll"] = image.Assembly;
+            _files[image.AssemblyName + ".pdb"] = image.Pdb;
         }
     }
 

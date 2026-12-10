@@ -292,6 +292,27 @@ internal static partial class Tests
         T.Check(replay.Lambda.Generators.Sum(g => g.GeneratedFiles) == always.Lambda.Generators.Sum(g => g.GeneratedFiles), "replay produces the same generated files");
     }
 
+    // A host that runs another build than the compiler's first image adopts it at the first real edit (a game nobody edits is never swapped).
+    public static async Task StructuralOnNextChange()
+    {
+        using var project = new TempProject(CoreFiles());
+        var cold = await project.Service.InitializeAsync();
+        T.Equal(CompileKind.Structural, cold.Kind, "the first build is complete");
+        project.Service.StructuralOnNextChange();
+        var idle = await project.Service.CompileAsync(null);
+        T.Equal(CompileKind.NoChange, idle.Kind, "the flag alone starts no build: " + idle.Reason);
+        project.Write("C.cs", Core.Replace("public int Inst() { return F + Value(); }", "public int Inst() { return Missing; }"));
+        var broken = await project.Compile("C.cs");
+        T.Equal(CompileKind.Failed, broken.Kind, "a compile error delivers nothing: " + broken.Reason);
+        project.Write("C.cs", Core.Replace("public int Inst() { return F + Value(); }", "public int Inst() { if (F > 9) return 0; return F + Value(); }"));
+        var first = await project.Compile("C.cs");
+        T.Equal(CompileKind.Structural, first.Kind, "a body edit is the complete assembly that adopts the image: " + first.Reason);
+        T.Check((first.Reason ?? "").Contains("first change"), "the reason names the adoption: " + first.Reason);
+        project.Write("C.cs", Core.Replace("public int Inst() { return F + Value(); }", "public int Inst() { if (F > 7) return 0; return F + Value(); }"));
+        var next = await project.Compile("C.cs");
+        T.Equal(CompileKind.Delta, next.Kind, "deltas follow the adopted image: " + next.Reason);
+    }
+
     // A delta skips the generators, so what BodyReadingGenerator derived from method bodies is out of date until a structural compile runs it again.
     public static async Task GeneratedMetadataAfterDelta()
     {

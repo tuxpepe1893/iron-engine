@@ -17,6 +17,9 @@ from engine_defaults import default_engine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[4]
 
+# How long the game runs undisturbed after its compiler is ready before the first save: the compiler's first build must not reload it.
+IDLE_SECONDS = 8
+
 # The engine prints one line per reload:
 #   C# hot reload Applied: <generation> [swap] (save-to-applied 1234 ms; watch 52 ms, compile 1100 ms, ...)
 REPORT = re.compile(
@@ -239,16 +242,22 @@ def main():
         }
 
     started = False
-    awaiting_baseline = None
+    awaiting_ready = None
+    compiler_seen = False
+    ready_at = None
     try:
         with (project / "runtime.log").open("w") as log:
             while time.monotonic() < deadline:
+                if ready_at is not None and current is None and time.monotonic() - ready_at > IDLE_SECONDS:
+                    # The game was left alone with its compiler ready: nothing was reloaded. Now the first edit.
+                    ready_at = None
+                    current = save(0)
                 try:
                     stamp, line = lines.get(timeout=1)
                 except queue.Empty:
-                    if awaiting_baseline is not None and current is None and time.monotonic() - awaiting_baseline > 60:
-                        awaiting_baseline = None
-                        current = save(0)
+                    if awaiting_ready is not None and ready_at is None and time.monotonic() - awaiting_ready > 120:
+                        failure = "the in-process compiler never became ready"
+                        break
                     continue
                 if line is None:
                     break
@@ -273,24 +282,19 @@ def main():
                         time.sleep(2)
                         current = save(0)
                     else:
-                        awaiting_baseline = time.monotonic()
+                        awaiting_ready = ready_at = time.monotonic()
+                        if not compiler_seen:
+                            ready_at = None
                     continue
-                if (
-                    awaiting_baseline is not None
-                    and current is None
-                    and (
-                        "baseline: the in-process compiler" in line
-                        or "using dotnet build" in line
-                        or time.monotonic() - awaiting_baseline > 60
-                    )
-                ):
-                    # The in-process compiler first replaces the build the game started from (its baseline); a delta
-                    # needs that baseline, so the first save waits for it.
-                    awaiting_baseline = None
-                    time.sleep(0.5)
-                    current = save(0)
+                if "in-process compiler ready" in line or "using dotnet build" in line:
+                    compiler_seen = True
+                    if awaiting_ready is not None and ready_at is None and current is None:
+                        ready_at = time.monotonic()
                     continue
                 match = REPORT.search(line)
+                if match and current is None:
+                    failure = f"a game nobody edited was reloaded: {line.strip()}"
+                    break
                 if match and current is not None and current["applied"] is None:
                     status = match.group("status")
                     current.update(
@@ -364,10 +368,17 @@ def report_cycle(record):
 
 def check_budgets(args, records, project):
     problems = []
+    # The game starts from the build `dotnet build` made; the in-process compiler's image becomes the baseline at the first change it applies,
+    # as a complete assembly, and deltas follow.
+    first = next((r for r in records if r["status"] == "Applied"), None)
+    if args.compiler != "dotnet" and first is not None and first["kind"] != "swap":
+        problems.append(f"cycle {first['index'] + 1} ({first['token']}): the first change was applied as {first['kind']}, not as a swap that adopts the compiler's build")
     for record in records:
         latency = record["saved_to_applied_ms"]
         label = f"cycle {record['index'] + 1} ({record['token']}, {record['kind']})"
-        if record["token"] in ("body", "lambda") and args.require_delta and record["kind"] != "delta":
+        if record is first and args.compiler != "dotnet":
+            pass
+        elif record["token"] in ("body", "lambda") and args.require_delta and record["kind"] != "delta":
             problems.append(f"{label}: a method-body or lambda save was applied as {record['kind']}, not as a delta")
         if record["kind"] == "delta":
             if latency > args.delta_budget_ms:

@@ -119,6 +119,12 @@ public sealed class CompileGroup : IDisposable
         return _pump.Request(null);
     }
 
+    /// <summary>Makes the first compile that finds a change emit a complete assembly of every changed project; starts no compile.</summary>
+    public void StructuralOnNextChange()
+    {
+        foreach (var member in _members) member.Service.StructuralOnNextChange();
+    }
+
     public void StartWatching()
     {
         if (_watcher is not null) return;
