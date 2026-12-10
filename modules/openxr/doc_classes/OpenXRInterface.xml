@@ -200,12 +200,10 @@
 			The render size multiplier for the current HMD. Must be set before the interface has been initialized.
 		</member>
 		<member name="vrs_min_radius" type="float" setter="set_vrs_min_radius" getter="get_vrs_min_radius" default="20.0">
-			The minimum radius around the focal point where full quality is guaranteed if VRS is used as a percentage of screen size.
-			[b]Note:[/b] Variable rate shading is Not supported by Iron Engine's renderer, so this has no effect.
+			Iron Engine does not implement Variable Rate Shading, so this property is stored but has no effect.
 		</member>
 		<member name="vrs_strength" type="float" setter="set_vrs_strength" getter="get_vrs_strength" default="1.0">
-			The strength used to calculate the VRS density map. The greater this value, the more noticeable VRS is. This improves performance at the cost of quality.
-			[b]Note:[/b] Variable rate shading is Not supported by Iron Engine's renderer, so this has no effect.
+			Iron Engine does not implement Variable Rate Shading, so this property is stored but has no effect.
 		</member>
 	</members>
 	<signals>

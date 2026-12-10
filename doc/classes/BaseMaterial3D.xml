@@ -209,7 +209,7 @@
 			If [code]true[/code], the object receives no ambient light.
 		</member>
 		<member name="disable_fog" type="bool" setter="set_flag" getter="get_flag" default="false">
-			If [code]true[/code], the object will not be affected by fog (neither volumetric nor depth fog). This is useful for unshaded or transparent materials (e.g. particles), which without this setting will be affected even if fully transparent.
+			If [code]true[/code], the object will not be affected by fog (depth or exponential fog). This is useful for unshaded or transparent materials (e.g. particles), which without this setting will be affected even if fully transparent.
 		</member>
 		<member name="disable_receive_shadows" type="bool" setter="set_flag" getter="get_flag" default="false">
 			If [code]true[/code], the object receives no shadow that would otherwise be cast onto it.
@@ -238,7 +238,7 @@
 			The emitted light's color. See [member emission_enabled].
 		</member>
 		<member name="emission_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
-			If [code]true[/code], the body emits light. Emitting light makes the object appear brighter. The object can also cast light on other objects if a [VoxelGI], SDFGI, or [LightmapGI] is used and this object is used in baked lighting.
+			If [code]true[/code], the body emits light. Emitting light makes the object appear brighter.
 		</member>
 		<member name="emission_energy_multiplier" type="float" setter="set_emission_energy_multiplier" getter="get_emission_energy_multiplier" default="1.0">
 			Multiplier for emitted light. See [member emission_enabled].
@@ -450,7 +450,7 @@
 		</member>
 		<member name="specular_mode" type="int" setter="set_specular_mode" getter="get_specular_mode" enum="BaseMaterial3D.SpecularMode" default="0">
 			The method for rendering the specular blob.
-			[b]Note:[/b] [member specular_mode] only applies to the specular blob. It does not affect specular reflections from the sky, screen-space reflections, [VoxelGI], SDFGI or [ReflectionProbe]s. To disable reflections from these sources as well, set [member metallic_specular] to [code]0.0[/code] instead.
+			[b]Note:[/b] [member specular_mode] only applies to the specular blob. It does not affect specular reflections from the sky. To disable these reflections as well, set [member metallic_specular] to [code]0.0[/code] instead.
 		</member>
 		<member name="specular_strength" type="float" setter="set_specular_strength" getter="get_specular_strength" default="1.0">
 			Strength of the colored specular reflection when [member specular_tint_enabled] is [code]true[/code]. Multiplied with the alpha channel of [member specular_strength_texture].
@@ -480,32 +480,31 @@
 			The stencil reference value (0-255). Typically a power of 2.
 		</member>
 		<member name="subsurf_scatter_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
-			If [code]true[/code], subsurface scattering is enabled. Emulates light that penetrates an object's surface, is scattered, and then emerges. Subsurface scattering quality is controlled by [code]rendering/environment/subsurface_scattering/subsurface_scattering_quality[/code].
-			[b]Note:[/b] Subsurface scattering is not supported on viewports that have a transparent background (where [member Viewport.transparent_bg] is [code]true[/code]).
+			Iron Engine does not implement subsurface scattering, so this property is stored but has no effect.
 		</member>
 		<member name="subsurf_scatter_skin_mode" type="bool" setter="set_flag" getter="get_flag" default="false">
-			If [code]true[/code], subsurface scattering will use a special mode optimized for the color and density of human skin, such as boosting the intensity of the red channel in subsurface scattering.
+			Iron Engine does not implement subsurface scattering, so this property is stored but has no effect.
 		</member>
 		<member name="subsurf_scatter_strength" type="float" setter="set_subsurface_scattering_strength" getter="get_subsurface_scattering_strength" default="0.0">
-			The strength of the subsurface scattering effect. The depth of the effect is also controlled by [code]rendering/environment/subsurface_scattering/subsurface_scattering_scale[/code], which is set globally.
+			Iron Engine does not implement subsurface scattering, so this property is stored but has no effect.
 		</member>
 		<member name="subsurf_scatter_texture" type="Texture2D" setter="set_texture" getter="get_texture">
-			Texture used to control the subsurface scattering strength. Stored in the red texture channel. Multiplied by [member subsurf_scatter_strength].
+			Iron Engine does not implement subsurface scattering, so this property is stored but has no effect.
 		</member>
 		<member name="subsurf_scatter_transmittance_boost" type="float" setter="set_transmittance_boost" getter="get_transmittance_boost" default="0.0">
-			The intensity of the subsurface scattering transmittance effect.
+			Iron Engine does not implement subsurface scattering, so this property is stored but has no effect.
 		</member>
 		<member name="subsurf_scatter_transmittance_color" type="Color" setter="set_transmittance_color" getter="get_transmittance_color" default="Color(1, 1, 1, 1)">
-			The color to multiply the subsurface scattering transmittance effect with. Ignored if [member subsurf_scatter_skin_mode] is [code]true[/code].
+			Iron Engine does not implement subsurface scattering, so this property is stored but has no effect.
 		</member>
 		<member name="subsurf_scatter_transmittance_depth" type="float" setter="set_transmittance_depth" getter="get_transmittance_depth" default="0.1">
-			The depth of the subsurface scattering transmittance effect.
+			Iron Engine does not implement subsurface scattering, so this property is stored but has no effect.
 		</member>
 		<member name="subsurf_scatter_transmittance_enabled" type="bool" setter="set_feature" getter="get_feature" default="false">
-			If [code]true[/code], enables subsurface scattering transmittance. Only effective if [member subsurf_scatter_enabled] is [code]true[/code]. See also [member backlight_enabled].
+			Iron Engine does not implement subsurface scattering, so this property is stored but has no effect.
 		</member>
 		<member name="subsurf_scatter_transmittance_texture" type="Texture2D" setter="set_texture" getter="get_texture">
-			The texture to use for multiplying the intensity of the subsurface scattering transmittance intensity. See also [member subsurf_scatter_texture]. Ignored if [member subsurf_scatter_skin_mode] is [code]true[/code].
+			Iron Engine does not implement subsurface scattering, so this property is stored but has no effect.
 		</member>
 		<member name="texture_filter" type="int" setter="set_texture_filter" getter="get_texture_filter" enum="BaseMaterial3D.TextureFilter" default="3">
 			Filter flags for the texture.
@@ -662,10 +661,10 @@
 			Texture specifying per-pixel height.
 		</constant>
 		<constant name="TEXTURE_SUBSURFACE_SCATTERING" value="10" enum="TextureParam">
-			Texture specifying per-pixel subsurface scattering.
+			Not used: Iron Engine does not implement subsurface scattering, so this value has no effect.
 		</constant>
 		<constant name="TEXTURE_SUBSURFACE_TRANSMITTANCE" value="11" enum="TextureParam">
-			Texture specifying per-pixel transmittance for subsurface scattering.
+			Not used: Iron Engine does not implement subsurface scattering, so this value has no effect.
 		</constant>
 		<constant name="TEXTURE_BACKLIGHT" value="12" enum="TextureParam">
 			Texture specifying per-pixel backlight color.
@@ -767,10 +766,10 @@
 			Constant for setting [member heightmap_enabled].
 		</constant>
 		<constant name="FEATURE_SUBSURFACE_SCATTERING" value="7" enum="Feature">
-			Constant for setting [member subsurf_scatter_enabled].
+			Not used: Iron Engine does not implement subsurface scattering, so this value has no effect.
 		</constant>
 		<constant name="FEATURE_SUBSURFACE_TRANSMITTANCE" value="8" enum="Feature">
-			Constant for setting [member subsurf_scatter_transmittance_enabled].
+			Not used: Iron Engine does not implement subsurface scattering, so this value has no effect.
 		</constant>
 		<constant name="FEATURE_BACKLIGHT" value="9" enum="Feature">
 			Constant for setting [member backlight_enabled].
@@ -915,7 +914,7 @@
 			Invert values read from a depth texture to convert them to height values (heightmap).
 		</constant>
 		<constant name="FLAG_SUBSURFACE_MODE_SKIN" value="18" enum="Flags">
-			Enables the skin mode for subsurface scattering which is used to improve the look of subsurface scattering when used for human skin.
+			Not used: Iron Engine does not implement subsurface scattering, so this value has no effect.
 		</constant>
 		<constant name="FLAG_PARTICLE_TRAILS_MODE" value="19" enum="Flags">
 			Enables parts of the shader required for [GPUParticles3D] trails to function. This also requires using a mesh with appropriate skinning, such as [RibbonTrailMesh] or [TubeTrailMesh]. Enabling this feature outside of materials used in [GPUParticles3D] meshes will break material rendering.
@@ -924,7 +923,7 @@
 			Enables multichannel signed distance field rendering shader.
 		</constant>
 		<constant name="FLAG_DISABLE_FOG" value="21" enum="Flags">
-			Disables receiving depth-based or volumetric fog.
+			Disables receiving depth-based fog.
 		</constant>
 		<constant name="FLAG_DISABLE_SPECULAR_OCCLUSION" value="22" enum="Flags">
 			Disables specular occlusion.
