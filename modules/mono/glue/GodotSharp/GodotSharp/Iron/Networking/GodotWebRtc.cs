@@ -18,8 +18,8 @@ public sealed record WebRtcIceServer(IReadOnlyList<string> Urls, string Username
 /// before creating or joining a lobby.
 /// </summary>
 /// <remarks>
-/// WebRTC needs an implementation of <see cref="WebRtcPeerConnection"/>: web exports have one built in; desktop
-/// platforms need the webrtc-native GDExtension (https://github.com/godotengine/webrtc-native, MIT) installed in the
+/// WebRTC needs an implementation of <see cref="WebRtcPeerConnection"/>: the
+/// webrtc-native GDExtension (https://github.com/godotengine/webrtc-native, MIT) installed in the
 /// project. <see cref="UseLoopback"/> switches to <see cref="WebRtcPeerConnectionLoopback"/>, which only connects
 /// transports inside one process (tests).
 /// </remarks>
