@@ -63,7 +63,7 @@ SDK name. The third-party managed assemblies the editor redistributes carry thei
 | Windows, macOS, Linux | CoreCLR through `hostfxr` | Verified on Linux. Exported games find the runtime next to the game (self-contained publish) or through `hostfxr`. |
 | Android | CoreCLR through `libcoreclr.so` and `coreclr_initialize` | Experimental. arm64, arm32 and x86_64 only, there is no CoreCLR runtime pack for x86. Not run on a device here. |
 | iOS | NativeAOT (`iOS.props` sets `PublishAot`), packaged as an xcframework | Experimental, needs macOS and Xcode. The minimum iOS version for the native link is `GodotIosMinVersion` (default 15.0, the same as `platform/ios/detect.py`). Not verified here: compile, link and device runs. |
-| Web | none | Not supported. `platform/web/detect.py` does not list `mono` as supported and the export plugin throws "Target platform not yet implemented". A .NET 11 browser-wasm path would need its own runtime host. |
+| Web | none | Not a platform. The engine has no Web build (no `platform/web`) and there is no .NET runtime for the browser, so a Web export could not run any game logic. |
 
 ## What C# can reach
 

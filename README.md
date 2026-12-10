@@ -50,7 +50,7 @@ the `rendering/gl_compatibility/driver` project settings (one per platform).
 
 | Driver | Platform | Runs on |
 |---|---|---|
-| `opengl3` | all | native OpenGL (GLX, WGL, NSOpenGL), OpenGL ES on Android and iOS, WebGL2 on the web |
+| `opengl3` | all | native OpenGL (GLX, WGL, NSOpenGL), OpenGL ES on Android and iOS |
 | `opengl3_es` | Linux/BSD | native OpenGL ES over EGL |
 | `opengl3_angle` | Windows, macOS | ANGLE: Direct3D 11 on Windows, Metal on macOS (same as `metal`) |
 | `vulkan` | Linux/BSD | Mesa Zink over any Vulkan driver |
@@ -164,7 +164,7 @@ module and how to test it are in [modules/mono/README.md](modules/mono/README.md
 | Windows, macOS, Linux | CoreCLR through `hostfxr` | Supported. Verified on Linux (glue, assemblies, project creation, build, run, hot reload and the C# test suites). Windows and macOS are read-only checked. |
 | Android | CoreCLR through `libcoreclr.so` and `coreclr_initialize` | Experimental. arm64, arm32 and x86_64 only: there is no CoreCLR runtime pack for x86. Not run on a device here. |
 | iOS | NativeAOT (`PublishAot`) linked into an xcframework | Experimental. Needs macOS and Xcode to export. Package restore is checked on Linux with `misc/iron/check_ios_dotnet_restore.py`, the native compile and link and device runs are not verified. |
-| Web | none | Not supported. The Web platform builds without the .NET module and its export plugin refuses C# projects. |
+| Web | none | Not a platform. Iron Engine has no Web build: there is no .NET runtime for the browser, so a Web export could not run any game logic. |
 
 The `dotnet publish` runtime mode of an export is the preset option
 `dotnet/runtime_mode` (Project Settings/Managed .NET/NativeAOT):

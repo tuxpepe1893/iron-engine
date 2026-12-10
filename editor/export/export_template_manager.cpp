@@ -338,35 +338,6 @@ void ExportTemplateManager::_initialize_template_data() {
 
 	{
 		TemplateInfo info;
-		info.name = "Web";
-		info.description = TTRC("Regular web build with threading support. Threads improve performance, but require \"cross-origin isolated\" website to run.");
-		info.file_list = { "web_debug.zip", "web_release.zip" };
-		template_data[TemplateID::WEB] = info;
-	}
-	{
-		TemplateInfo info;
-		info.name = TTR("Web with Extensions");
-		info.description = TTRC("Web build with support for GDExtensions. Only useful if you use GDExtensions, otherwise it only increases build size.");
-		info.file_list = { "web_dlink_debug.zip", "web_dlink_release.zip" };
-		template_data[TemplateID::WEB_EXTENSIONS] = info;
-	}
-	{
-		TemplateInfo info;
-		info.name = TTR("Web Single-Threaded");
-		info.description = TTRC("Web build without threading support.");
-		info.file_list = { "web_nothreads_debug.zip", "web_nothreads_release.zip" };
-		template_data[TemplateID::WEB_NOTHREADS] = info;
-	}
-	{
-		TemplateInfo info;
-		info.name = TTR("Web with Extensions Single-Threaded");
-		info.description = TTRC("Web build with GDExtension support and no threading support.");
-		info.file_list = { "web_dlink_nothreads_debug.zip", "web_dlink_nothreads_release.zip" };
-		template_data[TemplateID::WEB_EXTENSIONS_NOTHREADS] = info;
-	}
-
-	{
-		TemplateInfo info;
 		info.name = "Android";
 		info.description = TTRC("Android APK template and source for Gradle builds.");
 		info.file_list = { "android_debug.apk", "android_release.apk", "android_source.zip" };
@@ -424,15 +395,6 @@ void ExportTemplateManager::_initialize_template_data() {
 		info.icon = _get_platform_icon("iOS");
 		info.templates = { TemplateID::IOS };
 		platform_map[PlatformID::IOS] = info;
-	}
-	{
-		PlatformInfo info;
-		info.name = "Web";
-		info.icon = _get_platform_icon("Web");
-#ifndef MODULE_MONO_ENABLED
-		info.templates = { TemplateID::WEB, TemplateID::WEB_EXTENSIONS, TemplateID::WEB_NOTHREADS, TemplateID::WEB_EXTENSIONS_NOTHREADS };
-#endif
-		platform_map[PlatformID::WEB] = info;
 	}
 	{
 		PlatformInfo info;
@@ -658,9 +620,6 @@ void ExportTemplateManager::_notification(int p_what) {
 				break;
 			}
 			platform_map[PlatformID::COMMON].name = TTR("Common");
-			template_data[TemplateID::WEB_EXTENSIONS].name = TTR("Web with Extensions");
-			template_data[TemplateID::WEB_NOTHREADS].name = TTR("Web Single-Threaded");
-			template_data[TemplateID::WEB_EXTENSIONS_NOTHREADS].name = TTR("Web with Extensions Single-Threaded");
 			template_data[TemplateID::ICU_DATA].name = TTR("ICU Data");
 		} break;
 

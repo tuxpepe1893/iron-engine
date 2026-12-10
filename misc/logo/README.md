@@ -13,7 +13,7 @@ does not show is marked "to be confirmed by the maintainer" and is not guessed.
 The `.svg` files are not hand-drawn vector artwork. Each holds one embedded raster PNG (`<image xlink:href="data:image/png;base64,...">`)
 of the glyph. Only the "iron" wordmark and the "Game engine" subtitle in `logo.svg` and `logo_outlined.svg` are vector
 `<path>` outlines (and the white outline stroke of `logo_outlined.svg`). The icon-only files hold no vector shapes.
-`misc/dist/html/logo.svg` (Web editor), `editor/icons/{IronEngine,IronEngineFile,IronEngineMonochrome,Logo,TitleBarLogo}.svg`,
+`editor/icons/{IronEngine,IronEngineFile,IronEngineMonochrome,Logo,TitleBarLogo}.svg`,
 `platform/android/java/app/src/instrumented/assets/icon.svg` and `misc/dist/windows/icon_console.svg` follow the same raster-in-SVG pattern.
 
 ## Master art

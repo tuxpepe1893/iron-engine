@@ -786,7 +786,7 @@ elif env["arch"] == "x86_32":
 # Explicitly specify colored output.
 if methods.using_gcc(env):
     env.AppendUnique(CCFLAGS=["-fdiagnostics-color" if is_stderr_color() else "-fno-diagnostics-color"])
-elif methods.using_clang(env) or methods.using_emcc(env):
+elif methods.using_clang(env):
     env.AppendUnique(CCFLAGS=["-fcolor-diagnostics" if is_stderr_color() else "-fno-color-diagnostics"])
     if sys.platform == "win32":
         env.AppendUnique(CCFLAGS=["-fansi-escape-codes"])
@@ -832,13 +832,7 @@ else:
             # Adding dwarf-4 explicitly makes stacktraces work with clang builds,
             # otherwise addr2line doesn't understand them
             env.AppendUnique(CCFLAGS=["-gdwarf-4"])
-        if methods.using_emcc(env):
-            # Emscripten only produces dwarf symbols when using "-g3".
-            env.AppendUnique(CCFLAGS=["-g3"])
-            # Emscripten linker needs debug symbols options too.
-            env.AppendUnique(LINKFLAGS=["-gdwarf-4"])
-            env.AppendUnique(LINKFLAGS=["-g3"])
-        elif env.dev_build:
+        if env.dev_build:
             env.AppendUnique(CCFLAGS=["-g3"])
         else:
             env.AppendUnique(CCFLAGS=["-g2"])
@@ -851,14 +845,10 @@ else:
         if methods.is_apple_clang(env):
             # Apple Clang, its linker doesn't like -s.
             env.AppendUnique(LINKFLAGS=["-Wl,-S", "-Wl,-x", "-Wl,-dead_strip"])
-        elif methods.using_emcc(env):
-            # Emscripten can use separate -s for build options, so pass the alias directly to the linker.
-            env.AppendUnique(LINKFLAGS=["-Wl,-s"])
         else:
             env.AppendUnique(LINKFLAGS=["-s"])
 
-    # Linker needs optimization flags too, at least for Emscripten.
-    # For other toolchains, this _may_ be useful for LTO too to disambiguate.
+    # Linker needs optimization flags too. This _may_ be useful for LTO to disambiguate.
     env.AppendUnique(LINKFLAGS=["$OPTIMIZELEVEL"])
 
     if env["optimize"] == "speed":
@@ -964,7 +954,7 @@ else:  # GCC, Clang
         if cc_version_major >= 16:
             # GCC 16 flags type-incompleteness assertions on their intended behavior, see GH-119269.
             env.AppendUnique(CXXFLAGS=["-Wno-sfinae-incomplete"])
-    elif methods.using_clang(env) or methods.using_emcc(env):
+    elif methods.using_clang(env):
         common_warnings += ["-Wshadow-field-in-constructor", "-Wshadow-uncaptured-local"]
         # We often implement `operator<` for structs of pointers as a requirement
         # for putting them in `Set` or `Map`. We don't mind about unreliable ordering.
@@ -994,7 +984,7 @@ else:  # GCC, Clang
                 env.AppendUnique(CCFLAGS=["-Wattribute-alias=2"])
             if cc_version_major >= 11:  # Broke on MethodBind templates before GCC 11.
                 env.AppendUnique(CCFLAGS=["-Wlogical-op"])
-        elif methods.using_clang(env) or methods.using_emcc(env):
+        elif methods.using_clang(env):
             env.AppendUnique(CCFLAGS=["-Wimplicit-fallthrough"])
     elif env["warnings"] == "all":
         env.AppendUnique(CCFLAGS=common_warnings)

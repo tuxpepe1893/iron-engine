@@ -48,7 +48,7 @@ _arguments \
   '--audio-driver[set the audio driver]:audio driver name:(PulseAudio ALSA CoreAudio WASAPI XAudio2 Dummy)' \
   '--display-driver[set the display driver]:display driver name:(x11 wayland macos windows headless)' \
   '--audio-output-latency[override audio output latency in milliseconds (default is 15 ms)]:number of milliseconds' \
-  "--rendering-method[set the renderer]:renderer name:((gl_compatibility\:'Desktop, mobile and web renderer' dummy\:'Dummy renderer'))" \
+  "--rendering-method[set the renderer]:renderer name:((gl_compatibility\:'Desktop and mobile renderer' dummy\:'Dummy renderer'))" \
   "--rendering-driver[set the rendering driver]:rendering driver name:((opengl3\:'OpenGL 3.3 renderer' opengl3_es\:'OpenGL ES 3.0 renderer' opengl3_angle\:'OpenGL ES 3.0 renderer using ANGLE' vulkan\:'OpenGL ES 3.0 renderer on Vulkan (Mesa Zink or ANGLE)' metal\:'OpenGL ES 3.0 renderer on Metal using ANGLE (macOS)' dummy\:'Dummy renderer'))" \
   '--text-driver[set the text driver]:text driver name' \
   '--tablet-driver[set the pen tablet input driver]:tablet driver name' \

@@ -890,7 +890,7 @@ Error OS_Android::verify_apk(const String &p_apk_path) {
 #endif
 
 bool OS_Android::_check_internal_feature_support(const String &p_feature) {
-	if (p_feature == "macos" || p_feature == "web_ios" || p_feature == "web_macos" || p_feature == "windows") {
+	if (p_feature == "macos" || p_feature == "windows") {
 		return false;
 	}
 

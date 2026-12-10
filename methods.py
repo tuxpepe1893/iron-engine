@@ -732,10 +732,6 @@ def using_clang(env):
     return "clang" in os.path.basename(env["CC"])
 
 
-def using_emcc(env):
-    return "emcc" in os.path.basename(env["CC"])
-
-
 def show_progress(env):
     # Ninja has its own progress/tracking tool that clashes with ours.
     if env["ninja"]:
