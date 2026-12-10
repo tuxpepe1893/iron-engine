@@ -1944,17 +1944,17 @@ void PanoramaView::ensure_updated() {
 	} else {
 		base = Size2(1152, 648);
 	}
-	float scale = 1.0;
+	float fit_scale = 1.0;
 	if (design_size.y > 0) {
-		scale = base.y / float(design_size.y);
+		fit_scale = base.y / float(design_size.y);
 	} else if (design_size.x > 0) {
-		scale = base.x / float(design_size.x);
+		fit_scale = base.x / float(design_size.x);
 	}
-	scale = MAX(scale, 0.01f);
-	Size2 size = base / scale;
-	if (size != layout_size || scale != view_scale) {
+	fit_scale = MAX(fit_scale, 0.01f);
+	Size2 size = base / fit_scale;
+	if (size != layout_size || fit_scale != view_scale) {
 		layout_size = size;
-		view_scale = scale;
+		view_scale = fit_scale;
 		layout_dirty = true;
 		render_dirty = true;
 	}
@@ -2123,11 +2123,11 @@ Dictionary PanoramaView::dump_tree(bool p_include_computed_styles) {
 	}
 	Dictionary d = panel_to_dict(root, p_include_computed_styles);
 	d["layout_file"] = layout_path;
-	Dictionary vp;
-	vp["w"] = layout_size.x;
-	vp["h"] = layout_size.y;
-	vp["scale"] = view_scale;
-	d["viewport"] = vp;
+	Dictionary viewport_dict;
+	viewport_dict["w"] = layout_size.x;
+	viewport_dict["h"] = layout_size.y;
+	viewport_dict["scale"] = view_scale;
+	d["viewport"] = viewport_dict;
 	return d;
 }
 
@@ -2279,9 +2279,9 @@ bool PanoramaView::handle_input_event(const Ref<InputEvent> &p_event) {
 
 void PanoramaView::input(const Ref<InputEvent> &p_event) {
 	if (handle_input_event(p_event)) {
-		Viewport *vp = Node::get_viewport();
-		if (vp) {
-			vp->set_input_as_handled();
+		Viewport *vp_node = Node::get_viewport();
+		if (vp_node) {
+			vp_node->set_input_as_handled();
 		}
 	}
 }

@@ -38,28 +38,28 @@
 #include "scene/resources/3d/primitive_meshes.h"
 #include "scene/resources/surface_tool.h"
 
-void BreakableBody3D::create_fragment(const Ref<Mesh> &mesh, const Ref<Shape3D> &shape, const Vector3 &center, real_t mass, const Vector3 &impulse, const Vector3 &hit) {
+void BreakableBody3D::create_fragment(const Ref<Mesh> &p_mesh, const Ref<Shape3D> &p_shape, const Vector3 &p_center, real_t p_mass, const Vector3 &p_impulse, const Vector3 &p_hit) {
 	RigidBody3D *body = memnew(RigidBody3D);
 	body->set_name("Fragment");
-	body->set_mass(MAX(0.05, mass));
+	body->set_mass(MAX(0.05, p_mass));
 	body->set_use_continuous_collision_detection(true);
 	body->set_collision_layer(fragment_layer);
 	body->set_collision_mask(fragment_mask);
 	body->set_physics_material_override(get_physics_material_override());
 	MeshInstance3D *visual = memnew(MeshInstance3D);
-	visual->set_mesh(mesh);
+	visual->set_mesh(p_mesh);
 	visual->set_material_override(fragment_material);
 	body->add_child(visual);
 	CollisionShape3D *collision = memnew(CollisionShape3D);
-	collision->set_shape(shape);
+	collision->set_shape(p_shape);
 	body->add_child(collision);
 	get_parent()->add_child(body);
-	body->set_global_transform(get_global_transform() * Transform3D(Basis(), center + fracture_center));
+	body->set_global_transform(get_global_transform() * Transform3D(Basis(), p_center + fracture_center));
 	body->set_linear_velocity(get_linear_velocity() + get_angular_velocity().cross(body->get_global_position() - get_global_position()));
 	body->set_angular_velocity(get_angular_velocity());
-	Vector3 outward = body->get_global_position() - hit;
-	body->apply_central_impulse(impulse * (mass / MAX(0.05, get_mass())) + outward.normalized() * mass * 1.5);
-	body->apply_torque_impulse(Vector3(center.z + 0.2, center.x - 0.1, center.y + 0.3) * mass);
+	Vector3 outward = body->get_global_position() - p_hit;
+	body->apply_central_impulse(p_impulse * (p_mass / MAX(0.05, get_mass())) + outward.normalized() * p_mass * 1.5);
+	body->apply_torque_impulse(Vector3(p_center.z + 0.2, p_center.x - 0.1, p_center.y + 0.3) * p_mass);
 	fragments.push_back(body->get_instance_id());
 	fragment_count++;
 }

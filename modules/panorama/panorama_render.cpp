@@ -113,10 +113,10 @@ void PanoramaView::_render_panel(PanoramaPanelData *p, const Transform2D &p_pare
 	Transform2D local = _panel_local_transform(p);
 	p->global_transform = p_parent_global * local;
 	const PanoramaComputedStyle &s = p->style;
-	bool visible = p->visible && s.visible && p->laid_out;
+	bool is_visible = p->visible && s.visible && p->laid_out;
 	if (p->canvas_item.is_valid()) {
 		RID ci = p->canvas_item;
-		rs->canvas_item_set_visible(ci, visible);
+		rs->canvas_item_set_visible(ci, is_visible);
 		rs->canvas_item_set_transform(ci, local);
 		rs->canvas_item_set_draw_index(ci, p_draw_index);
 		// An open drop-down menu floats above the panels drawn after its drop-down.
@@ -136,7 +136,7 @@ void PanoramaView::_render_panel(PanoramaPanelData *p, const Transform2D &p_pare
 		if (p->overlay_item.is_valid()) {
 			rs->canvas_item_clear(p->overlay_item);
 		}
-		if (visible) {
+		if (is_visible) {
 			_draw_panel_content(p);
 		}
 	}

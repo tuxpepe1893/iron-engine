@@ -1470,8 +1470,8 @@ void MappingEditorPlugin::run_object_operation(Operation p_op) {
 				meshes.push_back(n->get_polygon_mesh());
 				xforms.push_back(n->get_global_transform());
 			}
-			const real_t weld_distance = 0.01;
-			Vector<Vector<int>> groups = MappingModalTool::find_touching_groups(meshes, xforms, weld_distance);
+			const real_t merge_distance = 0.01;
+			Vector<Vector<int>> groups = MappingModalTool::find_touching_groups(meshes, xforms, merge_distance);
 			if (groups.is_empty()) {
 				status->set_text(TTR("None of the selected meshes touch each other."));
 				return;
@@ -1492,7 +1492,7 @@ void MappingEditorPlugin::run_object_operation(Operation p_op) {
 				}
 				// The weld distance is in world units; the mesh may be scaled.
 				real_t scale = MAX(target->get_global_transform().basis.get_scale().length() / Math::SQRT3, (real_t)CMP_EPSILON);
-				mesh->weld_vertices(all, weld_distance / scale);
+				mesh->weld_vertices(all, merge_distance / scale);
 				record(target, before);
 			}
 			ur->commit_action();

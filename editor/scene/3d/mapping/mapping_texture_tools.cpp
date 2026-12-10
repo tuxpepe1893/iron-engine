@@ -377,8 +377,8 @@ void MappingHotspotEditor::edit(const Ref<Material> &p_material) {
 void MappingHotspotEditor::_update_info() {
 	view->set_snap(int(snap->get_value()));
 	String name = material.is_valid() ? (material->get_path().is_empty() ? material->get_name() : material->get_path().get_file()) : String();
-	Vector2 size = view->get_texture_size();
-	info->set_text(vformat(TTR("%s (%d x %d texels): %d rectangles."), name.is_empty() ? TTR("Material") : name, int(size.x), int(size.y), view->get_rects().size()));
+	Vector2 tex_size = view->get_texture_size();
+	info->set_text(vformat(TTR("%s (%d x %d texels): %d rectangles."), name.is_empty() ? TTR("Material") : name, int(tex_size.x), int(tex_size.y), view->get_rects().size()));
 	delete_button->set_disabled(view->get_selected() < 0);
 	get_ok_button()->set_disabled(material.is_null());
 }
@@ -501,11 +501,11 @@ Vector2 MappingFastTextureDialog::get_repeat() const {
 }
 
 int MappingFastTextureDialog::get_flags() const {
-	int flags = 0;
-	flags |= align_v->is_pressed() ? PolygonMesh::FAST_TEXTURE_ALIGN_V : 0;
-	flags |= flip_h->is_pressed() ? PolygonMesh::FAST_TEXTURE_FLIP_HORIZONTAL : 0;
-	flags |= flip_v->is_pressed() ? PolygonMesh::FAST_TEXTURE_FLIP_VERTICAL : 0;
-	return flags;
+	int fast_flags = 0;
+	fast_flags |= align_v->is_pressed() ? PolygonMesh::FAST_TEXTURE_ALIGN_V : 0;
+	fast_flags |= flip_h->is_pressed() ? PolygonMesh::FAST_TEXTURE_FLIP_HORIZONTAL : 0;
+	fast_flags |= flip_v->is_pressed() ? PolygonMesh::FAST_TEXTURE_FLIP_VERTICAL : 0;
+	return fast_flags;
 }
 
 void MappingFastTextureDialog::open(MappingEditorPlugin *p_editor) {
@@ -525,8 +525,8 @@ void MappingFastTextureDialog::update_preview() {
 	Vector<Vector<Vector2>> island = editor->preview_fast_texture(view->get_target(), get_mapping(), get_flags(), get_repeat());
 	view->set_island(island);
 	Rect2 t = view->get_target();
-	Vector2 size = view->get_texture_size();
-	info->set_text(vformat(TTR("%d faces into the rectangle at %d, %d (%d x %d texels)."), island.size(), int(Math::round(t.position.x * size.x)), int(Math::round(t.position.y * size.y)), int(Math::round(t.size.x * size.x)), int(Math::round(t.size.y * size.y))));
+	Vector2 tex_size = view->get_texture_size();
+	info->set_text(vformat(TTR("%d faces into the rectangle at %d, %d (%d x %d texels)."), island.size(), int(Math::round(t.position.x * tex_size.x)), int(Math::round(t.position.y * tex_size.y)), int(Math::round(t.size.x * tex_size.x)), int(Math::round(t.size.y * tex_size.y))));
 	get_ok_button()->set_disabled(island.is_empty());
 }
 

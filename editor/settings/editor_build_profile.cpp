@@ -948,10 +948,10 @@ void EditorBuildProfileManager::_detect_from_project() {
 			retain(dep, "Native dependency of " + String(c));
 			pending_classes.push_back(dep);
 		}
-		StringName parent = ClassDB::get_parent_class(c);
-		if (parent) {
-			retain(parent, "Native parent of " + String(c));
-			pending_classes.push_back(parent);
+		StringName parent_class = ClassDB::get_parent_class(c);
+		if (parent_class) {
+			retain(parent_class, "Native parent of " + String(c));
+			pending_classes.push_back(parent_class);
 		}
 	}
 
