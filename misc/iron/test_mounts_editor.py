@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs the Mounts editor dock in a headless editor.
+"""Runs the Mounts editor dock in a headless editor (or with --xvfb under a virtual display, with a renderer).
 
 Stages the project in misc/iron/mounts_tests plus the [Tool] node EditorProbe, builds and imports it, and opens
 EditorProbe.tscn in `--headless --editor`. The probe finds the "Mounts" dock, points the test mount at the fixture
@@ -7,7 +7,7 @@ folder, browses it, selects and drags a resource, instantiates it into the edite
 Project and Enabled toggles. It prints MNT_EDITOR_OK lines; this script requires all of them.
 
 The project also ships thumbnails and third-party notices for the mount (res://mounts/tmount): the probe checks that the dock
-shows a shipped thumbnail, a generated texture thumbnail and the type icon where a model cannot be drawn (the editor is headless),
+shows a shipped thumbnail, a generated texture thumbnail and, for a model, a drawn preview (--xvfb) or the type icon (headless: nothing can draw it),
 the selected resource's preview, the drag preview, the notices, and that EditorResourcePreview draws a mount:// texture.
 
 The test fails on any line of the engine's output, from the import and from the probe (which quits the tree, so the exit is in it),
@@ -45,7 +45,7 @@ EXPECTED = (
 )
 
 
-def run_once(engine, run_dir, timeout):
+def run_once(engine, run_dir, timeout, xvfb):
     project = run_dir / "project"
     project.mkdir()
     for name in PROJECT_FILES:
@@ -73,10 +73,14 @@ def run_once(engine, run_dir, timeout):
 
     run(["dotnet", "build", str(project / "MountsTest.csproj"), "--nologo", "-v:q"], "building the test project")
     imported = run([str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--import", "--path", str(project)], "importing the test project")
-    result = run(
-        [str(engine), "--headless", "--audio-driver", "Dummy", "--editor", "--quit-after", "60000", "--path", str(project), "res://EditorProbe.tscn"],
-        "probe",
-    )
+    # The probe is the first editor start after the game project was rebuilt: the editor then registers its changed script classes at
+    # start-up (issue 254: that dropped the mount loader, and ResourceLoader answered no for every mount:// path for the whole run).
+    with open(project / "MountsTest.cs", "a") as source:
+        source.write("// rebuilt\n")
+    run(["dotnet", "build", str(project / "MountsTest.csproj"), "--nologo", "-v:q"], "rebuilding the test project")
+    # Under a virtual display the editor has a real renderer (and draws model thumbnails); headless it has none.
+    display = ["xvfb-run", "-a", str(engine)] if xvfb else [str(engine), "--headless"]
+    result = run(display + ["--audio-driver", "Dummy", "--editor", "--quit-after", "60000", "--path", str(project), "res://EditorProbe.tscn"], "probe")
     lines = result.stdout.splitlines()
     failures = [line for line in lines if line.startswith("MNT_EDITOR_FAIL")]
     ok = {line.split()[1] for line in lines if line.startswith("MNT_EDITOR_OK ")}
@@ -98,11 +102,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--engine", type=Path, default=default_engine(), help="Iron editor binary")
     parser.add_argument("--timeout", type=float, default=300.0, help="timeout in seconds for each step")
+    parser.add_argument("--xvfb", action="store_true", help="run the probe's editor under xvfb-run with a renderer, not headless")
     parser.add_argument("--keep", action="store_true", help="keep the staged project")
     args = parser.parse_args()
     run_dir = Path(tempfile.mkdtemp(prefix="iron-mounts-editor-"))
     try:
-        checks, failures = run_once(Path(args.engine).resolve(), run_dir, args.timeout)
+        checks, failures = run_once(Path(args.engine).resolve(), run_dir, args.timeout, args.xvfb)
     finally:
         if args.keep:
             print(f"staged project kept at {run_dir}")
