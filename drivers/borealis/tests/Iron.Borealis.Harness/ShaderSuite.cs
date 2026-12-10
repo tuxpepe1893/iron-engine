@@ -141,6 +141,7 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 	public int Run()
 	{
 		Surfaces();
+		UnknownVariables();
 		Sky();
 		Lights();
 		EnvMap();
@@ -233,6 +234,33 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		// backdrop shows. This only proves the shader compiles and its draw runs (the lines of the engine come with colours).
 		var c8 = At( image, ColumnOf( 320 - slots.Length * 80 ), row );
 		Check( "line.shader compiles and its colourless draw clips", Near( c8, Lin( 0.5f ), Lin( 0.5f ), Lin( 0.5f ), 0.03f ), Fmt( c8 ) );
+	}
+
+	/// <summary>A name the surface shader lacks is dropped with one line on stderr (patch 0017); a name it has stays silent.</summary>
+	void UnknownVariables()
+	{
+		Console.WriteLine( "unknown material variables:" );
+		var m = backend.CreateMaterial( "unknown variables", "shaders/standard.shader" );
+		var log = new StringWriter();
+		var saved = Console.Error;
+		Console.SetError( log );
+		try
+		{
+			backend.SetValueOnMaterial( m, "g_vColorTint", new[] { 1f, 1f, 1f, 0f } );
+			backend.SetIntOnMaterial( m, "g_nNotThere", 1 );
+			backend.SetValueOnMaterial( m, "g_flNotThere", [1f] );
+			backend.SetValueOnMaterial( m, "g_flNotThere", [2f] );
+			backend.SetTextureOnMaterial( m, "g_tNotThere", device.WhiteTexture );
+			backend.SetOnMaterial( m, new Dictionary<string, float[]> { ["g_flBulkNotThere"] = [1f] }, null );
+			backend.SetOnMaterial( m, new Dictionary<string, float[]> { ["g_flBulkNotThere"] = [1f] }, new Dictionary<string, GpuTexture> { ["g_tColor"] = device.WhiteTexture } );
+		}
+		finally { Console.SetError( saved ); }
+
+		var lines = log.ToString().Split( '\n', StringSplitOptions.RemoveEmptyEntries ).Select( l => l.Trim() ).ToList();
+		foreach ( var line in lines ) Console.WriteLine( "  stderr: " + line );
+		Check( "a variable the shader has is silent", !lines.Any( l => l.Contains( "g_vColorTint" ) || l.Contains( "g_tColor" ) ), $"{lines.Count} lines" );
+		foreach ( var name in new[] { "g_nNotThere", "g_flNotThere", "g_tNotThere", "g_flBulkNotThere" } )
+			Check( $"{name}: one warning, however often it is set", lines.Count( l => l.Contains( $"'{name}'" ) ) == 1, string.Join( " | ", lines.Where( l => l.Contains( name ) ) ) );
 	}
 
 	void Sky()
