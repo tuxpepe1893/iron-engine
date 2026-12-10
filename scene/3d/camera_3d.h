@@ -188,7 +188,6 @@ public:
 	void set_attributes(const Ref<CameraAttributes> &p_effects);
 	Ref<CameraAttributes> get_attributes() const;
 
-
 	void set_keep_aspect_mode(KeepAspect p_aspect);
 	KeepAspect get_keep_aspect_mode() const;
 

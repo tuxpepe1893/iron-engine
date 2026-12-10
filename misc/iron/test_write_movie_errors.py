@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 """Checks that `--write-movie` with an unusable output path fails cleanly (issue #232).
 
-Runs the engine on a tiny project (one Node2D and a 3D mesh with a material) with `--write-movie` pointing into a directory
+Runs the engine on a tiny project (one Node2D) with `--write-movie` pointing into a directory
 that does not exist (absolute and relative PNG paths, absolute MJPEG .avi path), and asserts:
 
   * the exit code is non-zero and not a crash (not 134 SIGABRT from the crash handler, not 139 SIGSEGV, not a
     negative signal number),
   * the output has an ERROR line that names the requested path,
   * the output has no crash handler text ("handle_crash", "Segmentation fault", "Program crashed"),
-  * the output has no `Parameter "material" is null` errors (issue #266: the failed start used to tear the scene down after
-    it had been instantiated, before any frame),
   * and, as controls, an absolute path and a relative path (resolved against the working directory, not the project or
     res://) to an existing directory record a PNG and exit 0.
 
@@ -74,11 +72,7 @@ def main():
         (project / "project.iron").write_text(
             'config_version=5\n\n[application]\n\nconfig/name="write_movie_errors"\nrun/main_scene="res://main.tscn"\n'
         )
-        (project / "main.tscn").write_text(
-            '[gd_scene load_steps=3 format=3]\n\n[sub_resource type="StandardMaterial3D" id="1"]\n\n'
-            '[sub_resource type="BoxMesh" id="2"]\nmaterial = SubResource("1")\n\n'
-            '[node name="Main" type="Node2D"]\n\n[node name="Cube" type="MeshInstance3D" parent="."]\nmesh = SubResource("2")\n'
-        )
+        (project / "main.tscn").write_text('[gd_scene format=3]\n\n[node name="Main" type="Node2D"]\n')
 
         missing_abs = str(tmp / "nonexist" / "frame.png")
         cases = [
@@ -89,8 +83,6 @@ def main():
         for name, movie_path, expected in cases:
             code, out = run_engine(engine, project, movie_path, display_wrap, tmp)
             problems = []
-            if 'Parameter "material" is null' in out:
-                problems.append("material errors after the failed start")
             if code == 0:
                 problems.append("exit code is 0")
             if code in CRASH_CODES:

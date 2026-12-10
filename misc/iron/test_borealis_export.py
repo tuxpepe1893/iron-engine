@@ -4,7 +4,8 @@
 Writes a throwaway C# project with the scene of run_borealis_render_test.py (sky, floor, three objects, shadow), exports it
 with the headless editor (`--export-debug "Linux"`) using a template_debug build (custom template of the preset), runs the
 exported game under Xvfb with a relative `--write-movie` path (it must resolve against the working directory, not res://) and
-asserts the same pixels as run_borealis_render_test.py. It also checks the
+asserts the same pixels as run_borealis_render_test.py. A second run with a movie path in a missing directory must fail without
+material errors (issue #266). It also checks the
 layout of the export (`<data folder>/Borealis` with Iron.Borealis.dll, the shaders and the Slang libraries), that the game
 registered the renderer and printed no errors, and (variant `--embed`) that a game whose .NET assemblies are embedded in the
 pack extracts the renderer next to them.
@@ -265,6 +266,19 @@ def main():
         errors = [l for l in output.splitlines() if l.startswith("ERROR:") or "Borealis: no 3D renderer" in l]
         expect(not errors, "game output has no errors and Borealis was registered" + (": " + "; ".join(errors[:3]) if errors else ""))
         if failures:
+            print(output)
+
+        # A recording that cannot start (missing directory) must fail cleanly: no material errors from tearing the scene down
+        # (issue #266). Only the two movie errors are expected.
+        missing = work / "no_such_dir" / "frame.png"
+        run_env = dict(env)
+        run_env.update(dict(item.split("=", 1) for item in args.env))
+        run_env["XDG_DATA_HOME"] = str(work / "xdg-data")
+        code, output = run([game, "--rendering-driver", args.rendering_driver, "--audio-driver", "Dummy", "--write-movie", missing, "--quit-after", "30", "--fixed-fps", "30"], run_env, 900, cwd=work)
+        errors = [l for l in output.splitlines() if l.startswith("ERROR:")]
+        expect(code != 0 and any(str(missing) in l for l in errors), f"a movie that cannot start fails with an error naming the path (exit {code})")
+        expect(not any("material" in l for l in errors), "a failed movie start leaves no material errors")
+        if any("material" in l for l in errors):
             print(output)
 
         if args.check_missing and not args.embed:

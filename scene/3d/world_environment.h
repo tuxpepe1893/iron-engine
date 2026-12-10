@@ -54,7 +54,6 @@ public:
 	void set_camera_attributes(const Ref<CameraAttributes> &p_camera_attributes);
 	Ref<CameraAttributes> get_camera_attributes() const;
 
-
 	PackedStringArray get_configuration_warnings() const override;
 
 	WorldEnvironment();

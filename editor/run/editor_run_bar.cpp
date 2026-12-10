@@ -306,6 +306,11 @@ void EditorRunBar::_run_scene(const String &p_scene_path, const Vector<String> &
 			EditorNode::get_singleton()->show_warning(TTR("Movie Maker mode is enabled, but no movie file path has been specified.\nA default movie file path can be specified in the project settings under the Editor > Movie Writer category.\nAlternatively, for running single scenes, a `movie_file` string metadata can be added to the root node,\nspecifying the path to a movie file that will be used when recording that scene."));
 			return;
 		}
+
+		// A relative path is relative to the project folder, not to the editor's working directory.
+		if (write_movie_file.is_relative_path()) {
+			write_movie_file = ProjectSettings::get_singleton()->get_resource_path().path_join(write_movie_file);
+		}
 	}
 
 	String run_filename;
