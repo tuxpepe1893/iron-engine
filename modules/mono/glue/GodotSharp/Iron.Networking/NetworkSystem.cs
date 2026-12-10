@@ -833,12 +833,12 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         // connection over when it also presents that connection's reconnect secret. Players coming back to the new
         // host after a host change were let in by the old one.
         bool validReconnect = IsValidReconnect(previousId, reconnectToken);
-        bool usedToken = false;
+        bool usedToken = false, knowsPassword = true;
         string? rejection = null;
         if (Networking.Bans.IsBanned(name, _transport?.GetAddress(peerId) ?? "", out string banReason))
             rejection = string.IsNullOrEmpty(banReason) ? "You are banned from this server" : "Banned: " + banReason;
         else if (!validReconnect)
-            rejection = CheckJoinAccess(proof, nonce, inviteToken, out usedToken);
+            rejection = CheckJoinAccess(proof, nonce, inviteToken, out usedToken, out knowsPassword);
         if (rejection == null && PlayerCount() >= Config.MaxPlayers && !validReconnect)
             rejection = "The lobby is full";
         if (rejection != null)
@@ -853,6 +853,9 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         {
             connection = existing;
             connection.Input.Clear();
+            // A player's standing as a successor was decided when it first joined; its Hello cannot raise it.
+            if (existing.Info.MigrationPort <= 0)
+                migrationPort = 0;
         }
         else
         {
@@ -867,6 +870,10 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
                     | (Config.ClientsCanDestroyObjects ? ConnectionPermissions.DestroyObjects : 0),
             };
         }
+        // A player that did not prove the password (it came in with an invite code) cannot be a successor: that would
+        // hand it the password verifier (see SendTakeoverVerifier). The port is the client's own claim.
+        if (!reconnect && !knowsPassword)
+            migrationPort = 0;
         connection.PeerId = peerId;
         connection.Info.Name = name;
         connection.Info.MigrationPort = migrationPort;

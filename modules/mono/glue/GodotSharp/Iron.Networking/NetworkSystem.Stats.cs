@@ -35,13 +35,15 @@ internal sealed partial class NetworkSystem
         return list;
     }
 
+    private static readonly ConnectionStats Unmeasured = new() { Ping = -1 };
+
     internal ConnectionStats GetStats(Connection connection)
     {
         if (_transport is not MeteredTransport transport)
-            return default;
+            return Unmeasured;
         if (connection == LocalConnection || (IsHost && connection == HostConnection))
             return transport.GetTotals();
-        return IsHost ? transport.GetStats(connection.PeerId) : connection == HostConnection ? transport.GetStats(1) : default;
+        return IsHost ? transport.GetStats(connection.PeerId) : connection == HostConnection ? transport.GetStats(1) : Unmeasured;
     }
 
     internal Connection AddEmptyConnection(string? name)

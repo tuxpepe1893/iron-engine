@@ -160,7 +160,7 @@ internal sealed class MeteredTransport : INetTransport, INetTransportListener
     }
 
     /// <summary>The measurements of one peer.</summary>
-    public ConnectionStats GetStats(int peerId) => _peers.TryGetValue(peerId, out var peer) ? Describe(peer, GetLatency(peerId), GetJitter(peerId), Loss(peerId, peer, _now())) : default;
+    public ConnectionStats GetStats(int peerId) => _peers.TryGetValue(peerId, out var peer) ? Describe(peer, GetLatency(peerId), GetJitter(peerId), Loss(peerId, peer, _now())) : new ConnectionStats { Ping = -1 };
 
     /// <summary>Everything this transport sent and received; ping, jitter and loss are averaged over the peers (the ping over those measured).</summary>
     public ConnectionStats GetTotals()

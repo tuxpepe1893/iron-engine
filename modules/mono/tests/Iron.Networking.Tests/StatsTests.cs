@@ -229,6 +229,8 @@ internal static partial class SessionTests
         Check(Math.Abs(Ping() - 130) < 1 && Math.Abs(Total() - 130) < 1, $"a measured one carries the lag ({Ping()}, {Total()})");
         latency.Seconds[2] = 0f;
         Check(Math.Abs(Ping() - 80) < 1, $"a measured 0 ms link shows the lag alone ({Ping()})");
+        var stranger = host.Run(() => Networking.AddEmptyConnection("stranger"));
+        Check(host.Run(() => stranger.Stats.Ping) == -1 && host.Run(() => host.System.GetStats(stranger).Ping) == -1, "a connection the transport has no entry for is unmeasured, not 0 ms");
         Pass("an unmeasured round-trip time is reported as -1 and not combined with the simulated lag");
     }
 
