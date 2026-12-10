@@ -79,7 +79,7 @@ sealed partial class FrameSuite
 	RenderResult Settle( FrameData frame, string png = null )
 	{
 		var result = renderer.Render( frame );
-		var bare = FrameBuilders.Bare( frame );
+		var bare = FrameBuilders.WithoutUpserts( frame );
 		var clock = Stopwatch.StartNew();
 		for ( int n = 1; n < 3 || result.ShadersPending; n++ )
 		{
@@ -255,14 +255,14 @@ sealed partial class FrameSuite
 		Check( "quad wound clockwise facing the camera is drawn", Near( c, L( 0.8f ), L( 0.1f ), L( 0.1f ), 0.03f ), Fmt( c ) );
 
 		// The same quad turned around (yaw 180): its front now faces away.
-		var back = FrameBuilders.Bare( front );
+		var back = FrameBuilders.WithoutUpserts( front );
 		back.Moved( 1, FrameBuilders.Xform( 0, 0, 0, 180 ) );
 		r = Settle( back );
 		c = Mean( r, W / 2, H / 2 );
 		Check( "the same quad seen from behind is culled", Near( c, L( 0.2f ), L( 0.3f ), L( 0.4f ), 0.02f ), Fmt( c ) );
 
 		// A quad wound the other way, facing the camera: culled.
-		var reversed = FrameBuilders.Bare( front );
+		var reversed = FrameBuilders.WithoutUpserts( front );
 		reversed.Meshes.Add( FrameBuilders.Quad( 11, 2, 2, reversed: true ) );
 		reversed.Instances.Add( FrameBuilders.Instance( 2, 11, FrameBuilders.Xform( 0, 0, 0 ), 1 ) );
 		reversed.Visible = new[] { 2 };
@@ -298,7 +298,7 @@ sealed partial class FrameSuite
 		Check( "sRGB texture data is decoded (188 is 0.50 linear)", Near( br, grey, grey, grey, 0.03f ), $"{Fmt( br )} expected {grey:F3}" );
 
 		// A new version replaces the content under the same id.
-		var v2 = FrameBuilders.Bare( f );
+		var v2 = FrameBuilders.WithoutUpserts( f );
 		v2.Textures.Add( FrameBuilders.Texture( 7, 2, 2, 2, Image( new byte[] { 0, 0, 255, 255 }, new byte[] { 255, 0, 0, 255 }, new byte[] { 255, 255, 0, 255 }, new byte[] { 0, 255, 255, 255 } ), srgb: true ) );
 		r = Settle( v2 );
 		tl = Mean( r, (int)x0, (int)y0, 1 ); tr = Mean( r, (int)x1, (int)y0, 1 );
@@ -309,14 +309,14 @@ sealed partial class FrameSuite
 		for ( int i = 0; i < 16; i++ ) { mips[i * 4] = 255; mips[i * 4 + 3] = 255; }
 		for ( int i = 0; i < 4; i++ ) { mips[64 + i * 4 + 1] = 255; mips[64 + i * 4 + 3] = 255; }
 		mips[80 + 2] = 255; mips[80 + 3] = 255;
-		var v3 = FrameBuilders.Bare( f );
+		var v3 = FrameBuilders.WithoutUpserts( f );
 		v3.Textures.Add( FrameBuilders.Texture( 7, 3, 4, 4, mips, srgb: false, mipmaps: 3 ) );
 		r = Settle( v3 );
 		var centre = Mean( r, W / 2, H / 2, 1 );
 		Check( "a texture with mip levels uploads and draws", centre.r > 0.5f || centre.g > 0.5f || centre.b > 0.5f, Fmt( centre ) );
 
 		// Freed: the material falls back to white.
-		var free = FrameBuilders.Bare( f );
+		var free = FrameBuilders.WithoutUpserts( f );
 		free.Freed.Textures = new[] { 7 };
 		r = Settle( free );
 		centre = Mean( r, W / 2, H / 2, 1 );
@@ -403,7 +403,7 @@ sealed partial class FrameSuite
 		Check( "stats count the shadow casters", r.Stats.ShadowObjects == 2 && r.Stats.Calls == 2, $"{r.Stats.Calls} calls, {r.Stats.ShadowObjects} shadow objects" );
 
 		// An empty caster list for the light: nothing casts.
-		var none = FrameBuilders.Bare( f );
+		var none = FrameBuilders.WithoutUpserts( f );
 		none.ShadowCasters[5] = Array.Empty<int>();
 		r = Settle( none );
 		var noShadow = Luma( Mean( r, (int)sx, (int)sy, 2 ) );
@@ -412,7 +412,7 @@ sealed partial class FrameSuite
 		// The box is in the list but not in visible: it still casts. (Borealis has no shadow-only objects, so a caster
 		// that is inside the camera frustum is drawn too; the engine's visible list already excludes frustum-culled
 		// casters, so only occlusion-culled ones are affected. Documented in the README.)
-		var outside = FrameBuilders.Bare( f );
+		var outside = FrameBuilders.WithoutUpserts( f );
 		outside.Visible = new[] { 1 };
 		outside.ShadowCasters[5] = new[] { 2 };
 		r = Settle( outside );
@@ -437,23 +437,23 @@ sealed partial class FrameSuite
 		bool Red( RenderResult img, float x, float y ) => Near( Mean( img, (int)x, (int)y, 1 ), L( 0.8f ), L( 0.1f ), L( 0.1f ), 0.03f );
 		Check( "box starts on the left", Red( r, lx, ly ) && !Red( r, rx, ly ), $"left {Fmt( Mean( r, (int)lx, (int)ly, 1 ) )}" );
 
-		var moved = FrameBuilders.Bare( f );
+		var moved = FrameBuilders.WithoutUpserts( f );
 		moved.Moved( 1, FrameBuilders.Xform( 3, 1, 0 ) );
 		r = Settle( moved );
 		Check( "moved: the box is now on the right", Red( r, rx, ly ) && !Red( r, lx, ly ), $"right {Fmt( Mean( r, (int)rx, (int)ly, 1 ) )}" );
 
-		var hidden = FrameBuilders.Bare( moved );
+		var hidden = FrameBuilders.WithoutUpserts( moved );
 		hidden.Visible = Array.Empty<int>();
 		r = Settle( hidden );
 		Check( "not in visible: not drawn", !Red( r, rx, ly ), Fmt( Mean( r, (int)rx, (int)ly, 1 ) ) );
 		Check( "hidden instance stays in the table, out of the world", renderer.Counts.Instances == 1 && renderer.Counts.InWorld == 0, $"{renderer.Counts}" );
 
-		var back = FrameBuilders.Bare( moved );
+		var back = FrameBuilders.WithoutUpserts( moved );
 		r = Settle( back );
 		Check( "visible again: drawn again", Red( r, rx, ly ), Fmt( Mean( r, (int)rx, (int)ly, 1 ) ) );
 
 		// Re-upsert of the same id with a new transform and material (a full instance update).
-		var again = FrameBuilders.Bare( f );
+		var again = FrameBuilders.WithoutUpserts( f );
 		again.Materials.Add( FrameBuilders.Material( 2, 0.1f, 0.7f, 0.1f, unshaded: true ) );
 		again.Instances.Add( FrameBuilders.Instance( 1, 10, FrameBuilders.Xform( 0, 1, 0 ), 2 ) );
 		r = Settle( again );
@@ -462,27 +462,27 @@ sealed partial class FrameSuite
 		Check( "instance upsert replaces transform and material", Near( green, L( 0.1f ), L( 0.7f ), L( 0.1f ), 0.03f ) && !Red( r, rx, ly ), Fmt( green ) );
 
 		// A material changed in place (same id, new colour) shows without touching the instance.
-		var recolour = FrameBuilders.Bare( again );
+		var recolour = FrameBuilders.WithoutUpserts( again );
 		recolour.Materials.Add( FrameBuilders.Material( 2, 0.9f, 0.9f, 0.1f, unshaded: true ) );
 		r = Settle( recolour );
 		var yellow = Mean( r, (int)cx, (int)ly, 1 );
 		Check( "material upsert changes the colour", Near( yellow, L( 0.9f ), L( 0.9f ), L( 0.1f ), 0.03f ), Fmt( yellow ) );
 
-		var freed = FrameBuilders.Bare( recolour );
+		var freed = FrameBuilders.WithoutUpserts( recolour );
 		freed.Freed.Instances = new[] { 1 };
 		r = Settle( freed );
 		var gone = Mean( r, (int)cx, (int)ly, 1 );
 		Check( "freed instance is gone", Near( gone, L( 0.2f ), L( 0.3f ), L( 0.4f ), 0.02f ) && renderer.Counts.Instances == 0, $"{Fmt( gone )} {renderer.Counts}" );
 
 		// A freed mesh under a live instance: nothing drawn, no crash; a new mesh with the same id brings it back.
-		var mesh = FrameBuilders.Bare( f );
+		var mesh = FrameBuilders.WithoutUpserts( f );
 		mesh.Instances.Add( FrameBuilders.Instance( 1, 10, FrameBuilders.Xform( 0, 1, 0 ), 2 ) );
 		Settle( mesh );
-		var freeMesh = FrameBuilders.Bare( mesh );
+		var freeMesh = FrameBuilders.WithoutUpserts( mesh );
 		freeMesh.Freed.Meshes = new[] { 10 };
 		r = Settle( freeMesh );
 		Check( "instance of a freed mesh draws nothing", Near( Mean( r, (int)cx, (int)ly, 1 ), L( 0.2f ), L( 0.3f ), L( 0.4f ), 0.02f ), Fmt( Mean( r, (int)cx, (int)ly, 1 ) ) );
-		var remesh = FrameBuilders.Bare( freeMesh );
+		var remesh = FrameBuilders.WithoutUpserts( freeMesh );
 		remesh.Meshes.Add( FrameBuilders.Box( 10, 1, 1, 1 ) );
 		r = Settle( remesh );
 		Check( "the mesh upserted again brings the instance back", Near( Mean( r, (int)cx, (int)ly, 1 ), L( 0.9f ), L( 0.9f ), L( 0.1f ), 0.05f ), Fmt( Mean( r, (int)cx, (int)ly, 1 ) ) );

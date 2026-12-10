@@ -764,13 +764,13 @@ sealed partial class FrameSuite
 		f.Textures.Add( Tex( 2, 1, 2, 2, Solid( 2, 2, 30, 128, 255 ), false ) );
 		WithQuad( f, MaterialBuilders.Base( 1, 1, 1, 1 ).Param( "roughness", 1f ).Tex( "texture_normal", 2 ) );
 		var toLight = Lit( Settle( f ) );
-		var v2 = FrameBuilders.Bare( f );
+		var v2 = FrameBuilders.WithoutUpserts( f );
 		v2.Textures.Add( Tex( 2, 2, 2, 2, Solid( 2, 2, 226, 128, 255 ), false ) );
 		var away = Lit( Settle( v2 ) );
 		Check( "a new version of the normal texture changes the lighting (repacked again)", away < 0.6f * toLight, $"{toLight:F3} then {away:F3}" );
 
 		// Freeing the texture: the material draws with its flat normal.
-		var gone = FrameBuilders.Bare( f );
+		var gone = FrameBuilders.WithoutUpserts( f );
 		gone.Freed = new FreedData { Textures = new[] { 2 } };
 		var flatLit = Lit( Settle( gone ) );
 		Check( "a freed normal texture falls back to a flat normal", flatLit > away && flatLit < toLight, $"{flatLit:F3} between {away:F3} and {toLight:F3}" );
@@ -783,7 +783,7 @@ sealed partial class FrameSuite
 		g.Textures.Add( Tex( 2, 1, 2, 2, Solid( 2, 2, 30, 128, 255 ), false ) );
 		WithQuad( g, MaterialBuilders.Base( 1, 1, 1, 1 ).Param( "roughness", 1f ).Tex( "texture_normal", 2 ) );
 		var res = small.Render( g );
-		for ( int n = 0; n < 200 && res.ShadersPending; n++ ) { System.Threading.Thread.Sleep( 30 ); res = small.Render( FrameBuilders.Bare( g ) ); }
+		for ( int n = 0; n < 200 && res.ShadersPending; n++ ) { System.Threading.Thread.Sleep( 30 ); res = small.Render( FrameBuilders.WithoutUpserts( g ) ); }
 		var c = Mean( res, W / 2, H / 2 );
 		Check( "a renderer that keeps no texture pixels still draws the material (flat normal)", Luma( c ) > 0.2f, Fmt( c ) );
 		Check( "dropping texture pixels is reported", messages.Any( m => m.Contains( "dropped" ) ), string.Join( " | ", messages.Take( 2 ) ) );

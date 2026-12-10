@@ -328,14 +328,14 @@ sealed partial class FrameSuite
 		g.Lights.Add( Omni( 7, 0, 1, 0, 1 ) );
 		var before = Luma( FloorAt( Settle( g ), 0, 0 ) );
 		Check( "one omni light is in the world", renderer.Counts.InWorld >= 1 && before > 0.5f, $"{before:F3}, {renderer.Counts}" );
-		var gone = FrameBuilders.Bare( g );
+		var gone = FrameBuilders.WithoutUpserts( g );
 		gone.Lights = new List<LightData>();
 		var after = Luma( FloorAt( Settle( gone ), 0, 0 ) );
 		Check( "a light missing from the frame lights nothing", after < 0.01f, $"{after:F3}" );
-		var back = FrameBuilders.Bare( g );
+		var back = FrameBuilders.WithoutUpserts( g );
 		var again = Luma( FloorAt( Settle( back ), 0, 0 ) );
 		Check( "the light is back when in the frame again", MathF.Abs( again - before ) < 0.05f, $"{again:F3}" );
-		var freed = FrameBuilders.Bare( g );
+		var freed = FrameBuilders.WithoutUpserts( g );
 		freed.Freed.Lights = new[] { 7 };
 		freed.Lights = new List<LightData>();
 		var after2 = Luma( FloorAt( Settle( freed ), 0, 0 ) );
@@ -346,7 +346,7 @@ sealed partial class FrameSuite
 	RenderResult SettleWith( SceneRenderer other, FrameData frame, string png = null )
 	{
 		var result = other.Render( frame );
-		var bare = FrameBuilders.Bare( frame );
+		var bare = FrameBuilders.WithoutUpserts( frame );
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		for ( int n = 1; n < 3 || result.ShadersPending; n++ )
 		{

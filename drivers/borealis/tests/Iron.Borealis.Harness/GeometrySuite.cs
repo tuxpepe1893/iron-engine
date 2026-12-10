@@ -73,7 +73,7 @@ sealed class GeometrySuite
 	RenderResult Settle( FrameData frame, string png = null )
 	{
 		var result = renderer.Render( frame );
-		var bare = FrameBuilders.Bare( frame );
+		var bare = FrameBuilders.WithoutUpserts( frame );
 		var clock = Stopwatch.StartNew();
 		for ( int n = 1; n < 3 || result.ShadersPending; n++ )
 		{
@@ -93,7 +93,7 @@ sealed class GeometrySuite
 	/// </summary>
 	RenderResult SettleUntil( FrameData frame, Func<RenderResult, bool> ready, string png = null )
 	{
-		var bare = FrameBuilders.Bare( frame );
+		var bare = FrameBuilders.WithoutUpserts( frame );
 		var result = renderer.Render( frame );
 		var clock = Stopwatch.StartNew();
 		while ( !ready( result ) && clock.Elapsed < timeout )
@@ -262,7 +262,7 @@ sealed class GeometrySuite
 		Check( "stats count segments and points", r.Stats.Primitives == 14 + 2 + 2 && r.Stats.Calls == 3, $"calls {r.Stats.Calls}, primitives {r.Stats.Primitives}" );
 
 		// Moving the instance moves its lines: the strip one metre to the right.
-		var moved = FrameBuilders.Bare( f );
+		var moved = FrameBuilders.WithoutUpserts( f );
 		moved.MovedIds = new[] { 2 };
 		moved.MovedTransforms = FrameBuilders.Xform( 1, 0, 0 );
 		r = Settle( moved );
@@ -403,7 +403,7 @@ sealed class GeometrySuite
 		Check( "between two columns of cubes is the clear colour", Near( gapPixel, ClearLin.r, ClearLin.g, ClearLin.b, 0.02f ), Fmt( gapPixel ) );
 
 		// Fewer instances: only the first 40 (the bottom four rows) remain.
-		var fewer = FrameBuilders.Bare( f );
+		var fewer = FrameBuilders.WithoutUpserts( f );
 		fewer.MultiMeshes.Add( Grid( 20, 10, 10, 10, 40, true ) );
 		r = Settle( fewer, "geometry-multimesh-40.png" );
 		var top = Pix( camera, f.Camera.Proj, 0.3f - 0.3f + (0 - 4.5f) * 0.6f, (9 - 4.5f) * 0.5f, 0.25f );
@@ -413,7 +413,7 @@ sealed class GeometrySuite
 		Check( "count 40: the cubes of the top row are gone and the bottom row stays", r.Stats.Calls == 40 && Near( topPixel, ClearLin.r, ClearLin.g, ClearLin.b, 0.02f ) && !Near( bottomPixel, ClearLin.r, ClearLin.g, ClearLin.b, 0.05f ), $"calls {r.Stats.Calls}, top {Fmt( topPixel )}, bottom {Fmt( bottomPixel )}" );
 
 		// The instance's own transform applies on top of the placements: moved up by 1.
-		var moved = FrameBuilders.Bare( fewer );
+		var moved = FrameBuilders.WithoutUpserts( fewer );
 		moved.MovedIds = new[] { 1 };
 		moved.MovedTransforms = FrameBuilders.Xform( 0, 1, 0 );
 		r = Settle( moved );
@@ -489,7 +489,7 @@ sealed class GeometrySuite
 		Check( "where the straight strip would be is empty", Clear_( r, 0, 1.8f ), "pixel at (0, 1.8)" );
 
 		// The pose changes: straight again (angle 0).
-		var straight = FrameBuilders.Bare( f );
+		var straight = FrameBuilders.WithoutUpserts( f );
 		straight.Skeletons.Add( new SkeletonData { Id = 30, Bones = BentPose( 0 ) } );
 		r = Settle( straight );
 		Check( "a new pose straightens it", Has( r, 0, 1.8f ) && Clear_( r, 0.8f, 1.0f ), "pixel at (0, 1.8) filled, (0.8, 1.0) empty" );
@@ -562,7 +562,7 @@ sealed class GeometrySuite
 		Check( "blend shape at weight 0.5 moves the top by half the shape", Near( inPixel, color.Item1, color.Item2, color.Item3, 0.05f ) && Near( outPixel, ClearLin.r, ClearLin.g, ClearLin.b, 0.03f ), $"inside {Fmt( inPixel )}, outside {Fmt( outPixel )}" );
 
 		// Relative: the shape is a delta, here +1 on the top row, the same result at weight 0.5.
-		var relative = FrameBuilders.Bare( f );
+		var relative = FrameBuilders.WithoutUpserts( f );
 		var rel = Strip( 10, 1 );
 		var rs = rel.Surfaces[0];
 		rs.Bones = null; rs.Weights = null;
@@ -578,7 +578,7 @@ sealed class GeometrySuite
 		Check( "relative blend shapes give the same", Near( inPixel, color.Item1, color.Item2, color.Item3, 0.05f ) && Near( outPixel, ClearLin.r, ClearLin.g, ClearLin.b, 0.03f ), $"inside {Fmt( inPixel )}, outside {Fmt( outPixel )}" );
 
 		// Weight 0: undeformed.
-		var zero = FrameBuilders.Bare( f );
+		var zero = FrameBuilders.WithoutUpserts( f );
 		var inst0 = FrameBuilders.Instance( 1, 10, FrameBuilders.Identity(), 1 );
 		inst0.BlendWeights = new[] { 0f };
 		zero.Instances.Add( inst0 );
@@ -624,7 +624,7 @@ sealed class GeometrySuite
 		var solid = Settle( f );
 		var centre = Pix( camera, f.Camera.Proj, 0.3f, 0.2f, 0 );
 		Check( "solid: the quad is filled", Near( Px( solid, (int)centre[0], (int)centre[1] ), 1, 0, 0, 0.03f ), Fmt( Px( solid, (int)centre[0], (int)centre[1] ) ) );
-		var wire = FrameBuilders.Bare( f );
+		var wire = FrameBuilders.WithoutUpserts( f );
 		wire.Debug = FrameEnums.DebugWireframe;
 		var r = Settle( wire, "geometry-wireframe.png" );
 		var inside = Px( r, (int)centre[0], (int)centre[1] );
@@ -638,7 +638,7 @@ sealed class GeometrySuite
 		// 1 unit behind the red 3 by 3 one shows its left edge through it. A depth prepass of the faces would hide that edge, and
 		// lines tested against it would z-fight into dashes.
 		f.Visible = new[] { 1, 2 };
-		wire = FrameBuilders.Bare( f );
+		wire = FrameBuilders.WithoutUpserts( f );
 		wire.Materials.Add( FrameBuilders.Material( 2, 0, 1, 0, unshaded: true ) );
 		wire.Meshes.Add( FrameBuilders.Quad( 11, 1, 1, 2 ) );
 		wire.Instances.Add( FrameBuilders.Instance( 2, 11, FrameBuilders.Xform( 0, 0, -1 ), 2 ) );

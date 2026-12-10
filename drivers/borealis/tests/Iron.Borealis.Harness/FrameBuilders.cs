@@ -147,8 +147,11 @@ static class FrameBuilders
 		return f;
 	}
 
-	/// <summary>The same frame without resource upserts or frees: what an engine sends for a second frame of the same scene.</summary>
-	public static FrameData Bare( FrameData f ) => new()
+	/// <summary>The frame-level state of <paramref name="f"/> (size, camera, environment, lights, settings, time, debug) in a new frame
+	/// that carries none of the upserts or frees (Meshes, Materials, MultiMeshes, Skeletons, Instances, Skies, Textures, ShadowCasters,
+	/// Moved, Freed): what an engine sends for a second frame of the same scene. Anything added to <paramref name="f"/> for the scene
+	/// itself is not copied.</summary>
+	public static FrameData WithoutUpserts( FrameData f ) => new()
 	{
 		Width = f.Width, Height = f.Height, Region = f.Region, Camera = f.Camera, Transparent = f.Transparent, Clear = f.Clear, FlipY = f.FlipY,
 		Env = f.Env, Visible = f.Visible, Lights = f.Lights, DirectionalShadowSize = f.DirectionalShadowSize, Settings = f.Settings,
