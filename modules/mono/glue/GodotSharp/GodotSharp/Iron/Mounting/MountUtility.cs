@@ -103,6 +103,13 @@ public static class MountUtility
     /// <summary>Where thumbnails came from since the process started or <see cref="ResetThumbnailStats"/>: memory, the provider, shipped files, the disk cache, or generated.</summary>
     public static MountThumbnailStats GetThumbnailStats() => MountThumbnails.Stats;
 
+    /// <summary>How many seconds a model thumbnail waits for the renderer's shaders to compile before it gives up (the result is not kept, a later request tries again).</summary>
+    public static ulong ThumbnailShaderTimeoutSeconds
+    {
+        get => MountThumbnails.ShaderTimeoutSeconds;
+        set => MountThumbnails.ShaderTimeoutSeconds = value;
+    }
+
     /// <summary>Zero the counters of <see cref="GetThumbnailStats"/>.</summary>
     public static void ResetThumbnailStats() => MountThumbnails.ResetStats();
 

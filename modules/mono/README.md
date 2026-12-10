@@ -259,8 +259,10 @@ a hash of mount ident, path, content version and the generator version. The cont
 `ContentVersion` when given, else a digest of the loaded content (bytes, text, model data and material data), so a changed file is a
 new entry. Content with no data to hash (a node tree, a scene, a loaded engine object) has no version: such a thumbnail is made
 again in each run and is not kept on disk, unless the mount or loader sets `ContentVersion`. The cache keeps at most 4096 files,
-the least recently used go first. A thumbnail that failed is tried again by a request after 30 seconds; drawing a model waits at most
-10 seconds per step for the editor to draw, then gives up (an editor that does not draw, such as a minimized window, makes none).
+the least recently used go first. A thumbnail that failed is tried again by a request after 30 seconds; drawing a model waits for the editor to draw
+(at most 10 seconds of frames, a frame that blocked in the first Borealis draw counts one second) and then draws again until Borealis
+reports no shader or pipeline compiling (`Iron.Rendering.Renderer3DStatus.ShadersPending`, set by the Borealis host), so a stand-in
+picture is never kept; after 120 seconds of compiling, or with an editor that does not draw (a minimized window), it makes none.
 `MountUtility.GenerateThumbs(ident, directory, types...)` and `GenerateThumb(path, directory)` write the PNGs for a mount to
 ship; `ClearThumbnailCache()` empties both caches. The editor registers an `EditorResourcePreviewGenerator` for loaded
 `mount://` resources; it does not generate from a path (the editor caches those by file modification time, which a `mount://`
