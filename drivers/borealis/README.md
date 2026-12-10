@@ -507,9 +507,12 @@ Not verified: real windowed GPUs (only lavapipe).
 Resident memory under software Vulkan (issue 273): in the engine on lavapipe/llvmpipe, RSS climbs by tens of KiB per rendered
 frame to about 1.4 GB and then flattens. It is not a leak. The live malloc heap is flat (heaptrack, 600 versus 1500 frames: 487.34
 versus 487.20 MiB live), the managed heap is not involved (a 16 MiB gen0 budget and a 256 MiB heap limit change nothing), the
-renderer alone is flat (`--soak 3000`: RSS +9 MiB between frames 500 and 3000), the growth is new 64 MiB glibc thread arenas, and
+renderer alone reaches the same plateau within 250 frames (`--soak 3000`: anonymous memory 1360 MiB at frame 250, 1409 MiB from
+frame 500, RSS +9 MiB between frames 500 and 3000; it does not show the engine's slow climb, only that the plateau is the same and
+nothing grows past it), the growth is new 64 MiB glibc thread arenas, and
 `malloc_trim(0)` called on the running engine returned 252 MiB at once (1698 to 1446 MiB). The memory is freed but
-kept by glibc's per-thread arenas (not verified on a hardware driver); the harness shows Borealis alone does not retain it.
+kept by glibc's per-thread arenas (not verified on a hardware driver). The harness shows no growth past the plateau; it does not
+prove Borealis retains nothing below it.
 
 ## Shader precompile
 
