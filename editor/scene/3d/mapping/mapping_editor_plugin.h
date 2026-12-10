@@ -474,6 +474,9 @@ private:
 		uint64_t mesh_version = 0;
 		Vector<int> ids;
 	} selection_record;
+	// World transforms of the selected nodes when last polled: an installed pivot is a world position, so a move of a
+	// node (the editor's own transform gizmo, a script) would leave it behind.
+	HashMap<ObjectID, Transform3D> pivot_node_transforms;
 	bool selection_restoring = false;
 
 	// Viewport tool state.
@@ -573,6 +576,7 @@ private:
 	// Selection undo.
 	void sync_selection_record();
 	void poll_selection_record();
+	void poll_pivot_nodes();
 	void _set_element_selection(Object *p_node, int p_tool, const Vector<int> &p_ids);
 	// Lasso.
 	void finish_lasso();

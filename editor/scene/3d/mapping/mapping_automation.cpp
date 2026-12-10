@@ -559,6 +559,11 @@ static Dictionary do_mesh_info(const Dictionary &p_args) {
 		faces.push_back(face);
 	}
 	d["face_list"] = faces;
+	// Everything the mesh holds (set_data and the materials) in one number, to tell whether two states are the same.
+	Array state;
+	state.push_back(d["materials"]);
+	state.push_back(mesh->get_data());
+	d["data_hash"] = String::num_uint64(state.hash());
 	if (bool(p_args.get("include_vertices", false))) {
 		Array points;
 		for (int v = 0; v < mesh->get_vertex_count(); v++) {

@@ -308,6 +308,127 @@ def main():
             check("analyze-nodraw-undo", mapping("undo")["done"] and mapping("analyze", kind="hidden_faces")["hidden_faces"] == hidden["hidden_faces"])
             mapping_error("analyze", "invalid_value", kind="weight")
 
+            # Undo and redo audit. Most operations change the mesh in place and record the result as an undo step without running
+            # it again (commit_action(false)), so each must leave the same state after undo, redo, undo and redo as it had at the
+            # start and the end of the call. The state is everything mesh_info reports for every mesh made since, with its
+            # data_hash (the whole mesh data), and the bounds of the others.
+            known = {m["node"] for m in mapping("list_meshes")["meshes"]}
+            audited = []
+
+            def scene_state():
+                state = {}
+                for m in mapping("list_meshes")["meshes"]:
+                    state[m["node"]] = m if m["node"] in known else info(m["node"], include_vertices=True, limit=5000)
+                return state
+
+            tops = {}  # The vertices of each audited mesh's top face, read before a setup step deletes it.
+
+            def top(node):
+                return tops[node]
+
+            def top_edges(node):
+                c = top(node)
+                return [[min(c[i], c[(i + 1) % 4]), max(c[i], c[(i + 1) % 4])] for i in range(4)]
+
+            def audit(label, make, run, setup=(), changes=True, other=None):
+                node = f"Audit{len(audited)}"
+                audited.append(label)
+                kind, arguments = make
+                mapping(kind, name=node, **arguments)
+                if any(f["normal"] == [0, 1, 0] or close(f["normal"], [0, 1, 0]) for f in info(node)["face_list"]):
+                    tops[node] = info(node)["face_list"][face_by_normal(node, [0, 1, 0])]["vertices"]
+                steps = 2  # The mesh and the operation, then the setup steps and the second mesh.
+                if other:
+                    mapping(other[0], name=node + "B", **other[1])
+                    steps += 1
+                for operation, selection, params in setup:
+                    edit(operation=operation, node=node, params=params, **selection(node))
+                    steps += 1
+                before = scene_state()
+                result = run(node)
+                after = scene_state()
+                check(f"audit-{label}-changes", after != before and (not changes or result.get("changed", True)), result)
+                for expected, step in ((before, "undo"), (after, "redo"), (before, "undo-again"), (after, "redo-again")):
+                    done = mapping("redo" if step.startswith("redo") else "undo")["done"]
+                    state = scene_state()
+                    differs = sorted(k for k in set(state) | set(expected) if state.get(k) != expected.get(k))
+                    check(f"audit-{label}-{step}", done and state == expected, differs)
+                for _ in range(steps):
+                    mapping("undo")
+                check(f"audit-{label}-cleaned", {m["node"] for m in mapping("list_meshes")["meshes"]} == known)
+
+            def op(operation, selection=lambda node: {}, **params):
+                return lambda node: edit(operation=operation, node=node, params=params, **selection(node))
+
+            def vertices(*which):
+                return lambda node: {"mode": "vertex", "vertices": [top(node)[i] for i in which]}
+
+            def edges(*which):
+                return lambda node: {"mode": "edge", "edges": [top_edges(node)[i] for i in which]}
+
+            def faces(mode="face", normals=([0, 1, 0],)):
+                return lambda node: {"mode": mode, "faces": [face_by_normal(node, n) for n in normals]}
+
+            box = ("create_primitive", {"type": "Box", "mins": [300, 0, 0], "maxs": [302, 3, 4]})
+            off_grid = ("create_primitive", {"type": "Box", "mins": [300, 0, 0], "maxs": [302.3, 3.3, 4.3]})
+            cylinder = ("create_primitive", {"type": "Cylinder", "mins": [300, 0, 0], "maxs": [302, 3, 4], "sides": 8})
+            quads = ("create_mesh", {"vertices": [[300, 0, 0], [301, 0, 0], [301, 0, 1], [300, 0, 1], [300, 2, 0], [301, 2, 0], [301, 2, 1], [300, 2, 1]], "faces": [[0, 1, 2, 3], [4, 7, 6, 5]]})
+            delete_top = [("face_delete", faces(), {})]
+            for operation, selection, params in (
+                ("vertex_merge", vertices(0, 1), {}),
+                ("vertex_weld", vertices(0, 1), {"weld_distance": 5}),
+                ("vertex_dissolve", vertices(0), {}),
+                ("vertex_bevel", vertices(0), {"distance": 0.3}),
+                ("edge_split", edges(0), {}),
+                ("edge_connect", edges(0, 2), {}),
+                ("edge_collapse", edges(0), {}),
+                ("edge_dissolve", edges(0), {}),
+                ("edge_bevel", edges(0), {"width": 0.3, "segments": 2}),
+                                ("edge_hard", edges(0, 1), {}),
+                ("edge_soft", edges(0, 1), {}),
+                ("edge_delete", edges(0), {}),
+                ("edge_quick_bevel", edges(0), {}),
+                ("face_extrude", faces(), {"distance": 1}),
+                ("face_inset", faces(), {"distance": 0.25}),
+                ("face_delete", faces(), {}),
+                ("face_detach", faces(), {}),
+                ("face_extract", faces(), {}),
+                ("face_collapse", faces(), {}),
+                ("face_flip", faces(), {}),
+                ("face_triangulate", faces(), {}),
+                ("face_quad_slice", faces(), {"slice_x": 2, "slice_y": 2}),
+                ("face_subdivide", faces(), {}),
+                ("face_smooth", faces(), {}),
+                ("face_duplicate", faces(), {}),
+                ("object_flip", lambda node: {"mode": "object"}, {}),
+                ("object_mirror_x", lambda node: {"mode": "object"}, {}),
+                ("object_mirror_y", lambda node: {"mode": "object"}, {}),
+                ("object_mirror_z", lambda node: {"mode": "object"}, {}),
+            ):
+                audit(operation, box, op(operation, selection, **params))
+            audit("vertex_snap_to_grid", off_grid, op("snap_to_grid", vertices(0, 1, 2, 3)))
+            audit("edge_fill_hole", box, op("edge_fill_hole", edges(0, 1, 2, 3)), setup=delete_top)
+            audit("edge_arch", box, op("edge_arch", edges(0), distance=0.5, segments=3), setup=delete_top)
+            audit("edge_extend", box, op("edge_extend", edges(0, 1, 2, 3), distance=0.5), setup=delete_top)
+            audit("edge_bridge", quads, lambda node: edit(operation="edge_bridge", node=node, mode="edge", edges=[[0, 1], [1, 2], [2, 3], [0, 3], [4, 5], [5, 6], [6, 7], [4, 7]], params={"segments": 2}))
+            audit("edge_merge", quads, lambda node: edit(operation="edge_merge", node=node, mode="edge", edges=[[0, 1], [4, 5]]))
+            strip = ("create_mesh", {"vertices": [[300, 0, 0], [301, 0, 0], [302, 0, 0], [302, 0, 1], [301, 0, 1], [300, 0, 1]], "faces": [[0, 5, 4, 1], [1, 4, 3, 2]]})
+            audit("face_combine", strip, op("face_combine", lambda node: {"mode": "face", "faces": [0, 1]}))
+            audit("face_thicken", strip, op("face_thicken", lambda node: {"mode": "face", "faces": [0, 1]}, distance=0.5))
+            audit("face_bridge", box, op("face_bridge", faces(normals=([0, 1, 0], [0, -1, 0]))))
+            audit("object_center_origin", box, op("object_center_origin", lambda node: {"mode": "object"}), setup=[("face_extrude", faces(), {"distance": 2})])
+            audit("nodraw_hidden", box, lambda node: mapping("analyze", kind="nodraw_hidden"), other=("create_primitive", {"type": "Box", "mins": [300, 3, 0], "maxs": [302, 5, 4]}))
+            audit("object_separate", quads, op("object_separate", lambda node: {"mode": "object"}))
+            for operation in ("texture_fit", "texture_align_world", "texture_align_face", "texture_justify_left", "texture_justify_right", "texture_justify_top", "texture_justify_bottom", "texture_justify_center", "texture_shift_left", "texture_shift_right", "texture_shift_up", "texture_shift_down", "texture_rotate_cw", "texture_rotate_ccw", "texture_wrap", "texture_scale_u_up", "texture_scale_u_down", "texture_scale_v_up", "texture_scale_v_down"):
+                audit(operation, box, op(operation, faces("texture")), setup=[("texture_set_parameters", faces("texture"), {"rotation": 33, "scale_u": 0.7, "offset_u": 5})])
+            audit("texture_set_parameters", box, op("texture_set_parameters", faces("texture"), scale_u=0.5, scale_v=0.25, offset_u=3, offset_v=4))
+            audit("set_material", box, lambda node: mapping("set_material", node=node, faces=[face_by_normal(node, [0, 1, 0])], material="res://red.tres"))
+            for operation in ("object_union", "object_subtract", "object_intersect", "object_merge", "object_merge_by_edge"):
+                x = 302 if operation == "object_merge_by_edge" else 301  # Touching, or overlapping for the booleans.
+                other = ("create_primitive", {"type": "Box", "mins": [x, 0, 0], "maxs": [x + 2, 3, 4]})
+                audit(operation, box, lambda node, operation=operation: edit(operation=operation, nodes=[node, node + "B"], mode="object"), other=other)
+            check("audit-covered", len(audited) >= 60, audited)
+
             mapping_error("frobnicate", "unknown_action")
             mapping_error("select", "not_found", node="Missing/Node")
             status = mapping("status")

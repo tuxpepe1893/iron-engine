@@ -350,6 +350,21 @@ void MappingEditorPlugin::sync_selection_record() {
 	}
 }
 
+void MappingEditorPlugin::poll_pivot_nodes() {
+	HashMap<ObjectID, Transform3D> now;
+	bool moved = false;
+	for (PolygonMeshInstance3D *node : get_selected_meshes()) {
+		Transform3D xform = node->get_global_transform();
+		const Transform3D *before = pivot_node_transforms.getptr(node->get_instance_id());
+		moved = moved || (before && !before->is_equal_approx(xform));
+		now[node->get_instance_id()] = xform;
+	}
+	pivot_node_transforms = now;
+	if (moved) {
+		reset_pivot();
+	}
+}
+
 void MappingEditorPlugin::poll_selection_record() {
 	if (!is_mapping_enabled() || drag.active || brushing || lasso.active || selection_restoring) {
 		return;
@@ -1189,6 +1204,9 @@ void MappingEditorPlugin::_notification(int p_what) {
 			}
 		} break;
 		case NOTIFICATION_PROCESS: {
+			if (is_mapping_enabled()) {
+				poll_pivot_nodes();
+			}
 			poll_selection_record();
 		} break;
 		case NOTIFICATION_EXIT_TREE: {
