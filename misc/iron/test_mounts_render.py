@@ -2,7 +2,7 @@
 """Draws mount thumbnails with a real renderer, under a virtual display (xvfb-run), which the headless Mounts tests cannot.
 
 Stages misc/iron/mounts_render_tests, runs it with --rendering-driver opengl3 and checks that
-- a model is drawn, and a thumbnail with no content version (a node tree has no data to hash) is not kept on disk,
+- a model is drawn (also while the shaders are faked as still compiling, and no picture is made when they never finish), and a thumbnail with no content version (a node tree has no data to hash) is not kept on disk,
 - textures that cannot be decoded fail without an ERROR line,
 - a scene or prefab whose root is not a Node3D, and model data with no surface, leave no node behind,
 - disabling a mount while its models are being drawn leaves no node, mesh or buffer behind (the run is repeated with
@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().parent
 FILES = ("project.iron", "RenderProbe.csproj", "Main.tscn", "RenderProbe.cs")
 EXPECTED = (
     "can-render", "no-picture-plain.prefab", "no-picture-node.scene", "no-picture-empty.model", "bad-textures-finish", "bad-textures-no-source",
-    "model-drawn", "unversioned-not-on-disk", "reenabled", "works-after-reenable",
+    "model-drawn", "slow-shaders-redrawn", "stuck-shaders-no-picture", "unversioned-not-on-disk", "reenabled", "works-after-reenable",
 )
 
 

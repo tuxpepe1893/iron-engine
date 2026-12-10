@@ -73,7 +73,7 @@ internal static class MountThumbnails
     private const int MaxDiskEntries = 4096;
     private const int PruneEvery = 64;
     private const double RenderTimeoutSeconds = 10;
-    private const ulong ShaderTimeoutSeconds = 120;
+    internal static ulong ShaderTimeoutSeconds = 120;
     private static int _writes;
 
     public static string? CacheDirectory { get; set; }

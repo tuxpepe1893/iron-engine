@@ -24,6 +24,8 @@ public sealed class RenderMount : BaseGameMount
         context.Add(ResourceType.Scene, "s/node.scene", new RootNode());
         for (int i = 0; i < 20; i++)
             context.Add(ResourceType.Model, $"m/box{i}.model", new Box());
+        context.Add(ResourceType.Model, "m/slow.model", new Box());
+        context.Add(ResourceType.Model, "m/stuck.model", new Box());
         IsMounted = true;
         return Task.CompletedTask;
     }
@@ -97,6 +99,25 @@ public partial class RenderProbe : Node
         // A model is drawn, and as it has no content version it is not written to the disk cache.
         var box = await MountUtility.GetPreviewTextureAsync("mount://rmount/m/box0.model");
         Check("model-drawn", box is not null && MountUtility.GetPreviewSource("mount://rmount/m/box0.model") == MountThumbnailSource.Generated);
+
+        // Shaders still compiling (faked, as the precompiled ones never are): the model is drawn again until they are done, and a picture
+        // taken while they compile is not returned. Compiling for good: no thumbnail within the bound, and none is kept.
+        var pending = Iron.Rendering.Renderer3DStatus.ShadersPending;
+        var draws = 0;
+        var count = Callable.From(() => draws++);
+        RenderingServer.Singleton.Connect(RenderingServerInstance.SignalName.FramePostDraw, count);
+        var calls = 0;
+        Iron.Rendering.Renderer3DStatus.ShadersPending = () => ++calls < 8;
+        var slow = await MountUtility.GetPreviewTextureAsync("mount://rmount/m/slow.model");
+        Check("slow-shaders-redrawn", slow is not null && calls >= 8 && draws >= 4, $"calls {calls} draws {draws}");
+        Iron.Rendering.Renderer3DStatus.ShadersPending = () => true;
+        MountUtility.ThumbnailShaderTimeoutSeconds = 2;
+        var stuck = await MountUtility.GetPreviewTextureAsync("mount://rmount/m/stuck.model");
+        Check("stuck-shaders-no-picture", stuck is null && MountUtility.GetPreviewSource("mount://rmount/m/stuck.model") == MountThumbnailSource.None);
+        MountUtility.ThumbnailShaderTimeoutSeconds = 120;
+        Iron.Rendering.Renderer3DStatus.ShadersPending = pending;
+        RenderingServer.Singleton.Disconnect(RenderingServerInstance.SignalName.FramePostDraw, count);
+
         var cached = Directory.Exists(cache) ? Directory.GetFiles(cache, "*.png", SearchOption.AllDirectories).Length : 0;
         var textures = await Task.WhenAll(Enumerable.Range(0, 3).Select(i => MountUtility.GetPreviewTextureAsync($"mount://rmount/t/{i}.png")));
         var afterTextures = Directory.Exists(cache) ? Directory.GetFiles(cache, "*.png", SearchOption.AllDirectories).Length : 0;
