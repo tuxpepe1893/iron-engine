@@ -49,6 +49,7 @@ internal static partial class SessionTests
         PasswordProofsReplacePasswords();
         ProofsCannotBeReplayed();
         EncryptedLobbySettings();
+        HandoffNeverSendsPassword();
     }
 
     private static bool Contains(IEnumerable<byte[]> packets, string text)
@@ -173,5 +174,43 @@ internal static partial class SessionTests
         var options = DedicatedServerOptions.Parse(new[] { "--dedicated-server", "--server-encrypt", "--server-cert=c.crt", "--server-key=c.key" });
         Check(options.Lobby.Encrypted && options.Lobby.Security.CertificatePath == "c.crt" && options.Lobby.Security.KeyPath == "c.key", "dedicated server options enable encryption");
         Pass("encrypted lobbies: certificate settings reach the transport, targets and options");
+    }
+
+    public static void HandoffNeverSendsPassword()
+    {
+        var lan = new Lan();
+        var tap = new TapFactory(lan.Network);
+        lan.Factory = tap;
+        var host = HostWith(lan, new LobbyConfig { Port = 7000, Password = "handoff secret" });
+        Networking.Password = "handoff secret";
+        try
+        {
+            var alice = lan.Join("alice", migrationPort: 7001);
+            Check(Joined(alice), "alice joins with the password");
+            host.Run(() => host.System.Disconnect());
+            Check(lan.PumpUntil(() => alice.Run(() => Networking.IsHost), 10), "alice takes over");
+            Check(tap.Sent.Any(p => p[0] == (byte)MsgType.HostHandoff), "the host handed over");
+            Check(!Contains(tap.Sent, "handoff secret"), "the password is not in the handoff or any other packet");
+            Check(alice.Run(() => alice.System.Access.HasPassword), "the new host still requires the password");
+            var intruder = new RawPeer(lan, 7001);
+            lan.Pump(0.2);
+            intruder.Hello("intruder");
+            lan.Pump(0.2);
+            Check(intruder.WelcomedAs == Guid.Empty && intruder.RejectedWith == JoinAccess.BadPasswordReason, "and refuses a joiner without a proof");
+        }
+        finally
+        {
+            Networking.Password = "";
+        }
+        Pass("host handoff carries the verifier, never the password");
+
+        var webrtc = new Lan();
+        var machine = webrtc.Add("rtc");
+        bool rejected = machine.Run(() =>
+        {
+            try { machine.System.StartHost(new LobbyConfig { Port = 7000, Transport = NetworkTransportKind.WebRTC, Encrypted = true }); return false; }
+            catch (ArgumentException) { return true; }
+        });
+        Check(rejected, "Encrypted is refused for WebRTC");
     }
 }

@@ -156,6 +156,8 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
     {
         if (IsSessionActive)
             throw new InvalidOperationException("A network session is already active");
+        if (config.Encrypted && config.Transport == NetworkTransportKind.WebRTC)
+            throw new ArgumentException("Encrypted does not apply to WebRTC, which is always encrypted", nameof(config));
         Config = config;
         ResetTraffic();
         StartJoinAccess(config);

@@ -9,6 +9,7 @@ internal static partial class SessionTests
     {
         ChatDeliversAndLimits();
         ChatFilterAndNotices();
+        ChatCleansNamesAndCuts();
     }
 
     private static List<ChatEntry> Chats(Machine machine) => machine.Run(() => Chat.History.ToList());
@@ -131,5 +132,32 @@ internal static partial class SessionTests
             ResetChat();
         }
         Pass("chat: filter hook, join and leave notices, server notices");
+    }
+
+    public static void ChatCleansNamesAndCuts()
+    {
+        var lan = new Lan();
+        var host = lan.Host();
+        var evil = lan.Join("ev\u202Eil\nname");
+        var alice = lan.Join("alice");
+        try
+        {
+            lan.Pump(0.2);
+            Check(Chats(evil).Any(e => e.IsNotice && e.Text == "evilname joined the game"), "a joiner's name is cleaned in the join notice");
+            ChatSay(evil, "hi");
+            lan.Pump(0.2);
+            Check(Chats(alice).Any(e => e.Text == "hi" && e.SenderName == "evilname"), "a sender's name is cleaned on chat lines");
+            Check(!Chats(alice).Any(e => e.Text.Contains('\u202E') || e.SenderName.Contains('\u202E') || e.Text.Contains('\n')), "no bidi or control characters reach any history");
+            // A cut that would land inside an emoji drops the whole emoji.
+            ChatSay(alice, new string('a', 255) + "\U0001F600");
+            lan.Pump(0.2);
+            var line = Chats(host).Last(e => e.SenderName == "alice").Text;
+            Check(line.Length == 255 && line.All(c => c == 'a'), $"a cut never leaves half a surrogate pair ({line.Length})");
+        }
+        finally
+        {
+            ResetChat();
+        }
+        Pass("chat: names and notices are cleaned, cuts keep surrogate pairs whole");
     }
 }

@@ -78,7 +78,7 @@ internal static partial class SessionTests
         access.Write(w);
         var copy = new JoinAccess();
         copy.Read(new NetReader(w.ToArray()));
-        Check(copy.Privacy == LobbyPrivacy.Private && copy.Password == "pw" && copy.HasToken(token) && copy.InviteTokens.Count == access.InviteTokens.Count,
+        Check(copy.Privacy == LobbyPrivacy.Private && copy.Password == "" && copy.PasswordVerifier == access.PasswordVerifier && copy.HasPassword && copy.HasToken(token) && copy.InviteTokens.Count == access.InviteTokens.Count,
             "join access round-trips (for host handoff)");
         copy.ForgetSource(other);
         Check(!copy.HasToken(token), "the sender of a code survives the round trip");
@@ -188,7 +188,7 @@ internal static partial class SessionTests
             if (!done) DumpLogs(lan);
             Check(done, "alice takes over and bob reconnects");
             var access = a.System.Access;
-            Check(access.Privacy == LobbyPrivacy.Private && access.Password == "pw", "the new host keeps the privacy and password");
+            Check(access.Privacy == LobbyPrivacy.Private && access.HasPassword && JoinAccess.MatchesVerifier(access.PasswordVerifier, "pw"), "the new host keeps the privacy and the password verifier");
             Check(b.Run(() => Networking.Privacy) == LobbyPrivacy.Private, "the new host republishes the privacy");
             var c = JoinWith(lan, "carol", carolCode);
             Check(Joined(c), "a code made before the handoff works on the new host");

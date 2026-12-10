@@ -220,7 +220,7 @@ internal sealed class JoinAccess
     internal void Write(NetWriter w)
     {
         w.WriteByte((byte)Privacy);
-        w.WriteString(_password);
+        // Only the verifier travels: the password itself never leaves the host that was given it.
         w.WriteString(_verifier);
         w.WriteVarUInt((uint)_tokens.Count);
         foreach (var (token, source) in _tokens)
@@ -233,10 +233,7 @@ internal sealed class JoinAccess
     internal void Read(NetReader r)
     {
         Privacy = (LobbyPrivacy)r.ReadByte();
-        Password = r.ReadString() ?? "";
-        string verifier = r.ReadString() ?? "";
-        if (_password.Length == 0)
-            LoadVerifier(verifier);
+        LoadVerifier(r.ReadString());
         _tokens.Clear();
         uint count = r.ReadVarUInt();
         for (uint i = 0; i < count; i++)

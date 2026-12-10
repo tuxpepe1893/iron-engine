@@ -108,7 +108,8 @@ public static class Chat
     /// <summary>Host only: show a line without a sender to every player.</summary>
     public static void Broadcast(string message)
     {
-        if (!Networking.IsHost || string.IsNullOrWhiteSpace(message))
+        message = Clean(message);
+        if (!Networking.IsHost || message.Length == 0)
             return;
         Send(new ChatBroadcast { Message = message });
     }
@@ -156,7 +157,7 @@ public static class Chat
             if (text.Length == 0)
                 return;
         }
-        Send(new ChatBroadcast { Message = text, SenderId = source.Id, SenderName = source.Name });
+        Send(new ChatBroadcast { Message = text, SenderId = source.Id, SenderName = Clean(source.Name) });
     }
 
     // The host's copy is handled in place; the others get it as a message.
@@ -192,6 +193,10 @@ public static class Chat
             text.Append(c);
         }
         string clean = text.ToString().Trim();
-        return clean.Length > MaxMessageLength ? clean[..MaxMessageLength] : clean;
+        if (clean.Length <= MaxMessageLength)
+            return clean;
+        // Never cut a surrogate pair in half.
+        int end = char.IsHighSurrogate(clean[MaxMessageLength - 1]) ? MaxMessageLength - 1 : MaxMessageLength;
+        return clean[..end];
     }
 }

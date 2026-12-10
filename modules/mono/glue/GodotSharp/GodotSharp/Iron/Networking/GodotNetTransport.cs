@@ -91,6 +91,8 @@ public sealed class GodotTransportFactory : INetTransportFactory
             var certificate = crypto.GenerateSelfSignedCertificate(generated, $"CN={TransportSecurity.SelfSignedName},O=Iron Engine");
             if (generated.Save(security.KeyPath) != Error.Ok || certificate.Save(security.CertificatePath) != Error.Ok)
                 throw new InvalidOperationException($"Could not write the certificate to {security.CertificatePath} and {security.KeyPath}");
+            // The private key is for this user only (a no-op where the platform has no Unix permissions).
+            FileAccess.SetUnixPermissions(security.KeyPath, FileAccess.UnixPermissionFlags.ReadOwner | FileAccess.UnixPermissionFlags.WriteOwner);
         }
         var key = new CryptoKey();
         var chain = new X509Certificate();
