@@ -77,6 +77,7 @@ TEST_CASE("[CSharpHotReload] Hot reload owns the assembly only when its source .
 		OS::get_singleton()->unset_environment("IRON_CSHARP_HOT_RELOAD");
 	}
 	DirAccess::remove_file_or_error(csproj);
+	DirAccess::remove_absolute(project_folder);
 	TestProjectSettingsInternalsAccessor::resource_path() = old_resource_path;
 }
 
