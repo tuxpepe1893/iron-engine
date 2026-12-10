@@ -36,6 +36,7 @@ TEST_FORCE_LINK(test_polygon_mesh_collision)
 #ifndef PHYSICS_3D_DISABLED
 
 #include "core/math/convex_hull.h"
+#include "core/os/time.h"
 #include "scene/3d/polygon_mesh_compiler_3d.h"
 #include "scene/3d/polygon_mesh_instance_3d.h"
 #include "scene/main/scene_tree.h"
@@ -128,6 +129,27 @@ TEST_CASE("[SceneTree][PolygonMesh] Decomposition splits an L into hulls that le
 	}
 	CHECK_FALSE(in_any);
 	CHECK(covers_arm);
+}
+
+TEST_CASE("[SceneTree][PolygonMesh] Decomposition does not depend on the size of the mesh") {
+	if (!Mesh::convex_decomposition_function) {
+		return;
+	}
+	for (real_t scale : { real_t(0.25), real_t(0.5), real_t(1), real_t(4), real_t(100) }) {
+		Vector<Vector2> outline = { Vector2(0, 0), Vector2(2, 0), Vector2(2, 1), Vector2(1, 1), Vector2(1, 2), Vector2(0, 2) };
+		for (Vector2 &p : outline) {
+			p *= scale;
+		}
+		Ref<PolygonMesh> mesh = PolygonMesh::create_from_outline(outline, scale);
+		Vector<Ref<Shape3D>> hulls = mesh->bake_decomposed_shapes(8);
+		CHECK_MESSAGE(hulls.size() >= 2, "scale ", scale);
+		Vector3 notch = Vector3(1.5, 0.5, 1.5) * scale;
+		for (const Ref<Shape3D> &shape : hulls) {
+			Ref<ConvexPolygonShape3D> hull = shape;
+			REQUIRE(hull.is_valid());
+			CHECK_FALSE_MESSAGE(inside(hull, notch), "scale ", scale);
+		}
+	}
 }
 
 TEST_CASE("[SceneTree][PolygonMesh] Nodraw faces still decompose into the same hulls") {

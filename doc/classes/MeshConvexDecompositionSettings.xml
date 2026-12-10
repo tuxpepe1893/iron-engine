@@ -40,7 +40,7 @@
 			If [code]true[/code], projects output convex hull vertices onto the original source mesh to increase floating-point accuracy of the results.
 		</member>
 		<member name="resolution" type="int" setter="set_resolution" getter="get_resolution" default="10000">
-			Maximum number of voxels generated during the voxelization stage.
+			Maximum number of voxels generated during the voxelization stage, from [code]10000[/code] to [code]64000000[/code]. A part is only split when its concavity is larger than the volume of the voxels on its surface, so a low resolution leaves small, thick concave meshes as one hull.
 		</member>
 		<member name="revolution_axes_clipping_bias" type="float" setter="set_revolution_axes_clipping_bias" getter="get_revolution_axes_clipping_bias" default="0.05">
 			Controls the bias toward clipping along revolution axes. Ranges from [code]0.0[/code] to [code]1.0[/code].
