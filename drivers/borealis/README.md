@@ -533,6 +533,8 @@ copy of the folder and an output that is current is skipped). Exports copy the f
   stand-ins), `IRON_BOREALIS_WAIT_SHADERS=<seconds>` does the same with its own bound (0 never waits), and anything else (the
   editor, a game) waits for its first three frames only, at most 5 s each, so the editor never opens on stand-ins and never
   freezes for long. Only the draw repeats while it waits (resources are not upserted again); see `SceneRenderer.WaitForShaders`.
+  Code that keeps what it draws offscreen (mount thumbnails, `MountThumbnails`) asks `Iron.Rendering.Renderer3DStatus.ShadersPending`
+  (GodotSharp; `Host` sets it to `BorealisDevice.HasPendingShaderWork` while the renderer runs) and draws again until it is false.
 
 ### Slang load robustness
 

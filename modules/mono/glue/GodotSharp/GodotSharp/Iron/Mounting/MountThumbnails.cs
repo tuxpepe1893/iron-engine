@@ -14,6 +14,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
+using Iron.Rendering;
 
 namespace Iron.Mounting;
 
@@ -72,6 +73,7 @@ internal static class MountThumbnails
     private const int MaxDiskEntries = 4096;
     private const int PruneEvery = 64;
     private const double RenderTimeoutSeconds = 10;
+    private const ulong ShaderTimeoutSeconds = 120;
     private static int _writes;
 
     public static string? CacheDirectory { get; set; }
@@ -545,14 +547,35 @@ internal static class MountThumbnails
                 },
             });
 
-            // The viewport draws on the frame after the one that adds it.
-            // An editor that does not draw (a minimized window) never emits FramePostDraw: give up instead of holding the slot.
-            if (!await WaitAsync(tree, tree, SceneTree.SignalName.ProcessFrame)
-                || !await WaitAsync(tree, RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw)
-                || !await WaitAsync(tree, RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw))
+            // The viewport draws on the frame after the one that adds it. An editor that does not draw (a minimized window) never
+            // emits FramePostDraw: give up instead of holding the slot.
+            if (!await WaitAsync(tree, tree, SceneTree.SignalName.ProcessFrame))
             {
                 Log.Warning("The editor did not draw in time; no thumbnail of a model was made.");
                 return null;
+            }
+
+            // Borealis draws stand-in surfaces while it compiles a shader or a pipeline, and a picture of those must not be kept:
+            // draw again until a draw began and ended with nothing compiling. Not ready in time: no thumbnail now, a later request tries again.
+            var giveUpAt = Time.GetTicksMsec() + ShaderTimeoutSeconds * 1000;
+            while (true)
+            {
+                var compilingBefore = Renderer3DStatus.ShadersPending?.Invoke() ?? false;
+                viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+                viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+                if (!await WaitAsync(tree, RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw))
+                {
+                    Log.Warning("The editor did not draw in time; no thumbnail of a model was made.");
+                    return null;
+                }
+                if (!compilingBefore && !(Renderer3DStatus.ShadersPending?.Invoke() ?? false))
+                    break;
+                if (Time.GetTicksMsec() >= giveUpAt)
+                {
+                    Log.Warning($"The shaders of a model were still compiling after {ShaderTimeoutSeconds} s; no thumbnail was made.");
+                    return null;
+                }
+                await Task.Delay(100);
             }
             var image = viewport.GetTexture()?.GetImage();
             return image is { } drawn && !drawn.IsEmpty() ? drawn : null;
@@ -564,20 +587,31 @@ internal static class MountThumbnails
         }
     }
 
-    /// <summary>Wait for a signal of the main thread, at most <see cref="RenderTimeoutSeconds"/>. False when it timed out.</summary>
+    /// <summary>
+    /// Wait for a signal of the main thread. False when <see cref="RenderTimeoutSeconds"/> of frames went by without it; a frame that
+    /// blocked the main thread (the first Borealis frame loads and compiles for tens of seconds) counts a second at most, as a timer
+    /// of the scene tree would count it whole and expire before the draw it waits for is reported.
+    /// </summary>
     private static async Task<bool> WaitAsync(SceneTree tree, GodotObject source, StringName signal)
     {
         var done = new TaskCompletionSource<bool>();
+        double idle = 0;
+        var last = Time.GetTicksMsec();
         var onSignal = Callable.From(() => { done.TrySetResult(true); });
+        var onFrame = Callable.From(() =>
+        {
+            var now = Time.GetTicksMsec();
+            idle += Math.Min(now - last, 1000UL) / 1000.0;
+            last = now;
+            if (idle >= RenderTimeoutSeconds)
+                done.TrySetResult(false);
+        });
         source.Connect(signal, onSignal, (uint)GodotObject.ConnectFlags.OneShot);
-        var timer = tree.CreateTimer(RenderTimeoutSeconds, processAlways: true, processInPhysics: false, ignoreTimeScale: true);
-        var onTimeout = Callable.From(() => { done.TrySetResult(false); });
-        timer.Connect(SceneTreeTimer.SignalName.Timeout, onTimeout, (uint)GodotObject.ConnectFlags.OneShot);
+        tree.Connect(SceneTree.SignalName.ProcessFrame, onFrame);
         var signaled = await done.Task;
         if (GodotObject.IsInstanceValid(source) && source.IsConnected(signal, onSignal))
             source.Disconnect(signal, onSignal);
-        if (timer.IsConnected(SceneTreeTimer.SignalName.Timeout, onTimeout))
-            timer.Disconnect(SceneTreeTimer.SignalName.Timeout, onTimeout);
+        tree.Disconnect(SceneTree.SignalName.ProcessFrame, onFrame);
         return signaled;
     }
 

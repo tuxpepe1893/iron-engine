@@ -122,6 +122,7 @@ public static unsafe class Host
 				Validation = validation,
 				Message = Log,
 			} );
+			Iron.Rendering.Renderer3DStatus.ShadersPending = () => device?.HasPendingShaderWork ?? false;
 			return 1;
 		}
 		catch ( Exception e )
@@ -225,6 +226,7 @@ public static unsafe class Host
 		var d = device;
 		renderer = null;
 		device = null;
+		Iron.Rendering.Renderer3DStatus.ShadersPending = null;
 		try { r?.Dispose(); }
 		finally { d?.Dispose(); }
 	}

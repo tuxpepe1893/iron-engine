@@ -168,6 +168,7 @@
     <Compile Include="GlobalUsings.cs" />
     <Compile Include="Iron\Mounting\*.cs" />
     <Compile Include="Iron\Networking\*.cs" />
+    <Compile Include="Iron\Rendering\*.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
 
