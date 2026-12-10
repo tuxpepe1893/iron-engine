@@ -50,7 +50,7 @@ public sealed record DeltaEdit(DeltaEditKind Kind, string Member)
 /// chain: after any <see cref="DeltaStatus.NeedsSwap"/> the producer must start a new chain from the assembly the swap loads.
 /// </param>
 /// <param name="RequiredCapabilities">
-/// The Edit and Continue capabilities the runtime must report to take this delta (AddMethodToExistingType for a new lambda, for example).
+/// The Edit and Continue capabilities the runtime must report to take this delta (GenericUpdateMethod for an edited generic method, for example).
 /// The applier refuses with <see cref="DeltaRefusal.MissingCapability"/> when its runtime lacks one. Null when the producer does not say.
 /// </param>
 public sealed record ReloadDelta(

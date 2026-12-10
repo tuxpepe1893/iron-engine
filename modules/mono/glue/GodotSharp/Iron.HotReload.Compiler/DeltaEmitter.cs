@@ -32,8 +32,6 @@ public sealed class DeltaResult
     public required IReadOnlyList<UpdatedMethod> UpdatedMethods { get; init; }
     public required IReadOnlyList<int> ChangedTypeTokens { get; init; }
     public required IReadOnlyList<EditedMember> Edits { get; init; }
-    /// <summary>True when the delta adds methods, fields, types, properties or events (for example a new lambda). Needs the runtime capabilities listed in <see cref="RequiredCapabilities"/>.</summary>
-    public bool AddsMembers { get; init; }
     /// <summary>MetadataUpdater capability names the runtime must report for this delta to be applicable.</summary>
     public required IReadOnlyList<string> RequiredCapabilities { get; init; }
 }
@@ -63,14 +61,13 @@ internal sealed class ModuleState : IDisposable
     private readonly MetadataReaderProvider _pdbProvider;
     private readonly MetadataReader _pdbReader;
     private readonly ModuleMetadata _module;
-    // Rows the baseline has: the module's own, plus what the deltas applied so far added (a later delta that edits an added method adds nothing).
-    private int _typeCount, _methodCount, _fieldCount;
-    private readonly int _moduleTypes, _moduleMethods;
-    private (int Types, int Methods, int Fields) _afterDelta;
-    // The runtime crashes (AccessViolation on the next call) when a delta adds members while updating a method that an earlier delta updated
-    // without adding any (an edited body, a removed lambda that is added back), so such a save is a structural build. Keyed by type and member name.
-    // The same crash comes when a lambda an earlier delta removed from a method is added back (it reuses the deleted slot and adds no rows).
-    private HashSet<string> _plainUpdated = new(), _plainUpdatedAfterDelta = new(), _removedFrom = new(), _removedFromAfterDelta = new();
+    // Rows the module has. Deltas never add any (see below), so a row beyond these is an addition.
+    private readonly int _moduleTypes, _moduleMethods, _moduleFields;
+    // CoreCLR (.NET 11) crashes with an AccessViolation once code that a delta added to or changed has run and a delta adds members (a lambda: a method
+    // and, for a static one, a field of the shared <>c class). Random edit sequences found it for a lambda added after any earlier delta, after an edit of
+    // another member or of a lambda in the shared <>c class, replacing one lambda by another in the same member, adding a removed one back, and for a
+    // static lambda added to code that had only run (Iron.HotReload.Compiler.Tests DeltaAddsAreRefused). Editing, removing and renaming bodies never
+    // crashed, so a save that adds anything, or removes or replaces a lambda (which can reuse a freed slot and add no rows), is a structural build.
 
     public byte[] PeBytes { get; }
     public byte[] PdbBytes { get; }
@@ -88,9 +85,9 @@ internal sealed class ModuleState : IDisposable
         _pdbReader = _pdbProvider.GetMetadataReader();
         _module = ModuleMetadata.CreateFromImage(ImmutableArray.Create(pe));
         Mvid = _peMetadata.GetGuid(_peMetadata.GetModuleDefinition().Mvid);
-        _typeCount = _moduleTypes = _peMetadata.GetTableRowCount(TableIndex.TypeDef);
-        _methodCount = _moduleMethods = _peMetadata.GetTableRowCount(TableIndex.MethodDef);
-        _fieldCount = _peMetadata.GetTableRowCount(TableIndex.Field);
+        _moduleTypes = _peMetadata.GetTableRowCount(TableIndex.TypeDef);
+        _moduleMethods = _peMetadata.GetTableRowCount(TableIndex.MethodDef);
+        _moduleFields = _peMetadata.GetTableRowCount(TableIndex.Field);
         Baseline = EmitBaseline.CreateInitialBaseline(compilation, _module, DebugInformation, LocalSignature, hasPortableDebugInformation: true);
     }
 
@@ -127,7 +124,6 @@ internal sealed class ModuleState : IDisposable
         var edits = new List<SemanticEdit>();
         var described = new List<EditedMember>();
         var generic = false;
-        var removedNow = new HashSet<string>();
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
 
         // Bind only the edited members first: type errors in a changed body are reported here, in a few milliseconds,
@@ -152,11 +148,10 @@ internal sealed class ModuleState : IDisposable
                     return Fail(DeltaStatus.NeedsStructural, $"cannot resolve the edited member {edit.ContainingType}.{edit.MemberName}");
                 generic |= newSymbol.IsGenericMethod || newSymbol.ContainingType.IsGenericType;
                 var map = new SyntaxMap(edit.OldOwner, edit.NewOwner, textChanges);
-                var key = edit.ContainingType + "." + edit.MemberName;
+                // A lambda that is new, gone or replaced by another one in the same member (the count stays equal) may reuse a freed slot and add no rows at all.
                 var kept = Functions(edit.NewOwner).Select(map.Map).ToList();
-                if (_removedFrom.Contains(key) && kept.Contains(null))
-                    return Fail(DeltaStatus.NeedsStructural, $"{key} gets a lambda after an earlier delta removed one from it, which the runtime cannot take");
-                if (Functions(edit.OldOwner).Any(f => !kept.Contains(f))) removedNow.Add(key);
+                if (kept.Contains(null) || Functions(edit.OldOwner).Any(f => !kept.Contains(f)))
+                    return Fail(DeltaStatus.NeedsStructural, $"{edit.ContainingType}.{edit.MemberName} adds, removes or replaces a lambda, which the runtime cannot take safely");
                 edits.Add(new SemanticEdit(SemanticEditKind.Update, oldSymbol, newSymbol, map.Map));
                 described.Add(new EditedMember(edit.MemberKind, edit.ContainingType, edit.MemberName, newTree.FilePath, edit.Line, newSymbol.IsGenericMethod || newSymbol.ContainingType.IsGenericType));
             }
@@ -186,21 +181,11 @@ internal sealed class ModuleState : IDisposable
         }
 
         var metadataBytes = metadata.ToArray();
-        var (additions, needed) = DescribeAdditions(metadataBytes);
-        var keys = described.Select(e => e.ContainingType + "." + e.Name).ToArray();
-        if (needed.Count > 0 && keys.Any(_plainUpdated.Contains))
-            return new DeltaAttempt(DeltaStatus.NeedsStructural, $"the delta adds {additions} to a member an earlier delta updated without adding, which the runtime cannot take", result.Diagnostics, null, null);
-        _removedFromAfterDelta = new HashSet<string>(_removedFrom);
-        _removedFromAfterDelta.UnionWith(removedNow);
-        _plainUpdatedAfterDelta = new HashSet<string>(_plainUpdated);
-        if (needed.Count > 0) _plainUpdatedAfterDelta.ExceptWith(keys); else _plainUpdatedAfterDelta.UnionWith(keys);
-        if (generic) needed.Add("GenericUpdateMethod");
-        var missing = needed.Where(c => !runtimeCapabilities.Contains(c)).ToArray();
-        if (missing.Length > 0)
-            return new DeltaAttempt(DeltaStatus.NeedsStructural, $"the delta adds {additions}, which needs the runtime capabilities {string.Join(", ", missing)}", result.Diagnostics, null, null);
+        if (AddedRows(metadataBytes) is { } additions)
+            return new DeltaAttempt(DeltaStatus.NeedsStructural, $"the delta adds {additions}, which the runtime cannot take safely", result.Diagnostics, null, null);
+        if (generic && !runtimeCapabilities.Contains("GenericUpdateMethod"))
+            return new DeltaAttempt(DeltaStatus.NeedsStructural, "the delta updates a generic method, which needs the runtime capability GenericUpdateMethod", result.Diagnostics, null, null);
 
-        var capabilities = new List<string> { "Baseline" };
-        capabilities.AddRange(needed);
         var delta = new DeltaResult
         {
             ModuleMvid = Mvid,
@@ -212,8 +197,7 @@ internal sealed class ModuleState : IDisposable
             UpdatedMethods = result.UpdatedMethods.Select(h => new UpdatedMethod(MetadataTokens.GetToken(h), MethodName(h))).ToArray(),
             ChangedTypeTokens = result.ChangedTypes.Select(h => MetadataTokens.GetToken(h)).ToArray(),
             Edits = described,
-            AddsMembers = additions is not null,
-            RequiredCapabilities = capabilities,
+            RequiredCapabilities = generic ? ["Baseline", "GenericUpdateMethod"] : ["Baseline"],
         };
         return new DeltaAttempt(DeltaStatus.Ok, null, result.Diagnostics, delta, result.Baseline);
 
@@ -224,9 +208,6 @@ internal sealed class ModuleState : IDisposable
     public void Advance(EmitBaseline baseline)
     {
         Baseline = baseline;
-        (_typeCount, _methodCount, _fieldCount) = _afterDelta;
-        _plainUpdated = _plainUpdatedAfterDelta;
-        _removedFrom = _removedFromAfterDelta;
         Generation++;
     }
 
@@ -245,72 +226,25 @@ internal sealed class ModuleState : IDisposable
         return symbol?.PartialImplementationPart ?? symbol;
     }
 
-    /// <summary>
-    /// What the delta adds to the module, in words (null when it adds nothing), and the runtime capabilities that needs. A method, property or
-    /// event added to a type the module has needs AddMethodToExistingType, a field AddStaticFieldToExistingType or AddInstanceFieldToExistingType
-    /// (the Generic variants when the type is generic), a new type NewTypeDefinition.
-    /// </summary>
-    private (string? Description, SortedSet<string> Capabilities) DescribeAdditions(byte[] metadataDelta)
+    /// <summary>What the delta adds to the module, in words, or null when it only changes method bodies.</summary>
+    private string? AddedRows(byte[] metadataDelta)
     {
         using var provider = MetadataReaderProvider.FromMetadataImage(ImmutableArray.Create(metadataDelta));
-        var reader = provider.GetMetadataReader();
-        var log = reader.GetEditAndContinueLogEntries().ToList();
         var parts = new SortedSet<string>(StringComparer.Ordinal);
-        var capabilities = new SortedSet<string>(StringComparer.Ordinal);
-        var counts = (Types: _typeCount, Methods: _methodCount, Fields: _fieldCount);
-        for (var i = 0; i < log.Count; i++)
+        foreach (var entry in provider.GetMetadataReader().GetEditAndContinueLogEntries())
         {
-            var handle = log[i].Handle;
-            var operation = log[i].Operation;
-            var table = MetadataTokens.TryGetTableIndex(handle.Kind, out var t) ? t : TableIndex.Module;
-            var row = MetadataTokens.GetRowNumber(handle);
-            if (operation != EditAndContinueOperation.Default)
+            if (entry.Operation != EditAndContinueOperation.Default)
             {
-                parts.Add(operation.ToString());
-                // The log names the owner (a type row) and then the added row.
-                if (table != TableIndex.TypeDef || row > _typeCount || i + 1 >= log.Count) continue;
-                var generic = IsGeneric(MetadataTokens.TypeDefinitionHandle(row));
-                switch (operation)
-                {
-                    case EditAndContinueOperation.AddMethod or EditAndContinueOperation.AddProperty or EditAndContinueOperation.AddEvent:
-                        capabilities.Add(generic ? "GenericAddMethodToExistingType" : "AddMethodToExistingType");
-                        break;
-                    case EditAndContinueOperation.AddField:
-                        var isStatic = (reader.GetFieldDefinition((FieldDefinitionHandle)MapRow(reader, log[i + 1].Handle)).Attributes & FieldAttributes.Static) != 0;
-                        capabilities.Add(generic ? "GenericAddFieldToExistingType" : isStatic ? "AddStaticFieldToExistingType" : "AddInstanceFieldToExistingType");
-                        break;
-                }
+                parts.Add(entry.Operation.ToString());
+                continue;
             }
-            else if (table == TableIndex.TypeDef && row > _typeCount) { parts.Add("types"); capabilities.Add("NewTypeDefinition"); counts.Types = Math.Max(counts.Types, row); }
-            else if (table == TableIndex.MethodDef && row > _methodCount) { parts.Add("methods"); counts.Methods = Math.Max(counts.Methods, row); }
-            else if (table == TableIndex.Field && row > _fieldCount) { parts.Add("fields"); counts.Fields = Math.Max(counts.Fields, row); }
+            var row = MetadataTokens.GetRowNumber(entry.Handle);
+            if (!MetadataTokens.TryGetTableIndex(entry.Handle.Kind, out var table)) continue;
+            if (table == TableIndex.TypeDef && row > _moduleTypes) parts.Add("types");
+            else if (table == TableIndex.MethodDef && row > _moduleMethods) parts.Add("methods");
+            else if (table == TableIndex.Field && row > _moduleFields) parts.Add("fields");
         }
-        _afterDelta = counts;
-        return (parts.Count == 0 ? null : string.Join(", ", parts), capabilities);
-    }
-
-    private bool IsGeneric(TypeDefinitionHandle handle)
-    {
-        // A type an earlier delta added is not in the image: assume the worst (closures of a generic method are generic).
-        if (MetadataTokens.GetRowNumber(handle) > _moduleTypes) return true;
-        for (; !handle.IsNil; handle = _peMetadata.GetTypeDefinition(handle).GetDeclaringType())
-            if (_peMetadata.GetTypeDefinition(handle).GetGenericParameters().Count > 0) return true;
-        return false;
-    }
-
-    /// <summary>Delta tables hold only the changed rows in token order, so the n-th row of a table is the n-th map entry of it.</summary>
-    private static EntityHandle MapRow(MetadataReader delta, EntityHandle logHandle)
-    {
-        var token = MetadataTokens.GetToken(logHandle);
-        var row = 0;
-        foreach (var entry in delta.GetEditAndContinueMapEntries())
-        {
-            var t = MetadataTokens.GetToken(entry);
-            if (t >> 24 != token >> 24) continue;
-            row++;
-            if (t == token) return MetadataTokens.EntityHandle((TableIndex)(token >> 24), row);
-        }
-        throw new BadImageFormatException("The delta log names a row its map does not contain.");
+        return parts.Count == 0 ? null : string.Join(", ", parts);
     }
 
     private string MethodName(MethodDefinitionHandle handle)

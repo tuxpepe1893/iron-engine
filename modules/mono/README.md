@@ -106,12 +106,12 @@ problems next to compile diagnostics and in the reload status tooltip. A delta c
 
 ### Edit and Continue additions and assets
 
-- **Lambdas, closures and generics in a delta.** A body edit that adds a lambda, a closure or a state machine adds members to the module. The compiler
-  (`DeltaEmitter`) reads from the metadata delta what that needs from the runtime (`AddMethodToExistingType`, `AddStaticFieldToExistingType`,
-  `AddInstanceFieldToExistingType`, `NewTypeDefinition`, the `Generic*` variants for generic types) and compares it with what the runtime reports
-  (`MetadataUpdater.GetCapabilities()`, passed as `CompilerOptions.RuntimeCapabilities`). If the runtime has them the edit is a delta (no swap, no migration);
-  if not, the compile falls back to a structural build and the reason names the missing capability. Only members the compiler synthesizes are accepted; a
-  member or type the user wrote still needs a new assembly, because Godot sees it. A delta that adds members to a method an earlier delta updated without adding anything (an edited body) is structural, and so is adding a lambda back to a method a delta removed one from: CoreCLR crashes (AccessViolation) on the next call of such a method. Adds to other methods, and edits after an add, stay deltas. The needed capabilities travel with the delta
+- **Lambdas, closures and generics in a delta.** A body edit that adds a lambda, a closure or a state machine adds members to the module, and a
+  save that adds anything is a structural build (a new assembly and a swap): CoreCLR on .NET 11 crashes with an AccessViolation once code that a delta
+  changed has run and a delta adds members, and no narrower rule held. Random edit sequences (`Iron.HotReload.Compiler.Tests`, `DeltaAddsAreRefused`) crashed it
+  for a lambda added after an earlier delta, after an edit of another member or of a lambda in the type's shared `<>c` class, replaced by another in the same member,
+  added back after a removal, and a static lambda added to code that had only run; editing, removing and renaming bodies never did. Edits that only change
+  bodies stay deltas. The capabilities a delta needs travel with it
   (`ReloadDelta.RequiredCapabilities`, also over the debugger channel) and the applier in the game refuses with `MissingCapability` what its runtime cannot do.
   Generic methods and members of generic types are patched in place when the runtime reports `GenericUpdateMethod` (CoreCLR does) and refused (`Generic`)
   otherwise. While a debugger is attached every save stays a swap, because the debugger may be doing Edit and Continue itself; the log says why once
@@ -139,7 +139,9 @@ The in-process compiler compiles more than the game's own project (`Iron.HotRelo
   The startup line says how many projects the compiler has (`...; N project(s))`).
 - **Embedded resources.** `EmbeddedResource` items (a `.resx` as the `.resources` file MSBuild makes from it, `LogicalName` honoured, culture-specific
   satellite resources left out) are embedded as manifest resources, so `GetManifestResourceStream` and `ResourceManager` work in a compiled image exactly as in a
-  `dotnet build` one. Changing a resource file is a complete build (never a delta); a resource file that is gone is an error (`ZHR0003`).
+  `dotnet build` one. Changing a resource file is a complete build (never a delta); a resource file that is gone is an error (`ZHR0003`). A source file that exists but cannot be read fails the compile (`ZHR0005`) instead of building without it
+  (s&box 81484367). The files of a failed compile stay pending until one succeeds, so a file left in error is read again even when the next save names others.
+  A project that lists analyzers but loads no generator because their files are missing reports `ZHR0001`, and the editor then builds with `dotnet build`.
 - **Compile cache.** A structural compile is kept under `<project>/.godot/mono/hotreload-cache` as one checksummed file, found only by a SHA-256 of every input:
   the sources, the metadata of every reference (and the compiled image of a referenced project), the compilation options, the analyzers and the generators
   that loaded, analyzer config and additional files, embedded resources and the compiler build. An unchanged project therefore starts without running
@@ -336,7 +338,7 @@ mounts/rust-extras/thumbs/...        content of the mount: thumbs/ and ThirdPart
 `user://mounts` in the user data folder. At startup every assembly in them that references `Iron.Mounting` is loaded in a load
 context of its own (`MountHost.LoadDropIns`; other files are dependencies and are found beside it, anything the process has loaded
 already, such as Iron.Mounting, is shared) and its mounts follow the rules of the built-in ones: the same idents, `mounts.json`,
-`mounts/enabled` and `enable_installed_by_default`. A mount finds its folder as `ProjectFileSystem`. If two packages hold an assembly of the same name (the same package in two of the folders, or two mods with one assembly name), the first in folder order is loaded and the other is skipped with an error in the log. A drop-in assembly stays
+`mounts/enabled` and `enable_installed_by_default`. A mount finds its folder as `ProjectFileSystem`. If two packages hold an assembly of the same name (the same package in two of the folders, or two mods with one assembly name), the first in folder order is loaded and the other is skipped with an error in the log. The same holds for any other registration of a second mount with an ident that exists: only a hot reload of the mount's own assembly (a copy of the same name in another collectible load context) replaces it, anything else is refused with an error naming both assemblies. A drop-in assembly stays
 loaded until the process ends and a package added later is picked up by the next start.
 
 ### Command line

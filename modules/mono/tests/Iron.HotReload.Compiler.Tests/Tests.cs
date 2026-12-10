@@ -84,7 +84,6 @@ namespace N
             T.Check(delta.UpdatedMethods.Any(m => m.Name == "N.C.Value"), "Value is in the updated method list: " + string.Join(",", delta.UpdatedMethods.Select(m => m.Name)));
             T.Equal(1, delta.UpdatedMethods.Count, "only the edited method is updated");
             T.Equal("Value", delta.Edits.Single().Name, "edited member");
-            T.Equal(false, delta.AddsMembers, "no additions");
             T.Equal(image.Mvid, delta.ModuleMvid, "mvid matches the baseline image");
             T.Equal(0, result.Generators.Count(g => g.Ran), "generators are not re-run for a body edit");
             image.Apply(delta);
@@ -165,113 +164,107 @@ namespace L
         await Edit("statement before a lambda", "var local = a; Func", "var local = a + 1; Func", () => T.Equal(14, image.Call("L.K", "Capturing", 3), "edit above the lambda keeps the closure"));
     }
 
-    // A body edit that adds a lambda adds members to the module. It is a delta only when the runtime reports the capabilities that needs; otherwise it
-    // is a structural build, as it always was.
-    public static async Task DeltaAdditions()
+    private static CompilerOptions DeltaCapabilities(CompilerOptions o) => new()
     {
-        const string full = "Baseline AddMethodToExistingType AddStaticFieldToExistingType AddInstanceFieldToExistingType NewTypeDefinition";
-        CompilerOptions WithCapabilities(CompilerOptions o, string capabilities) => new()
-        {
-            ProjectPath = o.ProjectPath, Evaluator = o.Evaluator, AdditionalGenerators = o.AdditionalGenerators, IsGeneratorBodyInsensitive = o.IsGeneratorBodyInsensitive,
-            RuntimeCapabilities = capabilities,
-        };
-        const string thisLambda = "int Twice(int v) => v * 2; return Twice(a); }";
-        const string staticLambda = "Func<int, int> f = x => x + 1; return f(1); }";
+        ProjectPath = o.ProjectPath, Evaluator = o.Evaluator, AdditionalGenerators = o.AdditionalGenerators, IsGeneratorBodyInsensitive = o.IsGeneratorBodyInsensitive,
+        RuntimeCapabilities = "Baseline AddMethodToExistingType AddStaticFieldToExistingType AddInstanceFieldToExistingType NewTypeDefinition GenericUpdateMethod",
+    };
 
-        using (var project = new TempProject(new Dictionary<string, string> { ["K.cs"] = Lowered }, o => WithCapabilities(o, "Baseline")))
+    // CoreCLR on .NET 11 crashes (AccessViolation) once code that a delta changed has run and a delta adds members: every lambda that is new, replaced or added
+    // back, after an earlier delta or on code that only ran, which random sequences found (issue 278). Each save here that adds something must be a structural
+    // build, and each one that only changes bodies a delta; every sequence runs what it changed. Before the guard each of the structural ones aborted the process.
+    public static async Task DeltaAddsAreRefused()
+    {
+        async Task Sequence(string what, bool runBefore, params (string From, string To, CompileKind Expected)[] saves)
         {
-            await project.Service.InitializeAsync();
-            project.Write("K.cs", Lowered.Replace(thisLambda, "int Twice(int v) => v * 2; Func<int, int> g = x => x + Field; return Twice(a) + g(1); }"));
-            var refused = await project.Compile("K.cs");
-            T.Equal(CompileKind.Structural, refused.Kind, "a runtime without AddMethodToExistingType gets a structural build");
-            T.Check(refused.Reason!.Contains("AddMethodToExistingType"), "the reason names the missing capability: " + refused.Reason);
-        }
-
-        using (var project = new TempProject(new Dictionary<string, string> { ["K.cs"] = Lowered }, o => WithCapabilities(o, full)))
-        {
+            using var project = new TempProject(new Dictionary<string, string> { ["K.cs"] = Lowered }, DeltaCapabilities);
             var image = new LoadedImage((await project.Service.InitializeAsync()).Image!);
-            async Task<DeltaResult> Edit(string what, string from, string to, string[] needs)
+            void Run()
+            {
+                foreach (var method in new[] { "StaticLambda", "ThisCapturing", "Query" }) image.Call("L.K", method);
+                foreach (var method in new[] { "Capturing", "LocalFunction" }) image.Call("L.K", method, 3);
+            }
+            if (runBefore) Run();
+            foreach (var (from, to, expected) in saves)
             {
                 project.Write("K.cs", File.ReadAllText(Path.Combine(project.Dir, "K.cs")).Replace(from, to));
                 var result = await project.Compile("K.cs");
-                T.Equal(CompileKind.Delta, result.Kind, $"{what} is a delta ({result.Reason})");
-                var delta = result.Delta!;
-                T.Equal(true, delta.AddsMembers, what + " adds members");
-                foreach (var need in needs) T.Check(delta.RequiredCapabilities.Contains(need), $"{what} requires {need}: {string.Join(" ", delta.RequiredCapabilities)}");
-                image.Apply(delta);
-                return delta;
+                T.Equal(expected, result.Kind, $"{what}: {to} ({result.Reason})");
+                if (result.Kind == CompileKind.Delta) image.Apply(result.Delta!);
+                else
+                {
+                    T.Check(result.Reason!.Contains("adds"), $"{what}: the reason says what was added: {result.Reason}");
+                    image = new LoadedImage(result.Image!);
+                }
+                Run();
             }
-            await Edit("a lambda capturing this", thisLambda, "int Twice(int v) => v * 2; Func<int, int> g = x => x + Field; return Twice(a) + g(1); }", new[] { "AddMethodToExistingType" });
-            T.Equal(6 + 11, image.Call("L.K", "LocalFunction", 3), "the added lambda runs");
-            await Edit("a second static lambda", staticLambda, "Func<int, int> g = x => x * 3; Func<int, int> f = x => x + 1; return f(1) + g(2); }", new[] { "AddMethodToExistingType" });
-            T.Equal(8, image.Call("L.K", "StaticLambda"), "the second static lambda runs");
-            await Edit("a lambda capturing a local", "return f(1) + g(2); }", "int k = 4; Func<int, int> h = x => x + k; return f(1) + g(2) + h(1); }", new[] { "NewTypeDefinition" });
-            T.Equal(13, image.Call("L.K", "StaticLambda"), "the closure runs");
-            project.Write("K.cs", File.ReadAllText(Path.Combine(project.Dir, "K.cs")).Replace("x * 3", "x * 4"));
-            var body = await project.Compile("K.cs");
-            T.Equal(CompileKind.Delta, body.Kind, "a later body edit of the added lambda is a delta");
-            T.Equal(false, body.Delta!.AddsMembers, "and adds nothing");
-            image.Apply(body.Delta);
-            T.Equal(15, image.Call("L.K", "StaticLambda"), "the edited added lambda runs");
-
-            // Removing the lambdas after a body edit touches the module's lowered members again: the runtime cannot take that, so it is a new assembly.
-            var withLambdas = File.ReadAllText(Path.Combine(project.Dir, "K.cs"));
-            var from = withLambdas.IndexOf("public int StaticLambda()", StringComparison.Ordinal);
-            var to = withLambdas.IndexOf("public int Capturing", StringComparison.Ordinal);
-            project.Write("K.cs", withLambdas[..from] + "public int StaticLambda() { return 7; }\n        " + withLambdas[to..]);
-            var removed = await project.Compile("K.cs");
-            T.Equal(CompileKind.Structural, removed.Kind, "removing the lambdas of an edited member needs a new assembly");
-            T.Check(removed.Reason!.Contains("updated without adding"), "the reason says why: " + removed.Reason);
         }
+        const string staticLambda = "x => x + 1", query = ".Where(x => x > 1).Sum()", queryPlus = ".Where(x => x > 1).Select(x => x * 2).Sum()";
+        const string twice = "v * 2; return Twice(a); }", twiceLambda = "v * 2; Func<int, int> g = x => x * 3; return Twice(a) + g(1); }";
+        const string staticBody = "Func<int, int> f = x => x + 1; return f(1); }", replaced = "Func<int, int> g = y => y * 3; return g(1); }";
+        // A static lambda added to code that has only run, and one capturing this, inserted before an existing lambda.
+        await Sequence("a new static lambda", true, (query, queryPlus, CompileKind.Structural));
+        await Sequence("a new lambda capturing this", true, ("Func<int> f = () => Field + 1; return f(); }", "Func<int> f = () => Field + 1; Func<int> g = () => Field + 2; return f() + g(); }", CompileKind.Structural));
+        // A lambda body of one member, then a new lambda in another: both live in the <>c class that all static lambdas of the type share.
+        await Sequence("a closure class shared across methods", true, (staticLambda, "x => x + 5", CompileKind.Delta), (query, queryPlus, CompileKind.Structural));
+        await Sequence("a lambda in two members", true, ("v * 2", "v * 3", CompileKind.Delta), (query, queryPlus, CompileKind.Structural));
+        // One lambda removed and another added in the same member: the number of lambdas stays equal.
+        await Sequence("a lambda replaced in the same member", true, (staticBody, replaced, CompileKind.Structural));
+        await Sequence("a lambda replaced after an edit", true, ("v * 2", "v * 3", CompileKind.Delta), (staticBody, replaced, CompileKind.Structural));
+        // A lambda added to the member an earlier delta updated, and one removed and then added back (a removed lambda's slot is reused and adds no rows).
+        await Sequence("a lambda after an edit of the same member", true, ("v * 2", "v * 3", CompileKind.Delta), (twice.Replace("v * 2", "v * 3"), twiceLambda.Replace("v * 2", "v * 3"), CompileKind.Structural));
+        await Sequence("a removed lambda added back", true, (staticBody, "return 7; }", CompileKind.Structural), ("return 7; }", staticBody, CompileKind.Structural));
+        // Edits that only change bodies stay deltas however often they come.
+        await Sequence("body edits", true, ("v * 2", "v * 3", CompileKind.Delta), (staticLambda, "x => x + 5", CompileKind.Delta), ("x + 5", "x + 6", CompileKind.Delta), (".Where(x => x > 1)", ".Where(x => x > 2)", CompileKind.Delta));
     }
 
-    // The runtime crashes when a delta adds members to a method an earlier delta updated without adding any, so that save is a structural build;
-    // the same edit in another method is still a delta.
-    public static async Task DeltaAddAfterPlainUpdate()
+    // Random edit sequences over three members with static, local-capturing and this-capturing lambdas, running every member after every save: most seeds
+    // crashed the runtime before saves that add were refused, and the results must be right after each save, delta or new assembly.
+    public static async Task DeltaRandomEdits()
     {
-        using var project = new TempProject(new Dictionary<string, string> { ["K.cs"] = Lowered }, o => new CompilerOptions
+        foreach (var seed in new[] { 1, 2, 3, 4, 5, 6, 7, 8 })
         {
-            ProjectPath = o.ProjectPath, Evaluator = o.Evaluator, AdditionalGenerators = o.AdditionalGenerators, IsGeneratorBodyInsensitive = o.IsGeneratorBodyInsensitive,
-            RuntimeCapabilities = "Baseline AddMethodToExistingType AddStaticFieldToExistingType AddInstanceFieldToExistingType NewTypeDefinition",
-        });
-        var image = new LoadedImage((await project.Service.InitializeAsync()).Image!);
-        async Task<CompileResult> Save(string from, string to)
-        {
-            project.Write("K.cs", File.ReadAllText(Path.Combine(project.Dir, "K.cs")).Replace(from, to));
-            var result = await project.Compile("K.cs");
-            if (result.Kind == CompileKind.Delta) image.Apply(result.Delta!);
-            return result;
+            var random = new Random(seed);
+            var members = new List<(int Kind, int Constant)>[] { new() { (0, 1) }, new() { (1, 2) }, new() { (0, 3), (2, 4) } };
+            string Source()
+            {
+                var source = new System.Text.StringBuilder("using System;\nnamespace L { public class K { public int Field = 10;\n");
+                for (var m = 0; m < members.Length; m++)
+                {
+                    source.Append($"public int M{m}(int a) {{ var local = a; var total = 0;\n");
+                    for (var i = 0; i < members[m].Count; i++)
+                    {
+                        var (kind, c) = members[m][i];
+                        source.Append($"Func<int, int> l{i} = x => x + {c}{(kind == 1 ? " + local" : kind == 2 ? " + Field" : "")}; total += l{i}(1);\n");
+                    }
+                    source.Append("return total; }\n");
+                }
+                return source.Append("} }\n").ToString();
+            }
+            int Expected(int m) => members[m].Sum(l => 1 + l.Constant + (l.Kind == 1 ? 3 : l.Kind == 2 ? 10 : 0));
+            using var project = new TempProject(new Dictionary<string, string> { ["K.cs"] = Source() }, DeltaCapabilities);
+            var image = new LoadedImage((await project.Service.InitializeAsync()).Image!);
+            for (var m = 0; m < members.Length; m++) image.Call("L.K", $"M{m}", 3);
+            for (var step = 0; step < 8; step++)
+            {
+                var list = members[random.Next(members.Length)];
+                var at = list.Count == 0 ? 0 : random.Next(list.Count);
+                switch (list.Count == 0 ? 1 : random.Next(4))
+                {
+                    case 0: list[at] = (list[at].Kind, random.Next(2, 90)); break;
+                    case 1: list.Insert(random.Next(list.Count + 1), (random.Next(3), random.Next(2, 90))); break;
+                    case 2 when list.Count > 1: list.RemoveAt(at); break;
+                    default: list.RemoveAt(at); list.Insert(random.Next(list.Count + 1), (random.Next(3), random.Next(2, 90))); break;
+                }
+                project.Write("K.cs", Source());
+                var result = await project.Compile("K.cs");
+                T.Check(result.Kind is CompileKind.Delta or CompileKind.Structural, $"seed {seed} step {step} compiles: {result}");
+                if (result.Kind == CompileKind.Delta) image.Apply(result.Delta!);
+                else image = new LoadedImage(result.Image!);
+                for (var m = 0; m < members.Length; m++)
+                    T.Equal(Expected(m), image.Call("L.K", $"M{m}", 3), $"seed {seed} step {step}: M{m}");
+            }
         }
-        T.Equal(CompileKind.Delta, (await Save("v * 2", "v * 3")).Kind, "a body edit of LocalFunction is a delta");
-        var other = await Save("return f(1); }", "Func<int, int> g = x => x + 7; return f(1) + g(1); }");
-        T.Equal(CompileKind.Delta, other.Kind, "adding a lambda to another method is a delta: " + other.Reason);
-        T.Equal(10, image.Call("L.K", "StaticLambda"), "the added lambda runs");
-        T.Equal(CompileKind.Delta, (await Save("g(1)", "g(2)")).Kind, "a body edit of the method that got the lambda is a delta");
-        var again = await Save("return f(1) + g(2); }", "Func<int, int> h = x => x + 9; return f(1) + g(2) + h(1); }");
-        T.Equal(CompileKind.Structural, again.Kind, "adding another lambda after that edit needs a new assembly");
-        T.Check(again.Reason!.Contains("updated without adding"), "the reason says why: " + again.Reason);
-        T.Equal(11, image.Call("L.K", "StaticLambda"), "the method still runs");
-    }
-
-    // Removing a lambda is a delta; adding it back reuses the deleted slot without adding rows, which crashes the runtime, so that save is a new assembly.
-    public static async Task DeltaReAddedLambda()
-    {
-        using var project = new TempProject(new Dictionary<string, string> { ["K.cs"] = Lowered }, o => new CompilerOptions
-        {
-            ProjectPath = o.ProjectPath, Evaluator = o.Evaluator, AdditionalGenerators = o.AdditionalGenerators, IsGeneratorBodyInsensitive = o.IsGeneratorBodyInsensitive,
-            RuntimeCapabilities = "Baseline AddMethodToExistingType AddStaticFieldToExistingType AddInstanceFieldToExistingType NewTypeDefinition",
-        });
-        var image = new LoadedImage((await project.Service.InitializeAsync()).Image!);
-        const string lambda = "Func<int, int> f = x => x + 1; return f(1); }";
-        project.Write("K.cs", Lowered.Replace(lambda, "return 7; }"));
-        var removed = await project.Compile("K.cs");
-        T.Equal(CompileKind.Delta, removed.Kind, "removing the lambda is a delta: " + removed.Reason);
-        image.Apply(removed.Delta!);
-        T.Equal(7, image.Call("L.K", "StaticLambda"), "the lambda is gone");
-        project.Write("K.cs", Lowered);
-        var readded = await project.Compile("K.cs");
-        T.Equal(CompileKind.Structural, readded.Kind, "adding it back needs a new assembly");
-        T.Check(readded.Reason!.Contains("removed one"), "the reason says why: " + readded.Reason);
     }
 
     // Does an assembly that received deltas stay collectible? (Harness check first, so a leak in the test cannot be blamed on the runtime.)
