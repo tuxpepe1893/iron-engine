@@ -26,8 +26,10 @@
 #include "scene/resources/mesh.h"
 
 #ifndef PHYSICS_3D_DISABLED
+class BoxShape3D;
 class ConcavePolygonShape3D;
 class ConvexPolygonShape3D;
+class Shape3D;
 #endif // PHYSICS_3D_DISABLED
 
 class PolygonMesh : public Resource {
@@ -543,6 +545,13 @@ public:
 	void bake_into(const Ref<ArrayMesh> &p_mesh, const Ref<Material> &p_default_material = Ref<Material>(), const HashSet<int> *p_skip_faces = nullptr, const Color &p_tint = Color(1, 1, 1, 1), bool p_lightmap_uv2 = true) const;
 	PackedVector3Array get_collision_faces() const; // Triangle soup, for ConcavePolygonShape3D.
 
+	// Nodraw (s&box toolsnodraw): faces with this material are not rendered in the game, and collide as
+	// before. The editor shows them with the material's translucent tint, so they can still be picked and
+	// seen. Faces nobody can see (see MappingAnalysis) are painted with it.
+	static Ref<Material> create_nodraw_material();
+	static bool is_nodraw_material(const Ref<Material> &p_material);
+	Vector<int> find_nodraw_faces() const;
+
 	// Lightmap UV2 (polygon_mesh_lightmap.cpp). Unwrapping needs the xatlas unwrapper, which only
 	// editor builds have (ERR_UNAVAILABLE otherwise); the result is saved with the mesh. This build
 	// has no lightmapper and renders no lightmaps: the UV2 is only kept as data for external tooling.
@@ -557,6 +566,14 @@ public:
 #ifndef PHYSICS_3D_DISABLED
 	Ref<ConcavePolygonShape3D> bake_collision_shape() const;
 	Ref<ConvexPolygonShape3D> bake_convex_shape() const;
+	// Collision fitting (polygon_mesh_collision.cpp), in mesh space. s&box MeshCollisionFitting fits
+	// simplified shapes to a brush's triangles; here the fits are a box around the vertices, the convex
+	// hull with vertices dropped while no dropped vertex ends up more than p_tolerance (meters, along the
+	// faces of the hull) outside it, and a
+	// decomposition into at most p_max_hulls convex hulls (V-HACD, one hull when the build has none).
+	Ref<BoxShape3D> bake_box_shape() const; // Centered on get_aabb().get_center().
+	Ref<ConvexPolygonShape3D> bake_simplified_convex_shape(real_t p_tolerance) const;
+	Vector<Ref<Shape3D>> bake_decomposed_shapes(int p_max_hulls) const;
 #endif // PHYSICS_3D_DISABLED
 
 	PolygonMesh() {}

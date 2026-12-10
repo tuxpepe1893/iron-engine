@@ -402,10 +402,11 @@ void PolygonMeshCompiler3D::compile() {
 			bodies.push_back(b);
 		}
 		Ref<PolygonMesh> mesh = node->get_polygon_mesh();
-		if (node->get_collision_type() == PolygonMeshInstance3D::COLLISION_HULL) {
-			Ref<ConvexPolygonShape3D> hull = mesh->bake_convex_shape();
-			ps->body_add_shape(bodies[body].rid, hull->get_rid(), info.xform);
-			bodies[body].shapes.push_back(hull);
+		if (node->get_collision_type() != PolygonMeshInstance3D::COLLISION_MESH) {
+			for (const PolygonMeshInstance3D::CollisionPart &part : node->bake_collision_parts()) {
+				ps->body_add_shape(bodies[body].rid, part.shape->get_rid(), info.xform * part.transform);
+				bodies[body].shapes.push_back(part.shape);
+			}
 		} else {
 			PackedVector3Array faces = mesh->get_collision_faces();
 			PackedVector3Array &out = concave[body];

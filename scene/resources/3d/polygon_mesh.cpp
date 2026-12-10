@@ -8,6 +8,7 @@
 
 #include "polygon_mesh.h"
 
+#include "core/config/engine.h"
 #include "core/math/geometry_2d.h"
 #include "core/math/geometry_3d.h"
 #include "core/templates/hash_set.h"
@@ -1562,6 +1563,12 @@ void PolygonMesh::bake_into(const Ref<ArrayMesh> &p_mesh, const Ref<Material> &p
 		}
 	}
 
+	HashSet<int> nodraw;
+	if (!Engine::get_singleton()->is_editor_hint()) {
+		for (int f : find_nodraw_faces()) {
+			nodraw.insert(f);
+		}
+	}
 	Vector<int> material_order;
 	for (const Face &f : faces) {
 		if (!material_order.has(f.material)) {
@@ -1577,7 +1584,7 @@ void PolygonMesh::bake_into(const Ref<ArrayMesh> &p_mesh, const Ref<Material> &p
 		bool write_uv2 = p_lightmap_uv2 && lightmap_uv2;
 		bool any = false;
 		for (uint32_t f = 0; f < faces.size(); f++) {
-			if (faces[f].material != material || (p_skip_faces && p_skip_faces->has(f))) {
+			if (faces[f].material != material || (p_skip_faces && p_skip_faces->has(f)) || nodraw.has(f)) {
 				continue;
 			}
 			const LocalVector<Corner> &cs = faces[f].corners;
@@ -1615,6 +1622,32 @@ Ref<ArrayMesh> PolygonMesh::bake_mesh(const Ref<Material> &p_default_material) c
 	mesh.instantiate();
 	bake_into(mesh, p_default_material);
 	return mesh;
+}
+
+Ref<Material> PolygonMesh::create_nodraw_material() {
+	Ref<StandardMaterial3D> m;
+	m.instantiate();
+	m->set_name("nodraw");
+	m->set_albedo(Color(0.8, 0.1, 0.8, 0.4));
+	m->set_transparency(BaseMaterial3D::TRANSPARENCY_ALPHA);
+	m->set_shading_mode(BaseMaterial3D::SHADING_MODE_UNSHADED);
+	m->set_meta("nodraw", true);
+	return m;
+}
+
+bool PolygonMesh::is_nodraw_material(const Ref<Material> &p_material) {
+	return p_material.is_valid() && p_material->get_meta("nodraw", false);
+}
+
+Vector<int> PolygonMesh::find_nodraw_faces() const {
+	Vector<int> result;
+	for (uint32_t f = 0; f < faces.size(); f++) {
+		int m = faces[f].material;
+		if (m >= 0 && m < materials.size() && is_nodraw_material(materials[m])) {
+			result.push_back(f);
+		}
+	}
+	return result;
 }
 
 PackedVector3Array PolygonMesh::get_collision_faces() const {

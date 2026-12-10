@@ -245298,6 +245298,45 @@
 					}
 				},
 				{
+					"name": "create_nodraw_material",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": true,
+					"is_virtual": false,
+					"hash": 3801960561,
+					"return_value": {
+						"type": "Material"
+					}
+				},
+				{
+					"name": "is_nodraw_material",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": true,
+					"is_virtual": false,
+					"hash": 776641700,
+					"return_value": {
+						"type": "bool"
+					},
+					"arguments": [
+						{
+							"name": "material",
+							"type": "Material"
+						}
+					]
+				},
+				{
+					"name": "find_nodraw_faces",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1930428628,
+					"return_value": {
+						"type": "PackedInt32Array"
+					}
+				},
+				{
 					"name": "bake_collision_shape",
 					"is_const": true,
 					"is_vararg": false,
@@ -245318,6 +245357,35 @@
 					"return_value": {
 						"type": "ConvexPolygonShape3D"
 					}
+				},
+				{
+					"name": "bake_box_shape",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1230654156,
+					"return_value": {
+						"type": "BoxShape3D"
+					}
+				},
+				{
+					"name": "bake_simplified_convex_shape",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2697189553,
+					"return_value": {
+						"type": "ConvexPolygonShape3D"
+					},
+					"arguments": [
+						{
+							"name": "tolerance",
+							"type": "float",
+							"meta": "float"
+						}
+					]
 				},
 				{
 					"name": "generate_lightmap_uv2",
@@ -247180,6 +247248,18 @@
 						{
 							"name": "COLLISION_HULL",
 							"value": 2
+						},
+						{
+							"name": "COLLISION_BOX",
+							"value": 3
+						},
+						{
+							"name": "COLLISION_SIMPLIFIED_HULL",
+							"value": 4
+						},
+						{
+							"name": "COLLISION_DECOMPOSED",
+							"value": 5
 						}
 					]
 				}
@@ -247258,6 +247338,60 @@
 					"hash": 1671848346,
 					"return_value": {
 						"type": "enum::PolygonMeshInstance3D.CollisionType"
+					}
+				},
+				{
+					"name": "set_collision_tolerance",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "tolerance",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_collision_tolerance",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_collision_max_hulls",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1286410249,
+					"arguments": [
+						{
+							"name": "max_hulls",
+							"type": "int",
+							"meta": "int32"
+						}
+					]
+				},
+				{
+					"name": "get_collision_max_hulls",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3905245786,
+					"return_value": {
+						"type": "int",
+						"meta": "int32"
 					}
 				},
 				{
@@ -247595,6 +247729,18 @@
 					"name": "collision_type",
 					"setter": "set_collision_type",
 					"getter": "get_collision_type"
+				},
+				{
+					"type": "float",
+					"name": "collision_tolerance",
+					"setter": "set_collision_tolerance",
+					"getter": "get_collision_tolerance"
+				},
+				{
+					"type": "int",
+					"name": "collision_max_hulls",
+					"setter": "set_collision_max_hulls",
+					"getter": "get_collision_max_hulls"
 				},
 				{
 					"type": "int",

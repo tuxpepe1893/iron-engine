@@ -38,6 +38,7 @@
 #include "scene/resources/3d/polygon_mesh.h"
 
 #ifndef PHYSICS_3D_DISABLED
+#include "scene/resources/3d/box_shape_3d.h"
 #include "scene/resources/3d/concave_polygon_shape_3d.h"
 #include "scene/resources/3d/convex_polygon_shape_3d.h"
 #endif // PHYSICS_3D_DISABLED
@@ -569,9 +570,14 @@ void PolygonMesh::_bind_methods() {
 	// Baking.
 	ClassDB::bind_method(D_METHOD("bake_mesh", "default_material"), &PolygonMesh::bake_mesh, DEFVAL(Ref<Material>()));
 	ClassDB::bind_method(D_METHOD("get_collision_faces"), &PolygonMesh::get_collision_faces);
+	ClassDB::bind_static_method("PolygonMesh", D_METHOD("create_nodraw_material"), &PolygonMesh::create_nodraw_material);
+	ClassDB::bind_static_method("PolygonMesh", D_METHOD("is_nodraw_material", "material"), &PolygonMesh::is_nodraw_material);
+	ClassDB::bind_method(D_METHOD("find_nodraw_faces"), &PolygonMesh::find_nodraw_faces);
 #ifndef PHYSICS_3D_DISABLED
 	ClassDB::bind_method(D_METHOD("bake_collision_shape"), &PolygonMesh::bake_collision_shape);
 	ClassDB::bind_method(D_METHOD("bake_convex_shape"), &PolygonMesh::bake_convex_shape);
+	ClassDB::bind_method(D_METHOD("bake_box_shape"), &PolygonMesh::bake_box_shape);
+	ClassDB::bind_method(D_METHOD("bake_simplified_convex_shape", "tolerance"), &PolygonMesh::bake_simplified_convex_shape);
 #endif // PHYSICS_3D_DISABLED
 
 	// Lightmap UV2.

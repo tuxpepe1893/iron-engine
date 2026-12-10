@@ -16,12 +16,15 @@
 #include "editor/editor_undo_redo_manager.h"
 #include "editor/gui/editor_file_dialog.h"
 #include "editor/inspector/editor_resource_picker.h"
+#include "editor/scene/3d/mapping/mapping_decal.h"
 #include "editor/scene/3d/mapping/mapping_editor_plugin.h"
+#include "editor/scene/3d/mapping/mapping_exchange.h"
 #include "editor/scene/3d/mapping/mapping_selection.h"
 #include "editor/scene/3d/mapping/mapping_texture_tools.h"
 #include "editor/scene/3d/node_3d_editor_plugin.h"
 #include "editor/scene/3d/node_3d_editor_viewport.h"
 #include "scene/3d/camera_3d.h"
+#include "scene/3d/decal.h"
 #include "scene/3d/mesh_instance_3d.h"
 #include "scene/gui/check_box.h"
 #include "scene/gui/color_picker.h"
@@ -119,8 +122,14 @@ void MappingEditorPlugin::run_operation(int p_op) {
 	} else if (op == OP_CLIP_CYCLE_KEEP) {
 		clip_keep->select((clip_keep->get_selected() + 1) % 3);
 		update_overlays();
-	} else if (op == OP_OBJECT_EXPORT_OBJ) {
-		export_selected_obj();
+	} else if (op == OP_OBJECT_EXPORT) {
+		export_selected_meshes();
+	} else if (op == OP_OBJECT_IMPORT) {
+		import_meshes();
+	} else if (op == OP_ANALYZE_MAP) {
+		analyze_map();
+	} else if (op == OP_ANALYZE_HIDDEN_FACES || op == OP_ANALYZE_NODRAW_HIDDEN) {
+		find_hidden_faces(op == OP_ANALYZE_NODRAW_HIDDEN);
 	} else if (op == OP_WORKPLANE_FROM_FACE) {
 		set_work_plane_from_face();
 	} else if (op == OP_WORKPLANE_RESET) {
@@ -1059,7 +1068,7 @@ void MappingEditorPlugin::reset_work_plane() {
 	update_overlays();
 }
 
-void MappingEditorPlugin::export_selected_obj() {
+void MappingEditorPlugin::export_selected_meshes() {
 	if (get_selected_meshes().is_empty()) {
 		status->set_text(TTR("Select a PolygonMeshInstance3D first."));
 		return;
@@ -1068,16 +1077,18 @@ void MappingEditorPlugin::export_selected_obj() {
 		export_dialog = memnew(EditorFileDialog);
 		export_dialog->set_file_mode(EditorFileDialog::FILE_MODE_SAVE_FILE);
 		export_dialog->set_access(EditorFileDialog::ACCESS_FILESYSTEM);
+		export_dialog->add_filter("*.glb", "glTF Binary");
+		export_dialog->add_filter("*.gltf", "glTF Text");
 		export_dialog->add_filter("*.obj", "Wavefront OBJ");
-		export_dialog->set_title(TTR("Export Selected Meshes to OBJ"));
-		export_dialog->connect("file_selected", callable_mp(this, &MappingEditorPlugin::_export_obj_file_selected));
+		export_dialog->set_title(TTR("Export Selected Meshes"));
+		export_dialog->connect("file_selected", callable_mp(this, &MappingEditorPlugin::_export_file_selected));
 		EditorNode::get_singleton()->get_gui_base()->add_child(export_dialog);
 	}
 	export_dialog->popup_file_dialog();
 }
 
 // Ported in spirit from s&box MeshExportDialog: the selected meshes, in world space, to one file.
-void MappingEditorPlugin::_export_obj_file_selected(const String &p_path) {
+void MappingEditorPlugin::_export_file_selected(const String &p_path) {
 	Vector<Ref<PolygonMesh>> meshes;
 	Vector<String> names;
 	Vector<Transform3D> transforms;
@@ -1088,14 +1099,179 @@ void MappingEditorPlugin::_export_obj_file_selected(const String &p_path) {
 			transforms.push_back(n->is_inside_tree() ? n->get_global_transform() : n->get_transform());
 		}
 	}
-	String obj = PolygonMesh::export_obj(meshes, names, transforms);
-	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::WRITE);
-	if (f.is_null()) {
-		status->set_text(vformat(TTR("Could not write %s."), p_path));
+	String extension = p_path.get_extension().to_lower();
+	if (extension == "obj") {
+		Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::WRITE);
+		if (f.is_null()) {
+			status->set_text(vformat(TTR("Could not write %s."), p_path));
+			return;
+		}
+		f->store_string(PolygonMesh::export_obj(meshes, names, transforms));
+	} else if (extension == "glb" || extension == "gltf") {
+		Error err = MappingExchange::export_gltf(meshes, names, transforms, p_path);
+		if (err != OK) {
+			status->set_text(vformat(TTR("Could not write %s."), p_path));
+			return;
+		}
+	} else {
+		status->set_text(TTR("Export to .glb, .gltf or .obj."));
 		return;
 	}
-	f->store_string(obj);
 	status->set_text(vformat(TTR("Exported %d mesh(es) to %s."), meshes.size(), p_path));
+}
+
+void MappingEditorPlugin::import_meshes() {
+	if (!EditorInterface::get_singleton()->get_edited_scene_root()) {
+		status->set_text(TTR("Open a scene to import meshes into."));
+		return;
+	}
+	if (!import_dialog) {
+		import_dialog = memnew(EditorFileDialog);
+		import_dialog->set_file_mode(EditorFileDialog::FILE_MODE_OPEN_FILE);
+		import_dialog->set_access(EditorFileDialog::ACCESS_FILESYSTEM);
+		for (const String &e : MappingExchange::get_import_extensions()) {
+			import_dialog->add_filter("*." + e);
+		}
+		import_dialog->set_title(TTR("Import Mesh as Polygon Mesh"));
+		import_dialog->connect("file_selected", callable_mp(this, &MappingEditorPlugin::_import_file_selected));
+		EditorNode::get_singleton()->get_gui_base()->add_child(import_dialog);
+	}
+	import_dialog->popup_file_dialog();
+}
+
+// Every mesh in the file becomes a PolygonMeshInstance3D under the edited scene's root, in one undo step.
+void MappingEditorPlugin::_import_file_selected(const String &p_path) {
+	Node *root = EditorInterface::get_singleton()->get_edited_scene_root();
+	Vector<MappingExchange::ImportedMesh> imported;
+	if (!root || MappingExchange::import_file(p_path, imported) != OK || imported.is_empty()) {
+		status->set_text(vformat(TTR("No meshes could be imported from %s."), p_path));
+		return;
+	}
+	EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
+	ur->create_action(TTR("Import Polygon Meshes"), UndoRedo::MERGE_DISABLE, root);
+	Vector<PolygonMeshInstance3D *> nodes;
+	for (const MappingExchange::ImportedMesh &m : imported) {
+		PolygonMeshInstance3D *node = memnew(PolygonMeshInstance3D);
+		node->set_name(m.name);
+		node->set_transform(m.transform);
+		node->set_polygon_mesh(m.mesh);
+		_add_node_undoable(ur, root, node, -1);
+		nodes.push_back(node);
+	}
+	ur->commit_action();
+	EditorSelection *selection = EditorNode::get_singleton()->get_editor_selection();
+	selection->clear();
+	for (PolygonMeshInstance3D *node : nodes) {
+		selection->add_node(node);
+	}
+	status->set_text(vformat(TTR("Imported %d mesh(es) from %s."), imported.size(), p_path));
+}
+
+// ---------------------------------------------------------------------------
+// Map analysis
+
+static void _collect_scene_meshes(Node *p_node, Vector<PolygonMeshInstance3D *> &r_meshes) {
+	PolygonMeshInstance3D *mesh = Object::cast_to<PolygonMeshInstance3D>(p_node);
+	if (mesh && mesh->get_polygon_mesh().is_valid()) {
+		r_meshes.push_back(mesh);
+	}
+	for (int i = 0; i < p_node->get_child_count(); i++) {
+		_collect_scene_meshes(p_node->get_child(i), r_meshes);
+	}
+}
+
+// The meshes of the edited scene as the analysis sees them.
+Vector<MappingAnalysis::Source> MappingEditorPlugin::get_analysis_sources(Vector<PolygonMeshInstance3D *> *r_nodes) const {
+	Vector<PolygonMeshInstance3D *> nodes;
+	if (Node *root = EditorInterface::get_singleton()->get_edited_scene_root()) {
+		_collect_scene_meshes(root, nodes);
+	}
+	Vector<MappingAnalysis::Source> sources;
+	for (PolygonMeshInstance3D *n : nodes) {
+		sources.push_back({ n->get_name(), n->get_polygon_mesh(), n->is_inside_tree() ? n->get_global_transform() : n->get_transform() });
+	}
+	if (r_nodes) {
+		*r_nodes = nodes;
+	}
+	return sources;
+}
+
+void MappingEditorPlugin::analyze_map() {
+	analysis_report->set_text(MappingAnalysis::analyze(get_analysis_sources()).to_text());
+}
+
+// Ported from s&box hammer_find_hidden_faces: reports the faces buried in or pressed against solid
+// geometry, and with p_paint gives them the nodraw material in one undo step.
+void MappingEditorPlugin::find_hidden_faces(bool p_paint) {
+	Vector<PolygonMeshInstance3D *> nodes;
+	Vector<MappingAnalysis::Source> sources = get_analysis_sources(&nodes);
+	Vector<Vector<int>> hidden = MappingAnalysis::find_hidden_faces(sources);
+	int count = 0;
+	String text;
+	for (int i = 0; i < nodes.size(); i++) {
+		count += hidden[i].size();
+		if (!hidden[i].is_empty()) {
+			text += vformat("  %s: %d faces\n", nodes[i]->get_name(), hidden[i].size());
+		}
+	}
+	if (p_paint && count > 0) {
+		EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
+		ur->create_action(TTR("Nodraw Hidden Faces"), UndoRedo::MERGE_DISABLE, nodes[0]);
+		Ref<Material> nodraw = PolygonMesh::create_nodraw_material();
+		for (int i = 0; i < nodes.size(); i++) {
+			if (hidden[i].is_empty()) {
+				continue;
+			}
+			Ref<PolygonMesh> mesh = nodes[i]->get_polygon_mesh();
+			Array before = mesh_state(mesh);
+			mesh->set_face_material(hidden[i], nodraw);
+			mesh->changed();
+			Array after = mesh_state(mesh);
+			ur->add_do_method(mesh.ptr(), "set_materials", after[0]);
+			ur->add_do_method(mesh.ptr(), "set_data", after[1]);
+			ur->add_undo_method(mesh.ptr(), "set_materials", before[0]);
+			ur->add_undo_method(mesh.ptr(), "set_data", before[1]);
+		}
+		ur->commit_action(false);
+	}
+	analysis_report->set_text(vformat(p_paint ? TTR("%d hidden faces painted nodraw.\n%s") : TTR("%d hidden faces.\n%s"), count, text));
+}
+
+// ---------------------------------------------------------------------------
+// Decals
+
+EditorPlugin::AfterGUIInput MappingEditorPlugin::decal_input(Camera3D *p_camera, const Ref<InputEvent> &p_event) {
+	Ref<InputEventMouseButton> mb = p_event;
+	if (mb.is_null() || !mb->is_pressed() || mb->get_button_index() != MouseButton::LEFT) {
+		return AFTER_GUI_INPUT_PASS;
+	}
+	int face = -1;
+	Vector3 hit;
+	PolygonMeshInstance3D *node = pick_mesh(p_camera, mb->get_position(), &face, &hit);
+	Node *root = EditorInterface::get_singleton()->get_edited_scene_root();
+	if (!node || face < 0 || !root) {
+		status->set_text(TTR("Click a face to place the decal on."));
+		return AFTER_GUI_INPUT_STOP;
+	}
+	MappingDecal::Plan plan = MappingDecal::plan(node->get_polygon_mesh(), face, node->get_global_transform(), hit, decal_size->get_value(), decal_depth->get_value(), decal_fit->is_pressed());
+	Decal *decal = memnew(Decal);
+	decal->set_name("Decal");
+	decal->set_size(plan.size);
+	// The albedo comes from the active material, when it has one.
+	Ref<BaseMaterial3D> material = get_active_material();
+	if (material.is_valid()) {
+		decal->set_texture(Decal::TEXTURE_ALBEDO, material->get_texture(BaseMaterial3D::TEXTURE_ALBEDO));
+	}
+	Node3D *parent = Object::cast_to<Node3D>(root);
+	decal->set_transform(parent ? parent->get_global_transform().affine_inverse() * plan.transform : plan.transform);
+	EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
+	ur->create_action(TTR("Place Decal"), UndoRedo::MERGE_DISABLE, root);
+	_add_node_undoable(ur, root, decal, -1);
+	ur->commit_action();
+	EditorSelection *selection = EditorNode::get_singleton()->get_editor_selection();
+	selection->clear();
+	selection->add_node(decal);
+	return AFTER_GUI_INPUT_STOP;
 }
 
 void MappingEditorPlugin::run_object_operation(Operation p_op) {

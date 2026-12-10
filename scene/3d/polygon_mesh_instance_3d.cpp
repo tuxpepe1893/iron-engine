@@ -17,6 +17,7 @@
 #ifndef PHYSICS_3D_DISABLED
 #include "scene/3d/physics/collision_shape_3d.h"
 #include "scene/3d/physics/static_body_3d.h"
+#include "scene/resources/3d/box_shape_3d.h"
 #include "scene/resources/3d/concave_polygon_shape_3d.h"
 #include "scene/resources/3d/convex_polygon_shape_3d.h"
 #include "scene/resources/3d/world_3d.h"
@@ -191,7 +192,7 @@ void PolygonMeshInstance3D::_free_body() {
 		PhysicsServer3D::get_singleton()->free_rid(body);
 		body = RID();
 	}
-	collision_shape.unref();
+	collision_parts.clear();
 }
 
 void PolygonMeshInstance3D::_update_collision() {
@@ -206,12 +207,43 @@ void PolygonMeshInstance3D::_update_collision() {
 	_create_body();
 	PhysicsServer3D *ps = PhysicsServer3D::get_singleton();
 	ps->body_clear_shapes(body);
-	if (collision_type == COLLISION_HULL) {
-		collision_shape = polygon_mesh->bake_convex_shape();
-	} else {
-		collision_shape = polygon_mesh->bake_collision_shape();
+	collision_parts = bake_collision_parts();
+	for (const CollisionPart &part : collision_parts) {
+		ps->body_add_shape(body, part.shape->get_rid(), part.transform);
 	}
-	ps->body_add_shape(body, collision_shape->get_rid());
+}
+
+Vector<PolygonMeshInstance3D::CollisionPart> PolygonMeshInstance3D::bake_collision_parts() const {
+	Vector<CollisionPart> parts;
+	if (polygon_mesh.is_null() || collision_type == COLLISION_NONE) {
+		return parts;
+	}
+	switch (collision_type) {
+		case COLLISION_HULL: {
+			parts.push_back({ polygon_mesh->bake_convex_shape(), Transform3D() });
+		} break;
+		case COLLISION_BOX: {
+			parts.push_back({ polygon_mesh->bake_box_shape(), Transform3D(Basis(), polygon_mesh->get_aabb().get_center()) });
+		} break;
+		case COLLISION_SIMPLIFIED_HULL: {
+			parts.push_back({ polygon_mesh->bake_simplified_convex_shape(collision_tolerance), Transform3D() });
+		} break;
+		case COLLISION_DECOMPOSED: {
+			uint32_t hash = polygon_mesh->get_geometry_hash();
+			if (decomposition.is_empty() || decomposition_hash != hash || decomposition_hulls != collision_max_hulls) {
+				decomposition = polygon_mesh->bake_decomposed_shapes(collision_max_hulls);
+				decomposition_hash = hash;
+				decomposition_hulls = collision_max_hulls;
+			}
+			for (const Ref<Shape3D> &shape : decomposition) {
+				parts.push_back({ shape, Transform3D() });
+			}
+		} break;
+		default: {
+			parts.push_back({ polygon_mesh->bake_collision_shape(), Transform3D() });
+		} break;
+	}
+	return parts;
 }
 
 void PolygonMeshInstance3D::set_collision_layer(uint32_t p_layer) {
@@ -292,6 +324,26 @@ void PolygonMeshInstance3D::set_default_material(const Ref<Material> &p_material
 	_polygon_mesh_changed();
 }
 
+void PolygonMeshInstance3D::set_collision_tolerance(real_t p_tolerance) {
+	collision_tolerance = MAX(p_tolerance, 0);
+#ifndef PHYSICS_3D_DISABLED
+	if (collision_type == COLLISION_SIMPLIFIED_HULL) {
+		_update_collision();
+	}
+#endif // PHYSICS_3D_DISABLED
+	_notify_compiler();
+}
+
+void PolygonMeshInstance3D::set_collision_max_hulls(int p_max_hulls) {
+	collision_max_hulls = CLAMP(p_max_hulls, 1, 64);
+#ifndef PHYSICS_3D_DISABLED
+	if (collision_type == COLLISION_DECOMPOSED) {
+		_update_collision();
+	}
+#endif // PHYSICS_3D_DISABLED
+	_notify_compiler();
+}
+
 void PolygonMeshInstance3D::set_collision_type(CollisionType p_type) {
 	collision_type = p_type;
 #ifndef PHYSICS_3D_DISABLED
@@ -309,7 +361,11 @@ Node3D *PolygonMeshInstance3D::create_baked_node() const {
 	if (polygon_mesh.is_valid() && !hide_in_game) {
 		Ref<ArrayMesh> mesh;
 		mesh.instantiate();
-		polygon_mesh->bake_into(mesh, default_mat, nullptr, tint);
+		HashSet<int> nodraw;
+		for (int f : polygon_mesh->find_nodraw_faces()) {
+			nodraw.insert(f);
+		}
+		polygon_mesh->bake_into(mesh, default_mat, &nodraw, tint);
 		mi->set_mesh(mesh);
 	}
 #ifndef PHYSICS_3D_DISABLED
@@ -319,17 +375,16 @@ Node3D *PolygonMeshInstance3D::create_baked_node() const {
 		sb->set_collision_layer(collision_layer);
 		sb->set_collision_mask(collision_mask);
 		sb->set_collision_priority(collision_priority);
-		CollisionShape3D *cs = memnew(CollisionShape3D);
-		cs->set_name("CollisionShape3D");
-		if (collision_type == COLLISION_HULL) {
-			cs->set_shape(polygon_mesh->bake_convex_shape());
-		} else {
-			cs->set_shape(polygon_mesh->bake_collision_shape());
-		}
-		sb->add_child(cs);
 		mi->add_child(sb);
 		sb->set_owner(mi);
-		cs->set_owner(mi);
+		for (const CollisionPart &part : bake_collision_parts()) {
+			CollisionShape3D *cs = memnew(CollisionShape3D);
+			cs->set_name("CollisionShape3D");
+			cs->set_transform(part.transform);
+			cs->set_shape(part.shape);
+			sb->add_child(cs, true);
+			cs->set_owner(mi);
+		}
 	}
 #endif // PHYSICS_3D_DISABLED
 	return mi;
@@ -380,6 +435,9 @@ void PolygonMeshInstance3D::_notification(int p_what) {
 }
 
 void PolygonMeshInstance3D::_validate_property(PropertyInfo &p_property) const {
+	if ((p_property.name == "collision_tolerance" && collision_type != COLLISION_SIMPLIFIED_HULL) || (p_property.name == "collision_max_hulls" && collision_type != COLLISION_DECOMPOSED)) {
+		p_property.usage = PROPERTY_USAGE_NO_EDITOR;
+	}
 	// The render mesh is derived from polygon_mesh and is not saved.
 	if (p_property.name == "mesh") {
 		p_property.usage = PROPERTY_USAGE_NONE;
@@ -398,6 +456,10 @@ void PolygonMeshInstance3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_default_material"), &PolygonMeshInstance3D::get_default_material);
 	ClassDB::bind_method(D_METHOD("set_collision_type", "type"), &PolygonMeshInstance3D::set_collision_type);
 	ClassDB::bind_method(D_METHOD("get_collision_type"), &PolygonMeshInstance3D::get_collision_type);
+	ClassDB::bind_method(D_METHOD("set_collision_tolerance", "tolerance"), &PolygonMeshInstance3D::set_collision_tolerance);
+	ClassDB::bind_method(D_METHOD("get_collision_tolerance"), &PolygonMeshInstance3D::get_collision_tolerance);
+	ClassDB::bind_method(D_METHOD("set_collision_max_hulls", "max_hulls"), &PolygonMeshInstance3D::set_collision_max_hulls);
+	ClassDB::bind_method(D_METHOD("get_collision_max_hulls"), &PolygonMeshInstance3D::get_collision_max_hulls);
 	ClassDB::bind_method(D_METHOD("set_tint", "tint"), &PolygonMeshInstance3D::set_tint);
 	ClassDB::bind_method(D_METHOD("get_tint"), &PolygonMeshInstance3D::get_tint);
 	ClassDB::bind_method(D_METHOD("set_hide_in_game", "hide"), &PolygonMeshInstance3D::set_hide_in_game);
@@ -416,7 +478,9 @@ void PolygonMeshInstance3D::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "hide_in_game"), "set_hide_in_game", "is_hide_in_game");
 
 	ADD_GROUP("Collision", "collision_");
-	ADD_PROPERTY(PropertyInfo(Variant::INT, "collision_type", PROPERTY_HINT_ENUM, "None,Mesh,Hull"), "set_collision_type", "get_collision_type");
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "collision_type", PROPERTY_HINT_ENUM, "None,Mesh,Hull,Box,Simplified Hull,Convex Decomposition"), "set_collision_type", "get_collision_type");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "collision_tolerance", PROPERTY_HINT_RANGE, "0,10,0.001,or_greater,suffix:m"), "set_collision_tolerance", "get_collision_tolerance");
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "collision_max_hulls", PROPERTY_HINT_RANGE, "1,64,1"), "set_collision_max_hulls", "get_collision_max_hulls");
 #ifndef PHYSICS_3D_DISABLED
 	ClassDB::bind_method(D_METHOD("set_collision_layer", "layer"), &PolygonMeshInstance3D::set_collision_layer);
 	ClassDB::bind_method(D_METHOD("get_collision_layer"), &PolygonMeshInstance3D::get_collision_layer);
@@ -438,6 +502,9 @@ void PolygonMeshInstance3D::_bind_methods() {
 	BIND_ENUM_CONSTANT(COLLISION_NONE);
 	BIND_ENUM_CONSTANT(COLLISION_MESH);
 	BIND_ENUM_CONSTANT(COLLISION_HULL);
+	BIND_ENUM_CONSTANT(COLLISION_BOX);
+	BIND_ENUM_CONSTANT(COLLISION_SIMPLIFIED_HULL);
+	BIND_ENUM_CONSTANT(COLLISION_DECOMPOSED);
 }
 
 PolygonMeshInstance3D::PolygonMeshInstance3D() {

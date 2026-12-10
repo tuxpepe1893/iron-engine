@@ -81,6 +81,52 @@ One undo step. Mirror X/Y/Z still mirror in place.
 soft edges (s&box `EdgeTool.QuickBevel`). In the Edge Cut tool, V switches between point cuts and loop cuts (the Loop Cut
 checkbox follows it).
 
+## Export and import
+
+Object tool, Export section. **Export Meshes...** writes the selected meshes in world space to `.glb`, `.gltf` or `.obj`
+(`mapping_exchange.cpp`; glTF goes through `GLTFDocument`, so materials and textures come along; OBJ keeps the polygons as
+edited). **Import Mesh...** takes an OBJ, glTF or FBX file (any format the editor's scene importers register for those
+extensions), welds the vertices, merges coplanar triangles back into polygons (`PolygonMesh::create_from_mesh`) and adds one
+`PolygonMeshInstance3D` per mesh in the file under the scene root, selected, as one undo step. s&box also exports FBX and DMX;
+DMX is Source-specific and is not ported, FBX export is not available in the engine. Vertex colors and smoothing groups of
+the file are not carried over (UVs, positions and materials are). FBX import goes through the same path as glTF and OBJ but
+no test file is checked in for it.
+
+## Collision fitting
+
+`PolygonMeshInstance3D.collision_type` has three more values (`polygon_mesh_collision.cpp`, ported in spirit from s&box
+`MeshCollisionFitting`, which collapses triangle edges by quadric error; a convex shape drops hull vertices instead):
+
+- `Box`: a `BoxShape3D` around the vertices, in the node's axes.
+- `Simplified Hull` with `collision_tolerance` (meters, default 0.05): the convex hull minus vertices, as long as every
+  dropped vertex stays within the tolerance of the new hull (measured along its faces).
+- `Convex Decomposition` with `collision_max_hulls` (1 to 64, default 8): V-HACD (`modules/vhacd`) hulls that follow concave
+  shapes, for L-shaped rooms and dynamic bodies. It is slow, so the result is kept until the geometry or the count changes.
+  Without the V-HACD module it is one hull.
+
+The compiler and `create_baked_node()` use the same shapes. Test: `tests/scene/test_polygon_mesh_collision.cpp`.
+
+## Map analysis
+
+Object tool, Analysis section (`mapping_analysis.cpp`, ported from s&box `hammer_mesh_stats`, `hammer_asset_usage` and
+`hammer_find_hidden_faces`). **Analyze Map** lists faces, vertices and triangles of every mapping mesh in the scene, the
+heaviest meshes and each material's faces, triangles, area and meshes. **Find Hidden Faces** lists faces buried in or pressed
+against other opaque meshes: every sample on the face (center and corners pulled inwards) must start inside solid geometry
+along the normal and a tilted direction. Translucent materials, shader materials and nodraw faces do not hide anything.
+Meshes that are not closed can fool it. **Nodraw Hidden Faces** gives them the nodraw material in one undo step.
+
+The nodraw material (`PolygonMesh.create_nodraw_material()`) is a translucent magenta material marked with `nodraw`
+metadata. Nodraw faces are drawn in the editor, so they can be picked, but are left out of the render mesh in the game and
+in `create_baked_node()`; they still collide (s&box `toolsnodraw`).
+
+## Decals
+
+Texture tool, Decals section. With **Place Decal on Click** on, a left click on a face adds a `Decal` lying on it: centered on
+the clicked point, `+Y` along the face normal, `X` along the face's first edge, `Decal Size` wide (or, with **Fit Decal to
+Face**, as wide as the face and centered on it) and `Decal Depth` deep. The active material's albedo texture is the decal's
+albedo. One undo step; the decal is selected. This is the click-driven form of s&box's overlay-to-decal conversion
+(`MappingDecal::plan`).
+
 ## Shortcuts compared with s&box
 
 The mapping shortcuts are in Editor Settings > Shortcuts under Mapping and can be rebound. A key takes effect only in the tools
@@ -137,4 +183,7 @@ where its command applies. These are s&box's mesh tool shortcuts (`[Shortcut]` a
   mouse and key events to the 3D viewport: pivot steps, Space picking, gizmo drags, undo, Set Origin To Pivot, resize,
   shear, vertex snapping, the texture lock options, select similar, bad faces, backface selection, face copy and paste, the
   mirror tool, Quick Bevel and the shortcuts. It needs no display: headless keeps a process clipboard.
+- `tests/scene/test_polygon_mesh_collision.cpp`: the box, simplified hull and decomposed fits and the shapes the node and the compiler build.
+- `tests/scene/test_mapping_analysis.cpp`: the report, hidden faces, nodraw faces, decal placement and the OBJ and glTF round trips.
+  The probe repeats export, import (with undo), the analysis buttons and a decal click in the real editor.
 - `python3 misc/iron/test_mapping.py`: the mesh geometry through the scripting API.

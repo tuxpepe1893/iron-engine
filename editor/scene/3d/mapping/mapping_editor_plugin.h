@@ -16,6 +16,7 @@
 
 #include "editor/plugins/editor_plugin.h"
 #include "editor/scene/3d/mapping/mapping_face_clipboard.h"
+#include "editor/scene/3d/mapping/mapping_analysis.h"
 #include "editor/scene/3d/mapping/mapping_modal_tool.h"
 #include "editor/scene/3d/mapping/mapping_move_modes.h"
 #include "editor/scene/3d/mapping/mapping_selection.h"
@@ -196,7 +197,11 @@ public:
 		OP_OBJECT_BAKE_STATIC,
 		OP_OBJECT_LIGHTMAP_UV2,
 		OP_OBJECT_CLEAR_LIGHTMAP_UV2,
-		OP_OBJECT_EXPORT_OBJ,
+		OP_OBJECT_EXPORT,
+		OP_OBJECT_IMPORT,
+		OP_ANALYZE_MAP,
+		OP_ANALYZE_HIDDEN_FACES,
+		OP_ANALYZE_NODRAW_HIDDEN,
 		OP_TOGGLE_SELECTION_BOUNDS,
 		OP_PIVOT_PREVIOUS,
 		OP_PIVOT_NEXT,
@@ -578,10 +583,29 @@ private:
 	Transform3D work_plane; // Y is the plane normal, the origin lies on the plane.
 	void set_work_plane_from_face();
 	void reset_work_plane();
-	// Export of the selected meshes to a Wavefront OBJ file (s&box MeshExportDialog).
+	// Export of the selected meshes to a glTF or Wavefront OBJ file (s&box MeshExportDialog) and import
+	// of mesh files as new editable meshes (s&box Utility.ImportPolygonMesh). Dialogs are made on first use.
 	EditorFileDialog *export_dialog = nullptr;
-	void export_selected_obj();
-	void _export_obj_file_selected(const String &p_path);
+	EditorFileDialog *import_dialog = nullptr;
+	void export_selected_meshes();
+	void import_meshes();
+public:
+	// Dialog results; also called by the editor probe.
+	void _export_file_selected(const String &p_path);
+	void _import_file_selected(const String &p_path);
+
+private:
+	// Map analysis (mapping_analysis.h): cost report, hidden faces, painting them nodraw.
+	Label *analysis_report = nullptr;
+	Vector<MappingAnalysis::Source> get_analysis_sources(Vector<PolygonMeshInstance3D *> *r_nodes = nullptr) const;
+	void analyze_map();
+	void find_hidden_faces(bool p_paint);
+	// Decals: with Place Decal on, a click on a face adds a Decal lying on it (mapping_decal.h).
+	CheckBox *decal_place = nullptr;
+	CheckBox *decal_fit = nullptr;
+	SpinBox *decal_size = nullptr;
+	SpinBox *decal_depth = nullptr;
+	AfterGUIInput decal_input(Camera3D *p_camera, const Ref<InputEvent> &p_event);
 	static String describe_connect_failure(PolygonMesh::ConnectVerticesResult p_result);
 	void select_faces_by_normal(const Vector<int> &p_seeds, bool p_add);
 	void update_hidden_faces(PolygonMeshInstance3D *p_node);

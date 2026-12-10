@@ -8,7 +8,8 @@ the pivot (Previous, Next, Center, Clear, World Origin, Space-click, dragging it
 Origin To Pivot), rotating about the pivot, the resize and shear modes (drag, cancel, undo), and vertex snapping while
 dragging with the gizmo and while resizing. It also checks the texture lock options (moving, scaling, saved), select similar,
 bad faces and backface selection, face copy and Paste Special, the mirror tool, and the Quick Bevel and edge cut loop
-shortcuts. It prints MAP_EDITOR_OK lines; this script requires all of them, and fails on any error or leak report in the
+shortcuts, the export of meshes to glTF and OBJ and their import back, the map analysis (report, hidden faces, nodraw painting) and decal
+placement on a clicked face. It prints MAP_EDITOR_OK lines; this script requires all of them, and fails on any error or leak report in the
 engine's output.
 
 Prints MAP_EDITOR_TEST_PASS on success.
@@ -43,6 +44,9 @@ EXPECTED = (
     "mirror-preview-adds-nothing", "mirror-copy-position", "mirror-copy-faces-outward", "mirror-copy-no-negative-scale",
     "mirror-copy-selected", "mirror-leaves-original", "mirror-undo", "mirror-redo", "mirror-cancel", "mirror-faces", "mirror-group-copy", "mirror-group-owners", "mirror-group-owners-redo",
     "quick-bevel", "quick-bevel-undo", "edge-cut-loop-toggle", "shortcut-flip-vertical",
+    "export-glb", "export-obj", "import-glb", "import-glb-size", "import-glb-owned", "import-glb-undo", "import-obj", "import-obj-size", "import-obj-owned", "import-obj-undo",
+    "analysis-report", "hidden-faces-report", "hidden-faces-report-changes-nothing", "hidden-faces-nodraw", "hidden-faces-nodraw-floor-untouched", "hidden-faces-nodraw-undo",
+    "decal-placed", "decal-on-face", "decal-size", "decal-owned", "decal-undo", "decal-off-adds-nothing",
 )
 
 

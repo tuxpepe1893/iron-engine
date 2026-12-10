@@ -379,6 +379,9 @@ public partial class EditorProbe : Node3D
         await SelectionChecks();
         await CopyChecks();
         await MirrorChecks();
+        await ExchangeChecks();
+        await AnalysisChecks();
+        await DecalChecks();
         await ShortcutChecks();
     }
 
@@ -800,5 +803,114 @@ public partial class EditorProbe : Node3D
         var after = Enumerable.Range(0, _box.PolygonMesh.GetFaceCount()).Select(f => _box.PolygonMesh.GetFaceNormal(f)).ToArray();
         Check("shortcut-flip-vertical", before.Zip(after).All(p => p.Second.DistanceTo(new Vector3(p.First.X, -p.First.Y, p.First.Z)) < 0.01f));
         Undo();
+    }
+
+    // ----- Export, import, analysis and decals -----
+
+    private async Task ExchangeChecks()
+    {
+        PressTool("Object");
+        SelectNodes(_box);
+        await Frames(2);
+        var directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "iron-mapping-exchange-" + System.Environment.ProcessId);
+        System.IO.Directory.CreateDirectory(directory);
+        var glb = System.IO.Path.Combine(directory, "box.glb");
+        var obj = System.IO.Path.Combine(directory, "box.obj");
+        _plugin.Call("_export_file_selected", glb);
+        _plugin.Call("_export_file_selected", obj);
+        Check("export-glb", System.IO.File.Exists(glb) && new System.IO.FileInfo(glb).Length > 100);
+        Check("export-obj", System.IO.File.Exists(obj) && System.IO.File.ReadAllText(obj).Contains("\nf "));
+
+        foreach (var (path, name) in new[] { (glb, "glb"), (obj, "obj") })
+        {
+            var known = MappingMeshes().ToHashSet();
+            _plugin.Call("_import_file_selected", path);
+            await Frames(2);
+            var added = MappingMeshes().Where(n => !known.Contains(n)).ToArray();
+            Check($"import-{name}", added.Length == 1 && added[0].PolygonMesh.GetVertexCount() == 8 && added[0].PolygonMesh.GetFaceCount() == 6, $"{added.Length}");
+            if (added.Length != 1)
+                continue;
+            Check($"import-{name}-size", added[0].PolygonMesh.GetAabb().Size.DistanceTo(_box.PolygonMesh.GetAabb().Size) < 0.01f && Near(WorldBounds(added[0]).GetCenter(), WorldBounds(_box).GetCenter()), $"{WorldBounds(added[0])}");
+            Check($"import-{name}-owned", added[0].Owner == EditorInterface.Singleton.GetEditedSceneRoot() && Selected(added[0]));
+            EditorInterface.Singleton.GetEditorUndoRedo().GetHistoryUndoRedo(EditorInterface.Singleton.GetEditorUndoRedo().GetObjectHistoryId(EditorInterface.Singleton.GetEditedSceneRoot())).Undo();
+            Check($"import-{name}-undo", !MappingMeshes().Any(n => !known.Contains(n)));
+        }
+        System.IO.Directory.Delete(directory, true);
+        SelectNodes(_box);
+    }
+
+    private Label ReportLabel() => EditorNodes().OfType<Label>().First(l => l.IsVisibleInTree() && l.Text.Length > 0 && char.IsDigit(l.Text[0]) && l.AutowrapMode != TextServer.AutowrapMode.Off);
+
+    private async Task AnalysisChecks()
+    {
+        var root = EditorInterface.Singleton.GetEditedSceneRoot();
+        // A floor with a crate standing on it, away from the other test meshes.
+        var floor = new PolygonMeshInstance3D { Name = "AnalysisFloor", Position = new Vector3(200, 0, 0), PolygonMesh = PolygonMesh.CreateBox(new Aabb(new Vector3(-5, -1, -5), new Vector3(10, 1, 10))) };
+        var crate = new PolygonMeshInstance3D { Name = "AnalysisCrate", Position = new Vector3(200, 0, 0), PolygonMesh = PolygonMesh.CreateBox(new Aabb(Vector3.Zero, Vector3.One)) };
+        foreach (var node in new[] { floor, crate })
+        {
+            root.AddChild(node);
+            node.Owner = root;
+        }
+        PressTool("Object");
+        await Frames(2);
+        Press("Analyze Map");
+        var report = ReportLabel().Text;
+        Check("analysis-report", report.Contains("AnalysisFloor") && report.Contains("(default)") && report.Contains("faces"), report);
+
+        Press("Find Hidden Faces");
+        var found = ReportLabel().Text;
+        Check("hidden-faces-report", found.Contains("AnalysisCrate: 1 faces") && !found.Contains("AnalysisFloor"), found);
+        Check("hidden-faces-report-changes-nothing", crate.PolygonMesh.FindNodrawFaces().Length == 0);
+
+        Press("Nodraw Hidden Faces");
+        var nodraw = crate.PolygonMesh.FindNodrawFaces();
+        Check("hidden-faces-nodraw", nodraw.Length == 1 && crate.PolygonMesh.GetFaceNormal(nodraw[0]).DistanceTo(Vector3.Down) < 0.01f);
+        Check("hidden-faces-nodraw-floor-untouched", floor.PolygonMesh.FindNodrawFaces().Length == 0);
+        Undo2(crate);
+        Check("hidden-faces-nodraw-undo", crate.PolygonMesh.FindNodrawFaces().Length == 0);
+        floor.QueueFree();
+        crate.QueueFree();
+        SelectNodes(_box);
+        await Frames(2);
+    }
+
+    private void Undo2(Node node) => EditorInterface.Singleton.GetEditorUndoRedo().GetHistoryUndoRedo(EditorInterface.Singleton.GetEditorUndoRedo().GetObjectHistoryId(node)).Undo();
+
+    private async Task DecalChecks()
+    {
+        var root = EditorInterface.Singleton.GetEditedSceneRoot();
+        PressTool("Texture");
+        SelectNodes(_box);
+        await Frames(2);
+        SetCheck("Place Decal on Click", true);
+        var top = _box.GlobalTransform * (_box.PolygonMesh.GetFaceCenter(FaceWithNormal(_box, Vector3.Up)));
+        var known = Descendants(root).OfType<Decal>().ToHashSet();
+        var click = Screen(top);
+        Mouse(click, false, true);
+        Mouse(click, true);
+        Mouse(click, false);
+        await Frames(2);
+        var added = Descendants(root).OfType<Decal>().Where(d => !known.Contains(d)).ToArray();
+        Check("decal-placed", added.Length == 1, $"{added.Length}");
+        if (added.Length == 1)
+        {
+            var decal = added[0];
+            Check("decal-on-face", Mathf.Abs(decal.GlobalPosition.Y - top.Y) < 0.02f && decal.GlobalTransform.Basis.Y.DistanceTo(Vector3.Up) < 0.01f, $"{decal.GlobalTransform}");
+            Check("decal-size", decal.Size.IsEqualApprox(new Vector3(1, 0.25f, 1)), $"{decal.Size}");
+            Check("decal-owned", decal.Owner == root && Selected(decal));
+            Undo2(root);
+            Check("decal-undo", !Descendants(root).OfType<Decal>().Any(d => !known.Contains(d)));
+        }
+        // With Place Decal off a click selects as before and adds nothing.
+        SetCheck("Place Decal on Click", false);
+        Mouse(click, false, true);
+        Mouse(click, true);
+        Mouse(click, false);
+        await Frames(2);
+        Check("decal-off-adds-nothing", !Descendants(root).OfType<Decal>().Any(d => !known.Contains(d)));
+        PressTool("Object");
+        SelectNodes(_box);
+        await Frames(2);
     }
 }

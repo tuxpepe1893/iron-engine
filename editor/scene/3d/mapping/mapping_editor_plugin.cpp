@@ -1204,6 +1204,8 @@ void MappingEditorPlugin::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("_set_element_selection", "node", "tool", "ids"), &MappingEditorPlugin::_set_element_selection);
 	// Target of the pivot undo steps.
 	ClassDB::bind_method(D_METHOD("_set_pivot", "installed", "position", "index"), &MappingEditorPlugin::_set_pivot);
+	ClassDB::bind_method(D_METHOD("_export_file_selected", "path"), &MappingEditorPlugin::_export_file_selected);
+	ClassDB::bind_method(D_METHOD("_import_file_selected", "path"), &MappingEditorPlugin::_import_file_selected);
 }
 
 // ---------------------------------------------------------------------------
@@ -1353,6 +1355,12 @@ EditorPlugin::AfterGUIInput MappingEditorPlugin::forward_3d_gui_input(Camera3D *
 	}
 	if (modal.is_active()) {
 		AfterGUIInput r = modal_input(p_camera, p_event);
+		if (r != AFTER_GUI_INPUT_PASS) {
+			return r;
+		}
+	}
+	if (decal_place->is_pressed() && tool == TOOL_TEXTURE && !modal.is_active()) {
+		AfterGUIInput r = decal_input(p_camera, p_event);
 		if (r != AFTER_GUI_INPUT_PASS) {
 			return r;
 		}
@@ -2038,7 +2046,15 @@ void MappingEditorPlugin::_build_ui() {
 	add_op_button(s, OP_OBJECT_LIGHTMAP_UV2, TTR("Generate Lightmap UV2"), TTR("Unwrap lightmap coordinates for the selected meshes and save them with the mesh, so baked lightmaps also work in the game, where meshes are rebuilt without the editor's unwrapper."));
 	add_op_button(s, OP_OBJECT_CLEAR_LIGHTMAP_UV2, TTR("Clear Lightmap UV2"), TTR("Remove the stored lightmap coordinates from the selected meshes."));
 	_header(s, TTR("Export"));
-	add_op_button(s, OP_OBJECT_EXPORT_OBJ, TTR("Export OBJ..."), TTR("Write the selected mapping meshes, in world space, to a Wavefront OBJ file."));
+	add_op_button(s, OP_OBJECT_EXPORT, TTR("Export Meshes..."), TTR("Write the selected mapping meshes, in world space, to a glTF (.glb, .gltf) or Wavefront OBJ file."));
+	add_op_button(s, OP_OBJECT_IMPORT, TTR("Import Mesh..."), TTR("Add the meshes of an OBJ, glTF or FBX file as editable mapping meshes: vertices are welded and coplanar triangles merged into polygons."));
+	_header(s, TTR("Analysis"));
+	add_op_button(s, OP_ANALYZE_MAP, TTR("Analyze Map"), TTR("List the faces, vertices and triangles of every mapping mesh in the scene, the heaviest meshes, and how much each material is used."));
+	add_op_button(s, OP_ANALYZE_HIDDEN_FACES, TTR("Find Hidden Faces"), TTR("List the faces that lie buried inside or pressed against other opaque meshes, where nobody can see them."));
+	add_op_button(s, OP_ANALYZE_NODRAW_HIDDEN, TTR("Nodraw Hidden Faces"), TTR("Give the hidden faces the nodraw material, which is not drawn in the game but still collides. One undo step."));
+	analysis_report = memnew(Label);
+	analysis_report->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+	s->add_child(analysis_report);
 	add_op_button(s, OP_TEXTURE_APPLY, TTR("Apply Material to All Faces"), TTR("Assign the active material (Texture tool) to every face."));
 
 	s = sections[TOOL_BLOCK];
@@ -2256,6 +2272,11 @@ void MappingEditorPlugin::_build_ui() {
 	add_op_button(justify_col, OP_TEXTURE_JUSTIFY_TOP, TTR("Top"), TTR("Justify the texture to the top edge."), "mapping/texture_justify_top");
 	add_op_button(justify_col, OP_TEXTURE_JUSTIFY_BOTTOM, TTR("Bottom"), TTR("Justify the texture to the bottom edge."), "mapping/texture_justify_bottom");
 	add_op_button(s, OP_TEXTURE_JUSTIFY_CENTER, TTR("Center"), TTR("Center the texture on the faces."), "mapping/texture_justify_center");
+	_header(s, TTR("Decals"));
+	decal_place = _check(s, TTR("Place Decal on Click"), TTR("Click a face to add a Decal node lying on it, facing out of it. The active material's albedo texture is used."), false);
+	decal_fit = _check(s, TTR("Fit Decal to Face"), TTR("Size the decal to the face instead of the size below."), false);
+	decal_size = _spin(s, TTR("Decal Size"), TTR("Width and length of the decal in meters."), 1, 0.01, 100, 0.01);
+	decal_depth = _spin(s, TTR("Decal Depth"), TTR("How far the decal reaches into and above the surface, in meters."), 0.25, 0.01, 10, 0.01);
 	tex_scale_u = _spin(s, TTR("Scale U"), TTR("Meters per texel along U."), PolygonMesh::DEFAULT_TEXTURE_SCALE, 0.00001, 100, 0.00001);
 	tex_scale_v = _spin(s, TTR("Scale V"), TTR("Meters per texel along V."), PolygonMesh::DEFAULT_TEXTURE_SCALE, 0.00001, 100, 0.00001);
 	tex_offset_u = _spin(s, TTR("Offset U"), TTR("Texture offset in texels."), 0, -100000, 100000, 1);
@@ -2541,6 +2562,10 @@ MappingEditorPlugin::~MappingEditorPlugin() {
 	if (export_dialog) {
 		export_dialog->queue_free();
 		export_dialog = nullptr;
+	}
+	if (import_dialog) {
+		import_dialog->queue_free();
+		import_dialog = nullptr;
 	}
 	if (singleton == this) {
 		singleton = nullptr;

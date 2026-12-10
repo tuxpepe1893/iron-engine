@@ -57,6 +57,12 @@
 				Returns [code]true[/code] if any vertex was added.
 			</description>
 		</method>
+		<method name="bake_box_shape" qualifiers="const">
+			<return type="BoxShape3D" />
+			<description>
+				Returns a new [BoxShape3D] as large as the bounds of the vertices (see [method get_aabb]), aligned with the mesh's axes. The shape is centered on the origin: place it at the center of [method get_aabb], as [PolygonMeshInstance3D] does for [constant PolygonMeshInstance3D.COLLISION_BOX].
+			</description>
+		</method>
 		<method name="bake_collision_shape" qualifiers="const">
 			<return type="ConcavePolygonShape3D" />
 			<description>
@@ -75,6 +81,13 @@
 			<description>
 				Returns a new [ArrayMesh] built from the faces, with one surface per material in material index order (faces using the default material first). Faces are triangulated with [method triangulate_face]. Normals are smoothed across edges for which [method is_edge_smooth] is [code]true[/code] and kept flat across hard and open edges, and tangents are generated. Corner colors become vertex colors, and blend weights are stored in [constant Mesh.ARRAY_CUSTOM0] as RGBA floats. Faces that use the default material, or a [code]null[/code] entry of [member materials], get [param default_material].
 				Returns a mesh without surfaces if the mesh has no faces or [method is_valid] returns [code]false[/code].
+			</description>
+		</method>
+		<method name="bake_simplified_convex_shape" qualifiers="const">
+			<return type="ConvexPolygonShape3D" />
+			<param index="0" name="tolerance" type="float" />
+			<description>
+				Returns a new [ConvexPolygonShape3D] with the points of the convex hull, minus the vertices that can go while every dropped vertex stays within [param tolerance] meters (measured along the faces of the new hull) of it. A tolerance of [code]0[/code] keeps the hull. Meshes with fewer than 4 hull vertices are returned as they are.
 			</description>
 		</method>
 		<method name="bevel_edges">
@@ -341,6 +354,12 @@
 			<param index="2" name="material" type="Material" default="null" />
 			<description>
 				Creates a hollow box, like Hammer's "Make Hollow". If [param wall] is positive, the result is two closed shells: the outer box facing out and an inner box [param wall] meters smaller on every side facing in, so the normals point away from the solid walls. [param wall] is limited to 49% of the smallest size. If [param wall] is zero or negative, a single inward-facing box is created, which is useful as a room. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+			</description>
+		</method>
+		<method name="create_nodraw_material" qualifiers="static">
+			<return type="Material" />
+			<description>
+				Returns a new translucent magenta [StandardMaterial3D] marked as the nodraw material (its [code]nodraw[/code] metadata is [code]true[/code]). Faces that use it are drawn in the editor, so they can be seen and picked, but are left out of the render mesh in the running game and by [method PolygonMeshInstance3D.create_baked_node]. They still collide. The map analysis paints faces nobody can see with it.
 			</description>
 		</method>
 		<method name="create_plane" qualifiers="static">
@@ -613,6 +632,12 @@
 			<param index="2" name="same_material" type="bool" default="false" />
 			<description>
 				Returns [param face] and every face reached from it across shared edges whose normal is within [param max_angle] degrees of [param face]'s normal. With [param same_material], only faces with [param face]'s material are reached. Used by the mapping editor's "Same Normal" selection.
+			</description>
+		</method>
+		<method name="find_nodraw_faces" qualifiers="const">
+			<return type="PackedInt32Array" />
+			<description>
+				Returns the faces whose material is a nodraw material (see [method create_nodraw_material]).
 			</description>
 		</method>
 		<method name="find_open_edges" qualifiers="const">
@@ -960,6 +985,13 @@
 			<return type="bool" />
 			<description>
 				Returns [code]true[/code] if the mesh stores lightmap UV2 and the geometry has not changed since it was generated (compared through [method get_geometry_hash]).
+			</description>
+		</method>
+		<method name="is_nodraw_material" qualifiers="static">
+			<return type="bool" />
+			<param index="0" name="material" type="Material" />
+			<description>
+				Returns [code]true[/code] if [param material] is marked as nodraw, like the one [method create_nodraw_material] makes.
 			</description>
 		</method>
 		<method name="is_valid" qualifiers="const">
