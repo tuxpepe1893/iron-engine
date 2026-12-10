@@ -487,7 +487,7 @@ public sealed class CompilerService : IDisposable
             Sequence = Interlocked.Increment(ref _sequence),
         };
         var previous = _snapshot;
-        if (run is not null) _generators.Commit(run);
+        if (run is not null) _generators!.Commit(run);
         Interlocked.Exchange(ref _deltasSinceGenerators, 0); // the body-reading generators ran against the text that was just compiled
         Commit(next);
         previous?.Module.Dispose();
