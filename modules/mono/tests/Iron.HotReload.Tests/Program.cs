@@ -19,7 +19,7 @@ Directory.CreateDirectory(temporary);
 try
 {
     var artifacts = new Dictionary<string, string>();
-    foreach (var version in new[] { "BEFORE", "AFTER", "BROKEN" })
+    foreach (var version in new[] { "BEFORE", "AFTER", "BROKEN", "INITIALIZER" })
     {
         var output = Path.Combine(temporary, version);
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
@@ -36,6 +36,7 @@ try
     Tests.Containers();
     Tests.Graph(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.Rejection(artifacts["BEFORE"], artifacts["BROKEN"]);
+    Tests.ModuleInitializer(artifacts["BEFORE"], artifacts["INITIALIZER"]);
     Tests.Rollback(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.GenerationCaches(artifacts["BEFORE"]);
     Tests.Coordinator(artifacts["BEFORE"], artifacts["AFTER"]);
@@ -193,6 +194,34 @@ internal static class Tests
             }
         }
         Console.WriteLine("PASS graph and static state");
+    }
+
+    // A module initializer would run while a generation is only staged. The first load reports it as a ModuleInitializerException (the editor then loads the
+    // game without hot reload), a later reload is rejected with the same message and the running generation keeps running. The initializer never runs.
+    public static void ModuleInitializer(string before, string initializer)
+    {
+        const string ran = "IRON_FIXTURE_INITIALIZER_RAN";
+        Environment.SetEnvironmentVariable(ran, null);
+        var thrown = Assert<ModuleInitializerException>(() => Generation.Load(initializer));
+        foreach (var part in new[] { "Fixture", "module initializer", "[ModuleInitializer]", "source generator", "Remove the initializer", "dotnet/hot_reload/enabled" })
+            Check(thrown.Message.Contains(part), $"the message does not say '{part}': {thrown.Message}");
+        Check(thrown.ReferencePath == "Fixture", "the exception names the assembly");
+        var errors = new List<Exception>();
+        using var coordinator = new ReloadCoordinator(Generation.Load(before), errors.Add);
+        var active = coordinator.ActiveGeneration;
+        var result = coordinator.Reload(initializer);
+        Check(result.Status == ReloadStatus.Rejected && result.Diagnostic == thrown.Message, "a reload of an assembly that gained an initializer is rejected with the same message: " + result.Diagnostic);
+        Check(coordinator.ActiveGeneration == active, "the running generation is kept");
+        Check(coordinator.Reload(before).Status == ReloadStatus.Applied, "a later reload without the initializer is applied");
+        Check(Environment.GetEnvironmentVariable(ran) == null, "the module initializer ran");
+        Console.WriteLine("PASS module initializer: clear rejection, running generation kept");
+    }
+
+    private static TException Assert<TException>(Action action) where TException : Exception
+    {
+        try { action(); }
+        catch (TException exception) { return exception; }
+        throw new Exception($"expected {typeof(TException).Name}");
     }
 
     public static void Rejection(string before, string broken)

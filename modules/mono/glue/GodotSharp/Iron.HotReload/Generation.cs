@@ -47,7 +47,7 @@ public sealed class Generation : IDisposable
                         var type = metadata.GetTypeDefinition(handle);
                         if (metadata.GetString(type.Name) == "<Module>" && type.GetMethods().Any(m =>
                             metadata.GetString(metadata.GetMethodDefinition(m).Name) == ".cctor"))
-                            throw new ReloadRejectedException(name.Name, "module initializer cannot run during transactional staging");
+                            throw new ModuleInitializerException(name.Name);
                     }
                 }
                 using var dll = new MemoryStream(image.Dll, writable: false);
@@ -158,7 +158,13 @@ public sealed class Generation : IDisposable
             context.LoadDependencyClosure(entry);
             return new Generation(manifest, context, entry);
         }
-        catch { context.Unload(); throw; }
+        catch (Exception exception)
+        {
+            context.Unload();
+            // The runtime wraps what the load context throws while it resolves an assembly.
+            if (exception is FileLoadException { InnerException: ReloadRejectedException rejected }) throw rejected;
+            throw;
+        }
     }
 
     public Dictionary<Assembly, Assembly> ReplacementsFor(Generation outgoing)

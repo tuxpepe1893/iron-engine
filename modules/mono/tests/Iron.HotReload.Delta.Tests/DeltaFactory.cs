@@ -9,13 +9,17 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Emit;
 using Microsoft.CodeAnalysis.Text;
 using Iron.HotReload;
+using Iron.HotReload.Compiler;
+using CompilerStatus = Iron.HotReload.Compiler.DeltaStatus;
 
 namespace Iron.HotReload.Delta.Tests;
 
 /// <summary>
 /// Compiles a small project with Roslyn the way the persistent compiler service does (Debug codegen, portable
-/// PDB, Edit and Continue baseline) and produces <see cref="ReloadDelta"/>s for source edits. It generates its
-/// own deltas so this suite does not depend on the compiler service.
+/// PDB, Edit and Continue baseline) and produces <see cref="ReloadDelta"/>s for source edits.
+/// <see cref="Edit"/> makes the deltas the real compiler makes: it runs the compiler's own <c>ModuleState.EmitDelta</c> (the change classifier,
+/// the lambda and added-rows guards, the capability check) and fails when the compiler would build a new assembly instead.
+/// <see cref="Raw"/> makes the deltas it never makes (additions, attribute changes), straight from Roslyn, so the applier's refusals can be tested.
 /// </summary>
 internal sealed class DeltaFactory
 {
@@ -32,8 +36,7 @@ internal sealed class DeltaFactory
         .Append(MetadataReference.CreateFromFile(typeof(ReloadLambdaOwnerAttribute).Assembly.Location)).ToList();
 
     private CSharpCompilation _compilation;
-    private EmitBaseline _baseline;
-    private int _sequence;
+    private readonly ModuleState _module;
 
     public string Name { get; }
     public byte[] Dll { get; }
@@ -54,31 +57,8 @@ internal sealed class DeltaFactory
         if (!result.Success) throw new Exception("Baseline compile failed:\n" + string.Join("\n", result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
         Dll = pe.ToArray();
         Pdb = pdb.ToArray();
-        var reader = new PEReader(ImmutableArray.Create(Dll));
-        var metadata = reader.GetMetadataReader();
-        Mvid = metadata.GetGuid(metadata.GetModuleDefinition().Mvid);
-        var pdbReader = MetadataReaderProvider.FromPortablePdbImage(ImmutableArray.Create(Pdb)).GetMetadataReader();
-        EditAndContinueMethodDebugInformation DebugInfo(MethodDefinitionHandle h)
-        {
-            ImmutableArray<byte> slot = default, lambda = default, state = default;
-            foreach (var ch in pdbReader.GetCustomDebugInformation(h.ToDebugInformationHandle()))
-            {
-                var c = pdbReader.GetCustomDebugInformation(ch);
-                var g = pdbReader.GetGuid(c.Kind);
-                var blob = pdbReader.GetBlobContent(c.Value);
-                if (g == new Guid("755F52A8-91C5-45BE-B4B8-209571E552BD")) slot = blob;
-                else if (g == new Guid("A643004C-0240-496F-A783-30D64F4979DE")) lambda = blob;
-                else if (g == new Guid("8B78CD68-2EDE-420B-980B-E15884B8AAA3")) state = blob;
-            }
-            return EditAndContinueMethodDebugInformation.Create(slot.IsDefault ? ImmutableArray<byte>.Empty : slot,
-                lambda.IsDefault ? ImmutableArray<byte>.Empty : lambda, state.IsDefault ? ImmutableArray<byte>.Empty : state);
-        }
-        StandaloneSignatureHandle LocalSig(MethodDefinitionHandle h)
-        {
-            var def = metadata.GetMethodDefinition(h);
-            return def.RelativeVirtualAddress == 0 ? default : reader.GetMethodBody(def.RelativeVirtualAddress).LocalSignature;
-        }
-        _baseline = EmitBaseline.CreateInitialBaseline(_compilation, ModuleMetadata.CreateFromImage(Dll), DebugInfo, LocalSig, true);
+        _module = ModuleState.Create(_compilation, Dll, Pdb);
+        Mvid = _module.Mvid;
     }
 
     private static SyntaxTree Parse(string source) => CSharpSyntaxTree.ParseText(SourceText.From(source, System.Text.Encoding.UTF8), path: "Source.cs");
@@ -96,8 +76,55 @@ internal sealed class DeltaFactory
         return GenerationArtifact.Publish(build, Path.Combine(workDirectory, "generations"), Name + ".dll");
     }
 
-    /// <summary>Compiles <paramref name="newSource"/> and returns the delta from the current baseline.</summary>
+    /// <summary>The runtime capabilities the compiler is told about: what the engine's runtime reports.</summary>
+    private static readonly IReadOnlySet<string> Capabilities = new HashSet<string> { "Baseline", "AddMethodToExistingType", "AddStaticFieldToExistingType", "AddInstanceFieldToExistingType", "NewTypeDefinition", "GenericUpdateMethod" };
+
+    /// <summary>Why the compiler would build a new assembly for <paramref name="newSource"/> instead of a delta, or null when it makes a delta. Nothing advances.</summary>
+    public string? CompilerRefusal(string newSource) => Attempt(newSource, out _, out _).Reason;
+
+    /// <summary>Compiles <paramref name="newSource"/> and returns the delta the compiler makes from the current baseline. Throws when it makes none.</summary>
     public ReloadDelta Edit(string newSource, bool advance = true)
+    {
+        var timer = Stopwatch.StartNew();
+        var attempt = Attempt(newSource, out var next, out var diagnostics);
+        if (attempt.Delta is not { } delta)
+            throw new Exception($"The compiler makes no delta for this edit ({attempt.Status}: {attempt.Reason}){diagnostics}");
+        if (advance)
+        {
+            _module.Advance(attempt.Baseline!);
+            _compilation = next;
+        }
+        LastProduceTime = timer.Elapsed;
+        return new ReloadDelta(Name + ".dll", Mvid, delta.Metadata, delta.IL, delta.Pdb,
+            delta.UpdatedMethods.Select(m => m.Token).ToArray(), delta.ChangedTypeTokens.ToArray(),
+            delta.Edits.Select(e => new DeltaEdit(e.Kind switch
+            {
+                "constructor" or "static constructor" => DeltaEditKind.ConstructorBody,
+                "accessor" => DeltaEditKind.AccessorBody,
+                _ => DeltaEditKind.MethodBody,
+            }, e.ContainingType + "." + e.Name)).ToArray(), delta.Generation, delta.RequiredCapabilities);
+    }
+
+    private DeltaAttempt Attempt(string newSource, out CSharpCompilation next, out string diagnostics)
+    {
+        var oldTree = _compilation.SyntaxTrees.Single();
+        var newTree = Parse(newSource);
+        next = _compilation.ReplaceSyntaxTree(oldTree, newTree);
+        var errors = next.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
+        if (errors.Length > 0) throw new Exception("Edited source does not compile:\n" + string.Join("\n", errors.Select(e => e.ToString())));
+        diagnostics = "";
+        var change = ChangeClassifier.Classify(oldTree, newTree);
+        if (change.Kind != ChangeKind.BodiesOnly) return new DeltaAttempt(CompilerStatus.NeedsStructural, change.Reason ?? "the edit is " + change.Kind, ImmutableArray<Diagnostic>.Empty, null, null);
+        var attempt = _module.EmitDelta(_compilation, next, new[] { (oldTree, newTree, change) }, Capabilities, CancellationToken.None);
+        diagnostics = string.Concat(attempt.Diagnostics.Select(d => "\n" + d));
+        return attempt;
+    }
+
+    /// <summary>
+    /// A delta the compiler never makes: the difference to the current baseline straight from Roslyn, whatever it adds or changes (new members, types,
+    /// lambdas, attributes), with the edits it declares as the compiler would classify them. For testing what the applier refuses. It does not advance.
+    /// </summary>
+    public ReloadDelta Raw(string newSource)
     {
         var timer = Stopwatch.StartNew();
         var oldTree = _compilation.SyntaxTrees.Single();
@@ -142,19 +169,13 @@ internal sealed class DeltaFactory
                 if (added.Contains(s)) return true;
             return false;
         }
-        var result = newCompilation.EmitDifference(_baseline, edits, IsAdded, metadata, il, pdb);
+        var result = newCompilation.EmitDifference(_module.Baseline, edits, IsAdded, metadata, il, pdb);
         if (!result.Success)
             throw new Exception("EmitDifference failed:\n" + string.Join("\n", result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
-        if (advance)
-        {
-            _baseline = result.Baseline!;
-            _compilation = newCompilation;
-            _sequence++;
-        }
         LastProduceTime = timer.Elapsed;
         return new ReloadDelta(Name + ".dll", Mvid, metadata.ToArray(), il.ToArray(), pdb.ToArray(),
             result.UpdatedMethods.Select(h => MetadataTokens.GetToken(h)).ToArray(),
-            result.ChangedTypes.Select(h => MetadataTokens.GetToken(h)).ToArray(), declared, advance ? _sequence : _sequence + 1);
+            result.ChangedTypes.Select(h => MetadataTokens.GetToken(h)).ToArray(), declared, _module.Generation + 1);
     }
 
     /// <summary>

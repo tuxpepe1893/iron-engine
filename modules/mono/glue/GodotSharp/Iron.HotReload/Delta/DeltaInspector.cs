@@ -34,10 +34,10 @@ public sealed class DeltaInspection
 /// Reads the EnC log of a metadata delta. The compiler's classification of its edits is advisory: the log is what
 /// the runtime will actually do to the module, so the policy decides from the log.
 /// <para>
-/// A body edit is not always just a method row. Replacing a lambda adds a method to the closure class, and
-/// replacing an async method adds a new state machine type with fields and methods; those synthesized members are
-/// allowed. A member or type that the user wrote, a changed field or signature, and any attribute change on a
-/// member the user wrote is not, and the inspection reports it as a finding.
+/// A delta replaces the bodies of methods that exist. Anything it adds (a type, method or field, whoever wrote it:
+/// the closure of a new lambda and the state machine of a new async method count too), any other EnC operation,
+/// a changed field or signature, and any attribute change on a member the user wrote is a finding.
+/// The rule for additions is <see cref="DeltaAdditions"/>, the same one the compiler applies when it produces deltas.
 /// </para>
 /// </summary>
 public static class DeltaInspector
@@ -65,65 +65,28 @@ public static class DeltaInspector
             var methods = new List<int>();
             var types = new List<int>();
 
-            var generatedMembers = new HashSet<int>();
-            // Types the delta creates: a TypeDef entry that does not resolve yet. Synthesized ones carry attributes
-            // ([CompilerGenerated]); a type with none is something the user wrote.
-            var newTypes = log.Where(e => e.Handle.Kind == HandleKind.TypeDefinition && e.Operation == EditAndContinueOperation.Default)
-                .Select(e => MetadataTokens.GetToken(e.Handle)).Where(t => !TypeExists(module, t)).ToHashSet();
-            var attributed = new HashSet<int>();
-            foreach (var entry in log.Where(e => e.Handle.Kind == HandleKind.CustomAttribute))
-            {
-                var parent = reader.GetCustomAttribute((CustomAttributeHandle)MapRow(reader, log, entry.Handle)).Parent;
-                attributed.Add(MetadataTokens.GetToken(parent));
-            }
-            var generatedNewTypes = newTypes.Where(attributed.Contains).ToHashSet();
-            foreach (var type in newTypes.Where(t => !generatedNewTypes.Contains(t)))
-                findings.Add(new DeltaFinding(DeltaRefusal.RudeEdit, $"adds type 0x{type:X8}"));
+            // What the compiler refuses to produce (DeltaAdditions, the one shared definition): a delta only replaces bodies of methods that exist.
+            if (DeltaAdditions.Find(log, (table, row) => !RowExists(module, MetadataTokens.GetToken(MetadataTokens.EntityHandle(table, row)))) is { } additions)
+                return new DeltaInspection(methods, types, new[] { new DeltaFinding(DeltaRefusal.RudeEdit, $"adds {additions}") });
 
-            bool OwnerIsGenerated(int owner) => TypeExists(module, owner) ? IsGeneratedType(module, owner) : generatedNewTypes.Contains(owner);
-
-            for (var i = 0; i < log.Count; i++)
+            foreach (var entry in log)
             {
-                var entry = log[i];
                 var token = MetadataTokens.GetToken(entry.Handle);
-                if (entry.Operation != EditAndContinueOperation.Default)
-                {
-                    if (i + 1 >= log.Count)
-                    {
-                        findings.Add(new DeltaFinding(DeltaRefusal.MalformedDelta, $"{entry.Operation} on 0x{token:X8} names no row"));
-                        break;
-                    }
-                    var target = MetadataTokens.GetToken(log[i + 1].Handle);
-                    // A lambda or local function the edit introduces is a method added to the user's own type (when it
-                    // captures `this` or nothing). The compiler marks every method it synthesizes with an attribute.
-                    var ok = entry.Operation == EditAndContinueOperation.AddParameter
-                        ? generatedMembers.Contains(token) || MethodGenerated(module, token)
-                        : OwnerIsGenerated(token) || (entry.Operation == EditAndContinueOperation.AddMethod && attributed.Contains(target));
-                    if (ok) generatedMembers.Add(target);
-                    else findings.Add(new DeltaFinding(DeltaRefusal.RudeEdit,
-                        $"{entry.Operation} 0x{target:X8} on 0x{token:X8} (a member or parameter of a type the user wrote)"));
-                    i++; // the added row
-                    continue;
-                }
                 switch (entry.Handle.Kind)
                 {
                     case HandleKind.MethodDefinition:
-                        if (!MethodExists(module, token))
-                            findings.Add(new DeltaFinding(DeltaRefusal.MalformedDelta, $"updates method 0x{token:X8}, which is not in the loaded module"));
-                        else
-                        {
-                            methods.Add(token);
-                            var method = module.ResolveMethod(token)!;
-                            if (method.IsGenericMethod || method.DeclaringType is { IsGenericType: true })
-                                findings.Add(new DeltaFinding(DeltaRefusal.Generic, $"changes generic code {method.DeclaringType}.{method.Name}"));
-                            else if (method.DeclaringType != null && !types.Contains(method.DeclaringType.MetadataToken))
-                                types.Add(method.DeclaringType.MetadataToken);
-                        }
+                    {
+                        methods.Add(token);
+                        var method = module.ResolveMethod(token)!;
+                        if (method.IsGenericMethod || method.DeclaringType is { IsGenericType: true })
+                            findings.Add(new DeltaFinding(DeltaRefusal.Generic, $"changes generic code {method.DeclaringType}.{method.Name}"));
+                        else if (method.DeclaringType != null && !types.Contains(method.DeclaringType.MetadataToken))
+                            types.Add(method.DeclaringType.MetadataToken);
                         break;
+                    }
                     case HandleKind.TypeDefinition:
-                        if (TypeExists(module, token))
-                            findings.Add(new DeltaFinding(DeltaRefusal.RudeEdit, $"changes the definition of type 0x{token:X8}"));
-                        break; // a new type was classified above
+                        findings.Add(new DeltaFinding(DeltaRefusal.RudeEdit, $"changes the definition of type 0x{token:X8}"));
+                        break;
                     case HandleKind.FieldDefinition:
                         // Closure and state machine fields are re-emitted when the compiler regenerates them.
                         if (!FieldIsGenerated(module, token))
@@ -141,8 +104,8 @@ public static class DeltaInspector
                             findings.Add(new DeltaFinding(DeltaRefusal.ScriptVisible, $"adds attribute {constructor.DeclaringType!.Name} to 0x{parent:X8}"));
                             break;
                         }
-                        // The attribute type is first used by this delta. Fine on a member the compiler synthesized.
-                        if (generatedMembers.Contains(parent) || generatedNewTypes.Contains(parent) || (!MethodExists(module, parent) && !TypeExists(module, parent))) break;
+                        // The attribute type is first used by this delta. Fine on a parameter or the like, and on what the compiler synthesized.
+                        if (!MethodExists(module, parent) && !TypeExists(module, parent)) break;
                         if (MethodExists(module, parent) && (MethodGenerated(module, parent) || IsStateMachineStub(module.ResolveMethod(parent)!))) break; // MoveNext of a state machine class, or an async method re-pointed at it
                         findings.Add(new DeltaFinding(DeltaRefusal.ScriptVisible, $"changes attributes of 0x{parent:X8}"));
                         break;
@@ -171,8 +134,7 @@ public static class DeltaInspector
                         break;
                     default:
                         // Properties, events, nested class rows etc. only change when a member or type is added or changed.
-                        if (entry.Handle.Kind != (HandleKind)0x29 || generatedNewTypes.Count == 0)
-                            findings.Add(new DeltaFinding(DeltaRefusal.RudeEdit, $"{entry.Handle.Kind} 0x{token:X8}"));
+                        findings.Add(new DeltaFinding(DeltaRefusal.RudeEdit, $"{entry.Handle.Kind} 0x{token:X8}"));
                         break;
                 }
             }
@@ -193,6 +155,18 @@ public static class DeltaInspector
             if (t == token) return MetadataTokens.EntityHandle((TableIndex)(token >> 24), row);
         }
         throw new BadImageFormatException("The delta log names a row its map does not contain.");
+    }
+
+    private static bool RowExists(Module module, int token) => (token >> 24) switch
+    {
+        0x02 => TypeExists(module, token),
+        0x06 => MethodExists(module, token),
+        _ => FieldExists(module, token),
+    };
+
+    private static bool FieldExists(Module module, int token)
+    {
+        try { return module.ResolveField(token) != null; } catch (ArgumentException) { return false; }
     }
 
     private static bool TypeExists(Module module, int token)

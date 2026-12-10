@@ -645,7 +645,8 @@ void CSharpLanguage::reload_tool_script(const Ref<Script> &p_script) {
 }
 
 bool CSharpLanguage::hot_reload_owns_assembly(const String &p_assembly_path) {
-	if (OS::get_singleton()->get_environment("IRON_CSHARP_HOT_RELOAD") != "1" || p_assembly_path.is_empty()) {
+	// IRON_CSHARP_HOT_RELOAD_DECLINED: the managed side could not stage the assembly (a module initializer) and loaded it the plain way.
+	if (OS::get_singleton()->get_environment("IRON_CSHARP_HOT_RELOAD") != "1" || OS::get_singleton()->get_environment("IRON_CSHARP_HOT_RELOAD_DECLINED") == "1" || p_assembly_path.is_empty()) {
 		return false;
 	}
 	String project = OS::get_singleton()->get_environment("IRON_CSHARP_PROJECT");

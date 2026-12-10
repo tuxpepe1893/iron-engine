@@ -61,7 +61,7 @@ internal sealed class ModuleState : IDisposable
     private readonly MetadataReaderProvider _pdbProvider;
     private readonly MetadataReader _pdbReader;
     private readonly ModuleMetadata _module;
-    // Rows the module has. Deltas never add any (see below), so a row beyond these is an addition.
+    // Rows the module has. Deltas never add any (see below, and DeltaAdditions, which the applier shares), so a row beyond these is an addition.
     private readonly int _moduleTypes, _moduleMethods, _moduleFields;
     // CoreCLR (.NET 11) crashes with an AccessViolation once code that a delta added to or changed has run and a delta adds members (a lambda: a method
     // and, for a static one, a field of the shared <>c class). Random edit sequences found it for a lambda added after any earlier delta, after an edit of
@@ -181,7 +181,8 @@ internal sealed class ModuleState : IDisposable
         }
 
         var metadataBytes = metadata.ToArray();
-        if (AddedRows(metadataBytes) is { } additions)
+        using var deltaMetadata = MetadataReaderProvider.FromMetadataImage(ImmutableArray.Create(metadataBytes));
+        if (DeltaAdditions.Find(deltaMetadata.GetMetadataReader().GetEditAndContinueLogEntries(), IsNewRow) is { } additions)
             return new DeltaAttempt(DeltaStatus.NeedsStructural, $"the delta adds {additions}, which the runtime cannot take safely", result.Diagnostics, null, null);
         if (generic && !runtimeCapabilities.Contains("GenericUpdateMethod"))
             return new DeltaAttempt(DeltaStatus.NeedsStructural, "the delta updates a generic method, which needs the runtime capability GenericUpdateMethod", result.Diagnostics, null, null);
@@ -226,26 +227,7 @@ internal sealed class ModuleState : IDisposable
         return symbol?.PartialImplementationPart ?? symbol;
     }
 
-    /// <summary>What the delta adds to the module, in words, or null when it only changes method bodies.</summary>
-    private string? AddedRows(byte[] metadataDelta)
-    {
-        using var provider = MetadataReaderProvider.FromMetadataImage(ImmutableArray.Create(metadataDelta));
-        var parts = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var entry in provider.GetMetadataReader().GetEditAndContinueLogEntries())
-        {
-            if (entry.Operation != EditAndContinueOperation.Default)
-            {
-                parts.Add(entry.Operation.ToString());
-                continue;
-            }
-            var row = MetadataTokens.GetRowNumber(entry.Handle);
-            if (!MetadataTokens.TryGetTableIndex(entry.Handle.Kind, out var table)) continue;
-            if (table == TableIndex.TypeDef && row > _moduleTypes) parts.Add("types");
-            else if (table == TableIndex.MethodDef && row > _moduleMethods) parts.Add("methods");
-            else if (table == TableIndex.Field && row > _moduleFields) parts.Add("fields");
-        }
-        return parts.Count == 0 ? null : string.Join(", ", parts);
-    }
+    private bool IsNewRow(TableIndex table, int row) => row > (table == TableIndex.TypeDef ? _moduleTypes : table == TableIndex.MethodDef ? _moduleMethods : _moduleFields);
 
     private string MethodName(MethodDefinitionHandle handle)
     {
