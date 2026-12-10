@@ -429,6 +429,36 @@ public partial class MountsTest : Node
             && Near(Enumerable.Range(0, graph.GetTransitionCount()).Where(i => graph.GetTransitionFrom(i) == "idle" && graph.GetTransitionTo(i) == "walk").Select(i => (float)graph.GetTransition(i).XfadeTime).FirstOrDefault(), 0.25f) && graph.HasTransition("Start", "idle") && !graph.HasTransition("Start", "walk"), $"{graph}");
     }
 
+    /// <summary>Loads of a disabled and of an unknown mount give placeholders (one warning per mount, which the driver counts). Returns the texture.</summary>
+    private Texture2D CheckMissingFallbacks(string picPath)
+    {
+        var texture = ResourceLoader.Load(picPath) as Texture2D;
+        var image = texture?.GetImage();
+        Check("fallback-texture", texture is ImageTexture && texture.GetWidth() == 64 && texture.HasMeta("missing_mount") && texture.GetMeta("missing_mount").AsString() == "tmount" && texture.ResourcePath == picPath
+            && image!.GetPixel(0, 0) == new Color(1, 0, 1) && image.GetPixel(8, 0) == new Color(0, 0, 0) && image.GetPixel(8, 8) == new Color(1, 0, 1), $"{texture}");
+
+        var model = ResourceLoader.Load("mount://tmount/models/quad.model") as PackedScene;
+        var root = model?.Instantiate();
+        Check("fallback-model", root is Node3D && root.Name == "MissingMount" && root.GetChildCount() == 1 && root.GetChild<MeshInstance3D>(0).Mesh is ArrayMesh { } mesh && mesh.GetSurfaceCount() == 0, $"{root}");
+        root?.Free();
+
+        var material = ResourceLoader.Load("mount://tmount/materials/gold.material") as StandardMaterial3D;
+        Check("fallback-material", material is { AlbedoTexture: ImageTexture { } albedo } && albedo.GetWidth() == 64, $"{material}");
+
+        var sound = ResourceLoader.Load("mount://tmount/audio/tone.ogg") as AudioStream;
+        Check("fallback-sound", sound is { } && Near((float)sound.GetLength(), 0.1f, 0.01f), $"{sound} {sound?.GetLength()}");
+
+        var unknown = ResourceLoader.Load("mount://notinstalled/anything/at/all.png") as Texture2D;
+        var data = ResourceLoader.Load("mount://tmount/data/item.gameres");
+        Check("fallback-unknown-mount", unknown is { } && unknown.GetMeta("missing_mount").AsString() == "notinstalled" && data is { } && data.GetMeta("missing_mount").AsString() == "tmount" && !data.HasMeta("data"), $"{unknown} {data}");
+
+        ProjectSettings.SetSetting(Mounts.MissingFallbackSetting, false);
+        var off = ResourceLoader.Load("mount://tmount/tex/pic.bmp");
+        ProjectSettings.SetSetting(Mounts.MissingFallbackSetting, true);
+        Check("fallback-setting-off", off is null && !Mounts.Exists(picPath), $"{off}");
+        return texture!;
+    }
+
     private void CheckGameResources(string tag = "")
     {
         var item = ResourceLoader.Load("mount://tmount/data/item.gameres");
@@ -567,7 +597,7 @@ public partial class MountsTest : Node
         Check(tag + "exists", ResourceLoader.Exists("mount://tmount/tex/pic.png") && !ResourceLoader.Exists("mount://tmount/nope.png"));
         Check(tag + "resource-type", ResourceLoader.GetResourceType("mount://tmount/tex/pic.png") == "Texture2D", ResourceLoader.GetResourceType("mount://tmount/tex/pic.png"));
         Check(tag + "missing-fails", ResourceLoader.Load("mount://tmount/nope.png") is null);
-        Check(tag + "unknown-mount-fails", ResourceLoader.Load("mount://nomount/x.png") is null);
+        Check(tag + "unknown-mount-fails", Mounts.Load("mount://nomount/x.png", out var unknownError) is null && unknownError == Error.FileNotFound && ResourceLoader.Load("mount://nomount/x.png").HasMeta("missing_mount"), $"{unknownError}");
     }
 
     private async Task Write()
@@ -651,7 +681,9 @@ public partial class MountsTest : Node
         Check("old-reference-valid", held.GetWidth() == 8 && probe.Name == "Level", "the texture and scene still work for their holders");
         probe.Free();
         Check("scene-unloaded-callback", TestMount.ScenesUnloaded == unloadedBefore + 1, $"{TestMount.ScenesUnloaded} vs {unloadedBefore}");
+        var placeholder = CheckMissingFallbacks(picPath);
         Mounts.SetEnabled("tmount", true);
+        Check("fallback-replaced-on-enable", placeholder.ResourcePath == "" && ResourceLoader.Load(picPath) is Texture2D { } real && real.GetWidth() == 8 && !real.HasMeta("missing_mount"), $"'{placeholder.ResourcePath}'");
         Check("re-enabled", ResourceLoader.Exists(picPath));
         var again = ResourceLoader.Load(picPath) as Texture2D;
         Check("reload-new-instance", again is { } && !ReferenceEquals(again, held) && again.ResourcePath == picPath && again.GetWidth() == 8, "a load after enabling again builds a new resource");

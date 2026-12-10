@@ -56,7 +56,7 @@ namespace GodotPlugins
         /// <inheritdoc />
         public override Variant _Load(string path, string originalPath, bool useSubThreads, int cacheMode)
         {
-            var resource = Mounts.Load(path, out var error);
+            var resource = Mounts.LoadOrFallback(path, out var error);
             if (resource is not null)
                 return Variant.From(resource);
 

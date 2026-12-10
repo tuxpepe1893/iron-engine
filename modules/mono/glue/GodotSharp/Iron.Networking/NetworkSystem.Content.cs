@@ -88,6 +88,7 @@ internal sealed partial class NetworkSystem
     /// <summary>Host start: publish files and packages added before the lobby existed.</summary>
     private void PublishPendingContent()
     {
+        PublishMounts();
         foreach (var path in NetworkFiles.Pending.ToList())
             if (!AddNetworkFile(path))
                 World.Log($"Network file '{path}' can no longer be read", true);
@@ -106,6 +107,7 @@ internal sealed partial class NetworkSystem
         _downloads.Clear();
         _joinContentPending = false;
         _verifiedContent.Clear();
+        AdoptMountRequirements();
         foreach (var name in GetTable(PackagesTable).Entries.Keys)
             _packageRefs.TryAdd(name, 1);
     }
@@ -301,6 +303,8 @@ internal sealed partial class NetworkSystem
             Shutdown($"The host's scene '{_pendingScenePath}' is not part of this game");
             return;
         }
+        if (!CheckMounts())
+            return;
         _joinContentPending = true;
         SyncContent();
     }

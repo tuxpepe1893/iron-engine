@@ -270,6 +270,7 @@ internal static partial class SessionTests
         RunHardening();
         RunWire();
         RunJoinAccessTests();
+        RunMountTests();
         return _passed;
     }
 

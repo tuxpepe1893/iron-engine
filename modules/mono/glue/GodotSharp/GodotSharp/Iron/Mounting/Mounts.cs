@@ -62,6 +62,12 @@ public static class Mounts
     public const string EnableInstalledByDefaultSetting = "mounts/enable_installed_by_default";
 
     /// <summary>
+    /// Project setting (<c>true</c> by default): a <c>mount://</c> resource of a mount that is not installed or not enabled loads as a
+    /// placeholder, with one warning naming the mount, when it is loaded through <c>ResourceLoader</c>. See <see cref="LoadOrFallback"/>.
+    /// </summary>
+    public const string MissingFallbackSetting = "mounts/missing_fallback";
+
+    /// <summary>
     /// The project folder with one subfolder per mount ident: <c>res://mounts/{ident}/thumbs/</c> holds thumbnails a mount ships and
     /// <c>res://mounts/{ident}/ThirdPartyNotices.txt</c> its third-party notices (the <c>Mounts/{ident}/</c> folders of an s&amp;box project).
     /// It only exists where the project is a folder, as in the editor.
@@ -334,6 +340,27 @@ public static class Mounts
         return MountResourceCache.Track(loader, resource);
     }
 
+    /// <summary>
+    /// <see cref="Load(string, out Error)"/>, or when the resource's mount is not installed or not enabled and the project setting
+    /// <see cref="MissingFallbackSetting"/> is on, a placeholder so that the scene using it still loads: a checkerboard texture or
+    /// material, an empty mesh in a scene, silent audio, an empty animation, or a plain <see cref="Resource"/>. One warning names the
+    /// mount. This is what <c>ResourceLoader.Load</c> does for these paths. The placeholder has the <c>missing_mount</c> metadata
+    /// holding the mount's ident and is replaced by the real resource when the mount is enabled and the path is loaded again.
+    /// </summary>
+    public static Resource? LoadOrFallback(string path, out Error error)
+    {
+        // A load that starts with the mount enabled and fails (it was disabled meanwhile) fails: it is not a missing game.
+        if (GetLoader(path) is not null)
+            return Load(path, out error);
+
+        error = Error.FileNotFound;
+        if (MountFallbacks.TryCreate(path) is not { } fallback)
+            return null;
+
+        error = Error.Ok;
+        return fallback;
+    }
+
     /// <summary>Load a <c>mount://</c> resource as a Godot resource, or null. See <see cref="Load(string, out Error)"/>.</summary>
     public static T? Load<T>(string path) where T : Resource => Load(path, out _) as T;
 
@@ -476,6 +503,7 @@ public static class Mounts
     {
         DefineSetting(EnabledSetting, Array.Empty<string>(), Variant.Type.PackedStringArray);
         DefineSetting(EnableInstalledByDefaultSetting, false, Variant.Type.Bool);
+        DefineSetting(MissingFallbackSetting, true, Variant.Type.Bool);
     }
 
     private static void DefineSetting(string name, Variant initial, Variant.Type type)

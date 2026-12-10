@@ -324,6 +324,37 @@ path again builds a new resource when the mount is enabled and fails when it is 
 A mount whose game assembly is replaced by a hot reload is shut down too, so nothing of the old assembly is served from the cache.
 `MountSceneLoader` also calls `OnSceneUnloaded()` then, `PrefabBuilder.Destroy(scene)` does the eviction by hand.
 
+### Games the player does not own
+
+A scene that refers to `mount://ident/...` should still load for a player who does not have the game. When the mount is not
+installed, not enabled or failed to mount, `ResourceLoader.Load` gives a placeholder and logs one warning that names the mount (once
+until it is enabled), instead of failing the scene: a magenta and black checkerboard texture (and a material showing it, for
+`.vmat` and `.material`), a scene holding an empty mesh (models, scenes, prefabs, skeletons), silent audio, an empty animation, or
+a plain `Resource` for any other extension. The kind is chosen from the file extension, as the mount that would know the type is
+not there. Placeholders carry the ident in the `missing_mount` metadata and take `ResourceLoader.Exists` to false as before. Enabling
+the mount takes them out of `ResourceLoader`'s cache (their `resource_path` is emptied), so the next load builds the real resource.
+A file that is not in an enabled mount still fails, and `Mounts.Load` never returns a placeholder (`Mounts.LoadOrFallback` does).
+The project setting `mounts/missing_fallback` (default on) turns the placeholders off, so loads of these paths fail again.
+Tests: `misc/iron/test_mounts.py` (`fallback-*`, and one warning per mount).
+
+### Mounts in a networked game
+
+Mounted files are never sent to clients: they belong to another game, and a client that owns it already has them (s&box commit
+71829bf4 does the same, a snapshot names the mounted file and the receiver reads it from its own mounts). Instead the host tells
+joining clients which mounts it uses, with its version of each. The host publishes the `$mounts` table (ident to
+`BaseGameMount.ContentVersion`): the mounts its current scene refers to (found from the `mount://` dependencies of the scene and the
+scenes and resources it includes) plus the ones the game adds with `NetworkMounts.Require("ident")`, for resources it loads from code.
+It is read again for each joining client and survives host migration.
+
+A joining client checks the table before it loads the host's scene. A mount that is installed is enabled for the session
+(`Mounts.SetMounted`, the player's `mounts.json` is left alone). The others are listed in `NetworkMounts.Missing` as `MissingMount`
+(ident, host version, local version, reason `NotInstalled`, `FailedToMount` or `VersionMismatch`), one warning names them, and
+`NetworkMounts.Decide` is asked: return `false` to leave the game (the disconnect reason names the mounts), `true` or leave it
+unset to continue; a client that continues loads the scene with the placeholders above. The engine side is `INetworkMounts`,
+implemented by `GodotNetworkWorld`; a world without it treats every mount as not installed. Only the join is checked, not mounts
+the host adds later. Tests: `Iron.Networking.Tests` (`MountTests.cs`) and `python3 misc/iron/test_networking.py --suite mounts`
+(a host with a game mount and clients that have it, lack it and refuse).
+
 ### The editor dock
 
 The editor has a **Mounts** dock (`GodotTools/Mounting/MountsDock.cs`, next to the MSBuild panel; the dock is where s&box's `MountAsset`
@@ -400,6 +431,7 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Hot reload migration | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Migration.Tests [name filter] [--verbose]` |
 | Hot reload compiler | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Compiler.Tests [name filter]`. The `RealProject` suite is skipped unless `IRON_COMPILER_TEST_PROJECT` points at a restored `.csproj`. |
 | Hot reload deltas | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Delta.Tests`, which also applies a real delta and then a strict reload (internal switches: `--suite`, `--emit-fixture`) |
+| Mounts and networking in the engine (a host that owns a game mount and three clients: with it, without it, and one that refuses; prints `NET_TEST_PASS`) | `python3 misc/iron/test_networking.py --engine bin/<editor binary>.mono --suite mounts` |
 | Mounts in the engine (CLI, flags, drop-ins, Steam discovery) | `python3 misc/iron/test_mounts_cli.py` |
 | Networking | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
 | Mounts (engine independent: discovery, install detection, `mounts.json`, lifecycle, failures, indexing, concurrency, thumbnail folders, notices, content versions, the Steam, GOG and Epic locators over fake library trees, a drop-in mount assembly, the mount command-line flags; prints `IRON_MOUNTING_PASS`) | `dotnet run -c Release --project modules/mono/tests/Iron.Mounting.Tests` |

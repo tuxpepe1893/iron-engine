@@ -74,6 +74,13 @@ EXPECTED = {
         "load-returns-same-resource",
         "concurrent-loads-share-one-resource",
         "inflight-load-not-cached-after-disable",
+        "fallback-texture",
+        "fallback-model",
+        "fallback-material",
+        "fallback-sound",
+        "fallback-unknown-mount",
+        "fallback-setting-off",
+        "fallback-replaced-on-enable",
         "disabled-unloads",
         "cache-evicted-on-disable",
         "old-reference-valid",
@@ -161,9 +168,15 @@ def run_once(engine, run_dir, timeout):
                 failures.append(f"{phase}: missing {check}")
         checks += len(EXPECTED[phase])
         failures += [line for line in lines if line.startswith("MNT_FAIL")]
-        # The two paths the test asks for on purpose (missing-fails, unknown-mount-fails) make the engine log an error.
-        expected_errors = ("mount://tmount/nope.png", "mount://nomount/x.png", "mount://tmount/slow/slow.bin")
+        # The paths the test asks for on purpose (missing-fails, unknown-mount-fails, fallback-setting-off) make the engine log an error.
+        expected_errors = ("mount://tmount/nope.png", "mount://nomount/x.png", "mount://tmount/slow/slow.bin", "mount://tmount/tex/pic.bmp")
         failures += [f"{phase}: {line}" for line in mounts_fixtures.problems(lines, ignore=expected_errors)]
+        if phase == "write":
+            # One warning per mount that names it, however many resources were replaced.
+            for ident, why in (("tmount", "is disabled"), ("notinstalled", "is not installed")):
+                warned = [line for line in lines if f"Mount '{ident}'" in line and why in line and "replaced by placeholders" in line]
+                if len(warned) != 1:
+                    failures.append(f"{phase}: {len(warned)} placeholder warnings for mount '{ident}', expected 1")
         if f"MNT_DONE {phase}" not in lines:
             failures.append(f"{phase}: did not finish")
         if result.returncode:

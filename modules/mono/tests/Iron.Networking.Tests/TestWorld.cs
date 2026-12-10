@@ -60,7 +60,7 @@ public sealed class TestClock
     public double Now;
 }
 
-public sealed class TestWorld : INetworkWorld, INetworkContent
+public sealed class TestWorld : INetworkWorld, INetworkContent, INetworkMounts
 {
     private static readonly int XHash = NetworkTypeRegistry.StableHash("$transform.x");
     private static readonly SyncMemberInfo XMember = new SyncMember<TestNode, float>("X", XHash, SyncFlags.Interpolate, n => n.X, (n, v) => n.X = v);
@@ -217,6 +217,32 @@ public sealed class TestWorld : INetworkWorld, INetworkContent
     {
         SceneLoads.Add((path, Files.ContainsKey(path)));
         CurrentScenePath = path;
+    }
+
+    // ---------------------------------------------------------------- INetworkMounts
+
+    /// <summary>The mounts each scene refers to, by scene path.</summary>
+    public Dictionary<string, string[]> SceneMountIdents { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The installed mounts and their versions.</summary>
+    public Dictionary<string, string> InstalledMounts { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The mounts this machine enabled.</summary>
+    public HashSet<string> EnabledMounts { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Mounts that are installed but cannot be enabled.</summary>
+    public HashSet<string> BrokenMounts { get; } = new(StringComparer.Ordinal);
+
+    public IReadOnlyCollection<string> FindSceneMounts(string scenePath) => SceneMountIdents.TryGetValue(scenePath, out var idents) ? idents : Array.Empty<string>();
+
+    public string? GetMountVersion(string ident) => InstalledMounts.TryGetValue(ident, out var version) ? version : null;
+
+    public bool Mount(string ident)
+    {
+        if (BrokenMounts.Contains(ident))
+            return false;
+        EnabledMounts.Add(ident);
+        return true;
     }
 
     // ---------------------------------------------------------------- INetworkContent

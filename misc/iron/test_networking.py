@@ -16,6 +16,9 @@ frame and the server must not log send errors for the peer whose disconnect it h
 and drives its console over stdin (status, kick, ban, unban, quit), then runs `iron server --wait` through the CLI.
 --suite=mount-files runs GodotNetworkWorld.MountFiles in one process: network files that collide with a game file (data and
 scene) must never replace it, not even when the host sends the path again with other content.
+--suite=mounts has a host that owns a game mount and runs a scene using one of its textures, and three clients: one that has the
+game (it is mounted at join and shows the real texture), one that does not (the missing mount is reported, the scene loads with a
+placeholder and one warning names the mount) and one whose game refuses to join without it. No mounted file is sent.
 --suite=voice runs voice chat between a host and a client (--transport applies): tones are captured through
 AudioEffectCapture, encoded, relayed and decoded, and each side checks the pitch and level it hears, voice through a
 networked object, worldspace playback and a host-side mute.
@@ -53,6 +56,9 @@ PROJECT_FILES = (
     "DedicatedClient.cs",
     "VoiceTest.cs",
     "VoiceTalker.cs",
+    "MountNetTest.cs",
+    "NetFixtureMount.cs",
+    "MountLevel.tscn",
 )
 ROLES = ("host", "c1", "c2", "c3")
 CLIENT_CHECKS = (
@@ -168,6 +174,12 @@ class Process:
 VOICE_CHECKS = {
     "vhost": ("spawned-talker", "capture", "hears-client", "mute"),
     "vclient": ("global-voice", "worldspace-playback", "object-voice"),
+}
+MOUNT_CHECKS = {
+    "mhost": ("scene-mount-required", "host-has-real-texture"),
+    "mfull": ("mounted-on-join", "nothing-missing", "real-texture"),
+    "mmissing": ("missing-reported", "continued-with-scene", "placeholder-texture", "not-mounted"),
+    "mrefuse": ("refused",),
 }
 DEDICATED_CHECKS = (
     "listening",
@@ -363,7 +375,7 @@ def main():
     parser.add_argument("--timeout", type=float, default=150.0, help="hard timeout in seconds for the whole run")
     parser.add_argument(
         "--suite",
-        choices=("session", "dedicated-server", "voice") + tuple(SINGLE_SUITES),
+        choices=("session", "dedicated-server", "voice", "mounts") + tuple(SINGLE_SUITES),
         default="session",
         help="what to run (default: the 4-process session suite)",
     )
@@ -434,7 +446,7 @@ def main():
 
         port = free_port()
 
-        def launch(role, name=None):
+        def launch(role, name=None, extra=()):
             command = [
                 str(engine),
                 "--headless",
@@ -448,7 +460,7 @@ def main():
                 f"--role={role}",
                 f"--port={port}",
                 f"--transport={args.transport}",
-            ] + (["--host-loss"] if args.host_loss and role in ROLES else [])
+            ] + (["--host-loss"] if args.host_loss and role in ROLES else []) + list(extra)
             process = Process(name or role, command, env)
             processes.append(process)
             return process
@@ -469,6 +481,30 @@ def main():
                     break
                 time.sleep(0.1)
             timed_out = time.monotonic() >= deadline
+            raise SingleDone()
+
+        if args.suite == "mounts":
+            expected = MOUNT_CHECKS
+            mhost = launch("mhost", extra=["--mount"])
+            if not mhost.wait_for("NET_LISTENING", deadline):
+                raise EarlyFailure("NET_TEST_FAIL: mhost did not start listening")
+            launch("mfull", extra=["--mount"])
+            if not mhost.wait_for("NET_LOG host active mfull", deadline):
+                raise EarlyFailure("NET_TEST_FAIL: mfull did not join")
+            launch("mmissing")
+            if not mhost.wait_for("NET_LOG host active mmissing", deadline):
+                raise EarlyFailure("NET_TEST_FAIL: mmissing did not join")
+            launch("mrefuse")
+            while time.monotonic() < deadline and any(p.proc.poll() is None for p in processes):
+                if any(any(line.startswith("NET_FAIL") for line in p.lines) for p in processes):
+                    break
+                time.sleep(0.1)
+            timed_out = time.monotonic() >= deadline
+            for p in processes:
+                # One warning names the missing mount, however many resources were replaced; a client that has the game gets none.
+                warned = sum("Mount 'netfix'" in line and "is not installed" in line and "replaced by placeholders" in line for line in p.lines)
+                if warned != (1 if p.role == "mmissing" else 0):
+                    failures.append(f"{p.role}: {warned} placeholder warnings for the mount, expected {1 if p.role == 'mmissing' else 0}")
             raise SingleDone()
 
         if args.suite != "session":

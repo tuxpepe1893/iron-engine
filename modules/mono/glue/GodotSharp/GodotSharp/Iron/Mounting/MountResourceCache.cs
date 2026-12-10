@@ -96,7 +96,8 @@ internal static class MountResourceCache
         EvictIds(snapshot);
     }
 
-    private static void EvictIds(ulong[] ids)
+    /// <summary>Take the resources with these instance ids out of the cache (on the main thread).</summary>
+    public static void EvictIds(ulong[] ids)
     {
         if (ids.Length == 0)
             return;
