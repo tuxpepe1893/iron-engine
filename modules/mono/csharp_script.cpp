@@ -641,9 +641,20 @@ void CSharpLanguage::reload_tool_script(const Ref<Script> &p_script) {
 #endif
 }
 
+bool CSharpLanguage::hot_reload_owns_assembly(const String &p_assembly_path) {
+	if (OS::get_singleton()->get_environment("IRON_CSHARP_HOT_RELOAD") != "1" || p_assembly_path.is_empty()) {
+		return false;
+	}
+	String project = OS::get_singleton()->get_environment("IRON_CSHARP_PROJECT");
+	if (project.is_empty()) {
+		project = ProjectSettings::get_singleton()->globalize_path("res://").path_join(p_assembly_path.get_file().get_basename() + ".csproj");
+	}
+	return FileAccess::exists(project);
+}
+
 #ifdef GD_MONO_HOT_RELOAD
 bool CSharpLanguage::is_assembly_reloading_needed() {
-	if (OS::get_singleton()->get_environment("IRON_CSHARP_HOT_RELOAD") == "1" && gdmono && !gdmono->get_project_assembly_path().is_empty()) {
+	if (gdmono && hot_reload_owns_assembly(gdmono->get_project_assembly_path())) {
 		return false; // Transactional generation loading owns reload requests in this mode.
 	}
 	ERR_FAIL_NULL_V(gdmono, false);

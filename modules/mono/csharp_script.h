@@ -547,6 +547,10 @@ public:
 	bool debug_break(const String &p_error, bool p_allow_continue = true);
 	bool debug_break_parse(const String &p_file, int p_line, const String &p_error);
 
+	// Whether transactional hot reload loads the project assembly: it needs the source .csproj (IRON_CSHARP_PROJECT, else
+	// res://<assembly name>.csproj), the same lookup as DevelopmentReload.HasSourceProject on the managed side.
+	static bool hot_reload_owns_assembly(const String &p_assembly_path);
+
 #ifdef GD_MONO_HOT_RELOAD
 	bool is_assembly_reloading_needed();
 	void reload_assemblies();
