@@ -716,6 +716,7 @@ TEST_CASE("[MCP] Every failing tool call carries a structured error code") {
 		{ "engine_api", R"({"action":"get","target":"node:/root/DoctestNothing","property":"name"})", "not_found" },
 		{ "iron_cli", R"({"command":"frobnicate"})", "unknown_command" },
 		{ "ui_action", R"({"action":"validate"})", "" },
+		{ "mapping_action", R"({"action":"frobnicate"})", "" }, // The mapping editor is not running in doctest.
 	};
 	Array tools = MCPTools::get_builtin_tool_definitions();
 	HashSet<String> covered;

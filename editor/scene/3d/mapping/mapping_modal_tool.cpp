@@ -43,6 +43,8 @@ String MappingModalTool::get_title() const {
 			return TTR("Draw Cable");
 		case MODE_PATH_EXTRUDE:
 			return TTR("Extrude Along Path");
+		case MODE_MIRROR:
+			return TTR("Mirror");
 		default:
 			return String();
 	}
@@ -65,6 +67,8 @@ String MappingModalTool::get_help() const {
 			return TTR("Click on surfaces or the ground to place the cable. Enter finishes, Backspace removes the last point, Escape cancels.");
 		case MODE_PATH_EXTRUDE:
 			return TTR("Click to place the path, starting from the selected edges. Draw in a 2D view to leave the ground plane. Enter builds a new mesh, Backspace removes the last point, Escape cancels.");
+		case MODE_MIRROR:
+			return TTR("Click two points to draw the mirror line, on the ground or in a 2D view. A copy of the selection is shown mirrored across the plane standing on the line. Enter applies, Backspace removes a point, Escape cancels.");
 		default:
 			return String();
 	}
@@ -176,6 +180,11 @@ void MappingModalTool::begin_wall(const Transform3D &p_plane) {
 	reset();
 	plane = p_plane.orthonormalized();
 	mode = MODE_WALL;
+}
+
+void MappingModalTool::begin_mirror() {
+	reset();
+	mode = MODE_MIRROR;
 }
 
 void MappingModalTool::begin_cable() {
@@ -349,6 +358,12 @@ bool MappingModalTool::add_point(const Vector3 &p_point, real_t p_close_distance
 			}
 			points.push_back(point);
 			return false;
+		case MODE_MIRROR:
+			if (points.size() == 2) {
+				points.clear();
+			}
+			points.push_back(point);
+			return false;
 		default:
 			return false;
 	}
@@ -388,6 +403,10 @@ bool MappingModalTool::can_apply() const {
 		case MODE_CABLE:
 		case MODE_PATH_EXTRUDE:
 			return points.size() >= 2;
+		case MODE_MIRROR: {
+			Plane mirror;
+			return points.size() == 2 && get_mirror_plane(get_mirror_normal(), points[0], points[1], mirror);
+		}
 		default:
 			return false;
 	}
@@ -677,6 +696,22 @@ Basis MappingModalTool::align_to_normal(const Basis &p_basis, const Vector3 &p_n
 	aligned.set_column(0, up.cross(back).normalized());
 	aligned.scale_local(scale);
 	return aligned;
+}
+
+bool MappingModalTool::get_mirror_plane(const Vector3 &p_up, const Vector3 &p_a, const Vector3 &p_b, Plane &r_plane) {
+	Vector3 forward = p_up.cross(p_b - p_a);
+	if (forward.length_squared() < CMP_EPSILON2) {
+		return false;
+	}
+	forward.normalize();
+	r_plane = Plane(forward, p_a.dot(forward));
+	return true;
+}
+
+Transform3D MappingModalTool::mirror_transform(const Transform3D &p_world, const Plane &p_plane) {
+	Vector3 n = p_plane.normal.normalized();
+	Basis reflect(Vector3(1, 0, 0) - n * (2 * n.x), Vector3(0, 1, 0) - n * (2 * n.y), Vector3(0, 0, 1) - n * (2 * n.z));
+	return Transform3D(reflect * p_world.basis * Basis::from_scale(Vector3(-1, 1, 1)), p_world.origin - n * (2 * p_plane.distance_to(p_world.origin)));
 }
 
 Transform3D MappingModalTool::rotate_about(const Transform3D &p_transform, const Vector3 &p_pivot, const Vector3 &p_axis, real_t p_degrees) {

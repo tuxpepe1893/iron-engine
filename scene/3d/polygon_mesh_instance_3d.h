@@ -13,7 +13,7 @@
 #include "scene/resources/3d/polygon_mesh.h"
 
 #ifndef PHYSICS_3D_DISABLED
-class Shape3D;
+#include "scene/resources/3d/shape_3d.h"
 #endif // PHYSICS_3D_DISABLED
 
 class PolygonMeshCompiler3D;
@@ -26,13 +26,29 @@ public:
 		COLLISION_NONE,
 		COLLISION_MESH, // Concave triangle mesh, s&box CollisionType.Mesh.
 		COLLISION_HULL, // Convex hull of the vertices, s&box CollisionType.Hull.
+		COLLISION_BOX, // Box around the vertices, in the node's axes.
+		COLLISION_SIMPLIFIED_HULL, // Convex hull with vertices dropped within collision_tolerance.
+		COLLISION_DECOMPOSED, // Up to collision_max_hulls convex hulls (V-HACD), for concave dynamic bodies.
 	};
+
+#ifndef PHYSICS_3D_DISABLED
+	// The shapes of the collision type, each placed in the node's space. Mesh collision is one concave
+	// shape; PolygonMeshCompiler3D merges those across nodes and adds the others as they are.
+	struct CollisionPart {
+		Ref<Shape3D> shape;
+		Transform3D transform;
+	};
+	Vector<CollisionPart> bake_collision_parts() const;
+#endif // PHYSICS_3D_DISABLED
+
 
 private:
 	Ref<PolygonMesh> polygon_mesh;
 	Ref<ArrayMesh> baked_mesh;
 	Ref<Material> default_material;
 	CollisionType collision_type = COLLISION_MESH;
+	real_t collision_tolerance = 0.05;
+	int collision_max_hulls = 8;
 	Color tint = Color(1, 1, 1, 1);
 	bool hide_in_game = false;
 	ObjectID compiler; // PolygonMeshCompiler3D that renders and collides this mesh, if any.
@@ -46,7 +62,15 @@ private:
 	uint32_t collision_mask = 1;
 	real_t collision_priority = 1.0;
 	RID body;
-	Ref<Shape3D> collision_shape;
+	Vector<CollisionPart> collision_parts;
+	// The decomposition is slow, so it is kept until the geometry or the hull count changes.
+	mutable Vector<Ref<Shape3D>> decomposition;
+	mutable uint32_t decomposition_hash = 0;
+	mutable int decomposition_hulls = 0;
+	// The simplified hull is slow too, so it is kept the same way.
+	mutable Ref<Shape3D> simplified_hull;
+	mutable uint32_t simplified_hash = 0;
+	mutable real_t simplified_tolerance = 0;
 	void _create_body();
 	void _free_body();
 	void _update_collision();
@@ -77,6 +101,10 @@ public:
 
 	void set_collision_type(CollisionType p_type);
 	CollisionType get_collision_type() const { return collision_type; }
+	void set_collision_tolerance(real_t p_tolerance);
+	real_t get_collision_tolerance() const { return collision_tolerance; }
+	void set_collision_max_hulls(int p_max_hulls);
+	int get_collision_max_hulls() const { return collision_max_hulls; }
 
 	// Multiplies the vertex colors (s&box MeshComponent Color, shown as Tint).
 	void set_tint(const Color &p_tint);
@@ -105,7 +133,8 @@ public:
 	void set_collision_priority(real_t p_priority);
 	real_t get_collision_priority() const { return collision_priority; }
 	RID get_collision_rid() const { return body; }
-	Ref<Shape3D> get_collision_shape() const { return collision_shape; }
+	Ref<Shape3D> get_collision_shape() const { return collision_parts.is_empty() ? Ref<Shape3D>() : collision_parts[0].shape; } // The first shape.
+
 #endif // PHYSICS_3D_DISABLED
 
 	// Faces left out of the render mesh while editing. Not saved; collision keeps them.

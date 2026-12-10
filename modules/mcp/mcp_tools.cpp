@@ -519,6 +519,9 @@ Array MCPTools::get_builtin_tool_definitions() {
 #if defined(TOOLS_ENABLED) && defined(MODULE_IRON_CLI_ENABLED)
 	add_iron_cli_tool_definition(tools);
 #endif
+#ifdef TOOLS_ENABLED
+	add_mapping_action_tool_definition(tools);
+#endif
 #ifdef MODULE_PANORAMA_ENABLED
 	add_ui_action_tool_definition(tools);
 #endif
@@ -589,6 +592,11 @@ MCPTools::ToolResult MCPTools::execute_tool(const String &p_name, const Dictiona
 #if defined(TOOLS_ENABLED) && defined(MODULE_IRON_CLI_ENABLED)
 	if (p_name == "iron_cli") {
 		return tool_iron_cli(p_arguments);
+	}
+#endif
+#ifdef TOOLS_ENABLED
+	if (p_name == "mapping_action") {
+		return tool_mapping_action(p_arguments);
 	}
 #endif
 #ifdef MODULE_PANORAMA_ENABLED

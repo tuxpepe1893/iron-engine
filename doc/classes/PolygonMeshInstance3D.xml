@@ -48,7 +48,7 @@
 		<method name="get_collision_shape" qualifiers="const">
 			<return type="Shape3D" />
 			<description>
-				Returns the shape currently used by the static body: a [ConcavePolygonShape3D] for [constant COLLISION_MESH] or a [ConvexPolygonShape3D] for [constant COLLISION_HULL]. Returns [code]null[/code] when there is no body (see [method get_collision_rid]).
+				Returns the shape currently used by the static body: a [ConcavePolygonShape3D] for [constant COLLISION_MESH] or a [BoxShape3D] for [constant COLLISION_BOX], a [ConvexPolygonShape3D] for the hull types, and the first of the hulls for [constant COLLISION_DECOMPOSED]. Returns [code]null[/code] when there is no body (see [method get_collision_rid]).
 			</description>
 		</method>
 		<method name="get_compiler" qualifiers="const">
@@ -110,6 +110,12 @@
 		<member name="collision_priority" type="float" setter="set_collision_priority" getter="get_collision_priority" default="1.0">
 			The priority used to solve collisions with the static body when penetration occurs. The higher the priority, the lower the penetration into it. This can be used, for example, to keep players from breaking through boundaries.
 		</member>
+		<member name="collision_max_hulls" type="int" setter="set_collision_max_hulls" getter="get_collision_max_hulls" default="8">
+			The most convex hulls [constant COLLISION_DECOMPOSED] makes, from 1 to 64. Only shown for that type.
+		</member>
+		<member name="collision_tolerance" type="float" setter="set_collision_tolerance" getter="get_collision_tolerance" default="0.05">
+			How far, in meters, [constant COLLISION_SIMPLIFIED_HULL] may leave a vertex of the full hull outside the simplified one, measured along the faces of the simplified hull. Only shown for that type.
+		</member>
 		<member name="collision_type" type="int" setter="set_collision_type" getter="get_collision_type" enum="PolygonMeshInstance3D.CollisionType" default="1">
 			How the geometry collides. Changing it updates the static body immediately. When set to [constant COLLISION_NONE], no body is created and the other collision properties are hidden in the inspector.
 		</member>
@@ -135,6 +141,15 @@
 		</constant>
 		<constant name="COLLISION_HULL" value="2" enum="CollisionType">
 			Collides with the convex hull of the mesh's vertices, using a [ConvexPolygonShape3D]. Cheaper than [constant COLLISION_MESH], but concave parts are filled in.
+		</constant>
+		<constant name="COLLISION_BOX" value="3" enum="CollisionType">
+			Collides with a [BoxShape3D] around the vertices, aligned with the node's axes. The cheapest shape; see [method PolygonMesh.bake_box_shape].
+		</constant>
+		<constant name="COLLISION_SIMPLIFIED_HULL" value="4" enum="CollisionType">
+			Collides with the convex hull with vertices dropped as long as the hull stays within [member collision_tolerance]. See [method PolygonMesh.bake_simplified_convex_shape].
+		</constant>
+		<constant name="COLLISION_DECOMPOSED" value="5" enum="CollisionType">
+			Collides with up to [member collision_max_hulls] convex hulls that follow the concave shape, made by V-HACD, so an L-shaped room or a dynamic body keeps its notches. The decomposition is slow: it is kept until the geometry or the hull count changes. Without the V-HACD module this is a single hull.
 		</constant>
 	</constants>
 </class>

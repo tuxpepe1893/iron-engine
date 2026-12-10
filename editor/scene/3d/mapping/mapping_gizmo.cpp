@@ -8,6 +8,7 @@
 #include "core/input/input.h"
 #include "editor/editor_string_names.h"
 #include "editor/scene/3d/mapping/mapping_editor_plugin.h"
+#include "editor/scene/3d/node_3d_editor_plugin.h"
 #include "scene/3d/camera_3d.h"
 #include "scene/gui/check_box.h"
 
@@ -41,6 +42,17 @@ int MappingGizmoPlugin::subgizmos_intersect_ray(const EditorNode3DGizmo *p_gizmo
 			return editor->pick_edge(node, p_camera, p_point);
 		default:
 			return editor->pick_face(node, p_camera, p_point);
+	}
+}
+
+void MappingGizmoPlugin::adjust_transform_gizmo(const EditorNode3DGizmo *p_gizmo, Vector3 &r_center, bool &r_visible) const {
+	if (!_gizmo_active(editor, p_gizmo)) {
+		return;
+	}
+	if (editor->move_mode == MappingEditorPlugin::MOVE_RESIZE || editor->move_mode == MappingEditorPlugin::MOVE_SHEAR) {
+		r_visible = false; // Their own handles take over.
+	} else if (editor->pivot.installed) {
+		r_center = editor->pivot.position;
 	}
 }
 
@@ -114,12 +126,18 @@ void MappingGizmoPlugin::set_subgizmo_transform(const EditorNode3DGizmo *p_gizmo
 		return;
 	}
 	Ref<PolygonMesh> mesh = node->get_polygon_mesh();
+	if (editor->move_mode == MappingEditorPlugin::MOVE_PIVOT) {
+		editor->drag_pivot(node, p_id, p_transform);
+		return;
+	}
 	MappingEditorPlugin::DragState &drag = editor->drag;
 	if (!drag.active || drag.node != node->get_instance_id()) {
 		drag = MappingEditorPlugin::DragState();
 		drag.active = true;
 		drag.node = node->get_instance_id();
 		drag.before = MappingEditorPlugin::mesh_state(mesh);
+		drag.gizmo_origin = Node3DEditor::get_singleton()->get_gizmo_transform().origin;
+		drag.pivot_before = editor->pivot;
 		Vector<int> ids = p_gizmo->get_subgizmo_selection();
 		if (!ids.has(p_id)) {
 			ids.push_back(p_id);
@@ -139,32 +157,44 @@ void MappingGizmoPlugin::set_subgizmo_transform(const EditorNode3DGizmo *p_gizmo
 		for (int id : ids) {
 			moved.append_array(editor->element_vertices(mesh, id));
 		}
-		for (int f : mesh->vertices_to_faces(moved, false)) {
-			drag.start_texture[f] = mesh->get_face_texture_parameters(f);
+		drag.start_texture = editor->get_start_texture(mesh, moved);
+		for (int v : moved) {
+			drag.moved_vertices.insert(v);
 		}
 	}
 	if (!drag.start_xforms.has(p_id)) {
 		return;
 	}
 	Transform3D delta = p_transform * drag.start_xforms[p_id].affine_inverse();
+	if (delta.basis.is_equal_approx(Basis())) {
+		// A pure translation: it may snap to a vertex, and an installed pivot goes along.
+		Basis basis = node->get_global_transform().basis;
+		Vector3 world = editor->snap_translation(basis.xform(delta.origin));
+		delta.origin = basis.inverse().xform(world);
+		if (drag.pivot_before.installed) {
+			editor->pivot.position = drag.pivot_before.position + world;
+		}
+	}
 	for (int v : editor->element_vertices(mesh, p_id)) {
 		if (v < int(drag.start_positions.size())) {
 			mesh->vertices[v] = delta.xform(drag.start_positions[v]);
 		}
 	}
-	if (editor->texture_lock && !editor->texture_lock->is_pressed()) {
-		// Texture lock off: the projection stays fixed in place while the geometry moves.
-		for (const KeyValue<int, PolygonMesh::TextureParameters> &E : drag.start_texture) {
-			if (E.key < mesh->get_face_count()) {
-				mesh->set_face_texture_parameters(E.key, E.value);
-			}
-		}
+	// The gizmo's delta is a translation, a turn or a scale (s&box SelectionTool Translate, Rotate, Scale).
+	MappingEditorPlugin::TextureTransform kind = MappingEditorPlugin::TEXTURE_MOVE;
+	if (!delta.basis.is_equal_approx(Basis())) {
+		kind = delta.basis.get_scale().is_equal_approx(Vector3(1, 1, 1)) ? MappingEditorPlugin::TEXTURE_ROTATE : MappingEditorPlugin::TEXTURE_SCALE;
 	}
+	editor->restore_unlocked_textures(mesh, drag.start_texture, kind);
 	mesh->changed();
 	editor->update_overlays();
 }
 
 void MappingGizmoPlugin::commit_subgizmos(const EditorNode3DGizmo *p_gizmo, const Vector<int> &p_ids, const Vector<Transform3D> &p_restore, bool p_cancel) {
+	if (editor->pivot_drag.active) {
+		editor->commit_pivot_drag(p_cancel);
+		return;
+	}
 	PolygonMeshInstance3D *node = Object::cast_to<PolygonMeshInstance3D>(p_gizmo->get_node_3d());
 	MappingEditorPlugin::DragState &drag = editor->drag;
 	if (!node || node->get_polygon_mesh().is_null() || !drag.active || drag.node != node->get_instance_id()) {
@@ -174,12 +204,15 @@ void MappingGizmoPlugin::commit_subgizmos(const EditorNode3DGizmo *p_gizmo, cons
 	Ref<PolygonMesh> mesh = node->get_polygon_mesh();
 	Array before = drag.before;
 	bool extruded = drag.extruded;
+	MappingEditorPlugin::Pivot pivot_before = drag.pivot_before;
 	drag = MappingEditorPlugin::DragState();
+	editor->snap_target_valid = false;
 	if (p_cancel) {
+		editor->set_pivot(pivot_before);
 		MappingEditorPlugin::restore_state(mesh, before);
 		node->update_gizmos();
 		editor->update_overlays();
 		return;
 	}
-	editor->commit_mesh_change(node, before, extruded ? TTR("Extrude Mapping Faces") : TTR("Transform Mapping Elements"));
+	editor->commit_mesh_change(node, before, extruded ? TTR("Extrude Mapping Faces") : TTR("Transform Mapping Elements"), &pivot_before);
 }

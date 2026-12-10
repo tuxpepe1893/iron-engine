@@ -110,6 +110,9 @@ void MappingEditorPlugin::start_modal(MappingModalTool::Mode p_mode) {
 			modal.begin_cable();
 			ok = true;
 			break;
+		case MappingModalTool::MODE_MIRROR:
+			ok = start_mirror();
+			break;
 		default:
 			break; // Polygon and wall tools start from block_input(), which knows the plane.
 	}
@@ -158,6 +161,16 @@ bool MappingEditorPlugin::start_drawing(Camera3D *p_camera, const Vector2 &p_pos
 
 void MappingEditorPlugin::apply_modal() {
 	if (!modal.is_active()) {
+		return;
+	}
+	if (modal.get_mode() == MappingModalTool::MODE_MIRROR) {
+		Plane plane;
+		if (!modal.can_apply() || !get_mirror_plane(plane)) {
+			status->set_text(TTR("Click two points to draw the mirror line first."));
+			return;
+		}
+		cancel_modal();
+		apply_mirror(plane);
 		return;
 	}
 	String error;
@@ -227,11 +240,41 @@ void MappingEditorPlugin::cancel_modal() {
 	modal.cancel();
 	modal_before = Array();
 	modal_preview.unref();
+	mirror_sources.clear();
 	modal_dragging = false;
 	modal_hover_valid = false;
 	update_modal_ui();
 	update_status();
 	update_overlays();
+}
+
+// s&box EdgeTool.QuickBevel (F): bevel the selected edges by the grid step with the Segments setting,
+// without running the bevel tool.
+void MappingEditorPlugin::quick_bevel() {
+	PolygonMeshInstance3D *node = get_edited();
+	Vector<Vector2i> edges = get_selected_edges();
+	if (tool != TOOL_EDGE || !node || node->get_polygon_mesh().is_null() || edges.is_empty()) {
+		status->set_text(TTR("Select the edges to bevel first."));
+		return;
+	}
+	Ref<PolygonMesh> mesh = node->get_polygon_mesh();
+	MappingModalTool bevel;
+	bevel.settings.bevel_width = get_grid_step();
+	bevel.settings.bevel_segments = int(op_segments->get_value());
+	String error;
+	Vector<Vector2i> new_edges;
+	Ref<PolygonMesh> result = bevel.begin_bevel(mesh, edges) ? bevel.build(&error, &new_edges) : Ref<PolygonMesh>();
+	if (result.is_null()) {
+		status->set_text(error);
+		return;
+	}
+	Array before = mesh_state(mesh);
+	mesh->copy_mesh_from(result);
+	hidden_faces.erase(node->get_instance_id());
+	update_hidden_faces(node);
+	commit_mesh_change(node, before, TTR("Quick Bevel Edges"));
+	Node3DEditor::get_singleton()->clear_subgizmo_selection(node);
+	select_edges(new_edges);
 }
 
 // ---------------------------------------------------------------------------
@@ -285,7 +328,7 @@ void MappingEditorPlugin::refresh_modal_preview() {
 		modal_preview_version = mesh->get_topology_version();
 		update_hidden_faces(node);
 		node->update_gizmos();
-	} else if (!modal.is_editing_mesh() && modal.can_apply()) {
+	} else if (!modal.is_editing_mesh() && mode != MappingModalTool::MODE_MIRROR && modal.can_apply()) {
 		modal_preview = modal.build(&modal_error);
 	}
 	if (modal_help) {
@@ -418,6 +461,16 @@ bool MappingEditorPlugin::modal_hover_point(Camera3D *p_camera, const Vector2 &p
 				return false;
 			}
 			*r_point = snap(ground) + (modal.settings.cable_offset_from_surface ? Vector3(0, modal.settings.cable_radius, 0) : Vector3());
+			return true;
+		}
+		case MappingModalTool::MODE_MIRROR: {
+			// The line is drawn on the work plane, the ground or the 2D view's plane.
+			Vector3 point, normal;
+			if (!ray_to_work_plane(p_camera, p_pos, &point, &normal)) {
+				return false;
+			}
+			modal_hover_normal = normal == Vector3() ? Vector3(0, 1, 0) : normal;
+			*r_point = Plane(modal_hover_normal, point).project(snap(point));
 			return true;
 		}
 		case MappingModalTool::MODE_PATH_EXTRUDE: {
@@ -626,6 +679,9 @@ EditorPlugin::AfterGUIInput MappingEditorPlugin::modal_input(Camera3D *p_camera,
 				status->set_text(TTR("Each cut point must share a face with the previous one, and the first must lie on an edge or a corner."));
 				return AFTER_GUI_INPUT_STOP;
 			}
+			if (mode == MappingModalTool::MODE_MIRROR && modal.get_points().size() != 1) {
+				modal.set_mirror_normal(modal_hover_normal);
+			}
 			bool finished = modal.add_point(modal_hover);
 			refresh_modal_preview();
 			if (finished) {
@@ -663,6 +719,11 @@ void MappingEditorPlugin::draw_modal(Control *p_overlay, Camera3D *p_camera) {
 															   : vformat(TTR("Bend: %s"), String::num(modal.settings.bridge_from_bend, 2));
 			p_overlay->draw_string(font, modal_drag_mouse + Vector2(12, -12) * EDSCALE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color);
 		}
+		return;
+	}
+
+	if (mode == MappingModalTool::MODE_MIRROR) {
+		draw_mirror(p_overlay, p_camera);
 		return;
 	}
 
@@ -800,12 +861,12 @@ void MappingEditorPlugin::rotate_selection(Camera3D *p_camera, const Vector2 &p_
 			bounds = first ? b : bounds.merge(b);
 			first = false;
 		}
-		Vector3 pivot = snap(bounds.get_center());
+		Vector3 center = pivot.installed ? pivot.position : snap(bounds.get_center());
 		Node *owner = EditorInterface::get_singleton()->get_edited_scene_root();
 		ur->create_action(p_duplicate ? TTR("Rotate Duplicate Mapping Meshes") : TTR("Rotate Mapping Meshes"), UndoRedo::MERGE_DISABLE, nodes[0]);
 		Vector<Node *> copies;
 		for (PolygonMeshInstance3D *n : nodes) {
-			Transform3D global = MappingModalTool::rotate_about(n->get_global_transform(), pivot, axis, degrees);
+			Transform3D global = MappingModalTool::rotate_about(n->get_global_transform(), center, axis, degrees);
 			Node3D *parent = Object::cast_to<Node3D>(n->get_parent());
 			Transform3D local = parent ? parent->get_global_transform().affine_inverse() * global : global;
 			if (p_duplicate) {
@@ -847,10 +908,14 @@ void MappingEditorPlugin::rotate_selection(Camera3D *p_camera, const Vector2 &p_
 	Transform3D t = node->get_global_transform();
 	Transform3D inv = t.affine_inverse();
 	Vector3 center;
-	for (int v : verts) {
-		center += t.xform(mesh->vertices[v]);
+	if (pivot.installed) {
+		center = pivot.position;
+	} else {
+		for (int v : verts) {
+			center += t.xform(mesh->vertices[v]);
+		}
+		center /= verts.size();
 	}
-	center /= verts.size();
 	Vector<int> faces = get_selected_faces();
 	if (p_duplicate && (tool == TOOL_FACE || tool == TOOL_TEXTURE) && !faces.is_empty()) {
 		// Rotate a copy of the faces, leaving the originals.
@@ -859,9 +924,11 @@ void MappingEditorPlugin::rotate_selection(Camera3D *p_camera, const Vector2 &p_
 		verts = mesh->faces_to_vertices(copies);
 		faces = copies;
 	}
+	HashMap<int, PolygonMesh::TextureParameters> start_texture = get_start_texture(mesh, verts);
 	for (int v : verts) {
 		mesh->vertices[v] = inv.xform(MappingModalTool::rotate_about(Transform3D(Basis(), t.xform(mesh->vertices[v])), center, axis, degrees).origin);
 	}
+	restore_unlocked_textures(mesh, start_texture, TEXTURE_ROTATE);
 	mesh->changed();
 	commit_mesh_change(node, before, p_duplicate ? TTR("Rotate Duplicate Mapping Elements") : TTR("Rotate Mapping Elements"));
 	if (p_duplicate && (tool == TOOL_FACE || tool == TOOL_TEXTURE)) {
@@ -879,35 +946,7 @@ void MappingEditorPlugin::draw_selection_bounds(Control *p_overlay, Camera3D *p_
 		return;
 	}
 	AABB box;
-	bool any = false;
-	auto add = [&](const Vector3 &p_point) {
-		if (any) {
-			box.expand_to(p_point);
-		} else {
-			box = AABB(p_point, Vector3());
-			any = true;
-		}
-	};
-	if (is_element_mode()) {
-		PolygonMeshInstance3D *node = get_edited();
-		if (node && node->get_polygon_mesh().is_valid() && !get_selection_ids().is_empty()) {
-			Transform3D xform = node->get_global_transform();
-			Ref<PolygonMesh> mesh = node->get_polygon_mesh();
-			for (int v : get_selected_vertices()) {
-				add(xform.xform(mesh->get_vertex_position(v)));
-			}
-		}
-	} else {
-		for (PolygonMeshInstance3D *node : get_selected_meshes()) {
-			if (node->get_polygon_mesh().is_null() || node->get_polygon_mesh()->get_vertex_count() == 0) {
-				continue;
-			}
-			AABB world = node->get_global_transform().xform(node->get_polygon_mesh()->get_aabb());
-			add(world.position);
-			add(world.position + world.size);
-		}
-	}
-	if (!any) {
+	if (!get_selection_bounds(box)) {
 		return;
 	}
 	Color color(1.0, 0.85, 0.3, 0.8);

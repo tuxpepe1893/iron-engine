@@ -192,6 +192,7 @@ def main():
             "engine_api",
             "iron_cli",
             "ui_action",
+            "mapping_action",
         }
         assert set(tools) == expected_tools, set(tools)
         for name, tool in tools.items():
@@ -565,6 +566,7 @@ def check_error_codes(engine):
             ("engine_api", {"action": "describe", "class": "NotAClass"}, "not_found"),
             ("engine_api", {"action": "call", "target": "EditorInterface", "method": "free"}, "denied"),
             ("ui_action", {"action": "validate"}, "invalid_value"),
+            ("mapping_action", {"action": "mesh_info", "node": "Nope"}, "not_found"),
             ("iron_cli", {"command": "scene tree", "args": {"scene": "res://nope.tscn"}}, "not_found"),
             ("iron_cli", {"command": "frobnicate"}, "unknown_command"),
         ]

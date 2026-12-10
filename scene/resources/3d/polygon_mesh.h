@@ -26,8 +26,10 @@
 #include "scene/resources/mesh.h"
 
 #ifndef PHYSICS_3D_DISABLED
+class BoxShape3D;
 class ConcavePolygonShape3D;
 class ConvexPolygonShape3D;
+class Shape3D;
 #endif // PHYSICS_3D_DISABLED
 
 class PolygonMesh : public Resource {
@@ -281,8 +283,9 @@ public:
 	AABB get_aabb() const;
 	// Whether p_point lies on the face's plane, inside it or on its boundary (within 1 mm).
 	bool is_point_on_face(int p_face, const Vector3 &p_point, bool *r_on_boundary = nullptr) const;
-	// Nearest face hit by a mesh-local ray, or -1. p_skip_faces are ignored (hidden faces).
-	int intersect_ray(const Vector3 &p_from, const Vector3 &p_dir, Vector3 *r_point = nullptr, const HashSet<int> *p_skip_faces = nullptr) const;
+	// Nearest face hit by a mesh-local ray, or -1. p_skip_faces are ignored (hidden faces). With
+	// p_cull_backfaces, faces whose normal points along the ray are not hit.
+	int intersect_ray(const Vector3 &p_from, const Vector3 &p_dir, Vector3 *r_point = nullptr, const HashSet<int> *p_skip_faces = nullptr, bool p_cull_backfaces = false) const;
 
 	// Adjacency (half-edge queries). Edges are undirected vertex pairs with x < y.
 	Vector<Vector2i> get_edges() const;
@@ -339,6 +342,8 @@ public:
 	void remove_faces(const Vector<int> &p_faces); // Leaves vertices; call remove_unused_vertices().
 	int remove_unused_vertices(); // Returns the number removed. Vertex indices are compacted.
 	int remove_degenerate_faces(); // Faces with fewer than 3 distinct vertices or zero area.
+	// Faces the editor flags in red: degenerate ones, and ones whose corners do not lie on a plane.
+	Vector<int> find_bad_faces(real_t p_planar_tolerance = 0.001) const;
 	void remove_bad_geometry(); // s&box RemoveBadGeometry.
 
 	// Vertex operations (polygon_mesh_edit.cpp).
@@ -540,6 +545,13 @@ public:
 	void bake_into(const Ref<ArrayMesh> &p_mesh, const Ref<Material> &p_default_material = Ref<Material>(), const HashSet<int> *p_skip_faces = nullptr, const Color &p_tint = Color(1, 1, 1, 1), bool p_lightmap_uv2 = true) const;
 	PackedVector3Array get_collision_faces() const; // Triangle soup, for ConcavePolygonShape3D.
 
+	// Nodraw (s&box toolsnodraw): faces with this material are not rendered in the game, and collide as
+	// before. The editor shows them with the material's translucent tint, so they can still be picked and
+	// seen. Faces nobody can see (see MappingAnalysis) are painted with it.
+	static Ref<Material> create_nodraw_material();
+	static bool is_nodraw_material(const Ref<Material> &p_material);
+	Vector<int> find_nodraw_faces() const;
+
 	// Lightmap UV2 (polygon_mesh_lightmap.cpp). Unwrapping needs the xatlas unwrapper, which only
 	// editor builds have (ERR_UNAVAILABLE otherwise); the result is saved with the mesh. This build
 	// has no lightmapper and renders no lightmaps: the UV2 is only kept as data for external tooling.
@@ -554,6 +566,14 @@ public:
 #ifndef PHYSICS_3D_DISABLED
 	Ref<ConcavePolygonShape3D> bake_collision_shape() const;
 	Ref<ConvexPolygonShape3D> bake_convex_shape() const;
+	// Collision fitting (polygon_mesh_collision.cpp), in mesh space. s&box MeshCollisionFitting fits
+	// simplified shapes to a brush's triangles; here the fits are a box around the vertices, the convex
+	// hull with vertices dropped while no dropped vertex ends up more than p_tolerance (meters, along the
+	// faces of the hull) outside it, and a
+	// decomposition into at most p_max_hulls convex hulls (V-HACD, one hull when the build has none).
+	Ref<BoxShape3D> bake_box_shape() const; // Centered on get_aabb().get_center().
+	Ref<ConvexPolygonShape3D> bake_simplified_convex_shape(real_t p_tolerance) const;
+	Vector<Ref<Shape3D>> bake_decomposed_shapes(int p_max_hulls) const;
 #endif // PHYSICS_3D_DISABLED
 
 	PolygonMesh() {}

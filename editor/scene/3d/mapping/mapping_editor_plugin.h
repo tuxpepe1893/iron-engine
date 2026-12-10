@@ -15,7 +15,10 @@
 #pragma once
 
 #include "editor/plugins/editor_plugin.h"
+#include "editor/scene/3d/mapping/mapping_face_clipboard.h"
+#include "editor/scene/3d/mapping/mapping_analysis.h"
 #include "editor/scene/3d/mapping/mapping_modal_tool.h"
+#include "editor/scene/3d/mapping/mapping_move_modes.h"
 #include "editor/scene/3d/mapping/mapping_selection.h"
 #include "editor/scene/3d/node_3d_editor_gizmos.h"
 #include "scene/3d/polygon_mesh_instance_3d.h"
@@ -55,6 +58,7 @@ public:
 	Transform3D get_subgizmo_transform(const EditorNode3DGizmo *p_gizmo, int p_id) const override;
 	void set_subgizmo_transform(const EditorNode3DGizmo *p_gizmo, int p_id, Transform3D p_transform) override;
 	void commit_subgizmos(const EditorNode3DGizmo *p_gizmo, const Vector<int> &p_ids, const Vector<Transform3D> &p_restore, bool p_cancel = false) override;
+	void adjust_transform_gizmo(const EditorNode3DGizmo *p_gizmo, Vector3 &r_center, bool &r_visible) const override;
 
 	MappingGizmoPlugin(MappingEditorPlugin *p_editor);
 };
@@ -90,6 +94,8 @@ public:
 		OP_SELECT_BY_NORMAL,
 		OP_SELECT_RIBS,
 		OP_SELECT_PATH,
+		OP_SELECT_SIMILAR,
+		OP_SELECT_BAD_FACES,
 		OP_HIDE,
 		OP_UNHIDE_ALL,
 		OP_ISOLATE,
@@ -120,6 +126,7 @@ public:
 		OP_EDGE_SNAP_TO_EDGE,
 		OP_EDGE_CUT,
 		OP_EDGE_PATH_EXTRUDE,
+		OP_EDGE_QUICK_BEVEL,
 		// Face (FaceTool.UI.cs, InsetTool, quad slice).
 		OP_FACE_EXTRUDE,
 		OP_FACE_INSET,
@@ -137,6 +144,9 @@ public:
 		OP_FACE_DUPLICATE,
 		OP_FACE_SNAP_TO_GRID,
 		OP_FACE_BRIDGE,
+		OP_FACE_COPY,
+		OP_FACE_PASTE,
+		OP_FACE_PASTE_SPECIAL,
 		// Texture (FaceTool.UI.Texture.cs).
 		OP_TEXTURE_APPLY,
 		OP_TEXTURE_PICK,
@@ -173,7 +183,9 @@ public:
 		OP_OBJECT_MIRROR_X,
 		OP_OBJECT_MIRROR_Y,
 		OP_OBJECT_MIRROR_Z,
+		OP_OBJECT_MIRROR_COPY,
 		OP_OBJECT_CENTER_ORIGIN,
+		OP_OBJECT_SET_ORIGIN_TO_PIVOT,
 		OP_OBJECT_BAKE_SCALE,
 		OP_OBJECT_CLEANUP,
 		OP_OBJECT_UNION,
@@ -185,7 +197,17 @@ public:
 		OP_OBJECT_BAKE_STATIC,
 		OP_OBJECT_LIGHTMAP_UV2,
 		OP_OBJECT_CLEAR_LIGHTMAP_UV2,
-		OP_OBJECT_EXPORT_OBJ,
+		OP_OBJECT_EXPORT,
+		OP_OBJECT_IMPORT,
+		OP_ANALYZE_MAP,
+		OP_ANALYZE_HIDDEN_FACES,
+		OP_ANALYZE_NODRAW_HIDDEN,
+		OP_TOGGLE_SELECTION_BOUNDS,
+		OP_PIVOT_PREVIOUS,
+		OP_PIVOT_NEXT,
+		OP_PIVOT_CLEAR,
+		OP_PIVOT_CENTER,
+		OP_PIVOT_WORLD_ORIGIN,
 		// Work plane (s&box scene work plane: scene.workplane, scene.workplane-reset).
 		OP_WORKPLANE_FROM_FACE,
 		OP_WORKPLANE_RESET,
@@ -197,6 +219,24 @@ public:
 		OP_PAINT_INVERT,
 		OP_PAINT_RESET,
 		OP_MAX,
+	};
+
+	// What dragging in the viewport does to the selected elements: the transform gizmo, moving the
+	// gizmo's pivot, box handles that resize the selection, or handles that shear it (s&box MoveMode).
+	enum MoveMode {
+		MOVE_TRANSFORM,
+		MOVE_PIVOT,
+		MOVE_RESIZE,
+		MOVE_SHEAR,
+		MOVE_MAX,
+	};
+
+	// How a transform treats the texture of the moved faces (s&box TextureLockTransform): rotating
+	// follows Texture Lock, scaling Lock Scale, and moving elements Lock Component.
+	enum TextureTransform {
+		TEXTURE_MOVE,
+		TEXTURE_ROTATE,
+		TEXTURE_SCALE,
 	};
 
 	// Which meshes and elements the brushes may change (s&box PaintLimitMode / DisplaceLimitMode).
@@ -216,6 +256,7 @@ private:
 	friend class MappingGizmoPlugin;
 	friend class MappingFastTextureDialog;
 	friend class MappingMaterialPalette;
+	friend class MappingAutomation;
 
 	Ref<MappingGizmoPlugin> gizmo_plugin;
 
@@ -231,10 +272,30 @@ private:
 	Label *status = nullptr;
 	Label *grid_label = nullptr;
 	CheckBox *texture_lock = nullptr;
+	CheckBox *texture_lock_scale = nullptr;
+	CheckBox *texture_lock_component = nullptr;
+	CheckBox *vertex_snapping = nullptr;
+	HBoxContainer *move_mode_row = nullptr;
+	Button *move_mode_buttons[MOVE_MAX] = {};
+	OptionButton *pivot_space = nullptr;
+	SpinBox *pivot_position[3] = {};
 	CheckBox *treat_as_one = nullptr;
 	// Selection options (s&box MeshTool.Toolbar).
 	CheckBox *select_through = nullptr;
 	CheckBox *lasso_partial = nullptr;
+	CheckBox *selection_overlay = nullptr;
+	CheckBox *backface_selection = nullptr;
+	CheckBox *similar_normal = nullptr;
+	CheckBox *similar_material = nullptr;
+	// Panel checkboxes kept in the project's editor metadata, by key (s&box EditorCookie).
+	HashMap<String, CheckBox *> saved_options;
+	// Paste Special (s&box ScenePasteSpecialDialog).
+	SpinBox *paste_copies = nullptr;
+	SpinBox *paste_offset[3] = {};
+	SpinBox *paste_rotation[3] = {};
+	CheckBox *paste_center_original = nullptr;
+	CheckBox *paste_relative = nullptr;
+	CheckBox *paste_group = nullptr;
 	SpinBox *normal_angle = nullptr;
 	// Block tool.
 	OptionButton *block_mode = nullptr; // Box shapes, or the polygon, wall and cable drawing tools.
@@ -330,6 +391,17 @@ private:
 	ObjectID last_edited;
 
 	// Element editing state for the gizmo drag (MappingGizmoPlugin).
+	// The point rotating and scaling turn about, and the shear handles sit on (s&box SelectionPivot).
+	// Until it is installed by hand the gizmo sits on the selection. Once installed it is a world
+	// position that follows translations of the selection and stays put when the selection turns or
+	// scales. It is dropped when the selection changes.
+	struct Pivot {
+		bool installed = false;
+		Vector3 position;
+		int index = 0; // Which of MappingMoveModes::pivot_positions() Previous and Next last chose.
+	} pivot;
+	MoveMode move_mode = MOVE_TRANSFORM;
+
 	struct DragState {
 		bool active = false;
 		ObjectID node;
@@ -338,7 +410,39 @@ private:
 		HashMap<int, Transform3D> start_xforms;
 		HashMap<int, PolygonMesh::TextureParameters> start_texture;
 		bool extruded = false;
+		Vector3 gizmo_origin; // World position of the transform gizmo when the drag began.
+		Pivot pivot_before;
+		HashSet<int> moved_vertices;
 	} drag;
+	struct PivotDrag {
+		bool active = false;
+		Pivot before;
+		Vector3 start; // Where the gizmo was when the drag began.
+	} pivot_drag;
+	// A resize or shear drag in progress: the selection is transformed from its start state.
+	struct ModeDrag {
+		bool active = false;
+		ObjectID node;
+		ObjectID camera;
+		Array before;
+		LocalVector<Vector3> start_positions;
+		Vector<int> vertices;
+		HashMap<int, PolygonMesh::TextureParameters> start_texture;
+		Basis basis; // Axes of the box or shear handles, world space.
+		AABB box; // The selection in the space of basis, at the start.
+		HashSet<int> moved_vertices;
+		int handle = -1; // Resize: the face dragged (see MappingModalTool::resize_box). Shear: constraint axis * 3 + shear axis.
+		Vector3 grab_point; // World position of the handle when it was grabbed.
+		Vector3 axis; // World direction the handle slides along.
+		real_t grab_offset = 0; // Where the mouse ray was along the axis when the handle was grabbed.
+		real_t amount = 0; // Resize: the new size along the axis. Shear: how far the handle has moved.
+		bool changed = false;
+	} mode_drag;
+	bool pivot_picking = false; // Space is held in the pivot mode.
+	bool snap_target_valid = false;
+	Vector3 snap_target; // World position of the vertex a drag snaps to.
+	bool pivot_pick_valid = false;
+	Vector3 pivot_pick; // World position the pivot would take while Space is held.
 	// Element ids under the current gizmo drag, with the vertices each one moves.
 	Vector<int> element_vertices(const Ref<PolygonMesh> &p_mesh, int p_id) const;
 	Transform3D element_transform(const Ref<PolygonMesh> &p_mesh, int p_id) const;
@@ -399,10 +503,17 @@ private:
 	uint64_t modal_preview_version = 0; // Topology version after the last preview was applied.
 	Ref<PolygonMesh> modal_preview; // Drawing tools: the shape so far.
 	String modal_error;
+	// What the mirror tool shows reflected: meshes with their world transforms.
+	struct MirrorSource {
+		Ref<PolygonMesh> mesh;
+		Transform3D transform;
+	};
+	Vector<MirrorSource> mirror_sources;
 	bool modal_updating = false;
 	bool modal_hover_valid = false;
 	Vector3 modal_hover; // World space.
 	ObjectID modal_hover_camera;
+	Vector3 modal_hover_normal; // Mirror tool: the normal of the plane the hovered point lies on.
 	bool modal_dragging = false;
 	Vector2 modal_drag_mouse;
 	real_t modal_drag_value = 0;
@@ -438,6 +549,7 @@ private:
 	// Selection and targets.
 	PolygonMeshInstance3D *get_edited() const;
 	Vector<PolygonMeshInstance3D *> get_selected_meshes() const;
+	Vector<Node3D *> get_mirror_roots() const;
 	MeshInstance3D *get_convertible() const;
 	Ref<EditorNode3DGizmo> get_gizmo(PolygonMeshInstance3D *p_node) const;
 	Vector<int> get_selection_ids() const;
@@ -472,10 +584,29 @@ private:
 	Transform3D work_plane; // Y is the plane normal, the origin lies on the plane.
 	void set_work_plane_from_face();
 	void reset_work_plane();
-	// Export of the selected meshes to a Wavefront OBJ file (s&box MeshExportDialog).
+	// Export of the selected meshes to a glTF or Wavefront OBJ file (s&box MeshExportDialog) and import
+	// of mesh files as new editable meshes (s&box Utility.ImportPolygonMesh). Dialogs are made on first use.
 	EditorFileDialog *export_dialog = nullptr;
-	void export_selected_obj();
-	void _export_obj_file_selected(const String &p_path);
+	EditorFileDialog *import_dialog = nullptr;
+	void export_selected_meshes();
+	void import_meshes();
+public:
+	// Dialog results; also called by the editor probe.
+	void _export_file_selected(const String &p_path);
+	void _import_file_selected(const String &p_path);
+
+private:
+	// Map analysis (mapping_analysis.h): cost report, hidden faces, painting them nodraw.
+	Label *analysis_report = nullptr;
+	Vector<MappingAnalysis::Source> get_analysis_sources(Vector<PolygonMeshInstance3D *> *r_nodes = nullptr, bool p_visible_only = false) const;
+	void analyze_map();
+	int find_hidden_faces(bool p_paint); // The number of hidden faces found.
+	// Decals: with Place Decal on, a click on a face adds a Decal lying on it (mapping_decal.h).
+	CheckBox *decal_place = nullptr;
+	CheckBox *decal_fit = nullptr;
+	SpinBox *decal_size = nullptr;
+	SpinBox *decal_depth = nullptr;
+	AfterGUIInput decal_input(Camera3D *p_camera, const Ref<InputEvent> &p_event);
 	static String describe_connect_failure(PolygonMesh::ConnectVerticesResult p_result);
 	void select_faces_by_normal(const Vector<int> &p_seeds, bool p_add);
 	void update_hidden_faces(PolygonMeshInstance3D *p_node);
@@ -483,11 +614,12 @@ private:
 	// Undo helpers.
 	static Array mesh_state(const Ref<PolygonMesh> &p_mesh);
 	static void restore_state(const Ref<PolygonMesh> &p_mesh, const Array &p_state);
-	void commit_mesh_change(PolygonMeshInstance3D *p_node, const Array &p_before, const String &p_name);
+	void commit_mesh_change(PolygonMeshInstance3D *p_node, const Array &p_before, const String &p_name, const Pivot *p_pivot_before = nullptr);
 	void commit_mesh_changes(const Vector<PolygonMeshInstance3D *> &p_nodes, const Vector<Array> &p_before, const String &p_name);
 
 	// Picking (screen space, node local results).
 	int pick_face(PolygonMeshInstance3D *p_node, Camera3D *p_camera, const Vector2 &p_pos, Vector3 *r_hit = nullptr, bool p_skip_hidden = true) const;
+	bool is_backfacing(const PolygonMeshInstance3D *p_node, const Camera3D *p_camera, const Vector<int> &p_faces) const;
 	int pick_vertex(PolygonMeshInstance3D *p_node, Camera3D *p_camera, const Vector2 &p_pos) const;
 	int pick_edge(PolygonMeshInstance3D *p_node, Camera3D *p_camera, const Vector2 &p_pos) const;
 	PolygonMeshInstance3D *pick_mesh(Camera3D *p_camera, const Vector2 &p_pos, int *r_face, Vector3 *r_hit) const;
@@ -542,6 +674,8 @@ private:
 	void update_brush_ui();
 	bool ray_to_work_plane(Camera3D *p_camera, const Vector2 &p_pos, Vector3 *r_point, Vector3 *r_view_normal) const;
 	void create_block(const AABB &p_bounds);
+	// A primitive filling p_bounds (world space) as a new node, shape as in the Block tool's list.
+	PolygonMeshInstance3D *create_primitive(int p_shape, const AABB &p_bounds, int p_sides, real_t p_wall, const Ref<Material> &p_material);
 	void apply_clip();
 	void brush_stroke(Camera3D *p_camera, const Vector2 &p_pos, bool p_invert, bool p_smooth);
 	void finish_brush(bool p_cancel);
@@ -574,6 +708,53 @@ private:
 	// Alt+arrows: rotate the selection, Alt+Shift+arrows: rotate a copy (s&box NudgeRotation).
 	void rotate_selection(Camera3D *p_camera, const Vector2 &p_direction, bool p_duplicate);
 
+	// Copies (mapping_copies.cpp): select similar, the face clipboard and Paste Special, the mirror tool.
+	void select_similar_meshes();
+	void copy_faces();
+	void paste_faces(bool p_special);
+	bool start_mirror();
+	void apply_mirror(const Plane &p_plane);
+	// The plane the mirror tool shows or applies: the placed line, or the placed point and the cursor.
+	bool get_mirror_plane(Plane &r_plane) const;
+	void draw_mirror(Control *p_overlay, Camera3D *p_camera);
+	void quick_bevel();
+	void draw_bad_faces(Control *p_overlay, Camera3D *p_camera);
+	void persist_option(CheckBox *p_check, const String &p_key);
+	void load_options();
+	void _option_toggled(bool p_pressed, const String &p_key);
+
+	// Move modes, pivot and vertex snapping (mapping_moves.cpp).
+	void set_move_mode(MoveMode p_mode);
+	void _move_mode_pressed(int p_mode);
+	bool get_selection_bounds(AABB &r_box) const; // World space, of the selected elements or meshes.
+	Vector3 get_pivot_position() const; // The installed pivot, else the center of the selection.
+	void set_pivot(const Pivot &p_pivot);
+	void _set_pivot(bool p_installed, const Vector3 &p_position, int p_index);
+	void reset_pivot();
+	void commit_pivot(const Pivot &p_before, const String &p_name);
+	void run_pivot_operation(Operation p_op);
+	void translate_selection(const Vector3 &p_world_delta, const String &p_name);
+	void update_pivot_fields();
+	void _pivot_position_changed(double p_value);
+	bool find_snap_vertex(Camera3D *p_camera, const Vector2 &p_pos, const HashSet<int> &p_excluded, Vector3 *r_vertex) const;
+	// The transform gizmo is dragged while the pivot mode is on: move the pivot instead of the elements.
+	void drag_pivot(PolygonMeshInstance3D *p_node, int p_id, const Transform3D &p_transform);
+	void commit_pivot_drag(bool p_cancel);
+	// A translation of the elements dragged with the transform gizmo, snapped to a vertex under the cursor when vertex snapping is on.
+	Vector3 snap_translation(const Vector3 &p_world_delta);
+	HashMap<int, PolygonMesh::TextureParameters> get_start_texture(const Ref<PolygonMesh> &p_mesh, const Vector<int> &p_vertices) const;
+	bool is_texture_locked(TextureTransform p_transform) const;
+	void restore_unlocked_textures(const Ref<PolygonMesh> &p_mesh, const HashMap<int, PolygonMesh::TextureParameters> &p_start, TextureTransform p_transform) const;
+	Basis get_mode_basis() const;
+	AfterGUIInput move_mode_input(Camera3D *p_camera, const Ref<InputEvent> &p_event);
+	AfterGUIInput pivot_input(Camera3D *p_camera, const Ref<InputEvent> &p_event);
+	bool pick_pivot_target(Camera3D *p_camera, const Vector2 &p_pos, Vector3 *r_target) const;
+	AABB get_basis_bounds(const Basis &p_basis) const; // The selected elements in the space of p_basis.
+	void begin_mode_drag(Camera3D *p_camera, int p_handle, const Vector2 &p_pos);
+	void update_mode_drag(Camera3D *p_camera, const Vector2 &p_pos);
+	void finish_mode_drag(bool p_cancel);
+	void draw_move_modes(Control *p_overlay, Camera3D *p_camera);
+
 protected:
 	static void _bind_methods();
 	void _notification(int p_what);
@@ -585,6 +766,7 @@ public:
 	Tool get_tool() const { return tool; }
 	bool is_select_through() const;
 	bool is_lasso_partial() const;
+	bool is_backface_selection() const;
 	Ref<Material> get_active_material() const;
 	void set_active_material(const Ref<Material> &p_material);
 	// Apply UVs from the Fast Texture Tool to the selected faces, undoable.

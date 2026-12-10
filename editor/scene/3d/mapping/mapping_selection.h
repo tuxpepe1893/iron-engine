@@ -57,4 +57,11 @@ public:
 	// s&box EditorTool.ApplyDragSelection: p_remove takes the inside elements out of the selection,
 	// p_add keeps the rest of it, otherwise the inside elements replace it.
 	static Vector<int> apply_drag_selection(const Vector<int> &p_current, const Vector<int> &p_inside, bool p_add, bool p_remove);
+
+	// Select similar. Faces: every face with as many corners as one of p_faces and an area within
+	// p_tolerance (a fraction) of it, that also has the same normal when p_same_normal and the same
+	// material when p_same_material is set. Meshes: the topology key of s&box ObjectSelection.GetTopology,
+	// the counts of vertices, edges and faces; meshes with equal keys are similar.
+	static Vector<int> find_similar_faces(const Ref<PolygonMesh> &p_mesh, const Vector<int> &p_faces, real_t p_tolerance = 0.01, const HashSet<int> *p_hidden_faces = nullptr, bool p_same_normal = false, bool p_same_material = false);
+	static Vector3i get_topology_key(const Ref<PolygonMesh> &p_mesh);
 };
