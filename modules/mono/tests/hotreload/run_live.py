@@ -69,6 +69,18 @@ def main():
         action="store_true",
         help="run with IRON_CSHARP_HOT_RELOAD=0 and require that the game starts without hot reload (the variable beats the project setting)",
     )
+    parser.add_argument(
+        "--inherited",
+        action="store_true",
+        help="start the game with the hot reload variables an editor exports (listed in IRON_CSHARP_SETTINGS_ENV) while the project "
+        "setting dotnet/hot_reload/enabled is off: the game must follow its own setting and start without hot reload",
+    )
+    parser.add_argument(
+        "--no-source",
+        action="store_true",
+        help="leave IRON_CSHARP_HOT_RELOAD unset and delete the .csproj after the build: the game must load the assembly "
+        "the plain way, warn that hot reload is off and still run",
+    )
     parser.add_argument("--json", type=Path, help="write the per-cycle latency records here")
     args = parser.parse_args()
 
@@ -99,7 +111,7 @@ def main():
     if args.editor:
         source = source.replace("public partial class Live", "[Tool]\npublic partial class Live")
     (project / "Live.cs").write_text(source)
-    log_level = 'hot_reload/log_level="verbose"\n' if args.defaults else ""
+    log_level = 'hot_reload/log_level="verbose"\n' if args.defaults else 'hot_reload/enabled=false\n' if args.inherited else ""
     (project / "project.iron").write_text(
         f'config_version=5\n_custom_features="dotnet"\n[application]\nconfig/name="IronHotReloadLive"\nconfig/features=PackedStringArray("C#", "GL Compatibility")\nrun/main_scene="res://Live.tscn"\n[dotnet]\nproject/assembly_name="IronHotReloadLive"\n{log_level}[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
     )
@@ -127,10 +139,15 @@ def main():
         IRON_CSHARP_HOT_RELOAD="1",
         IRON_CSHARP_PROJECT=str(project / "IronHotReloadLive.csproj"),
     )
-    if args.defaults:
+    if args.defaults or args.no_source:
         del env["IRON_CSHARP_HOT_RELOAD"]
+    if args.no_source:
+        del env["IRON_CSHARP_PROJECT"]
+        (project / "IronHotReloadLive.csproj").unlink()
     if args.disabled:
         env["IRON_CSHARP_HOT_RELOAD"] = "0"
+    if args.inherited:
+        env["IRON_CSHARP_SETTINGS_ENV"] = "IRON_CSHARP_HOT_RELOAD"
     if args.compiler:
         env["IRON_CSHARP_HOT_RELOAD_COMPILER"] = args.compiler
     command = [str(engine), "--headless", "--path", str(project)]
@@ -206,10 +223,16 @@ def main():
                 print(line, end="", flush=True)
                 log.write(line)
                 log.flush()
-                if args.disabled and "IRON_HOT_RELOAD_LIVE_READY" in line:
+                if (args.disabled or args.inherited) and "IRON_HOT_RELOAD_LIVE_READY" in line:
                     if "C# hot reload ready" in (project / "runtime.log").read_text():
-                        raise RuntimeError(f"Hot reload started although IRON_CSHARP_HOT_RELOAD=0; evidence: {project}")
+                        raise RuntimeError(f"Hot reload started although it is turned off; evidence: {project}")
                     print("LIVE_DISABLED hot reload stayed off", flush=True)
+                    return
+                if args.no_source and "IRON_HOT_RELOAD_LIVE_READY" in line:
+                    text = (project / "runtime.log").read_text()
+                    if "C# hot reload ready" in text or "C# hot reload is off: the source project" not in text:
+                        raise RuntimeError(f"A project without a .csproj must run with a warning and no hot reload; evidence: {project}")
+                    print("LIVE_NO_SOURCE game ran without hot reload", flush=True)
                     return
                 if "IRON_HOT_RELOAD_LIVE_READY" in line and not started:
                     started = True

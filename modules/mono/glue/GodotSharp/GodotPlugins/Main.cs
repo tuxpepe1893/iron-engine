@@ -195,7 +195,7 @@ namespace GodotPlugins
 
                 string assemblyPath = new(nAssemblyPath);
 
-                if (DevelopmentReload.Enabled)
+                if (DevelopmentReload.Enabled && DevelopmentReload.HasSourceProject(assemblyPath))
                 {
                     var assembly = DevelopmentReload.Load(assemblyPath, _editorApiAssembly);
                     *outLoadedAssemblyPath = Marshaling.ConvertStringToNative(assemblyPath);
@@ -306,7 +306,7 @@ namespace GodotPlugins
         {
             try
             {
-                if (DevelopmentReload.Enabled)
+                if (DevelopmentReload.Loaded)
                 {
                     DevelopmentReload.Shutdown();
                     return godot_bool.True;

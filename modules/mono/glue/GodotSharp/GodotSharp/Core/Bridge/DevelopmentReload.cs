@@ -24,6 +24,26 @@ public static class DevelopmentReload
         System.Environment.GetEnvironmentVariable("IRON_CSHARP_HOT_RELOAD") == "1" &&
         (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux() || OperatingSystem.IsWindows());
 
+    private static string SourceProjectPath(string assemblyPath) => Path.GetFullPath(
+        System.Environment.GetEnvironmentVariable("IRON_CSHARP_PROJECT") ??
+        Path.Combine(ProjectSettings.GlobalizePath("res://"), Path.GetFileNameWithoutExtension(assemblyPath) + ".csproj"));
+
+    /// <summary>
+    /// Hot reload is on by default, so a project without its source (a prebuilt assembly, a .csproj outside res://) runs
+    /// without it: the assembly loads the plain way and the missing source is reported once.
+    /// </summary>
+    public static bool HasSourceProject(string assemblyPath)
+    {
+        var source = SourceProjectPath(assemblyPath);
+        if (File.Exists(source))
+            return true;
+        GD.PushWarning($"C# hot reload is off: the source project {source} was not found. Set IRON_CSHARP_PROJECT to its .csproj path.");
+        return false;
+    }
+
+    /// <summary>True once the project assembly was loaded through hot reload.</summary>
+    public static bool Loaded => _coordinator != null;
+
     private static ReloadCoordinator? _coordinator;
     private static Iron.Networking.NetworkQuiesceParticipant? _network;
     private static IReloadSource? _source;
@@ -49,11 +69,7 @@ public static class DevelopmentReload
     public static Assembly Load(string assemblyPath, Assembly? editorApi, bool exported = false)
     {
         if (_coordinator != null) return _coordinator.EntryAssembly;
-        var source = System.Environment.GetEnvironmentVariable("IRON_CSHARP_PROJECT");
-        source ??= Path.Combine(ProjectSettings.GlobalizePath("res://"), Path.GetFileNameWithoutExtension(assemblyPath) + ".csproj");
-        source = Path.GetFullPath(source);
-        if (!File.Exists(source))
-            throw new FileNotFoundException("Hot reload requires the source project. Set IRON_CSHARP_PROJECT to its .csproj path.", source);
+        var source = SourceProjectPath(assemblyPath);
         var artifacts = Path.Combine(Path.GetDirectoryName(source)!, ".iron", "mono", "hotreload");
         var initial = GenerationArtifact.Publish(Path.GetDirectoryName(assemblyPath)!, artifacts, Path.GetFileName(assemblyPath));
         var shared = editorApi == null ? new[] { typeof(GodotObject).Assembly, NetworkingAssembly, MountingAssembly } : new[] { typeof(GodotObject).Assembly, NetworkingAssembly, MountingAssembly, editorApi };

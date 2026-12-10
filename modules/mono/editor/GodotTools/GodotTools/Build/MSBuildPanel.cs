@@ -94,6 +94,9 @@ namespace GodotTools.Build
             foreach (var note in report.MigrationNotes)
                 if (note.Severity != "info")
                     items.Add(note);
+            // Notes of a successful swap never replace the output of a build the developer ran: only a failed reload does.
+            if (!failed && BuildResult != null && !_reloadProblemsShown)
+                return;
             if (items.Count > 0)
             {
                 var diagnostics = new System.Collections.Generic.List<BuildDiagnostic>();
@@ -312,6 +315,7 @@ namespace GodotTools.Build
             BuildResult = Build.BuildResult.Error;
 
             _problemsView.Clear();
+            _reloadProblemsShown = false;
             _outputView.Clear();
 
             var diagnostic = new BuildDiagnostic
@@ -332,6 +336,7 @@ namespace GodotTools.Build
             BuildResult = null;
 
             _problemsView.Clear();
+            _reloadProblemsShown = false;
             _outputView.Clear();
 
             _problemsView.UpdateProblemsView();
