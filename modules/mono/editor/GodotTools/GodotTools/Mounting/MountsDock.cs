@@ -57,6 +57,11 @@ namespace GodotTools.Mounting
         private const int ThumbnailIconSize = 32;
         private string? _selectedIdent;
         private bool _refreshQueued;
+        // The least width of the dock's autowrapping labels.
+        private const float LabelMinWidth = 160;
+        // The least height of the lists below which the dock scrolls.
+        private const float ContentMinHeight = 440;
+
         private int _generation;
         private readonly Action<BaseGameMount> _stateChanged;
         private readonly Action _mountsChanged;
@@ -72,7 +77,7 @@ namespace GodotTools.Mounting
             _plugin = plugin;
             Name = "Mounts".TTR();
             IconName = "Folder";
-            DefaultSlot = DockSlot.RightBr;
+            DefaultSlot = DockSlot.LeftBr; // a tab next to FileSystem, not a column of its own
             AvailableLayouts = DockLayout.Vertical | DockLayout.Horizontal | DockLayout.Floating;
             _stateChanged = _ => QueueRefresh();
             _mountsChanged = QueueRefresh;
@@ -87,8 +92,18 @@ namespace GodotTools.Mounting
         {
             base._Ready();
 
-            var root = new VSplitContainer { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            AddChild(root);
+            // The content has a height of its own (the two lists and their buttons), which a dock in a short window must not
+            // pass on to the editor's layout: it would push the bottom panel off the screen. A scroll container has no minimum
+            // height, so a short dock scrolls instead.
+            var scroll = new ScrollContainer
+            {
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                SizeFlagsVertical = SizeFlags.ExpandFill,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            };
+            AddChild(scroll);
+            var root = new VSplitContainer { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, ContentMinHeight) };
+            scroll.AddChild(root);
 
             // The mounts.
             var top = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 90) };
@@ -115,7 +130,7 @@ namespace GodotTools.Mounting
             _mountsTree.ItemEdited += OnMountEdited;
             top.AddChild(_mountsTree);
 
-            var mountButtons = new HBoxContainer();
+            var mountButtons = new HFlowContainer();
             top.AddChild(mountButtons);
             _pathButton = new Button { Text = "Install Path...".TTR(), TooltipText = "Tell the mount where the game is installed.".TTR(), Disabled = true };
             _pathButton.Pressed += () => _pathDialog.PopupCenteredRatio(0.5f);
@@ -127,7 +142,9 @@ namespace GodotTools.Mounting
             _noticesButton.Pressed += () => ShowThirdPartyNotices();
             mountButtons.AddChild(_noticesButton);
 
-            _details = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            // An autowrapping label has no minimum width of its own: in a narrow dock it would wrap one character per line and
+            // its height would inflate the layout. A minimum width keeps the text readable and its height bounded.
+            _details = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(LabelMinWidth, 0) };
             top.AddChild(_details);
 
             _noticesDialog = new AcceptDialog { Title = "Third-Party Notices".TTR() };
@@ -173,7 +190,7 @@ namespace GodotTools.Mounting
             _resourcesTree.SetDragForwarding(Callable.From((Vector2 _) => GetResourceDragData()), default, default);
             bottom.AddChild(_resourcesTree);
 
-            var resourceButtons = new HBoxContainer();
+            var resourceButtons = new HFlowContainer();
             bottom.AddChild(resourceButtons);
             _preview = new TextureRect
             {
@@ -193,8 +210,8 @@ namespace GodotTools.Mounting
             _copyButton.Pressed += CopySelectedPath;
             resourceButtons.AddChild(_copyButton);
 
-            _status = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            resourceButtons.AddChild(_status);
+            _status = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(LabelMinWidth, 0) };
+            bottom.AddChild(_status);
 
             Mounts.StateChanged += _stateChanged;
             Mounts.MountsChanged += _mountsChanged;

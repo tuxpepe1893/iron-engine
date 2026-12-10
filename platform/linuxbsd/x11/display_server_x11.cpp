@@ -4722,7 +4722,8 @@ bool DisplayServerX11::_wait_for_events(int timeout_seconds, int timeout_microse
 		return true;
 	} else {
 		// Error or timeout.
-		if (num_ready_fds < 0) {
+		// EINTR is a normal wakeup (a signal arrived, e.g. the runtime's GC suspension), not an error: the caller polls again.
+		if (num_ready_fds < 0 && errno != EINTR) {
 			ERR_PRINT("_wait_for_events: select error: " + itos(errno));
 		}
 		return false;

@@ -11,7 +11,10 @@ test extension), takes a screenshot of the whole screen and asserts on its pixel
   * the selected box has the editor's yellow selection outline and the transform gizmo (red, green and blue arrows),
   * the editor's engine output contains no error, and Borealis has registered.
 
-The layout is fixed (1600x900, default editor layout), the viewport is the area right of the scene dock. Needs Xvfb,
+The editor window is 1600x900 by default (--screen), with the default editor layout. The test does not assume where the
+3D viewport is: it finds the viewport's rectangle in the screenshot (find_viewport) and derives every sampled region from
+it, so a different dock layout does not break it. The pixel-count thresholds were tuned on a 1000x705 viewport; they are
+scaled down (never up) when the viewport has less area. The red box is selected by clicking it in the viewport. Needs Xvfb,
 ImageMagick `import`, libX11 and libXtst, a Vulkan ICD for Borealis (lavapipe), `dotnet` in PATH (or DOTNET_ROOT) and an
 engine with bin/GodotSharp/Borealis laid out by build_assemblies.py. The first start compiles the Borealis shaders on
 llvmpipe/lavapipe, which takes about a minute.
@@ -31,17 +34,70 @@ from pathlib import Path
 from engine_defaults import default_engine
 from run_borealis_render_test import PROJECT, SCENE, read_png
 
-SCREEN = (1600, 900)
-VIEWPORT = (300, 135, 1300, 840)  # x0, y0, x1, y1 of the 3D viewport's drawing area at the default layout
-BOX_ROW = (73, 266)  # the "Box" row of the scene tree
-TREE_ROW_HIGHLIGHT = (45, 258)  # a pixel inside the selected row
+DEFAULT_SCREEN = "1600x900"
+# The viewport the thresholds below were tuned on: the drawing area of the 3D viewport in a 1600x900 editor with the default layout.
+REFERENCE_VIEWPORT = (1000, 705)
 
 
-def start_xvfb():
+def luma(pixel):
+    return (pixel[0] * 299 + pixel[1] * 587 + pixel[2] * 114) // 1000
+
+
+def longest_run(flags, max_gap):
+    """(first, last) index of the longest stretch of True in `flags`, bridging gaps of up to max_gap False values; None if there is none."""
+    best, start, last = None, None, None
+    for i, flag in enumerate(flags):
+        if not flag:
+            continue
+        if start is None or i - last > max_gap + 1:
+            start = i
+        last = i
+        if best is None or last - start > best[1] - best[0]:
+            best = (start, last)
+    return best
+
+
+def find_viewport(rows, step=4):
+    """Finds the drawing area of the 3D viewport in a screenshot of the editor: (x0, y0, x1, y1), or None.
+
+    The editor chrome is dark and flat; the viewport shows a lit sky and floor, so it is the widest band of columns and
+    the tallest band of rows where most pixels are bright. Grid lines and dark spots are bridged.
+    """
+    height, width = len(rows), len(rows[0])
+    bright = lambda pixel: luma(pixel) > 65  # the chrome is at most about 60, the darkest viewport pixels (the horizon band) about 77
+    columns = [sum(1 for y in range(0, height, step) if bright(rows[y][x])) * step / height for x in range(0, width, step)]
+    span = longest_run([c > 0.3 for c in columns], 3)
+    if span is None:
+        return None
+    x0, x1 = span[0] * step, span[1] * step
+    rows_bright = [sum(1 for x in range(x0, x1, step) if bright(rows[y][x])) * step / max(1, x1 - x0) for y in range(0, height, step)]
+    span_y = longest_run([r > 0.5 for r in rows_bright], 12)
+    if span_y is None:
+        return None
+    y0, y1 = span_y[0] * step, span_y[1] * step
+    # Refine to pixels at the four edges: step by 1 while the edge line is still mostly bright.
+    while x0 > 0 and sum(bright(rows[y][x0 - 1]) for y in range(y0, y1, step)) * step / (y1 - y0) > 0.5:
+        x0 -= 1
+    while x1 < width - 1 and sum(bright(rows[y][x1 + 1]) for y in range(y0, y1, step)) * step / (y1 - y0) > 0.5:
+        x1 += 1
+    if x1 - x0 < 200 or y1 - y0 < 150:
+        return None
+    return (x0, y0, x1, y1)
+
+
+def write_editor_settings(config_home, settings):
+    """Writes NAME=VALUE pairs (VALUE in the .tres syntax: true, false, a number, "text") into the editor settings of an isolated config folder."""
+    folder = config_home / "iron"
+    folder.mkdir(parents=True)
+    lines = ["[gd_resource type=\"EditorSettings\" format=3]", "", "[resource]"] + [pair.replace("=", " = ", 1) for pair in settings]
+    (folder / "editor_settings-4.tres").write_text("\n".join(lines) + "\n")
+
+
+def start_xvfb(screen):
     """Starts Xvfb on a free display; returns (process, display name)."""
     read_end, write_end = os.pipe()
     process = subprocess.Popen(
-        ["Xvfb", "-displayfd", str(write_end), "-screen", "0", f"{SCREEN[0]}x{SCREEN[1]}x24", "-nolisten", "tcp"],
+        ["Xvfb", "-displayfd", str(write_end), "-screen", "0", f"{screen[0]}x{screen[1]}x24", "-nolisten", "tcp"],
         pass_fds=(write_end,),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -54,6 +110,15 @@ def start_xvfb():
         process.kill()
         raise RuntimeError("Xvfb did not start")
     return process, ":" + display
+
+
+def red_box_center(rows, viewport):
+    """The centroid of the red pixels of the viewport (the red box), or None."""
+    x0, y0, x1, y1 = viewport
+    points = [(x, y) for y in range(y0, y1, 2) for x in range(x0, x1, 2) if is_red(*rows[y][x])]
+    if len(points) < 100:
+        return None
+    return (sum(p[0] for p in points) // len(points), sum(p[1] for p in points) // len(points))
 
 
 def click(display, x, y):
@@ -69,6 +134,16 @@ def click(display, x, y):
         x11.XFlush(handle)
         time.sleep(0.1)
     time.sleep(0.3)
+    x11.XCloseDisplay(handle)
+
+
+def move_pointer(display, x, y):
+    x11 = ctypes.CDLL("libX11.so.6")
+    xtest = ctypes.CDLL("libXtst.so.6")
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    handle = ctypes.c_void_p(x11.XOpenDisplay(display.encode()))
+    xtest.XTestFakeMotionEvent(handle, -1, x, y, 0)
+    x11.XFlush(handle)
     x11.XCloseDisplay(handle)
 
 
@@ -104,11 +179,20 @@ def is_yellow(r, g, b):
     return r > 200 and g > 180 and b < 90
 
 
-def scene_visible(rows):
-    return count(rows, VIEWPORT, is_red, 4) > 100 and count(rows, VIEWPORT, is_blue, 4) > 100 and count(rows, VIEWPORT, is_green, 4) > 100
+def scale_for(viewport):
+    """The factor of the pixel-count thresholds: the viewport's area over the reference's, at most 1."""
+    x0, y0, x1, y1 = viewport
+    return min(1.0, (x1 - x0) * (y1 - y0) / (REFERENCE_VIEWPORT[0] * REFERENCE_VIEWPORT[1]))
 
 
-def check(rows):
+def scene_visible(rows, viewport):
+    if viewport is None:
+        return False
+    need = 100 * scale_for(viewport)
+    return all(count(rows, viewport, predicate, 4) > need for predicate in (is_red, is_blue, is_green))
+
+
+def check(rows, viewport):
     failures = []
 
     def expect(condition, message):
@@ -116,34 +200,35 @@ def check(rows):
         if not condition:
             failures.append(message)
 
-    x0, y0, x1, y1 = VIEWPORT
-    expect(scene_visible(rows), "the viewport shows the red box, the green sphere and the blue box")
-    sky = rows[y0 + 30][x0 + 600]
+    x0, y0, x1, y1 = viewport
+    w, h = x1 - x0, y1 - y0
+    scale = scale_for(viewport)
+    print(f"     viewport {viewport} ({w}x{h}), threshold scale {scale:.2f}")
+    expect(scene_visible(rows, viewport), "the viewport shows the red box, the green sphere and the blue box")
+    sky = rows[y0 + round(h * 0.04)][x0 + round(w * 0.6)]
     expect(sky[2] > 100 and sky[0] > 90 and max(sky) < 200, f"the viewport has sky above the horizon {sky!r}")
     # The median of a row segment: a single sample can land on a 1 px grid line of the editor (dark gray, 77).
-    segment = sorted(rows[y1 - 20][x0 + 380:x0 + 421], key=sum)
+    fy, fx = y1 - round(h * 0.03), x0 + round(w * 0.4)
+    segment = sorted(rows[fy][fx - 20:fx + 21], key=sum)
     floor = segment[len(segment) // 2]
     expect(max(floor) - min(floor) < 30 and 100 < sum(floor) / 3 < 210, f"the floor is lit gray {floor!r}")
-    shadow = count(rows, (x0 + 150, y0 + 200, x1 - 50, y1 - 200), lambda r, g, b: max(r, g, b) - min(r, g, b) < 40 and 40 < sum((r, g, b)) / 3 < 100, 2)
-    expect(shadow > 300, f"the sun's shadows darken the floor ({shadow} sampled pixels)")
+    # The sampled floor region keeps the proportions it had on the reference viewport (150..w-50 by 200..h-200).
+    shadow_region = (x0 + round(w * 0.15), y0 + round(h * 0.28), x1 - round(w * 0.05), y1 - round(h * 0.28))
+    shadow = count(rows, shadow_region, lambda r, g, b: max(r, g, b) - min(r, g, b) < 40 and 40 < sum((r, g, b)) / 3 < 100, 2)
+    expect(shadow > 300 * scale, f"the sun's shadows darken the floor ({shadow} sampled pixels)")
     # Grid lines: dark thin lines on the floor, so a row of floor pixels has many dark/light changes.
-    row = rows[y1 - 60][x0:x1]
+    row = rows[y1 - round(h * 0.085)][x0:x1]
     changes = sum(1 for a, b in zip(row, row[1:]) if abs(sum(a) - sum(b)) > 40)
     expect(changes >= 4, f"the editor grid crosses the floor ({changes} edges on one scan line)")
-    expect(count(rows, VIEWPORT, is_yellow, 1) > 150, "the selected box has the yellow selection outline")
+    expect(count(rows, viewport, is_yellow, 1) > 150 * scale, "the selected box has the yellow selection outline")
     arrows = (
-        count(rows, VIEWPORT, lambda r, g, b: r > 200 and 40 < g < 130 and b < 130 and r > g + 100, 1),
-        count(rows, VIEWPORT, lambda r, g, b: g > 180 and r < 190 and b < 80 and g > r, 1),
-        count(rows, VIEWPORT, lambda r, g, b: b > 200 and r < 120 and g < 160 and b > g + 60, 1),
+        count(rows, viewport, lambda r, g, b: r > 200 and 40 < g < 130 and b < 130 and r > g + 100, 1),
+        count(rows, viewport, lambda r, g, b: g > 180 and r < 190 and b < 80 and g > r, 1),
+        count(rows, viewport, lambda r, g, b: b > 200 and r < 120 and g < 160 and b > g + 60, 1),
     )
-    expect(all(a > 40 for a in arrows), f"the transform gizmo draws its red, green and blue arrows ({arrows})")
-    # The viewport's right edge depends on the docks' widths (Inspector, Mounts), so find it on a floor row: the first dark dock pixel.
-    edge = x1
-    for x in range(x0 + 100, x1):
-        if all(sum(rows[y1 - 140][x + i]) / 3 < 60 for i in range(3)):
-            edge = x
-            break
-    gizmo = count(rows, (edge - 90, y0, edge, y0 + 100), lambda r, g, b: max(r, g, b) - min(r, g, b) > 120, 1)
+    expect(all(a > 40 * scale for a in arrows), f"the transform gizmo draws its red, green and blue arrows ({arrows})")
+    # The orientation gizmo sits at a fixed pixel offset from the viewport's top right corner.
+    gizmo = count(rows, (x1 - 90, y0, x1, y0 + 100), lambda r, g, b: max(r, g, b) - min(r, g, b) > 120, 1)
     expect(gizmo > 100, f"the orientation gizmo is drawn in the corner ({gizmo} saturated pixels)")
     return failures
 
@@ -154,7 +239,11 @@ def main():
     parser.add_argument("--out", type=Path, help="copy the final screenshot to this PNG file")
     parser.add_argument("--timeout", type=int, default=420, help="seconds to wait for the scene to appear (default 420)")
     parser.add_argument("--rendering-driver", default="opengl3")
+    parser.add_argument("--screen", default=DEFAULT_SCREEN, help="size of the screen and the editor window, WxH (default %(default)s)")
+    parser.add_argument("--editor-setting", action="append", default=[], metavar="NAME=VALUE",
+                        help="an editor setting to write into the isolated editor settings before the start (repeatable; to check that the test fails when a feature is off, e.g. editors/3d/navigation/show_viewport_rotation_gizmo=false)")
     args = parser.parse_args()
+    screen = tuple(int(v) for v in args.screen.split("x"))
     if not args.engine.exists():
         print(f"engine binary not found: {args.engine}", file=sys.stderr)
         return 2
@@ -163,14 +252,14 @@ def main():
             print(f"{tool} is required", file=sys.stderr)
             return 2
     os.environ.setdefault("VK_ICD_FILENAMES", "/usr/share/vulkan/icd.d/lvp_icd.json")
-    xvfb, display = start_xvfb()
+    xvfb, display = start_xvfb(screen)
     editor = None
     try:
         with tempfile.TemporaryDirectory(prefix="iron_borealis_editor_") as tmp:
             tmp = Path(tmp)
             project = tmp / "project"
             project.mkdir()
-            (project / "project.iron").write_text(PROJECT.replace("640", "1600").replace("360", "900"))
+            (project / "project.iron").write_text(PROJECT.replace("640", str(screen[0])).replace("360", str(screen[1])))
             (project / "main.tscn").write_text(SCENE)
             log_path = tmp / "editor.log"
             env = dict(
@@ -181,29 +270,38 @@ def main():
                 XDG_DATA_HOME=str(tmp / "data"),
                 XDG_CACHE_HOME=str(tmp / "cache"),
             )
+            if args.editor_setting:
+                write_editor_settings(tmp / "config", args.editor_setting)
             with log_path.open("w") as log:
                 editor = subprocess.Popen(
                     [str(args.engine), "--editor", "--audio-driver", "Dummy", "--rendering-driver", args.rendering_driver,
-                     "--resolution", f"{SCREEN[0]}x{SCREEN[1]}", "--position", "0,0", "--path", str(project)],
+                     "--resolution", f"{screen[0]}x{screen[1]}", "--position", "0,0", "--path", str(project)],
                     env=env, stdout=log, stderr=subprocess.STDOUT,
                 )
                 shot = tmp / "shot.png"
                 started = time.monotonic()
                 deadline = time.monotonic() + args.timeout
-                rows, selected = None, False
+                rows, viewport = None, None
                 while time.monotonic() < deadline and editor.poll() is None:
                     time.sleep(6)
                     rows = screenshot(display, shot)
-                    print(f"  t+{time.monotonic() - started:.0f}s scene visible: {scene_visible(rows)}, yellow pixels: {count(rows, VIEWPORT, is_yellow, 1)}", flush=True)
-                    if not scene_visible(rows):
+                    viewport = find_viewport(rows)
+                    outline = count(rows, viewport, is_yellow, 1) if viewport else 0
+                    print(f"  t+{time.monotonic() - started:.0f}s viewport: {viewport}, scene visible: {scene_visible(rows, viewport)}, yellow pixels: {outline}", flush=True)
+                    if not scene_visible(rows, viewport):
                         continue
-                    if not selected:
-                        click(display, *BOX_ROW)
-                        selected = True
+                    if outline <= 150 * scale_for(viewport):
+                        # Select the red box by clicking it in the viewport. A click can be lost while the editor is stalled
+                        # (run-time shader compiles, GPU waits on a loaded machine) and the selection can be dropped, so click
+                        # again on every poll until the outline shows.
+                        click(display, *red_box_center(rows, viewport))
+                        # Keep the pointer out of the viewport and off the controls: it hovers nothing in the screen's corner.
+                        move_pointer(display, 1, 1)
                         continue
-                    if count(rows, VIEWPORT, is_yellow, 1) > 150:
-                        time.sleep(3)  # let the frame settle
-                        rows = screenshot(display, shot)
+                    time.sleep(3)  # let the frame settle
+                    rows = screenshot(display, shot)
+                    viewport = find_viewport(rows) or viewport
+                    if count(rows, viewport, is_yellow, 1) > 150 * scale_for(viewport):
                         break
                 if editor.poll() is not None:
                     print(f"the editor exited early with {editor.returncode}")
@@ -211,7 +309,7 @@ def main():
                     return 1
                 if args.out and rows is not None:
                     shutil.copyfile(shot, args.out)
-            failures = check(rows) if rows is not None else ["no screenshot"]
+            failures = check(rows, viewport) if rows is not None and viewport else ["no screenshot or no 3D viewport found in it"]
             output = log_path.read_text()
             errors = [line for line in output.splitlines() if line.startswith("ERROR:") or "Borealis: no 3D renderer" in line]
             print(("ok   " if not errors else "FAIL ") + "the engine output has no errors and Borealis was registered")

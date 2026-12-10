@@ -33,6 +33,7 @@
 #if defined(UNIX_ENABLED) && !defined(UNIX_SOCKET_UNAVAILABLE)
 
 #include "net_socket_unix.h"
+#include "core/os/os.h"
 
 #include <fcntl.h>
 #include <netdb.h>
@@ -553,7 +554,19 @@ Error NetSocketUnix::poll(PollType p_type, int p_timeout) const {
 			pfd.events = POLLOUT | POLLIN;
 	}
 
-	int ret = ::poll(&pfd, 1, p_timeout);
+	// A signal (e.g. a runtime's GC suspension signal) can interrupt poll(): retry with the remaining timeout.
+	const uint64_t deadline = p_timeout > 0 ? OS::get_singleton()->get_ticks_msec() + p_timeout : 0;
+	int timeout = p_timeout;
+	int ret;
+	while ((ret = ::poll(&pfd, 1, timeout)) < 0 && errno == EINTR) {
+		if (p_timeout >= 0) {
+			const uint64_t now = OS::get_singleton()->get_ticks_msec();
+			if (p_timeout == 0 || now >= deadline) {
+				return ERR_BUSY;
+			}
+			timeout = (int)(deadline - now);
+		}
+	}
 
 	if (ret < 0 || pfd.revents & POLLERR) {
 		_get_socket_error();
