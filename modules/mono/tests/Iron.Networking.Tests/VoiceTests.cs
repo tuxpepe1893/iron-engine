@@ -18,6 +18,7 @@ internal static class VoiceTests
         GateHoldsAndPreRolls();
         EncoderDecoderStream();
         RelayRules();
+        LipSyncFollowsThePlayedVoice();
     }
 
     private static float[] Sine(int rate, float frequency, float amplitude, int samples, int offset = 0)
@@ -150,6 +151,53 @@ internal static class VoiceTests
         open.Push(new float[960 * 3]);
         Check(open.FramesSent == 3, "threshold 0 sends silence too");
         Console.WriteLine("PASS voice gate: threshold, pre-roll frames and hold time");
+    }
+
+    public static void LipSyncFollowsThePlayedVoice()
+    {
+        var lip = new VoiceLipSync();
+        Check(lip.MouthOpen == 0, "a new mouth is closed");
+        // One second of a 0.3 tone, 20 ms at a time: RMS 0.21 times a scale of 3 is 0.64.
+        for (int i = 0; i < 50; i++)
+            lip.Advance(Sine(16000, 440, 0.3f, 320, i * 320), 16000);
+        Check(Math.Abs(lip.MouthOpen - 0.636f) < 0.02f, $"the mouth opens to the scaled loudness ({lip.MouthOpen})");
+        lip.Advance(Sine(16000, 440, 0.3f, 320), 16000);
+        Check(lip.MouthOpen < 0.65f, "and stays there");
+        lip.Advance(0.1);
+        float after100ms = lip.MouthOpen;
+        Check(after100ms is > 0.2f and < 0.3f, $"silence closes it with the smoothing time: 0.64 -> {after100ms} after 0.1 s");
+        lip.Advance(2.0);
+        Check(lip.MouthOpen == 0, "a second of silence closes it completely");
+
+        var loud = new VoiceLipSync { Scale = 100, SmoothTime = 0 };
+        loud.Advance(Sine(16000, 440, 0.5f, 320), 16000);
+        Check(loud.MouthOpen == 1, "the value is capped at 1 and a smoothing time of 0 follows at once");
+        var quiet = new VoiceLipSync { Scale = 0 };
+        quiet.Advance(Sine(16000, 440, 0.5f, 320), 16000);
+        Check(quiet.MouthOpen == 0, "a scale of 0 keeps the mouth shut");
+
+        // Through the decoder, as IronVoice plays it: tone in, mouth open, then the stream ends and it closes.
+        var encoder = new VoiceEncoder(48000);
+        encoder.Gate.Threshold = 0;
+        var decoder = new VoiceDecoder();
+        int offset = 0;
+        var output = new float[800];
+        float peakOpen = 0;
+        for (int tick = 0; tick < 40; tick++)
+        {
+            encoder.Push(Sine(48000, 440, 0.5f, 800, offset));
+            offset += 800;
+            while (encoder.TakePacket() is { } packet)
+                decoder.Receive(packet, tick / 60.0);
+            decoder.Read(output, 48000);
+            peakOpen = Math.Max(peakOpen, decoder.LipSync.MouthOpen);
+        }
+        Check(peakOpen > 0.5f, $"a played tone opens the mouth ({peakOpen})");
+        for (int tick = 0; tick < 30; tick++)
+            if (decoder.Read(output, 48000) == 0)
+                decoder.LipSync.Advance(1 / 60.0);
+        Check(decoder.LipSync.MouthOpen < 0.05f, $"it closes once the voice has played out ({decoder.LipSync.MouthOpen})");
+        Console.WriteLine("PASS voice lip sync: the mouth follows the loudness of the played voice and closes in silence");
     }
 
     public static void EncoderDecoderStream()

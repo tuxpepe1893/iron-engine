@@ -20,6 +20,7 @@ public partial class VoiceTest : Node
     private IronVoice? _voice;
     private Node3D? _speakerNode;
     private VoiceTalker? _talker;
+    private MeshInstance3D? _face;
     private double _elapsed;
     private double _quitAt = -1;
     private bool _failed;
@@ -45,6 +46,22 @@ public partial class VoiceTest : Node
             LoopEnd = rate,
             Data = data,
         };
+    }
+
+    /// <summary>A triangle with a "mouth_open" blend shape, for the lip-sync check.</summary>
+    private static ArrayMesh FaceMesh()
+    {
+        var mesh = new ArrayMesh();
+        mesh.AddBlendShape("mouth_open");
+        var vertices = new[] { new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 1, 0) };
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices;
+        var shape = new Godot.Collections.Array();
+        shape.Resize((int)Mesh.ArrayType.Max);
+        shape[(int)Mesh.ArrayType.Vertex] = new[] { new Vector3(0, -1, 0), new Vector3(1, -1, 0), new Vector3(0, 0, 0) };
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, new Godot.Collections.Array<Godot.Collections.Array> { shape });
+        return mesh;
     }
 
     private static void Print(string line)
@@ -122,6 +139,9 @@ public partial class VoiceTest : Node
             GateThreshold = 0.01f,
             Mode = Role == "vhost" ? VoiceMode.AlwaysOn : VoiceMode.Manual,
         };
+        _face = new MeshInstance3D { Name = "Face", Mesh = FaceMesh() };
+        _speakerNode.AddChild(_face);
+        _voice.Face = _face;
         _voice.FrameDecoded += (speaker, frame) =>
         {
             if (!_heard.TryGetValue(speaker.Name, out var list))
@@ -230,6 +250,9 @@ public partial class VoiceTest : Node
         var host = Connection.Host;
         if (host != null && _voice!.GetPlayer(host) is AudioStreamPlayer3D && _voice.SamplesPlayed > 16000)
             Ok("worldspace-playback");
+        // The host's tone plays at a level of 0.5 (RMS 0.35): the mouth opens and the face blend shape follows it.
+        if (host != null && _voice!.GetMouthOpen(host) > 0.5f && _face!.GetBlendShapeValue(0) > 0.5f)
+            Ok("lip-sync");
         var talker = GetNodeOrNull<VoiceTalker>("Talker") ?? GetTree().Root.FindChild("Talker", true, false) as VoiceTalker;
         if (talker != null && !_done.Contains("object-voice") && talker.Heard.Count > 0)
         {
@@ -248,7 +271,7 @@ public partial class VoiceTest : Node
             if (Math.Abs(Frequency(tail, 16000) - 440) > 15)
                 Fail("the global voice played the object's voice");
         }
-        if (_done.Contains("global-voice") && _done.Contains("object-voice") && _done.Contains("worldspace-playback"))
+        if (_done.Contains("global-voice") && _done.Contains("object-voice") && _done.Contains("worldspace-playback") && _done.Contains("lip-sync"))
             _voice!.IsListening = true; // Now talk back; the host checks it and ends the session.
     }
 }

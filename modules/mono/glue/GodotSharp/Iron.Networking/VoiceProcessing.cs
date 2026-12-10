@@ -317,6 +317,9 @@ public sealed class VoiceDecoder
     /// <summary>Peak amplitude (0-1) of the last decoded frame.</summary>
     public float Amplitude { get; private set; }
 
+    /// <summary>Mouth movement of what <see cref="Read"/> played; when nothing is read, advance it with <see cref="VoiceLipSync.Advance(double)"/>.</summary>
+    public VoiceLipSync LipSync { get; } = new();
+
     /// <summary>Frames decoded.</summary>
     public int FramesDecoded { get; private set; }
 
@@ -445,6 +448,7 @@ public sealed class VoiceDecoder
             _resampled.RemoveRange(0, take);
             written += take;
         }
+        LipSync.Advance(output[..written], outputRate);
         return written;
     }
 

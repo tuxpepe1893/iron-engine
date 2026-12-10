@@ -26,7 +26,7 @@ netsim, netstats, status, addempty, kick and disconnect, checking that the numbe
 sends per-message-type traffic frames in the format the editor's Network Profiler reads.
 --suite=voice runs voice chat between a host and a client (--transport applies): tones are captured through
 AudioEffectCapture, encoded, relayed and decoded, and each side checks the pitch and level it hears, voice through a
-networked object, worldspace playback and a host-side mute.
+networked object, worldspace playback, lip sync (the mouth value and a face blend shape follow the tone) and a host-side mute.
 See misc/iron/networking_tests/ for the scripts.
 """
 
@@ -195,7 +195,7 @@ class Process:
 
 VOICE_CHECKS = {
     "vhost": ("spawned-talker", "capture", "hears-client", "mute"),
-    "vclient": ("global-voice", "worldspace-playback", "object-voice"),
+    "vclient": ("global-voice", "worldspace-playback", "lip-sync", "object-voice"),
 }
 DEDICATED_CHECKS = (
     "listening",
