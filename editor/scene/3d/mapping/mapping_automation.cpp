@@ -233,6 +233,12 @@ static UndoRedo *scene_history() {
 	return root ? ur->get_history_undo_redo(ur->get_history_id_for_object(root)) : nullptr;
 }
 
+// The edited scene's undo steps as the editor's Edit menu counts them.
+static EditorUndoRedoManager::History &scene_stacks() {
+	EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
+	return ur->get_or_create_history(ur->get_history_id_for_object(EditorInterface::get_singleton()->get_edited_scene_root()));
+}
+
 static PolygonMeshInstance3D *find_mesh(const String &p_path) {
 	Node *root = EditorInterface::get_singleton()->get_edited_scene_root();
 	if (!root) {
@@ -368,6 +374,10 @@ static Dictionary do_status(Plugin &p) {
 	d["mapping_enabled"] = p.is_mapping_enabled();
 	d["scene"] = root ? root->get_scene_file_path() : String();
 	d["scene_open"] = root != nullptr;
+	if (root) {
+		d["can_undo"] = !scene_stacks().undo_stack.is_empty();
+		d["can_redo"] = !scene_stacks().redo_stack.is_empty();
+	}
 	d["grid_step"] = p.get_grid_step();
 	d["active_material"] = resource_name(p.get_active_material());
 	d["message"] = p.status->get_text();
@@ -419,8 +429,15 @@ static Dictionary do_create_primitive(Plugin &p, const Dictionary &p_args) {
 			return fail("No material at '" + String(p_args["material"]) + "'", "not_found");
 		}
 	}
+	const Variant sides = p_args.get("sides", 8), wall = p_args.get("wall", 0.1);
+	if ((sides.get_type() != Variant::INT && sides.get_type() != Variant::FLOAT) || !Math::is_finite(double(sides)) || double(sides) != Math::floor(double(sides)) || double(sides) < 3 || double(sides) > 128) {
+		return fail("'sides' is an integer from 3 to 128", "invalid_value");
+	}
+	if ((wall.get_type() != Variant::INT && wall.get_type() != Variant::FLOAT) || !Math::is_finite(double(wall)) || double(wall) <= 0) {
+		return fail("'wall' is a positive number", "invalid_value");
+	}
 	enable(p);
-	PolygonMeshInstance3D *node = p.create_primitive(shape, bounds, int(p_args.get("sides", 8)), real_t(p_args.get("wall", 0.1)), material);
+	PolygonMeshInstance3D *node = p.create_primitive(shape, bounds, int(sides), real_t(wall), material);
 	if (!node) {
 		return fail(p.status->get_text(), "call_failed");
 	}
@@ -552,16 +569,13 @@ static Dictionary do_mesh_info(const Dictionary &p_args) {
 	return d;
 }
 
+// Everything is validated before the editor's selection or tool changes, so a rejected call changes nothing.
 static Dictionary do_select(Plugin &p, const Dictionary &p_args) {
 	Vector<PolygonMeshInstance3D *> nodes;
 	Dictionary error;
 	if (!read_nodes(p_args, nodes, error)) {
 		return error;
 	}
-	if (!nodes.is_empty()) {
-		select_nodes(nodes);
-	}
-	enable(p);
 	Plugin::Tool tool = p.get_tool();
 	if (p_args.has("mode") && !parse_tool(p_args["mode"], tool)) {
 		return fail("'mode' is one of object, vertex, edge, face, texture");
@@ -570,28 +584,23 @@ static Dictionary do_select(Plugin &p, const Dictionary &p_args) {
 	if ((want_vertices && tool != Plugin::TOOL_VERTEX) || (want_edges && tool != Plugin::TOOL_EDGE) || (want_faces && tool != Plugin::TOOL_FACE && tool != Plugin::TOOL_TEXTURE)) {
 		return fail("'vertices' goes with mode vertex, 'edges' with edge, 'faces' with face or texture");
 	}
-	if (tool != p.get_tool()) {
-		p.set_tool(tool);
-	}
+	Vector<int> ids;
+	Vector<Vector2i> edges;
+	const bool add = p_args.get("add", false);
 	if (want_vertices || want_edges || want_faces) {
-		if (!p.get_edited_mesh()) {
+		PolygonMeshInstance3D *target = nodes.is_empty() ? p.get_edited_mesh() : (nodes.size() == 1 ? nodes[0] : nullptr);
+		if (!target) {
 			return fail("Select one PolygonMeshInstance3D with 'node' to select its elements", "unavailable");
 		}
-		const bool add = p_args.get("add", false);
-		Ref<PolygonMesh> mesh = p.get_edited_mesh()->get_polygon_mesh();
+		Ref<PolygonMesh> mesh = target->get_polygon_mesh();
 		if (want_vertices) {
-			Vector<int> ids = read_ids(p_args["vertices"]);
-			if (add) {
-				ids.append_array(p.get_selected_vertices());
-			}
+			ids = read_ids(p_args["vertices"]);
 			for (int v : ids) {
 				if (v < 0 || v >= mesh->get_vertex_count()) {
 					return fail(vformat("Vertex %d does not exist (%d vertices)", v, mesh->get_vertex_count()), "not_found");
 				}
 			}
-			p.select_vertices(ids);
 		} else if (want_edges) {
-			Vector<Vector2i> edges;
 			for (const Variant &pair : Array(p_args["edges"])) {
 				Vector<int> ends = read_ids(pair);
 				if (ends.size() != 2 || !mesh->has_edge(PolygonMesh::make_edge(ends[0], ends[1]))) {
@@ -599,22 +608,37 @@ static Dictionary do_select(Plugin &p, const Dictionary &p_args) {
 				}
 				edges.push_back(PolygonMesh::make_edge(ends[0], ends[1]));
 			}
-			if (add) {
-				edges.append_array(p.get_selected_edges());
-			}
-			p.select_edges(edges);
 		} else {
-			Vector<int> ids = read_ids(p_args["faces"]);
-			if (add) {
-				ids.append_array(p.get_selected_faces());
-			}
+			ids = read_ids(p_args["faces"]);
 			for (int f : ids) {
 				if (f < 0 || f >= mesh->get_face_count()) {
 					return fail(vformat("Face %d does not exist (%d faces)", f, mesh->get_face_count()), "not_found");
 				}
 			}
-			p.select_faces(ids);
 		}
+	}
+	if (!nodes.is_empty()) {
+		select_nodes(nodes);
+	}
+	enable(p);
+	if (tool != p.get_tool()) {
+		p.set_tool(tool);
+	}
+	if (want_vertices) {
+		if (add) {
+			ids.append_array(p.get_selected_vertices());
+		}
+		p.select_vertices(ids);
+	} else if (want_edges) {
+		if (add) {
+			edges.append_array(p.get_selected_edges());
+		}
+		p.select_edges(edges);
+	} else if (want_faces) {
+		if (add) {
+			ids.append_array(p.get_selected_faces());
+		}
+		p.select_faces(ids);
 	}
 	return describe_selection(p);
 }
@@ -632,27 +656,49 @@ static Dictionary do_run(Plugin &p, const Dictionary &p_args) {
 	if (!EditorInterface::get_singleton()->get_edited_scene_root()) {
 		return fail("No scene is open in the editor", "unavailable");
 	}
-	Dictionary selected = do_select(p, p_args);
-	if (selected.has("error")) {
-		return selected;
-	}
+	// Params are checked first and put back after the run: they are this call's, not the panel's.
 	Dictionary params = p_args.get("params", Dictionary());
 	for (const Variant &key : params.keys()) {
+		const Variant::Type type = params[key].get_type();
 		bool known = false;
 		for (const SpinParam &s : spin_params) {
 			if (String(key) == s.key) {
-				(p.*s.field)->set_value(params[key]);
 				known = true;
+				if ((type != Variant::INT && type != Variant::FLOAT) || !Math::is_finite(double(params[key]))) {
+					return fail("Param '" + String(key) + "' expects a number");
+				}
 			}
 		}
 		for (const CheckParam &c : check_params) {
 			if (String(key) == c.key) {
-				(p.*c.field)->set_pressed(params[key]);
 				known = true;
+				if (type != Variant::BOOL) {
+					return fail("Param '" + String(key) + "' expects true or false");
+				}
 			}
 		}
 		if (!known) {
 			return fail("Unknown param '" + String(key) + "'");
+		}
+	}
+	Dictionary selected = do_select(p, p_args);
+	if (selected.has("error")) {
+		return selected;
+	}
+	Vector<Pair<SpinBox *, double>> spin_restore;
+	Vector<Pair<CheckBox *, bool>> check_restore;
+	for (const Variant &key : params.keys()) {
+		for (const SpinParam &s : spin_params) {
+			if (String(key) == s.key) {
+				spin_restore.push_back({ p.*s.field, (p.*s.field)->get_value() });
+				(p.*s.field)->set_value(params[key]);
+			}
+		}
+		for (const CheckParam &c : check_params) {
+			if (String(key) == c.key) {
+				check_restore.push_back({ p.*c.field, (p.*c.field)->is_pressed() });
+				(p.*c.field)->set_pressed(params[key]);
+			}
 		}
 	}
 	UndoRedo *history = scene_history();
@@ -660,6 +706,12 @@ static Dictionary do_run(Plugin &p, const Dictionary &p_args) {
 	p.run_operation(operation->op);
 	if (p.modal.is_active()) {
 		p.apply_modal(); // Bevel and bridge adjust a preview; the call applies it with the params.
+	}
+	for (const Pair<SpinBox *, double> &e : spin_restore) {
+		e.first->set_value(e.second);
+	}
+	for (const Pair<CheckBox *, bool> &e : check_restore) {
+		e.first->set_pressed(e.second);
 	}
 	const bool changed = history->get_version() != version;
 	if (operation->edits && !changed) {
@@ -690,8 +742,10 @@ static Dictionary do_set_material(Plugin &p, const Dictionary &p_args) {
 		return fail("No scene is open in the editor", "unavailable");
 	}
 	const uint64_t version = history->get_version();
+	const Ref<Resource> previous = p.active_material->get_edited_resource();
 	p.active_material->set_edited_resource(material);
 	p.run_operation(Plugin::OP_TEXTURE_APPLY);
+	p.active_material->set_edited_resource(previous);
 	if (history->get_version() == version) {
 		return fail(p.status->get_text(), "call_failed");
 	}
@@ -768,12 +822,16 @@ static Dictionary do_analyze(Plugin &p, const Dictionary &p_args) {
 }
 
 static Dictionary do_history(const String &p_action) {
-	UndoRedo *history = scene_history();
-	if (!history) {
+	Node *root = EditorInterface::get_singleton()->get_edited_scene_root();
+	if (!root) {
 		return fail("No scene is open in the editor", "unavailable");
 	}
+	// Through the manager so Edit > Undo, Redo and the scene's saved marker follow.
+	EditorUndoRedoManager *ur = EditorUndoRedoManager::get_singleton();
+	EditorUndoRedoManager::History &history = scene_stacks();
 	Dictionary d;
-	d["done"] = p_action == "undo" ? history->undo() : history->redo();
+	const bool stack_has_step = p_action == "undo" ? !history.undo_stack.is_empty() : !history.redo_stack.is_empty();
+	d["done"] = stack_has_step && (p_action == "undo" ? ur->undo_history(history.id) : ur->redo_history(history.id));
 	return d;
 }
 

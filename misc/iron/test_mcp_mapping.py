@@ -167,7 +167,11 @@ def main():
             check("extrude-faces", after["faces"] == 10 and close(after["bounds_size"], [2, 4.5, 4]), after)
             check("extrude-selects-new-face", len(extruded["faces"]) == 1, extruded)
             check("undo", mapping("undo")["done"] and info("Crate")["faces"] == 6)
+            # The editor's own undo bookkeeping follows (Edit > Undo and Redo read it).
+            check("undo-moves-editor-stacks", mapping("status")["can_redo"] is True)
             check("redo", mapping("redo")["done"] and info("Crate")["faces"] == 10)
+            check("redo-moves-editor-stacks", mapping("status")["can_redo"] is False and mapping("status")["can_undo"] is True)
+            check("redo-empty", mapping("redo")["done"] is False)
             mapping("undo")
 
             mapping("select", node="Crate", mode="face", faces=[top])
@@ -203,6 +207,36 @@ def main():
             mapping_error("run", "unknown_action", operation="frobnicate")
             mapping_error("run", "invalid_value", operation="face_extrude", params={"colour": 3})
             check("run-failure-changes-nothing", info("Crate")["faces"] == 6)
+
+            # Rejected calls change nothing: not the selection, the panel fields nor the undo history.
+            for bad in (2, 129, 1.5, "abc", 10000000):
+                mapping_error("create_primitive", "invalid_value", type="Cylinder", mins=[0, 0, 0], maxs=[1, 1, 1], sides=bad)
+            for bad in (-1, 0, "thick"):
+                mapping_error("create_primitive", "invalid_value", type="Room", mins=[0, 0, 0], maxs=[4, 3, 4], wall=bad)
+            check("primitive-rejected-adds-nothing", len(mapping("list_meshes")["meshes"]) == 6)
+            mapping("select", node="Crate", mode="face", faces=[top])
+            mapping_error("select", "invalid_value", node="Steps", mode="sphere")
+            mapping_error("select", "not_found", node="Steps", mode="face", faces=[999])
+            kept = mapping("status")
+            check("select-rejected-keeps-selection", kept["nodes"] == ["Crate"] and kept["faces"] == [top], kept)
+            mapping_error("run", "invalid_value", operation="face_extrude", params={"distance": 3, "bogus": 1})
+            mapping_error("run", "invalid_value", operation="face_extrude", params={"distance": "far"})
+            mapping_error("run", "invalid_value", operation="face_extrude", params={"round": 1})
+            mapping_error("run", "invalid_value", operation="face_extrude", mode="sphere")
+            edit(operation="face_extrude", params={"distance": 3})
+            check("run-params", close(info("Crate")["bounds_size"], [2, 6, 4]), info("Crate"))
+            mapping("undo")
+            edit(operation="face_extrude")
+            check("run-params-restored", abs(info("Crate")["bounds_size"][1] - 6) > 0.1, info("Crate"))
+            mapping("undo")
+            mapping_error("set_material", "invalid_value", material="res://red.tres", node="Crate", mode="sphere")
+
+            # A failed run leaves no undo step behind: the next undo reverts the creation before it.
+            mapping("create_primitive", mins=[60, 0, 0], maxs=[61, 1, 1], name="Idle")
+            mapping("select", node="Idle", mode="face", faces=[])
+            mapping_error("run", "call_failed", operation="face_extrude")
+            check("failed-run-no-step", mapping("undo")["done"] and len(mapping("list_meshes")["meshes"]) == 6, mapping("list_meshes"))
+            mapping("redo")
 
             # Materials and texture alignment.
             mapping("select", node="Crate", mode="face", faces=[top])

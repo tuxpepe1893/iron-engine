@@ -29,19 +29,19 @@ Rendering needs a display server on Linux (X11 or Wayland); `auto` looks at `DIS
 
 ### Mapping
 
-`mapping_action` is the scripted side of the [mapping editor](../../editor/scene/3d/mapping/README.md), like s&box's HammerTools MCP toolset. It needs a 3D scene open in the editor (`engine_api` `call` `EditorInterface.open_scene_from_path`; `save_scene` writes it) and switches the Mapping tools on by itself. Meshes are addressed by their path from the scene root; vectors are `[x, y, z]` in world space. Every edit is an undo step of the scene, as with the panel's buttons.
+`mapping_action` is the scripted side of the [mapping editor](../../editor/scene/3d/mapping/README.md), like s&box's HammerTools MCP toolset. It needs a 3D scene open in the editor (`engine_api` `call` `EditorInterface.open_scene_from_path`; `save_scene` writes it) and switches the Mapping tools on by itself. Meshes are addressed by their path from the scene root; vectors are `[x, y, z]` in world space. Every edit is an undo step of the scene, as with the panel's buttons. A rejected call (bad mode, element id, `params` key or value, `sides`, `wall`) changes nothing: selection, tool and panel fields are validated before they are touched, and `params` are put back after the run.
 
 | `action` | Does |
 | --- | --- |
 | `status`, `list_meshes`, `mesh_info` | The selection and tool, every mesh with its counts and bounds, one mesh's faces (index, material, normal, center, area, texture scale and offset) and optionally its vertices |
-| `list_primitives`, `create_primitive` | Box, Room, Wedge, Cylinder, Cone, Sphere, Stairs, Arch, Doorway, Plane, Torus fitted to `mins` and `maxs`, with `sides`, `wall` and `material` |
+| `list_primitives`, `create_primitive` | Box, Room, Wedge, Cylinder, Cone, Sphere, Stairs, Arch, Doorway, Plane, Torus fitted to `mins` and `maxs`, with `sides` (integer, 3 to 128), `wall` (positive) and `material` |
 | `create_mesh` | A mesh from `vertices` and `faces` (index lists, counter-clockwise from the front, or `{vertices, material}`) |
 | `select` | `node` or `nodes`, a `mode` (`object`, `vertex`, `edge`, `face`, `texture`) and `vertices`, `edges` (vertex pairs) or `faces`, with `add` to extend the selection |
 | `run` | One `operation` on the selection (`node`, `mode` and the selection arguments of `select` may come along): the selection commands, vertex, edge, face, texture and object operations of the panel, named like its buttons (`face_extrude`, `edge_bevel`, `face_bridge`, `texture_fit`, `object_union`, ...). `params` sets the fields the buttons read (`distance`, `segments`, `width`, `scale_u`, ...). Bevel and bridge are applied at once with the params. A failing edit is a `call_failed` error with the editor's message |
 | `set_material` | Paints the current selection, the `faces` of a `node`, or all faces of a `node` with a material path |
 | `clip` | Cuts `node` or `nodes` with the world plane `point`, `normal`, keeping `front`, `back` or `both` (a second node), with a `cap` |
 | `analyze` | `cost` (faces, triangles and area per mesh and material), `hidden_faces` (faces buried in other geometry) or `nodraw_hidden` (also painted nodraw) |
-| `undo`, `redo` | The scene's history |
+| `undo`, `redo` | The scene's history, through the editor's undo manager so Edit > Undo and Redo and the saved marker follow; `status` reports `can_undo` and `can_redo` |
 
 Not scripted: what needs a viewport or a file dialog (the block, wall, cable, mirror, path extrude and edge cut tools, brushes, the pivot and move modes, face copy and paste, mesh export and import).
 
