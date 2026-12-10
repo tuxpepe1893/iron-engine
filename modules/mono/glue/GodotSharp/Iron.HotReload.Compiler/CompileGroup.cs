@@ -48,6 +48,8 @@ public sealed class CompileGroup : IDisposable
         public bool PendingAll;
         /// <summary>Deltas were produced since the last complete image: only a new image contains them.</summary>
         public bool Dirty;
+        /// <summary>The project references changed while running: the service's baseline is ahead of what the host loaded, so every pass fails until the game restarts.</summary>
+        public bool ReferencesChanged;
     }
 
     private sealed class PrimedEvaluator : IProjectEvaluator
@@ -233,10 +235,12 @@ public sealed class CompileGroup : IDisposable
                 blocked.Add(member); // keeps its pending files for the pass after the dependency compiles again
                 continue;
             }
-            var result = await member.Service.CompileAsync(member.PendingAll ? null : member.Pending.ToArray(), ct).ConfigureAwait(false);
+            var result = member.ReferencesChanged ? null : await member.Service.CompileAsync(member.PendingAll ? null : member.Pending.ToArray(), ct).ConfigureAwait(false);
             member.PendingAll = false;
             member.Pending.Clear();
-            if (result.ProjectReevaluated && !member.Service.Project!.ProjectReferences.ToHashSet(StringComparer.Ordinal).SetEquals(member.References))
+            if (result is { ProjectReevaluated: true } && !member.Service.Project!.ProjectReferences.ToHashSet(StringComparer.Ordinal).SetEquals(member.References))
+                member.ReferencesChanged = true;
+            if (member.ReferencesChanged)
                 result = new CompileResult
                 {
                     Kind = CompileKind.Failed,
@@ -244,7 +248,7 @@ public sealed class CompileGroup : IDisposable
                     Diagnostics = new[] { new DiagnosticInfo("ZHR0004", DiagnosticLevel.Error,
                         "The project references of " + Path.GetFileName(member.Path) + " changed: restart the game to reload them.", member.Path, 0, 0, 0, 0) },
                 };
-            switch (result.Kind)
+            switch (result!.Kind)
             {
                 case CompileKind.Failed:
                     (failures ??= new()).Add(result);

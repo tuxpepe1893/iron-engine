@@ -143,6 +143,12 @@ internal static partial class Tests
         var graph = await group.Compile(group.Project("Game").Substring(group.Dir.Length + 1));
         T.Equal(CompileKind.Failed, graph.Kind, "a changed reference graph is a failure");
         T.Check(graph.Diagnostics.Any(d => d.Id == "ZHR0004" && d.Message.Contains("restart")), "that says to restart: " + graph);
+
+        // The service's baseline is ahead of what the host loaded, so later saves keep failing instead of delivering deltas on top of it.
+        group.Write("Game/Game.cs", "namespace G { public static class Game { public static int Run() => L.Lib.Q() * 11; } }");
+        var later = await group.Compile("Game/Game.cs");
+        T.Equal(CompileKind.Failed, later.Kind, "the failure stays until the game restarts: " + later);
+        T.Check(later.Diagnostics.Any(d => d.Id == "ZHR0004"), "and keeps saying why");
     }
 
     public static async Task GroupOnlyConsumedProjects()
