@@ -166,11 +166,12 @@ public sealed class ReloadCoordinator : IDisposable
             transaction.Commit();
             committed = true;
             Mark("commit");
-            _closedTypes.Clear();
-            _closedTypes.AddRange(newClosedTypes);
+            // From here the candidate is the active generation: nothing below may report the reload as rejected.
             var outgoing = _active!;
             _active = candidate;
             candidate = null;
+            _closedTypes.Clear();
+            _closedTypes.AddRange(newClosedTypes);
             try { Host?.Committed(context); }
             catch (Exception exception) { _reportError(exception); }
             _retiring.Add(outgoing.Lifetime);
@@ -187,6 +188,13 @@ public sealed class ReloadCoordinator : IDisposable
                 foreach (var warning in warnings)
                     report.AddEntry(new HotloadResultEntry(HotloadEntryType.Warning, $"{warning}"));
             return Result(ReloadStatus.Applied, _active.Id, null, timer.Elapsed) with { Migration = report };
+        }
+        catch (Exception exception) when (committed)
+        {
+            // The new generation is running: the reload happened, with an error. The report callback is the game's, so it may throw too.
+            try { _reportError(exception); }
+            catch { /* the result below carries the message */ }
+            return Result(ReloadStatus.Applied, _active!.Id, exception.Message, timer.Elapsed);
         }
         finally
         {

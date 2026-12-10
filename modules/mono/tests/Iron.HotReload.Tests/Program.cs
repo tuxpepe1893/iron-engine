@@ -41,6 +41,7 @@ try
     Tests.Coordinator(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.Worker(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.GameHooks(artifacts["BEFORE"], artifacts["AFTER"]);
+    Tests.CommittedFailure(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.PatchedCooperativeAsync(artifacts["BEFORE"], artifacts["AFTER"]);
     await Tests.CooperativeAsync(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.SafePoint();
@@ -373,6 +374,33 @@ internal static class Tests
         }
         finally { AppContext.SetData("iron.hooks", null); }
         Console.WriteLine("PASS game hooks run before the pause and after a reload that did not swap (blocked or rolled back)");
+    }
+
+    private sealed class ThrowingHost : IReloadHost
+    {
+        public void Prepare(Generation outgoing, Generation candidate, MigrationContext context, ReloadTransaction transaction) { }
+        public bool OwnsStaticType(Type type) => false;
+        public void Committed(MigrationContext context) => throw new InvalidOperationException("committed hook failed");
+    }
+
+    // An exception after the commit (the host's Committed hook, whose report callback also throws here) must not turn a running reload into a rejection.
+    public static void CommittedFailure(string before, string after)
+    {
+        var log = new List<string>();
+        AppContext.SetData("iron.hooks", log);
+        try
+        {
+            var initial = Generation.Load(before);
+            using var coordinator = new ReloadCoordinator(initial, error => throw error) { Host = new ThrowingHost() };
+            coordinator.AddParticipant(new LoggingParticipant(log, ready: true));
+            var result = coordinator.Reload(after);
+            Check(result.Status == ReloadStatus.Applied, "a failure after the commit was reported as " + result.Status + ": " + result.Diagnostic);
+            Check(result.Diagnostic?.Contains("committed hook failed") == true, "the error is reported with the applied reload: " + result.Diagnostic);
+            Check(!log.Contains("failed"), "the failure hooks ran for a committed reload: " + string.Join(",", log));
+            Check(coordinator.Reload(before).Status != ReloadStatus.Faulted, "the coordinator is unusable after a committed failure");
+        }
+        finally { AppContext.SetData("iron.hooks", null); }
+        Console.WriteLine("PASS an exception after the commit is an applied reload with an error");
     }
 
     public static async Task CooperativeAsync(string before, string after)
