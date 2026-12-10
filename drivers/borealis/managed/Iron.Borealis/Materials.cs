@@ -367,7 +367,7 @@ internal sealed partial class MaterialTable : IDisposable
 		features["F_ADDITIVE_BLEND"] = additive ? 1 : 0;
 		features["F_TRANSLUCENT"] = translucent || additive || entry.ForceTranslucent ? 1 : 0;
 		features["F_ALPHA_TEST"] = alphaClip ? 1 : 0;
-		SetBlend( entry, blend );
+		SetBlend( entry, alphaClip ? "mix" : blend );
 		entry.Translucent = translucent || additive || entry.ForceTranslucent;
 		Set( entry, "ColorTint", albedo[0], albedo[1], albedo[2] );
 		Set( entry, "OpacityScale", alpha );

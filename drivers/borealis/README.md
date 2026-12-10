@@ -405,7 +405,7 @@ Limits of what is drawn:
 ## Geometry
 
 `GeometryFeatures.cs` (`GeometryState`, `SceneRenderer.Geometry`), `Lines.cs`, `MaterialVariants.cs`, `shaders/iron_line.shader`,
-checked by `--geometry` (`tests/Iron.Borealis.Harness/GeometrySuite.cs`, pixel checks, 30). Hooks in the shared files, all one line each:
+checked by `--geometry` (`tests/Iron.Borealis.Harness/GeometrySuite.cs`, pixel checks, 40). Hooks in the shared files, all one line each:
 `InstanceTable.Build` calls `Geometry.PostBuild`/`BuildMultiMesh`, `Move` calls `Geometry.Moved`, `Release` calls `Geometry.Release`;
 `SceneRenderer` calls `Geometry.Flush()` once per frame after the upserts and sets `RenderView.Wireframe` from `frame.debug`.
 
@@ -496,7 +496,7 @@ The harness (`tests/Iron.Borealis.Harness`, `--frames` for the FrameData scenes)
 pixels. `FrameReader`, `Host` and `GodotPlugins.InitializeBorealis` need GodotSharp; they compile against it (define
 `IRON_GODOT`) but have not been run against a live engine.
 
-`--environment` (`EnvironmentSuite.cs`, 89 checks, all passing with Mesa lavapipe) checks pixels: clear and custom colour, alpha 0
+`--environment` (`EnvironmentSuite.cs`, 104 checks, all passing with Mesa lavapipe) checks pixels: clear and custom colour, alpha 0
 for transparent, procedural sky gradient above the horizon and the ground below against `SkyModel`, sun discs, the physical sky,
 the panorama's bands, rotation and HDR values, ambient-only lighting for each source, fog growing with distance in both modes,
 tone passthrough, and sky churn (version changes and frees leave GPU memory stable). Sky probe checks (`--environment`, "sky probe"): directional ambient from a panorama (left, front, rotated), the drawn sky and the ambient turn together, metal
