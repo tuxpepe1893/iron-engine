@@ -85,6 +85,12 @@ def main():
         "the plain way, warn that hot reload is off and still run",
     )
     parser.add_argument(
+        "--module-initializer",
+        action="store_true",
+        help="leave IRON_CSHARP_HOT_RELOAD unset and give the game assembly a [ModuleInitializer]: hot reload cannot stage it, so the game must load "
+        "the plain way (the initializer runs), warn once naming the assembly and the fix, and still run",
+    )
+    parser.add_argument(
         "--library",
         action="store_true",
         help="a two-project solution: the game references a class library (ProjectReference) and every save edits the library, "
@@ -126,6 +132,11 @@ def main():
             '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>'
         )
         source = source.replace("private int Version() => 1;", "private int Version() => LiveLib.Version();")
+    if args.module_initializer:
+        source += (
+            "\nstatic class LiveInitializer\n{\n    [System.Runtime.CompilerServices.ModuleInitializer]\n"
+            '    public static void Init() => System.Console.WriteLine("IRON_HOT_RELOAD_LIVE_INITIALIZER");\n}\n'
+        )
     reference = f'<ProjectReference Include="{escape(str(library / "LiveLib.csproj"))}" />' if args.library else ""
     if args.editor:
         source = source.replace("public partial class Live", "[Tool]\npublic partial class Live")
@@ -158,7 +169,7 @@ def main():
         IRON_CSHARP_HOT_RELOAD="1",
         IRON_CSHARP_PROJECT=str(project / "IronHotReloadLive.csproj"),
     )
-    if args.defaults or args.no_source:
+    if args.defaults or args.no_source or args.module_initializer:
         del env["IRON_CSHARP_HOT_RELOAD"]
     if args.no_source:
         del env["IRON_CSHARP_PROJECT"]
@@ -268,6 +279,18 @@ def main():
                     if "C# hot reload ready" in (project / "runtime.log").read_text():
                         raise RuntimeError(f"Hot reload started although it is turned off; evidence: {project}")
                     print("LIVE_DISABLED hot reload stayed off", flush=True)
+                    return
+                if args.module_initializer and "IRON_HOT_RELOAD_LIVE_READY" in line:
+                    text = (project / "runtime.log").read_text()
+                    warning = [l for l in text.splitlines() if "module initializer" in l]
+                    if (
+                        "C# hot reload ready" in text
+                        or "IRON_HOT_RELOAD_LIVE_INITIALIZER" not in text
+                        or len(warning) != 1
+                        or not all(part in warning[0] for part in ("IronHotReloadLive", "Remove the initializer", "dotnet/hot_reload/enabled"))
+                    ):
+                        raise RuntimeError(f"An assembly with a module initializer must load without hot reload, run the initializer and warn once with the fix; evidence: {project}")
+                    print("LIVE_MODULE_INITIALIZER game ran without hot reload", flush=True)
                     return
                 if args.no_source and "IRON_HOT_RELOAD_LIVE_READY" in line:
                     text = (project / "runtime.log").read_text()

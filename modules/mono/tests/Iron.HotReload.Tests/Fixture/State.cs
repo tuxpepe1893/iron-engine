@@ -2,6 +2,15 @@ using Iron.HotReload;
 
 namespace Fixture;
 
+#if INITIALIZER
+// Gives <Module> a .cctor, which hot reload cannot stage.
+public static class Initializer
+{
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    public static void Initialize() => Environment.SetEnvironmentVariable("IRON_FIXTURE_INITIALIZER_RAN", "1");
+}
+#endif
+
 public class State
 {
     public State? Next;

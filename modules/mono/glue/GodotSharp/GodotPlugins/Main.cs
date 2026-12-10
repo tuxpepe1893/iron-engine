@@ -195,9 +195,9 @@ namespace GodotPlugins
 
                 string assemblyPath = new(nAssemblyPath);
 
-                if (DevelopmentReload.Enabled && DevelopmentReload.HasSourceProject(assemblyPath))
+                if (DevelopmentReload.Enabled && DevelopmentReload.HasSourceProject(assemblyPath) &&
+                    DevelopmentReload.Load(assemblyPath, _editorApiAssembly) is { } assembly)
                 {
-                    var assembly = DevelopmentReload.Load(assemblyPath, _editorApiAssembly);
                     *outLoadedAssemblyPath = Marshaling.ConvertStringToNative(assemblyPath);
                     ScriptManagerBridge.LookupScriptsInAssembly(assembly);
                     OnGameAssemblyLoaded(assembly);
