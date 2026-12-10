@@ -1221,7 +1221,7 @@ static const char *native_names[NF_COUNT] = {
 // class-instantiation access, nor methods that change scripts or call arbitrary methods by name.
 static const char *iron_denied_classes[] = {
 	"OS", "Engine", "ClassDB", "ProjectSettings", "ResourceLoader", "ResourceSaver", "IP", "Marshalls",
-	"JavaScriptBridge", "EngineDebugger", "GDExtensionManager", "FileAccess", "DirAccess", "Thread",
+	"EngineDebugger", "GDExtensionManager", "FileAccess", "DirAccess", "Thread",
 	"HTTPClient", "HTTPRequest", "StreamPeer", "PacketPeer", "PCKPacker", "Expression", "TCPServer",
 	"UDPServer", "MultiplayerPeer", "Script", "EditorInterface", nullptr
 };

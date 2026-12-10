@@ -37,7 +37,7 @@ Error RemoteDebuggerPeerWebSocket::connect_to_host(const String &p_uri) {
 	ERR_FAIL_COND_V(ws_peer.is_null(), ERR_BUG);
 
 	Vector<String> protocols;
-	protocols.push_back("binary"); // Compatibility for emscripten TCP-to-WebSocket.
+	protocols.push_back("binary");
 
 	ws_peer->set_supported_protocols(protocols);
 	ws_peer->set_max_queued_packets(max_queued_messages);
@@ -112,11 +112,7 @@ void RemoteDebuggerPeerWebSocket::close() {
 }
 
 bool RemoteDebuggerPeerWebSocket::can_block() const {
-#ifdef WEB_ENABLED
-	return false;
-#else
 	return true;
-#endif
 }
 
 RemoteDebuggerPeerWebSocket::RemoteDebuggerPeerWebSocket(const Ref<WebSocketPeer> &p_peer) {

@@ -71,7 +71,6 @@ skip = [
 	"core/input/gamecontrollerdb.txt",
 	"core/string/locales.h",
 	"editor/import/unicode_ranges.inc",
-	"platform/web/package-lock.json",
 ]
 ignore-words-list = [
 	"admiraal",

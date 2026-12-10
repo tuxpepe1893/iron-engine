@@ -540,17 +540,6 @@ def write_logos(art):
     save_raster(canvas.resize((512, 207), Image.LANCZOS), logo_dir / "logo.png")
 
 
-def write_web(art):
-    encoded = base64.b64encode(png_bytes(art.icon(512))).decode("ascii")
-    (ROOT / "misc/dist/html/logo.svg").write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-        'width="1024" height="414" viewBox="0 0 1024 414">'
-        f'<image x="0" y="0" width="414" height="414" xlink:href="data:image/png;base64,{encoded}"/>'
-        '<text x="440" y="242" fill="#e0e0e0" font-family="system-ui, -apple-system, \'Segoe UI\', Roboto, sans-serif" '
-        'font-size="100" font-weight="700">Iron Engine</text></svg>\n'
-    )
-
-
 def write_android(art):
     for density in ANDROID_DENSITIES:
         directory = ANDROID_RES / density
@@ -596,7 +585,6 @@ def main():
         write_windows(art)
         write_macos(art, directory, args.rebuild_catalog)
         write_document_svgs(art)
-        write_web(art)
         write_logos(art)
         write_android(art)
         write_apple_embedded(art)

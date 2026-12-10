@@ -1249,10 +1249,6 @@
 			The [JavaClassWrapper] singleton.
 			[b]Note:[/b] Only implemented on Android.
 		</member>
-		<member name="JavaScriptBridge" type="JavaScriptBridge" setter="" getter="">
-			The [JavaScriptBridge] singleton.
-			[b]Note:[/b] Only implemented on the Web platform.
-		</member>
 		<member name="MCPBridge" type="MCPBridge" setter="" getter="">
 			The [MCPBridge] singleton.
 		</member>

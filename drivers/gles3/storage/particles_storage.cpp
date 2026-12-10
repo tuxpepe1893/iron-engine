@@ -1033,16 +1033,9 @@ void ParticlesStorage::_particles_reverse_lifetime_sort(Particles *particles) {
 
 	ParticleInstanceData2D *particle_array;
 	uint32_t buffer_size = particles->amount * sizeof(ParticleInstanceData2D);
-#ifndef __EMSCRIPTEN__
 	particle_array = static_cast<ParticleInstanceData2D *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, buffer_size, GL_MAP_READ_BIT | GL_MAP_WRITE_BIT));
 
 	ERR_FAIL_NULL(particle_array);
-#else
-	LocalVector<ParticleInstanceData2D> particle_vector;
-	particle_vector.resize(particles->amount);
-	particle_array = particle_vector.ptr();
-	godot_webgl2_glGetBufferSubData(GL_ARRAY_BUFFER, 0, buffer_size, particle_array);
-#endif
 
 	uint32_t lifetime_split = (MIN(int(particles->amount * particles->sort_buffer_phase), particles->amount - 1) + 1) % particles->amount;
 	for (uint32_t i = 0; i < lifetime_split / 2; i++) {
@@ -1053,11 +1046,7 @@ void ParticlesStorage::_particles_reverse_lifetime_sort(Particles *particles) {
 		SWAP(particle_array[lifetime_split + i], particle_array[particles->amount - 1 - i]);
 	}
 
-#ifndef __EMSCRIPTEN__
 	glUnmapBuffer(GL_ARRAY_BUFFER);
-#else
-	glBufferSubData(GL_ARRAY_BUFFER, 0, buffer_size, particle_vector.ptr());
-#endif
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 

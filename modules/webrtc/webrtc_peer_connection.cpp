@@ -30,10 +30,6 @@
 
 #include "webrtc_peer_connection.h"
 
-#ifdef WEB_ENABLED
-#include "webrtc_peer_connection_js.h"
-#endif
-
 #include "webrtc_peer_connection_extension.h"
 
 #include "core/object/class_db.h"
@@ -46,9 +42,6 @@ void WebRTCPeerConnection::set_default_extension(const StringName &p_extension) 
 }
 
 WebRTCPeerConnection *WebRTCPeerConnection::create(bool p_notify_postinitialize) {
-#ifdef WEB_ENABLED
-	return static_cast<WebRTCPeerConnection *>(ClassDB::creator<WebRTCPeerConnectionJS>(p_notify_postinitialize));
-#else
 	if (default_extension == StringName()) {
 		WARN_PRINT_ONCE("No default WebRTC extension configured.");
 		return static_cast<WebRTCPeerConnection *>(ClassDB::creator<WebRTCPeerConnectionExtension>(p_notify_postinitialize));
@@ -60,7 +53,6 @@ WebRTCPeerConnection *WebRTCPeerConnection::create(bool p_notify_postinitialize)
 		obj = ClassDB::instantiate_without_postinitialization(default_extension);
 	}
 	return Object::cast_to<WebRTCPeerConnectionExtension>(obj);
-#endif
 }
 
 void WebRTCPeerConnection::_bind_methods() {

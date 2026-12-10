@@ -1280,7 +1280,7 @@ void iron_cli_register_process_commands() {
 		c.name = "export preset add";
 		c.group = "export";
 		c.summary = "Create an export preset in export_presets.cfg with the platform's default options.";
-		c.description = "Uses the engine's own export classes, as the editor's Export dialog does. <platform> is a platform name as `export preset add` lists it when it is unknown: Linux, Windows Desktop, macOS, Web, Android or iOS (case-insensitive, a unique prefix such as `windows` works). The first preset of a platform becomes its runnable one; --runnable makes this one it.";
+		c.description = "Uses the engine's own export classes, as the editor's Export dialog does. <platform> is a platform name as `export preset add` lists it when it is unknown: Linux, Windows Desktop, macOS, Android or iOS (case-insensitive, a unique prefix such as `windows` works). The first preset of a platform becomes its runnable one; --runnable makes this one it.";
 		c.needs_project = true;
 		c.positionals.push_back(pos("name", IronCLI::ARG_STRING, "Name of the new preset."));
 		c.positionals.push_back(pos("platform", IronCLI::ARG_STRING, "Export platform."));

@@ -1700,8 +1700,6 @@ def main():
         assert windows["platform"] == "Windows Desktop", windows
         r2.iron("export", "preset", "add", "Linux Test", "linux", cwd=proj, expect="already_exists")
         bad = r2.iron("export", "preset", "add", "Odd", "plan9", cwd=proj, expect="invalid_value")
-        amb = r2.iron("export", "preset", "add", "Odd2", "w", cwd=proj, expect="invalid_value")
-        assert "platforms" in (amb.get("error", {}).get("details") or {}), amb
         assert "Linux" in bad["error"]["details"]["platforms"], bad
         names = [p["name"] for p in r2.iron("export", "presets", cwd=proj)["result"]["presets"]]
         assert names == ["Linux Test", "Win"], names

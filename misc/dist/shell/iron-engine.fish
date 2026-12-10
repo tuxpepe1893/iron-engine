@@ -25,7 +25,7 @@
 
 function iron_rendering_method_args
     # Use a function instead of a fixed string to customize the argument descriptions.
-    echo -e "gl_compatibility\tLow-end desktop, mobile and web renderer"
+    echo -e "gl_compatibility\tLow-end desktop and mobile renderer"
     echo -e "dummy\tDummy renderer"
 end
 

@@ -192,13 +192,13 @@ public enum NetworkTransportKind
     /// <summary>UDP via ENet (default, desktop).</summary>
     ENet,
 
-    /// <summary>WebSocket (works in web exports as a client).</summary>
+    /// <summary>WebSocket.</summary>
     WebSocket,
 
     /// <summary>
     /// WebRTC data channels (peer-to-peer, NAT traversal through ICE). Clients join with <c>webrtc://host:port</c>; the
-    /// host serves the signaling on the lobby port. Needs a WebRTC implementation: built in on web exports, the
-    /// webrtc-native extension on desktop.
+    /// host serves the signaling on the lobby port. Needs a WebRTC implementation: provided by the
+    /// webrtc-native extension.
     /// </summary>
     WebRTC,
 }

@@ -124,7 +124,6 @@ class ReleaseNoticesTests(unittest.TestCase):
         for path in (
             "platform/macos/platform_macos_builders.py",
             "platform_methods.py",  # iOS template
-            "platform/web/emscripten_helpers.py",
             "misc/iron/package_macos.py",
         ):
             with self.subTest(path=path):

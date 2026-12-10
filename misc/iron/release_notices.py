@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage the licence and notice files that every Iron Engine binary release must carry.
 
-One list of files for all packaging steps (macOS bundles, iOS/macOS/Web templates, Linux and Windows archives, the
+One list of files for all packaging steps (macOS bundles, iOS/macOS templates, Linux and Windows archives, the
 release scripts of other platforms). It covers:
 
 * the root notices: LICENSE.txt, COPYRIGHT.txt, AUTHORS.md, REDOT_AUTHORS.md, THIRD_PARTY_NOTICES.md,
