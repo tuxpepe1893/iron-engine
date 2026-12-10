@@ -384,7 +384,7 @@ def main():
                 ("edge_collapse", edges(0), {}),
                 ("edge_dissolve", edges(0), {}),
                 ("edge_bevel", edges(0), {"width": 0.3, "segments": 2}),
-                                ("edge_hard", edges(0, 1), {}),
+                ("edge_hard", edges(0, 1), {}),
                 ("edge_soft", edges(0, 1), {}),
                 ("edge_delete", edges(0), {}),
                 ("edge_quick_bevel", edges(0), {}),

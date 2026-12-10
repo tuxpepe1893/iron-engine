@@ -734,6 +734,7 @@ private:
 	Vector3 get_pivot_position() const; // The installed pivot, else the center of the selection.
 	void set_pivot(const Pivot &p_pivot);
 	void _set_pivot(bool p_installed, const Vector3 &p_position, int p_index);
+	void _sync_pivot_nodes();
 	void reset_pivot();
 	void commit_pivot(const Pivot &p_before, const String &p_name);
 	void run_pivot_operation(Operation p_op);

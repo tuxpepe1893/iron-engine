@@ -152,6 +152,15 @@ TEST_CASE("[SceneTree][PolygonMesh] Decomposition does not depend on the size of
 	}
 }
 
+TEST_CASE("[Mesh] Convex decomposition resolution is clamped") {
+	Ref<MeshConvexDecompositionSettings> settings;
+	settings.instantiate();
+	settings->set_resolution(4'000'000'000u);
+	CHECK(settings->get_resolution() == 1'000'000);
+	settings->set_resolution(1);
+	CHECK(settings->get_resolution() == 10'000);
+}
+
 TEST_CASE("[SceneTree][PolygonMesh] Nodraw faces still decompose into the same hulls") {
 	if (!Mesh::convex_decomposition_function) {
 		return;

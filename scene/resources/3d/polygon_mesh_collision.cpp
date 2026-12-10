@@ -117,8 +117,9 @@ Vector<Ref<Shape3D>> PolygonMesh::bake_decomposed_shapes(int p_max_hulls) const 
 		settings->set_max_convex_hulls(p_max_hulls);
 		settings->set_max_concavity(0.0025);
 		// V-HACD splits a part only when its concavity exceeds the volume of the voxels on its surface, which shrinks with the
-		// voxel size. At the default resolution a small, thick concave piece (an L of 1 m arms) never does and stays one hull.
-		settings->set_resolution(1'000'000);
+		// voxel size. At the default resolution a small, thick concave piece (an L of 1 m arms) never does and stays one hull. 300000 splits it (150000 does not) and
+		// bakes in well under a second; 1000000 takes about 3 s per bake, too long for a bake that reruns on every vertex edit.
+		settings->set_resolution(300'000);
 		// The collision faces, not the render bake: nodraw faces collide.
 		Array arrays;
 		arrays.resize(Mesh::ARRAY_MAX);

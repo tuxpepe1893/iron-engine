@@ -350,6 +350,14 @@ void MappingEditorPlugin::sync_selection_record() {
 	}
 }
 
+// The plugin's own moves (rotate about the pivot, Set Origin To Pivot, and their undo and redo) keep the pivot, which
+// stays a valid world position. They call this after moving the nodes so poll_pivot_nodes does not see a foreign move.
+void MappingEditorPlugin::_sync_pivot_nodes() {
+	for (PolygonMeshInstance3D *node : get_selected_meshes()) {
+		pivot_node_transforms[node->get_instance_id()] = node->get_global_transform();
+	}
+}
+
 void MappingEditorPlugin::poll_pivot_nodes() {
 	HashMap<ObjectID, Transform3D> now;
 	bool moved = false;
@@ -1222,6 +1230,7 @@ void MappingEditorPlugin::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("_set_element_selection", "node", "tool", "ids"), &MappingEditorPlugin::_set_element_selection);
 	// Target of the pivot undo steps.
 	ClassDB::bind_method(D_METHOD("_set_pivot", "installed", "position", "index"), &MappingEditorPlugin::_set_pivot);
+	ClassDB::bind_method(D_METHOD("_sync_pivot_nodes"), &MappingEditorPlugin::_sync_pivot_nodes);
 	ClassDB::bind_method(D_METHOD("_export_file_selected", "path"), &MappingEditorPlugin::_export_file_selected);
 	ClassDB::bind_method(D_METHOD("_import_file_selected", "path"), &MappingEditorPlugin::_import_file_selected);
 }

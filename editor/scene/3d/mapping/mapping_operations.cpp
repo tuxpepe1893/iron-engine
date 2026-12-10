@@ -1369,6 +1369,8 @@ void MappingEditorPlugin::run_object_operation(Operation p_op) {
 				ur->add_do_method(n, "set_transform", new_xform);
 				ur->add_undo_method(n, "set_transform", old_xform);
 			}
+			ur->add_do_method(this, "_sync_pivot_nodes");
+			ur->add_undo_method(this, "_sync_pivot_nodes");
 			ur->commit_action();
 		} break;
 		case OP_OBJECT_MERGE: {
