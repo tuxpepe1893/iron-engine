@@ -41,8 +41,8 @@
   },
   "sbox-public-hotload": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
-    "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
-    "note": "Same repository as sbox-public, pinned separately for the hot reload code ported into Iron.HotReload (Sandbox.Hotload object-graph migration, the Sandbox.Compiling incremental compiler and the ILHotload change classification). MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd); ported files carry a header naming their s&box path at this revision. Iron applies the fixes that fit its copy-based migration (delegate rebinding, type-confusion checks, positional record defaults); the s&box sandbox access rules, archive and disk caches and the in-place upgrade bookkeeping are not ported. Ported, not vendored."
+    "revision": "342a97b8154ea6bd6dbb1aad52479cecc5b68201",
+    "note": "Same repository as sbox-public, pinned separately for the hot reload code ported into Iron.HotReload (Sandbox.Hotload object-graph migration, the Sandbox.Compiling incremental compiler and the ILHotload change classification). MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd); ported files carry a header naming their s&box path at this revision. Iron applies the fixes that fit its copy-based migration (delegate rebinding, type-confusion checks, positional record defaults); the s&box sandbox access rules, archive and disk caches and the in-place upgrade bookkeeping are not ported. Synced to 342a97b8 (2026-12-10) for the range d8a8c6ce..342a97b8: the unreadable-source failure of Compiler.Build/SyntaxTree (81484367) is ported (ZHR0005); ILHotload.cs (a GetOrCreate refactor of its detour table) does not apply because Iron classifies changes and applies deltas through Roslyn and the runtime, with no detours. Ported, not vendored."
   },
   "redot": {
     "repository": "https://github.com/Redot-Engine/redot-engine.git",
@@ -56,8 +56,8 @@
   },
   "sbox-public-mounting": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
-    "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
-    "note": "Same repository as sbox-public, pinned separately for the game content mounts ported into Iron.Mounting (engine/Sandbox.Mounting, plus Sandbox.System's AsyncPump, and the engine side in engine/Sandbox.Engine/Game/Mount and engine/Sandbox.Tools: Directory, MountInfo, MountUtility, PrefabBuilder, SceneLoader, TextureLoader.DDS, MountAsset, Utility.Mounting). MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd); ported files carry a header naming their s&box path at this revision. The Steam integration is not ported. Ported, not vendored."
+    "revision": "342a97b8154ea6bd6dbb1aad52479cecc5b68201",
+    "note": "Same repository as sbox-public, pinned separately for the game content mounts ported into Iron.Mounting (engine/Sandbox.Mounting, plus Sandbox.System's AsyncPump, and the engine side in engine/Sandbox.Engine/Game/Mount and engine/Sandbox.Tools: Directory, MountInfo, MountUtility, PrefabBuilder, SceneLoader, TextureLoader.DDS, MountAsset, Utility.Mounting). MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd); ported files carry a header naming their s&box path at this revision. The Steam integration is not ported. Synced to 342a97b8 (2026-12-10) for the range d8a8c6ce..342a97b8: BaseGameMount.IsIndexed and the lazily cut ResourceLoader.Name (81484367) are ported. Not applicable: the lazily cut RelativePath (Iron keys its index by it when a loader registers), Directory.Indexing and BaseGameMount.Index (s&box indexes mounts on game load; Iron indexes on first use), Directory.ResourceExists and the null-safe Directory.Get (152708bc, scene and map loading; Mounts.Exists covers it), the Sandbox.Tools asset, scene-editor and Workshop publish changes, and game/mounts (only the .source-sha of the sbox-mounts syncs ca79e4b1, 4deab9ed and c697510d changed, and Iron carries none of that repository). Ported, not vendored."
   },
   "sbox-public-borealis": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
