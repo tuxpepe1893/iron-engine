@@ -43,7 +43,7 @@ def main():
     )
     parser.add_argument(
         "--sequence",
-        help="comma-separated saves, one per cycle: body (edit one method body), field (add a field and edit a body), error (a compile error that must be rejected and then fixed by the next save)",
+        help="comma-separated saves, one per cycle: body (edit one method body), lambda (edit it and add a lambda to it: a delta on a runtime that supports additions), field (add a field and edit a body), error (a compile error that must be rejected and then fixed by the next save)",
     )
     parser.add_argument(
         "--compiler", choices=["auto", "service", "dotnet"], help="IRON_CSHARP_HOT_RELOAD_COMPILER for the run"
@@ -58,6 +58,35 @@ def main():
     parser.add_argument(
         "--swap-budget-ms", type=int, default=0, help="fail when a swap save takes longer (0 = no budget)"
     )
+    parser.add_argument(
+        "--defaults",
+        action="store_true",
+        help="leave IRON_CSHARP_HOT_RELOAD unset so the dotnet/hot_reload/enabled default turns hot reload on, set dotnet/hot_reload/log_level=verbose "
+        "in the project and require the migration summary of a swap in the game's output",
+    )
+    parser.add_argument(
+        "--disabled",
+        action="store_true",
+        help="run with IRON_CSHARP_HOT_RELOAD=0 and require that the game starts without hot reload (the variable beats the project setting)",
+    )
+    parser.add_argument(
+        "--inherited",
+        action="store_true",
+        help="start the game with the hot reload variables an editor exports (listed in IRON_CSHARP_SETTINGS_ENV) while the project "
+        "setting dotnet/hot_reload/enabled is off: the game must follow its own setting and start without hot reload",
+    )
+    parser.add_argument(
+        "--no-source",
+        action="store_true",
+        help="leave IRON_CSHARP_HOT_RELOAD unset and delete the .csproj after the build: the game must load the assembly "
+        "the plain way, warn that hot reload is off and still run",
+    )
+    parser.add_argument(
+        "--library",
+        action="store_true",
+        help="a two-project solution: the game references a class library (ProjectReference) and every save edits the library, "
+        "which the in-process compiler must compile, watch and reload together with the game",
+    )
     parser.add_argument("--json", type=Path, help="write the per-cycle latency records here")
     args = parser.parse_args()
 
@@ -67,7 +96,7 @@ def main():
     if args.failure_first and (not sequence or sequence[0] != "error"):
         sequence.insert(0, "error")
     for token in sequence:
-        if token not in ("body", "field", "error"):
+        if token not in ("body", "lambda", "field", "error"):
             parser.error(f"unknown save '{token}' in --sequence")
     versions = sum(1 for token in sequence if token != "error")
     if versions == 0 or sequence[-1] == "error":
@@ -85,11 +114,22 @@ def main():
         entry = next(name for name in archive.namelist() if name.endswith("/Godot.SourceGenerators.dll"))
         generator.write_bytes(archive.read(entry))
     source = Path(__file__).with_name("Live.cs").read_text()
+    library = project.with_name(project.name + "-lib")
+    lib_source = "public static class LiveLib\n{\n    public static int Version() => 1;\n}\n"
+    if args.library:
+        library.mkdir()
+        (library / "LiveLib.cs").write_text(lib_source)
+        (library / "LiveLib.csproj").write_text(
+            '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>'
+        )
+        source = source.replace("private int Version() => 1;", "private int Version() => LiveLib.Version();")
+    reference = f'<ProjectReference Include="{escape(str(library / "LiveLib.csproj"))}" />' if args.library else ""
     if args.editor:
         source = source.replace("public partial class Live", "[Tool]\npublic partial class Live")
     (project / "Live.cs").write_text(source)
+    log_level = 'hot_reload/log_level="verbose"\n' if args.defaults else 'hot_reload/enabled=false\n' if args.inherited else ""
     (project / "project.iron").write_text(
-        'config_version=5\n_custom_features="dotnet"\n[application]\nconfig/name="IronHotReloadLive"\nconfig/features=PackedStringArray("C#", "GL Compatibility")\nrun/main_scene="res://Live.tscn"\n[dotnet]\nproject/assembly_name="IronHotReloadLive"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
+        f'config_version=5\n_custom_features="dotnet"\n[application]\nconfig/name="IronHotReloadLive"\nconfig/features=PackedStringArray("C#", "GL Compatibility")\nrun/main_scene="res://Live.tscn"\n[dotnet]\nproject/assembly_name="IronHotReloadLive"\n{log_level}[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
     )
     (project / "Live.tscn").write_text(
         '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://Live.cs" id="1"]\n[node name="Live" type="Node3D"]\nscript = ExtResource("1")\n'
@@ -99,7 +139,7 @@ def main():
 <ItemGroup><Compile Include="Live.cs" /><CompilerVisibleProperty Include="GodotProjectDir" />
 <Reference Include="GodotSharp"><HintPath>{escape(str(managed / "GodotSharp.dll"))}</HintPath></Reference>
 <Reference Include="Iron.HotReload"><HintPath>{escape(str(managed / "Iron.HotReload.dll"))}</HintPath></Reference>
-<Analyzer Include="{escape(str(generator))}" /></ItemGroup></Project>''')
+<Analyzer Include="{escape(str(generator))}" />{reference}</ItemGroup></Project>''')
     build = subprocess.run(
         ["dotnet", "build", str(project / "IronHotReloadLive.csproj"), "--nologo"],
         cwd=ROOT,
@@ -115,6 +155,15 @@ def main():
         IRON_CSHARP_HOT_RELOAD="1",
         IRON_CSHARP_PROJECT=str(project / "IronHotReloadLive.csproj"),
     )
+    if args.defaults or args.no_source:
+        del env["IRON_CSHARP_HOT_RELOAD"]
+    if args.no_source:
+        del env["IRON_CSHARP_PROJECT"]
+        (project / "IronHotReloadLive.csproj").unlink()
+    if args.disabled:
+        env["IRON_CSHARP_HOT_RELOAD"] = "0"
+    if args.inherited:
+        env["IRON_CSHARP_SETTINGS_ENV"] = "IRON_CSHARP_HOT_RELOAD"
     if args.compiler:
         env["IRON_CSHARP_HOT_RELOAD_COMPILER"] = args.compiler
     command = [str(engine), "--headless", "--path", str(project)]
@@ -139,7 +188,10 @@ def main():
             return text + "\n#error intentional reload compiler failure\n"
         if token == "field":
             state["added"] = True
-        text = text.replace("private int Version() => 1;", f"private int Version() => {version};")
+        if token == "lambda":
+            text = text.replace("private int Version() => 1;", f"private int Version() {{ System.Func<int, int> twice = x => x * 2; return twice({version}) / 2; }}")
+        else:
+            text = text.replace("private int Version() => 1;", f"private int Version() => {version};")
         if state["added"]:
             text = text.replace(
                 "private int AddedValue() => 0;", "private int _added = 99;\n    private int AddedValue() => _added;"
@@ -153,10 +205,23 @@ def main():
     failure = None
     deadline = time.monotonic() + 120 * len(sequence)
 
+    def render_library(token, version):
+        if token == "error":
+            return lib_source + "\n#error intentional reload compiler failure\n"
+        if token == "field":
+            state["added"] = True
+        text = lib_source.replace("Version() => 1;", f"Version() => {version};")
+        if state["added"]:
+            text = text.replace("public static int Version()", "public static int Added = 99;\n    public static int Version()")
+        return text
+
     def save(index):
         token = sequence[index]
         version = state["version"] + (0 if token == "error" else 1)
-        (project / "Live.cs").write_text(render(token, version))
+        if args.library:
+            (library / "LiveLib.cs").write_text(render_library(token, version))
+        else:
+            (project / "Live.cs").write_text(render(token, version))
         saved = time.time()
         if token != "error":
             state["version"] = version
@@ -190,6 +255,17 @@ def main():
                 print(line, end="", flush=True)
                 log.write(line)
                 log.flush()
+                if (args.disabled or args.inherited) and "IRON_HOT_RELOAD_LIVE_READY" in line:
+                    if "C# hot reload ready" in (project / "runtime.log").read_text():
+                        raise RuntimeError(f"Hot reload started although it is turned off; evidence: {project}")
+                    print("LIVE_DISABLED hot reload stayed off", flush=True)
+                    return
+                if args.no_source and "IRON_HOT_RELOAD_LIVE_READY" in line:
+                    text = (project / "runtime.log").read_text()
+                    if "C# hot reload ready" in text or "C# hot reload is off: the source project" not in text:
+                        raise RuntimeError(f"A project without a .csproj must run with a warning and no hot reload; evidence: {project}")
+                    print("LIVE_NO_SOURCE game ran without hot reload", flush=True)
+                    return
                 if "IRON_HOT_RELOAD_LIVE_READY" in line and not started:
                     started = True
                     if args.compiler == "dotnet":
@@ -255,7 +331,12 @@ def main():
         process.wait(timeout=15)
         if process.returncode != 0:
             raise RuntimeError(f"Live reload process exited with {process.returncode}")
+        if args.library and "2 project(s)" not in (project / "runtime.log").read_text():
+            raise RuntimeError(f"The in-process compiler did not compile the library project; evidence: {project}")
         check_budgets(args, records, project)
+        if args.defaults and any(r["kind"] == "swap" for r in records):
+            if not re.search(r"C# hot reload: Migrated \d+ instances", (project / "runtime.log").read_text()):
+                raise RuntimeError(f"No migration summary in the output of a swap with log_level=verbose; evidence: {project}")
         if args.json:
             args.json.write_text(json.dumps(records, indent=2))
         (project / "latency.json").write_text(json.dumps(records, indent=2))
@@ -286,8 +367,8 @@ def check_budgets(args, records, project):
     for record in records:
         latency = record["saved_to_applied_ms"]
         label = f"cycle {record['index'] + 1} ({record['token']}, {record['kind']})"
-        if record["token"] == "body" and args.require_delta and record["kind"] != "delta":
-            problems.append(f"{label}: a method-body save was applied as {record['kind']}, not as a delta")
+        if record["token"] in ("body", "lambda") and args.require_delta and record["kind"] != "delta":
+            problems.append(f"{label}: a method-body or lambda save was applied as {record['kind']}, not as a delta")
         if record["kind"] == "delta":
             if latency > args.delta_budget_ms:
                 problems.append(f"{label}: {latency} ms exceeds the {args.delta_budget_ms} ms delta budget")

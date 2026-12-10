@@ -54,6 +54,7 @@ public static class SharedReloadMessage
                     delta.ModuleName, delta.ModuleVersionId.ToString("N"), delta.Metadata, delta.IL, delta.Pdb,
                     string.Join(',', delta.UpdatedMethods), string.Join(',', delta.UpdatedTypes),
                     string.Join('\n', delta.Edits.Select(e => (int)e.Kind + "|" + e.Member)), (double)delta.Sequence,
+                    string.Join(' ', delta.RequiredCapabilities ?? Array.Empty<string>()),
                 }).ToArray();
             default:
                 return common;
@@ -82,13 +83,14 @@ public static class SharedReloadMessage
                         GenerationDirectory = Text(data, 5), Reason = reason, ChangedAtUtc = changed, Stages = common.ReloadStages, Diagnostics = common.Diagnostics,
                     });
                 case Delta:
-                    if (data.Count < 14 || data[7] is not byte[] metadata || data[8] is not byte[] il || data[9] is not byte[] pdb) return null;
+                    if (data.Count < 15 || data[7] is not byte[] metadata || data[8] is not byte[] il || data[9] is not byte[] pdb) return null;
                     var edits = Text(data, 12).Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line =>
                     {
                         var parts = line.Split('|', 2);
                         return new DeltaEdit((DeltaEditKind)int.Parse(parts[0], CultureInfo.InvariantCulture), parts.Length > 1 ? parts[1] : "");
                     }).ToArray();
-                    var delta = new ReloadDelta(Text(data, 5), Guid.Parse(Text(data, 6)), metadata, il, pdb, Ints(Text(data, 10)), Ints(Text(data, 11)), edits, (int)Number(data, 13));
+                    var delta = new ReloadDelta(Text(data, 5), Guid.Parse(Text(data, 6)), metadata, il, pdb, Ints(Text(data, 10)), Ints(Text(data, 11)), edits, (int)Number(data, 13),
+                        Text(data, 14).Split(' ', StringSplitOptions.RemoveEmptyEntries));
                     return (number, new ReloadUpdate(0, ReloadUpdateKind.Delta)
                     {
                         Delta = delta, Reason = reason, ChangedAtUtc = changed, Stages = common.ReloadStages, Diagnostics = common.Diagnostics,

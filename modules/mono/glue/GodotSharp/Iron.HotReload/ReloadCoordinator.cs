@@ -68,29 +68,24 @@ public sealed class ReloadCoordinator : IDisposable
             return Result(ReloadStatus.WaitingForSafePoint, "", "Another reload is in progress (" + ReloadSerialization.CurrentOwner + ").", TimeSpan.Zero);
         var leases = new Stack<IDisposable>();
         var timer = Stopwatch.StartNew();
+        var outgoing = _active!;
+        MethodInfo[] failureHooks = [];
+        ReloadResult result;
         try
         {
-            foreach (var participant in _participants.Concat(HotReload.GetParticipants()).Distinct())
-            {
-                if (!participant.TryPause(out var lease))
-                {
-                    lease?.Dispose();
-                    return Result(ReloadStatus.WaitingForSafePoint, "", "Managed work has not reached a safe point.", timer.Elapsed);
-                }
-                if (lease == null)
-                    throw new InvalidOperationException("Paused participants must return a lease.");
-                leases.Push(lease);
-            }
-            return Swap(completedGeneration, timer);
+            // The game stops its own work before the pause: a worker it waits for may itself need the gate to finish.
+            foreach (var hook in outgoing.StaticHooks<BeforeReloadAttribute>()) Invoke(hook);
+            failureHooks = outgoing.StaticHooks<ReloadFailedAttribute>();
+            result = PauseAndSwap(completedGeneration, timer, leases);
         }
         catch (AggregateException exception)
         {
             _faulted = true;
-            return Result(ReloadStatus.Faulted, "", exception.ToString(), timer.Elapsed);
+            result = Result(ReloadStatus.Faulted, "", exception.ToString(), timer.Elapsed);
         }
         catch (Exception exception)
         {
-            return Result(ReloadStatus.Rejected, "", exception.Message, timer.Elapsed);
+            result = Result(ReloadStatus.Rejected, "", exception.Message, timer.Elapsed);
         }
         finally
         {
@@ -102,6 +97,33 @@ public sealed class ReloadCoordinator : IDisposable
                 catch (Exception exception) { _faulted = true; _reportError(exception); }
             }
         }
+        // The old generation is still the active one after a rollback, so its hooks can restart what the before hooks stopped.
+        if (result.Status != ReloadStatus.Applied && !_faulted && ReferenceEquals(_active, outgoing))
+            foreach (var hook in failureHooks) Invoke(hook);
+        return result;
+    }
+
+    private ReloadResult PauseAndSwap(string completedGeneration, Stopwatch timer, Stack<IDisposable> leases)
+    {
+        foreach (var participant in _participants.Concat(HotReload.GetParticipants()).Distinct())
+        {
+            if (!participant.TryPause(out var lease))
+            {
+                lease?.Dispose();
+                return Result(ReloadStatus.WaitingForSafePoint, "", "Managed work has not reached a safe point.", timer.Elapsed);
+            }
+            if (lease == null)
+                throw new InvalidOperationException("Paused participants must return a lease.");
+            leases.Push(lease);
+        }
+        return Swap(completedGeneration, timer);
+    }
+
+    // A game hook must never fail or abort a reload.
+    private void Invoke(MethodInfo hook)
+    {
+        try { hook.Invoke(null, null); }
+        catch (Exception exception) { _reportError(exception is TargetInvocationException { InnerException: { } inner } ? inner : exception); }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

@@ -61,6 +61,31 @@ public sealed class HostBoxAdapter : IReloadAdapter
     }
 }
 
+/// <summary>A persistent host object that scripts subclass, like a GodotObject.</summary>
+public class HostNode { public int Id; }
+
+/// <summary>A persistent host object that takes part in reloads itself.</summary>
+public sealed class ManagedHostNode : HostNode, IHotloadManaged
+{
+    public int Persists;
+    public void Persisted() => Persists++;
+}
+
+/// <summary>What HotReloadBridge does for GodotObject: keep a node of an unchanged type, copy a script node into a detached candidate.</summary>
+public sealed class HostNodeAdapter : IReloadAdapter
+{
+    public bool CanMigrate(Type type) => typeof(HostNode).IsAssignableFrom(type);
+
+    public object Migrate(object source, Type destination, MigrationContext context, string path)
+    {
+        if (source.GetType() == destination) return source;
+        var candidate = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(destination);
+        context.Register(source, candidate);
+        context.MigrateFields(source, candidate, path, typeof(HostNode));
+        return candidate;
+    }
+}
+
 public class Root(object? value) : IReloadRoot
 {
     public object? Value = value;

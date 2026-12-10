@@ -68,6 +68,8 @@ internal static class Suites
             ("property accessors", Accessors),
             ("constructor body", ConstructorBody),
             ("lambda body", LambdaBody),
+            ("a body edit that adds lambdas and closures is applied without a swap", AddedLambdas),
+            ("a generic body edit is applied when the runtime reports GenericUpdateMethod", GenericWithCapability),
             ("async method body, with a state machine in flight", AsyncBody),
             ("async method with optional parameters (the compiler re-emits their default values)", AsyncOptionalParameters),
             ("two methods in one delta", TwoMethods),
@@ -193,6 +195,50 @@ internal static class Suites
         var created = (Func<int>)T.Call(a, "MakeLambda")!;
         T.Equal(10 + 10 + 200, created(), "a lambda created after the edit runs the new body");
         Console.WriteLine($"        (a lambda delegate created before the edit now returns {existing()}: {(existing() == 220 ? "new" : "old")} body)");
+    }
+
+    private static void AddedLambdas()
+    {
+        using var s = new Scenario(Sources.Counter);
+        var type = s.Type("T.Counter");
+        var a = T.New(type);
+        T.Equal(20, T.Call(a, "Instance"), "before");
+        // A lambda that captures this becomes a method of Counter itself; one that captures a local brings a new closure class and its fields.
+        var capturing = s.Edit("public int Instance() => Field * 2;", "public int Instance() { Func<int, int> f = x => x * Field; return f(3); }");
+        T.Equal(false, capturing.UpdatedMethods.Count == 0, "the delta replaces Instance");
+        T.Applied(s.Applier.Apply(capturing), "a lambda added to a method");
+        T.Equal(30, T.Call(a, "Instance"), "the added lambda runs");
+        T.Equal(10, T.Get(a, "Field"), "the instance keeps its state");
+        var closure = s.Edit("return f(3); }", "int k = 5; Func<int, int> g = x => x + k; return f(3) + g(1); }");
+        T.Applied(s.Applier.Apply(closure), "a closure over a local added to the same method");
+        T.Equal(36, T.Call(a, "Instance"), "the closure runs");
+        T.Applied(s.Apply("x + k", "x + k + 100"), "the added lambdas can be edited again");
+        T.Equal(136, T.Call(a, "Instance"), "the edited closure runs");
+    }
+
+    private static void GenericWithCapability()
+    {
+        const string from = "public static T Identity<T>(T value) { return value; }";
+        const string to = "public static T Identity<T>(T value) { return typeof(T) == typeof(int) ? (T)(object)42 : value; }";
+        // A runtime that does not report GenericUpdateMethod: generic code is refused, whatever the compiler classified the edit as.
+        using (var s = new Scenario(Sources.Counter, backend: new FakeBackend()))
+        {
+            var delta = s.Edit(from, to);
+            T.Refused(s.Applier.Check(delta), DeltaRefusal.Generic, "generic method body (check)");
+            T.Refused(s.Applier.Apply(delta), DeltaRefusal.Generic, "generic method body");
+            T.Refused(s.Applier.Apply(delta with { Edits = new[] { new DeltaEdit(DeltaEditKind.MethodBody, "T.Counter.Identity") } }), DeltaRefusal.Generic, "generic method hidden as a body edit");
+            T.Equal(7, ((MethodInfo)s.Type("T.Counter").GetMethod("Identity")!).MakeGenericMethod(typeof(int)).Invoke(null, new object[] { 7 }), "nothing applied");
+        }
+        // This runtime reports it, so the body is patched in place, for instantiations that already ran too.
+        T.Check(DeltaPolicy.HasCapability(DeltaApplier.RuntimeCapabilities, "GenericUpdateMethod"), "the runtime reports GenericUpdateMethod: " + DeltaApplier.RuntimeCapabilities);
+        using (var s = new Scenario(Sources.Counter))
+        {
+            var identity = s.Type("T.Counter").GetMethod("Identity")!;
+            T.Equal(7, identity.MakeGenericMethod(typeof(int)).Invoke(null, new object[] { 7 }), "before");
+            T.Applied(s.Applier.Apply(s.Edit(from, to)), "a generic method body with GenericUpdateMethod");
+            T.Equal(42, identity.MakeGenericMethod(typeof(int)).Invoke(null, new object[] { 7 }), "the instantiation that already ran uses the new body");
+            T.Equal("a", identity.MakeGenericMethod(typeof(string)).Invoke(null, new object[] { "a" }), "another instantiation");
+        }
     }
 
     private static void AsyncBody()
@@ -455,7 +501,6 @@ internal static class Suites
         Rude("new type", "public int Two() => 1;\n    }", "public int Two() => 1;\n    }\n    public class Added { public int X() => 1; }", DeltaRefusal.RudeEdit);
         Rude("new method (what a signature change adds)", "public int Two() => 1;", "public int Two() => 1; public int Three(int x) => x;", DeltaRefusal.RudeEdit);
         Rude("attribute on a field (exports and signals are attributes)", "public int Field = 10;", "[Obsolete] public int Field = 10;", DeltaRefusal.ScriptVisible);
-        Rude("generic method body", "public static T Identity<T>(T value) { return value; }", "public static T Identity<T>(T value) { var v = value; return v; }", DeltaRefusal.Generic);
     }
 
     private static void MislabelledDelta()
@@ -472,7 +517,6 @@ internal static class Suites
         Lie("field hidden as a body edit", "public string Marker;", "public string Marker; public int Extra = 3;", DeltaRefusal.RudeEdit);
         Lie("method hidden as a body edit", "public int Two() => 1;", "public int Two() => 1; public int Three(int x) => x;", DeltaRefusal.RudeEdit);
         Lie("attribute hidden as a body edit", "public int Field = 10;", "[Obsolete] public int Field = 10;", DeltaRefusal.ScriptVisible);
-        Lie("generic method hidden as a body edit", "public static T Identity<T>(T value) { return value; }", "public static T Identity<T>(T value) { var v = value; return v; }", DeltaRefusal.Generic);
     }
 
     private static void Garbage()
@@ -514,11 +558,22 @@ internal static class Suites
             T.Refused(s.Applier.Apply(s.Edit(edit.Item1, edit.Item2)), DeltaRefusal.RuntimeUnsupported, "unsupported");
         using (var s = new Scenario(Sources.Counter, backend: new FakeBackend { Capabilities = "" }))
             T.Refused(s.Applier.Apply(s.Edit(edit.Item1, edit.Item2)), DeltaRefusal.MissingCapability, "no capabilities");
+        using (var s = new Scenario(Sources.Counter, backend: new FakeBackend { Capabilities = "Baseline" }))
+        {
+            var lambda = s.Edit("public int Instance() => Field * 2;", "public int Instance() { Func<int, int> f = x => x * Field; return f(3); }") with { RequiredCapabilities = new[] { "AddMethodToExistingType" } };
+            T.Refused(s.Applier.Apply(lambda), DeltaRefusal.MissingCapability, "a delta that needs a capability the runtime does not report");
+            T.Equal(20, T.Call(T.New(s.Type("T.Counter")), "Instance"), "nothing applied");
+        }
         var attached = new FakeBackend { DebuggerAttached = true };
         using (var s = new Scenario(Sources.Counter, backend: attached))
         {
             var delta = s.Edit(edit.Item1, edit.Item2);
-            T.Refused(s.Applier.Apply(delta), DeltaRefusal.DebuggerAttached, "debugger attached");
+            var first = s.Applier.Apply(delta);
+            T.Refused(first, DeltaRefusal.DebuggerAttached, "debugger attached");
+            T.Check(first.Reason!.Contains("IRON_CSHARP_HOT_RELOAD_DELTA_DEBUGGER=allow"), "the first refusal explains how to apply deltas anyway: " + first.Reason);
+            var second = s.Applier.Apply(delta);
+            T.Refused(second, DeltaRefusal.DebuggerAttached, "debugger attached again");
+            T.Equal("a debugger is attached", second.Reason, "the explanation is given once");
             T.Equal(0, attached.Calls, "the runtime was not asked");
             T.Equal(1, T.CallStatic(s.Type("T.Counter"), "Static"), "unchanged");
         }

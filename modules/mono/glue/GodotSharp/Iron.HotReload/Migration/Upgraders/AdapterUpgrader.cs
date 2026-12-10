@@ -46,13 +46,17 @@ internal sealed class AdapterUpgrader : Hotload.InstanceUpgrader
         if (newType == null)
         {
             Discard($"live type {oldType.ToSimpleString()} was removed");
+            GetUpgrader<DefaultUpgrader>().NotifyRemoved(oldInstance);
             newInstance = null;
             return true;
         }
         var owner = Hotload.Owner ?? throw new InvalidOperationException("Adapters require a migration context.");
         newInstance = adapter.Migrate(oldInstance, newType, owner, CurrentPath?.ToString() ?? "root");
         if (!oldType.IsValueType && newInstance != null)
+        {
             AddCachedInstance(oldInstance, newInstance);
+            if (ReferenceEquals(oldInstance, newInstance)) GetUpgrader<DefaultUpgrader>().NotifyPersisted(oldInstance);
+        }
         return true;
     }
 

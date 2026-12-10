@@ -200,6 +200,7 @@ public:
 	void set_breakpoint(const String &p_path, int p_line, bool p_enabled);
 	void reload_all_scripts();
 	void reload_scripts(const Vector<String> &p_script_paths);
+	void reload_cached_files(const PackedStringArray &p_resources);
 
 	// Remote inspector/edit.
 	void request_remote_tree();

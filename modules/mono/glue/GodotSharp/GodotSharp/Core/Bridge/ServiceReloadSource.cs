@@ -62,8 +62,9 @@ internal static class ServiceReloadSourceFactory
 }
 
 /// <summary>
-/// The persistent compiler as a reload source: the project is evaluated once, a file watcher feeds an incremental compiler, and every save becomes
-/// either an Edit and Continue delta (method bodies: no assembly swap, no migration) or a complete assembly generation for the coordinator to swap in.
+/// The persistent compiler as a reload source: the project and the projects it references are evaluated once, a file watcher feeds an incremental
+/// compiler per project, and every save becomes either Edit and Continue deltas (method bodies: no assembly swap, no migration) or a complete
+/// assembly generation, holding every project's assembly, for the coordinator to swap in.
 /// Deltas are a chain, so they are handed out in order and never dropped; a delta that cannot be applied makes the next update a complete assembly.
 /// </summary>
 internal sealed class ServiceReloadSource : IReloadSource
@@ -71,7 +72,9 @@ internal sealed class ServiceReloadSource : IReloadSource
     private static readonly TimeSpan SwapGate = TimeSpan.FromSeconds(10);
 
     private readonly ReloadSourceContext _context;
-    private readonly CompilerService _service;
+    private readonly CompileGroup _service;
+    // The newest compiled file of every project of the group, so a swap that rebuilds one project carries the others as they are now.
+    private readonly Dictionary<string, byte[]> _files = new();
     private readonly object _lock = new();
     private readonly Queue<(ReloadUpdate Update, Guid? Loads)> _queue = new();
     private readonly CancellationTokenSource _stop = new();
@@ -90,10 +93,12 @@ internal sealed class ServiceReloadSource : IReloadSource
         _baseGeneration = context.InitialGeneration;
         var environment = new Dictionary<string, string>();
         if (context.PackageCache != null) environment["NUGET_PACKAGES"] = context.PackageCache;
-        _service = new CompilerService(new CompilerOptions
+        _service = new CompileGroup(new CompilerOptions
         {
             ProjectPath = context.Project,
             Evaluator = new MSBuildProjectEvaluator { Configuration = context.Configuration, EnvironmentVariables = environment },
+            CacheDirectory = context.CacheDirectory,
+            RuntimeCapabilities = DeltaApplier.RuntimeCapabilities,
         });
         _service.ChangesDetected += OnChangesDetected;
         _service.CompileCompleted += Handle;
@@ -118,7 +123,7 @@ internal sealed class ServiceReloadSource : IReloadSource
             Handle(first);
             _service.StartWatching();
             _ = _service.RequestCompileAsync(null);
-            ServiceReloadSourceFactory.Log?.Invoke($"C# hot reload: in-process compiler ready ({first.FormatTimings()}; {first.Generators.Count} generators)");
+            ServiceReloadSourceFactory.Log?.Invoke($"C# hot reload: in-process compiler ready ({first.FormatTimings()}; {first.Generators.Count} generators; {_service.Projects.Count} project(s))");
             foreach (var diagnostic in first.Diagnostics.Where(d => d.Level >= DiagnosticLevel.Warning).Take(5))
                 ServiceReloadSourceFactory.Log?.Invoke("C# hot reload: " + diagnostic);
         }
@@ -196,7 +201,7 @@ internal sealed class ServiceReloadSource : IReloadSource
         lock (_lock) if (_changedAt == default) _changedAt = firstEventUtc;
     }
 
-    private void Handle(CompileResult result)
+    private void Handle(GroupResult result)
     {
         if (_disposed) return;
         DateTime changed;
@@ -232,21 +237,26 @@ internal sealed class ServiceReloadSource : IReloadSource
                     }, null, supersede: false);
                     break;
                 case CompileKind.Delta:
-                    Enqueue(new ReloadUpdate(0, ReloadUpdateKind.Delta)
-                    {
-                        Delta = ToDelta(result.Delta!),
-                        Diagnostics = diagnostics,
-                        Stages = stages,
-                        ChangedAtUtc = changed,
-                        Reason = "method bodies only",
-                    }, null, supersede: false);
+                    // One delta per changed project; each applies to its own assembly.
+                    for (var i = 0; i < result.Results.Count; i++)
+                        Enqueue(new ReloadUpdate(0, ReloadUpdateKind.Delta)
+                        {
+                            Delta = ToDelta(result.Results[i].Delta!),
+                            Diagnostics = i == 0 ? diagnostics : Array.Empty<ReloadDiagnostic>(),
+                            Stages = i == 0 ? stages : new ReloadStages(),
+                            ChangedAtUtc = changed,
+                            Reason = "method bodies only",
+                        }, null, supersede: false);
                     break;
                 default:
                     var publish = System.Diagnostics.Stopwatch.StartNew();
-                    var image = result.Image!;
-                    var entry = image.AssemblyName + ".dll";
-                    var files = new Dictionary<string, byte[]> { [entry] = image.Assembly, [image.AssemblyName + ".pdb"] = image.Pdb };
-                    var directory = GenerationArtifact.PublishFiles(_context.ArtifactDirectory, entry, files, _baseGeneration);
+                    foreach (var image in result.Results.Select(r => r.Image!))
+                    {
+                        _files[image.AssemblyName + ".dll"] = image.Assembly;
+                        _files[image.AssemblyName + ".pdb"] = image.Pdb;
+                    }
+                    var entry = _service.Projects[^1].AssemblyName + ".dll";
+                    var directory = GenerationArtifact.PublishFiles(_context.ArtifactDirectory, entry, _files, _baseGeneration);
                     _baseGeneration ??= directory;
                     var reason = !_adopted ? "baseline: the in-process compiler's build replaces the one the game started from" : result.Reason;
                     _adopted = true;
@@ -257,7 +267,7 @@ internal sealed class ServiceReloadSource : IReloadSource
                         Stages = stages with { Emit = stages.Emit + publish.Elapsed },
                         ChangedAtUtc = changed,
                         Reason = reason,
-                    }, image.Mvid, supersede: true);
+                    }, result.Results[^1].Image!.Mvid, supersede: true);
                     break;
             }
         }
@@ -299,7 +309,8 @@ internal sealed class ServiceReloadSource : IReloadSource
             "accessor" => DeltaEditKind.AccessorBody,
             _ => DeltaEditKind.MethodBody,
         }, e.ContainingType + "." + e.Name)).ToArray(),
-        delta.Generation);
+        delta.Generation,
+        delta.RequiredCapabilities);
 
     public void Dispose()
     {

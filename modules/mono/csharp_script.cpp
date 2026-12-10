@@ -116,25 +116,45 @@ void CSharpLanguage::init() {
 #endif // DEBUG_ENABLED
 
 	GLOBAL_DEF("dotnet/project/assembly_name", "");
-	GLOBAL_DEF("dotnet/hot_reload/enabled", false);
-	// Read the project preference before entering CoreCLR. Managed bindings cannot
-	// query ProjectSettings until native callback initialization is complete.
-	if (!OS::get_singleton()->has_environment("IRON_CSHARP_HOT_RELOAD") && bool(GLOBAL_GET("dotnet/hot_reload/enabled"))) {
-		OS::get_singleton()->set_environment("IRON_CSHARP_HOT_RELOAD", "1");
-	}
+	GLOBAL_DEF("dotnet/hot_reload/enabled", true);
+	GLOBAL_DEF(PropertyInfo(Variant::STRING, "dotnet/hot_reload/log_level", PROPERTY_HINT_ENUM, "off,warnings,verbose"), "warnings");
 	// Which source produces reloads: the persistent in-process compiler ("service"), plain `dotnet build` ("dotnet"),
 	// or the compiler when it is available and `dotnet build` otherwise ("auto"). Environment variables win.
 	GLOBAL_DEF(PropertyInfo(Variant::STRING, "dotnet/hot_reload/compiler", PROPERTY_HINT_ENUM, "auto,service,dotnet"), "auto");
 	// Method-body edits are applied as Edit and Continue deltas (no assembly swap) when this is on.
 	GLOBAL_DEF("dotnet/hot_reload/delta_updates", true);
-	if (!OS::get_singleton()->has_environment("IRON_CSHARP_HOT_RELOAD_COMPILER")) {
-		String compiler = GLOBAL_GET("dotnet/hot_reload/compiler");
-		if (compiler != "auto") {
-			OS::get_singleton()->set_environment("IRON_CSHARP_HOT_RELOAD_COMPILER", compiler);
-		}
+
+	// The project settings reach the managed side as environment variables. A game started by the editor inherits the
+	// editor's environment, so the variables derived from settings are listed in IRON_CSHARP_SETTINGS_ENV and dropped
+	// again here: each process recomputes them from the settings it reads, and only variables the user set stay.
+	for (const String &derived : OS::get_singleton()->get_environment("IRON_CSHARP_SETTINGS_ENV").split(",", false)) {
+		OS::get_singleton()->unset_environment(derived);
 	}
-	if (!OS::get_singleton()->has_environment("IRON_CSHARP_HOT_RELOAD_DELTA") && !bool(GLOBAL_GET("dotnet/hot_reload/delta_updates"))) {
-		OS::get_singleton()->set_environment("IRON_CSHARP_HOT_RELOAD_DELTA", "0");
+	Vector<String> derived_variables;
+	auto set_from_settings = [&](const String &p_name, const String &p_value) {
+		if (!OS::get_singleton()->has_environment(p_name)) {
+			OS::get_singleton()->set_environment(p_name, p_value);
+			derived_variables.push_back(p_name);
+		}
+	};
+	// Only the editor binary (the editor and the games it runs) honours the enabled setting; exported builds need the
+	// environment variable. IRON_CSHARP_HOT_RELOAD wins either way: 0 turns hot reload off.
+#ifdef TOOLS_ENABLED
+	if (bool(GLOBAL_GET("dotnet/hot_reload/enabled"))) {
+		set_from_settings("IRON_CSHARP_HOT_RELOAD", "1");
+	}
+#endif
+	// How much of the object migration of a reload (warnings, errors, slow types) is printed and shown in the editor.
+	set_from_settings("IRON_CSHARP_HOT_RELOAD_LOG", GLOBAL_GET("dotnet/hot_reload/log_level"));
+	String compiler = GLOBAL_GET("dotnet/hot_reload/compiler");
+	if (compiler != "auto") {
+		set_from_settings("IRON_CSHARP_HOT_RELOAD_COMPILER", compiler);
+	}
+	if (!bool(GLOBAL_GET("dotnet/hot_reload/delta_updates"))) {
+		set_from_settings("IRON_CSHARP_HOT_RELOAD_DELTA", "0");
+	}
+	if (!derived_variables.is_empty()) {
+		OS::get_singleton()->set_environment("IRON_CSHARP_SETTINGS_ENV", String(",").join(derived_variables));
 	}
 #ifdef TOOLS_ENABLED
 	GLOBAL_DEF("dotnet/project/solution_directory", "");

@@ -79,7 +79,11 @@ builds with physics enabled) and return `false` or `0` without them. The 3D rend
 
 ## Hot reload: one compiler per project
 
-With `IRON_CSHARP_HOT_RELOAD=1` a project's C# is recompiled on save and applied to the running game. Only one process compiles a project:
+A project's C# is recompiled on save and applied to the running game, in the editor and in games run from it. This is on by default
+(project setting `dotnet/hot_reload/enabled`, default true). `IRON_CSHARP_HOT_RELOAD` overrides the setting both ways: `0` turns it off,
+`1` turns it on. Only the editor binary reads the setting; an exported project never hot reloads unless the variable is `1`. A project whose `.csproj` is not found (a prebuilt assembly, a project file outside `res://` without `IRON_CSHARP_PROJECT`)
+loads the plain way with a warning. Settings reach the game through environment variables; the editor lists the ones it derived in
+`IRON_CSHARP_SETTINGS_ENV` so a game it starts recomputes them from its own settings (a change in the Build menu applies to the next run). Only one process compiles a project:
 
 - The editor owns the persistent compiler. When it runs the game (a debugger session), it sends every update (a metadata delta or a new generation
   directory) to the game as `iron_hotreload:*` debugger messages (`Iron.HotReload/Source/SharedReload.cs`, `ReloadHub` in the editor, `FollowerReloadSource` in
@@ -89,6 +93,59 @@ With `IRON_CSHARP_HOT_RELOAD=1` a project's C# is recompiled on save and applied
 - A compile error is reported once, by the editor. The game keeps running its last good code.
 - A game started without an editor, or whose editor does not answer within 10 s, keeps its own compiler (`.build.lock` still serialises such builds).
 - Every compilation logs `C# hot reload: compiled <kind> [pid N]`; a game that follows prints `following the editor's compiler ... this process does not compile`.
+
+### What a reload tells you
+
+Like s&box's `hotload_log`, a reload that migrates live objects says what it could not keep: a removed field, a field whose type changed,
+a dictionary entry dropped because its key came from a removed type, and types that were slow or large to migrate (candidates for
+`[SkipHotload]`). The project setting `dotnet/hot_reload/log_level` (`off`, `warnings` which is the default, `verbose`; the environment variable
+`IRON_CSHARP_HOT_RELOAD_LOG` overrides it) picks how much. `warnings` shows warnings, errors and slow types; `verbose` adds informational entries and a
+summary line. The game prints each note after the `C# hot reload Applied:` line (`push_warning` for warnings, `push_error` for errors). The notes also travel in the
+status message to the editor (`ReloadReport.MigrationNotes`, one more field at the end of `iron_hotreload:status`), which lists them in the MSBuild panel's
+problems next to compile diagnostics and in the reload status tooltip. A delta changes no objects and has no notes.
+
+### Edit and Continue additions and assets
+
+- **Lambdas, closures and generics in a delta.** A body edit that adds a lambda, a closure or a state machine adds members to the module. The compiler
+  (`DeltaEmitter`) reads from the metadata delta what that needs from the runtime (`AddMethodToExistingType`, `AddStaticFieldToExistingType`,
+  `AddInstanceFieldToExistingType`, `NewTypeDefinition`, the `Generic*` variants for generic types) and compares it with what the runtime reports
+  (`MetadataUpdater.GetCapabilities()`, passed as `CompilerOptions.RuntimeCapabilities`). If the runtime has them the edit is a delta (no swap, no migration);
+  if not, the compile falls back to a structural build and the reason names the missing capability. Only members the compiler synthesizes are accepted; a
+  member or type the user wrote still needs a new assembly, because Godot sees it. A delta that adds members to a method an earlier delta updated without adding anything (an edited body) is structural, and so is adding a lambda back to a method a delta removed one from: CoreCLR crashes (AccessViolation) on the next call of such a method. Adds to other methods, and edits after an add, stay deltas. The needed capabilities travel with the delta
+  (`ReloadDelta.RequiredCapabilities`, also over the debugger channel) and the applier in the game refuses with `MissingCapability` what its runtime cannot do.
+  Generic methods and members of generic types are patched in place when the runtime reports `GenericUpdateMethod` (CoreCLR does) and refused (`Generic`)
+  otherwise. While a debugger is attached every save stays a swap, because the debugger may be doing Edit and Continue itself; the log says why once
+  (`IRON_CSHARP_HOT_RELOAD_DELTA_DEBUGGER=allow` applies deltas anyway).
+- **Assets in a game the editor runs.** The editor tells the game which `res://` files changed and the game reloads those it has loaded, in place
+  (`Resource::reload_from_file`, the `scene:reload_cached_files` debugger message that Godot's live editing already used for reimports): the same object keeps
+  its identity, so every reference sees the new data. Three things send paths: a reimport (textures, meshes, audio, anything with an importer), the editor
+  saving a resource or scene (`EditorNode::_resource_saved`, which covers the inspector, the scene editor and `ResourceSaver.Save` in a tool script), and the editor
+  finding a loaded file changed on disk (`resources_reload`). A resource the game has not loaded is skipped. A reloaded `PackedScene` instantiates its new
+  content, but scenes already instanced are not re-instanced. Scripts are not reloaded this way (C# code has the hot reload above). A game started without
+  the editor does not reload assets; Panorama has its own reload.
+
+### Projects the game references, embedded resources and the compile cache
+
+The in-process compiler compiles more than the game's own project (`Iron.HotReload.Compiler/CompileGroup.cs`, ported in design from s&box's
+`CompileGroup`):
+
+- **Referenced projects.** The `ProjectReference` graph of the game is evaluated once (`dotnet msbuild`, one evaluation per project) and every C# project whose
+  assembly the referencing project consumes (sibling class libraries, add-ons) gets its own incremental compiler, built in dependency order. The compiled
+  image of a library stands in for its `.dll` when a dependent compiles, so a change in a library is type-checked against everything that uses it, a new
+  member in a library rebuilds the projects above it, and a body edit in a library is a delta for that library alone. One file watcher covers every project.
+  A save that needs a new assembly swaps in the assemblies of all changed projects together; a project whose deltas only live in the running process is
+  emitted again so the swap cannot lose them. If a project fails, the projects that depend on it wait and nothing is delivered; what the others compiled in the
+  meantime arrives with the next good save. Adding or removing a `ProjectReference` while the game runs is reported (restart the game): the graph is read once.
+  The startup line says how many projects the compiler has (`...; N project(s))`).
+- **Embedded resources.** `EmbeddedResource` items (a `.resx` as the `.resources` file MSBuild makes from it, `LogicalName` honoured, culture-specific
+  satellite resources left out) are embedded as manifest resources, so `GetManifestResourceStream` and `ResourceManager` work in a compiled image exactly as in a
+  `dotnet build` one. Changing a resource file is a complete build (never a delta); a resource file that is gone is an error (`ZHR0003`).
+- **Compile cache.** A structural compile is kept under `<project>/.godot/mono/hotreload-cache` as one checksummed file, found only by a SHA-256 of every input:
+  the sources, the metadata of every reference (and the compiled image of a referenced project), the compilation options, the analyzers and the generators
+  that loaded, analyzer config and additional files, embedded resources and the compiler build. An unchanged project therefore starts without running
+  generators or the emitter: the image and the generated sources are read back and the compilation that deltas need is rebuilt from them (a Godot test project's first compile went from about 3.5 s to 0.7 s; MSBuild is still evaluated). Anything else, including a damaged file, is a miss. A compile in which a generator
+  failed is not stored. The cache holds at most 256 MB (`CompilerOptions.CacheLimitBytes`), least recently used entries go first. Only structural compiles are stored,
+  so a start after body-only edits compiles once.
 
 ## Mounts
 
@@ -273,6 +330,15 @@ exists) is s&box's `Directory.GetThirdPartyNotices`; `Mounts.GetThirdPartyNotice
 beside resources and in drag previews, shows the selected resource's picture, and a **Third-Party Notices...** button when the
 mount has notices.
 
+## Hot reload from game code
+
+Game types take part in a reload without registering anything with the host (the persistent host registrations refuse types of a reloadable assembly):
+
+- `IHotloadManaged` (`Destroyed`, `Created`, `Persisted`, `Failed`, as in s&box) works for every object the migration touches, Godot nodes and resources included. `Destroyed` runs while the replacement is prepared (the old object must not change), the others after the reload committed. `Persisted` runs once for an object that stays as it is: a `GodotObject` root of a persistent assembly, anything a host adapter keeps. A plain object of a persistent type that is reached is rejected, as before. If a reload is rejected after `Destroyed` ran on live objects, they get no `Created`/`Persisted`/`Failed` (the old objects stay in use).
+- A static, parameterless method marked `[BeforeReload]` runs on the engine thread before the reload pauses managed work (stop worker threads, flush state). A method marked `[ReloadFailed]` runs after a reload that already ran the before hooks and did not swap (no safe point, rejected and rolled back), to restart what the before hook stopped; it does not run when the reload faulted and the process must restart. Both are searched in the outgoing generation on every reload and never stored, so they cannot keep it alive. A reload that waits for a safe point is retried, so a before/failed pair can repeat: write hooks to be idempotent. A hook that throws is reported and does not stop the reload. Delta saves (Edit and Continue) run no hooks.
+
+Tests: `Iron.HotReload.Tests` (hook order and failure), `Iron.HotReload.Migration.Tests` (`IHotloadManaged` through an adapter), and `run_live.py` (a `Node3D` implementing `IHotloadManaged` in a real swap).
+
 ## Hot reload and generated metadata
 
 Edit and Continue deltas (method-body edits) skip the source generators. Two generators read method bodies, so their output describes the last full build once a delta ran:
@@ -306,7 +372,8 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Mounts dock initialising in a headless editor, including thumbnails, notices and drag previews; fails on any `ERROR:` line or leak warning in the output (prints `MNT_EDITOR_TEST_PASS`) | `python3 misc/iron/test_mounts_editor.py --engine bin/<editor binary>.mono` |
 | Thumbnails drawn by a real renderer under `xvfb-run` (models, bad textures, disabling a mount mid-draw; fails on any `ERROR:` line or leak warning; skipped without `xvfb-run`; prints `MNT_RENDER_TEST_PASS`) | `python3 misc/iron/test_mounts_render.py --engine bin/<editor binary>.mono` |
 | Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
-| Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]` |
+| Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]`. `--defaults` runs without `IRON_CSHARP_HOT_RELOAD` and with `log_level=verbose` (default on, migration summary printed); `--disabled` runs with `IRON_CSHARP_HOT_RELOAD=0` and requires no hot reload; `--inherited` starts the game with the variables an editor exports while its own setting is off (it follows its setting); `--no-source` deletes the `.csproj` and requires a plain load with a warning; `--library` makes it a two-project solution whose saves edit the referenced library (compiled, watched and swapped with the game) |
+| Assets hot reload (the editor reimports a texture, saves a material and finds a changed scene while the game it runs holds them; prints `HRA_TEST_PASS`) | `python3 misc/iron/test_hot_reload_assets.py --engine bin/<editor binary>.mono` |
 | One compiler per project (the editor builds, the games it runs only apply what it sends over the debugger channel; two games; a compile error; a game without an editor; asserts one compilation per save; prints `HRS_TEST_PASS`) | `python3 misc/iron/test_hot_reload_shared.py --engine bin/<editor binary>.mono [--instances N]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |
 | Exposure smoke (every engine class has a C# type, every Iron subsystem is reachable; the windowed run needs `xvfb-run`) | `python3 misc/iron/smoke/exposure/run.py --engine bin/<editor binary>.mono` |

@@ -16,10 +16,12 @@ public sealed class CompilerOptions
     public bool EnableDeltas { get; init; } = true;
 
     /// <summary>
-    /// A body edit that makes Roslyn add members or types (for example a new lambda or closure) is a valid delta only if the runtime reports
-    /// the AddMethodToExistingType / NewTypeDefinition capabilities. False (default) falls back to a structural build for those edits.
+    /// The Edit and Continue capabilities the runtime that applies the deltas reports (<c>MetadataUpdater.GetCapabilities()</c>, space separated).
+    /// A body edit that makes Roslyn add members or types (a new lambda or closure, a state machine) is a delta only if the runtime reports what it
+    /// needs (AddMethodToExistingType, AddStaticFieldToExistingType, AddInstanceFieldToExistingType, NewTypeDefinition, the Generic* variants);
+    /// otherwise, and by default (empty), such an edit falls back to a structural build.
     /// </summary>
-    public bool AllowDeltaAdditions { get; init; }
+    public string RuntimeCapabilities { get; init; } = "";
 
     public GeneratorReusePolicy GeneratorPolicy { get; init; } = GeneratorReusePolicy.ReplayWhenInputsUnchanged;
 
@@ -36,10 +38,36 @@ public sealed class CompilerOptions
     /// </summary>
     public Func<Type, bool> IsGeneratorSkipped { get; init; } = DefaultSkipped;
 
+    /// <summary>
+    /// Where structural compiles are kept between runs (null: no cache). An entry is looked up by a hash of every compile input (sources, the metadata of
+    /// every reference, options, analyzers, embedded resources), so an unchanged project starts without running generators or the emitter.
+    /// </summary>
+    public string? CacheDirectory { get; init; }
+
+    /// <summary>The cache is trimmed, least recently used first, to this many bytes.</summary>
+    public long CacheLimitBytes { get; init; } = 256L * 1024 * 1024;
+
     /// <summary>Trailing-edge debounce of the file watcher.</summary>
     public int DebounceMilliseconds { get; init; } = 30;
 
     public IReadOnlyList<string> IgnoredDirectories { get; init; } = SourceWatcher.DefaultIgnoredDirectories;
+
+    /// <summary>The options of another project of a <see cref="CompileGroup"/>: everything but the project and how it is evaluated.</summary>
+    internal CompilerOptions ForProject(string projectPath, IProjectEvaluator evaluator) => new()
+    {
+        ProjectPath = projectPath,
+        Evaluator = evaluator,
+        EnableDeltas = EnableDeltas,
+        RuntimeCapabilities = RuntimeCapabilities,
+        GeneratorPolicy = GeneratorPolicy,
+        IsGeneratorBodyInsensitive = IsGeneratorBodyInsensitive,
+        AdditionalGenerators = AdditionalGenerators,
+        IsGeneratorSkipped = IsGeneratorSkipped,
+        CacheDirectory = CacheDirectory,
+        CacheLimitBytes = CacheLimitBytes,
+        DebounceMilliseconds = DebounceMilliseconds,
+        IgnoredDirectories = IgnoredDirectories,
+    };
 
     public static bool DefaultSkipped(Type generator) => generator.Name == "NativeDependenciesGenerator";
 

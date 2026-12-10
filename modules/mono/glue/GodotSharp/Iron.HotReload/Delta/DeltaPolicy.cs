@@ -73,7 +73,7 @@ public static class DeltaPolicy
             return DeltaResult.Swap(DeltaRefusal.MissingCapability, "the runtime does not report the Baseline Edit and Continue capability");
         if (backend.DebuggerAttached && options.Debugger == DebuggerPolicy.Refuse)
             return DeltaResult.Swap(DeltaRefusal.DebuggerAttached,
-                "a debugger is attached and may be doing Edit and Continue itself; set IRON_CSHARP_HOT_RELOAD_DELTA_DEBUGGER=allow to apply anyway");
+                "a debugger is attached and may be doing Edit and Continue itself, so every save loads a new assembly instead of patching method bodies; set IRON_CSHARP_HOT_RELOAD_DELTA_DEBUGGER=allow to apply deltas anyway");
         if (!IsEditable(assembly))
             return DeltaResult.Swap(DeltaRefusal.NotEditable,
                 $"{assembly.GetName().Name} was not built with Debug codegen (optimizations are enabled), so the runtime cannot edit it");
@@ -100,10 +100,14 @@ public static class DeltaPolicy
     /// Decides from the delta itself: what the compiler declared and what the metadata log really does.
     /// Returns null when the delta only replaces method bodies.
     /// </summary>
-    public static DeltaResult? CheckDelta(ReloadDelta delta, Assembly assembly, out DeltaInspection? inspection)
+    public static DeltaResult? CheckDelta(ReloadDelta delta, Assembly assembly, string capabilities, out DeltaInspection? inspection)
     {
         inspection = null;
-        foreach (var edit in delta.Edits.Where(e => !e.IsBodyOnly))
+        foreach (var capability in delta.RequiredCapabilities ?? Array.Empty<string>())
+            if (!HasCapability(capabilities, capability))
+                return DeltaResult.Swap(DeltaRefusal.MissingCapability, $"the delta needs the runtime capability {capability}, which this runtime does not report");
+        var genericCode = HasCapability(capabilities, "GenericUpdateMethod");
+        foreach (var edit in delta.Edits.Where(e => !e.IsBodyOnly && !(genericCode && e.Kind == DeltaEditKind.ChangeGeneric)))
             return DeltaResult.Swap(edit.Kind switch
             {
                 DeltaEditKind.ChangeAttributes => DeltaRefusal.ScriptVisible,
@@ -115,11 +119,12 @@ public static class DeltaPolicy
         {
             return DeltaResult.Swap(DeltaRefusal.MalformedDelta, "the metadata delta is inconsistent: " + exception.Message);
         }
-        if (inspection.Findings.Count > 0)
+        // A runtime that reports GenericUpdateMethod patches generic methods and members of generic types like any other.
+        IReadOnlyList<DeltaFinding> findings = genericCode ? inspection.Findings.Where(f => f.Refusal != DeltaRefusal.Generic).ToArray() : inspection.Findings;
+        if (findings.Count > 0)
         {
-            var first = inspection.Findings[0];
-            var extra = inspection.Findings.Count > 1 ? $" (and {inspection.Findings.Count - 1} more)" : "";
-            return DeltaResult.Swap(first.Refusal, first.Description + extra);
+            var extra = findings.Count > 1 ? $" (and {findings.Count - 1} more)" : "";
+            return DeltaResult.Swap(findings[0].Refusal, findings[0].Description + extra);
         }
         if (inspection.UpdatedMethods.Count == 0)
             return DeltaResult.Swap(DeltaRefusal.MalformedDelta, "the delta does not replace any method body");

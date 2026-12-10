@@ -17,6 +17,7 @@ try
     Tests.PumpDeltaUnavailable();
     Tests.PumpFailureRecovery();
     Tests.PumpStaleAndSafePoint();
+    Tests.MigrationNotes();
     Tests.SharedProtocol();
     Tests.SharedLateAndMissed();
     Tests.SharedStandalone();
@@ -67,7 +68,7 @@ internal static class Tests
         var diagnostics = new[] { new ReloadDiagnostic("error", "CS1002", "; expected", "res://Level.cs", 12, 34) };
         var report = new ReloadReport(new ReloadResult(ReloadStatus.Applied, "abc", null, Ms(20), Ms(1582)), ReloadReport.KindSwap, "rude edit: new field", stages, Ms(1627), diagnostics, "dotnet");
         var data = ReloadStatusMessage.Encode(report);
-        Check(data.Length == 12, "payload size");
+        Check(data.Length == 13, "payload size");
         Check((string)data[0]! == "Applied" && (string)data[1]! == "abc" && (double)data[2]! == 20 && (string)data[3]! == "" && (double)data[4]! == 1582, "the first five fields keep their original meaning");
         var decoded = ReloadStatusMessage.Decode(data)!;
         Check(decoded.Kind == "swap" && decoded.Reason == "rude edit: new field" && decoded.Source == "dotnet", "kind, reason and source survive");
@@ -90,6 +91,56 @@ internal static class Tests
         Check(!ReloadStatusMessage.Decode(data.Take(11).ToArray())!.GeneratedMetadataStale, "a game from before the flag decodes as not stale");
         Check(ReloadStatusMessage.Decode(data.Append("future").ToArray())!.Kind == "swap", "extra fields are ignored");
         Console.WriteLine("PASS debugger status payload is additive and round-trips");
+    }
+
+    public static void MigrationNotes()
+    {
+        var migration = new HotloadResult { InstancesProcessed = 42, ProcessingTime = 12.5 };
+        migration.Entries.Add(new HotloadResultEntry { Type = HotloadEntryType.Warning, Message = $"Field Player.Health was removed" });
+        migration.Entries.Add(new HotloadResultEntry { Type = HotloadEntryType.Error, Message = $"Could not migrate Player.Pos" });
+        migration.Entries.Add(new HotloadResultEntry { Type = HotloadEntryType.Information, Message = $"Skipped a type" });
+        migration.FlaggedTypes.Add("Game.Big: 900 ms for 3 instances (slow)");
+
+        Check(MigrationLog.From(migration, HotloadLogLevel.Off).Count == 0, "off notes nothing");
+        var warnings = MigrationLog.From(migration, HotloadLogLevel.Warnings);
+        Check(warnings.Select(n => n.Severity).SequenceEqual(new[] { "warning", "error", "warning" }), "warnings level: warnings, errors and slow types only");
+        Check(warnings[0].Message == "Field Player.Health was removed" && warnings[2].Id == MigrationLog.SlowTypeId && warnings[2].Message.Contains("Game.Big") && warnings[2].Message.Contains("[SkipHotload]"), "messages: " + warnings[2].Message);
+        var verbose = MigrationLog.From(migration, HotloadLogLevel.Verbose);
+        Check(verbose.Count == 5 && verbose.Any(n => n.Severity == "info" && n.Message == "Skipped a type") && verbose[^1].Message == "Migrated 42 instances in 12.5 ms.", "verbose adds info entries and a summary");
+        Check(MigrationLog.From(null, HotloadLogLevel.Verbose).Count == 0, "a delta has no migration");
+
+        // The pump puts the notes of a swap into its report, and they reach the editor through the status payload.
+        ReloadSources.DeltaApplier = null;
+        var source = new FakeSource();
+        var host = new FakeHost { NextReload = new ReloadResult(ReloadStatus.Applied, "gen-new", null, Ms(7)) { Migration = migration } };
+        var pump = new ReloadPump(source, host);
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/1" });
+        pump.Tick();
+        var report = host.Reports.Single();
+        Check(report.MigrationNotes.Count == 3, "the report carries the notes");
+        var decoded = ReloadStatusMessage.Decode(ReloadStatusMessage.Encode(report))!;
+        Check(decoded.MigrationNotes.SequenceEqual(report.MigrationNotes), "the notes survive the debugger message");
+        Check(ReloadStatusMessage.Decode(ReloadStatusMessage.Encode(report).Take(12).ToArray())!.MigrationNotes.Count == 0, "a game from before the notes decodes with none");
+
+        host = new FakeHost { NextReload = new ReloadResult(ReloadStatus.Applied, "gen-new", null, Ms(7)) { Migration = migration } };
+        source = new FakeSource();
+        pump = new ReloadPump(source, host) { LogLevel = HotloadLogLevel.Off };
+        source.Push(new ReloadUpdate(0, ReloadUpdateKind.Swap) { GenerationDirectory = "/gen/2" });
+        pump.Tick();
+        Check(host.Reports.Single().MigrationNotes.Count == 0, "log level off leaves the report without notes");
+
+        var variable = Environment.GetEnvironmentVariable(MigrationLog.EnvironmentVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(MigrationLog.EnvironmentVariable, null);
+            Check(MigrationLog.LevelFromEnvironment() == HotloadLogLevel.Warnings, "default level is warnings");
+            Environment.SetEnvironmentVariable(MigrationLog.EnvironmentVariable, "verbose");
+            Check(MigrationLog.LevelFromEnvironment() == HotloadLogLevel.Verbose, "verbose from the environment");
+            Environment.SetEnvironmentVariable(MigrationLog.EnvironmentVariable, "off");
+            Check(MigrationLog.LevelFromEnvironment() == HotloadLogLevel.Off, "off from the environment");
+        }
+        finally { Environment.SetEnvironmentVariable(MigrationLog.EnvironmentVariable, variable); }
+        Console.WriteLine("PASS migration warnings, errors and slow types reach the report at the chosen log level");
     }
 
     public static void Selection()
@@ -325,6 +376,10 @@ internal static class Tests
         var got = new List<ReloadUpdateKind>();
         for (int i = 0; i < 4; i++) { var u = late.Source.TakeLatest(); if (u != null) got.Add(u.Kind); }
         Check(got.SequenceEqual(new[] { ReloadUpdateKind.Swap, ReloadUpdateKind.Delta, ReloadUpdateKind.Delta }), "late game catches up: " + string.Join(",", got));
+        // The capabilities a delta needs travel with it, so the game (which applies it) can refuse what its runtime cannot do.
+        var needs = RealDelta() with { RequiredCapabilities = new[] { "AddMethodToExistingType", "NewTypeDefinition" } };
+        var decoded = SharedReloadMessage.DecodeUpdate(SharedReloadMessage.Delta, SharedReloadMessage.EncodeUpdate(5, new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = needs }));
+        Check(((ReloadDelta)decoded!.Value.Update.Delta!).RequiredCapabilities!.SequenceEqual(needs.RequiredCapabilities!), "required capabilities round-trip over the wire");
         // A delta that skips a number means the game missed one: it asks again instead of applying out of order.
         var rig = new FollowerRig(new Loopback(), hub, 8);
         rig.Wire.Pump();

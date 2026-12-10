@@ -1457,7 +1457,7 @@ String ScriptEditorDebugger::get_var_value(const String &p_var) const {
 	return inspector->get_stack_variable(p_var);
 }
 
-void ScriptEditorDebugger::_resources_reimported(const PackedStringArray &p_resources) {
+void ScriptEditorDebugger::reload_cached_files(const PackedStringArray &p_resources) {
 	Array msg = { p_resources };
 	_put_msg("scene:reload_cached_files", msg);
 }
@@ -2167,7 +2167,9 @@ ScriptEditorDebugger::ScriptEditorDebugger() {
 	tabs->connect("tab_changed", callable_mp(this, &ScriptEditorDebugger::_tab_changed));
 
 	InspectorDock::get_inspector_singleton()->connect("object_id_selected", callable_mp(this, &ScriptEditorDebugger::_remote_object_selected));
-	EditorFileSystem::get_singleton()->connect("resources_reimported", callable_mp(this, &ScriptEditorDebugger::_resources_reimported));
+	// Resources the editor reimports, or finds changed on disk, are reloaded in place in the game (the editor saves are sent by EditorNode).
+	EditorFileSystem::get_singleton()->connect("resources_reimported", callable_mp(this, &ScriptEditorDebugger::reload_cached_files));
+	EditorFileSystem::get_singleton()->connect("resources_reload", callable_mp(this, &ScriptEditorDebugger::reload_cached_files));
 
 	{ // Debugger.
 		VBoxContainer *vbc = memnew(VBoxContainer);

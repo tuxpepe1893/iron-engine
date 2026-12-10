@@ -1,9 +1,37 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using Iron.HotReload;
 
-public partial class Live : Node3D
+public partial class Live : Node3D, IHotloadManaged
 {
+    // A host-owned log: statics of the game assembly are copied before the callbacks of the swap have run.
+    private static List<string> Events
+    {
+        get
+        {
+            if (AppContext.GetData("live.events") is not List<string> events) AppContext.SetData("live.events", events = new List<string>());
+            return events;
+        }
+    }
+
+    [BeforeReload]
+    private static void BeforeReload() => Events.Add("before");
+
+    private int _restoredTicks;
+
+    void IHotloadManaged.Destroyed(Dictionary<string, object?> state)
+    {
+        Events.Add("destroyed");
+        state["ticks"] = _ticks;
+    }
+
+    void IHotloadManaged.Created(Dictionary<string, object?> state)
+    {
+        Events.Add("created");
+        _restoredTicks = (int)state["ticks"]!;
+    }
+
     public sealed class Payload
     {
         public int Value = 73;
@@ -74,6 +102,11 @@ public partial class Live : Node3D
             ReferenceEquals(_payload, _payload.Alias) && ReferenceEquals(_payload, Shared) &&
             ReferenceEquals(_nativeItems[0], this) && ReferenceEquals(_nativeMap["self"], this) && ReferenceEquals(_variant.Obj, this) &&
             ReferenceEquals(_items[0], _payload) && ReferenceEquals(_map["PLAYER"], _payload);
+        // Every swap runs the game's pre-swap hook, then Destroyed on the old node, then Created on its replacement (a delta swaps nothing).
+        var events = string.Join(",", Events);
+        valid &= (events.Length == 0 || (_restoredTicks > 0 && System.Text.RegularExpressions.Regex.IsMatch(events, "^(before,destroyed,created,?)+$"))) &&
+            (ExpectedAdded() == 0 || events.Length > 0);
+        if (!valid) GD.Print($"Reload events: {events}, restoredTicks={_restoredTicks}");
         var signals = _signals;
         _callable.Call();
         valid &= _signals == signals + 1;

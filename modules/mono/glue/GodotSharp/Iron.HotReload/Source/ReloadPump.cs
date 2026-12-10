@@ -42,6 +42,9 @@ public sealed class ReloadPump
         _host = host ?? throw new ArgumentNullException(nameof(host));
     }
 
+    /// <summary>How much of the migration of a swap is put into the report.</summary>
+    public HotloadLogLevel LogLevel { get; init; } = HotloadLogLevel.Warnings;
+
     public TimeSpan SafePointTimeout { get; init; } = TimeSpan.FromSeconds(1);
 
     public void Tick()
@@ -153,6 +156,6 @@ public sealed class ReloadPump
             diagnostics.Add(new ReloadDiagnostic("error", "IRONRELOAD", result.Diagnostic ?? "The reload was rejected."));
         // BuildTime keeps its meaning: producing the artifact, excluding applying it.
         result = result with { BuildTime = stages.Watch + stages.Compile + stages.Emit };
-        return new ReloadReport(result, kind, reason, stages, changed == default ? TimeSpan.Zero : DateTime.UtcNow - changed, diagnostics, _source.Name) { GeneratedMetadataStale = _metadataStale };
+        return new ReloadReport(result, kind, reason, stages, changed == default ? TimeSpan.Zero : DateTime.UtcNow - changed, diagnostics, _source.Name) { GeneratedMetadataStale = _metadataStale, MigrationNotes = MigrationLog.From(result.Migration, LogLevel) };
     }
 }

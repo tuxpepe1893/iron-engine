@@ -42,6 +42,7 @@
 #include "core/math/math_fieldwise.h"
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
+#include "core/object/script_language.h"
 #include "core/os/os.h"
 #include "core/os/time.h"
 #include "core/templates/local_vector.h"
@@ -916,7 +917,8 @@ void SceneDebugger::remove_from_cache(const String &p_filename, Node *p_node) {
 void SceneDebugger::reload_cached_files(const PackedStringArray &p_files) {
 	for (const String &file : p_files) {
 		Ref<Resource> res = ResourceCache::get_ref(file);
-		if (res.is_valid()) {
+		// Scripts are reloaded by their language (C# hot reload), not from the resource cache.
+		if (res.is_valid() && !Object::cast_to<Script>(res.ptr())) {
 			res->reload_from_file();
 		}
 	}

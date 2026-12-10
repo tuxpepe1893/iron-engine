@@ -59,3 +59,15 @@ public class GenericState<T>
 {
     public static State? Current;
 }
+
+// Game-side reload hooks. The log is a host-owned list, so nothing here keeps a generation alive.
+public static class Hooks
+{
+    [BeforeReload]
+    private static void Before() => Log("before");
+
+    [ReloadFailed]
+    private static void Failed() => Log("failed");
+
+    public static void Log(string entry) => (AppContext.GetData("iron.hooks") as List<string>)?.Add(entry);
+}

@@ -40,6 +40,7 @@ try
     Tests.GenerationCaches(artifacts["BEFORE"]);
     Tests.Coordinator(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.Worker(artifacts["BEFORE"], artifacts["AFTER"]);
+    Tests.GameHooks(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.PatchedCooperativeAsync(artifacts["BEFORE"], artifacts["AFTER"]);
     await Tests.CooperativeAsync(artifacts["BEFORE"], artifacts["AFTER"]);
     Tests.SafePoint();
@@ -324,6 +325,54 @@ internal static class Tests
         catch (IOException) { }
         Check(coordinator.Reload(after).Status == ReloadStatus.Applied, "worker failure leaked its pause gate");
         Console.WriteLine("PASS worker thread identity, active-work rejection, result and exception lifetime");
+    }
+
+    private sealed class LoggingParticipant(List<string> log, bool ready) : IReloadParticipant
+    {
+        public bool TryPause(out IDisposable? lease)
+        {
+            log.Add("pause");
+            lease = ready ? new Lease(log) : null;
+            return ready;
+        }
+
+        private sealed class Lease(List<string> log) : IDisposable { public void Dispose() => log.Add("resume"); }
+    }
+
+    // Game assemblies run code before the swap and after a reload that did not swap, without being registered anywhere.
+    public static void GameHooks(string before, string after)
+    {
+        var log = new List<string>();
+        AppContext.SetData("iron.hooks", log);
+        try
+        {
+            using (var blocked = new ReloadCoordinator(Generation.Load(before), error => throw error))
+            {
+                blocked.AddParticipant(new LoggingParticipant(log, ready: false));
+                Check(blocked.Reload(after).Status == ReloadStatus.WaitingForSafePoint, "reload did not wait");
+            }
+            Check(log.SequenceEqual(["before", "pause", "failed"]), "failed reload hooks: " + string.Join(",", log));
+            log.Clear();
+            // A commit failure rolls the migration back; the game still gets to restart what it stopped, once per attempt.
+            var initial = Generation.Load(before);
+            using (var rolledBack = new ReloadCoordinator(initial, error => throw error))
+            {
+                var root = new Root(Create(initial)) { FailNextWrite = true };
+                rolledBack.AddRoot(root);
+                var original = root.Value;
+                Check(rolledBack.Reload(after).Status == ReloadStatus.Rejected, "commit failure did not reject");
+                Check(ReferenceEquals(root.Value, original), "rejected reload changed the root");
+                Check(log.SequenceEqual(["before", "failed"]), "rejected reload hooks: " + string.Join(",", log));
+            }
+            log.Clear();
+            using var coordinator = new ReloadCoordinator(Generation.Load(before), error => throw error);
+            coordinator.AddParticipant(new LoggingParticipant(log, ready: true));
+            var applied = coordinator.Reload(after);
+            Check(applied.Status == ReloadStatus.Applied, applied.Diagnostic ?? "reload failed");
+            Check(log.SequenceEqual(["before", "pause", "resume"]), "applied reload hooks: " + string.Join(",", log));
+        }
+        finally { AppContext.SetData("iron.hooks", null); }
+        Console.WriteLine("PASS game hooks run before the pause and after a reload that did not swap (blocked or rolled back)");
     }
 
     public static async Task CooperativeAsync(string before, string after)

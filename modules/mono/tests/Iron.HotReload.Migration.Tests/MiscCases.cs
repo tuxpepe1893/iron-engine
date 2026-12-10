@@ -102,6 +102,34 @@ public class Users
             Check(adapter.Paths.Single() == "root.Box", "adapter path: " + string.Join(",", adapter.Paths));
         });
 
+        Add("IHotloadManaged works for adapter-owned objects", () =>
+        {
+            const string node = "public class Script : Native.HostNode, IHotloadManaged { public int Hidden = 5; public int Restored; public static int Fails; ";
+            using var fx = Build(
+                node + "public void Destroyed(Dictionary<string,object> s) { s[\"hidden\"] = Hidden; } } public class C { public Script S = new(); public Native.ManagedHostNode Keep; public Native.ManagedHostNode Again; }",
+                node + "public void Created(Dictionary<string,object> s) { Restored = (int)s[\"hidden\"] * 2; } } public class C { public Script S = new(); public Native.ManagedHostNode Keep; public Native.ManagedHostNode Again; }",
+                null, new HostNodeAdapter());
+            var c = fx.Create("C"); var kept = new ManagedHostNode();
+            Fx.Set(c, "Keep", kept); Fx.Set(c, "Again", kept);
+            var moved = fx.Mig(c)!;
+            var script = Fx.Get(moved, "S")!;
+            Check((int)Fx.Get(script, "Restored")! == 0 && kept.Persists == 0, "callbacks ran before the reload committed");
+            fx.Ctx.Complete();
+            Check((int)Fx.Get(script, "Restored")! == 10, "Created did not get the state of Destroyed");
+            Check(kept.Persists == 1, "Persisted must run once for a node that stays: " + kept.Persists);
+        });
+
+        Add("IHotloadManaged.Failed runs for adapter-owned objects of a removed type", () =>
+        {
+            using var fx = Build(
+                "public class Script : Native.HostNode, IHotloadManaged { public static int Fails; public void Failed() { Fails++; } } public class C { public object S = new Script(); }",
+                "public class C { public object S; }", null, new HostNodeAdapter());
+            var moved = fx.Mig(fx.Create("C"))!;
+            Check(Fx.Get(moved, "S") == null, "removed script survived");
+            fx.Ctx.Complete();
+            Check((int)Fx.GetStatic(fx.OldType("Script"), "Fails")! == 1, "Failed was not called once");
+        });
+
         Add("Custom upgraders extend the pipeline", () =>
         {
             const string src = "public class Special { public int V = 1; } public class C { public Special S = new(); }";

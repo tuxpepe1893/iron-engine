@@ -739,6 +739,12 @@ void EditorDebuggerNode::reload_scripts(const Vector<String> &p_script_paths) {
 	});
 }
 
+void EditorDebuggerNode::reload_cached_files(const PackedStringArray &p_resources) {
+	_for_all(tabs, [&](ScriptEditorDebugger *dbg) {
+		dbg->reload_cached_files(p_resources);
+	});
+}
+
 void EditorDebuggerNode::debug_next() {
 	ScriptEditorDebugger *current_debugger = get_current_debugger();
 	ERR_FAIL_NULL(current_debugger);

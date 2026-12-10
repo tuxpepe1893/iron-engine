@@ -343,6 +343,13 @@ public sealed class Generation : IDisposable
         return result.ToArray();
     }
 
+    /// <summary>The static parameterless methods of this generation marked with <typeparamref name="T"/>, in a stable order.</summary>
+    internal MethodInfo[] StaticHooks<T>() where T : Attribute
+        => Assemblies.SelectMany(a => a.GetTypes()).Where(t => !t.ContainsGenericParameters).OrderBy(t => t.FullName, StringComparer.Ordinal)
+            .SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                .Where(m => m.GetParameters().Length == 0 && !m.ContainsGenericParameters && m.IsDefined(typeof(T), false)).OrderBy(m => m.Name, StringComparer.Ordinal))
+            .ToArray();
+
     /// <summary>
     /// The non-generic types of this generation that have static fields to migrate: no compiler-generated or
     /// [SkipHotload] types and no types that only have constants. Worked out once per generation; the host's

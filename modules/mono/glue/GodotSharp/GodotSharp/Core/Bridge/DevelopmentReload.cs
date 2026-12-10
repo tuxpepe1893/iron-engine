@@ -24,6 +24,26 @@ public static class DevelopmentReload
         System.Environment.GetEnvironmentVariable("IRON_CSHARP_HOT_RELOAD") == "1" &&
         (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux() || OperatingSystem.IsWindows());
 
+    private static string SourceProjectPath(string assemblyPath) => Path.GetFullPath(
+        System.Environment.GetEnvironmentVariable("IRON_CSHARP_PROJECT") ??
+        Path.Combine(ProjectSettings.GlobalizePath("res://"), Path.GetFileNameWithoutExtension(assemblyPath) + ".csproj"));
+
+    /// <summary>
+    /// Hot reload is on by default, so a project without its source (a prebuilt assembly, a .csproj outside res://) runs
+    /// without it: the assembly loads the plain way and the missing source is reported once.
+    /// </summary>
+    public static bool HasSourceProject(string assemblyPath)
+    {
+        var source = SourceProjectPath(assemblyPath);
+        if (File.Exists(source))
+            return true;
+        GD.PushWarning($"C# hot reload is off: the source project {source} was not found. Set IRON_CSHARP_PROJECT to its .csproj path.");
+        return false;
+    }
+
+    /// <summary>True once the project assembly was loaded through hot reload.</summary>
+    public static bool Loaded => _coordinator != null;
+
     private static ReloadCoordinator? _coordinator;
     private static Iron.Networking.NetworkQuiesceParticipant? _network;
     private static IReloadSource? _source;
@@ -68,11 +88,7 @@ public static class DevelopmentReload
     public static Assembly Load(string assemblyPath, Assembly? editorApi, bool exported = false)
     {
         if (_coordinator != null) return _coordinator.EntryAssembly;
-        var source = System.Environment.GetEnvironmentVariable("IRON_CSHARP_PROJECT");
-        source ??= Path.Combine(ProjectSettings.GlobalizePath("res://"), Path.GetFileNameWithoutExtension(assemblyPath) + ".csproj");
-        source = Path.GetFullPath(source);
-        if (!File.Exists(source))
-            throw new FileNotFoundException("Hot reload requires the source project. Set IRON_CSHARP_PROJECT to its .csproj path.", source);
+        var source = SourceProjectPath(assemblyPath);
         var artifacts = Path.Combine(Path.GetDirectoryName(source)!, ".iron", "mono", "hotreload");
         var initial = GenerationArtifact.Publish(Path.GetDirectoryName(assemblyPath)!, artifacts, Path.GetFileName(assemblyPath));
         var shared = editorApi == null ? new[] { typeof(GodotObject).Assembly, NetworkingAssembly, MountingAssembly } : new[] { typeof(GodotObject).Assembly, NetworkingAssembly, MountingAssembly, editorApi };
@@ -89,7 +105,11 @@ public static class DevelopmentReload
         ServiceReloadSourceFactory.Log = GD.Print;
         ReloadSources.Register(ReloadSources.Service, ServiceReloadSourceFactory.Create);
         ReloadSources.DeltaApplier = new DeltaReloadApplier(new DeltaApplier(() => _coordinator!.ActiveAssemblies, reportError: Report));
-        var sourceContext = new ReloadSourceContext(source, artifacts, exported ? "ExportDebug" : "Debug", packageCache) { InitialGeneration = initial };
+        var sourceContext = new ReloadSourceContext(source, artifacts, exported ? "ExportDebug" : "Debug", packageCache)
+        {
+            InitialGeneration = initial,
+            CacheDirectory = Path.Combine(Path.GetDirectoryName(source)!, ".godot", "mono", "hotreload-cache"),
+        };
         IReloadSource Standalone()
         {
             var created = ReloadSources.Create(sourceContext, out var note);
@@ -109,7 +129,7 @@ public static class DevelopmentReload
             if (editorApi != null) { _hub = new ReloadHub(_source, GD.Print); _source = _hub; }
         }
         HotReload.Configure(_source.RequestBuild);
-        _pump = new ReloadPump(_source, new PumpHost());
+        _pump = new ReloadPump(_source, new PumpHost()) { LogLevel = MigrationLog.LevelFromEnvironment() };
         HotReloadBridge.FrameAction = Tick;
         HotReloadBridge.ShutdownAction = Shutdown;
         _source.Start();
@@ -142,6 +162,13 @@ public static class DevelopmentReload
         public void Publish(ReloadReport report)
         {
             GD.Print(report.LogLine());
+            foreach (var note in report.MigrationNotes)
+            {
+                var text = "C# hot reload: " + note.Message;
+                if (note.IsError) GD.PushError(text);
+                else if (note.Severity == "warning") GD.PushWarning(text);
+                else GD.Print(text);
+            }
             ReloadReport.Last = report;
             HotReload.Publish(report.Result, DevelopmentReload.Report);
             if (!EngineDebugger.IsActive()) return;

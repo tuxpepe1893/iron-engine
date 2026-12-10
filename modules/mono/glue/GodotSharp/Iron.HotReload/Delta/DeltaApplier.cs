@@ -57,6 +57,7 @@ public sealed class DeltaApplier
     private readonly IMetadataUpdateBackend _backend;
     private readonly Action<Exception> _reportError;
     private readonly int _threadId = Environment.CurrentManagedThreadId;
+    private bool _debuggerExplained;
     private readonly Dictionary<Guid, ModuleState> _modules = new();
 
     /// <param name="assemblies">The assemblies of the active generation, evaluated on every apply (they change when a swap commits).</param>
@@ -75,6 +76,9 @@ public sealed class DeltaApplier
 
     /// <summary>True when this process can apply deltas at all (see <see cref="DeltaPolicy.CheckEnvironment"/> for the rest).</summary>
     public static bool IsSupported => MetadataUpdater.IsSupported;
+
+    /// <summary>The Edit and Continue capabilities of this runtime, space separated (empty when it cannot take deltas).</summary>
+    public static string RuntimeCapabilities => new RuntimeMetadataUpdateBackend().Capabilities;
 
     /// <summary>
     /// Finds the metadata update handlers of the loaded assemblies ahead of time. The first delta otherwise pays
@@ -118,6 +122,12 @@ public sealed class DeltaApplier
     {
         var inspectTimer = Stopwatch.StartNew();
         var refusal = Evaluate(delta, out var assembly, out var state, out var inspection);
+        if (refusal?.Refusal == DeltaRefusal.DebuggerAttached)
+        {
+            // Every save while debugging is a swap; the reason is long, so the log carries it once.
+            refusal = refusal with { Reason = _debuggerExplained ? "a debugger is attached" : refusal.Reason };
+            _debuggerExplained = true;
+        }
         if (refusal != null) return refusal with { InspectTime = inspectTimer.Elapsed };
         var inspect = inspectTimer.Elapsed;
         var methods = Describe(assembly!.ManifestModule, inspection!);
@@ -163,7 +173,7 @@ public sealed class DeltaApplier
             return DeltaResult.Swap(DeltaRefusal.OutOfSequence, $"delta {delta.Sequence} arrived after {state.Applied} applied deltas");
         var environment = DeltaPolicy.CheckEnvironment(assembly, _options, _backend);
         if (environment != null) return environment;
-        return DeltaPolicy.CheckDelta(delta, assembly, out inspection);
+        return DeltaPolicy.CheckDelta(delta, assembly, _backend.Capabilities, out inspection);
     }
 
     private static IReadOnlyList<string> Describe(Module module, DeltaInspection inspection)

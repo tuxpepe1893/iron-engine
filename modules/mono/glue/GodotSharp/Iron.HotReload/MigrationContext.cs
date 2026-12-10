@@ -33,6 +33,17 @@ public sealed class MigrationContext
 
     public void Register(object source, object candidate) => _cache.AddCachedInstance(source, candidate);
 
+    /// <summary>
+    /// Records that a live object stays as it is, so an <see cref="IHotloadManaged"/> one gets Persisted once the
+    /// reload committed. Does nothing for an object that was already visited.
+    /// </summary>
+    public void Persist(object instance)
+    {
+        if (instance is not IHotloadManaged || _cache.Replacements.ContainsKey(instance)) return;
+        Register(instance, instance);
+        _hotload.GetUpgrader<DefaultUpgrader>().NotifyPersisted(instance);
+    }
+
     /// <summary>Adds an upgrader (see <see cref="Hotload.InstanceUpgrader"/>) in front of the built-in ones it is ordered before.</summary>
     public void AddUpgrader(Hotload.IInstanceUpgrader upgrader) => _hotload.AddUpgrader(upgrader);
 
@@ -52,13 +63,20 @@ public sealed class MigrationContext
     /// </summary>
     public object? Migrate(object? source, string path = "root") => _hotload.MigrateRoot(source, path);
 
-    /// <summary>Copies the fields of <paramref name="source"/> into a candidate allocated by an adapter.</summary>
+    /// <summary>
+    /// Copies the fields of <paramref name="source"/> into a candidate allocated by an adapter, and takes part in
+    /// <see cref="IHotloadManaged"/> for the pair like any other replaced instance.
+    /// </summary>
     public void MigrateFields(object source, object candidate, string path, Type? stopBefore = null)
     {
         var upgrader = _hotload.GetUpgrader<DefaultUpgrader>();
         var outer = _hotload.CurrentPath;
         _hotload.CurrentPath = _hotload.NamedRoot(path);
-        try { upgrader.ProcessObjectFields(source, candidate, stopBefore); }
+        try
+        {
+            upgrader.ProcessObjectFields(source, candidate, stopBefore);
+            upgrader.ProcessManaged(source, candidate);
+        }
         finally { _hotload.CurrentPath = outer; }
     }
 

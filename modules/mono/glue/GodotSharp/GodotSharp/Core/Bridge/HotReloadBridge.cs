@@ -47,7 +47,11 @@ public sealed class HotReloadBridge : IReloadHost, IReloadAdapter, IReloadPartic
                 MigrateSignalAwaiter(awaiter, context, root.Name);
                 continue;
             }
-            if (value is GodotObject && value.GetType() == context.MapType(value.GetType())) continue;
+            if (value is GodotObject && value.GetType() == context.MapType(value.GetType()))
+            {
+                context.Persist(value);
+                continue;
+            }
             if (value is Delegate callback && !DelegateUtils.IsDelegateCollectible(callback)) continue;
             if (value is not Delegate && !outgoing.Assemblies.Contains(value.GetType().Assembly)) continue;
             var replacement = context.Migrate(value, root.Name);
