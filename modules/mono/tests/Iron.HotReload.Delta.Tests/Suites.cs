@@ -197,6 +197,8 @@ internal static class Suites
         Console.WriteLine($"        (a lambda delegate created before the edit now returns {existing()}: {(existing() == 220 ? "new" : "old")} body)");
     }
 
+    // The applier can apply added rows, but CoreCLR aborts the process on some delta sequences that add them (#278), so the compiler (DeltaEmitter)
+    // never produces such a delta; this covers the applier on a single hand-made one.
     private static void AddedLambdas()
     {
         using var s = new Scenario(Sources.Counter);

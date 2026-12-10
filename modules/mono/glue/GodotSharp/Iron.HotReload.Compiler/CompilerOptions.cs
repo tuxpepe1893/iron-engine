@@ -17,9 +17,8 @@ public sealed class CompilerOptions
 
     /// <summary>
     /// The Edit and Continue capabilities the runtime that applies the deltas reports (<c>MetadataUpdater.GetCapabilities()</c>, space separated).
-    /// A body edit that makes Roslyn add members or types (a new lambda or closure, a state machine) is a delta only if the runtime reports what it
-    /// needs (AddMethodToExistingType, AddStaticFieldToExistingType, AddInstanceFieldToExistingType, NewTypeDefinition, the Generic* variants);
-    /// otherwise, and by default (empty), such an edit falls back to a structural build.
+    /// Only GenericUpdateMethod is looked at: an edit of a generic method is a delta only if the runtime reports it, otherwise (and by default, empty) it is
+    /// a structural build. An edit that makes Roslyn add members or types (a new lambda or closure, a state machine) is always a structural build.
     /// </summary>
     public string RuntimeCapabilities { get; init; } = "";
 

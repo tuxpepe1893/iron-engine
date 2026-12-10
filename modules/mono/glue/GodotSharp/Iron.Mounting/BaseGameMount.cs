@@ -1,5 +1,5 @@
 // Ported from Facepunch s&box (MIT, Copyright (c) 2025 Facepunch Studios Ltd):
-//   engine/Sandbox.Mounting/MountedGame/BaseGameMount.cs @ d8a8c6c (sbox-public-mounting in misc/iron/dependencies.json)
+//   engine/Sandbox.Mounting/MountedGame/BaseGameMount.cs @ 342a97b (sbox-public-mounting in misc/iron/dependencies.json)
 // Adapted to Iron Engine:
 //   - No Steam: IsOwned is gone; SteamAppId stays as data (store link and CDN art URLs).
 //   - Mounting is synchronous (the s&box MountInternal returned a completed task); indexing is still lazy.
@@ -59,6 +59,9 @@ public abstract class BaseGameMount
 
     /// <summary>The lifecycle state. <see cref="MountState.Failed"/> means the last attempt to index failed.</summary>
     public MountState State => _state;
+
+    /// <summary>True once this mount's resources are indexed, so reading them won't block.</summary>
+    public bool IsIndexed => _state == MountState.Ready;
 
     /// <summary>
     /// A short, lowercase string that will be used to uniquely identify this asset source

@@ -427,4 +427,46 @@ internal static partial class Tests
         T.Check(warnings.Any(w => w.FilePath == throwing && w.Id == "ZHR0001"), "throwing generator reported: " + string.Join("; ", warnings.Select(w => w.Message)));
         T.Check(warnings.Any(w => w.FilePath == throwing && w.Message.Contains("ctor boom")), "the reason of the construction failure is included: " + string.Join("; ", warnings.Select(w => w.Message)));
     }
+
+    /// <summary>A project whose analyzer files are gone loads no generator, so its assembly would lack the generated code: reported like a failed load (the editor builds with dotnet build then).</summary>
+    public static async Task MissingAnalyzersLoadNoGenerator()
+    {
+        using var project = new TempProject(CoreFiles());
+        project.Analyzers.Add(project.Abs("nowhere/Missing.Generator.dll"));
+        var result = await project.Service.InitializeAsync();
+        T.Check(result.Succeeded, "the compile itself succeeds: " + result);
+        T.Check(result.Diagnostics.Any(d => d.Id == "ZHR0001"), "no generator from missing analyzer files is ZHR0001: " + string.Join("; ", result.Diagnostics.Select(d => d.Id + " " + d.Message)));
+
+        // No analyzers at all, or only analyzers that exist but hold no generator, is a normal project.
+        using var plain = new TempProject(CoreFiles());
+        T.Check(!(await plain.Service.InitializeAsync()).Diagnostics.Any(d => d.Id == "ZHR0001"), "a project without analyzers reports nothing");
+    }
+
+    /// <summary>A failed compile leaves the committed state alone: the next compile, asked about other files only, still has to read the file that is in error.</summary>
+    public static async Task FailedFilesStayPending()
+    {
+        using var project = new TempProject(CoreFiles());
+        await project.Service.InitializeAsync();
+        project.Write("C.cs", Value(2).Replace("Value() => 2;", "Value() => 2"));
+        T.Equal(CompileKind.Failed, (await project.Compile("C.cs")).Kind, "a syntax error fails the compile");
+        project.Write("Util.cs", Other + "// edited\n");
+        var next = await project.Compile("Util.cs");
+        T.Equal(CompileKind.Failed, next.Kind, "a save of another file does not hide the file in error: " + next.Reason);
+        project.Write("C.cs", Value(3));
+        var fixedUp = await project.Compile("C.cs");
+        T.Check(fixedUp.Kind != CompileKind.Failed, "fixing the file compiles: " + fixedUp);
+        project.Write("Util.cs", Other + "// edited again\n");
+        T.Check((await project.Compile("Util.cs")).Kind != CompileKind.Failed, "and the pending files are forgotten once a compile succeeded");
+    }
+
+    /// <summary>A source file that exists but cannot be read fails the compile with a diagnostic instead of building without it (s&amp;box 81484367).</summary>
+    public static async Task UnreadableSourceFailsTheCompile()
+    {
+        if (!OperatingSystem.IsLinux()) return; // the fixture is a file whose reads fail
+        using var project = new TempProject(CoreFiles());
+        File.CreateSymbolicLink(project.Abs("Unreadable.cs"), "/proc/self/mem");
+        var result = await project.Service.InitializeAsync();
+        T.Equal(CompileKind.Failed, result.Kind, "an unreadable source fails the first compile: " + result);
+        T.Check(result.Diagnostics.Any(d => d.Id == "ZHR0005" && d.FilePath!.EndsWith("Unreadable.cs")), "and names the file: " + string.Join("; ", result.Diagnostics.Select(d => d.Id + " " + d.Message)));
+    }
 }

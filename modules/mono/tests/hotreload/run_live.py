@@ -43,7 +43,7 @@ def main():
     )
     parser.add_argument(
         "--sequence",
-        help="comma-separated saves, one per cycle: body (edit one method body), lambda (edit it and add a lambda to it: a delta on a runtime that supports additions), field (add a field and edit a body), error (a compile error that must be rejected and then fixed by the next save)",
+        help="comma-separated saves, one per cycle: body (edit one method body), lambda (edit it and add a lambda to it: always a swap, because a delta that adds members can crash the runtime), field (add a field and edit a body), error (a compile error that must be rejected and then fixed by the next save)",
     )
     parser.add_argument(
         "--compiler", choices=["auto", "service", "dotnet"], help="IRON_CSHARP_HOT_RELOAD_COMPILER for the run"
@@ -367,15 +367,15 @@ def check_budgets(args, records, project):
     for record in records:
         latency = record["saved_to_applied_ms"]
         label = f"cycle {record['index'] + 1} ({record['token']}, {record['kind']})"
-        if record["token"] in ("body", "lambda") and args.require_delta and record["kind"] != "delta":
-            problems.append(f"{label}: a method-body or lambda save was applied as {record['kind']}, not as a delta")
+        if record["token"] == "body" and args.require_delta and record["kind"] != "delta":
+            problems.append(f"{label}: a method-body save was applied as {record['kind']}, not as a delta")
         if record["kind"] == "delta":
             if latency > args.delta_budget_ms:
                 problems.append(f"{label}: {latency} ms exceeds the {args.delta_budget_ms} ms delta budget")
             elif latency > args.delta_target_ms:
                 print(f"WARNING {label}: {latency} ms is over the {args.delta_target_ms} ms delta target", flush=True)
-        elif record["token"] == "field" and record["kind"] != "swap":
-            problems.append(f"{label}: a field-adding save must be a swap")
+        elif record["token"] in ("field", "lambda") and record["kind"] != "swap":
+            problems.append(f"{label}: a save that adds a field or a lambda must be a swap")
         elif record["kind"] == "swap" and args.swap_budget_ms and latency > args.swap_budget_ms:
             problems.append(f"{label}: {latency} ms exceeds the {args.swap_budget_ms} ms swap budget")
     if problems:

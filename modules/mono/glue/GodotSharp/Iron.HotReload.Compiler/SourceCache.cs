@@ -1,6 +1,6 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd, MIT License.
 // Adapted from Facepunch/sbox-public engine/Sandbox.Compiling/Compiler/Compiler.SyntaxTree.cs (CollectFromFilesystem:
-// per-file content hash, reuse of unchanged syntax trees, WithChangedText for modified ones) @ d8a8c6cefb6c5a98015e435745b914e911a53f9a.
+// per-file content hash, reuse of unchanged syntax trees, WithChangedText for modified ones) @ 342a97b8.
 // Iron Engine additions Copyright (c) Iron Engine contributors, MIT License.
 
 using System.Collections.Concurrent;

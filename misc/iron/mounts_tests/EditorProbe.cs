@@ -38,6 +38,14 @@ public partial class EditorProbe : Node
             await ToSignal(_tree, SceneTree.SignalName.ProcessFrame);
     }
 
+    /// <summary>ResourceLoader.Exists and Mounts.Exists take the same lookup, so they must answer alike at every moment (issue 254), and right for an enabled mount.</summary>
+    private void ExistsAgrees(string name, bool enabled)
+    {
+        const string present = "mount://tmount/tex/pic.tga", absent = "mount://tmount/nope.tga";
+        var answers = $"loader {ResourceLoader.Exists(present)} {ResourceLoader.Exists(absent)} mounts {Mounts.Exists(present)} {Mounts.Exists(absent)}";
+        Check(name, ResourceLoader.Exists(present) == enabled && Mounts.Exists(present) == enabled && !ResourceLoader.Exists(absent) && !Mounts.Exists(absent), $"{answers}, expected {enabled}");
+    }
+
     private static Node? FindDock(Node root)
     {
         if (root.Name == "Mounts" && root.HasMethod("GetMountCount"))
@@ -332,12 +340,17 @@ public partial class EditorProbe : Node
         dock.Call("RefreshMounts");
         dock.Call("SetProjectEnabled", "tmount", true);
         Check("mount-installed", Mounts.Get("tmount") is { IsInstalled: true });
+        // Nothing indexes an enabled mount until something uses it: with no mount selected in the dock it stays pending (issue 281).
+        await Frames(60);
+        Check("enabled-mount-not-indexed", Mounts.Get("tmount") is { IsMounted: true, IsIndexed: false, State: MountState.Pending }, $"{Mounts.Get("tmount")?.State}");
         Check("select-mount", (bool)dock.Call("SelectMount", "tmount") && dock.Call("GetSelectedMount").AsString() == "tmount");
         await Frames(10);
         await Task.Delay(500);
         await Frames(10);
         Check("dock-browses-resources", (int)dock.Call("GetResourceCount") > 0,
             $"{dock.Call("GetResourceCount")} status '{dock.Call("GetStatus")}' state {Mounts.Get("tmount")?.State} mounted {Mounts.Get("tmount")?.IsMounted} errors {string.Join("; ", Mounts.Get("tmount")?.Errors ?? [])}");
+
+        ExistsAgrees("exists-agrees-selected", enabled: true);
 
         // Select a resource, as a click, and drag it: the data is what the FileSystem dock gives.
         const string path = "mount://tmount/models/quad.model";
@@ -383,6 +396,7 @@ public partial class EditorProbe : Node
         Check("disabled-empty-browser", (int)dock.Call("GetResourceCount") == 0, $"{dock.Call("GetResourceCount")}");
         dock.Call("SetPlayerEnabled", "tmount", true);
         Check("player-enabled", Mounts.Get("tmount")!.IsMounted || Mounts.Get("tmount")!.State == MountState.Pending);
+        ExistsAgrees("exists-agrees-reenabled", enabled: true);
 
         await CheckQuickOpen();
         await CheckOpenAsScene(dock);

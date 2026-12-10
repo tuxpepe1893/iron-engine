@@ -409,10 +409,6 @@ def build_borealis(msbuild_tool, module_dir, output_dir, no_documentation=False)
     repository_dir = os.path.abspath(os.path.join(module_dir, os.pardir, os.pardir))
     _, platform_folder, native_folder = borealis_platform()
 
-    # Fail before the long build if the Slang libraries are not there.
-    if check_borealis_slang(repository_dir, platform_folder) is None:
-        return 1
-
     project_dir = os.path.join(repository_dir, "drivers", "borealis", "managed", "Iron.Borealis")
     args = ["/restore", "/t:Build", "/p:Configuration=Release"]
     exit_code = run_msbuild(
@@ -542,6 +538,11 @@ def build_all(
     werror,
     no_documentation=False,
 ):
+    # Borealis needs the Slang libraries, which are a download (a fresh worktree has none): say so before the long builds, not after them.
+    repository_dir = os.path.abspath(os.path.join(module_dir, os.pardir, os.pardir))
+    if check_borealis_slang(repository_dir, borealis_platform()[1]) is None:
+        return 1
+
     # Generate SdkPackageVersions.props and VersionDocsUrl constant
     generate_sdk_package_versions()
 

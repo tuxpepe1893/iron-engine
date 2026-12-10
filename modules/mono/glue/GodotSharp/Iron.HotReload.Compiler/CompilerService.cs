@@ -1,6 +1,6 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd, MIT License.
 // Design follows Facepunch/sbox-public engine/Sandbox.Compiling/Compiler/{Compiler.cs,Compiler.Build.cs,Compiler.SyntaxTree.cs,IncrementalCompileState.cs}
-// @ d8a8c6cefb6c5a98015e435745b914e911a53f9a: a long-lived compilation that is updated with ReplaceSyntaxTrees, trees reused by content
+// @ 342a97b8 (the unreadable-source failure of 81484367 is ported): a long-lived compilation that is updated with ReplaceSyntaxTrees, trees reused by content
 // hash, references replaced only when they changed, generator state kept between compiles, last good state kept after errors.
 // Iron Engine additions Copyright (c) Iron Engine contributors, MIT License.
 
@@ -47,6 +47,9 @@ public sealed class CompilerService : IDisposable
     private readonly CancellationTokenSource _disposed = new();
     private readonly CompileCache? _compileCache;
     private GeneratorHost? _generators;
+    // Files of the compiles that failed since the last one that did not: a failure leaves the committed state alone, so the next compile must read them
+    // again even when it is asked about other files only. Used under _gate.
+    private readonly HashSet<string> _failedPaths = new(StringComparer.Ordinal);
     private IReadOnlyList<DiagnosticInfo> _generatorLoadDiagnostics = Array.Empty<DiagnosticInfo>();
     private ProjectModel? _generatorModel;
     private Snapshot? _snapshot;
@@ -117,7 +120,14 @@ public sealed class CompilerService : IDisposable
         await _gate.WaitAsync(token).ConfigureAwait(false);
         try
         {
+            if (changedPaths is not null && _failedPaths.Count > 0) changedPaths = changedPaths.Union(_failedPaths, StringComparer.Ordinal).ToArray();
             var result = await Task.Run(() => CompileCore(changedPaths, token), token).ConfigureAwait(false);
+            if (result.Kind != CompileKind.Failed) _failedPaths.Clear();
+            else
+            {
+                _failedPaths.UnionWith(result.ChangedFiles);
+                if (changedPaths is not null) _failedPaths.UnionWith(changedPaths);
+            }
             LastResult = result;
             return result;
         }
@@ -262,6 +272,12 @@ public sealed class CompilerService : IDisposable
             else missing.Add(loadList[i]);
         }
         clock.Mark("scan");
+
+        // A file that exists but cannot be read (still locked, no permission) must fail the compile: without it the assembly would lack its types.
+        var unreadable = missing.Where(File.Exists).ToArray();
+        if (unreadable.Length > 0)
+            return Finish(clock, CompileKind.Failed, unreadable.ToList(), reevaluated, reason: "source file unreadable",
+                diagnostics: unreadable.Select(f => new DiagnosticInfo("ZHR0005", DiagnosticLevel.Error, "couldn't read " + f, f, 0, 0, 0, 0)).ToArray());
 
         // ---- what changed relative to the committed state? ----
         var changedFiles = new List<string>();
@@ -712,7 +728,12 @@ public sealed class CompilerService : IDisposable
         }
         _generators?.Dispose();
         _generators = created;
-        _generatorLoadDiagnostics = created.LoadDiagnostics.ToList();
+        var loadDiagnostics = created.LoadDiagnostics.ToList();
+        // Analyzer files that are gone and nothing loaded before: the assembly would lack its generated code. Same id as a failed load, so the editor falls back to `dotnet build`.
+        if (created.Count == 0 && model.Analyzers.Count(a => !File.Exists(a)) is > 0 and var absent)
+            loadDiagnostics.Add(new DiagnosticInfo(GeneratorHost.LoadFailedId, DiagnosticLevel.Warning,
+                $"no source generator could be loaded: {absent} of the {model.Analyzers.Length} analyzer file(s) of the project are missing", null, 0, 0, 0, 0));
+        _generatorLoadDiagnostics = loadDiagnostics;
         _generatorModel = model;
     }
 

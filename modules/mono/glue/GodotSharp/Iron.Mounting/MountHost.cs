@@ -8,6 +8,7 @@
 //   - A mount of the same ident from a reloaded copy of the same assembly replaces the old one.
 
 using System.Reflection;
+using System.Runtime.Loader;
 
 namespace Iron.Mounting;
 
@@ -185,15 +186,19 @@ public sealed partial class MountHost : IDisposable
         {
             if (_sources.TryGetValue(mount.Ident, out var existing))
             {
-                // A reloaded copy of the assembly that declared it (same name, another load) takes its place; anything else is a clash.
-                if (existing.GetType().Assembly != targetType.Assembly && existing.GetType().Assembly.GetName().Name == targetType.Assembly.GetName().Name)
+                var existingAssembly = existing.GetType().Assembly;
+                // The one replacement is a hot reload: a copy of the assembly, same name, in a load context that gets unloaded, replacing one loaded the same way.
+                // Anything else (a drop-in package, a second path) would silently take the mount over.
+                if (existingAssembly != targetType.Assembly && existingAssembly.GetName().Name == targetType.Assembly.GetName().Name &&
+                    AssemblyLoadContext.GetLoadContext(existingAssembly)?.IsCollectible == true && AssemblyLoadContext.GetLoadContext(targetType.Assembly)?.IsCollectible == true)
                 {
                     replaced = existing;
                     _sources.Remove(mount.Ident);
                 }
                 else
                 {
-                    clash = $"Failed to initialize {targetType.Name}: a mount with ident '{mount.Ident}' already exists ({existing.GetType().FullName}).";
+                    clash = $"Failed to initialize {targetType.Name}: a mount with ident '{mount.Ident}' already exists ({existing.GetType().FullName} from '{Describe(existingAssembly)}'), " +
+                        $"and '{Describe(targetType.Assembly)}' is not a hot reload of that assembly.";
                 }
             }
 
@@ -231,6 +236,8 @@ public sealed partial class MountHost : IDisposable
         RaiseMountsChanged();
         return mount;
     }
+
+    private static string Describe(Assembly assembly) => assembly.Location is { Length: > 0 } location ? location : assembly.FullName ?? "(in memory)";
 
     /// <summary>Register every <see cref="BaseGameMount"/> subclass declared in <paramref name="assembly"/>. Their game detection runs in parallel.</summary>
     public void RegisterTypes(Assembly assembly)

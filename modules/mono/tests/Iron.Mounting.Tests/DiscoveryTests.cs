@@ -117,23 +117,23 @@ internal static class DiscoveryTests
     {
         using var dir = new T.TempDir();
         Fixture.Populate(dir);
-        var host = Fixture.HostFor(dir, typeof(FakeMount));
-        host.Mount("fake");
-        var old = (FakeMount)host.Get("fake")!;
-        T.Eq(6, old.Resources.Count, "the old mount indexed");
-
-        // A second copy of this assembly in its own load context stands in for a hot reloaded game assembly.
-        var context = new AssemblyLoadContext("reloaded", isCollectible: true);
+        // Copies of this assembly in their own collectible load contexts stand in for the generations of a hot reloaded game assembly.
+        var first = new AssemblyLoadContext("generation 1", isCollectible: true);
+        var second = new AssemblyLoadContext("generation 2", isCollectible: true);
         try
         {
-            var copy = context.LoadFromAssemblyPath(TestAssembly.Location);
-            var copyType = copy.GetType(typeof(FakeMount).FullName!)!;
-            T.Check(copyType != typeof(FakeMount), "the copy has its own types");
+            var host = new MountHost();
+            var oldType = first.LoadFromAssemblyPath(TestAssembly.Location).GetType(typeof(FakeMount).FullName!)!;
+            T.Check(oldType != typeof(FakeMount), "the copy has its own types");
+            host.GetSettings("fake").Path = dir.Path;
+            var old = host.Register(oldType)!;
+            host.Mount("fake");
+            T.Eq(6, old.Resources.Count, "the old mount indexed");
 
-            var replacement = host.Register(copyType);
+            var replacement = host.Register(second.LoadFromAssemblyPath(TestAssembly.Location).GetType(typeof(FakeMount).FullName!)!);
             T.Check(replacement is not null, "the reloaded mount registers");
             T.Check(!ReferenceEquals(replacement, old), "it replaces the old instance");
-            T.Eq(1, old.ShutdownCalls, "the old mount was shut down");
+            T.Eq(1, (int)oldType.GetField(nameof(FakeMount.ShutdownCalls))!.GetValue(old)!, "the old mount was shut down");
             T.Check(!old.IsMounted, "the old mount is no longer mounted");
             T.Check(replacement!.IsMounted && replacement.IsInstalled, "the replacement comes back enabled and installed");
             T.Eq(6, replacement.Resources.Count, "and indexes on first use");
@@ -142,7 +142,36 @@ internal static class DiscoveryTests
         }
         finally
         {
+            first.Unload();
+            second.Unload();
+        }
+    }
+
+    [MountTest]
+    public static void ASameNamedAssemblyThatIsNotAReloadDoesNotReplaceTheMount()
+    {
+        using var dir = new T.TempDir();
+        Fixture.Populate(dir);
+        var host = Fixture.HostFor(dir, typeof(FakeMount));
+        var original = host.Get("fake")!;
+        var context = new AssemblyLoadContext("another copy", isCollectible: true);
+        try
+        {
+            var copyType = context.LoadFromAssemblyPath(TestAssembly.Location).GetType(typeof(FakeMount).FullName!)!;
+            T.Check(host.Register(copyType) is null, "a same-named assembly that does not replace a collectible one is refused");
+            T.Check(ReferenceEquals(host.Get("fake"), original), "the first mount stays");
+            T.Eq(0, ((FakeMount)original).ShutdownCalls, "and keeps running");
+            lock (Runner.Logged)
+            {
+                var error = Runner.Logged.Where(l => l.Level == MountLogLevel.Error).Select(l => l.Message).FirstOrDefault();
+                T.Check(error is not null, "the refusal is logged as an error");
+                T.Check(error!.Contains(TestAssembly.Location) && error.Contains("hot reload"), "naming the assemblies: " + error);
+            }
+        }
+        finally
+        {
             context.Unload();
+            host.Dispose();
         }
     }
 
