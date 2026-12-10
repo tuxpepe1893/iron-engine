@@ -67,9 +67,6 @@ String MovieWriterEXR::zeros_str(uint32_t p_index) {
 
 Error MovieWriterEXR::write_begin(const Size2i &p_movie_size, uint32_t p_fps, const String &p_base_path) {
 	base_path = p_base_path.get_basename();
-	if (base_path.is_relative_path()) {
-		base_path = "res://" + base_path;
-	}
 
 	frame_count = 0;
 	full_float = int(GLOBAL_GET("editor/movie_writer/exr/bit_depth")) == 1;

@@ -69474,31 +69474,6 @@
 					}
 				},
 				{
-					"name": "set_compositor",
-					"is_const": false,
-					"is_vararg": false,
-					"is_static": false,
-					"is_virtual": false,
-					"hash": 1586754307,
-					"arguments": [
-						{
-							"name": "compositor",
-							"type": "Compositor"
-						}
-					]
-				},
-				{
-					"name": "get_compositor",
-					"is_const": true,
-					"is_vararg": false,
-					"is_static": false,
-					"is_virtual": false,
-					"hash": 3647707413,
-					"return_value": {
-						"type": "Compositor"
-					}
-				},
-				{
 					"name": "set_keep_aspect_mode",
 					"is_const": false,
 					"is_vararg": false,
@@ -69660,12 +69635,6 @@
 					"name": "attributes",
 					"setter": "set_attributes",
 					"getter": "get_attributes"
-				},
-				{
-					"type": "Compositor",
-					"name": "compositor",
-					"setter": "set_compositor",
-					"getter": "get_compositor"
 				},
 				{
 					"type": "float",
@@ -83319,13 +83288,6 @@
 					"getter": "get_color"
 				}
 			]
-		},
-		{
-			"name": "Compositor",
-			"is_refcounted": true,
-			"is_instantiable": true,
-			"inherits": "Resource",
-			"api_type": "core"
 		},
 		{
 			"name": "CompressedCubemap",
@@ -262007,24 +261969,6 @@
 					]
 				},
 				{
-					"name": "camera_set_compositor",
-					"is_const": false,
-					"is_vararg": false,
-					"is_static": false,
-					"is_virtual": false,
-					"hash": 395945892,
-					"arguments": [
-						{
-							"name": "camera",
-							"type": "RID"
-						},
-						{
-							"name": "compositor",
-							"type": "RID"
-						}
-					]
-				},
-				{
 					"name": "camera_set_use_vertical_aspect",
 					"is_const": false,
 					"is_vararg": false,
@@ -263155,17 +263099,6 @@
 							"type": "Vector2i"
 						}
 					]
-				},
-				{
-					"name": "compositor_create",
-					"is_const": false,
-					"is_vararg": false,
-					"is_static": false,
-					"is_virtual": false,
-					"hash": 529393457,
-					"return_value": {
-						"type": "RID"
-					}
 				},
 				{
 					"name": "environment_create",
@@ -264347,24 +264280,6 @@
 						},
 						{
 							"name": "effects",
-							"type": "RID"
-						}
-					]
-				},
-				{
-					"name": "scenario_set_compositor",
-					"is_const": false,
-					"is_vararg": false,
-					"is_static": false,
-					"is_virtual": false,
-					"hash": 395945892,
-					"arguments": [
-						{
-							"name": "scenario",
-							"type": "RID"
-						},
-						{
-							"name": "compositor",
 							"type": "RID"
 						}
 					]
@@ -359635,31 +359550,6 @@
 					"return_value": {
 						"type": "CameraAttributes"
 					}
-				},
-				{
-					"name": "set_compositor",
-					"is_const": false,
-					"is_vararg": false,
-					"is_static": false,
-					"is_virtual": false,
-					"hash": 1586754307,
-					"arguments": [
-						{
-							"name": "compositor",
-							"type": "Compositor"
-						}
-					]
-				},
-				{
-					"name": "get_compositor",
-					"is_const": true,
-					"is_vararg": false,
-					"is_static": false,
-					"is_virtual": false,
-					"hash": 3647707413,
-					"return_value": {
-						"type": "Compositor"
-					}
 				}
 			],
 			"properties": [
@@ -359674,12 +359564,6 @@
 					"name": "camera_attributes",
 					"setter": "set_camera_attributes",
 					"getter": "get_camera_attributes"
-				},
-				{
-					"type": "Compositor",
-					"name": "compositor",
-					"setter": "set_compositor",
-					"getter": "get_compositor"
 				}
 			]
 		},

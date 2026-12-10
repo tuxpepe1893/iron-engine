@@ -145,6 +145,14 @@
 				Returns the indices of the new faces, or an empty array (leaving the mesh unchanged) if the faces do not meet these conditions. Face indices change.
 			</description>
 		</method>
+		<method name="can_connect_vertex_path" qualifiers="const">
+			<return type="int" enum="PolygonMesh.ConnectVerticesResult" />
+			<param index="0" name="vertices" type="PackedInt32Array" />
+			<description>
+				Checks, without changing the mesh, whether [method connect_vertex_path] can join [param vertices] in order. Returns [constant CONNECT_SUCCESS] if at least one new edge would be created, [constant CONNECT_ALREADY_CONNECTED] if every leg of the path already exists, [constant CONNECT_INVALID_VERTICES] if fewer than two vertices are given or one is out of range or repeated, and [constant CONNECT_NO_SHARED_FACE] if no continuous face path runs between two consecutive vertices.
+				A leg between two vertices that share no face follows the straight cut through the faces between them, as long as every face it crosses lets the cut through.
+			</description>
+		</method>
 		<method name="cleanup_unused_materials">
 			<return type="void" />
 			<description>
@@ -195,14 +203,6 @@
 			<description>
 				Merges adjacent faces in [param faces] that face the same direction (normals within about 8 degrees) into single polygons, then removes vertices left between two collinear edges (within 5 degrees), like the combine command in s&amp;box. Faces only merge if the result is a simple polygon without holes; the merged face takes the slot and material of the lowest-indexed face it contains.
 				Returns the index of the first merged face after the operation, or [code]-1[/code] if fewer than two valid faces are given or nothing could be merged. The merged-away faces and unused vertices are removed, so face and vertex indices change.
-			</description>
-		</method>
-		<method name="can_connect_vertex_path" qualifiers="const">
-			<return type="int" enum="PolygonMesh.ConnectVerticesResult" />
-			<param index="0" name="vertices" type="PackedInt32Array" />
-			<description>
-				Checks, without changing the mesh, whether [method connect_vertex_path] can join [param vertices] in order. Returns [constant CONNECT_SUCCESS] if at least one new edge would be created, [constant CONNECT_ALREADY_CONNECTED] if every leg of the path already exists, [constant CONNECT_INVALID_VERTICES] if fewer than two vertices are given or one is out of range or repeated, and [constant CONNECT_NO_SHARED_FACE] if no continuous face path runs between two consecutive vertices.
-				A leg between two vertices that share no face follows the straight cut through the faces between them, as long as every face it crosses lets the cut through.
 			</description>
 		</method>
 		<method name="connect_edges">

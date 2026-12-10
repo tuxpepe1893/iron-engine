@@ -66,24 +66,6 @@ void RendererSceneRender::CameraData::set_multiview_camera(const Transform3D &p_
 	}
 }
 
-/* Compositor API */
-
-RID RendererSceneRender::compositor_allocate() {
-	return compositor_storage.compositor_allocate();
-}
-
-void RendererSceneRender::compositor_initialize(RID p_rid) {
-	compositor_storage.compositor_initialize(p_rid);
-}
-
-void RendererSceneRender::compositor_free(RID p_rid) {
-	compositor_storage.compositor_free(p_rid);
-}
-
-bool RendererSceneRender::is_compositor(RID p_rid) const {
-	return compositor_storage.is_compositor(p_rid);
-}
-
 /* Environment API */
 
 RID RendererSceneRender::environment_allocate() {

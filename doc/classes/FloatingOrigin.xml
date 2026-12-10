@@ -64,7 +64,7 @@
 		</member>
 		<member name="process_priority" type="int" setter="set_process_priority" getter="get_process_priority" overrides="Node" default="1000" />
 		<member name="reset_temporal_history" type="bool" setter="set_reset_temporal_history" getter="get_reset_temporal_history" default="true">
-			If [code]true[/code], temporal rendering history (anti-aliasing, reflections, volumetric fog) is reset on a shift so that the jump produces no motion artifacts.
+			If [code]true[/code], temporal rendering history is reset on a shift so that the jump produces no motion artifacts.
 		</member>
 		<member name="restart_world_space_particles" type="bool" setter="set_restart_world_space_particles" getter="get_restart_world_space_particles" default="true">
 			If [code]true[/code], world-space [GPUParticles3D] are restarted on a shift so they do not streak across the jump. World-space [CPUParticles3D] are moved with the world instead.

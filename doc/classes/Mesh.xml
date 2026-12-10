@@ -199,7 +199,7 @@
 	</methods>
 	<members>
 		<member name="lightmap_size_hint" type="Vector2i" setter="set_lightmap_size_hint" getter="get_lightmap_size_hint" default="Vector2i(0, 0)">
-			Sets a hint to be used for lightmap resolution.
+			A hint for the lightmap resolution of the mesh. Iron Engine does not render lightmaps, so it is only stored.
 		</member>
 	</members>
 	<constants>

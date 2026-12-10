@@ -64,9 +64,6 @@ Error MovieWriterPNGWAV::write_begin(const Size2i &p_movie_size, uint32_t p_fps,
 	// Quick & Dirty PNGWAV Code based on - https://docs.microsoft.com/en-us/windows/win32/directshow/avi-riff-file-reference
 
 	base_path = p_base_path.get_basename();
-	if (base_path.is_relative_path()) {
-		base_path = "res://" + base_path;
-	}
 
 	frame_count = 0;
 	bit_depth_16 = int(GLOBAL_GET("editor/movie_writer/png/bit_depth")) == 16;

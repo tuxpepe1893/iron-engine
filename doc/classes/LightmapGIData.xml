@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="LightmapGIData" inherits="Resource" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
-		Contains baked lightmap and dynamic object probe data for [LightmapGI].
+		Baked lightmap data of a [LightmapGI] (not rendered by Iron Engine).
 	</brief_description>
 	<description>
-		[LightmapGIData] contains baked lightmap and dynamic object probe data for [LightmapGI]. It is replaced every time lightmaps are baked in [LightmapGI].
-		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support this feature: the node is accepted but has no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		[LightmapGIData] holds the baked lightmap and dynamic object probe data of a [LightmapGI]. Old scenes that contain it still load, but Iron Engine does not draw it.
+		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support this feature: the node is accepted and saved, but has no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 	</tutorials>

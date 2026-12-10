@@ -556,7 +556,7 @@ void Main::print_help(const char *p_binary) {
 #endif
 	print_help_option("--log-file <file>", "Write output/error log to the specified path instead of the default location defined by the project.\n");
 	print_help_option("", "<file> path should be absolute or relative to the project directory.\n");
-	print_help_option("--write-movie <file>", "Write a video to the specified path (usually with .avi or .png extension).\n");
+	print_help_option("--write-movie <file>", "Write a video to the specified path (usually with .avi or .png extension). A relative path is relative to the working directory.\n");
 	print_help_option("", "--fixed-fps is forced when enabled, but it can be used to change movie FPS.\n");
 	print_help_option("", "--disable-vsync can speed up movie writing but makes interaction more difficult.\n");
 	print_help_option("", "--quit-after can be used to specify the number of frames to write.\n");
@@ -967,8 +967,8 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 
 	CoreGlobals::print_ready = true;
 
-#if !defined(OVERRIDE_PATH_ENABLED) && !defined(TOOLS_ENABLED)
 	String old_cwd = OS::get_singleton()->get_cwd();
+#if !defined(OVERRIDE_PATH_ENABLED) && !defined(TOOLS_ENABLED)
 #if defined(MACOS_ENABLED) || defined(APPLE_EMBEDDED_ENABLED)
 	String new_cwd = OS::get_singleton()->get_bundle_resource_dir();
 	if (new_cwd.is_empty() || !new_cwd.is_absolute_path()) {
@@ -1916,7 +1916,13 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 			}
 		} else if (arg == "--write-movie") {
 			if (N) {
-				Engine::get_singleton()->set_write_movie_path(N->get());
+				// A relative path is relative to the working directory the engine was started in. An exported game
+				// changes it to the executable's folder at the start of setup() and `--path` changes it later.
+				String movie_path = N->get();
+				if (movie_path.is_relative_path()) {
+					movie_path = old_cwd.path_join(movie_path);
+				}
+				Engine::get_singleton()->set_write_movie_path(movie_path);
 				N = N->next();
 				if (fixed_fps == -1) {
 					fixed_fps = 60;
@@ -4523,6 +4529,17 @@ int Main::start() {
 		}
 #endif
 
+		if (movie_writer) {
+			// Start the recording before the main scene exists: failing after it was instantiated tears the scene down
+			// without a rendered frame, which frees materials that dirty instances still reference.
+			const Size2i movie_size = MovieWriter::get_output_size();
+			if (movie_writer->begin(movie_size, fixed_fps, Engine::get_singleton()->get_write_movie_path()) != OK) {
+				// `begin()` already printed the error. Don't record (or call `end()` on) a writer that failed to start.
+				movie_writer = nullptr;
+				return EXIT_FAILURE;
+			}
+		}
+
 		String local_game_path;
 		if (!game_path.is_empty() && !project_manager) {
 			local_game_path = game_path.replace_char('\\', '/');
@@ -4657,15 +4674,6 @@ int Main::start() {
 	if (DisplayServer::get_singleton()->has_feature(DisplayServerEnums::FEATURE_ICON) && !has_icon && OS::get_singleton()->get_bundle_icon_path().is_empty()) {
 		Ref<Image> icon = memnew(Image(app_icon_png, sizeof(app_icon_png)));
 		DisplayServer::get_singleton()->set_icon(icon);
-	}
-
-	if (movie_writer) {
-		const Size2i movie_size = MovieWriter::get_output_size();
-		if (movie_writer->begin(movie_size, fixed_fps, Engine::get_singleton()->get_write_movie_path()) != OK) {
-			// `begin()` already printed the error. Don't record (or call `end()` on) a writer that failed to start.
-			movie_writer = nullptr;
-			return EXIT_FAILURE;
-		}
 	}
 
 	GDExtensionManager::get_singleton()->startup();

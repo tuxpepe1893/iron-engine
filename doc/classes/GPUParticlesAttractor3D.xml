@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="GPUParticlesAttractor3D" inherits="VisualInstance3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
-		Abstract base class for 3D particle attractors.
+		Abstract base class for 3D particle attractors (not implemented by Iron Engine).
 	</brief_description>
 	<description>
-		Particle attractors can be used to attract particles towards the attractor's origin, or to push them away from the attractor's origin.
-		Particle attractors work in real-time and can be moved, rotated and scaled during gameplay. Unlike collision shapes, non-uniform scaling of attractors is also supported.
-		Attractors can be temporarily disabled by hiding them, or by setting their [member strength] to [code]0.0[/code].
-		[b]Note:[/b] Particle attractors only affect [GPUParticles3D], not [CPUParticles3D].
-		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support this feature: the node is accepted but has no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		Particle attractors pull or push [GPUParticles3D] in engines that simulate those particles on the GPU. Iron Engine does not simulate [GPUParticles3D], so attractors have no effect.
+		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support this feature: the node is accepted and saved, but has no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 	</tutorials>

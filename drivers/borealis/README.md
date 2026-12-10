@@ -464,8 +464,8 @@ game runs, and `RasterizerSceneBorealis` prints one `ERROR:` ("no 3D renderer ba
 
 `python3 misc/iron/test_borealis_export.py [--template <template_debug binary>] [--embed] [--check-missing]
 [--rendering-driver vulkan --env LIBGL_ALWAYS_SOFTWARE=1]` writes a C# project with the scene of `run_borealis_render_test.py`, exports it
-with the headless editor (private NuGet cache, needs nuget.org for the self-contained runtime pack), runs the exported game under Xvfb and asserts the same
-pixels, the export layout and no errors. It prints SKIP and exits 0 when there is no template (build one as above, or set `IRON_TEMPLATE`).
+with the headless editor (private NuGet cache, needs nuget.org for the self-contained runtime pack), runs the exported game under Xvfb with a
+relative `--write-movie` path (resolved against the working directory), a second run whose movie path cannot be opened (it must fail with no material errors) and asserts the same pixels, the export layout and no errors. It prints SKIP and exits 0 when there is no template (build one as above, or set `IRON_TEMPLATE`).
 Verified on llvmpipe/lavapipe: non-embedded, embedded, `--check-missing`, and Zink.
 
 ## Verification status

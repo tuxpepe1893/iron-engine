@@ -4,7 +4,8 @@
 		Helper class for XR interfaces that generates VRS images.
 	</brief_description>
 	<description>
-		This class is used by various XR interfaces to generate VRS textures that can be used to speed up rendering.
+		This class is used by XR interfaces to generate VRS (Variable Rate Shading) textures.
+		[b]Note:[/b] Iron Engine does not implement Variable Rate Shading or multiview XR rendering, so the generated textures are not used by the renderer.
 	</description>
 	<tutorials>
 	</tutorials>
