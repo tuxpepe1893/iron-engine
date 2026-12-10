@@ -2828,10 +2828,13 @@ public sealed partial class BackendDevice : GpuDevice, IDisposable
 		if ( material is BackendMaterial own ) SetOn( own, values, textures );
 		else if ( material is ConvertedMaterial surface )
 		{
-			foreach ( var (variable, value) in values ?? new Dictionary<string, float[]>() ) surface.Set( variable, value );
+			foreach ( var (variable, value) in values ?? new Dictionary<string, float[]>() )
+			{
+				if ( !surface.Set( variable, value ) ) WarnUnknownVariable( surface, variable );
+			}
 			foreach ( var (variable, texture) in textures ?? new Dictionary<string, GpuTexture>() )
 			{
-				if ( texture is not null ) surface.Set( variable, texture );
+				if ( texture is not null && !surface.Set( variable, texture ) ) WarnUnknownVariable( surface, variable );
 			}
 
 			// What draws where the surface can't (a copy of a material whose .shader is there too) takes them alike
@@ -2848,9 +2851,19 @@ public sealed partial class BackendDevice : GpuDevice, IDisposable
 		if ( material is BackendMaterial own ) own.Set( variable, value );
 		else if ( material is ConvertedMaterial surface )
 		{
-			surface.Set( variable, value );
+			var found = surface.Set( variable, value );
 			surface.Fallback?.Set( variable, value );
+			if ( !found ) WarnUnknownVariable( surface, variable );
 		}
+	}
+
+	static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Shader, string Variable), bool> unknownVariables = new();
+
+	/// <summary>A value or texture set on a surface material that has no such variable is dropped: say so once per shader and name.</summary>
+	static void WarnUnknownVariable( SurfaceMaterial material, string variable )
+	{
+		if ( unknownVariables.TryAdd( (material.Shader, variable), true ) )
+			Console.Error.WriteLine( $"Borealis: material shader '{material.Shader}' has no variable '{variable}' that takes the value; it is ignored" );
 	}
 
 	/// <summary>
@@ -2862,8 +2875,9 @@ public sealed partial class BackendDevice : GpuDevice, IDisposable
 		if ( material is BackendMaterial own ) own.Set( variable, [value, 0, 0, 0] );
 		else if ( material is ConvertedMaterial surface )
 		{
-			surface.Set( variable, value );
+			var found = surface.Set( variable, value );
 			surface.Fallback?.Set( variable, [value, 0, 0, 0] );
+			if ( !found ) WarnUnknownVariable( surface, variable );
 		}
 	}
 
@@ -2885,8 +2899,9 @@ public sealed partial class BackendDevice : GpuDevice, IDisposable
 		if ( material is BackendMaterial own ) { if ( texture is BackendTexture backing ) own.SetTexture( variable, backing ); }
 		else if ( material is ConvertedMaterial surface )
 		{
-			surface.Set( variable, texture );
+			var found = surface.Set( variable, texture );
 			if ( texture is BackendTexture backing ) surface.Fallback?.SetTexture( variable, backing );
+			if ( !found ) WarnUnknownVariable( surface, variable );
 		}
 	}
 
