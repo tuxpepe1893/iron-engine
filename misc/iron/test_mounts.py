@@ -51,7 +51,7 @@ THUMBNAILS = (
     "thumb-placeholder-updated-in-place", "thumb-info-extension", "thumb-provider", "thumb-model-fallback", "thumb-sound-none",
     "thumb-generate-files", "thumb-generate-one",
 )
-MENU = ("menu-row", "menu-disable", "menu-enable", "menu-wrong-path", "menu-right-path", "menu-follows-code", "menu-error")
+MENU = ("menu-row", "menu-disable", "menu-enable", "menu-wrong-path", "menu-right-path", "menu-follows-code", "menu-reparent", "menu-error")
 EXPECTED = {
     "write": (
         "setting-enabled",

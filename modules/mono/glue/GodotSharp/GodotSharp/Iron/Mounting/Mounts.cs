@@ -21,7 +21,7 @@ public enum MountStatus
     /// <summary>The game is installed and the mount is not enabled.</summary>
     Installed,
 
-    /// <summary>Enabled and being indexed (it is indexed on first use).</summary>
+    /// <summary>Enabled and indexing is running right now. A mount that is enabled and not used yet is already <see cref="Mounted"/>: it is indexed on first use.</summary>
     Mounting,
 
     /// <summary>Enabled and its resources are available.</summary>
@@ -238,9 +238,9 @@ public static class Mounts
     public static MountStatus GetStatus(string ident) => Host.Get(ident) is not { } mount ? MountStatus.NotInstalled : mount.State switch
     {
         MountState.Failed => MountStatus.Failed,
+        MountState.Loading => MountStatus.Mounting,
         _ when mount.IsMounted => MountStatus.Mounted,
         _ when !mount.IsInstalled => MountStatus.NotInstalled,
-        MountState.Pending or MountState.Loading => MountStatus.Mounting,
         _ => MountStatus.Installed,
     };
 

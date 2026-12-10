@@ -79,7 +79,7 @@ public partial class MountsTest : Node
             if (_phase == "write")
             {
                 await Write();
-                CheckMenu();
+                await CheckMenu();
                 await CheckFailedStatus();
             }
             else Read();
@@ -606,7 +606,7 @@ public partial class MountsTest : Node
         _ => "",
     };
 
-    private void CheckMenu()
+    private async Task CheckMenu()
     {
         var menu = MountsMenu.Create();
         AddChild(menu);
@@ -617,32 +617,53 @@ public partial class MountsTest : Node
 
         // The check box is the player's choice and is saved.
         enabled.ButtonPressed = false;
-        MountsMenu.Update(menu);
+        await Frames(3);
         var json = File.ReadAllText(ProjectSettings.GlobalizePath(Mounts.SettingsFilePath));
         Check("menu-disable", !Mounts.IsEnabled("tmount") && Mounts.GetStatus("tmount") == MountStatus.Installed && RowText(menu, "Status") == "Installed" && json.Contains("\"enabled\": false"), $"{Mounts.GetStatus("tmount")} {json}");
         enabled.ButtonPressed = true;
-        Check("menu-enable", Mounts.IsEnabled("tmount") && Mounts.GetStatus("tmount") is MountStatus.Mounting or MountStatus.Mounted && enabled.ButtonPressed, $"{Mounts.GetStatus("tmount")}");
+        Check("menu-enable", Mounts.IsEnabled("tmount") && Mounts.GetStatus("tmount") == MountStatus.Mounted && enabled.ButtonPressed, $"{Mounts.GetStatus("tmount")}");
 
         // A wrong install path: the game is not found. The right one finds it again. Both are saved.
         path.Text = Path.Combine(_dir, "nowhere");
         path.EmitSignal(LineEdit.SignalName.TextSubmitted, path.Text);
-        MountsMenu.Update(menu);
+        await Frames(3);
         Check("menu-wrong-path", Mounts.GetStatus("tmount") == MountStatus.NotInstalled && RowText(menu, "Status") == "Not installed" && Mounts.GetPath("tmount") == path.Text
             && File.ReadAllText(ProjectSettings.GlobalizePath(Mounts.SettingsFilePath)).Contains("nowhere"), $"{Mounts.GetStatus("tmount")} {RowText(menu, "Status")}");
-        path.Text = _dir;
-        path.EmitSignal(LineEdit.SignalName.TextSubmitted, _dir);
+        path.Text = $"  {_dir}\t";
+        path.EmitSignal(LineEdit.SignalName.TextSubmitted, path.Text);
         _ = Mounts.Exists("mount://tmount/readme.txt");
-        MountsMenu.Update(menu);
-        Check("menu-right-path", Mounts.GetStatus("tmount") == MountStatus.Mounted && RowText(menu, "Status") == "Mounted" && Mounts.GetPath("tmount") == _dir, $"{Mounts.GetStatus("tmount")}");
+        await Frames(3);
+        Check("menu-right-path", Mounts.GetStatus("tmount") == MountStatus.Mounted && RowText(menu, "Status") == "Mounted" && Mounts.GetPath("tmount") == _dir
+            && File.ReadAllText(ProjectSettings.GlobalizePath(Mounts.SettingsFilePath)).Contains($"\"path\": \"{_dir.Replace("\\", "\\\\")}\""), $"{Mounts.GetStatus("tmount")} '{Mounts.GetPath("tmount")}'");
 
-        // Changes made in code show in the open menu, and the menu drops its subscriptions when it leaves the tree.
+        // The menu follows changes made in code (through the mount events, a frame later) while it is in the tree.
         Mounts.SetEnabled("tmount", false);
-        MountsMenu.Update(menu);
-        Check("menu-follows-code", !enabled.ButtonPressed && RowText(menu, "Status") == "Installed");
+        await Frames(3);
+        Check("menu-follows-code", !enabled.ButtonPressed && RowText(menu, "Status") == "Installed", $"{enabled.ButtonPressed} {RowText(menu, "Status")}");
+
+        // Out of the tree it stops listening; back in the tree it catches up, and a menu that never enters the tree listens to nothing.
+        RemoveChild(menu);
+        Mounts.SetEnabled("tmount", true);
+        await Frames(3);
+        var stale = !enabled.ButtonPressed && RowText(menu, "Status") == "Installed";
+        var never = MountsMenu.Create();
+        Mounts.SetEnabled("tmount", false);
+        await Frames(3);
+        var neverStale = never.GetNode<CheckBox>("Mount_tmount/Enabled").ButtonPressed;
+        AddChild(menu);
+        await Frames(3);
+        Check("menu-reparent", stale && neverStale && !enabled.ButtonPressed && RowText(menu, "Status") == "Installed" && menu.IsInsideTree(), $"{stale} {neverStale} {enabled.ButtonPressed} {RowText(menu, "Status")}");
+        never.Free();
         Mounts.SetEnabled("tmount", true);
         _ = Mounts.Exists("mount://tmount/readme.txt");
         RemoveChild(menu);
         menu.Free();
+    }
+
+    private async Task Frames(int count)
+    {
+        for (var i = 0; i < count; i++)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
     /// <summary>A mount whose game is found and whose indexing throws (it is found like TestMount; only the menu test turns it on).</summary>
@@ -669,7 +690,7 @@ public partial class MountsTest : Node
             _ = Mounts.Exists("mount://fmount/x");
             await Task.Delay(20);
         }
-        MountsMenu.Update(menu);
+        await Frames(3);
         var label = row?.GetNode<Label>("Status");
         Check("menu-error", Mounts.GetStatus("fmount") == MountStatus.Failed && label?.Text == "Error" && label.TooltipText.Contains("the archive is corrupt"), $"{Mounts.GetStatus("fmount")} '{label?.Text}' '{label?.TooltipText}'");
         RemoveChild(menu);

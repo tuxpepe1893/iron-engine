@@ -588,7 +588,7 @@ void EditorInterface::popup_quick_open(const Callable &p_callback, const TypedAr
 
 	EditorQuickOpenDialog *quick_open = EditorNode::get_singleton()->get_quick_open_dialog();
 	quick_open->connect(SNAME("canceled"), callable_mp(this, &EditorInterface::_quick_open).bind(String(), p_callback));
-	quick_open->popup_dialog(base_types, callable_mp(this, &EditorInterface::_quick_open).bind(p_callback));
+	quick_open->popup_dialog(base_types, callable_mp(this, &EditorInterface::_quick_open).bind(p_callback), false, true);
 }
 
 void EditorInterface::add_quick_open_source(const Callable &p_source) {

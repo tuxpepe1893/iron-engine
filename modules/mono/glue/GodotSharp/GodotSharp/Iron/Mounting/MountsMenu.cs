@@ -36,7 +36,7 @@ public static class MountsMenu
 
     /// <summary>
     /// Make the page. It lists the mounts found now and follows them: a mount enabled in code, an assembly that loads or a game that
-    /// is found later change the rows. It stops listening when the control leaves the tree.
+    /// is found later change the rows. It listens while the control is in the tree.
     /// </summary>
     public static Control Create()
     {
@@ -59,9 +59,14 @@ public static class MountsMenu
             Callable.From(Refresh).CallDeferred();
         }
 
+        // Listen only while in the tree, so a menu that is reparented keeps following the mounts and one that never enters leaks nothing.
         Action<BaseGameMount> onState = _ => Queue();
-        Mounts.StateChanged += onState;
-        Mounts.MountsChanged += Queue;
+        root.TreeEntered += () =>
+        {
+            Mounts.StateChanged += onState;
+            Mounts.MountsChanged += Queue;
+            Update(root);
+        };
         root.TreeExited += () =>
         {
             Mounts.StateChanged -= onState;
@@ -115,7 +120,8 @@ public static class MountsMenu
         path.PlaceholderText = path.Tr("Install path");
         void Apply(string text)
         {
-            if (text.Trim() != (Mounts.GetPath(ident) ?? ""))
+            text = text.Trim();
+            if (text != (Mounts.GetPath(ident) ?? ""))
                 Mounts.SetPath(ident, text);
         }
         path.TextSubmitted += Apply;

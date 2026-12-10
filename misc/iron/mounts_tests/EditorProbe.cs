@@ -165,12 +165,9 @@ public partial class EditorProbe : Node
     private static bool Lists(Node root, string text) =>
         root is Label { Visible: true } label && label.IsVisibleInTree() && label.Text == text || root.GetChildren().Any(child => Lists(child, text));
 
-    /// <summary>Opens Quick Open for the base types, types the query and returns the path it picks when OK is pressed, or null.</summary>
-    private async Task<(bool Listed, string? Picked)> QuickOpen(string[] baseTypes, string query)
+    /// <summary>Types the query into the visible Quick Open dialog and returns whether it lists the file, pressing OK when it does.</summary>
+    private async Task<bool> DriveQuickOpen(string query)
     {
-        string? picked = null;
-        var types = new Godot.Collections.Array<StringName>(baseTypes.Select(t => new StringName(t)));
-        EditorInterface.Singleton.PopupQuickOpen(Callable.From<string>(path => picked = path), types);
         await Frames(5);
         var dialog = FindVisibleDialog(EditorInterface.Singleton.GetBaseControl())!; // the editor has two Quick Open dialogs
         var search = dialog.GetChildren().Select(c => FindByClass(c, "LineEdit")).First(n => n is not null) as LineEdit;
@@ -184,21 +181,80 @@ public partial class EditorProbe : Node
             dialog.EmitSignal(AcceptDialog.SignalName.Canceled); // so the interface disconnects its callback, as the Cancel button does
         dialog.Hide();
         await Frames(2);
+        return listed;
+    }
+
+    /// <summary>Opens Quick Open for the base types, types the query and returns the path it picks when OK is pressed, or null.</summary>
+    private async Task<(bool Listed, string? Picked)> QuickOpen(string[] baseTypes, string query)
+    {
+        string? picked = null;
+        var types = new Godot.Collections.Array<StringName>(baseTypes.Select(t => new StringName(t)));
+        EditorInterface.Singleton.PopupQuickOpen(Callable.From<string>(path => picked = path), types);
+        var listed = await DriveQuickOpen(query);
         return (listed, string.IsNullOrEmpty(picked) ? null : picked);
     }
 
     private async Task CheckQuickOpen()
     {
-        // Quick Open (and so the Quick Load of a resource property) lists the mounted resources of the right types.
+        // A mount that is enabled but not indexed yet is not indexed by opening the dialog, so it is not listed. The editor indexes an
+        // enabled mount within a few frames, so the dialog is opened in the same frame as the mount is enabled, until it finds it pending.
         const string tga = "mount://tmount/tex/pic.tga";
-        _ = Mounts.Exists(tga); // indexes the mount on first use
-        await WaitFor(() => Mounts.Get("tmount")!.IsMounted);
-        var (listed, picked) = await QuickOpen(["Texture2D"], "pic.tga");
+        var listed = true;
+        var pending = false;
+        string? picked = null;
+        for (var attempt = 0; attempt < 20 && !pending; attempt++)
+        {
+            picked = null;
+            Mounts.SetEnabled("tmount", false);
+            Mounts.SetEnabled("tmount", true);
+            EditorInterface.Singleton.PopupQuickOpen(Callable.From<string>(path => picked = path), [new StringName("Texture2D")]);
+            pending = Mounts.Get("tmount")!.State == MountState.Pending;
+            listed = await DriveQuickOpen("pic.tga");
+            await WaitFor(() => Mounts.Get("tmount")!.State == MountState.Ready);
+        }
+        Check("quick-open-skips-unindexed", pending && !listed && string.IsNullOrEmpty(picked), $"pending {pending} listed {listed} '{picked}'");
+
+        // Quick Open (and so the Quick Load of a resource property) lists the mounted resources of the right types.
+        await WaitFor(() => Mounts.Get("tmount")!.State == MountState.Ready);
+        (listed, picked) = await QuickOpen(["Texture2D"], "pic.tga");
         Check("quick-open-lists-mount", listed && picked == tga && ResourceLoader.Load(picked) is Texture2D, $"{listed} '{picked}'");
         (listed, picked) = await QuickOpen(["PackedScene"], "pic.tga");
         Check("quick-open-filters-type", !listed && picked is null, $"{listed} '{picked}'");
         (listed, picked) = await QuickOpen(["AudioStream"], "tone.ogg");
         Check("quick-open-audio", listed && picked == "mount://tmount/audio/tone.ogg" && ResourceLoader.Load(picked) is AudioStream, $"{listed} '{picked}'");
+
+        // The editor's own Quick Open (File menu) opens files of the project, so it does not offer a mount:// file.
+        Check("quick-open-menu-no-mounts", !await FileMenuQuickOpen("pic.tga"), "File > Quick Open lists a mounted texture");
+
+        // A resource picker's Quick Load button assigns the mounted texture to the property without typing the path.
+        var picker = new EditorResourcePicker { BaseType = "Texture2D" };
+        EditorInterface.Singleton.GetBaseControl().AddChild(picker);
+        await Frames(3);
+        FindQuickLoadButton(picker)!.EmitSignal(BaseButton.SignalName.Pressed);
+        listed = await DriveQuickOpen("pic.tga");
+        await Frames(2);
+        Check("quick-open-picker-assigns", listed && picker.EditedResource is Texture2D { ResourcePath: tga }, $"{listed} {picker.EditedResource?.ResourcePath}");
+        picker.QueueFree();
+    }
+
+    private static Button? FindQuickLoadButton(Node root) =>
+        root is Button { TooltipText: "Quick Load" } button ? button : root.GetChildren().Select(FindQuickLoadButton).FirstOrDefault(b => b is not null);
+
+    private static PopupMenu? FindMenuWith(Node root, string text)
+    {
+        if (root is PopupMenu menu && Enumerable.Range(0, menu.ItemCount).Any(i => menu.GetItemText(i) == text))
+            return menu;
+        return root.GetChildren().Select(c => FindMenuWith(c, text)).FirstOrDefault(m => m is not null);
+    }
+
+    /// <summary>Opens the editor's own Quick Open from the File menu and returns whether it lists the file.</summary>
+    private async Task<bool> FileMenuQuickOpen(string query)
+    {
+        var menu = FindMenuWith(EditorInterface.Singleton.GetBaseControl(), "Quick Open...")!;
+        for (var i = 0; i < menu.ItemCount; i++)
+            if (menu.GetItemText(i) == "Quick Open...")
+                menu.EmitSignal(PopupMenu.SignalName.IdPressed, menu.GetItemId(i));
+        return await DriveQuickOpen(query);
     }
 
     private async Task CheckOpenAsScene(Node dock)

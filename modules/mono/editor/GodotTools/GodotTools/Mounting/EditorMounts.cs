@@ -55,8 +55,8 @@ namespace GodotTools.Mounting
 
         /// <summary>
         /// Let Quick Open and the Quick Load of resource properties list the resources of the mounted mounts, so a mounted texture,
-        /// material or model is assigned without typing its path. Only mounts that are already mounted are listed: indexing one is not
-        /// done while a dialog opens.
+        /// material or model is assigned without typing its path. Only mounts that are already indexed (<see cref="MountState.Ready"/>) are listed: indexing one is not
+        /// done while a dialog opens, so a mount enabled but not used yet shows up once something has used it.
         /// </summary>
         public static void ConfigureQuickOpen()
         {
@@ -80,7 +80,7 @@ namespace GodotTools.Mounting
         public static Godot.Collections.Dictionary GetQuickOpenFiles(string[] baseTypes)
         {
             var files = new Godot.Collections.Dictionary();
-            foreach (var mount in Mounts.All.Where(m => m.IsMounted))
+            foreach (var mount in Mounts.All.Where(m => m.State == MountState.Ready))
             {
                 foreach (var loader in mount.Resources)
                 {

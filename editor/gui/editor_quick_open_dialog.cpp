@@ -178,11 +178,11 @@ String EditorQuickOpenDialog::get_dialog_title(const Vector<StringName> &p_base_
 	return vformat(TTR("Select %s"), p_base_types[0]);
 }
 
-void EditorQuickOpenDialog::popup_dialog(const Vector<StringName> &p_base_types, const Callable &p_item_selected_callback, bool p_allow_type_switching) {
+void EditorQuickOpenDialog::popup_dialog(const Vector<StringName> &p_base_types, const Callable &p_item_selected_callback, bool p_allow_type_switching, bool p_external_files) {
 	ERR_FAIL_COND(p_base_types.is_empty());
 	ERR_FAIL_COND(!p_item_selected_callback.is_valid());
 
-	_popup_dialog(p_base_types, p_item_selected_callback, p_allow_type_switching);
+	_popup_dialog(p_base_types, p_item_selected_callback, p_allow_type_switching, nullptr, StringName::EMPTY, false, p_external_files);
 }
 
 void EditorQuickOpenDialog::popup_dialog_for_instantiating_scenes(const Callable &p_item_selected_callback) {
@@ -196,7 +196,7 @@ void EditorQuickOpenDialog::popup_dialog_for_property(const Vector<StringName> &
 	ERR_FAIL_COND(p_base_types.is_empty());
 	ERR_FAIL_COND(!p_item_selected_callback.is_valid());
 
-	_popup_dialog(p_base_types, p_item_selected_callback, false, p_obj, p_path);
+	_popup_dialog(p_base_types, p_item_selected_callback, false, p_obj, p_path, false, true);
 }
 
 void EditorQuickOpenDialog::_finish_dialog_setup(const Vector<StringName> &p_base_types) {
@@ -216,7 +216,7 @@ void EditorQuickOpenDialog::ok_pressed() {
 	hide();
 }
 
-void EditorQuickOpenDialog::_popup_dialog(const Vector<StringName> &p_base_types, const Callable &p_item_selected_callback, bool p_allow_type_switching, Object *p_object, const StringName &p_property, bool p_instantiating) {
+void EditorQuickOpenDialog::_popup_dialog(const Vector<StringName> &p_base_types, const Callable &p_item_selected_callback, bool p_allow_type_switching, Object *p_object, const StringName &p_property, bool p_instantiating, bool p_external_files) {
 	// The arguments are expected to be correct. The validation should be done in calling methods.
 	property_object = p_object;
 	property_path = p_property;
@@ -224,6 +224,7 @@ void EditorQuickOpenDialog::_popup_dialog(const Vector<StringName> &p_base_types
 	allow_type_switching = p_allow_type_switching;
 	is_cycling_items = false;
 	container->set_instantiating_mode(p_instantiating);
+	container->set_external_files(p_external_files);
 
 	if (property_object) {
 		container->set_instant_preview_toggle_visible(true);
@@ -725,8 +726,9 @@ void QuickOpenResultContainer::_find_uids_in_folder(EditorFileSystemDirectory *p
 }
 
 void QuickOpenResultContainer::_find_uids_in_sources() {
-	extra_paths.clear();
-	extra_ids.clear();
+	if (!external_files) {
+		return;
+	}
 
 	PackedStringArray types;
 	for (const StringName &base_type : base_types) {
@@ -738,20 +740,25 @@ void QuickOpenResultContainer::_find_uids_in_sources() {
 		for (const KeyValue<Variant, Variant> &kv : files) {
 			const String path = kv.key;
 			const StringName type = kv.value;
-			if (extra_ids.has(path)) {
-				continue;
-			}
 
 			for (const StringName &base_type : base_types) {
 				if (ClassDB::is_parent_class(type, base_type)) {
-					ResourceUID::ID id = path.hash64() & 0x7FFFFFFFFFFFFFFF;
-					while (extra_paths.has(id) || ResourceUID::get_singleton()->has_id(id)) {
-						id = (id + 1) & 0x7FFFFFFFFFFFFFFF;
+					// The ids are kept, not cleared per search, because every container (and its candidates) shares them.
+					ResourceUID::ID id;
+					if (const ResourceUID::ID *known = extra_ids.getptr(path)) {
+						id = *known;
+					} else {
+						id = path.hash64() & 0x7FFFFFFFFFFFFFFF;
+						while (extra_paths.has(id) || ResourceUID::get_singleton()->has_id(id)) {
+							id = (id + 1) & 0x7FFFFFFFFFFFFFFF;
+						}
+						extra_paths.insert(id, path);
+						extra_ids.insert(path, id);
 					}
-					extra_paths.insert(id, path);
-					extra_ids.insert(path, id);
-					uids.push_back(id);
-					filetypes.insert(id, type);
+					if (!filetypes.has(id)) {
+						uids.push_back(id);
+						filetypes.insert(id, type);
+					}
 					break;
 				}
 			}
@@ -1068,6 +1075,9 @@ void QuickOpenResultContainer::_item_input(const Ref<InputEvent> &p_ev, int p_in
 			emit_signal(SNAME("result_clicked"), mb->is_double_click());
 		} else if (mb->get_button_index() == MouseButton::RIGHT) {
 			_select_item(p_index);
+			if (extra_paths.has(get_selected())) {
+				return; // Not a project file: there is nothing to show in the FileSystem or the file manager.
+			}
 			file_context_menu->set_position(result_items[p_index]->get_screen_position() + mb->get_position());
 			file_context_menu->reset_size();
 			file_context_menu->popup();
