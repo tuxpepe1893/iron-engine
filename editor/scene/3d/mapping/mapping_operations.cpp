@@ -457,13 +457,10 @@ void MappingEditorPlugin::run_mesh_operation(Operation p_op) {
 		FACES } after = KEEP;
 	Vector<int> new_ids;
 	Vector<Vector2i> new_edges;
-	// The selection map keeps click order; its last id is the last clicked element.
-	int last_selected = -1;
-	if (Node3DEditorSelectedItem *se = EditorNode::get_singleton()->get_editor_selection()->get_node_editor_data<Node3DEditorSelectedItem>(node)) {
-		for (const KeyValue<int, Transform3D> &E : se->subgizmos) {
-			last_selected = E.key;
-		}
-	}
+	// The selection keeps the order the elements were selected in, by click or by ids. It is read before
+	// it is cleared; its last id is the last selected element.
+	const Vector<int> ordered = get_ordered_selection_ids();
+	const int last_selected = ordered.is_empty() ? -1 : ordered[ordered.size() - 1];
 	Node3DEditor::get_singleton()->clear_subgizmo_selection(node);
 
 	switch (p_op) {
@@ -485,9 +482,8 @@ void MappingEditorPlugin::run_mesh_operation(Operation p_op) {
 			// One straight cut from vertex to vertex in click order, across the faces between them
 			// (s&box VertexTool.Connect, "Connect Vertex Path").
 			name = TTR("Connect Vertex Path");
-			Vector<int> path = get_ordered_selection_ids();
-			PolygonMesh::ConnectVerticesResult can = mesh->can_connect_vertex_path(path);
-			ok = can == PolygonMesh::CONNECT_SUCCESS && mesh->connect_vertex_path(path);
+			PolygonMesh::ConnectVerticesResult can = mesh->can_connect_vertex_path(ordered);
+			ok = can == PolygonMesh::CONNECT_SUCCESS && mesh->connect_vertex_path(ordered);
 			if (!ok) {
 				failure_reason = describe_connect_failure(can);
 			}

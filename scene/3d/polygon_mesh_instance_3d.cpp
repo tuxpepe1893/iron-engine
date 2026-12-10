@@ -9,6 +9,7 @@
 #include "core/config/engine.h"
 #include "core/io/image.h"
 #include "core/object/callable_mp.h"
+#include "core/os/os.h"
 #include "core/object/class_db.h"
 #include "scene/3d/polygon_mesh_compiler_3d.h"
 #include "scene/resources/image_texture.h"
@@ -25,6 +26,11 @@
 #endif // PHYSICS_3D_DISABLED
 
 Ref<Material> PolygonMeshInstance3D::fallback_material;
+
+#ifndef PHYSICS_3D_DISABLED
+// How long the geometry must be still before a stale decomposition is rebaked in the editor.
+static constexpr uint64_t DECOMPOSITION_DEBOUNCE_MSEC = 300;
+#endif // PHYSICS_3D_DISABLED
 
 // A neutral two-tone grid: 512 texels with a cell every 64, so at the default texture scale
 // a cell is 25 cm and a full tile 2 m. Vertex color tints it, which makes vertex paint visible.
@@ -188,6 +194,8 @@ void PolygonMeshInstance3D::_create_body() {
 }
 
 void PolygonMeshInstance3D::_free_body() {
+	_finish_decomposition_task();
+	decomposition_pending = false;
 	if (body.is_valid()) {
 		PhysicsServer3D::get_singleton()->free_rid(body);
 		body = RID();
@@ -206,6 +214,14 @@ void PolygonMeshInstance3D::_update_collision() {
 	}
 	_create_body();
 	PhysicsServer3D *ps = PhysicsServer3D::get_singleton();
+	if (collision_type == COLLISION_DECOMPOSED && Engine::get_singleton()->is_editor_hint() && !_decomposition_current() && !collision_parts.is_empty() && !decomposition.is_empty() && collision_parts[0].shape == decomposition[0]) {
+		// The geometry is being edited: the body keeps the shapes it has until the geometry settles and the
+		// worker has the new ones.
+		decomposition_pending = true;
+		decomposition_due = OS::get_singleton()->get_ticks_msec() + DECOMPOSITION_DEBOUNCE_MSEC;
+		set_process_internal(true);
+		return;
+	}
 	ps->body_clear_shapes(body);
 	collision_parts = bake_collision_parts();
 	for (const CollisionPart &part : collision_parts) {
@@ -235,11 +251,11 @@ Vector<PolygonMeshInstance3D::CollisionPart> PolygonMeshInstance3D::bake_collisi
 			parts.push_back({ simplified_hull, Transform3D() });
 		} break;
 		case COLLISION_DECOMPOSED: {
-			uint32_t hash = polygon_mesh->get_geometry_hash();
-			if (decomposition.is_empty() || decomposition_hash != hash || decomposition_hulls != collision_max_hulls) {
+			if (!_decomposition_current()) {
 				decomposition = polygon_mesh->bake_decomposed_shapes(collision_max_hulls);
-				decomposition_hash = hash;
+				decomposition_hash = polygon_mesh->get_geometry_hash();
 				decomposition_hulls = collision_max_hulls;
+				decomposition_bakes++;
 			}
 			for (const Ref<Shape3D> &shape : decomposition) {
 				parts.push_back({ shape, Transform3D() });
@@ -250,6 +266,62 @@ Vector<PolygonMeshInstance3D::CollisionPart> PolygonMeshInstance3D::bake_collisi
 		} break;
 	}
 	return parts;
+}
+
+bool PolygonMeshInstance3D::_decomposition_current() const {
+	return !decomposition.is_empty() && polygon_mesh.is_valid() && decomposition_hash == polygon_mesh->get_geometry_hash() && decomposition_hulls == collision_max_hulls;
+}
+
+void PolygonMeshInstance3D::_run_decomposition_job() {
+	decomposition_job.result = PolygonMesh::decompose_faces(decomposition_job.faces, decomposition_job.hulls);
+}
+
+void PolygonMeshInstance3D::_finish_decomposition_task() {
+	if (decomposition_task != WorkerThreadPool::INVALID_TASK_ID) {
+		WorkerThreadPool::get_singleton()->wait_for_task_completion(decomposition_task);
+		decomposition_task = WorkerThreadPool::INVALID_TASK_ID;
+	}
+}
+
+// Called every frame while a bake is pending or running. A result for geometry that has changed since is dropped.
+void PolygonMeshInstance3D::_update_decomposition() {
+	if (decomposition_task != WorkerThreadPool::INVALID_TASK_ID) {
+		if (!WorkerThreadPool::get_singleton()->is_task_completed(decomposition_task)) {
+			return;
+		}
+		_finish_decomposition_task();
+		if (collision_type == COLLISION_DECOMPOSED && polygon_mesh.is_valid() && !_decomposition_current() && decomposition_job.hash == polygon_mesh->get_geometry_hash() && decomposition_job.hulls == collision_max_hulls) {
+			decomposition = polygon_mesh->make_decomposed_shapes(decomposition_job.result);
+			decomposition_hash = decomposition_job.hash;
+			decomposition_hulls = decomposition_job.hulls;
+			decomposition_bakes++;
+			decomposition_pending = false;
+			_update_collision();
+		}
+		decomposition_job = DecompositionJob();
+	}
+	if (!decomposition_pending) {
+		set_process_internal(false);
+	} else if (collision_type != COLLISION_DECOMPOSED || polygon_mesh.is_null() || _decomposition_current()) {
+		decomposition_pending = false;
+		set_process_internal(false);
+	} else if (OS::get_singleton()->get_ticks_msec() >= decomposition_due) {
+		decomposition_pending = false;
+		decomposition_job.hash = polygon_mesh->get_geometry_hash();
+		decomposition_job.hulls = collision_max_hulls;
+		decomposition_job.faces = polygon_mesh->get_collision_faces();
+		decomposition_task = WorkerThreadPool::get_singleton()->add_task(callable_mp(this, &PolygonMeshInstance3D::_run_decomposition_job), false, "PolygonMesh decomposition");
+	}
+}
+
+void PolygonMeshInstance3D::flush_collision() {
+	_finish_decomposition_task();
+	decomposition_job = DecompositionJob();
+	decomposition_pending = false;
+	if (collision_type == COLLISION_DECOMPOSED) {
+		bake_collision_parts(); // Bakes if the geometry changed since the last bake.
+		_update_collision();
+	}
 }
 
 void PolygonMeshInstance3D::set_collision_layer(uint32_t p_layer) {
@@ -426,6 +498,11 @@ void PolygonMeshInstance3D::_notification(int p_what) {
 			_free_body();
 #endif // PHYSICS_3D_DISABLED
 		} break;
+#ifndef PHYSICS_3D_DISABLED
+		case NOTIFICATION_INTERNAL_PROCESS: {
+			_update_decomposition();
+		} break;
+#endif // PHYSICS_3D_DISABLED
 		case NOTIFICATION_VISIBILITY_CHANGED: {
 			_notify_compiler();
 		} break;
@@ -456,6 +533,10 @@ void PolygonMeshInstance3D::_validate_property(PropertyInfo &p_property) const {
 }
 
 void PolygonMeshInstance3D::_bind_methods() {
+#ifndef PHYSICS_3D_DISABLED
+	ClassDB::bind_method(D_METHOD("flush_collision"), &PolygonMeshInstance3D::flush_collision);
+	ClassDB::bind_method(D_METHOD("get_decomposition_bake_count"), &PolygonMeshInstance3D::get_decomposition_bake_count);
+#endif // PHYSICS_3D_DISABLED
 	ClassDB::bind_method(D_METHOD("set_polygon_mesh", "polygon_mesh"), &PolygonMeshInstance3D::set_polygon_mesh);
 	ClassDB::bind_method(D_METHOD("get_polygon_mesh"), &PolygonMeshInstance3D::get_polygon_mesh);
 	ClassDB::bind_method(D_METHOD("set_default_material", "material"), &PolygonMeshInstance3D::set_default_material);
