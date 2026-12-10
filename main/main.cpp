@@ -556,7 +556,7 @@ void Main::print_help(const char *p_binary) {
 #endif
 	print_help_option("--log-file <file>", "Write output/error log to the specified path instead of the default location defined by the project.\n");
 	print_help_option("", "<file> path should be absolute or relative to the project directory.\n");
-	print_help_option("--write-movie <file>", "Write a video to the specified path (usually with .avi or .png extension).\n");
+	print_help_option("--write-movie <file>", "Write a video to the specified path (usually with .avi or .png extension). A relative path is relative to the working directory.\n");
 	print_help_option("", "--fixed-fps is forced when enabled, but it can be used to change movie FPS.\n");
 	print_help_option("", "--disable-vsync can speed up movie writing but makes interaction more difficult.\n");
 	print_help_option("", "--quit-after can be used to specify the number of frames to write.\n");
@@ -1916,7 +1916,13 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 			}
 		} else if (arg == "--write-movie") {
 			if (N) {
-				Engine::get_singleton()->set_write_movie_path(N->get());
+				// A relative path is relative to the working directory the engine was started in. The working
+				// directory later becomes the project directory (`--path`), and for an exported game `res://` is not a directory.
+				String movie_path = N->get();
+				if (movie_path.is_relative_path()) {
+					movie_path = DirAccess::create(DirAccess::ACCESS_FILESYSTEM)->get_current_dir().path_join(movie_path);
+				}
+				Engine::get_singleton()->set_write_movie_path(movie_path);
 				N = N->next();
 				if (fixed_fps == -1) {
 					fixed_fps = 60;

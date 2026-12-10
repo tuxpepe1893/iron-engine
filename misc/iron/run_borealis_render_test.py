@@ -13,7 +13,9 @@ engine with bin/GodotSharp/Borealis laid out by build_assemblies.py. The engine 
 registered and no Borealis errors. The engine free harness is drivers/borealis/tests/Iron.Borealis.Harness.
 
 Other drivers: `--rendering-driver vulkan --env LIBGL_ALWAYS_SOFTWARE=1 --expect-output "Vulkan (Zink)"` renders
-through Mesa Zink on lavapipe. `--env KEY=VALUE` (repeatable) adds environment variables for the engine and
+through Mesa Zink on lavapipe. LIBGL_ALWAYS_SOFTWARE=1 is required under Xvfb: without it Mesa silently selects its swrast
+driver (every time, not a race), the engine falls back to OpenGL 3 with "Mesa did not select Zink (EGL driver swrast)" and
+this test fails with a hint. `--env KEY=VALUE` (repeatable) adds environment variables for the engine and
 `--expect-output SUBSTRING` (repeatable) requires the engine output to contain the text.
 """
 
@@ -312,6 +314,13 @@ def main():
             failures.append("engine output has errors: " + "; ".join(errors[:3]))
         if failures:
             print(output)
+            if "Mesa did not select Zink" in output:
+                print(
+                    "hint: the vulkan driver fell back to OpenGL because Mesa picked its swrast driver instead of Zink. "
+                    "Under Xvfb (xvfb-run) Mesa selects Zink only with LIBGL_ALWAYS_SOFTWARE=1: pass "
+                    "--env LIBGL_ALWAYS_SOFTWARE=1 (the engine never sets it).",
+                    file=sys.stderr,
+                )
     if failures:
         print(f"{len(failures)} check(s) failed", file=sys.stderr)
         return 1

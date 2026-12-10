@@ -125,11 +125,7 @@ Error MovieWriter::begin(const Size2i &p_movie_size, uint32_t p_fps, const Strin
 	print_line(vformat(U"Movie Maker mode enabled, recording movie in %s×%s @ %d FPS...", movie_size.width, movie_size.height, p_fps));
 
 	// Check for available disk space and warn the user if needed.
-	String path = p_base_path.get_base_dir();
-	if (path.is_relative_path()) {
-		path = "res://" + path;
-	}
-	Ref<DirAccess> dir = DirAccess::open(path);
+	Ref<DirAccess> dir = DirAccess::open(p_base_path.get_base_dir());
 	// The directory can be missing; `write_begin()` reports that failure below.
 	if (dir.is_valid() && dir->get_space_left() < 10 * Math::pow(1024.0, 3.0)) {
 		// Less than 10 GiB available.
@@ -288,13 +284,7 @@ void MovieWriter::end() {
 
 	// Print a report with various statistics.
 	print_line("--------------------------------------------------------------------------------");
-	String movie_path = Engine::get_singleton()->get_write_movie_path();
-	if (movie_path.is_relative_path()) {
-		// Print absolute path to make finding the file easier,
-		// and to make it clickable in terminal emulators that support this.
-		movie_path = ProjectSettings::get_singleton()->globalize_path("res://").path_join(movie_path);
-	}
-	print_line(vformat("Done recording movie at path: %s", movie_path));
+	print_line(vformat("Done recording movie at path: %s", Engine::get_singleton()->get_write_movie_path()));
 
 	const int movie_time_seconds = Engine::get_singleton()->get_frames_drawn() / fps;
 	const int frame_remainder = Engine::get_singleton()->get_frames_drawn() % fps;

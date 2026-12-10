@@ -3,7 +3,8 @@
 
 Writes a throwaway C# project with the scene of run_borealis_render_test.py (sky, floor, three objects, shadow), exports it
 with the headless editor (`--export-debug "Linux"`) using a template_debug build (custom template of the preset), runs the
-exported game under Xvfb with `--write-movie` and asserts the same pixels as run_borealis_render_test.py. It also checks the
+exported game under Xvfb with a relative `--write-movie` path (it must resolve against the working directory, not res://) and
+asserts the same pixels as run_borealis_render_test.py. It also checks the
 layout of the export (`<data folder>/Borealis` with Iron.Borealis.dll, the shaders and the Slang libraries), that the game
 registered the renderer and printed no errors, and (variant `--embed`) that a game whose .NET assemblies are embedded in the
 pack extracts the renderer next to them.
@@ -239,14 +240,15 @@ def main():
             frames = work / "frames"
             shutil.rmtree(frames, ignore_errors=True)
             frames.mkdir()
-            command = [game, "--rendering-driver", args.rendering_driver, "--audio-driver", "Dummy", "--write-movie", frames / "frame.png", "--quit-after", "30", "--fixed-fps", "30"]
+            # A relative --write-movie path is relative to the working directory (not to res://, issue #266).
+            command = [game, "--rendering-driver", args.rendering_driver, "--audio-driver", "Dummy", "--write-movie", "frames/frame.png", "--quit-after", "30", "--fixed-fps", "30"]
             run_env = dict(env)
             run_env.update(dict(item.split("=", 1) for item in args.env))
             run_env.update(extra_env or {})
             # A fresh user data dir so the shader cache is not shared with other runs.
             run_env["XDG_DATA_HOME"] = str(work / "xdg-data")
             shutil.rmtree(work / "xdg-data", ignore_errors=True)
-            code, text = run(command, run_env, 900, cwd=export)
+            code, text = run(command, run_env, 900, cwd=work)
             return code, text, sorted(frames.glob("frame*.png"))
 
         code, output, pngs = run_game()
@@ -255,6 +257,7 @@ def main():
             print(output)
             return 1
         expect("BOREALIS_EXPORT_CSHARP_READY" in output, "the C# script of the exported game ran")
+        expect(f"Done recording movie at path: {work / 'frames' / 'frame.png'}" in output, "a relative --write-movie path was resolved against the working directory")
         if args.out:
             shutil.copyfile(pngs[-1], args.out)
         for failure in check(pngs[-1]):
