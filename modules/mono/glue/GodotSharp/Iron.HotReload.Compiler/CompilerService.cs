@@ -99,6 +99,8 @@ public sealed class CompilerService : IDisposable
     /// </summary>
     public void StructuralOnNextChange() => Interlocked.Exchange(ref _structuralOnChange, 1);
 
+    internal void ClearStructuralOnNextChange() => Interlocked.Exchange(ref _structuralOnChange, 0);
+
     /// <summary>Replaces the files that <paramref name="images"/> names by compiled images: the next compile references them and, when one differs, rebuilds.</summary>
     internal void SetReferenceImages(ImmutableDictionary<string, AssemblyImage> images) => Volatile.Write(ref _referenceImages, images);
 
