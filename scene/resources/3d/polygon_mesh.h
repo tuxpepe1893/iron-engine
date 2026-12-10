@@ -576,6 +576,10 @@ public:
 	Ref<BoxShape3D> bake_box_shape() const; // Centered on get_aabb().get_center().
 	Ref<ConvexPolygonShape3D> bake_simplified_convex_shape(real_t p_tolerance) const;
 	Vector<Ref<Shape3D>> bake_decomposed_shapes(int p_max_hulls) const;
+	// The two halves of bake_decomposed_shapes: the V-HACD run, a pure function of the faces that is safe on a
+	// worker thread (empty when the build has no V-HACD or p_max_hulls is 1), and the shapes made from its hulls.
+	static Vector<Vector<Vector3>> decompose_faces(const PackedVector3Array &p_faces, int p_max_hulls);
+	Vector<Ref<Shape3D>> make_decomposed_shapes(const Vector<Vector<Vector3>> &p_hulls) const;
 #endif // PHYSICS_3D_DISABLED
 
 	PolygonMesh() {}

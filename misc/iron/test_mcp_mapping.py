@@ -200,6 +200,35 @@ def main():
             check("vertex-merge", merged["changed"] and info("Crate")["vertices"] == 7, merged)
             mapping("undo")
 
+            # Connect Vertex Path joins the vertices in the order they were given (issue 301): the ids are the selection order.
+            connect_box = mapping("create_primitive", type="Box", mins=[100, 0, 0], maxs=[102, 2, 2], name="ConnectBox")["node"]
+            points = info(connect_box, include_vertices=True)["vertex_list"]
+            top_vertices = [i for i, point in enumerate(points) if point[1] > 1]
+            check("connect-top-vertices", len(top_vertices) == 4, points)
+            diagonal = [i for i in top_vertices[1:] if abs(points[i][0] - points[top_vertices[0]][0]) > 1 and abs(points[i][2] - points[top_vertices[0]][2]) > 1][0]
+            before = info(connect_box)
+            for order in ([top_vertices[0], diagonal], [diagonal, top_vertices[0]]):
+                mapping("select", node=connect_box, mode="vertex", vertices=order)
+                connected = edit(operation="vertex_connect")
+                after = info(connect_box)
+                check("vertex-connect-two", connected["changed"] and (after["vertices"], after["faces"], after["edges"]) == (8, before["faces"] + 1, before["edges"] + 1), (order, connected, after))
+                mapping("undo")
+                check("vertex-connect-two-undo", info(connect_box)["data_hash"] == before["data_hash"])
+            # Three vertices: the path runs through them in the order given, so the cut is the diagonal between the first and
+            # the last vertex that are not neighbours on the face, and another order cuts the other diagonal.
+            corner = [i for i in top_vertices if i not in (top_vertices[0], diagonal)]
+            hashes = []
+            for first, second, third, add_last in ((top_vertices[0], diagonal, corner[0], False), (corner[0], corner[1], top_vertices[0], True)):
+                mapping("select", node=connect_box, mode="vertex", vertices=[first, second] if add_last else [first, second, third])
+                if add_last:
+                    mapping("select", mode="vertex", vertices=[third], add=True)
+                connected = edit(operation="vertex_connect")
+                after = info(connect_box)
+                check("vertex-connect-three", connected["changed"] and (after["vertices"], after["faces"], after["edges"]) == (8, before["faces"] + 1, before["edges"] + 1), (connected, after))
+                hashes.append(after["data_hash"])
+                mapping("undo")
+            check("vertex-connect-three-order", hashes[0] != hashes[1], hashes)
+
             # Failures carry the editor's message.
             mapping("select", node="Crate", mode="face", faces=[])
             message = mapping_error("run", "call_failed", operation="face_extrude")
@@ -213,7 +242,7 @@ def main():
                 mapping_error("create_primitive", "invalid_value", type="Cylinder", mins=[0, 0, 0], maxs=[1, 1, 1], sides=bad)
             for bad in (-1, 0, "thick"):
                 mapping_error("create_primitive", "invalid_value", type="Room", mins=[0, 0, 0], maxs=[4, 3, 4], wall=bad)
-            check("primitive-rejected-adds-nothing", len(mapping("list_meshes")["meshes"]) == 6)
+            check("primitive-rejected-adds-nothing", len(mapping("list_meshes")["meshes"]) == 7)
             mapping("select", node="Crate", mode="face", faces=[top])
             mapping_error("select", "invalid_value", node="Steps", mode="sphere")
             mapping_error("select", "not_found", node="Steps", mode="face", faces=[999])
@@ -235,7 +264,7 @@ def main():
             mapping("create_primitive", mins=[60, 0, 0], maxs=[61, 1, 1], name="Idle")
             mapping("select", node="Idle", mode="face", faces=[])
             mapping_error("run", "call_failed", operation="face_extrude")
-            check("failed-run-no-step", mapping("undo")["done"] and len(mapping("list_meshes")["meshes"]) == 6, mapping("list_meshes"))
+            check("failed-run-no-step", mapping("undo")["done"] and len(mapping("list_meshes")["meshes"]) == 7, mapping("list_meshes"))
             mapping("redo")
 
             # Materials and texture alignment.

@@ -19,6 +19,12 @@
 				The caller owns the returned node and must add it to the scene tree or free it.
 			</description>
 		</method>
+		<method name="flush_collision">
+			<return type="void" />
+			<description>
+				Makes the collision body hold the shapes of the current geometry now. With [member collision_type] [constant COLLISION_DECOMPOSED] in the editor, the node rebakes the decomposition on a worker thread once the geometry has stopped changing and keeps the previous shapes until then; this call finishes that bake on the calling thread instead. Scenes, exports and running games always get the final shapes; call this only when the editor's body is read right after a change.
+			</description>
+		</method>
 		<method name="get_baked_mesh" qualifiers="const">
 			<return type="ArrayMesh" />
 			<description>
@@ -43,6 +49,12 @@
 			<return type="RID" />
 			<description>
 				Returns the [RID] of the static body in the [PhysicsServer3D]. The RID is invalid while the node is outside the scene tree, when [member collision_type] is [constant COLLISION_NONE], or when [member polygon_mesh] is [code]null[/code] or has no faces.
+			</description>
+		</method>
+		<method name="get_decomposition_bake_count" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns how many times this node has decomposed its geometry for [constant COLLISION_DECOMPOSED]. Used by tests.
 			</description>
 		</method>
 		<method name="get_collision_shape" qualifiers="const">
