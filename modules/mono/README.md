@@ -104,6 +104,26 @@ summary line. The game prints each note after the `C# hot reload Applied:` line 
 status message to the editor (`ReloadReport.MigrationNotes`, one more field at the end of `iron_hotreload:status`), which lists them in the MSBuild panel's
 problems next to compile diagnostics and in the reload status tooltip. A delta changes no objects and has no notes.
 
+### Edit and Continue additions and assets
+
+- **Lambdas, closures and generics in a delta.** A body edit that adds a lambda, a closure or a state machine adds members to the module. The compiler
+  (`DeltaEmitter`) reads from the metadata delta what that needs from the runtime (`AddMethodToExistingType`, `AddStaticFieldToExistingType`,
+  `AddInstanceFieldToExistingType`, `NewTypeDefinition`, the `Generic*` variants for generic types) and compares it with what the runtime reports
+  (`MetadataUpdater.GetCapabilities()`, passed as `CompilerOptions.RuntimeCapabilities`). If the runtime has them the edit is a delta (no swap, no migration);
+  if not, the compile falls back to a structural build and the reason names the missing capability. Only members the compiler synthesizes are accepted; a
+  member or type the user wrote still needs a new assembly, because Godot sees it. Removing a lambda is a delta, but once a module's delta removed one, later deltas that add members are structural: CoreCLR crashes when a removed lambda's slot is reused. The needed capabilities travel with the delta
+  (`ReloadDelta.RequiredCapabilities`, also over the debugger channel) and the applier in the game refuses with `MissingCapability` what its runtime cannot do.
+  Generic methods and members of generic types are patched in place when the runtime reports `GenericUpdateMethod` (CoreCLR does) and refused (`Generic`)
+  otherwise. While a debugger is attached every save stays a swap, because the debugger may be doing Edit and Continue itself; the log says why once
+  (`IRON_CSHARP_HOT_RELOAD_DELTA_DEBUGGER=allow` applies deltas anyway).
+- **Assets in a game the editor runs.** The editor tells the game which `res://` files changed and the game reloads those it has loaded, in place
+  (`Resource::reload_from_file`, the `scene:reload_cached_files` debugger message that Godot's live editing already used for reimports): the same object keeps
+  its identity, so every reference sees the new data. Three things send paths: a reimport (textures, meshes, audio, anything with an importer), the editor
+  saving a resource or scene (`EditorNode::_resource_saved`, which covers the inspector, the scene editor and `ResourceSaver.Save` in a tool script), and the editor
+  finding a loaded file changed on disk (`resources_reload`). A resource the game has not loaded is skipped. A reloaded `PackedScene` instantiates its new
+  content, but scenes already instanced are not re-instanced. Scripts are not reloaded this way (C# code has the hot reload above). A game started without
+  the editor does not reload assets; Panorama has its own reload.
+
 ### Projects the game references, embedded resources and the compile cache
 
 The in-process compiler compiles more than the game's own project (`Iron.HotReload.Compiler/CompileGroup.cs`, ported in design from s&box's
@@ -351,6 +371,7 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Thumbnails drawn by a real renderer under `xvfb-run` (models, bad textures, disabling a mount mid-draw; fails on any `ERROR:` line or leak warning; skipped without `xvfb-run`; prints `MNT_RENDER_TEST_PASS`) | `python3 misc/iron/test_mounts_render.py --engine bin/<editor binary>.mono` |
 | Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
 | Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]`. `--defaults` runs without `IRON_CSHARP_HOT_RELOAD` and with `log_level=verbose` (default on, migration summary printed); `--disabled` runs with `IRON_CSHARP_HOT_RELOAD=0` and requires no hot reload; `--inherited` starts the game with the variables an editor exports while its own setting is off (it follows its setting); `--no-source` deletes the `.csproj` and requires a plain load with a warning; `--library` makes it a two-project solution whose saves edit the referenced library (compiled, watched and swapped with the game) |
+| Assets hot reload (the editor reimports a texture, saves a material and finds a changed scene while the game it runs holds them; prints `HRA_TEST_PASS`) | `python3 misc/iron/test_hot_reload_assets.py --engine bin/<editor binary>.mono` |
 | One compiler per project (the editor builds, the games it runs only apply what it sends over the debugger channel; two games; a compile error; a game without an editor; asserts one compilation per save; prints `HRS_TEST_PASS`) | `python3 misc/iron/test_hot_reload_shared.py --engine bin/<editor binary>.mono [--instances N]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |
 | Exposure smoke (every engine class has a C# type, every Iron subsystem is reachable; the windowed run needs `xvfb-run`) | `python3 misc/iron/smoke/exposure/run.py --engine bin/<editor binary>.mono` |

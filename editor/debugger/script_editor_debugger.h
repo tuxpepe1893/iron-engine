@@ -253,7 +253,6 @@ private:
 	void _video_mem_request();
 	void _video_mem_export();
 
-	void _resources_reimported(const PackedStringArray &p_resources);
 
 	int _get_node_path_cache(const NodePath &p_path);
 
@@ -377,6 +376,7 @@ public:
 
 	void reload_all_scripts();
 	void reload_scripts(const Vector<String> &p_script_paths);
+	void reload_cached_files(const PackedStringArray &p_resources);
 
 	bool is_skip_breakpoints() const;
 	bool is_ignore_error_breaks() const;
