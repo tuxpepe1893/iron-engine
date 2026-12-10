@@ -7743,7 +7743,7 @@ void EditorNode::_resource_saved(Ref<Resource> p_resource, const String &p_path)
 	}
 
 	// A running game reloads the saved resource in place if it has it loaded.
-	if (p_path.begins_with("res://") && EditorDebuggerNode::get_singleton()) {
+	if (p_path.begins_with("res://") && !Object::cast_to<Script>(p_resource.ptr()) && EditorDebuggerNode::get_singleton()) {
 		EditorDebuggerNode::get_singleton()->reload_cached_files({ p_path });
 	}
 

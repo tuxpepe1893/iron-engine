@@ -214,20 +214,64 @@ namespace L
             image.Apply(body.Delta);
             T.Equal(15, image.Call("L.K", "StaticLambda"), "the edited added lambda runs");
 
-            // Removing a lambda is a delta, but adding one back afterwards is not: the runtime crashes on the reused slot, so that save is a new assembly.
+            // Removing the lambdas after a body edit touches the module's lowered members again: the runtime cannot take that, so it is a new assembly.
             var withLambdas = File.ReadAllText(Path.Combine(project.Dir, "K.cs"));
             var from = withLambdas.IndexOf("public int StaticLambda()", StringComparison.Ordinal);
             var to = withLambdas.IndexOf("public int Capturing", StringComparison.Ordinal);
             project.Write("K.cs", withLambdas[..from] + "public int StaticLambda() { return 7; }\n        " + withLambdas[to..]);
             var removed = await project.Compile("K.cs");
-            T.Equal(CompileKind.Delta, removed.Kind, "removing the lambdas is a delta: " + removed.Reason);
-            image.Apply(removed.Delta!);
-            T.Equal(7, image.Call("L.K", "StaticLambda"), "the lambdas are gone");
-            project.Write("K.cs", withLambdas);
-            var readded = await project.Compile("K.cs");
-            T.Equal(CompileKind.Structural, readded.Kind, "adding them back needs a new assembly");
-            T.Check(readded.Reason!.Contains("removed a lambda"), "the reason says why: " + readded.Reason);
+            T.Equal(CompileKind.Structural, removed.Kind, "removing the lambdas of an edited member needs a new assembly");
+            T.Check(removed.Reason!.Contains("updated without adding"), "the reason says why: " + removed.Reason);
         }
+    }
+
+    // The runtime crashes when a delta adds members to a method an earlier delta updated without adding any, so that save is a structural build;
+    // the same edit in another method is still a delta.
+    public static async Task DeltaAddAfterPlainUpdate()
+    {
+        using var project = new TempProject(new Dictionary<string, string> { ["K.cs"] = Lowered }, o => new CompilerOptions
+        {
+            ProjectPath = o.ProjectPath, Evaluator = o.Evaluator, AdditionalGenerators = o.AdditionalGenerators, IsGeneratorBodyInsensitive = o.IsGeneratorBodyInsensitive,
+            RuntimeCapabilities = "Baseline AddMethodToExistingType AddStaticFieldToExistingType AddInstanceFieldToExistingType NewTypeDefinition",
+        });
+        var image = new LoadedImage((await project.Service.InitializeAsync()).Image!);
+        async Task<CompileResult> Save(string from, string to)
+        {
+            project.Write("K.cs", File.ReadAllText(Path.Combine(project.Dir, "K.cs")).Replace(from, to));
+            var result = await project.Compile("K.cs");
+            if (result.Kind == CompileKind.Delta) image.Apply(result.Delta!);
+            return result;
+        }
+        T.Equal(CompileKind.Delta, (await Save("v * 2", "v * 3")).Kind, "a body edit of LocalFunction is a delta");
+        var other = await Save("return f(1); }", "Func<int, int> g = x => x + 7; return f(1) + g(1); }");
+        T.Equal(CompileKind.Delta, other.Kind, "adding a lambda to another method is a delta: " + other.Reason);
+        T.Equal(10, image.Call("L.K", "StaticLambda"), "the added lambda runs");
+        T.Equal(CompileKind.Delta, (await Save("g(1)", "g(2)")).Kind, "a body edit of the method that got the lambda is a delta");
+        var again = await Save("return f(1) + g(2); }", "Func<int, int> h = x => x + 9; return f(1) + g(2) + h(1); }");
+        T.Equal(CompileKind.Structural, again.Kind, "adding another lambda after that edit needs a new assembly");
+        T.Check(again.Reason!.Contains("updated without adding"), "the reason says why: " + again.Reason);
+        T.Equal(11, image.Call("L.K", "StaticLambda"), "the method still runs");
+    }
+
+    // Removing a lambda is a delta; adding it back reuses the deleted slot without adding rows, which crashes the runtime, so that save is a new assembly.
+    public static async Task DeltaReAddedLambda()
+    {
+        using var project = new TempProject(new Dictionary<string, string> { ["K.cs"] = Lowered }, o => new CompilerOptions
+        {
+            ProjectPath = o.ProjectPath, Evaluator = o.Evaluator, AdditionalGenerators = o.AdditionalGenerators, IsGeneratorBodyInsensitive = o.IsGeneratorBodyInsensitive,
+            RuntimeCapabilities = "Baseline AddMethodToExistingType AddStaticFieldToExistingType AddInstanceFieldToExistingType NewTypeDefinition",
+        });
+        var image = new LoadedImage((await project.Service.InitializeAsync()).Image!);
+        const string lambda = "Func<int, int> f = x => x + 1; return f(1); }";
+        project.Write("K.cs", Lowered.Replace(lambda, "return 7; }"));
+        var removed = await project.Compile("K.cs");
+        T.Equal(CompileKind.Delta, removed.Kind, "removing the lambda is a delta: " + removed.Reason);
+        image.Apply(removed.Delta!);
+        T.Equal(7, image.Call("L.K", "StaticLambda"), "the lambda is gone");
+        project.Write("K.cs", Lowered);
+        var readded = await project.Compile("K.cs");
+        T.Equal(CompileKind.Structural, readded.Kind, "adding it back needs a new assembly");
+        T.Check(readded.Reason!.Contains("removed one"), "the reason says why: " + readded.Reason);
     }
 
     // Does an assembly that received deltas stay collectible? (Harness check first, so a leak in the test cannot be blamed on the runtime.)
@@ -455,7 +499,7 @@ namespace Sandbox.Internal { [System.AttributeUsage(System.AttributeTargets.All,
         ("MixedGenericMethod", new[] { "MixedGenericMethod" }, new[] { 1, 2 }, new[] { "Delta:1" }, ""),
         ("ResolveGeneric", new[] { "ResolveGeneric" }, new[] { 1, 2 }, new[] { "Delta:1" }, ""),
         ("CommentOutLine", new[] { "CommentLine" }, new[] { 1, 2 }, new[] { "Delta:1" }, ""),
-        ("GenericReadonlyStruct", new[] { "GenericReadonlyStruct" }, new[] { 1, 2 }, new[] { "Delta:1" }, "ILHotload refuses generics; the delta lists GenericUpdateMethod as a required capability"),
+        ("GenericReadonlyStruct", new[] { "GenericReadonlyStruct" }, new[] { 1, 2 }, new[] { "Structural" }, "ILHotload refuses generics; without GenericUpdateMethod in the runtime capabilities the compile refuses it"),
         ("ResolveLambdaMethod", new[] { "ResolveLambdaMethod" }, new[] { 1, 2 }, new[] { "Structural" }, "ILHotload refuses; here the edit adds a lambda"),
         ("CompilerGenerated.1", new[] { "CompilerGenerated" }, new[] { 1, 2 }, new[] { "Structural" }, "ILHotload refuses; the edit adds compiler-generated members"),
         ("CompilerGenerated.2", new[] { "CompilerGenerated" }, new[] { 2, 3 }, new[] { "Delta:1" }, "lambda body edit"),

@@ -67,9 +67,10 @@ internal sealed class ModuleState : IDisposable
     private int _typeCount, _methodCount, _fieldCount;
     private readonly int _moduleTypes, _moduleMethods;
     private (int Types, int Methods, int Fields) _afterDelta;
-    // The runtime crashes when a lambda that an earlier delta removed is added back (the new delta reuses its slot), so once a delta
-    // removed one, later deltas may not add members (a structural build starts a new module).
-    private bool _removedLambda, _removedLambdaAfterDelta;
+    // The runtime crashes (AccessViolation on the next call) when a delta adds members while updating a method that an earlier delta updated
+    // without adding any (an edited body, a removed lambda that is added back), so such a save is a structural build. Keyed by type and member name.
+    // The same crash comes when a lambda an earlier delta removed from a method is added back (it reuses the deleted slot and adds no rows).
+    private HashSet<string> _plainUpdated = new(), _plainUpdatedAfterDelta = new(), _removedFrom = new(), _removedFromAfterDelta = new();
 
     public byte[] PeBytes { get; }
     public byte[] PdbBytes { get; }
@@ -126,7 +127,7 @@ internal sealed class ModuleState : IDisposable
         var edits = new List<SemanticEdit>();
         var described = new List<EditedMember>();
         var generic = false;
-        var removedLambda = false;
+        var removedNow = new HashSet<string>();
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
 
         // Bind only the edited members first: type errors in a changed body are reported here, in a few milliseconds,
@@ -149,9 +150,13 @@ internal sealed class ModuleState : IDisposable
                 var newSymbol = Resolve(newModel, edit.NewOwner, cancellationToken);
                 if (oldSymbol is null || newSymbol is null)
                     return Fail(DeltaStatus.NeedsStructural, $"cannot resolve the edited member {edit.ContainingType}.{edit.MemberName}");
-                removedLambda |= CountFunctions(edit.NewOwner) < CountFunctions(edit.OldOwner);
                 generic |= newSymbol.IsGenericMethod || newSymbol.ContainingType.IsGenericType;
                 var map = new SyntaxMap(edit.OldOwner, edit.NewOwner, textChanges);
+                var key = edit.ContainingType + "." + edit.MemberName;
+                var kept = Functions(edit.NewOwner).Select(map.Map).ToList();
+                if (_removedFrom.Contains(key) && kept.Contains(null))
+                    return Fail(DeltaStatus.NeedsStructural, $"{key} gets a lambda after an earlier delta removed one from it, which the runtime cannot take");
+                if (Functions(edit.OldOwner).Any(f => !kept.Contains(f))) removedNow.Add(key);
                 edits.Add(new SemanticEdit(SemanticEditKind.Update, oldSymbol, newSymbol, map.Map));
                 described.Add(new EditedMember(edit.MemberKind, edit.ContainingType, edit.MemberName, newTree.FilePath, edit.Line, newSymbol.IsGenericMethod || newSymbol.ContainingType.IsGenericType));
             }
@@ -182,15 +187,19 @@ internal sealed class ModuleState : IDisposable
 
         var metadataBytes = metadata.ToArray();
         var (additions, needed) = DescribeAdditions(metadataBytes);
-        if (needed.Count > 0 && _removedLambda)
-            return new DeltaAttempt(DeltaStatus.NeedsStructural, $"the delta adds {additions} after an earlier delta removed a lambda, which the runtime cannot take", result.Diagnostics, null, null);
-        _removedLambdaAfterDelta = _removedLambda | removedLambda;
+        var keys = described.Select(e => e.ContainingType + "." + e.Name).ToArray();
+        if (needed.Count > 0 && keys.Any(_plainUpdated.Contains))
+            return new DeltaAttempt(DeltaStatus.NeedsStructural, $"the delta adds {additions} to a member an earlier delta updated without adding, which the runtime cannot take", result.Diagnostics, null, null);
+        _removedFromAfterDelta = new HashSet<string>(_removedFrom);
+        _removedFromAfterDelta.UnionWith(removedNow);
+        _plainUpdatedAfterDelta = new HashSet<string>(_plainUpdated);
+        if (needed.Count > 0) _plainUpdatedAfterDelta.ExceptWith(keys); else _plainUpdatedAfterDelta.UnionWith(keys);
+        if (generic) needed.Add("GenericUpdateMethod");
         var missing = needed.Where(c => !runtimeCapabilities.Contains(c)).ToArray();
         if (missing.Length > 0)
             return new DeltaAttempt(DeltaStatus.NeedsStructural, $"the delta adds {additions}, which needs the runtime capabilities {string.Join(", ", missing)}", result.Diagnostics, null, null);
 
         var capabilities = new List<string> { "Baseline" };
-        if (generic) capabilities.Add("GenericUpdateMethod");
         capabilities.AddRange(needed);
         var delta = new DeltaResult
         {
@@ -216,13 +225,14 @@ internal sealed class ModuleState : IDisposable
     {
         Baseline = baseline;
         (_typeCount, _methodCount, _fieldCount) = _afterDelta;
-        _removedLambda = _removedLambdaAfterDelta;
+        _plainUpdated = _plainUpdatedAfterDelta;
+        _removedFrom = _removedFromAfterDelta;
         Generation++;
     }
 
     /// <summary>Lambdas, anonymous methods, local functions and query clauses of a member: what the compiler lowers to methods of its own.</summary>
-    private static int CountFunctions(SyntaxNode member)
-        => member.DescendantNodes().Count(n => n is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax or QueryClauseSyntax or SelectOrGroupClauseSyntax);
+    private static IEnumerable<SyntaxNode> Functions(SyntaxNode member)
+        => member.DescendantNodes().Where(n => n is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax or QueryClauseSyntax or SelectOrGroupClauseSyntax);
 
     private static IMethodSymbol? Resolve(SemanticModel model, SyntaxNode owner, CancellationToken cancellationToken)
     {

@@ -111,7 +111,7 @@ problems next to compile diagnostics and in the reload status tooltip. A delta c
   `AddInstanceFieldToExistingType`, `NewTypeDefinition`, the `Generic*` variants for generic types) and compares it with what the runtime reports
   (`MetadataUpdater.GetCapabilities()`, passed as `CompilerOptions.RuntimeCapabilities`). If the runtime has them the edit is a delta (no swap, no migration);
   if not, the compile falls back to a structural build and the reason names the missing capability. Only members the compiler synthesizes are accepted; a
-  member or type the user wrote still needs a new assembly, because Godot sees it. Removing a lambda is a delta, but once a module's delta removed one, later deltas that add members are structural: CoreCLR crashes when a removed lambda's slot is reused. The needed capabilities travel with the delta
+  member or type the user wrote still needs a new assembly, because Godot sees it. A delta that adds members to a method an earlier delta updated without adding anything (an edited body) is structural, and so is adding a lambda back to a method a delta removed one from: CoreCLR crashes (AccessViolation) on the next call of such a method. Adds to other methods, and edits after an add, stay deltas. The needed capabilities travel with the delta
   (`ReloadDelta.RequiredCapabilities`, also over the debugger channel) and the applier in the game refuses with `MissingCapability` what its runtime cannot do.
   Generic methods and members of generic types are patched in place when the runtime reports `GenericUpdateMethod` (CoreCLR does) and refused (`Generic`)
   otherwise. While a debugger is attached every save stays a swap, because the debugger may be doing Edit and Continue itself; the log says why once

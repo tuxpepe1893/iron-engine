@@ -253,7 +253,6 @@ private:
 	void _video_mem_request();
 	void _video_mem_export();
 
-
 	int _get_node_path_cache(const NodePath &p_path);
 
 	int _get_res_path_cache(const String &p_path);
