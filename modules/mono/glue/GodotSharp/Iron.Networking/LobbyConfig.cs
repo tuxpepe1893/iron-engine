@@ -72,6 +72,20 @@ public sealed class LobbyConfig
     public bool ShareAddressesForHostMigration { get; set; }
 
     /// <summary>
+    /// Hand the game to the best-connected player while the host plays on as a client. Iron measures each player's link
+    /// to the host (round-trip time plus 10 ms per percent of packet loss): a player whose score stays at most half of
+    /// the median, and at least 50 ms below it, for <see cref="AutoSwitchDelay"/> seconds becomes the host (it needs a
+    /// host migration port, see <see cref="ShareAddressesForHostMigration"/>). The old host rejoins as a new player, so
+    /// its connection id changes and its objects follow their <see cref="NetworkOrphaned"/> mode. Needs at least two
+    /// players besides the host, a transport that measures latency (ENet does) and a lobby that can migrate (not
+    /// dedicated, not encrypted, not <see cref="DestroyWhenHostLeaves"/>). Off by default.
+    /// </summary>
+    public bool AutoSwitchToBestHost { get; set; }
+
+    /// <summary>How many seconds a player must stay the best-connected one before <see cref="AutoSwitchToBestHost"/> hands it the game.</summary>
+    public float AutoSwitchDelay { get; set; } = 30;
+
+    /// <summary>
     /// Whether players in the game, not only the host, can invite people (<see cref="Networking.CreateInvite"/>).
     /// Players with an invite code skip the privacy check and the password, so turn this off when only the host (or a
     /// dedicated server's admin) should let people in. Each player can have at most 32 invite codes waiting, and a

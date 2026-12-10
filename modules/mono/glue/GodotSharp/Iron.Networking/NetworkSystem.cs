@@ -61,11 +61,11 @@ internal enum ClientPhase
 /// </summary>
 internal sealed partial class NetworkSystem : INetTransportListener, INetworkSessionState
 {
-    // Wire versions: 8 - the host opens the handshake with a Challenge and Hello carries a password proof instead of the
+    // Wire versions: 9 - the host handoff carries AutoSwitchToBestHost. 8 - the host opens the handshake with a Challenge and Hello carries a password proof instead of the
     // password. 7 - transform positions and rotations quantized (NetQuantize), delta sequence numbers and
     // ownership versions as varints, user commands carry field flags with aim angles and mouse movement. 6 and
     // earlier - see git history.
-    internal const int ProtocolVersion = 8;
+    internal const int ProtocolVersion = 9;
     internal const string ConnectionsTable = "$connections";
     internal const string LobbyTable = "$lobby";
     internal static readonly int MetaComponentId = NetworkTypeRegistry.StableHash("$meta");
@@ -265,6 +265,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         {
             SendHeartbeats(now);
             ExpireMigrationReconnects(now);
+            PumpBestHost(now);
             PumpUploads();
         }
         else

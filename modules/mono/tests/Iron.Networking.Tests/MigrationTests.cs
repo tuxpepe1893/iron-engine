@@ -14,6 +14,85 @@ internal static partial class SessionTests
         JoinersDuringAHandoffAreRefused();
         CullStateOfAJoinSnapshotIsDecidedOnce();
         ChangesBeforeAJoinAreInItsSnapshotEvenWhenDormant();
+        AutoSwitchHandsTheGameToTheBestConnectedPlayer();
+        AutoSwitchIgnoresSimilarConnections();
+    }
+
+    /// <summary>Server transports report a latency chosen by the test for each peer.</summary>
+    private sealed class LatencyFactory(INetTransportFactory inner) : INetTransportFactory
+    {
+        public readonly Dictionary<int, float> Seconds = new();
+
+        public INetTransport CreateServer(NetworkTransportKind kind, int port, int maxClients, TransportSecurity? security = null) => new Wrapper(inner.CreateServer(kind, port, maxClients, security), Seconds);
+
+        public INetTransport CreateClient(string target, TransportSecurity? security = null) => inner.CreateClient(target, security);
+
+        private sealed class Wrapper(INetTransport transport, Dictionary<int, float> seconds) : INetTransport
+        {
+            public bool IsServer => transport.IsServer;
+            public INetTransportListener? Listener { get => transport.Listener; set => transport.Listener = value; }
+            public void Send(int peerId, ReadOnlySpan<byte> data, NetFlags flags) => transport.Send(peerId, data, flags);
+            public void Poll() => transport.Poll();
+            public void DisconnectPeer(int peerId) => transport.DisconnectPeer(peerId);
+            public void Close() => transport.Close();
+            public string GetAddress(int peerId) => transport.GetAddress(peerId);
+            public float GetLatency(int peerId) => seconds.TryGetValue(peerId, out var value) ? value : 0;
+        }
+    }
+
+    private static (Lan Lan, LatencyFactory Latency, Machine Host, Machine[] Peers) Lobby(float[] pings, float delay)
+    {
+        var lan = new Lan();
+        var latency = new LatencyFactory(lan.Network);
+        lan.Factory = latency;
+        var host = lan.Host(config: new LobbyConfig { Port = 7000, AutoSwitchToBestHost = true, AutoSwitchDelay = delay });
+        var peers = new Machine[pings.Length];
+        for (int i = 0; i < pings.Length; i++)
+        {
+            peers[i] = lan.Join("peer" + i);
+            latency.Seconds[i + 2] = pings[i] / 1000f;
+        }
+        return (lan, latency, host, peers);
+    }
+
+    public static void AutoSwitchHandsTheGameToTheBestConnectedPlayer()
+    {
+        var (lan, _, host, peers) = Lobby(new[] { 200f, 20f, 220f }, delay: 4);
+        var (a, b, c) = (peers[0], peers[1], peers[2]);
+        var thing = SpawnPlayer(a, "AliceThing");
+        thing.Health = 77;
+        lan.Pump(0.5);
+        var stats = host.Run(() => Connection.All.Where(x => !x.IsHost).OrderBy(x => x.Name).Select(x => (double)x.Stats.Ping).ToArray());
+        Check(stats.Select(p => Math.Round(p)).SequenceEqual(new double[] { 200, 20, 220 }), $"the host measures each link: {string.Join(", ", stats)}");
+
+        lan.Pump(2);
+        Check(host.Run(() => Networking.IsHost), "the best link must hold for the whole delay before the game moves");
+        bool done = lan.PumpUntil(() => b.Run(() => Networking.IsHost) && !host.Run(() => Networking.IsHost) && host.System.Phase == ClientPhase.Active
+            && a.Run(() => Connection.Host?.Name) == "peer1" && c.Run(() => Connection.Host?.Name) == "peer1" && b.Run(() => Connection.All.Count) == 4, 30);
+        Check(done, $"the best-connected player becomes host and everyone, the old host included, plays on (host {host.Run(() => Networking.IsHost)} phase {host.System.Phase} migration {host.System.Migration}; {string.Join("; ", host.World.Logs)})");
+        lan.Pump(1);
+        Check(host.Run(() => Connection.Host?.Name) == "peer1" && host.Run(() => Connection.All.Count) == 4, "the old host is a player of the new host");
+        Check(Find(host, "AliceThing")?.Health == 77, "objects survive the switch");
+        Check(b.Listener.Events.Contains("becamehost:host") && host.Listener.Events.Any(e => e.StartsWith("hostchanged:", StringComparison.Ordinal)), $"listeners hear about it: {string.Join(";", host.Listener.Events)}");
+        thing.Health = 78;
+        lan.Pump(0.5);
+        Check(Find(host, "AliceThing")?.Health == 78 && Find(b, "AliceThing")?.Health == 78, "sync keeps working through the new host");
+        Pass("AutoSwitchToBestHost hands the game to the best-connected player, the old host rejoins as a player");
+    }
+
+    public static void AutoSwitchIgnoresSimilarConnections()
+    {
+        var (lan, _, host, peers) = Lobby(new[] { 100f, 110f, 120f }, delay: 1);
+        lan.Pump(5);
+        Check(host.Run(() => Networking.IsHost) && host.Ended.Count == 0, "similar links never trigger a switch");
+        var (lan2, _, host2, _) = Lobby(new[] { 30f, 300f }, delay: 1);
+        host2.Run(() => host2.System.Config.AutoSwitchToBestHost = false);
+        lan2.Pump(5);
+        Check(host2.Run(() => Networking.IsHost), "it is off unless the lobby asks for it");
+        var (lan3, _, host3, _) = Lobby(new[] { 30f }, delay: 1);
+        lan3.Pump(5);
+        Check(host3.Run(() => Networking.IsHost), "one player has nobody to be compared with");
+        Pass("AutoSwitchToBestHost needs a clearly better link, the option and two players");
     }
 
     public static void HandoffKeepsOwnershipTheSuccessorChanged()

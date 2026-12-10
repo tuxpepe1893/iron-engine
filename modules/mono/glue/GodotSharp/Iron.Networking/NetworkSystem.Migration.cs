@@ -33,6 +33,7 @@ internal sealed partial class NetworkSystem
     private double _migrationStarted;
     private readonly HashSet<Guid> _handoffPendingAcks = new();
     private Connection? _handoffSuccessor;
+    private bool _stayAsClient;
     private string? _migrationTarget;
     private Connection? _previousHostForResync;
     private double _nextReconnectAttempt;
@@ -56,15 +57,17 @@ internal sealed partial class NetworkSystem
     /// <summary>A task that completes when a graceful leave (and any handoff) has finished.</summary>
     internal Task LeaveTask => _leaveCompletion?.Task ?? Task.CompletedTask;
 
-    private bool BeginHostHandoff()
+    /// <summary>Hand the game to <paramref name="chosen"/> (see AutoSwitchToBestHost) or, when leaving, to <see cref="PickSuccessor"/>.</summary>
+    private bool BeginHostHandoff(Connection? chosen = null)
     {
         if (!IsHost || _transport == null || _migration != MigrationPhase.None)
             return false;
         var peers = RemoteConnections(includeConnecting: true).Where(c => _welcomed.Contains(c.Id)).ToList();
         if (peers.Count == 0)
             return false;
-        var successor = CanHandoffHost() ? PickSuccessor() : null;
+        var successor = chosen ?? (CanHandoffHost() ? PickSuccessor() : null);
         _handoffSuccessor = successor;
+        _stayAsClient = chosen != null;
         _migration = MigrationPhase.Announcing;
         _migrationStarted = World.Now;
         _leaveCompletion = new TaskCompletionSource();
@@ -107,6 +110,8 @@ internal sealed partial class NetworkSystem
         w.WriteBool(Config.ClientsCanDestroyObjects);
         w.WriteBool(Config.ShareAddressesForHostMigration);
         w.WriteBool(Config.ClientsCanInvite);
+        w.WriteBool(Config.AutoSwitchToBestHost);
+        w.WriteSingle(Config.AutoSwitchDelay);
         w.WriteVarUInt((uint)_objects.Count);
         foreach (var networkObject in _objects.Values)
         {
@@ -126,8 +131,13 @@ internal sealed partial class NetworkSystem
     {
         var completion = _leaveCompletion;
         _leaveCompletion = null;
-        _migration = MigrationPhase.None;
-        Shutdown("Left the lobby");
+        if (_stayAsClient && _handoffSuccessor is { } successor)
+            JoinSuccessorAsClient(successor);
+        else
+        {
+            _migration = MigrationPhase.None;
+            Shutdown("Left the lobby");
+        }
         completion?.TrySetResult();
     }
 
@@ -297,6 +307,8 @@ internal sealed partial class NetworkSystem
             ClientsCanDestroyObjects = r.ReadBool(),
             ShareAddressesForHostMigration = r.ReadBool(),
             ClientsCanInvite = r.ReadBool(),
+            AutoSwitchToBestHost = r.ReadBool(),
+            AutoSwitchDelay = r.ReadSingle(),
         };
         config.Port = LocalConnection.MigrationPort > 0 ? LocalConnection.MigrationPort : (Networking.HostMigrationPort > 0 ? Networking.HostMigrationPort : TargetPort(ClientTarget));
         int objectCount = (int)r.ReadVarUInt();
