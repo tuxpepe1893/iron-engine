@@ -55,6 +55,16 @@ public partial class NetTest : Node, INetworkListener
             AddChild(new LeaveTogetherTest { Port = _port });
             return;
         }
+        if (_role == "encryption")
+        {
+            AddChild(new EncryptionTest { Port = _port });
+            return;
+        }
+        if (_role == "compression")
+        {
+            AddChild(new CompressionTest { Port = _port });
+            return;
+        }
         if (_role == "mount-files")
         {
             AddChild(new MountFilesTest());
@@ -128,6 +138,7 @@ public partial class NetTest : Node, INetworkListener
             {
                 Port = _port,
                 Name = "integration",
+                Game = "iron-net-test",
                 MaxPlayers = 8,
                 // --host-loss runs need the successors' addresses to recover from a killed host.
                 ShareAddressesForHostMigration = true,
@@ -219,6 +230,13 @@ public partial class NetTest : Node, INetworkListener
             Ok("lan-discovery");
         else
             Fail($"LAN discovery found {lobbies.Count} lobbies");
+        // The lobby's game identity travels in the LAN reply, so queries can filter on it.
+        var ofGame = await Networking.QueryLobbies(new LobbyFilter { Game = "iron-net-test" }, 1.5f);
+        var ofOther = await Networking.QueryLobbies(new LobbyFilter { Game = "another-game" }, 1.5f);
+        if (ofGame.Any(l => l.Port == _port && l.Game == "iron-net-test") && ofOther.Count == 0)
+            Ok("lan-filter");
+        else
+            Fail($"LAN filter: {ofGame.Count} lobbies of the game, {ofOther.Count} of another");
         Networking.Connect(Target);
     }
 

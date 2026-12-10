@@ -44,6 +44,7 @@ internal enum MsgType : byte
     FileError,
     AllowJoin,
     AllowJoinAck,
+    Challenge,
 }
 
 internal enum ClientPhase
@@ -60,10 +61,11 @@ internal enum ClientPhase
 /// </summary>
 internal sealed partial class NetworkSystem : INetTransportListener, INetworkSessionState
 {
-    // Wire versions: 7 - transform positions and rotations quantized (NetQuantize), delta sequence numbers and
+    // Wire versions: 9 - the host handoff carries AutoSwitchToBestHost. 8 - the host opens the handshake with a Challenge and Hello carries a password proof instead of the
+    // password. 7 - transform positions and rotations quantized (NetQuantize), delta sequence numbers and
     // ownership versions as varints, user commands carry field flags with aim angles and mouse movement. 6 and
     // earlier - see git history.
-    internal const int ProtocolVersion = 7;
+    internal const int ProtocolVersion = 9;
     internal const string ConnectionsTable = "$connections";
     internal const string LobbyTable = "$lobby";
     internal static readonly int MetaComponentId = NetworkTypeRegistry.StableHash("$meta");
@@ -109,7 +111,8 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
     public NetworkSystem(INetworkWorld world, INetTransportFactory factory)
     {
         World = world;
-        _factory = factory;
+        Chat.EnsureHandlers();
+        _factory = new MeteredTransportFactory(factory, () => World.Now, RecordTraffic);
         LocalConnection = new Connection(this, Guid.NewGuid());
         LocalConnection.Info = new ConnectionInfo { Name = Networking.LocalName, State = ConnectionState.Connected };
         _tables[ConnectionsTable] = new StringTable(this, ConnectionsTable);
@@ -153,9 +156,12 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
     {
         if (IsSessionActive)
             throw new InvalidOperationException("A network session is already active");
+        if (config.Encrypted && config.Transport == NetworkTransportKind.WebRTC)
+            throw new ArgumentException("Encrypted does not apply to WebRTC, which is always encrypted", nameof(config));
         Config = config;
+        ResetTraffic();
         StartJoinAccess(config);
-        _transport = _factory.CreateServer(config.Transport, config.Port, Math.Max(1, config.MaxPlayers + (config.DedicatedServer ? 0 : -1)));
+        _transport = _factory.CreateServer(config.Transport, config.Port, Math.Max(1, config.MaxPlayers + (config.DedicatedServer ? 0 : -1)), config.Encrypted ? config.Security : null);
         _transport.Listener = this;
         BecomeHostCore(LocalConnection.Id);
         PublishPendingContent();
@@ -197,6 +203,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         var lobby = GetTable(LobbyTable);
         lobby.SetString("$name", Config.Name);
         lobby.SetString("$max_players", Config.MaxPlayers.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        lobby.SetString("$game", Config.Game);
         lobby.SetString("$map", World.CurrentScenePath);
         lobby.SetString("$dedicated", Config.DedicatedServer ? "1" : "0");
         lobby.SetString("$migration", CanHandoffHost() ? "1" : "0");
@@ -221,6 +228,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         if (IsSessionActive)
             throw new InvalidOperationException("A network session is already active");
         (target, _inviteToken) = ParseInvite(target);
+        ResetTraffic();
         ConnectTransport(target);
     }
 
@@ -229,7 +237,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         ClientTarget = target;
         IsHost = false;
         Phase = ClientPhase.Connecting;
-        _transport = _factory.CreateClient(target);
+        _transport = _factory.CreateClient(target, Networking.Security);
         _transport.Listener = this;
     }
 
@@ -258,6 +266,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         {
             SendHeartbeats(now);
             ExpireMigrationReconnects(now);
+            PumpBestHost(now);
             PumpUploads();
         }
         else
@@ -343,6 +352,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         }
         _sentPackets.Remove(connection.Id);
         _clocks.Remove(connection.Id);
+        _budgets.Remove(connection.Id);
         if (connection != LocalConnection)
             FailRequestsTo(connection.Id, $"{connection} left the session");
         _uploads.Remove(connection.Id);
@@ -397,6 +407,11 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
 
     internal void Kick(Connection connection, string reason)
     {
+        if (IsHost && connection.IsEmpty)
+        {
+            ConnectionLeft(connection);
+            return;
+        }
         if (!IsHost || connection == LocalConnection || connection.PeerId <= 1)
             return;
         // The transport delivers the kick before it closes, so the peer stays known for a moment: take it out of the
@@ -496,12 +511,23 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
 
     void INetTransportListener.OnPeerConnected(int peerId)
     {
-        // The handshake starts when the client's Hello arrives.
+        // The handshake starts with a challenge, which the client's Hello has to answer.
+        using var scope = Push();
+        var nonce = RandomNumberGenerator.GetBytes(JoinAccess.NonceBytes);
+        _challenges[peerId] = nonce;
+        var w = Begin(MsgType.Challenge);
+        w.WriteBytes(nonce);
+        w.WriteBytes(Access.PasswordSalt);
+        _transport?.Send(peerId, w.Span, NetFlags.Reliable);
     }
+
+    // What each peer that has not said Hello yet was asked to prove. Used once.
+    private readonly Dictionary<int, byte[]> _challenges = new();
 
     void INetTransportListener.OnPeerDisconnected(int peerId)
     {
         using var scope = Push();
+        _challenges.Remove(peerId);
         if (!IsHost || !_byPeer.TryGetValue(peerId, out var connection))
             return;
         _byPeer.Remove(peerId);
@@ -519,13 +545,16 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         _activated.Remove(connection.Id);
         GetTable(ConnectionsTable).Remove(connection.Id.ToString());
         RemoveConnection(connection);
-        _ = wasActive;
+        if (wasActive)
+            Chat.AnnounceLeft(connection);
         NotifyListeners(l => l.OnDisconnected(connection));
         DoOrphanedActions(connection.Id);
         PublishLobbyInfo();
     }
 
     private readonly HashSet<Guid> _activated = new();
+
+    internal ChatState ChatState { get; } = new();
 
     void INetTransportListener.OnPacket(int peerId, byte[] data)
     {
@@ -549,10 +578,18 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         var host = (_pendingHostId != Guid.Empty ? FindConnection(_pendingHostId) : null) ?? new Connection(this, _pendingHostId);
         host.PeerId = 1;
         HostConnection = host;
+        // The host's Challenge comes first; Hello answers it.
+    }
+
+    private void OnChallenge(NetReader r)
+    {
+        byte[] nonce = r.ReadBytes() ?? Array.Empty<byte>();
+        byte[] salt = r.ReadBytes() ?? Array.Empty<byte>();
         var w = Begin(MsgType.Hello);
         w.WriteVarInt(ProtocolVersion);
         w.WriteString(LocalConnection.Info.Name);
-        w.WriteString(Networking.Password);
+        // The password itself is never sent; a host without one gets no proof.
+        w.WriteBytes(salt.Length > 0 ? JoinAccess.MakeProof(Networking.Password, salt, nonce) : Array.Empty<byte>());
         w.WriteGuid(_reconnectAs);
         w.WriteBytes(_reconnectAs != Guid.Empty && _reconnectToken != null ? _reconnectToken : Array.Empty<byte>());
         w.WriteVarInt(AnnouncedMigrationPort);
@@ -683,6 +720,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         var host = HostConnection!;
         switch (type)
         {
+            case MsgType.Challenge: OnChallenge(r); break;
             case MsgType.Welcome: OnWelcome(r); break;
             case MsgType.Reject: _kickReason = DescribeKick(r.ReadString()); Shutdown(_kickReason ?? "Rejected"); break;
             case MsgType.Kick: _kickReason = DescribeKick(r.ReadString()); break;
@@ -720,7 +758,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         string name = r.ReadString() ?? "Player";
         if (name.Length > Connection.MaxNameLength)
             name = name[..Connection.MaxNameLength];
-        string password = r.ReadString() ?? "";
+        byte[] proof = r.ReadBytes() ?? Array.Empty<byte>();
         Guid previousId = r.ReadGuid();
         byte[] reconnectToken = r.ReadBytes() ?? Array.Empty<byte>();
         int migrationPort = r.ReadVarInt();
@@ -740,6 +778,19 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
             return;
         }
         string? inviteToken = r.ReadString();
+        // A challenge answers one Hello, so a recorded proof is of no use.
+        if (!_challenges.Remove(peerId, out var nonce))
+        {
+            RejectPeer(peerId, "No challenge");
+            return;
+        }
+        // A host that is leaving has told everyone it knows who the successor is: a newcomer would be welcomed by
+        // a session that is about to close, without the successor ever hearing of it (s&box 29163308, 14ecf7ef).
+        if (_migration != MigrationPhase.None)
+        {
+            RejectPeer(peerId, "The lobby is changing host, try again in a moment");
+            return;
+        }
 
         // Connection ids are public (every client has the connections table): a peer may only take an expected
         // connection over when it also presents that connection's reconnect secret. Players coming back to the new
@@ -750,7 +801,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         if (Networking.Bans.IsBanned(name, _transport?.GetAddress(peerId) ?? "", out string banReason))
             rejection = string.IsNullOrEmpty(banReason) ? "You are banned from this server" : "Banned: " + banReason;
         else if (!validReconnect)
-            rejection = CheckJoinAccess(password, inviteToken, out usedToken);
+            rejection = CheckJoinAccess(proof, nonce, inviteToken, out usedToken);
         if (rejection == null && PlayerCount() >= Config.MaxPlayers && !validReconnect)
             rejection = "The lobby is full";
         if (rejection != null)
@@ -832,7 +883,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
 
     private readonly HashSet<Guid> _reconnected = new();
 
-    private int PlayerCount() => _connectionList.Count(c => !(c == LocalConnection && IsDedicatedServer));
+    internal int PlayerCount() => _connectionList.Count(c => !(c == LocalConnection && IsDedicatedServer));
 
     private void RejectPeer(int peerId, string reason)
     {
@@ -869,12 +920,15 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
             if (!networkObject.Registered)
                 continue;
             CaptureAuthored(networkObject);
+            // One answer for both: what the joiner is told and what the host sends it (s&box c6ee240c).
+            bool culled = !IsVisibleTo(networkObject, connection);
             w = Begin(MsgType.ObjectCreate);
-            WriteCreate(w, networkObject, includeCulled: !IsVisibleTo(networkObject, connection));
+            WriteCreate(w, networkObject, includeCulled: culled);
             SendTo(connection, w, NetFlags.Reliable);
-            networkObject.CulledFor.Remove(connection.Id);
-            if (!IsVisibleTo(networkObject, connection))
+            if (culled)
                 networkObject.CulledFor.Add(connection.Id);
+            else
+                networkObject.CulledFor.Remove(connection.Id);
         }
         SendTo(connection, Begin(MsgType.SnapshotEnd), NetFlags.Reliable);
     }
@@ -889,6 +943,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
             return;
         _activated.Add(connection.Id);
         NotifyListeners(l => l.OnActive(connection));
+        Chat.AnnounceJoined(connection);
     }
 
     // ---------------------------------------------------------------- handshake (client)

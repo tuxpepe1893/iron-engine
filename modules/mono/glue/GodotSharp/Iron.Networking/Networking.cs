@@ -59,8 +59,43 @@ public static partial class Networking
     /// <summary>Network ticks per second for synchronized members. Default 60.</summary>
     public static float UpdateRate { get; set; } = 60f;
 
-    /// <summary>How far in the past proxies render interpolated values, in seconds. Default 0.1.</summary>
-    public static double InterpolationTime { get; set; } = 0.1;
+    /// <summary>
+    /// How far in the past proxies render interpolated values, in seconds. By default it follows the network: two
+    /// update intervals (<c>2 / UpdateRate</c>) plus the measured arrival jitter, so it grows on a jittery link and
+    /// shrinks on a clean one. Setting a value above zero pins it; setting 0 returns to automatic. Reading it gives the
+    /// delay in use.
+    /// </summary>
+    public static double InterpolationTime
+    {
+        get => Current?.InterpolationDelay ?? NetworkSystem.BaseInterpolation;
+        set => InterpolationOverride = Math.Max(0, value);
+    }
+
+    internal static double InterpolationOverride { get; private set; }
+
+    /// <summary>
+    /// Seconds without a change after which a networked object goes dormant (see <see cref="NetworkObject.IsDormant"/>):
+    /// it is then checked for changes only every few network ticks, which saves the per-tick cost of reading all its
+    /// synchronized members. A change shows up on proxies up to 8 ticks later than for an awake object;
+    /// <see cref="NetworkObject.Wake"/> removes that delay. 0 disables dormancy. Default 1.
+    /// </summary>
+    public static double DormancyDelay { get; set; } = 1.0;
+
+    /// <summary>
+    /// Outgoing state per connection in kilobytes per second. When more changed state is waiting than fits, the
+    /// objects that were served least recently go first and the rest wait for the next tick. Clamped to 1 through
+    /// 1048576. Default 5120.
+    /// </summary>
+    public static int SendRate { get; set; } = 5120;
+
+    /// <summary>The most state packets sent to one connection in one network tick. Default 1024.</summary>
+    public static int MaxOutgoingMessagesPerTick { get; set; } = 1024;
+
+    /// <summary>
+    /// Compress ENet packets with zstd. ENet applies the compressor to the whole connection, so host and clients must
+    /// agree: set it identically before hosting or joining. Other transports ignore it. Default true.
+    /// </summary>
+    public static bool Compression { get; set; } = true;
 
     // Declared before LocalName: static initializers run in textual order.
     internal static readonly string DefaultName = "Player-" + Guid.NewGuid().ToString("N")[..4];
@@ -92,8 +127,18 @@ public static partial class Networking
             return Spawnables.Count == 0 || Spawnables.Contains(scenePath);
     }
 
-    /// <summary>Password sent when joining a password-protected lobby.</summary>
+    /// <summary>
+    /// Password for joining a password-protected lobby. It never leaves this machine: the host sends a random
+    /// challenge and the client answers with a proof derived from the password (see <see cref="JoinAccess"/>).
+    /// </summary>
     public static string Password { get; set; } = "";
+
+    /// <summary>
+    /// Whom to trust when connecting to <c>dtls://</c> and <c>wss://</c> targets: a pinned certificate
+    /// (<see cref="TransportSecurity.TrustedCertificatePath"/>), anything (<see cref="TransportSecurity.AllowUnverified"/>,
+    /// encrypted but open to impersonation) or, by default, only certificates the system trusts.
+    /// </summary>
+    public static TransportSecurity Security { get; set; } = new();
 
     /// <summary>Data sent to the host when joining, readable there with <see cref="Connection.GetUserData"/>.</summary>
     public static Dictionary<string, string> UserData { get; } = new();
@@ -211,7 +256,37 @@ public static partial class Networking
             NetworkSystem.Current = null;
             throw;
         }
-        NetworkBackend.Advertise?.Invoke(config);
+        Advertise(system);
+    }
+
+    private static NetworkSystem? _advertised;
+
+    /// <summary>List the lobby this system hosts on the LAN and in the directory.</summary>
+    private static void Advertise(NetworkSystem? system)
+    {
+        _advertised = system;
+        NetworkBackend.Advertise?.Invoke(system?.Config);
+        PublishToDirectory(system?.Config);
+    }
+
+    /// <summary>
+    /// URL of a lobby directory (see <see cref="LobbyDirectoryClient"/>), or <c>null</c> for LAN discovery only. While
+    /// it is set, a public, not hidden lobby is listed in it from <see cref="CreateLobby(LobbyConfig)"/> until
+    /// <see cref="Disconnect"/>, and <see cref="QueryLobbies(float)"/> also returns what it lists. Set it before hosting or querying.
+    /// </summary>
+    public static string? LobbyDirectory { get; set; }
+
+    private static DirectoryPublisher? _directoryPublisher;
+
+    private static void PublishToDirectory(LobbyConfig? config)
+    {
+        _directoryPublisher?.Dispose();
+        _directoryPublisher = null;
+        if (config == null || LobbyDirectory is not { } url || config.Privacy != LobbyPrivacy.Public || config.Hidden)
+            return;
+        _directoryPublisher = new DirectoryPublisher(url, () => Current is { IsHost: true } system ? new LobbyListing(
+            ServerName, config.Port, system.PlayerCount(), config.MaxPlayers, MapName, config.Game, system.Access.HasPassword, config.Transport, config.Encrypted, config.Data) : null,
+            message => Current?.World.Log(message, true));
     }
 
     /// <summary>
@@ -241,7 +316,7 @@ public static partial class Networking
     /// </summary>
     public static void Disconnect()
     {
-        NetworkBackend.Advertise?.Invoke(null);
+        Advertise(null);
         Current?.Disconnect();
     }
 
@@ -255,11 +330,41 @@ public static partial class Networking
         return system.LeaveTask;
     }
 
-    /// <summary>Find public lobbies on the local network.</summary>
-    public static Task<IReadOnlyList<LobbyInformation>> QueryLobbies(float timeoutSeconds = 1f)
+    /// <summary>Find public lobbies on the local network and, when <see cref="LobbyDirectory"/> is set, in the directory.</summary>
+    public static Task<IReadOnlyList<LobbyInformation>> QueryLobbies(float timeoutSeconds = 1f) => QueryLobbies(null, timeoutSeconds);
+
+    /// <summary>
+    /// Like <see cref="QueryLobbies(float)"/>, but only lobbies that pass <paramref name="filter"/>: by game
+    /// (<see cref="LobbyConfig.Game"/>), map, lobby data, free slots or password. A directory that cannot be reached
+    /// leaves its lobbies out; the LAN ones are still returned.
+    /// </summary>
+    public static async Task<IReadOnlyList<LobbyInformation>> QueryLobbies(LobbyFilter? filter, float timeoutSeconds = 1f)
     {
         NetworkBackend.EnsureEngineHooks();
-        return NetworkBackend.QueryLobbies?.Invoke(timeoutSeconds) ?? Task.FromResult<IReadOnlyList<LobbyInformation>>(Array.Empty<LobbyInformation>());
+        var local = NetworkBackend.QueryLobbies?.Invoke(timeoutSeconds) ?? Task.FromResult<IReadOnlyList<LobbyInformation>>(Array.Empty<LobbyInformation>());
+        var remote = QueryDirectory(filter, timeoutSeconds);
+        var found = new Dictionary<string, LobbyInformation>();
+        foreach (var lobby in (await local.ConfigureAwait(true)).Concat(await remote.ConfigureAwait(true)))
+            if ((filter == null || filter.Matches(lobby)) && !found.ContainsKey(lobby.ConnectTarget))
+                found[lobby.ConnectTarget] = lobby;
+        return found.Values.ToList();
+    }
+
+    private static async Task<IReadOnlyList<LobbyInformation>> QueryDirectory(LobbyFilter? filter, float timeoutSeconds)
+    {
+        if (LobbyDirectory is not { } url)
+            return Array.Empty<LobbyInformation>();
+        try
+        {
+            using var client = new LobbyDirectoryClient(url);
+            // Reaching a server over the internet takes longer than a broadcast on the LAN.
+            return await client.QueryAsync(filter, Math.Max(timeoutSeconds, 3f)).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or ArgumentException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            Current?.World.Log($"Lobby directory query failed: {e.Message}", true);
+            return Array.Empty<LobbyInformation>();
+        }
     }
 
     /// <summary>Join the fullest non-full public lobby on the local network. Returns whether one was found.</summary>
@@ -311,7 +416,19 @@ public static partial class Networking
 
     /// <summary>Process the active session. Engine integrations call this once per frame.</summary>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public static void Tick() => Current?.Tick();
+    public static void Tick()
+    {
+        Current?.Tick();
+        // A player that became host through a handoff or a host loss lists the lobby it now hosts.
+        if (Current is { IsHost: true } host)
+        {
+            if (_advertised != host)
+                Advertise(host);
+            _directoryPublisher?.Tick(System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency);
+        }
+        else if (_advertised != null)
+            Advertise(null);
+    }
 
     private static IReadOnlyList<string>? _inputActions;
 
@@ -363,10 +480,10 @@ public static class NetworkBackend
     /// <summary>Called after a session's system is created, so the engine can start ticking it.</summary>
     public static Action? SystemCreated { get; set; }
 
-    /// <summary>Starts (non-null) or stops (null) advertising a lobby for <see cref="Networking.QueryLobbies"/>.</summary>
+    /// <summary>Starts (non-null) or stops (null) advertising a lobby for <see cref="Networking.QueryLobbies(float)"/>.</summary>
     public static Action<LobbyConfig?>? Advertise { get; set; }
 
-    /// <summary>Implements <see cref="Networking.QueryLobbies"/>.</summary>
+    /// <summary>Implements <see cref="Networking.QueryLobbies(float)"/>.</summary>
     public static Func<float, Task<IReadOnlyList<LobbyInformation>>>? QueryLobbies { get; set; }
 
     /// <summary>Local input, sampled into the <see cref="UserCommand"/>s clients send and read for the local connection.</summary>

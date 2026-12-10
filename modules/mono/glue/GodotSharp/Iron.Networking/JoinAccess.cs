@@ -143,14 +143,32 @@ internal sealed class JoinAccess
         return true;
     }
 
-    public bool CheckPassword(string? password)
+    /// <summary>
+    /// Whether <paramref name="proof"/> answers the challenge <paramref name="nonce"/> for this password. The check
+    /// only needs the verifier, so a successor that never knew the password can do it too.
+    /// </summary>
+    public bool CheckProof(byte[] proof, byte[] nonce)
     {
         if (!HasPassword)
             return true;
-        if (_password.Length > 0)
-            return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(_password), Encoding.UTF8.GetBytes(password ?? ""));
-        return MatchesVerifier(_verifier, password);
+        if (!TryDecodeVerifier(_verifier, out _, out var hash))
+            return false;
+        return CryptographicOperations.FixedTimeEquals(HMACSHA256.HashData(hash, nonce), proof);
     }
+
+    /// <summary>The salt a joiner derives its proof key with (see <see cref="MakeProof"/>). Empty without a password.</summary>
+    public byte[] PasswordSalt => TryDecodeVerifier(_verifier, out var salt, out _) ? salt : Array.Empty<byte>();
+
+    /// <summary>
+    /// A joiner's answer to the host's challenge: an HMAC of <paramref name="nonce"/> keyed with the password's hash
+    /// (the part of the verifier that is not the salt). The password does not cross the wire. The proof is good for
+    /// one nonce, but whoever has the verifier (every player in the game does) can make it without the password.
+    /// </summary>
+    internal static byte[] MakeProof(string? password, byte[] salt, byte[] nonce) =>
+        HMACSHA256.HashData(Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(password ?? ""), salt, VerifierIterations, HashAlgorithmName.SHA256, VerifierHashBytes), nonce);
+
+    /// <summary>Random bytes of a challenge.</summary>
+    internal const int NonceBytes = 16;
 
     /// <summary>Whether <paramref name="password"/> is the one <paramref name="verifier"/> was made from.</summary>
     internal static bool MatchesVerifier(string? verifier, string? password)
@@ -202,7 +220,7 @@ internal sealed class JoinAccess
     internal void Write(NetWriter w)
     {
         w.WriteByte((byte)Privacy);
-        w.WriteString(_password);
+        // Only the verifier travels: the password itself never leaves the host that was given it.
         w.WriteString(_verifier);
         w.WriteVarUInt((uint)_tokens.Count);
         foreach (var (token, source) in _tokens)
@@ -215,10 +233,7 @@ internal sealed class JoinAccess
     internal void Read(NetReader r)
     {
         Privacy = (LobbyPrivacy)r.ReadByte();
-        Password = r.ReadString() ?? "";
-        string verifier = r.ReadString() ?? "";
-        if (_password.Length == 0)
-            LoadVerifier(verifier);
+        LoadVerifier(r.ReadString());
         _tokens.Clear();
         uint count = r.ReadVarUInt();
         for (uint i = 0; i < count; i++)

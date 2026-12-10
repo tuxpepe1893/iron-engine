@@ -51,7 +51,10 @@ internal static partial class SessionTests
         Check(!JoinAccess.CanJoin((LobbyPrivacy)42, false, out reason) && reason == JoinAccess.PrivateDenial, "unknown privacy is treated as private");
 
         var access = new JoinAccess { Privacy = LobbyPrivacy.Private, Password = "pw" };
-        Check(access.HasPassword && access.CheckPassword("pw") && !access.CheckPassword("PW") && !access.CheckPassword(null), "password check");
+        var nonce = new byte[] { 1, 2, 3 };
+        Check(access.HasPassword && access.CheckProof(JoinAccess.MakeProof("pw", access.PasswordSalt, nonce), nonce)
+            && !access.CheckProof(JoinAccess.MakeProof("PW", access.PasswordSalt, nonce), nonce) && !access.CheckProof(Array.Empty<byte>(), nonce)
+            && !access.CheckProof(JoinAccess.MakeProof("pw", access.PasswordSalt, nonce), new byte[] { 9 }), "password proofs answer one challenge");
 
         string token = JoinAccess.NewToken();
         Check(JoinAccess.IsWellFormedToken(token) && !JoinAccess.IsWellFormedToken("short") && !JoinAccess.IsWellFormedToken("bad token with spaces!!"), "invite code format");
@@ -75,7 +78,7 @@ internal static partial class SessionTests
         access.Write(w);
         var copy = new JoinAccess();
         copy.Read(new NetReader(w.ToArray()));
-        Check(copy.Privacy == LobbyPrivacy.Private && copy.Password == "pw" && copy.HasToken(token) && copy.InviteTokens.Count == access.InviteTokens.Count,
+        Check(copy.Privacy == LobbyPrivacy.Private && copy.Password == "" && copy.PasswordVerifier == access.PasswordVerifier && copy.HasPassword && copy.HasToken(token) && copy.InviteTokens.Count == access.InviteTokens.Count,
             "join access round-trips (for host handoff)");
         copy.ForgetSource(other);
         Check(!copy.HasToken(token), "the sender of a code survives the round trip");
@@ -185,7 +188,7 @@ internal static partial class SessionTests
             if (!done) DumpLogs(lan);
             Check(done, "alice takes over and bob reconnects");
             var access = a.System.Access;
-            Check(access.Privacy == LobbyPrivacy.Private && access.Password == "pw", "the new host keeps the privacy and password");
+            Check(access.Privacy == LobbyPrivacy.Private && access.HasPassword && JoinAccess.MatchesVerifier(access.PasswordVerifier, "pw"), "the new host keeps the privacy and the password verifier");
             Check(b.Run(() => Networking.Privacy) == LobbyPrivacy.Private, "the new host republishes the privacy");
             var c = JoinWith(lan, "carol", carolCode);
             Check(Joined(c), "a code made before the handoff works on the new host");

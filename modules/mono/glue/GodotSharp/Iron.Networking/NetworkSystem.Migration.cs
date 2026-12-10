@@ -6,7 +6,13 @@
 // successor opens a new listen server on the port it advertised when it joined, and the others reconnect to it
 // with their previous connection id so ownership survives. Unlike s&box, a host that crashes or times out is replaced
 // too: see NetworkSystem.HostLoss.cs.
-// Synced with s&box d8a8c6ce: what the successor makes or destroys during a handoff is kept (s&box c199a7bc).
+// Synced with s&box d8a8c6ce: what the successor makes or destroys during a handoff is kept (s&box c199a7bc), and so is
+// ownership it changed since the snapshot was taken (aa1b4067). A host that is handing over refuses newcomers
+// (29163308, 14ecf7ef) and a join snapshot decides culling once per object (c6ee240c).
+// s&box fixes that do not apply to a star topology where every change goes through the host: dd0e73d8 (a peer ahead of
+// the host's ownership version: the host's create resets it, see OnObjectCreate), eb291edd (pending collection changes
+// are captured before every snapshot, see CaptureAuthored), e4d33aa5 (the delta sequence is one counter per system and
+// never resets), 473fb06d (StartHost is synchronous, there is no lobby answer that can arrive during a scene load).
 
 namespace Iron.Networking;
 
@@ -27,6 +33,7 @@ internal sealed partial class NetworkSystem
     private double _migrationStarted;
     private readonly HashSet<Guid> _handoffPendingAcks = new();
     private Connection? _handoffSuccessor;
+    private bool _stayAsClient;
     private string? _migrationTarget;
     private Connection? _previousHostForResync;
     private double _nextReconnectAttempt;
@@ -37,7 +44,7 @@ internal sealed partial class NetworkSystem
     internal MigrationPhase Migration => _migration;
 
     /// <summary>Whether leaving hands the game to another peer.</summary>
-    internal bool CanHandoffHost() => IsHost && !Config.DedicatedServer && !Config.DestroyWhenHostLeaves;
+    internal bool CanHandoffHost() => IsHost && !Config.DedicatedServer && !Config.DestroyWhenHostLeaves && !Config.Encrypted;
 
     /// <summary>Earliest fully connected peer that can listen takes over.</summary>
     private Connection? PickSuccessor() => _connectionList
@@ -50,15 +57,17 @@ internal sealed partial class NetworkSystem
     /// <summary>A task that completes when a graceful leave (and any handoff) has finished.</summary>
     internal Task LeaveTask => _leaveCompletion?.Task ?? Task.CompletedTask;
 
-    private bool BeginHostHandoff()
+    /// <summary>Hand the game to <paramref name="chosen"/> (see AutoSwitchToBestHost) or, when leaving, to <see cref="PickSuccessor"/>.</summary>
+    private bool BeginHostHandoff(Connection? chosen = null)
     {
         if (!IsHost || _transport == null || _migration != MigrationPhase.None)
             return false;
         var peers = RemoteConnections(includeConnecting: true).Where(c => _welcomed.Contains(c.Id)).ToList();
         if (peers.Count == 0)
             return false;
-        var successor = CanHandoffHost() ? PickSuccessor() : null;
+        var successor = chosen ?? (CanHandoffHost() ? PickSuccessor() : null);
         _handoffSuccessor = successor;
+        _stayAsClient = chosen != null;
         _migration = MigrationPhase.Announcing;
         _migrationStarted = World.Now;
         _leaveCompletion = new TaskCompletionSource();
@@ -101,6 +110,10 @@ internal sealed partial class NetworkSystem
         w.WriteBool(Config.ClientsCanDestroyObjects);
         w.WriteBool(Config.ShareAddressesForHostMigration);
         w.WriteBool(Config.ClientsCanInvite);
+        w.WriteBool(Config.AutoSwitchToBestHost);
+        w.WriteSingle(Config.AutoSwitchDelay);
+        w.WriteString(Config.Game);
+        w.WriteBool(_stayAsClient);
         w.WriteVarUInt((uint)_objects.Count);
         foreach (var networkObject in _objects.Values)
         {
@@ -120,8 +133,13 @@ internal sealed partial class NetworkSystem
     {
         var completion = _leaveCompletion;
         _leaveCompletion = null;
-        _migration = MigrationPhase.None;
-        Shutdown("Left the lobby");
+        if (_stayAsClient && _handoffSuccessor is { } successor)
+            JoinSuccessorAsClient(successor);
+        else
+        {
+            _migration = MigrationPhase.None;
+            Shutdown("Left the lobby");
+        }
         completion?.TrySetResult();
     }
 
@@ -261,6 +279,7 @@ internal sealed partial class NetworkSystem
     /// <summary>Objects made and destroyed here since the leaving host announced us as its successor, null when not tracking.</summary>
     private HashSet<Guid>? _handoffMade;
     private HashSet<Guid>? _handoffDestroyed;
+    private bool _applyingHandoff;
 
     private sealed class HandoffState
     {
@@ -290,8 +309,12 @@ internal sealed partial class NetworkSystem
             ClientsCanDestroyObjects = r.ReadBool(),
             ShareAddressesForHostMigration = r.ReadBool(),
             ClientsCanInvite = r.ReadBool(),
+            AutoSwitchToBestHost = r.ReadBool(),
+            AutoSwitchDelay = r.ReadSingle(),
+            Game = r.ReadString() ?? "",
         };
         config.Port = LocalConnection.MigrationPort > 0 ? LocalConnection.MigrationPort : (Networking.HostMigrationPort > 0 ? Networking.HostMigrationPort : TargetPort(ClientTarget));
+        _autoSwitchHeld = r.ReadBool();
         int objectCount = (int)r.ReadVarUInt();
         var snapshot = r.ReadRaw(r.Remaining).ToArray();
         _handoff = new HandoffState { Config = config, Snapshot = snapshot, ObjectCount = objectCount, Access = access };
@@ -417,6 +440,7 @@ internal sealed partial class NetworkSystem
         // Same layout as ObjectCreate; trusted, and objects we own keep our values.
         bool wasHost = IsHost;
         IsHost = false;
+        _applyingHandoff = true;
         try
         {
             OnObjectCreate(r, source);
@@ -424,6 +448,7 @@ internal sealed partial class NetworkSystem
         finally
         {
             IsHost = wasHost;
+            _applyingHandoff = false;
         }
     }
 

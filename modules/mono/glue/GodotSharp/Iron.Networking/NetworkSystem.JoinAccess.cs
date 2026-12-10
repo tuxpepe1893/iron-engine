@@ -118,12 +118,12 @@ internal sealed partial class NetworkSystem
     /// Host side: decide whether a joiner gets in. Returns the reason to tell them if not. An invite code gets in
     /// whatever the privacy and password; otherwise the game has to be public and the password, if any, right.
     /// </summary>
-    private string? CheckJoinAccess(string? password, string? inviteToken, out bool usedToken)
+    private string? CheckJoinAccess(byte[] proof, byte[] nonce, string? inviteToken, out bool usedToken)
     {
         usedToken = Access.HasToken(inviteToken);
         if (!JoinAccess.CanJoin(Access.Privacy, usedToken, out var denial))
             return denial;
-        if (!usedToken && Access.HasPassword && !Access.CheckPassword(password))
+        if (!usedToken && Access.HasPassword && !Access.CheckProof(proof, nonce))
             return JoinAccess.BadPasswordReason;
         return null;
     }
@@ -157,7 +157,11 @@ internal sealed partial class NetworkSystem
         string? address = LocalLanAddress();
         if (address == null)
             return null;
-        return Config.Transport == NetworkTransportKind.WebSocket ? $"ws://{address}:{Config.Port}" : $"{address}:{Config.Port}";
+        return Config.Transport switch
+        {
+            NetworkTransportKind.WebSocket => $"{(Config.Encrypted ? "wss" : "ws")}://{address}:{Config.Port}",
+            _ => $"{(Config.Encrypted ? "dtls://" : "")}{address}:{Config.Port}",
+        };
     }
 
     /// <summary>

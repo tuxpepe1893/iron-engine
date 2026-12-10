@@ -61,6 +61,29 @@ public sealed class NetworkObject
     internal bool Enabled { get; set; } = true;
     internal bool CulledLocally { get; set; }
 
+    // Dormancy: an object whose state has not changed for Networking.DormancyDelay seconds is only polled for changes
+    // every few network ticks (see NetworkSystem.Sync). Ported idea: s&box NetworkObject.IsDeltaDormant.
+    internal long SeenChange { get; set; }
+    internal double ActiveAt { get; set; }
+    internal int PollPhase { get; } = Random.Shared.Next(NetworkSystem.DormantPollTicks);
+
+    /// <summary>
+    /// Whether the object is asleep: its synchronized state has not changed for <see cref="Networking.DormancyDelay"/>
+    /// seconds, so this machine only checks it for changes every few network ticks and sends nothing for it. Any change
+    /// that is noticed, <see cref="Wake"/> or an ownership change wakes it.
+    /// </summary>
+    public bool IsDormant { get; internal set; }
+
+    /// <summary>
+    /// Wake a dormant object so its next change is picked up on the very next network tick instead of within a few
+    /// ticks. Call it right before changing synchronized members of an idle object when that latency matters.
+    /// </summary>
+    public void Wake()
+    {
+        IsDormant = false;
+        ActiveAt = System.World.Now;
+    }
+
     /// <summary>Id of the owning connection, or <see cref="Guid.Empty"/> when unowned (the host controls it).</summary>
     public Guid OwnerId { get; internal set; }
 
@@ -235,9 +258,17 @@ public sealed class NetworkObject
         if (ahead == 0 && owner.CompareTo(OwnerId) <= 0)
             return false;
         Local.Version = version;
+        Wake();
         bool changed = OwnerId != owner;
         OwnerId = owner;
         return changed;
+    }
+
+    /// <summary>Whether our (version, owner) is ahead of the given one: the same order <see cref="ApplyOwnership"/> keeps.</summary>
+    internal bool IsOwnershipAheadOf(ushort version, Guid owner)
+    {
+        var ahead = (short)(Local.Version - version);
+        return ahead > 0 || (ahead == 0 && OwnerId.CompareTo(owner) > 0);
     }
 
     /// <inheritdoc />

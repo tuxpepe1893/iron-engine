@@ -36,12 +36,12 @@ internal sealed class RawPeer : INetTransportListener
         return w;
     }
 
-    public void Hello(string name, Guid previousId = default, byte[]? token = null, string password = "", string? inviteToken = null, int protocol = NetworkSystem.ProtocolVersion, IReadOnlyDictionary<string, string>? userData = null)
+    public void Hello(string name, Guid previousId = default, byte[]? token = null, byte[]? proof = null, string? inviteToken = null, int protocol = NetworkSystem.ProtocolVersion, IReadOnlyDictionary<string, string>? userData = null)
     {
         var w = Message(MsgType.Hello);
         w.WriteVarInt(protocol);
         w.WriteString(name);
-        w.WriteString(password);
+        w.WriteBytes(proof ?? Array.Empty<byte>());
         w.WriteGuid(previousId);
         w.WriteBytes(token ?? Array.Empty<byte>());
         w.WriteVarInt(0);

@@ -12,16 +12,24 @@ implementation: pass --webrtc-extension with the addons/webrtc_native folder of 
 WebRTCPeerConnectionLoopback connections), which needs no extension.
 --suite=leave-together runs an ENet server and three client transports in one process; two clients close in the same
 frame and the server must not log send errors for the peer whose disconnect it has not been told about yet.
+--suite=encryption runs ENet over DTLS and WebSocket over TLS in one process: a generated self-signed certificate, clients that pin it or
+accept any certificate connect; clients that trust only the system, pin another certificate or speak plain ENet do not.
 --suite=dedicated-server starts the project with --dedicated-server and --server-* options, joins it with clients
 and drives its console over stdin (status, kick, ban, unban, quit), then runs `iron server --wait` through the CLI.
+--suite=compression runs two ENet connections in one process, one with Networking.Compression on and one off, sends the same state-like
+  packets over both and checks they arrive intact and that the compressed link used under half the wire bytes (ENet's own counters).
 --suite=mount-files runs GodotNetworkWorld.MountFiles in one process: network files that collide with a game file (data and
 scene) must never replace it, not even when the host sends the path again with other content.
 --suite=mounts has a host that owns a game mount and runs a scene using one of its textures, and three clients: one that has the
 game (it is mounted at join and shows the real texture), one that does not (the missing mount is reported, the scene loads with a
 placeholder and one warning names the mount) and one whose game refuses to join without it. No mounted file is sent.
+--suite=net-tools starts a dedicated server and a client with --net-console and drives the network console of both over stdin:
+netsim, netstats, status, addempty, kick and disconnect, checking that the numbers come from the real ENet connection.
+--suite=net-profiler runs a client with a fake editor debugger attached: with the Network Profiler enabled, the game
+sends per-message-type traffic frames in the format the editor's Network Profiler reads.
 --suite=voice runs voice chat between a host and a client (--transport applies): tones are captured through
 AudioEffectCapture, encoded, relayed and decoded, and each side checks the pitch and level it hears, voice through a
-networked object, worldspace playback and a host-side mute.
+networked object, worldspace playback, lip sync (the mouth value and a face blend shape follow the tone) and a host-side mute.
 See misc/iron/networking_tests/ for the scripts.
 """
 
@@ -29,6 +37,7 @@ import argparse
 import os
 import queue
 import random
+import re
 import shutil
 import socket
 import subprocess
@@ -40,8 +49,12 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from engine_defaults import default_engine
+from godot_debugger import FakeEditor
 
 HERE = Path(__file__).resolve().parent
+# The engine logs this for every client the encryption suite expects to be refused (wrong certificate, plain peer).
+REFUSED_HANDSHAKE = "ERROR: TLS handshake error:"
+
 PROJECT_FILES = (
     "project.iron",
     "NetTest.csproj",
@@ -50,6 +63,8 @@ PROJECT_FILES = (
     "NetBall.cs",
     "WebRtcLoopbackTest.cs",
     "LeaveTogetherTest.cs",
+    "CompressionTest.cs",
+    "EncryptionTest.cs",
     "MountFilesTest.cs",
     "game_data.json",
     "Level.tscn",
@@ -76,7 +91,7 @@ CLIENT_CHECKS = (
 EXPECTED = {
     "host": ("content-served", "input", "message", "rpc-host", "owner-sync", "client-disconnect", "host-left"),
     "c1": CLIENT_CHECKS
-    + ("lan-discovery", "ownership", "rpc-owner", "became-host", "migrated-session", "rpc-host-after-migration"),
+    + ("lan-discovery", "lan-filter", "ownership", "rpc-owner", "became-host", "migrated-session", "rpc-host-after-migration"),
     "c2": CLIENT_CHECKS + ("relayed-message", "ownership-seen", "host-changed", "post-migration"),
     "c3": CLIENT_CHECKS + ("ownership-seen", "client-left"),
 }
@@ -87,6 +102,19 @@ SINGLE_SUITES = {
         ("unavailable-reported", "connect", "packets", "address", "kick", "client-close", "connect-failed", "rejoin"),
     ),
     "leave-together": ("leave", ("connect", "leave-together", "stayer-notified")),
+    "encryption": (
+        "encryption",
+        (
+            "dtls-pinned",
+            "dtls-unverified",
+            "dtls-other-certificate",
+            "dtls-system-trust",
+            "dtls-plain-client",
+            "wss-pinned",
+            "wss-system-trust",
+        ),
+    ),
+    "compression": ("compression", ("compressed-intact", "plain-intact", "smaller-on-the-wire")),
     "mount-files": (
         "mount",
         (
@@ -173,7 +201,7 @@ class Process:
 
 VOICE_CHECKS = {
     "vhost": ("spawned-talker", "capture", "hears-client", "mute"),
-    "vclient": ("global-voice", "worldspace-playback", "object-voice"),
+    "vclient": ("global-voice", "worldspace-playback", "lip-sync", "object-voice"),
 }
 MOUNT_CHECKS = {
     "mhost": ("scene-mount-required", "host-has-real-texture"),
@@ -198,6 +226,210 @@ DEDICATED_CHECKS = (
     "exit-code",
     "cli-server",
 )
+
+
+NET_TOOLS_CHECKS = (
+    "listening",
+    "client-joined",
+    "server-netstats",
+    "server-netsim",
+    "lag-in-ping",
+    "client-netsim",
+    "lag-in-client-ping",
+    "empty-connections",
+    "empty-kick",
+    "client-status",
+    "client-disconnect",
+    "quit",
+)
+
+
+def run_net_tools(engine, project, env, port, deadline, processes):
+    """Drive the network console of a dedicated server and of a client started with --net-console."""
+    silent = [str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(project)]
+    server = Process(
+        "server",
+        silent
+        + ["--dedicated-server", f"--server-port={port}", "--server-name=net-tools", "--", "--role=server"],
+        env,
+        stdin=True,
+    )
+    processes.append(server)
+
+    def ok(check):
+        server.lines.append(f"NET_OK server {check}")
+
+    def run(process, line, needle):
+        """Send a console line and return the output lines that follow, once one contains needle."""
+        start = len(process.lines)
+        process.send(line)
+        while time.monotonic() < deadline:
+            if any(needle in text for text in process.lines[start:]):
+                time.sleep(0.2)
+                return process.lines[start:]
+            if process.proc.poll() is not None:
+                break
+            time.sleep(0.05)
+        return None
+
+    def ping_of(lines, name):
+        for text in lines or ():
+            match = re.search(rf"{name}\s+ConnectionStats\(ping (\d+)ms", text)
+            if match:
+                return int(match.group(1))
+        return None
+
+    if not server.wait_for(f"listening on ENet port {port}", deadline):
+        return
+    ok("listening")
+    alice = Process(
+        "alice",
+        silent + ["--", "--role=dclient", f"--port={port}", "--name=alice", "--net-console"],
+        env,
+        stdin=True,
+    )
+    processes.append(alice)
+    if not alice.wait_for("NET_OK alice joined", deadline):
+        return
+    ok("client-joined")
+
+    out = run(server, "netstats", "this machine")
+    text = "\n".join(out or ())
+    if (
+        re.search(r"Hello\s+in 1 ", text)
+        and re.search(r"Welcome\s+in 0 \(0 B\)\s+out 1 ", text)
+        and ping_of(out, "alice") is not None
+    ):
+        ok("server-netstats")
+    out = run(server, "netsim lag 150 jitter 20", "Simulating")
+    if out and any("lag 150ms, jitter 20ms" in line for line in out):
+        ok("server-netsim")
+    # The server adds its simulated lag to the ping it reports for every connection.
+    ping = ping_of(run(server, "netstats", "this machine"), "alice")
+    if ping is not None and ping >= 150:
+        ok("lag-in-ping")
+    run(server, "netsim off", "Simulating")
+    out = run(alice, "netsim lag 200", "Simulating")
+    ping = ping_of(run(alice, "netstats", "this machine"), "this machine")
+    if out and ping is not None and ping >= 200:
+        ok("client-netsim")
+        ok("lag-in-client-ping")
+    run(alice, "netsim off", "Simulating")
+
+    out = run(server, "addempty 2", "Added 2")
+    status = run(server, "status", "Empty-2")
+    if out and status and any("Empty-1" in line for line in status):
+        ok("empty-connections")
+    run(server, "kick Empty-1", "Kicked")
+    status = run(server, "status", "alice")
+    if status and not any("Empty-1" in line for line in status) and any("Empty-2" in line for line in status):
+        ok("empty-kick")
+    status = run(alice, "status", "alice")
+    if status and any("B/s" in line for line in status):
+        ok("client-status")
+    alice.send("disconnect")
+    if alice.wait_for("NET_LOG alice ended:", deadline):
+        try:
+            if alice.proc.wait(timeout=max(1, deadline - time.monotonic())) == 0:
+                ok("client-disconnect")
+        except subprocess.TimeoutExpired:
+            pass
+    server.send("quit")
+    try:
+        if server.proc.wait(timeout=max(1, deadline - time.monotonic())) == 0:
+            ok("quit")
+    except subprocess.TimeoutExpired:
+        return
+    server.lines.append("NET_DONE server")
+
+
+NET_PROFILER_CHECKS = (
+    "debugger-connected",
+    "frames-after-enable",
+    "frame-format",
+    "handshake-counted",
+    "bytes-counted",
+    "stops-when-disabled",
+)
+PROFILER_CHANNEL = "multiplayer:rpc"
+
+
+def run_net_profiler(engine, project, env, port, deadline, processes):
+    """Attach a fake editor debugger to a dedicated server, switch the Network Profiler on and read its frames."""
+    editor = FakeEditor(port + 3)
+    server = Process(
+        "server",
+        [str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(project), "--remote-debug", f"tcp://127.0.0.1:{port + 3}"]
+        + ["--dedicated-server", f"--server-port={port}", "--server-name=net-profiler", "--", "--role=server"],
+        env,
+        stdin=True,
+    )
+    processes.append(server)
+
+    def ok(check):
+        server.lines.append(f"NET_OK server {check}")
+
+    def wait(condition):
+        while time.monotonic() < deadline and not condition():
+            time.sleep(0.05)
+        return condition()
+
+    def frames():
+        return [data for name, _, data in editor.snapshot() if name == PROFILER_CHANNEL]
+
+    try:
+        if not wait(lambda: editor.snapshot()):
+            return
+        ok("debugger-connected")
+        thread = editor.snapshot()[0][1]
+        if not server.wait_for(f"listening on ENet port {port}", deadline):
+            return
+        time.sleep(0.5)
+        if frames():
+            server.lines.append("NET_FAIL server profiler frames before the profiler was enabled")
+        editor.send("profiler:" + PROFILER_CHANNEL, [True], thread)
+        time.sleep(0.5)
+        alice = Process(
+            "alice",
+            [str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(project)]
+            + ["--", "--role=dclient", f"--port={port}", "--name=alice"],
+            env,
+        )
+        processes.append(alice)
+        if not alice.wait_for("NET_OK alice joined", deadline) or not wait(frames):
+            return
+        ok("frames-after-enable")
+        time.sleep(1.0)
+        rows = {}
+        well_formed = True
+        for data in frames():
+            if not data or data[0] != len(data) - 1 or data[0] % 6:
+                well_formed = False
+                continue
+            for i in range(1, len(data), 6):
+                row_id, path, in_count, in_bytes, out_count, out_bytes = data[i : i + 6]
+                total = rows.setdefault(path, [row_id, 0, 0, 0, 0])
+                well_formed &= total[0] == row_id and path.startswith("Iron/") and min(in_count, in_bytes, out_count, out_bytes) >= 0
+                total[1:] = [total[1] + in_count, total[2] + in_bytes, total[3] + out_count, total[4] + out_bytes]
+        if well_formed and rows and len({row[0] for row in rows.values()}) == len(rows):
+            ok("frame-format")
+        # The server received alice's Hello and sent her one Welcome after the profiler started.
+        if rows.get("Iron/Hello", [0, 0])[1] == 1 and rows.get("Iron/Welcome", [0, 0, 0, 0])[3] == 1:
+            ok("handshake-counted")
+        if rows.get("Iron/Hello", [0, 0, 0])[2] > 0 and rows.get("Iron/Welcome", [0] * 5)[4] > 0:
+            ok("bytes-counted")
+        editor.send("profiler:" + PROFILER_CHANNEL, [False], thread)
+        time.sleep(0.5)
+        count = len(frames())
+        time.sleep(1.5)
+        if len(frames()) == count:
+            ok("stops-when-disabled")
+        server.send("quit")
+        for process in (server, alice):
+            process.proc.wait(timeout=max(1, deadline - time.monotonic()))
+        server.lines.append("NET_DONE server")
+    finally:
+        editor.close()
 
 
 def run_dedicated(engine, project, env, port, deadline, processes):
@@ -375,7 +607,7 @@ def main():
     parser.add_argument("--timeout", type=float, default=150.0, help="hard timeout in seconds for the whole run")
     parser.add_argument(
         "--suite",
-        choices=("session", "dedicated-server", "voice", "mounts") + tuple(SINGLE_SUITES),
+        choices=("session", "dedicated-server", "net-tools", "net-profiler", "voice", "mounts") + tuple(SINGLE_SUITES),
         default="session",
         help="what to run (default: the 4-process session suite)",
     )
@@ -470,6 +702,16 @@ def main():
             run_dedicated(engine, project, env, port, deadline, processes)
             raise SingleDone()
 
+        if args.suite == "net-tools":
+            expected = {"server": NET_TOOLS_CHECKS}
+            run_net_tools(engine, project, env, port, deadline, processes)
+            raise SingleDone()
+
+        if args.suite == "net-profiler":
+            expected = {"server": NET_PROFILER_CHECKS}
+            run_net_profiler(engine, project, env, port, deadline, processes)
+            raise SingleDone()
+
         if args.suite == "voice":
             expected = VOICE_CHECKS
             vhost = launch("vhost")
@@ -561,7 +803,10 @@ def main():
             failures.append(f"{p.role}: did not finish")
         failures += [line for line in p.lines if line.startswith("NET_FAIL")]
         failures += [
-            f"{p.role}: {line}" for line in p.lines if line.startswith("ERROR:") or line.startswith("SCRIPT ERROR:")
+            f"{p.role}: {line}"
+            for line in p.lines
+            if (line.startswith("ERROR:") or line.startswith("SCRIPT ERROR:"))
+            and not (args.suite == "encryption" and line.startswith(REFUSED_HANDSHAKE))
         ]
         if p.proc.returncode not in (0, None) and not timed_out and p.role not in killed:
             failures.append(f"{p.role}: exit code {p.proc.returncode}")

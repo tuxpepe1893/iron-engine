@@ -30,6 +30,9 @@ public sealed class DedicatedServerOptions
     /// <summary>Frames per second the server runs at (the engine's max FPS). Default 60.</summary>
     public int TickRate { get; set; } = 60;
 
+    /// <summary>URL of the lobby directory to list the lobby in (<see cref="Networking.LobbyDirectory"/>), or <c>null</c>.</summary>
+    public string? Directory { get; set; }
+
     /// <summary>Whether to read console commands from standard input. Default <c>true</c>.</summary>
     public bool Console { get; set; } = true;
 
@@ -41,7 +44,11 @@ public sealed class DedicatedServerOptions
         "--server-max-players=<n>           player slots (the server takes none)\n" +
         "--server-password=<text>           password joiners must send\n" +
         "--server-transport=<kind>          enet (default), websocket or webrtc\n" +
-        "--server-private                   do not answer LAN lobby queries\n" +
+        "--server-encrypt                   encrypt connections (DTLS for enet, TLS for websocket)\n" +
+        "--server-cert=<path> --server-key=<path>  certificate and key (default user://iron_server.crt/.key, self-signed on first use)\n" +
+        "--server-private                   do not answer LAN lobby queries or list the lobby in a directory\n" +
+        "--server-game=<id>                 game identity lobby queries can filter on\n" +
+        "--server-directory=<url>           list the lobby in a lobby directory (misc/iron/lobby_directory.py)\n" +
         "--server-client-invites            let players invite others past the password (off by default)\n" +
         "--server-data=<key>=<value>        lobby data (repeatable)\n" +
         "--server-tickrate=<fps>            server frame rate (default 60)\n" +
@@ -74,6 +81,12 @@ public sealed class DedicatedServerOptions
                     // Not advertised, but joinable with the address: a dedicated server has nobody to send invites.
                     options.Lobby.Hidden = true;
                     break;
+                case "--server-game":
+                    options.Lobby.Game = Required(name, value);
+                    break;
+                case "--server-directory":
+                    options.Directory = Required(name, value);
+                    break;
                 case "--server-client-invites":
                     Flag(name, value);
                     options.Lobby.ClientsCanInvite = true;
@@ -96,6 +109,16 @@ public sealed class DedicatedServerOptions
                     break;
                 case "--server-password":
                     options.Lobby.Password = value ?? throw new ArgumentException($"{name} needs a value: {name}=<value>");
+                    break;
+                case "--server-encrypt":
+                    Flag(name, value);
+                    options.Lobby.Encrypted = true;
+                    break;
+                case "--server-cert":
+                    options.Lobby.Security = options.Lobby.Security with { CertificatePath = Required(name, value) };
+                    break;
+                case "--server-key":
+                    options.Lobby.Security = options.Lobby.Security with { KeyPath = Required(name, value) };
                     break;
                 case "--server-transport":
                     options.Lobby.Transport = Required(name, value).ToLowerInvariant() switch
@@ -208,7 +231,7 @@ public static class ServerConsole
 
     private static readonly HashSet<string> BuiltIn = new(StringComparer.OrdinalIgnoreCase)
     {
-        "help", "status", "kick", "ban", "unban", "bans", "grant", "revoke", "password", "invite", "maxplayers", "name", "set", "quit",
+        "help", "status", "netstats", "netsim", "disconnect", "addempty", "say", "kick", "ban", "unban", "bans", "grant", "revoke", "password", "invite", "maxplayers", "name", "set", "quit",
     };
 
     /// <summary>Split a console line into words; double quotes group words.</summary>
@@ -258,10 +281,15 @@ public static class ServerConsole
             {
                 "help" => Help(),
                 "status" => Status(),
+                "netstats" => NetStats(),
+                "netsim" => NetSim(args),
+                "disconnect" => Disconnect(),
                 "quit" or "exit" => Quit(),
                 "bans" => Bans(),
                 "unban" => Unban(args),
                 _ when NetworkSystem.Current is not { IsSessionActive: true, IsHost: true } => $"'{name}' needs a hosted lobby",
+                "addempty" => AddEmpty(args),
+                "say" => Say(args),
                 "kick" => Kick(args),
                 "ban" => Ban(args),
                 "grant" => Grant(args, true),
@@ -284,6 +312,11 @@ public static class ServerConsole
     {
         var text = new StringBuilder();
         text.AppendLine("status                           lobby and player list");
+        text.AppendLine("netstats                         ping, loss and traffic of every connection");
+        text.AppendLine("netsim [lag|jitter <ms>] [loss|dup <%>] | off  simulate bad network conditions");
+        text.AppendLine("disconnect                       leave the session");
+        text.AppendLine("addempty [n]                     add n connections with no peer, to fill the lobby");
+        text.AppendLine("say <text>                       send a chat notice to every player");
         text.AppendLine("kick <player> [reason]           disconnect a player");
         text.AppendLine("ban <player|address> [reason]    kick and refuse the name and address");
         text.AppendLine("unban <name|address>             lift a ban");
@@ -317,9 +350,62 @@ public static class ServerConsole
         {
             text.AppendLine();
             string state = c.IsActive ? "active" : c.IsConnecting ? "joining" : "connected";
-            text.Append(CultureInfo.InvariantCulture, $"  {c.Id.ToString()[..8]}  {c.Name,-20} {c.Address,-16} {c.Ping,5:0}ms  {state}{(c.IsHost ? "  host" : "")}");
+            text.Append(CultureInfo.InvariantCulture, $"  {c.Id.ToString()[..8]}  {c.Name,-20} {c.Address,-16} {c.Ping,5:0}ms  {c.Stats.PacketLoss * 100,4:0.#}%  {c.Stats.InBytesPerSecond,7:0}/{c.Stats.OutBytesPerSecond,7:0} B/s  {state}{(c.IsHost ? "  host" : "")}");
         }
         return text.ToString();
+    }
+
+    private static string NetStats()
+    {
+        if (NetworkSystem.Current is not { IsSessionActive: true })
+            return "No lobby (offline)";
+        var text = new StringBuilder();
+        text.Append(CultureInfo.InvariantCulture, $"this machine  {Networking.LocalStats}");
+        foreach (var c in NetworkSystem.Current.AllConnections.Where(c => c != NetworkSystem.Current.LocalConnection && !c.IsEmpty))
+            text.Append(CultureInfo.InvariantCulture, $"\n{c.Name,-20} {c.Stats}");
+        foreach (var type in Networking.MessageStatistics)
+            text.Append(CultureInfo.InvariantCulture, $"\n  {type.Type,-14} in {type.InMessages} ({type.InBytes} B)  out {type.OutMessages} ({type.OutBytes} B)");
+        return text.ToString();
+    }
+
+    private static string NetSim(string[] args)
+    {
+        if (args.Length == 1 && args[0] == "off")
+            args = new[] { "lag", "0", "jitter", "0", "loss", "0", "dup", "0" };
+        if (args.Length % 2 != 0)
+            return "Usage: netsim [lag|jitter <ms>] [loss|dup <percent>] ... or netsim off";
+        for (int i = 0; i < args.Length; i += 2)
+        {
+            if (!float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float value) || value < 0)
+                return $"'{args[i + 1]}' is not a number of at least 0";
+            switch (args[i].ToLowerInvariant())
+            {
+                case "lag": Networking.FakeLag = (int)value; break;
+                case "jitter": Networking.FakeJitter = (int)value; break;
+                case "loss": Networking.FakePacketLoss = Math.Min(value, 100); break;
+                case "dup": Networking.FakePacketDuplication = Math.Min(value, 100); break;
+                default: return $"Unknown condition '{args[i]}' (lag, jitter, loss or dup)";
+            }
+        }
+        return string.Create(CultureInfo.InvariantCulture, $"Simulating lag {Networking.FakeLag}ms, jitter {Networking.FakeJitter}ms, loss {Networking.FakePacketLoss}%, duplication {Networking.FakePacketDuplication}%");
+    }
+
+    private static string Disconnect()
+    {
+        if (NetworkSystem.Current is not { IsSessionActive: true })
+            return "Not in a session";
+        Networking.Disconnect();
+        return "Disconnected";
+    }
+
+    private static string AddEmpty(string[] args)
+    {
+        int count = 1;
+        if (args.Length > 0 && (!int.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out count) || count < 1 || count > 1000))
+            return "Usage: addempty [n] (1 to 1000)";
+        for (int i = 0; i < count; i++)
+            Networking.AddEmptyConnection();
+        return $"Added {count} empty connection(s)";
     }
 
     private static Connection FindPlayer(string query)
@@ -338,6 +424,14 @@ public static class ServerConsole
     }
 
     private static string Reason(string[] args, int from, string fallback) => args.Length > from ? string.Join(' ', args[from..]) : fallback;
+
+    private static string Say(string[] args)
+    {
+        if (args.Length == 0)
+            return "Usage: say <text>";
+        Chat.Broadcast(string.Join(' ', args));
+        return "";
+    }
 
     private static string Kick(string[] args)
     {

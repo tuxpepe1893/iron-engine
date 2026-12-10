@@ -13,10 +13,15 @@ internal sealed partial class NetworkSystem
     /// <summary>Payload size at which a delta packet is split (fits one ENet fragment-free datagram with headroom).</summary>
     internal const int MaxDeltaPacket = 1100;
 
+    /// <summary>A dormant object is read for changes once every this many network ticks.</summary>
+    internal const int DormantPollTicks = 8;
+
     private const double DefaultResendTime = 0.25;
     private uint _snapshotSequence;
     private readonly Dictionary<Guid, Dictionary<uint, SentPacket>> _sentPackets = new();
     private readonly Dictionary<Guid, ClockOffset> _clocks = new();
+
+    private long _tickCount;
 
     private ClockOffset ClockFor(Guid connection)
     {
@@ -39,9 +44,29 @@ internal sealed partial class NetworkSystem
             ExpireSentPackets(now);
             return;
         }
+        _tickCount++;
+        double dormancy = Networking.DormancyDelay;
         foreach (var networkObject in _objects.Values)
-            if (networkObject.Mode == NetworkMode.Object && !networkObject.CulledLocally)
+        {
+            if (networkObject.Mode != NetworkMode.Object || networkObject.CulledLocally)
+                continue;
+            // A dormant object is only read every few ticks; changes received for the host to relay still wake it.
+            if (!networkObject.IsDormant || (_tickCount + networkObject.PollPhase) % DormantPollTicks == 0)
                 CaptureAuthored(networkObject);
+            if (networkObject.SeenChange != networkObject.Local.LastChange)
+            {
+                networkObject.SeenChange = networkObject.Local.LastChange;
+                networkObject.Wake();
+            }
+            else if (dormancy > 0 && now - networkObject.ActiveAt >= dormancy)
+            {
+                networkObject.IsDormant = true;
+            }
+            else if (dormancy <= 0)
+            {
+                networkObject.IsDormant = false;
+            }
+        }
 
         if (IsHost)
         {
@@ -91,6 +116,11 @@ internal sealed partial class NetworkSystem
     private void SendDeltas(Connection connection, double now, Func<NetworkObject, bool> include)
     {
         double resend = ResendTimeFor(connection);
+        if (!_budgets.TryGetValue(connection.Id, out var budget))
+            _budgets[connection.Id] = budget = new SendBudget(now);
+        budget.Refill(now);
+        int packets = 0;
+        bool exhausted = budget.Credit <= 0;
         var packet = NetWriter.Rent();
         var block = NetWriter.Rent();
         SentPacket? sent = null;
@@ -122,6 +152,9 @@ internal sealed partial class NetworkSystem
                     w.WriteVarUInt((uint)objectCount);
                     w.WriteRaw(packet.Span);
                     SendTo(connection, w, NetFlags.Unreliable);
+                    budget.Credit -= w.Length;
+                    if (budget.Credit <= 0 || ++packets >= Math.Max(1, Networking.MaxOutgoingMessagesPerTick))
+                        exhausted = true;
                     if (!_sentPackets.TryGetValue(connection.Id, out var byId))
                         _sentPackets[connection.Id] = byId = new Dictionary<uint, SentPacket>();
                     byId[sequence] = sent;
@@ -131,27 +164,42 @@ internal sealed partial class NetworkSystem
                 sent = null;
             }
 
-            foreach (var networkObject in _objects.Values)
+            // When the last tick ran out of budget, serve the objects that waited longest first.
+            IEnumerable<NetworkObject> order = budget.Congested
+                ? _objects.Values.OrderBy(o => o.SentTo.TryGetValue(connection.Id, out var s) ? s.LastSentAt : double.MinValue).ToList()
+                : _objects.Values;
+            foreach (var networkObject in order)
             {
+                if (exhausted)
+                    break;
                 if (networkObject.Mode != NetworkMode.Object || !include(networkObject))
                     continue;
                 if (!networkObject.SentTo.TryGetValue(connection.Id, out var state))
                     networkObject.SentTo[connection.Id] = state = new ConnectionObjectState();
                 if (state.ClearGeneration != networkObject.Local.ClearGeneration)
                     state.Reset(networkObject.Local);
+                if (state.IsSettled(networkObject.Local))
+                    continue;
 
+                bool unacknowledged = false;
                 foreach (var entry in networkObject.Local.Entries)
                 {
                     // Never echo a value to its author; clients only send what they author.
                     if (entry.Author == connection.Id || (!IsHost && entry.Author != LocalConnection.Id))
                         continue;
                     if (!state.NeedsSend(entry, now, resend))
+                    {
+                        unacknowledged |= entry.Change > state.Acked[entry.Index];
                         continue;
+                    }
+                    unacknowledged = true;
                     int size = 8 + entry.Value.Length;
                     if (packet.Length + block.Length + size + 24 > MaxDeltaPacket && packet.Length + block.Length > 0)
                     {
                         CloseBlock(networkObject);
                         Flush();
+                        if (exhausted)
+                            break;
                     }
                     if (sent == null)
                     {
@@ -165,8 +213,11 @@ internal sealed partial class NetworkSystem
                     state.MarkSent(entry, now);
                 }
                 CloseBlock(networkObject);
+                if (!unacknowledged)
+                    state.Settle(networkObject.Local);
             }
             Flush();
+            budget.Congested = exhausted;
         }
         finally
         {
@@ -174,6 +225,8 @@ internal sealed partial class NetworkSystem
             NetWriter.Return(block);
         }
     }
+
+    private readonly Dictionary<Guid, SendBudget> _budgets = new();
 
     private void ExpireSentPackets(double now)
     {
@@ -253,7 +306,7 @@ internal sealed partial class NetworkSystem
                 {
                     try
                     {
-                        info.Interpolation.Push(new NetReader(bytes), time, sendInterval, now, Networking.InterpolationTime);
+                        info.Interpolation.Push(new NetReader(bytes), time, sendInterval, now, InterpolationDelay);
                     }
                     catch (NetReadException)
                     {
@@ -306,9 +359,36 @@ internal sealed partial class NetworkSystem
                 _tombstones.Remove(id);
     }
 
+    /// <summary>Delay used when the arrival jitter is zero: two update intervals.</summary>
+    internal static double BaseInterpolation => 2.0 / Math.Clamp(Networking.UpdateRate, 1, 500);
+
+    private double _autoInterpolation;
+    private double _interpolationUpdated;
+
+    /// <summary>How far in the past interpolated values are rendered: the pinned value or the measured one.</summary>
+    internal double InterpolationDelay => Networking.InterpolationOverride > 0
+        ? Networking.InterpolationOverride
+        : _autoInterpolation > 0 ? _autoInterpolation : BaseInterpolation;
+
+    // Two update intervals plus the worst arrival jitter of any sender. A bigger target is taken at once (starving the
+    // buffer shows as stutter); a smaller one is approached slowly so the render time does not jump back and forth.
+    private void UpdateInterpolationDelay(double now)
+    {
+        double jitter = 0;
+        foreach (var clock in _clocks.Values)
+            jitter = Math.Max(jitter, clock.Jitter(now));
+        double target = Math.Clamp(BaseInterpolation + jitter, BaseInterpolation, 1.0);
+        double elapsed = Math.Clamp(now - _interpolationUpdated, 0, 1.0);
+        _interpolationUpdated = now;
+        _autoInterpolation = _autoInterpolation <= 0 || target > _autoInterpolation
+            ? target
+            : Math.Max(target, _autoInterpolation - elapsed * 0.05);
+    }
+
     private void ApplyInterpolation(double now)
     {
-        double interpolationTime = Networking.InterpolationTime;
+        UpdateInterpolationDelay(now);
+        double interpolationTime = InterpolationDelay;
         double renderTime = now - interpolationTime;
         double cullBefore = now - interpolationTime * 3;
         foreach (var networkObject in _objects.Values)

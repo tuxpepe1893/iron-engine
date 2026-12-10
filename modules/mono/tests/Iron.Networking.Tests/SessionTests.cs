@@ -129,6 +129,9 @@ internal sealed class Lan
 {
     public readonly TestClock Clock = new();
     public readonly LoopbackNetwork Network = new();
+
+    /// <summary>Wraps <see cref="Network"/> for the machines added after it is set (see <see cref="TapFactory"/>).</summary>
+    public INetTransportFactory? Factory;
     public readonly List<Machine> Machines = new();
 
     /// <summary>Transports polled every step besides the machines' own (raw test peers).</summary>
@@ -151,7 +154,7 @@ internal sealed class Lan
             player.Add(new Gun { Name = "Gun" });
             return player;
         };
-        var system = new NetworkSystem(world, Network);
+        var system = new NetworkSystem(world, Factory ?? Network);
         var machine = new Machine { Name = name, World = world, System = system, Listener = listener };
         system.Ended += reason => machine.Ended.Add(reason);
         Machines.Add(machine);
@@ -271,6 +274,11 @@ internal static partial class SessionTests
         RunWire();
         RunJoinAccessTests();
         RunMountTests();
+        RunStats();
+        RunSecurity();
+        RunChat();
+        RunBandwidth();
+        RunMigration();
         return _passed;
     }
 

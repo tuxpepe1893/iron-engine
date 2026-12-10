@@ -239,8 +239,9 @@ namespace GodotPlugins
                 return;
             try
             {
-                // `--dedicated-server` hosts a lobby once the main scene is ready.
+                // `--dedicated-server` hosts a lobby once the main scene is ready; `--net-console` reads network commands from stdin.
                 Iron.Networking.DedicatedServer.OnGameAssemblyLoaded();
+                Iron.Networking.NetworkConsole.OnGameAssemblyLoaded();
             }
             catch (Exception e)
             {

@@ -66,6 +66,7 @@ public sealed class IronVoice : IDisposable
     private float[] _playBuffer = Array.Empty<float>();
     private Vector2[] _stereo = Array.Empty<Vector2>();
     private float _gateThreshold = 0.02f;
+    private double _lastPlayback = Now;
 
     /// <summary>Seconds voice keeps going out after push-to-talk is released, so the end of words is not cut.</summary>
     public const float TailTime = 0.2f;
@@ -152,6 +153,31 @@ public sealed class IronVoice : IDisposable
 
     /// <summary>Codec id the local voice is encoded with (default <see cref="VoiceCodecs.Default"/>). Set before capturing starts.</summary>
     public byte Codec { get; set; }
+
+    /// <summary>
+    /// Follow the loudness of the voice that plays and expose how far each speaker's mouth is open
+    /// (<see cref="MouthOpen"/>, <see cref="GetMouthOpen"/> and <see cref="Face"/>). Default <c>true</c>.
+    /// </summary>
+    public bool LipSync { get; set; } = true;
+
+    /// <summary>Multiplies the loudness before it becomes the mouth value, see <see cref="VoiceLipSync.Scale"/>. Default 3.</summary>
+    public float MorphScale { get; set; } = 3f;
+
+    /// <summary>Seconds the mouth takes to follow the voice, see <see cref="VoiceLipSync.SmoothTime"/>. Default 0.1.</summary>
+    public float MorphSmoothTime { get; set; } = 0.1f;
+
+    /// <summary>A mesh whose blend shape <see cref="MouthBlendShape"/> is set to the mouth value of the loudest speaker every frame, or <c>null</c>.</summary>
+    public MeshInstance3D? Face { get; set; }
+
+    /// <summary>Name of the blend shape on <see cref="Face"/> that opens the mouth. Default <c>mouth_open</c>.</summary>
+    public string MouthBlendShape { get; set; } = "mouth_open";
+
+    /// <summary>How far the mouth of the loudest current speaker is open, 0 to 1 (0 when <see cref="LipSync"/> is off).</summary>
+    public float MouthOpen => LipSync ? _speakers.Values.Select(speaker => speaker.Decoder.LipSync.MouthOpen).DefaultIfEmpty(0f).Max() : 0f;
+
+    /// <summary>How far the mouth of <paramref name="connection"/> is open, 0 to 1, from what it said through this voice.</summary>
+    public float GetMouthOpen(Connection connection) =>
+        LipSync && connection != null && _speakers.TryGetValue(connection.Id, out var speaker) ? speaker.Decoder.LipSync.MouthOpen : 0f;
 
     /// <summary>Peak level (0-1) of the local microphone over the last frame.</summary>
     public float Amplitude => _encoder?.Amplitude ?? 0f;
@@ -367,6 +393,8 @@ public sealed class IronVoice : IDisposable
     private void UpdatePlayback()
     {
         double now = Now;
+        double elapsed = Math.Min(now - _lastPlayback, 0.25);
+        _lastPlayback = now;
         int rate = (int)AudioServer.GetMixRate();
         foreach (var (id, speaker) in _speakers.ToList())
         {
@@ -375,6 +403,9 @@ public sealed class IronVoice : IDisposable
                 RemoveSpeaker(id, speaker);
                 continue;
             }
+            var lipSync = speaker.Decoder.LipSync;
+            lipSync.Scale = MorphScale;
+            lipSync.SmoothTime = MorphSmoothTime;
             speaker.Playback ??= speaker.Player.Call(AudioStreamPlayer.MethodName.GetStreamPlayback).As<AudioStreamGeneratorPlayback>();
             if (speaker.Playback == null)
                 continue;
@@ -385,7 +416,10 @@ public sealed class IronVoice : IDisposable
                 _playBuffer = new float[frames];
             int read = speaker.Decoder.Read(_playBuffer.AsSpan(0, frames), rate);
             if (read == 0)
+            {
+                lipSync.Advance(elapsed);
                 continue;
+            }
             if (_stereo.Length != read)
                 _stereo = new Vector2[read];
             for (int i = 0; i < read; i++)
@@ -393,6 +427,16 @@ public sealed class IronVoice : IDisposable
             speaker.Playback.PushBuffer(_stereo);
             SamplesPlayed += read;
         }
+        UpdateFace();
+    }
+
+    private void UpdateFace()
+    {
+        if (Face is not { } face || !GodotObject.IsInstanceValid(face))
+            return;
+        int shape = face.FindBlendShapeByName(MouthBlendShape);
+        if (shape >= 0)
+            face.SetBlendShapeValue(shape, MouthOpen);
     }
 
     private void RemoveSpeaker(Guid id, Speaker speaker)

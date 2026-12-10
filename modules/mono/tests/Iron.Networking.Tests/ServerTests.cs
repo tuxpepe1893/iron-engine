@@ -24,7 +24,7 @@ internal static class ServerTests
         {
             "--path", "/games/x", "--dedicated-server", "--server-port=27100", "--server-name=EU #1", "--server-max-players=12",
             "--server-password=hunter2", "--server-transport=websocket", "--server-private", "--server-data=mode=ctf",
-            "--server-data=region=eu", "--server-tickrate=30", "--server-no-console", "--some-game-flag",
+            "--server-data=region=eu", "--server-game=com.demo.arena", "--server-directory=http://lobbies.example:8787", "--server-tickrate=30", "--server-no-console", "--some-game-flag",
         });
         Check(options.Requested, "switch seen");
         var lobby = options.Lobby;
@@ -33,6 +33,7 @@ internal static class ServerTests
         Check(lobby.Transport == NetworkTransportKind.WebSocket && lobby.Privacy == LobbyPrivacy.Public && lobby.Hidden, "transport, and --server-private hides the lobby without making it invite-only");
         Check(lobby.Data["mode"] == "ctf" && lobby.Data["region"] == "eu", "lobby data");
         Check(options.TickRate == 30 && !options.Console, "tick rate and console");
+        Check(lobby.Game == "com.demo.arena" && options.Directory == "http://lobbies.example:8787", "game identity and lobby directory");
 
         var defaults = DedicatedServerOptions.Parse(new[] { "--headless" });
         Check(!defaults.Requested && defaults.Console && defaults.TickRate == 60, "defaults");

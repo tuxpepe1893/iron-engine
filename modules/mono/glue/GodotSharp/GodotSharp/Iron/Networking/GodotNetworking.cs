@@ -62,6 +62,7 @@ public static class GodotNetworking
         Networking.Tick();
         Networking.BeginInputFrame(fixedStep: false);
         LanDiscovery.Poll();
+        GodotNetworkProfiler.Pump();
     }
 
     private static void OnPhysicsFrame() => Networking.BeginInputFrame(fixedStep: true);
