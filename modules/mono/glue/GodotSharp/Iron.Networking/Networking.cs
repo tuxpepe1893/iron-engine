@@ -256,8 +256,17 @@ public static partial class Networking
             NetworkSystem.Current = null;
             throw;
         }
-        NetworkBackend.Advertise?.Invoke(config);
-        PublishToDirectory(config);
+        Advertise(system);
+    }
+
+    private static NetworkSystem? _advertised;
+
+    /// <summary>List the lobby this system hosts on the LAN and in the directory.</summary>
+    private static void Advertise(NetworkSystem? system)
+    {
+        _advertised = system;
+        NetworkBackend.Advertise?.Invoke(system?.Config);
+        PublishToDirectory(system?.Config);
     }
 
     /// <summary>
@@ -307,8 +316,7 @@ public static partial class Networking
     /// </summary>
     public static void Disconnect()
     {
-        NetworkBackend.Advertise?.Invoke(null);
-        PublishToDirectory(null);
+        Advertise(null);
         Current?.Disconnect();
     }
 
@@ -411,13 +419,15 @@ public static partial class Networking
     public static void Tick()
     {
         Current?.Tick();
-        if (_directoryPublisher is { } publisher)
+        // A player that became host through a handoff or a host loss lists the lobby it now hosts.
+        if (Current is { IsHost: true } host)
         {
-            if (Current is { IsHost: true })
-                publisher.Tick(System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency);
-            else
-                PublishToDirectory(null);
+            if (_advertised != host)
+                Advertise(host);
+            _directoryPublisher?.Tick(System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency);
         }
+        else if (_advertised != null)
+            Advertise(null);
     }
 
     private static IReadOnlyList<string>? _inputActions;

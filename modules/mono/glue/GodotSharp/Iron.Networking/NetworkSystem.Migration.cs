@@ -112,6 +112,8 @@ internal sealed partial class NetworkSystem
         w.WriteBool(Config.ClientsCanInvite);
         w.WriteBool(Config.AutoSwitchToBestHost);
         w.WriteSingle(Config.AutoSwitchDelay);
+        w.WriteString(Config.Game);
+        w.WriteBool(_stayAsClient);
         w.WriteVarUInt((uint)_objects.Count);
         foreach (var networkObject in _objects.Values)
         {
@@ -309,8 +311,10 @@ internal sealed partial class NetworkSystem
             ClientsCanInvite = r.ReadBool(),
             AutoSwitchToBestHost = r.ReadBool(),
             AutoSwitchDelay = r.ReadSingle(),
+            Game = r.ReadString() ?? "",
         };
         config.Port = LocalConnection.MigrationPort > 0 ? LocalConnection.MigrationPort : (Networking.HostMigrationPort > 0 ? Networking.HostMigrationPort : TargetPort(ClientTarget));
+        _autoSwitchHeld = r.ReadBool();
         int objectCount = (int)r.ReadVarUInt();
         var snapshot = r.ReadRaw(r.Remaining).ToArray();
         _handoff = new HandoffState { Config = config, Snapshot = snapshot, ObjectCount = objectCount, Access = access };

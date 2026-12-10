@@ -45,7 +45,7 @@ internal static partial class SessionTests
         var lan = new Lan();
         var latency = new LatencyFactory(lan.Network);
         lan.Factory = latency;
-        var host = lan.Host(config: new LobbyConfig { Port = 7000, AutoSwitchToBestHost = true, AutoSwitchDelay = delay });
+        var host = lan.Host(config: new LobbyConfig { Port = 7000, Game = "demo-game", AutoSwitchToBestHost = true, AutoSwitchDelay = delay });
         var peers = new Machine[pings.Length];
         for (int i = 0; i < pings.Length; i++)
         {
@@ -57,7 +57,7 @@ internal static partial class SessionTests
 
     public static void AutoSwitchHandsTheGameToTheBestConnectedPlayer()
     {
-        var (lan, _, host, peers) = Lobby(new[] { 200f, 20f, 220f }, delay: 4);
+        var (lan, latency, host, peers) = Lobby(new[] { 200f, 20f, 220f }, delay: 4);
         var (a, b, c) = (peers[0], peers[1], peers[2]);
         var thing = SpawnPlayer(a, "AliceThing");
         thing.Health = 77;
@@ -77,7 +77,32 @@ internal static partial class SessionTests
         thing.Health = 78;
         lan.Pump(0.5);
         Check(Find(host, "AliceThing")?.Health == 78 && Find(b, "AliceThing")?.Health == 78, "sync keeps working through the new host");
-        Pass("AutoSwitchToBestHost hands the game to the best-connected player, the old host rejoins as a player");
+        // The new host lists the lobby. Its LAN reply and directory entry carry the game too.
+        var adverts = new List<LobbyConfig?>();
+        NetworkBackend.Advertise = adverts.Add;
+        try
+        {
+            host.Run(Networking.Tick);
+            b.Run(Networking.Tick);
+        }
+        finally
+        {
+            NetworkBackend.Advertise = null;
+        }
+        Check(adverts.Count == 1 && adverts[0] is { Name: var name, Game: "demo-game" } && name == b.Run(() => Networking.ServerName), $"the new host advertises the lobby with its game: {adverts.Count}");
+
+        // From the new host the old host's link looks best (the others are far from it). The game stays where it is.
+        b.Run(() =>
+        {
+            int oldHost = Connection.All.First(x => x.Name == "host").PeerId;
+            // Machines on one loopback network cannot share a listen port; the old host would take the game back on its own.
+            Connection.All.First(x => x.Name == "host").Info.MigrationPort = 7005;
+            foreach (var x in Connection.All.Where(x => !x.IsHost))
+                latency.Seconds[x.PeerId] = x.PeerId == oldHost ? 0.01f : 0.2f;
+        });
+        lan.Pump(12);
+        Check(b.Run(() => Networking.IsHost) && !host.Run(() => Networking.IsHost), "an automatic switch is not undone by the next check");
+        Pass("AutoSwitchToBestHost hands the game to the best-connected player, the old host rejoins as a player, the game does not bounce back");
     }
 
     public static void AutoSwitchIgnoresSimilarConnections()

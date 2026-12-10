@@ -16,6 +16,11 @@ internal sealed partial class NetworkSystem
     internal const double BestHostMargin = 50;
 
     private double _nextBestHostCheck;
+    /// <summary>
+    /// Set on a host that got the game from an automatic switch. Scores only measure links to the current host, so the
+    /// old host would look best from here and the game would go back and forth; it stays until this host hands over.
+    /// </summary>
+    private bool _autoSwitchHeld;
     private Guid _bestHost;
     private double _bestHostSince;
 
@@ -43,7 +48,7 @@ internal sealed partial class NetworkSystem
 
     private void PumpBestHost(double now)
     {
-        if (!Config.AutoSwitchToBestHost || !CanHandoffHost() || _migration != MigrationPhase.None || now < _nextBestHostCheck)
+        if (!Config.AutoSwitchToBestHost || _autoSwitchHeld || !CanHandoffHost() || _migration != MigrationPhase.None || now < _nextBestHostCheck)
             return;
         _nextBestHostCheck = now + 1;
         var best = FindBestHost();

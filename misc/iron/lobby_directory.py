@@ -154,6 +154,8 @@ class Directory:
 def make_handler(directory, trust_forwarded):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        # A client that stalls mid-request does not hold its thread forever.
+        timeout = 10
         server_version = "IronLobbyDirectory/1"
 
         def log_message(self, format, *args):
@@ -171,14 +173,19 @@ def make_handler(directory, trust_forwarded):
             self._reply(status, {"error": message})
 
         def _read_body(self):
+            # A body that is refused is not read, so its bytes must not be taken for the next request.
+            self.close_connection = True
             if "chunked" in self.headers.get("Transfer-Encoding", "").lower():
                 raise Invalid("send the body with a Content-Length")
             try:
                 length = int(self.headers.get("Content-Length", "0"))
             except ValueError:
                 raise Invalid("bad Content-Length")
+            if length < 0:
+                raise Invalid("bad Content-Length")
             if length > MAX_BODY:
                 raise Invalid("the body is too large")
+            self.close_connection = False
             try:
                 return json.loads(self.rfile.read(length).decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):

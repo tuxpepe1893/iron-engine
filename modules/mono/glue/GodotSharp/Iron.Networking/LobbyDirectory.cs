@@ -249,8 +249,10 @@ internal sealed class DirectoryPublisher : IDisposable
     private readonly LobbyDirectoryClient _client;
     private readonly Func<LobbyListing?> _snapshot;
     private readonly Action<string> _log;
+    private readonly object _gate = new();
     private LobbyRegistration? _registration;
     private bool _busy;
+    private bool _disposed;
     private double _next;
     private double _ticked;
     private double _interval = 10;
@@ -263,57 +265,95 @@ internal sealed class DirectoryPublisher : IDisposable
     }
 
     /// <summary>The lobby is listed (a registration came back and was not lost since).</summary>
-    public bool IsListed => _registration != null;
+    public bool IsListed { get { lock (_gate) return _registration != null; } }
 
     /// <summary>Register, or refresh when a third of the entry's lifetime has passed. Call every frame with a monotonic clock in seconds.</summary>
     public void Tick(double now)
     {
-        if (_busy || now < _next)
-            return;
+        LobbyRegistration? registration;
+        lock (_gate)
+        {
+            if (_busy || _disposed || now < _next)
+                return;
+            registration = _registration;
+        }
         var listing = _snapshot();
         if (listing == null)
             return;
-        _busy = true;
-        _ticked = now;
-        _next = now + _interval;
-        _ = Publish(listing);
+        lock (_gate)
+        {
+            _busy = true;
+            _ticked = now;
+            _next = now + _interval;
+        }
+        _ = Publish(registration, listing);
     }
 
-    private async Task Publish(LobbyListing listing)
+    private async Task Publish(LobbyRegistration? registration, LobbyListing listing)
     {
         try
         {
-            if (_registration == null)
+            if (registration == null)
             {
-                _registration = await _client.RegisterAsync(listing).ConfigureAwait(false);
-                // Refresh three times per lifetime; the first refresh counts from the registration.
-                _interval = _registration.Ttl / 3;
-                _next = _ticked + _interval;
+                registration = await _client.RegisterAsync(listing).ConfigureAwait(false);
+                lock (_gate)
+                {
+                    if (!_disposed)
+                    {
+                        _registration = registration;
+                        // Refresh three times per lifetime; the first refresh counts from the registration.
+                        _interval = registration.Ttl / 3;
+                        _next = _ticked + _interval;
+                        return;
+                    }
+                }
+                // Disposed while the registration was in flight: take the entry off again.
+                await _client.RemoveAsync(registration).ConfigureAwait(false);
             }
             else
-                await _client.UpdateAsync(_registration, listing).ConfigureAwait(false);
+                await _client.UpdateAsync(registration, listing).ConfigureAwait(false);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidDataException or System.Text.Json.JsonException)
         {
             _log($"Lobby directory: {e.Message}");
             // The directory no longer knows the entry (it expired or the directory restarted): list the lobby again.
             if (e is HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Unauthorized })
-                _registration = null;
+                lock (_gate)
+                    _registration = null;
+        }
+        catch (ObjectDisposedException)
+        {
+            // Disposed under the request: the publisher is gone, nothing is left to report.
         }
         finally
         {
-            _busy = false;
+            bool dispose;
+            lock (_gate)
+            {
+                _busy = false;
+                dispose = _disposed && _registration == null;
+            }
+            if (dispose)
+                _client.Dispose();
         }
     }
 
     /// <summary>Take the lobby off the list and stop.</summary>
     public void Dispose()
     {
-        var registration = _registration;
-        _registration = null;
+        LobbyRegistration? registration;
+        bool busy;
+        lock (_gate)
+        {
+            _disposed = true;
+            registration = _registration;
+            _registration = null;
+            busy = _busy;
+        }
         if (registration != null)
             _ = _client.RemoveAsync(registration).ContinueWith(_ => _client.Dispose(), TaskScheduler.Default);
-        else
+        else if (!busy)
             _client.Dispose();
+        // Otherwise the request in flight removes what it registers and disposes the client when it ends.
     }
 }

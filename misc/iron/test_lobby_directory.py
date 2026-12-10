@@ -6,6 +6,7 @@ token checks, input validation, the per-address cap and expiry, over real HTTP a
 """
 
 import json
+import socket
 import subprocess
 import sys
 import time
@@ -15,6 +16,7 @@ from pathlib import Path
 
 SERVER = Path(__file__).with_name("lobby_directory.py")
 TTL = 2.0
+MAX_BODY = 8192
 
 
 def call(base, method, path, body=None, token=None, raw=None):
@@ -100,6 +102,16 @@ def run(base):
             break
     assert status == 400, "an address can only list a few lobbies"
     print("PASS per-address cap")
+
+    host, port = base[len("http://"):].split(":")
+    for length, body in (("-1", b""), (str(MAX_BODY + 1), b"GET /lobbies HTTP/1.1\r\n\r\n")):
+        with socket.create_connection((host, int(port)), timeout=3) as s:
+            s.sendall(f"POST /lobbies HTTP/1.1\r\nHost: x\r\nContent-Length: {length}\r\n\r\n".encode() + body)
+            reply = b""
+            while chunk := s.recv(4096):
+                reply += chunk
+        assert reply.startswith(b"HTTP/1.1 400") and reply.count(b"HTTP/1.1") == 1, (length, reply)
+    print("PASS a bad Content-Length is refused and the connection closed")
 
     time.sleep(TTL + 0.5)
     assert names(base) == [], "entries that are not refreshed expire"

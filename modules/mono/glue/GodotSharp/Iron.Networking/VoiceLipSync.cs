@@ -36,9 +36,6 @@ public sealed class VoiceLipSync
     /// <summary>Nothing played for <paramref name="seconds"/>: the mouth closes.</summary>
     public void Advance(double seconds) => Follow(0, seconds);
 
-    /// <summary>Close the mouth at once.</summary>
-    public void Reset() => MouthOpen = 0;
-
     private void Follow(float target, double seconds)
     {
         float blend = SmoothTime <= 0 ? 1f : (float)(1 - Math.Exp(-Math.Max(0, seconds) / SmoothTime));

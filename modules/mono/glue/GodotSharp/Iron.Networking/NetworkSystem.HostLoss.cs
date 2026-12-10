@@ -134,6 +134,7 @@ internal sealed partial class NetworkSystem
             ClientsCanDestroyObjects = (permissions & ConnectionPermissions.DestroyObjects) != 0,
             ShareAddressesForHostMigration = lobby.GetString("$loss_migration") == "1",
             ClientsCanInvite = lobby.GetString("$client_invites") != "0",
+            Game = lobby.GetString("$game"),
             Port = LocalConnection.MigrationPort,
         };
         // A lost host could not hand over its invite codes. Keep its privacy and password; the players who were in the

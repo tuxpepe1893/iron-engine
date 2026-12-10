@@ -203,6 +203,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         var lobby = GetTable(LobbyTable);
         lobby.SetString("$name", Config.Name);
         lobby.SetString("$max_players", Config.MaxPlayers.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        lobby.SetString("$game", Config.Game);
         lobby.SetString("$map", World.CurrentScenePath);
         lobby.SetString("$dedicated", Config.DedicatedServer ? "1" : "0");
         lobby.SetString("$migration", CanHandoffHost() ? "1" : "0");

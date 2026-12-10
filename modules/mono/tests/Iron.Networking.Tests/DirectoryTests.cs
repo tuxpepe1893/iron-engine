@@ -207,6 +207,15 @@ internal static class DirectoryTests
         while (down.Count == 0 && until.Elapsed.TotalSeconds < 5)
             Thread.Sleep(20);
         Check(down.Count == 1 && !unreachable.IsListed, $"an unreachable directory is logged: {string.Join("; ", down)}");
+        // Disposed while the first registration is still on its way: the entry must not stay listed.
+        var racing = new DirectoryPublisher(server.Url, () => Listing("Racing", game: "race"), logs.Add);
+        racing.Tick(0);
+        racing.Dispose();
+        var raceFilter = new LobbyFilter { Game = "race" };
+        var raceClock = Stopwatch.StartNew();
+        while (raceClock.Elapsed.TotalSeconds < 1)
+            Thread.Sleep(20);
+        Check(Query(client, raceFilter).Count == 0 && logs.Count == 0, $"a publisher disposed during registration leaves nothing listed: {string.Join("; ", logs)}");
         Console.WriteLine("PASS lobby directory publisher: registers, refreshes, outlives the lifetime, removes, tolerates a dead directory");
     }
 
