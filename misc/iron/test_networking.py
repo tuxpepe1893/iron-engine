@@ -85,7 +85,7 @@ CLIENT_CHECKS = (
 EXPECTED = {
     "host": ("content-served", "input", "message", "rpc-host", "owner-sync", "client-disconnect", "host-left"),
     "c1": CLIENT_CHECKS
-    + ("lan-discovery", "ownership", "rpc-owner", "became-host", "migrated-session", "rpc-host-after-migration"),
+    + ("lan-discovery", "lan-filter", "ownership", "rpc-owner", "became-host", "migrated-session", "rpc-host-after-migration"),
     "c2": CLIENT_CHECKS + ("relayed-message", "ownership-seen", "host-changed", "post-migration"),
     "c3": CLIENT_CHECKS + ("ownership-seen", "client-left"),
 }

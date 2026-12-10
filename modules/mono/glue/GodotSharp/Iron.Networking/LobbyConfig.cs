@@ -17,6 +17,12 @@ public sealed class LobbyConfig
     /// <summary>Lobby name shown in lobby queries.</summary>
     public string Name { get; set; } = "Iron Lobby";
 
+    /// <summary>
+    /// The game this lobby belongs to, such as <c>com.studio.game</c>. Lobby queries can filter on it
+    /// (<see cref="LobbyFilter.Game"/>) so that games sharing a LAN or a directory do not see each other's lobbies.
+    /// </summary>
+    public string Game { get; set; } = "";
+
     /// <summary>Maximum number of players including the host (excluding it on a dedicated server).</summary>
     public int MaxPlayers { get; set; } = 32;
 
@@ -27,7 +33,7 @@ public sealed class LobbyConfig
     public LobbyPrivacy Privacy { get; set; } = LobbyPrivacy.Public;
 
     /// <summary>
-    /// Hide a public lobby from <see cref="Networking.QueryLobbies"/>. Players can still join it with its address.
+    /// Hide a public lobby from <see cref="Networking.QueryLobbies(float)"/>. Players can still join it with its address.
     /// </summary>
     public bool Hidden { get; set; }
 
@@ -108,10 +114,13 @@ public sealed class LobbyConfig
 }
 
 /// <summary>
-/// A lobby found by <see cref="Networking.QueryLobbies"/>.
+/// A lobby found by <see cref="Networking.QueryLobbies(float)"/>.
 /// </summary>
 public sealed record LobbyInformation(string Name, string Address, int Port, int Members, int MaxMembers, string Map, bool HasPassword, IReadOnlyDictionary<string, string> Data)
 {
+    /// <summary>The game the lobby belongs to (<see cref="LobbyConfig.Game"/>).</summary>
+    public string Game { get; init; } = "";
+
     /// <summary>The transport the lobby listens on.</summary>
     public NetworkTransportKind Transport { get; init; } = NetworkTransportKind.ENet;
 

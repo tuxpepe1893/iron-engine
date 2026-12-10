@@ -109,6 +109,7 @@ public static class LanDiscovery
             // Appended after the original fields so older readers still parse the reply.
             w.WriteByte((byte)config.Transport);
             w.WriteBool(config.Encrypted);
+            w.WriteString(config.Game);
             return w.ToArray();
         }
     }
@@ -170,7 +171,8 @@ public static class LanDiscovery
                             data[r.ReadString() ?? ""] = r.ReadString() ?? "";
                         var transport = r.Remaining > 0 ? (NetworkTransportKind)r.ReadByte() : NetworkTransportKind.ENet;
                         bool encrypted = r.Remaining > 0 && r.ReadBool();
-                        found[$"{address}:{port}"] = new LobbyInformation(name, address, port, members, max, map, password, data) { Transport = transport, Encrypted = encrypted };
+                        string game = r.Remaining > 0 ? r.ReadString() ?? "" : "";
+                        found[$"{address}:{port}"] = new LobbyInformation(name, address, port, members, max, map, password, data) { Transport = transport, Encrypted = encrypted, Game = game };
                     }
                     catch (Exception e) when (e is NetReadException or OverflowException or ArgumentException)
                     {

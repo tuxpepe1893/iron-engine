@@ -172,7 +172,7 @@ public enum RpcMode : byte
 public enum LobbyPrivacy
 {
     /// <summary>
-    /// This lobby is open to everyone. It answers <see cref="Networking.QueryLobbies"/> unless
+    /// This lobby is open to everyone. It answers <see cref="Networking.QueryLobbies(float)"/> unless
     /// <see cref="LobbyConfig.Hidden"/> is set.
     /// </summary>
     Public,

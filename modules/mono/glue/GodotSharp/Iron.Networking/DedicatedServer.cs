@@ -30,6 +30,9 @@ public sealed class DedicatedServerOptions
     /// <summary>Frames per second the server runs at (the engine's max FPS). Default 60.</summary>
     public int TickRate { get; set; } = 60;
 
+    /// <summary>URL of the lobby directory to list the lobby in (<see cref="Networking.LobbyDirectory"/>), or <c>null</c>.</summary>
+    public string? Directory { get; set; }
+
     /// <summary>Whether to read console commands from standard input. Default <c>true</c>.</summary>
     public bool Console { get; set; } = true;
 
@@ -43,7 +46,9 @@ public sealed class DedicatedServerOptions
         "--server-transport=<kind>          enet (default), websocket or webrtc\n" +
         "--server-encrypt                   encrypt connections (DTLS for enet, TLS for websocket)\n" +
         "--server-cert=<path> --server-key=<path>  certificate and key (default user://iron_server.crt/.key, self-signed on first use)\n" +
-        "--server-private                   do not answer LAN lobby queries\n" +
+        "--server-private                   do not answer LAN lobby queries or list the lobby in a directory\n" +
+        "--server-game=<id>                 game identity lobby queries can filter on\n" +
+        "--server-directory=<url>           list the lobby in a lobby directory (misc/iron/lobby_directory.py)\n" +
         "--server-client-invites            let players invite others past the password (off by default)\n" +
         "--server-data=<key>=<value>        lobby data (repeatable)\n" +
         "--server-tickrate=<fps>            server frame rate (default 60)\n" +
@@ -75,6 +80,12 @@ public sealed class DedicatedServerOptions
                     Flag(name, value);
                     // Not advertised, but joinable with the address: a dedicated server has nobody to send invites.
                     options.Lobby.Hidden = true;
+                    break;
+                case "--server-game":
+                    options.Lobby.Game = Required(name, value);
+                    break;
+                case "--server-directory":
+                    options.Directory = Required(name, value);
                     break;
                 case "--server-client-invites":
                     Flag(name, value);

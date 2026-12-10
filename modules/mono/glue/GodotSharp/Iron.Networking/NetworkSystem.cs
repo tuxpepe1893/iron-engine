@@ -882,7 +882,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
 
     private readonly HashSet<Guid> _reconnected = new();
 
-    private int PlayerCount() => _connectionList.Count(c => !(c == LocalConnection && IsDedicatedServer));
+    internal int PlayerCount() => _connectionList.Count(c => !(c == LocalConnection && IsDedicatedServer));
 
     private void RejectPeer(int peerId, string reason)
     {

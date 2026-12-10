@@ -16,7 +16,8 @@ try
     Iron.Networking.Tests.TransportTests.RunAll();
     Iron.Networking.Tests.ServerTests.RunAll();
     Iron.Networking.Tests.VoiceTests.RunAll();
-    Console.WriteLine("IRON_NETWORKING_PASS: idle pause, active deferral, quiesce latch, drain suspend flag, coordinator safe-point gate, delta snapshots, interpolation, sessions, spawn, sync, RPCs, filters, ownership, orphans, string tables, culling, host migration, host loss, typed messages, user commands, reload drain, WebRTC signaling and targets, dedicated server options and console, voice codecs, resampling, gate, streams and relay, join access, invites and invite codes, protocol version, password challenges, encrypted lobby settings, text chat, connection stats, simulated network conditions, empty connections, message type counters, network console");
+    Iron.Networking.Tests.DirectoryTests.RunAll();
+    Console.WriteLine("IRON_NETWORKING_PASS: idle pause, active deferral, quiesce latch, drain suspend flag, coordinator safe-point gate, delta snapshots, interpolation, sessions, spawn, sync, RPCs, filters, ownership, orphans, string tables, culling, host migration, host loss, typed messages, user commands, reload drain, WebRTC signaling and targets, dedicated server options and console, voice codecs, resampling, gate, streams and relay, join access, invites and invite codes, protocol version, password challenges, encrypted lobby settings, text chat, connection stats, simulated network conditions, empty connections, message type counters, network console, host migration fixes, auto switch to the best host, voice lip sync, lobby filters and directory");
 }
 finally { Directory.Delete(temporary, recursive: true); }
 

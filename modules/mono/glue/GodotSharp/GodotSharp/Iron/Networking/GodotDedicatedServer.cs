@@ -100,6 +100,7 @@ public static class DedicatedServer
         options.Lobby.DedicatedServer = true;
         if (Engine.MaxFps == 0)
             Engine.MaxFps = options.TickRate;
+        Networking.LobbyDirectory = options.Directory;
         Networking.CreateLobby(options.Lobby);
         Options = options;
         var lobby = options.Lobby;
