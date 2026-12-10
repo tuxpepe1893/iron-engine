@@ -278,7 +278,7 @@ def main():
                 shot = tmp / "shot.png"
                 started = time.monotonic()
                 deadline = time.monotonic() + args.timeout
-                rows, viewport, selected = None, None, False
+                rows, viewport = None, None
                 while time.monotonic() < deadline and editor.poll() is None:
                     time.sleep(6)
                     rows = screenshot(display, shot)
@@ -287,17 +287,18 @@ def main():
                     print(f"  t+{time.monotonic() - started:.0f}s viewport: {viewport}, scene visible: {scene_visible(rows, viewport)}, yellow pixels: {outline}", flush=True)
                     if not scene_visible(rows, viewport):
                         continue
-                    if not selected:
-                        # Select the red box by clicking it in the viewport.
+                    if outline <= 150 * scale_for(viewport):
+                        # Select the red box by clicking it in the viewport. A click can be lost while the editor is stalled
+                        # (run-time shader compiles, GPU waits on a loaded machine) and the selection can be dropped, so click
+                        # again on every poll until the outline shows.
                         click(display, *red_box_center(rows, viewport))
                         # Keep the pointer out of the viewport and off the controls: it hovers nothing in the screen's corner.
                         move_pointer(display, 1, 1)
-                        selected = True
                         continue
-                    if outline > 150 * scale_for(viewport):
-                        time.sleep(3)  # let the frame settle
-                        rows = screenshot(display, shot)
-                        viewport = find_viewport(rows) or viewport
+                    time.sleep(3)  # let the frame settle
+                    rows = screenshot(display, shot)
+                    viewport = find_viewport(rows) or viewport
+                    if count(rows, viewport, is_yellow, 1) > 150 * scale_for(viewport):
                         break
                 if editor.poll() is not None:
                     print(f"the editor exited early with {editor.returncode}")
