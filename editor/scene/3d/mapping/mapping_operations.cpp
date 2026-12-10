@@ -5,7 +5,7 @@
 // FaceTool.UI.Texture.cs, ObjectSelection.UI.cs, MirrorTool.cs, BooleanTool.cs, MeshExportDialog.cs),
 // game/addons/tools/Code/Scene/SceneView/ViewportTools.WorkPlane.cs.
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
-// Synced with s&box d8a8c6ce (misc/iron/dependencies.json, sbox-public-mesh).
+// Synced with s&box 342a97b8 (misc/iron/dependencies.json, sbox-public-mesh).
 
 #include "core/io/file_access.h"
 #include "core/object/callable_mp.h"
@@ -1369,6 +1369,8 @@ void MappingEditorPlugin::run_object_operation(Operation p_op) {
 				ur->add_do_method(n, "set_transform", new_xform);
 				ur->add_undo_method(n, "set_transform", old_xform);
 			}
+			ur->add_do_method(this, "_sync_pivot_nodes");
+			ur->add_undo_method(this, "_sync_pivot_nodes");
 			ur->commit_action();
 		} break;
 		case OP_OBJECT_MERGE: {

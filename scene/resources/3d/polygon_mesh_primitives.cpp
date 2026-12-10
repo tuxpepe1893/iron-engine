@@ -311,9 +311,19 @@ Ref<PolygonMesh> PolygonMesh::create_wedge(const AABB &p_bounds, const Ref<Mater
 // ---------------------------------------------------------------------------
 // Round primitives
 
+// Clamps a segment, side, step or cut count to [p_min, MAX_PRIMITIVE_COUNT]; a larger request is
+// reported as an error and capped, so a script cannot hang the editor with millions of faces.
+static int _primitive_count(int p_value, int p_min, const char *p_name) {
+	if (p_value > PolygonMesh::MAX_PRIMITIVE_COUNT) {
+		ERR_PRINT(vformat("PolygonMesh primitive %s %d is above the maximum of %d; using %d.", p_name, p_value, PolygonMesh::MAX_PRIMITIVE_COUNT, PolygonMesh::MAX_PRIMITIVE_COUNT));
+		return PolygonMesh::MAX_PRIMITIVE_COUNT;
+	}
+	return MAX(p_min, p_value);
+}
+
 // Ported from s&box Cylinder.cs CylinderPrimitive.Build. Without caps the tube is open.
 Ref<PolygonMesh> PolygonMesh::create_cylinder(const AABB &p_bounds, int p_sides, bool p_caps, const Ref<Material> &p_material) {
-	int sides = MAX(3, p_sides);
+	int sides = _primitive_count(p_sides, 3, "sides");
 	PrimitiveBuilder builder;
 	LocalVector<Vector3> ring;
 	for (int i = 0; i < sides; i++) {
@@ -341,7 +351,7 @@ Ref<PolygonMesh> PolygonMesh::create_cylinder(const AABB &p_bounds, int p_sides,
 
 // Ported from s&box Spike.cs SpikePrimitive.Build.
 Ref<PolygonMesh> PolygonMesh::create_cone(const AABB &p_bounds, int p_sides, const Ref<Material> &p_material) {
-	int sides = MAX(3, p_sides);
+	int sides = _primitive_count(p_sides, 3, "sides");
 	PrimitiveBuilder builder;
 	LocalVector<Vector3> ring;
 	for (int i = 0; i < sides; i++) {
@@ -361,8 +371,8 @@ Ref<PolygonMesh> PolygonMesh::create_cone(const AABB &p_bounds, int p_sides, con
 // Ported from s&box Sphere.cs SpherePrimitive.Build (slices at constant angular intervals;
 // the first and last slices are triangle fans). s&box uses one count for both directions.
 Ref<PolygonMesh> PolygonMesh::create_sphere(const AABB &p_bounds, int p_segments, int p_rings, const Ref<Material> &p_material) {
-	int segments = MAX(3, p_segments);
-	int rings = MAX(2, p_rings);
+	int segments = _primitive_count(p_segments, 3, "segments");
+	int rings = _primitive_count(p_rings, 2, "rings");
 	PrimitiveBuilder builder;
 	auto point = [&](int p_segment, int p_ring) {
 		if (p_ring == 0) {
@@ -388,8 +398,8 @@ Ref<PolygonMesh> PolygonMesh::create_sphere(const AABB &p_bounds, int p_segments
 // A ring around Y: p_segments around the ring, p_sides around the tube, the tube radius being
 // p_tube_ratio of the outer radius. Mapped onto p_bounds like the other round primitives.
 Ref<PolygonMesh> PolygonMesh::create_torus(const AABB &p_bounds, int p_segments, int p_sides, real_t p_tube_ratio, const Ref<Material> &p_material) {
-	int segments = MAX(3, p_segments);
-	int sides = MAX(3, p_sides);
+	int segments = _primitive_count(p_segments, 3, "segments");
+	int sides = _primitive_count(p_sides, 3, "sides");
 	real_t tube = CLAMP(p_tube_ratio, real_t(0.01), real_t(0.49));
 	real_t major = 1 - tube;
 	PrimitiveBuilder builder;
@@ -422,7 +432,7 @@ Ref<PolygonMesh> PolygonMesh::create_stairs(const AABB &p_bounds, int p_steps, b
 	AABB b = p_bounds.abs();
 	Vector3 lo = b.position;
 	Vector3 hi = b.get_end();
-	int steps = MAX(1, p_steps);
+	int steps = _primitive_count(p_steps, 1, "steps");
 	PrimitiveBuilder builder;
 	auto depth_at = [&](int p_i) {
 		return p_i >= steps ? lo.z : hi.z - b.size.z * p_i / steps;
@@ -483,7 +493,7 @@ Ref<PolygonMesh> PolygonMesh::create_arch(const AABB &p_bounds, int p_segments, 
 	Vector3 hi = b.get_end();
 	real_t arc = CLAMP(p_arc_degrees, real_t(1), real_t(360));
 	bool full = arc >= real_t(359.999);
-	int segments = MAX(full ? 3 : 2, p_segments);
+	int segments = _primitive_count(p_segments, full ? 3 : 2, "segments");
 	real_t arc_rad = Math::deg_to_rad(arc);
 	real_t start = Math::PI * 0.5 + arc_rad * 0.5;
 
@@ -633,8 +643,8 @@ Ref<PolygonMesh> PolygonMesh::create_doorway(const AABB &p_bounds, const Vector2
 // The plane faces +Y at the vertical center of the bounds; it is open (single sided).
 Ref<PolygonMesh> PolygonMesh::create_plane(const AABB &p_bounds, int p_cuts_x, int p_cuts_z, const Ref<Material> &p_material) {
 	AABB b = p_bounds.abs();
-	int nx = MAX(0, p_cuts_x) + 1;
-	int nz = MAX(0, p_cuts_z) + 1;
+	int nx = _primitive_count(p_cuts_x, 0, "cuts_x") + 1;
+	int nz = _primitive_count(p_cuts_z, 0, "cuts_z") + 1;
 	real_t y = b.position.y + b.size.y * 0.5;
 	PrimitiveBuilder builder;
 	auto at = [&](int p_i, int p_j) {

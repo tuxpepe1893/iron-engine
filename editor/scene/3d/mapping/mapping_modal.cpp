@@ -887,6 +887,10 @@ void MappingEditorPlugin::rotate_selection(Camera3D *p_camera, const Vector2 &p_
 				ur->add_undo_method(n, "set_transform", n->get_transform());
 			}
 		}
+		if (!p_duplicate) {
+			ur->add_do_method(this, "_sync_pivot_nodes");
+			ur->add_undo_method(this, "_sync_pivot_nodes");
+		}
 		ur->commit_action();
 		if (p_duplicate && !copies.is_empty()) {
 			EditorSelection *selection = EditorNode::get_singleton()->get_editor_selection();

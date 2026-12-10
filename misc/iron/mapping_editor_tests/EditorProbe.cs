@@ -299,7 +299,38 @@ public partial class EditorProbe : Node3D
         Check("set-origin-keeps-geometry", Same(before, Snapshot(_box)));
         Undo();
         Check("set-origin-undo", Near(_box.Position, position) && Same(before, Snapshot(_box)), $"{_box.Position}");
+
+        // Turning the node about the pivot (and undoing it) moves the node itself but keeps the pivot, which is a point
+        // the rotation leaves in place: the second turn still uses it, and so does Set Origin To Pivot.
+        for (var turn = 0; turn < 2; turn++)
+        {
+            Send(new InputEventKey { Keycode = Godot.Key.Right, PhysicalKeycode = Godot.Key.Right, Pressed = true, AltPressed = true });
+            await Frames(2);
+        }
+        Press("Set Origin To Pivot");
+        Check("object-rotate-keeps-pivot", Near(_box.GlobalPosition, new Vector3(-0.5f, -1, -1)), $"{_box.GlobalPosition}");
         Undo();
+        Undo();
+        Undo();
+        await Frames(2);
+        Press("Set Origin To Pivot");
+        Check("object-undo-keeps-pivot", Near(_box.GlobalPosition, new Vector3(-0.5f, -1, -1)), $"{_box.GlobalPosition}");
+        Undo();
+        Undo();
+
+        // A move of the node (what the editor's transform gizmo does) drops the pivot: it is a world position and would
+        // be left behind, so Set Origin To Pivot would move the origin to a point the node has left.
+        Press("Next Pivot");
+        var stale = _box.GlobalPosition;
+        _box.GlobalPosition += new Vector3(0, 0, 3);
+        await Frames(2);
+        var movedCenter = WorldBounds(_box).GetCenter();
+        Press("Set Origin To Pivot");
+        Check("object-pivot-resets-on-node-move", Near(_box.GlobalPosition, movedCenter) && !Near(_box.GlobalPosition, new Vector3(-0.5f, -1, -1)), $"{_box.GlobalPosition} center {movedCenter}");
+        Undo();
+        Undo();
+        _box.GlobalPosition = stale;
+        await Frames(2);
         PressTool("Vertex");
         await Frames(2);
         SelectElements(1, AllVertices());

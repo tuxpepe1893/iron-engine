@@ -265,7 +265,7 @@
 			<param index="3" name="arc_degrees" type="float" default="180" />
 			<param index="4" name="material" type="Material" default="null" />
 			<description>
-				Creates an arch in the XY plane that spans X, rises in Y and is extruded across Z. The outer edge is an elliptical arc of [param arc_degrees] (clamped between 1 and 360) centered on +Y and fitted to the bounds, built from [param segments] pieces (at least 2, or 3 for a full ring). The inner edge lies [param thickness] meters inside it, limited to less than the smaller radius. At 360 degrees the result is a closed ring without end caps. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+				Creates an arch in the XY plane that spans X, rises in Y and is extruded across Z. The outer edge is an elliptical arc of [param arc_degrees] (clamped between 1 and 360) centered on +Y and fitted to the bounds, built from [param segments] pieces (at least 2, or 3 for a full ring). A count above [code]128[/code] is reported as an error and capped at [code]128[/code]. The inner edge lies [param thickness] meters inside it, limited to less than the smaller radius. At 360 degrees the result is a closed ring without end caps. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
 			</description>
 		</method>
 		<method name="create_box" qualifiers="static">
@@ -296,7 +296,7 @@
 			<param index="1" name="sides" type="int" />
 			<param index="2" name="material" type="Material" default="null" />
 			<description>
-				Creates a closed cone along the Y axis with a base of [param sides] sides (at least 3) at the bottom and its apex at the top. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+				Creates a closed cone along the Y axis with a base of [param sides] sides (3 to 128; more is an error and is capped) at the bottom and its apex at the top. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
 			</description>
 		</method>
 		<method name="create_cylinder" qualifiers="static">
@@ -306,7 +306,7 @@
 			<param index="2" name="caps" type="bool" default="true" />
 			<param index="3" name="material" type="Material" default="null" />
 			<description>
-				Creates a cylinder along the Y axis with [param sides] sides (at least 3). If [param caps] is [code]false[/code], the top and bottom are left open, giving a tube. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+				Creates a cylinder along the Y axis with [param sides] sides (3 to 128; more is an error and is capped). If [param caps] is [code]false[/code], the top and bottom are left open, giving a tube. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
 			</description>
 		</method>
 		<method name="create_doorway" qualifiers="static">
@@ -369,7 +369,7 @@
 			<param index="2" name="cuts_z" type="int" default="0" />
 			<param index="3" name="material" type="Material" default="null" />
 			<description>
-				Creates a single-sided horizontal plane facing +Y at the vertical center of the bounds, spanning their X and Z size, divided into a grid of ([param cuts_x] + 1) x ([param cuts_z] + 1) quads. Negative cut counts count as [code]0[/code]. The shape is placed in [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+				Creates a single-sided horizontal plane facing +Y at the vertical center of the bounds, spanning their X and Z size, divided into a grid of ([param cuts_x] + 1) x ([param cuts_z] + 1) quads. Negative cut counts count as [code]0[/code]. A count above [code]128[/code] is reported as an error and capped at [code]128[/code]. The shape is placed in [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
 			</description>
 		</method>
 		<method name="create_sphere" qualifiers="static">
@@ -379,7 +379,7 @@
 			<param index="2" name="rings" type="int" />
 			<param index="3" name="material" type="Material" default="null" />
 			<description>
-				Creates a sphere (an ellipsoid if [param bounds] is not a cube) with [param segments] slices around the Y axis (at least 3) and [param rings] rows from pole to pole (at least 2). The rows at the poles are triangle fans. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+				Creates a sphere (an ellipsoid if [param bounds] is not a cube) with [param segments] slices around the Y axis (at least 3) and [param rings] rows from pole to pole (at least 2). A count above [code]128[/code] is reported as an error and capped at [code]128[/code]. The rows at the poles are triangle fans. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
 			</description>
 		</method>
 		<method name="create_stairs" qualifiers="static">
@@ -389,7 +389,7 @@
 			<param index="2" name="solid" type="bool" default="true" />
 			<param index="3" name="material" type="Material" default="null" />
 			<description>
-				Creates a staircase of [param steps] steps (at least 1) across the full X width, ascending toward -Z. If [param solid] is [code]true[/code], the staircase is one closed mesh with a single stepped polygon on each side; otherwise each step is a separate closed block (floating steps). The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+				Creates a staircase of [param steps] steps (1 to 128; more is an error and is capped) across the full X width, ascending toward -Z. If [param solid] is [code]true[/code], the staircase is one closed mesh with a single stepped polygon on each side; otherwise each step is a separate closed block (floating steps). The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
 			</description>
 		</method>
 		<method name="create_sweep" qualifiers="static">
@@ -411,7 +411,7 @@
 			<param index="3" name="tube_ratio" type="float" default="0.25" />
 			<param index="4" name="material" type="Material" default="null" />
 			<description>
-				Creates a torus around the Y axis with [param segments] segments around the ring and [param sides] sides around the tube (both at least 3). [param tube_ratio] is the tube's radius relative to the outer radius, clamped between [code]0.01[/code] and [code]0.49[/code]. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
+				Creates a torus around the Y axis with [param segments] segments around the ring and [param sides] sides around the tube (both at least 3). A count above [code]128[/code] is reported as an error and capped at [code]128[/code]. [param tube_ratio] is the tube's radius relative to the outer radius, clamped between [code]0.01[/code] and [code]0.49[/code]. The shape fills [param bounds] (in mesh space, Y up; a negative size is made positive) and gets grid-aligned texture coordinates. If [param material] is not [code]null[/code], it becomes the only entry of [member materials] and every face uses it; otherwise the faces use the default material.
 			</description>
 		</method>
 		<method name="create_walls" qualifiers="static">

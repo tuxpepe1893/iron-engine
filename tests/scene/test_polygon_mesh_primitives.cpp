@@ -33,6 +33,7 @@
 TEST_FORCE_LINK(test_polygon_mesh_primitives)
 
 #include "core/templates/hash_set.h"
+#include "tests/test_tools.h"
 #include "scene/resources/3d/polygon_mesh.h"
 #include "scene/resources/3d/primitive_meshes.h"
 #include "scene/resources/material.h"
@@ -200,6 +201,27 @@ TEST_CASE("[PolygonMesh][Primitives] Round primitives") {
 	CHECK(torus->get_face_count() == 96);
 	check_closed(torus);
 	CHECK(aabb_matches(torus->get_aabb(), BOUNDS));
+}
+
+TEST_CASE("[PolygonMesh][Primitives] Counts above the maximum are reported and capped") {
+	const int max = PolygonMesh::MAX_PRIMITIVE_COUNT;
+	ErrorDetector errors;
+	Ref<PolygonMesh> at_max = PolygonMesh::create_cylinder(BOUNDS, max);
+	CHECK_FALSE(errors.has_error);
+	CHECK(at_max->get_face_count() == max + 2);
+
+	ERR_PRINT_OFF;
+	Ref<PolygonMesh> cylinder = PolygonMesh::create_cylinder(BOUNDS, 100000000);
+	CHECK(errors.has_error);
+	CHECK(cylinder->get_face_count() == max + 2);
+	CHECK(PolygonMesh::create_cone(BOUNDS, 1 << 30)->get_face_count() == max + 1);
+	Ref<PolygonMesh> sphere = PolygonMesh::create_sphere(BOUNDS, 1 << 30, 1 << 30);
+	CHECK(sphere->get_face_count() == max * max);
+	CHECK(PolygonMesh::create_torus(BOUNDS, 1 << 30, 1 << 30)->get_face_count() == max * max);
+	CHECK(PolygonMesh::create_stairs(BOUNDS, 1 << 30)->is_valid());
+	CHECK(PolygonMesh::create_arch(BOUNDS, 1 << 30, 0.2)->is_valid());
+	CHECK(PolygonMesh::create_plane(BOUNDS, 1 << 30, 1 << 30)->get_face_count() == (max + 1) * (max + 1));
+	ERR_PRINT_ON;
 }
 
 TEST_CASE("[PolygonMesh][Primitives] Stairs, arch and doorway") {

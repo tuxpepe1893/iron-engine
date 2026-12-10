@@ -74,7 +74,7 @@ real_t MeshConvexDecompositionSettings::get_min_volume_per_convex_hull() const {
 }
 
 void MeshConvexDecompositionSettings::set_resolution(uint32_t p_resolution) {
-	resolution = p_resolution < 10'000 ? 10'000 : (p_resolution > 100'000 ? 100'000 : p_resolution);
+	resolution = p_resolution < 10'000 ? 10'000 : (p_resolution > 1'000'000 ? 1'000'000 : p_resolution);
 }
 
 uint32_t MeshConvexDecompositionSettings::get_resolution() const {

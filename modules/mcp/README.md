@@ -33,7 +33,7 @@ Rendering needs a display server on Linux (X11 or Wayland); `auto` looks at `DIS
 
 | `action` | Does |
 | --- | --- |
-| `status`, `list_meshes`, `mesh_info` | The selection and tool, every mesh with its counts and bounds, one mesh's faces (index, material, normal, center, area, texture scale and offset) and optionally its vertices |
+| `status`, `list_meshes`, `mesh_info` | The selection and tool, every mesh with its counts and bounds, one mesh's faces (index, material, normal, center, area, texture scale and offset), a hash of everything the mesh holds (`data_hash`) and optionally its vertices |
 | `list_primitives`, `create_primitive` | Box, Room, Wedge, Cylinder, Cone, Sphere, Stairs, Arch, Doorway, Plane, Torus fitted to `mins` and `maxs`, with `sides` (integer, 3 to 128), `wall` (positive) and `material` |
 | `create_mesh` | A mesh from `vertices` and `faces` (index lists, counter-clockwise from the front, or `{vertices, material}`) |
 | `select` | `node` or `nodes`, a `mode` (`object`, `vertex`, `edge`, `face`, `texture`) and `vertices`, `edges` (vertex pairs) or `faces`, with `add` to extend the selection |
