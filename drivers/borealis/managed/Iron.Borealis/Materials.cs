@@ -466,12 +466,9 @@ internal sealed partial class MaterialTable : IDisposable
 		var uv2 = (info.AoUv2 && Source( entry, "texture_ambient_occlusion" ).Id != 0) || (info.EmissionUv2 && features["F_SELF_ILLUM"] == 1);
 		features["F_SECONDARY_UV"] = uv2 ? 1 : 0;
 		Set( entry, "UseSecondaryUvForAmbientOcclusion", info.AoUv2 ? 1f : 0f );
-		if ( !entry.VertexColored ) // the vertex colour twin has no detail or emission uv switches
-		{
-			Set( entry, "UseSecondaryUvForSelfIllum", info.EmissionUv2 ? 1f : 0f );
-			Set( entry, "UseSecondaryUvForDetailTexture", 0f );
-			Set( entry, "UseSecondaryUvForDetailMask", 0f );
-		}
+		Set( entry, "UseSecondaryUvForSelfIllum", info.EmissionUv2 ? 1f : 0f );
+		Set( entry, "UseSecondaryUvForDetailTexture", 0f );
+		Set( entry, "UseSecondaryUvForDetailMask", 0f );
 
 		owner.Device.Backend.SetFeaturesOnMaterial( entry.Material, features );
 		if ( info.Triplanar ) owner.Warn( "triplanar", "triplanar texture mapping is not supported by the Borealis renderer; the uv mapping is used" );

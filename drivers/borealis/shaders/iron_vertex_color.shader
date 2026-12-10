@@ -30,12 +30,17 @@ public struct IronVertexColor : ISurface
 	[Group( "Rendering" )] int IronSampler;
 	[Group( "PBR" ), Feature, ParameterKey( "SelfIllum" )] bool UseSelfIllum;
 	[Group( "PBR" ), Feature, ParameterKey( "MetalnessTexture" )] bool UseMetalnessTexture;
-	// Streams the mesh's second uv set, which the occlusion texture reads
+	[Group( "Detail Texture" ), Feature, ParameterKey( "DetailTexture" ), Options( "None | Mod2X | Overlay | Normals | Overlay and Normals" ), Range( 0, 4 )] int DetailMode;
+	// Streams the mesh's second uv set, which the detail texture, its mask, occlusion and self-illumination can read
 	[Group( "Secondary UV" ), Feature, ParameterKey( "SecondaryUv" )] bool SecondaryUv;
 	[Group( "Rendering" ), Feature, TwoSided] bool RenderBackfaces;
 	[Feature, ParameterKey( "Unlit" ), Specialize] bool UseUnlit;
 
+	// Which textures read the second uv set where it's streamed, as in standard.shader
+	[Group( "Detail Texture", 170 ), ShowIf( "SecondaryUv != 0 && DetailMode != 0" )] bool UseSecondaryUvForDetailTexture = true;
+	[Group( "Detail Texture" ), Order( 180 ), ShowIf( "SecondaryUv != 0 && DetailMode != 0" )] bool UseSecondaryUvForDetailMask = true;
 	[Group( "Ambient Occlusion" ), Order( 100 ), ShowIf( "SecondaryUv != 0" )] bool UseSecondaryUvForAmbientOcclusion = true;
+	[Group( "Self Illum" ), Order( 100 ), ShowIf( "SecondaryUv != 0 && UseSelfIllum != 0" )] bool UseSecondaryUvForSelfIllum;
 
 	[Opacity] Texture2D Color;
 	[Group( "Color", 10, 20 ), Color] float3 ColorTint = float3( 1, 1, 1 );
@@ -48,6 +53,17 @@ public struct IronVertexColor : ISurface
 
 	// A hemi-octahedral normal and roughness
 	Texture2D Normal;
+
+	// The detail texture (Mod2X, Overlay, normals) and its mask, as in standard.shader
+	Texture2D Detail;
+	Texture2D NormalDetail;
+	Texture2D DetailMask;
+	[Group( "Detail Texture", 80, 20 ), Range( 0, 1 ), ShowIf( "DetailMode != 0" )] float DetailBlendFactor = 1;
+	[Group( "Detail Texture", 80, 50 ), Range( 0, 1 ), ShowIf( "DetailMode != 0" )] float DetailBlendToFull;
+	[Group( "Detail Texture", 80, 15 ), Range( 0, 1 ), ShowIf( "DetailMode >= 3" )] float DetailNormalStrength = 1;
+	[Group( "Detail Texture", 80, 30 ), ShowIf( "DetailMode != 0" )] float2 DetailTexCoordScale = float2( 1, 1 );
+	[Group( "Detail Texture", 80, 35 ), Range( 0, 360 ), ShowIf( "DetailMode != 0" )] float DetailTexCoordRotation;
+	[Group( "Detail Texture", 80, 40 ), Range( -1, 1 ), ShowIf( "DetailMode != 0" )] float2 DetailTexCoordOffset;
 	[Group( "Roughness" ), Range( 0, 2 )] float RoughnessScaleFactor = 1;
 
 	[Group( "Metalness", 27, 20 ), Range( 0, 1 ), ShowIf( "UseMetalnessTexture == 0" )] float Metalness;
@@ -83,11 +99,33 @@ public struct IronVertexColor : ISurface
 		return SecondaryUv && useSecondary ? second : first;
 	}
 
+	/// vr_detail_texture.fxc's CalculateDetailTextureCoordinates: the detail uv from the mesh's, scaled, rotated and offset.
+	float2 DetailUv( float2 uv )
+	{
+		float a = DetailTexCoordRotation * 3.14159265359 / 180.0;
+		float c = cos( a );
+		float s = sin( a );
+		float4 xform = DetailTexCoordScale.xxyy * float4( c, -s, s, c );
+		float2 offset = -0.5 * DetailTexCoordScale * float2( c - s, s + c ) + DetailTexCoordOffset + 0.5;
+		return float2( dot( xform.xy, uv ), dot( xform.zw, uv ) ) + offset;
+	}
+
 	/// vr_common.fxc's DecodeHemiOctahedronNormal: a tangent-space normal from a hemi-octahedral texel's rg.
 	static float3 HemiOctahedron( float2 rg )
 	{
 		float2 d = float2( rg.x + rg.y - 1.00392163, rg.x - rg.y );
 		return normalize( float3( d, 1.0 - abs( d.x ) - abs( d.y ) ) );
+	}
+
+	/// vr_detail_texture.fxc's PhotoshopOverlay.
+	static float3 Overlay( float3 albedo, float3 detail, float mask )
+	{
+		detail *= 1.992156862745098 * 0.5;
+		float3 gamma = pow( albedo, 1.0 / 2.2 );
+		float3 screen = 1.0 - 2.0 * ( ( 1.0 - gamma ) * ( 1.0 - detail ) );
+		float3 multiply = 2.0 * gamma * detail;
+		float3 overlay = lerp( screen, multiply, step( gamma, float3( 0.5, 0.5, 0.5 ) ) );
+		return lerp( albedo, pow( overlay, 2.2 ), mask );
 	}
 
 	/// Interpolate the vertex colour in linear colour space.
@@ -118,7 +156,7 @@ public struct IronVertexColor : ISurface
 
 		if ( UseSelfIllum )
 		{
-			float2 selfIllumUv = SelfIllumOffset + uv + frac( i.Time * SelfIllumScrollSpeed );
+			float2 selfIllumUv = SelfIllumOffset + UvOrSecondary( UseSecondaryUvForSelfIllum, uv, i.Uv2 ) + frac( i.Time * SelfIllumScrollSpeed );
 			float3 scaled = pow( 2.0, SelfIllumBrightness ).xxx * saturate( SelfIllumScale ) * SrgbGammaToLinear( SelfIllumTint );
 			float3 emission = Tex( i, SelfIllumMask, selfIllumUv, g_IronVertexColorTrilinear ).rgb * scaled;
 			o.Emission = lerp( emission, emission * albedo, SelfIllumAlbedoFactor );
@@ -132,10 +170,33 @@ public struct IronVertexColor : ISurface
 		o.Metalness = Metalness;
 		if ( UseMetalnessTexture ) o.Metalness = UseAlphaTest || UseTranslucent ? Tex( i, MetalnessMap, uv, g_IronVertexColorTrilinear ).g : color.a;
 
+		float detailMask = 0;
+		if ( DetailMode != 0 ) detailMask = max( i.Sample( DetailMask, UvOrSecondary( UseSecondaryUvForDetailMask, uv, i.Uv2 ) ).r, DetailBlendToFull ) * DetailBlendFactor;
+
 		float4 normal = Tex( i, Normal, uv, g_MaterialFiltering );
 		float3 normalTs = HemiOctahedron( normal.rg );
 		o.Roughness = pow( normal.b, RoughnessScaleFactor );
+
+		float2 detailUv = DetailUv( UvOrSecondary( UseSecondaryUvForDetailTexture, i.Uv, i.Uv2 ) );
+		if ( DetailMode == 3 || DetailMode == 4 )
+		{
+			// vr_detail_texture.fxc's ApplyDetailNormal
+			float3 detailTs = HemiOctahedron( i.Sample( NormalDetail, detailUv ).rg );
+			detailTs = float3( 0, 0, 1 - DetailNormalStrength ) + DetailNormalStrength * detailTs;
+			detailTs = lerp( float3( 0, 0, 1 ), detailTs, detailMask );
+			normalTs *= detailTs.z;
+			normalTs.xy += normalTs.z * detailTs.xy;
+			normalTs = normalize( normalTs );
+		}
+
 		o.Normal = TransformNormal( normalTs, i.Normal, i.TangentU, i.TangentV );
+
+		if ( DetailMode == 1 || DetailMode == 2 || DetailMode == 4 )
+		{
+			float3 detail = i.Sample( Detail, detailUv ).rgb;
+			if ( DetailMode == 1 ) albedo *= lerp( float3( 1, 1, 1 ), 1.992156862745098 * detail, detailMask );
+			else albedo = Overlay( albedo, detail, detailMask );
+		}
 
 		o.Albedo = albedo;
 		o.Unlit = UseUnlit;
