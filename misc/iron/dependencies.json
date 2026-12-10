@@ -37,7 +37,7 @@
   "sbox-public": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
     "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
-    "note": "MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd). Source of the code ported into Iron networking and the PolygonMesh/mapping tools; ported, not vendored. Iron networking is synced with this revision (the wire changes, RPC delivery default, handshake and relay hardening, user command fields and host handoff fixes that apply to it; files synced name it in their header); the mesh and mapping tools were last synced with ba091eddc2243e5ae643f188140ad10004121e55."
+    "note": "MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd). Source of the code ported into Iron networking and the PolygonMesh/mapping tools; ported, not vendored. Iron networking is synced with this revision (the wire changes, RPC delivery default, handshake and relay hardening, user command fields and host handoff fixes that apply to it; files synced name it in their header); the mesh and mapping tools are synced with 342a97b8 (see sbox-public-mesh)."
   },
   "sbox-public-hotload": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
@@ -51,8 +51,8 @@
   },
   "sbox-public-mesh": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
-    "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
-    "note": "Same repository as sbox-public, pinned separately for the PolygonMesh data model and the mapping tools ported into scene/resources/3d/polygon_mesh*.cpp and editor/scene/3d/mapping (engine/Sandbox.Engine/Scene/Components/Mesh, game/addons/tools/Code/Scene/Mesh and SceneView) as of 2026-12-09. Synced from ba091edd: connect vertex path (#6695), hidden-aware select all, double-click and shortest paths (#6698), the line-inside-face tolerance, OBJ export (#6959) and a work plane for the drawing tools (#6668). Skipped: Hammer map conversion (#6724), the s&box lightmapper (#6715) and the gizmo and overlay renderer changes. MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd). Ported, not vendored."
+    "revision": "342a97b8154ea6bd6dbb1aad52479cecc5b68201",
+    "note": "Same repository as sbox-public, pinned separately for the PolygonMesh data model and the mapping tools ported into scene/resources/3d/polygon_mesh*.cpp and editor/scene/3d/mapping (engine/Sandbox.Engine/Scene/Components/Mesh, game/addons/tools/Code/Scene/Mesh and SceneView) as of 2026-12-10. Synced from ba091edd: connect vertex path (#6695), hidden-aware select all, double-click and shortest paths (#6698), the line-inside-face tolerance, OBJ export (#6959) and a work plane for the drawing tools (#6668). Synced d8a8c6ce..342a97b8 (Iteration 16 #7131, the scene view and mesh component commits): a bevel corner cap takes the material of the strip beside it (PolygonMesh.Bevel.cs). Not applicable: the refactors to s&box helpers (LerpInverse, Perpendicular, Json.ToNode, CubicBezier, BBox.FromPoints, SnapToGrid, Transform.Mirror, GetFilenameSafe, AlmostEqual) in the edge span, tools and cable code, which Iron already computes the same way; the cable component and cable node changes (Iron cables are a PolygonMesh primitive, not components); MeshComponent render data and interpolated transform (Godot nodes); the scene view camera finite checks (Godot editor cameras); lightmapped models selectable in the scene view (fc9368c2) and render-mesh trace bounds (e6bf4b20), which are s&box SceneObject and trace code with no counterpart (editor picking uses Godot physics rays and the plugin's own projected-vertex tests). Skipped: Hammer map conversion (#6724), the s&box lightmapper (#6715) and the gizmo and overlay renderer changes. MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd). Ported, not vendored."
   },
   "sbox-public-mounting": {
     "repository": "https://github.com/Facepunch/sbox-public.git",

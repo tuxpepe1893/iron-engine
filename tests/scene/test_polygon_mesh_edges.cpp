@@ -33,6 +33,7 @@
 TEST_FORCE_LINK(test_polygon_mesh_edges)
 
 #include "scene/resources/3d/polygon_mesh.h"
+#include "scene/resources/material.h"
 
 namespace TestPolygonMeshEdges {
 
@@ -405,6 +406,41 @@ TEST_CASE("[PolygonMesh][Edges] Bevel loops and every edge of a box") {
 		// Corner fan centers lie on the corner sphere.
 		CHECK(find_vertex(m, Vector3(1, 1, 1) - Vector3(d, d, d) + Vector3(1, 1, 1).normalized() * d) >= 0);
 	}
+}
+
+TEST_CASE("[PolygonMesh][Edges] A bevel corner cap takes the material of the strips around it") {
+	// s&box PolygonMesh.Bevel.cs gives the face that fills a bevel vertex the material of the bevel face beside it.
+	Ref<PolygonMesh> m = make_box();
+	Vector<Ref<Material>> materials;
+	for (int f = 0; f < m->get_face_count(); f++) {
+		Ref<StandardMaterial3D> material;
+		material.instantiate();
+		materials.push_back(material);
+		m->set_face_material(Vector<int>({ f }), material);
+	}
+	REQUIRE(m->bevel_edges(m->get_edges(), 0.2, 1));
+	int caps = 0;
+	for (int f = 0; f < m->get_face_count(); f++) {
+		if (m->faces[f].corners.size() != 3) {
+			continue;
+		}
+		caps++;
+		// The strips beside the cap share an edge with it; the cap has the material of one of them.
+		HashSet<int> beside;
+		for (int g = 0; g < m->get_face_count(); g++) {
+			int shared = 0;
+			for (const PolygonMesh::Corner &c : m->faces[g].corners) {
+				for (const PolygonMesh::Corner &d : m->faces[f].corners) {
+					shared += c.vertex == d.vertex ? 1 : 0;
+				}
+			}
+			if (g != f && shared == 2 && m->faces[g].corners.size() == 4) {
+				beside.insert(m->faces[g].material);
+			}
+		}
+		CHECK_MESSAGE(beside.has(m->faces[f].material), "corner cap ", f);
+	}
+	CHECK(caps == 8);
 }
 
 TEST_CASE("[PolygonMesh][Edges] Bevel a box corner") {

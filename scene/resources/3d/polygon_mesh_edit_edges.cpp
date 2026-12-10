@@ -8,7 +8,7 @@
 // game/addons/tools/Code/Scene/Mesh/Tools/ (VertexTool.cs, VertexTool.UI.cs, EdgeTool.cs,
 // EdgeTool.UI.cs, BevelTool.cs, BridgeTool.cs, EdgeArchTool.cs, EdgeCutTool*.cs).
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
-// Synced with s&box d8a8c6ce (misc/iron/dependencies.json, sbox-public-mesh).
+// Synced with s&box 342a97b8 (misc/iron/dependencies.json, sbox-public-mesh).
 //
 // s&box edits a half-edge structure in place. Here faces are corner loops, so most operations
 // rewrite the affected loops directly: merging vertices remaps corners and then cleans the
@@ -2512,7 +2512,13 @@ bool PolygonMesh::bevel_edges(const Vector<Vector2i> &p_edges, real_t p_distance
 		}
 	}
 	HashMap<int, HashMap<int, int>> holes; // Owner -> (from -> to).
-	for (const PMFace &f : faces) {
+	HashMap<int, int> strip_material; // Hole half-edge start -> material of the strip face it belongs to.
+	HashSet<int> strip_faces;
+	for (int f : new_faces) {
+		strip_faces.insert(f);
+	}
+	for (uint32_t fi = 0; fi < faces.size(); fi++) {
+		const PMFace &f = faces[fi];
 		for (uint32_t i = 0; i < f.corners.size(); i++) {
 			int from = f.corners[i].vertex;
 			int to = f.corners[(i + 1) % f.corners.size()].vertex;
@@ -2521,6 +2527,9 @@ bool PolygonMesh::bevel_edges(const Vector<Vector2i> &p_edges, real_t p_distance
 				continue;
 			}
 			holes[o][from] = to;
+			if (strip_faces.has(fi)) {
+				strip_material[from] = f.material;
+			}
 		}
 	}
 	for (KeyValue<int, HashMap<int, int>> &kv : holes) {
@@ -2546,7 +2555,14 @@ bool PolygonMesh::bevel_edges(const Vector<Vector2i> &p_edges, real_t p_distance
 			}
 			// The cap runs against the hole's half-edges.
 			loop.reverse();
+			// A cap takes the material of the strip it closes, as s&box does (PolygonMesh.Bevel.cs).
 			int material = faces[new_faces.is_empty() ? 0 : new_faces[0]].material;
+			for (int from : loop) {
+				if (const int *m = strip_material.getptr(from)) {
+					material = *m;
+					break;
+				}
+			}
 			const Vector3 *center = b.cap_centres.getptr(kv.key);
 			if (center && loop.size() > 4) {
 				vertices.push_back(*center);

@@ -5,7 +5,7 @@
 // FaceTool.UI.Texture.cs, ObjectSelection.UI.cs, MirrorTool.cs, BooleanTool.cs, MeshExportDialog.cs),
 // game/addons/tools/Code/Scene/SceneView/ViewportTools.WorkPlane.cs.
 // Copyright (c) 2025 Facepunch Studios Ltd. MIT license, see COPYRIGHT.txt.
-// Synced with s&box d8a8c6ce (misc/iron/dependencies.json, sbox-public-mesh).
+// Synced with s&box 342a97b8 (misc/iron/dependencies.json, sbox-public-mesh).
 
 #include "core/io/file_access.h"
 #include "core/object/callable_mp.h"
