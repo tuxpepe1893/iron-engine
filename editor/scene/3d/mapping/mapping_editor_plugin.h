@@ -597,7 +597,7 @@ public:
 private:
 	// Map analysis (mapping_analysis.h): cost report, hidden faces, painting them nodraw.
 	Label *analysis_report = nullptr;
-	Vector<MappingAnalysis::Source> get_analysis_sources(Vector<PolygonMeshInstance3D *> *r_nodes = nullptr) const;
+	Vector<MappingAnalysis::Source> get_analysis_sources(Vector<PolygonMeshInstance3D *> *r_nodes = nullptr, bool p_visible_only = false) const;
 	void analyze_map();
 	void find_hidden_faces(bool p_paint);
 	// Decals: with Place Decal on, a click on a face adds a Decal lying on it (mapping_decal.h).

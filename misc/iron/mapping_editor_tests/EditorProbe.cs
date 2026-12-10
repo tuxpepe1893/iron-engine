@@ -869,6 +869,11 @@ public partial class EditorProbe : Node3D
         Check("hidden-faces-nodraw-floor-untouched", floor.PolygonMesh.FindNodrawFaces().Length == 0);
         Undo2(crate);
         Check("hidden-faces-nodraw-undo", crate.PolygonMesh.FindNodrawFaces().Length == 0);
+        // A collision-only floor does not hide anything.
+        floor.HideInGame = true;
+        Press("Find Hidden Faces");
+        var ignored = ReportLabel().Text;
+        Check("hidden-faces-ignore-hide-in-game", ignored.StartsWith("0 hidden faces"), ignored);
         floor.QueueFree();
         crate.QueueFree();
         SelectNodes(_box);

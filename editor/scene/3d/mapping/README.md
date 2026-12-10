@@ -113,7 +113,8 @@ Object tool, Analysis section (`mapping_analysis.cpp`, ported from s&box `hammer
 heaviest meshes and each material's faces, triangles, area and meshes. **Find Hidden Faces** lists faces buried in or pressed
 against other opaque meshes: every sample on the face (center and corners pulled inwards) must start inside solid geometry
 along the normal and a tilted direction. Translucent materials, shader materials and nodraw faces do not hide anything.
-Meshes that are not closed can fool it. **Nodraw Hidden Faces** gives them the nodraw material in one undo step.
+Meshes that are not closed can fool it. Nodes hidden in the editor or with `hide_in_game` (clip and trigger brushes) neither
+hide faces nor get painted; nodes sharing one mesh resource are painted only where every placement hides the face. **Nodraw Hidden Faces** gives them the nodraw material in one undo step.
 
 The nodraw material (`PolygonMesh.create_nodraw_material()`) is a translucent magenta material marked with `nodraw`
 metadata. Nodraw faces are drawn in the editor, so they can be picked, but are left out of the render mesh in the game and

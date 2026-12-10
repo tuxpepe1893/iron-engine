@@ -1180,18 +1180,24 @@ static void _collect_scene_meshes(Node *p_node, Vector<PolygonMeshInstance3D *> 
 	}
 }
 
-// The meshes of the edited scene as the analysis sees them.
-Vector<MappingAnalysis::Source> MappingEditorPlugin::get_analysis_sources(Vector<PolygonMeshInstance3D *> *r_nodes) const {
+// The meshes of the edited scene as the analysis sees them. With p_visible_only, meshes that are not drawn in
+// the game (hidden nodes, clip and trigger brushes) are left out: they neither hide a face nor get painted.
+Vector<MappingAnalysis::Source> MappingEditorPlugin::get_analysis_sources(Vector<PolygonMeshInstance3D *> *r_nodes, bool p_visible_only) const {
 	Vector<PolygonMeshInstance3D *> nodes;
 	if (Node *root = EditorInterface::get_singleton()->get_edited_scene_root()) {
 		_collect_scene_meshes(root, nodes);
 	}
 	Vector<MappingAnalysis::Source> sources;
+	Vector<PolygonMeshInstance3D *> kept;
 	for (PolygonMeshInstance3D *n : nodes) {
+		if (p_visible_only && (n->is_hide_in_game() || !n->is_visible_in_tree())) {
+			continue;
+		}
+		kept.push_back(n);
 		sources.push_back({ n->get_name(), n->get_polygon_mesh(), n->is_inside_tree() ? n->get_global_transform() : n->get_transform() });
 	}
 	if (r_nodes) {
-		*r_nodes = nodes;
+		*r_nodes = kept;
 	}
 	return sources;
 }
@@ -1204,8 +1210,23 @@ void MappingEditorPlugin::analyze_map() {
 // geometry, and with p_paint gives them the nodraw material in one undo step.
 void MappingEditorPlugin::find_hidden_faces(bool p_paint) {
 	Vector<PolygonMeshInstance3D *> nodes;
-	Vector<MappingAnalysis::Source> sources = get_analysis_sources(&nodes);
+	Vector<MappingAnalysis::Source> sources = get_analysis_sources(&nodes, true);
 	Vector<Vector<int>> hidden = MappingAnalysis::find_hidden_faces(sources);
+	// Nodes sharing one mesh resource are painted together: a face counts only when every placement hides it.
+	for (int i = 0; i < nodes.size(); i++) {
+		for (int j = 0; j < nodes.size(); j++) {
+			if (j != i && nodes[j]->get_polygon_mesh() == nodes[i]->get_polygon_mesh()) {
+				Vector<int> both;
+				for (int f : hidden[i]) {
+					if (hidden[j].has(f)) {
+						both.push_back(f);
+					}
+				}
+				hidden.write[i] = both;
+			}
+		}
+	}
+	HashSet<Ref<PolygonMesh>> painted;
 	int count = 0;
 	String text;
 	for (int i = 0; i < nodes.size(); i++) {
@@ -1219,10 +1240,11 @@ void MappingEditorPlugin::find_hidden_faces(bool p_paint) {
 		ur->create_action(TTR("Nodraw Hidden Faces"), UndoRedo::MERGE_DISABLE, nodes[0]);
 		Ref<Material> nodraw = PolygonMesh::create_nodraw_material();
 		for (int i = 0; i < nodes.size(); i++) {
-			if (hidden[i].is_empty()) {
+			Ref<PolygonMesh> mesh = nodes[i]->get_polygon_mesh();
+			if (hidden[i].is_empty() || painted.has(mesh)) {
 				continue;
 			}
-			Ref<PolygonMesh> mesh = nodes[i]->get_polygon_mesh();
+			painted.insert(mesh);
 			Array before = mesh_state(mesh);
 			mesh->set_face_material(hidden[i], nodraw);
 			mesh->changed();

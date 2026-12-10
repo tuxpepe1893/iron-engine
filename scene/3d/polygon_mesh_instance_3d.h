@@ -67,6 +67,10 @@ private:
 	mutable Vector<Ref<Shape3D>> decomposition;
 	mutable uint32_t decomposition_hash = 0;
 	mutable int decomposition_hulls = 0;
+	// The simplified hull is slow too, so it is kept the same way.
+	mutable Ref<Shape3D> simplified_hull;
+	mutable uint32_t simplified_hash = 0;
+	mutable real_t simplified_tolerance = 0;
 	void _create_body();
 	void _free_body();
 	void _update_collision();

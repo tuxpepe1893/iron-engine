@@ -226,7 +226,13 @@ Vector<PolygonMeshInstance3D::CollisionPart> PolygonMeshInstance3D::bake_collisi
 			parts.push_back({ polygon_mesh->bake_box_shape(), Transform3D(Basis(), polygon_mesh->get_aabb().get_center()) });
 		} break;
 		case COLLISION_SIMPLIFIED_HULL: {
-			parts.push_back({ polygon_mesh->bake_simplified_convex_shape(collision_tolerance), Transform3D() });
+			uint32_t hash = polygon_mesh->get_geometry_hash();
+			if (simplified_hull.is_null() || simplified_hash != hash || simplified_tolerance != collision_tolerance) {
+				simplified_hull = polygon_mesh->bake_simplified_convex_shape(collision_tolerance);
+				simplified_hash = hash;
+				simplified_tolerance = collision_tolerance;
+			}
+			parts.push_back({ simplified_hull, Transform3D() });
 		} break;
 		case COLLISION_DECOMPOSED: {
 			uint32_t hash = polygon_mesh->get_geometry_hash();

@@ -11,7 +11,9 @@
 #ifndef PHYSICS_3D_DISABLED
 
 #include "core/math/convex_hull.h"
+#include "core/templates/hash_map.h"
 #include "core/templates/pair.h"
+#include "scene/resources/mesh.h"
 #include "scene/resources/3d/box_shape_3d.h"
 #include "scene/resources/3d/convex_polygon_shape_3d.h"
 
@@ -51,6 +53,8 @@ Ref<ConvexPolygonShape3D> PolygonMesh::bake_simplified_convex_shape(real_t p_tol
 	// the hull of its neighbors, which is never less than its distance outside the hull of all the others.
 	// A removal also has to keep every vertex dropped before it within the tolerance of the new hull.
 	Vector<Vector3> dropped;
+	// A vertex's error only changes when one of its neighbors is removed, so it is kept by position.
+	HashMap<Vector3, real_t> errors;
 	while (hull.vertices.size() > 4) {
 		LocalVector<Vector<Vector3>> ring;
 		ring.resize(hull.vertices.size());
@@ -60,12 +64,14 @@ Ref<ConvexPolygonShape3D> PolygonMesh::bake_simplified_convex_shape(real_t p_tol
 		}
 		Vector<Pair<real_t, int>> candidates;
 		for (uint32_t i = 0; i < ring.size(); i++) {
-			Geometry3D::MeshData local;
-			if (ConvexHullComputer::convex_hull(ring[i], local) == OK) {
-				real_t error = distance_outside(local, hull.vertices[i]);
-				if (error <= p_tolerance) {
-					candidates.push_back({ error, int(i) });
-				}
+			HashMap<Vector3, real_t>::Iterator cached = errors.find(hull.vertices[i]);
+			if (!cached) {
+				Geometry3D::MeshData local;
+				real_t error = ConvexHullComputer::convex_hull(ring[i], local) == OK ? distance_outside(local, hull.vertices[i]) : Math::INF;
+				cached = errors.insert(hull.vertices[i], error);
+			}
+			if (cached->value <= p_tolerance) {
+				candidates.push_back({ cached->value, int(i) });
 			}
 		}
 		candidates.sort();
@@ -87,6 +93,9 @@ Ref<ConvexPolygonShape3D> PolygonMesh::bake_simplified_convex_shape(real_t p_tol
 			}
 			if (within) {
 				dropped.push_back(hull.vertices[candidate.second]);
+				for (const Vector3 &neighbor : ring[candidate.second]) {
+					errors.erase(neighbor);
+				}
 				hull = smaller;
 				removed = true;
 				break;
@@ -107,7 +116,14 @@ Vector<Ref<Shape3D>> PolygonMesh::bake_decomposed_shapes(int p_max_hulls) const 
 		settings.instantiate();
 		settings->set_max_convex_hulls(p_max_hulls);
 		settings->set_max_concavity(0.0025);
-		shapes = bake_mesh()->convex_decompose(settings);
+		// The collision faces, not the render bake: nodraw faces collide.
+		Array arrays;
+		arrays.resize(Mesh::ARRAY_MAX);
+		arrays[Mesh::ARRAY_VERTEX] = get_collision_faces();
+		Ref<ArrayMesh> mesh;
+		mesh.instantiate();
+		mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, arrays);
+		shapes = mesh->convex_decompose(settings);
 	}
 	if (shapes.is_empty()) {
 		shapes.push_back(bake_convex_shape());

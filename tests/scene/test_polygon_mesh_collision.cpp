@@ -130,6 +130,23 @@ TEST_CASE("[SceneTree][PolygonMesh] Decomposition splits an L into hulls that le
 	CHECK(covers_arm);
 }
 
+TEST_CASE("[SceneTree][PolygonMesh] Nodraw faces still decompose into the same hulls") {
+	if (!Mesh::convex_decomposition_function) {
+		return;
+	}
+	Ref<PolygonMesh> mesh = make_l();
+	int before = mesh->bake_decomposed_shapes(8).size();
+	Vector<int> top;
+	for (int f = 0; f < mesh->get_face_count(); f++) {
+		if (mesh->get_face_normal(f).is_equal_approx(Vector3(0, 1, 0))) {
+			top.push_back(f);
+		}
+	}
+	REQUIRE(top.size() == 1);
+	mesh->set_face_material(top, PolygonMesh::create_nodraw_material());
+	CHECK(mesh->bake_decomposed_shapes(8).size() == before);
+}
+
 TEST_CASE("[SceneTree][PolygonMeshInstance3D] Collision types build their shapes") {
 	PolygonMeshInstance3D *node = memnew(PolygonMeshInstance3D);
 	node->set_polygon_mesh(PolygonMesh::create_box(AABB(Vector3(4, 0, 0), Vector3(2, 2, 2))));

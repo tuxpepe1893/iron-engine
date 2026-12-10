@@ -45,7 +45,7 @@ EXPECTED = (
     "mirror-copy-selected", "mirror-leaves-original", "mirror-undo", "mirror-redo", "mirror-cancel", "mirror-faces", "mirror-group-copy", "mirror-group-owners", "mirror-group-owners-redo",
     "quick-bevel", "quick-bevel-undo", "edge-cut-loop-toggle", "shortcut-flip-vertical",
     "export-glb", "export-obj", "import-glb", "import-glb-size", "import-glb-owned", "import-glb-undo", "import-obj", "import-obj-size", "import-obj-owned", "import-obj-undo",
-    "analysis-report", "hidden-faces-report", "hidden-faces-report-changes-nothing", "hidden-faces-nodraw", "hidden-faces-nodraw-floor-untouched", "hidden-faces-nodraw-undo",
+    "analysis-report", "hidden-faces-report", "hidden-faces-report-changes-nothing", "hidden-faces-nodraw", "hidden-faces-nodraw-floor-untouched", "hidden-faces-nodraw-undo", "hidden-faces-ignore-hide-in-game",
     "decal-placed", "decal-on-face", "decal-size", "decal-owned", "decal-undo", "decal-off-adds-nothing",
 )
 
