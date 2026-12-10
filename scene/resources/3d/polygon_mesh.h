@@ -506,6 +506,8 @@ public:
 	static Ref<PolygonMesh> create_box(const AABB &p_bounds, const Ref<Material> &p_material = Ref<Material>());
 	static Ref<PolygonMesh> create_hollow_box(const AABB &p_bounds, real_t p_wall, const Ref<Material> &p_material = Ref<Material>());
 	static Ref<PolygonMesh> create_wedge(const AABB &p_bounds, const Ref<Material> &p_material = Ref<Material>());
+	// Largest side, segment, ring, step or cut count the create_* primitives build; more is an error and is capped.
+	static constexpr int MAX_PRIMITIVE_COUNT = 128;
 	static Ref<PolygonMesh> create_cylinder(const AABB &p_bounds, int p_sides, bool p_caps = true, const Ref<Material> &p_material = Ref<Material>());
 	static Ref<PolygonMesh> create_cone(const AABB &p_bounds, int p_sides, const Ref<Material> &p_material = Ref<Material>());
 	static Ref<PolygonMesh> create_sphere(const AABB &p_bounds, int p_segments, int p_rings, const Ref<Material> &p_material = Ref<Material>());
