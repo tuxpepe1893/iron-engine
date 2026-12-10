@@ -7,12 +7,12 @@ does not show is marked "to be confirmed by the maintainer" and is not guessed.
 
 | Files | What they are |
 |---|---|
-| `icon.svg`, `icon.png`, `icon_outlined.svg`, `icon_outlined.png` | The Iron "r" glyph icon, plain and with a white outline for dark backgrounds. |
-| `logo.svg`, `logo.png`, `logo_outlined.svg`, `logo_outlined.png` | The icon next to the wordmark "iron" and the subtitle "Game engine", plain and outlined. |
+| `icon.svg`, `icon.png` | The Iron "r" glyph icon. |
+| `logo.svg`, `logo.png` | The icon next to the wordmark "iron" and the subtitle "Game engine". |
 
 The `.svg` files are not hand-drawn vector artwork. Each holds one embedded raster PNG (`<image xlink:href="data:image/png;base64,...">`)
-of the glyph. Only the "iron" wordmark and the "Game engine" subtitle in `logo.svg` and `logo_outlined.svg` are vector
-`<path>` outlines (and the white outline stroke of `logo_outlined.svg`). The icon-only files hold no vector shapes.
+of the glyph. Only the "iron" wordmark and the "Game engine" subtitle in `logo.svg` are vector
+`<path>` outlines. The icon-only files hold no vector shapes.
 `editor/icons/{IronEngine,IronEngineFile,IronEngineMonochrome,Logo,TitleBarLogo}.svg`,
 `platform/android/java/app/src/instrumented/assets/icon.svg` and `misc/dist/windows/icon_console.svg` follow the same raster-in-SVG pattern.
 
@@ -25,8 +25,8 @@ icon, splash, document icon and logo in the repository is rendered from them by 
 docstring says so, and the regenerated outputs keep the pixel size of the file they replace.
 
 The wordmark text is set by the script in Inter Bold ("iron") and Inter Regular ("Game engine"), read from the Inter font
-files (SIL Open Font License 1.1, copy in `thirdparty/fonts/`). Inter appears only in the wordmark of `logo*.svg` and
-`logo*.png`; the glyph icon itself does not use it.
+files (SIL Open Font License 1.1, copy in `thirdparty/fonts/`). Inter appears only in the wordmark of `logo.svg` and
+`logo.png`; the glyph icon itself does not use it.
 
 ## Provenance in the repository history
 

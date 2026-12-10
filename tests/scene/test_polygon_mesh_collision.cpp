@@ -41,6 +41,7 @@ TEST_FORCE_LINK(test_polygon_mesh_collision)
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
 #include "scene/resources/3d/box_shape_3d.h"
+#include "scene/resources/3d/concave_polygon_shape_3d.h"
 #include "scene/resources/3d/convex_polygon_shape_3d.h"
 #include "scene/resources/3d/polygon_mesh.h"
 #include "servers/physics_3d/physics_server_3d.h"

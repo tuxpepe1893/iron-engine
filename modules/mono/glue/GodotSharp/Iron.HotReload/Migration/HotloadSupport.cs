@@ -68,9 +68,6 @@ internal static class HotloadExtensions
         return builder.ToString();
     }
 
-    public static bool IsBackingField(this FieldInfo field)
-        => GeneratedName.TryParse(field.Name, out var name) && name.Kind == GeneratedNameKind.AutoPropertyBackingField;
-
     public static bool TryGetBackedProperty(this FieldInfo field, out PropertyInfo? property)
     {
         if (!GeneratedName.TryParse(field.Name, out var name) || name.Kind != GeneratedNameKind.AutoPropertyBackingField || name.ScopeName == null)

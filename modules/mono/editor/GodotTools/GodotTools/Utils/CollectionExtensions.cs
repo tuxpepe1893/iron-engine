@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.IO;
 
 namespace GodotTools.Utils
 {
@@ -19,13 +18,6 @@ namespace GodotTools.Utils
             }
 
             return orElse;
-        }
-
-        public static IEnumerable<string> EnumerateLines(this TextReader textReader)
-        {
-            string? line;
-            while ((line = textReader.ReadLine()) != null)
-                yield return line;
         }
     }
 }

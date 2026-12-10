@@ -209,6 +209,15 @@ protected:
 public:
 	void _update_connected_methods();
 
+	// The C# text the script editor inserts when a node, resource or property is dropped on it.
+	static String csharp_string_literal(const String &p_text);
+	static String csharp_member_name(const String &p_name, const StringName &p_base_class = StringName());
+	static String csharp_get_node(const String &p_type, const String &p_path);
+	static String csharp_node_property(const String &p_type, const String &p_name, const String &p_path);
+	static String csharp_load_resource(const String &p_type, const String &p_path);
+	static String csharp_resource_field(const String &p_type, const String &p_name, const String &p_path);
+	static String csharp_exported_property(const String &p_type, const String &p_name);
+
 	virtual void shortcut_input(const Ref<InputEvent> &p_event) override;
 
 	virtual void apply_code() override;

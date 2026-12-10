@@ -37,7 +37,6 @@ internal sealed partial class NetworkSystem
     private string? _migrationTarget;
     private Connection? _previousHostForResync;
     private double _nextReconnectAttempt;
-    private int _reconnectAttempts;
     private readonly Dictionary<Guid, double> _expectedReconnects = new();
     private TaskCompletionSource? _leaveCompletion;
 
@@ -246,7 +245,6 @@ internal sealed partial class NetworkSystem
         // timeout before it listens.
         _migrationStarted = World.Now;
         _reconnectAs = LocalConnection.Id;
-        _reconnectAttempts = 0;
         _nextReconnectAttempt = World.Now + 0.25;
         Phase = ClientPhase.Connecting;
     }
@@ -258,7 +256,6 @@ internal sealed partial class NetworkSystem
         old?.Close();
         if (_migrationTarget == null)
             return;
-        _reconnectAttempts++;
         _nextReconnectAttempt = World.Now + 0.5;
         try
         {

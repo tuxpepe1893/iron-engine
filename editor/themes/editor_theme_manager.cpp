@@ -556,15 +556,9 @@ void EditorThemeManager::_populate_text_editor_styles(const Ref<EditorTheme> &p_
 			if (p_config.dark_icon_and_font) {
 				colors["text_editor/theme/highlighting/node_path_color"] = Color(0.72, 0.77, 0.49);
 				colors["text_editor/theme/highlighting/string_name_color"] = Color(1.0, 0.76, 0.65);
-				colors["text_editor/theme/highlighting/comment_markers/critical_color"] = Color(0.77, 0.35, 0.35);
-				colors["text_editor/theme/highlighting/comment_markers/warning_color"] = Color(0.72, 0.61, 0.48);
-				colors["text_editor/theme/highlighting/comment_markers/notice_color"] = Color(0.56, 0.67, 0.51);
 			} else {
 				colors["text_editor/theme/highlighting/node_path_color"] = Color(0.18, 0.55, 0);
 				colors["text_editor/theme/highlighting/string_name_color"] = Color(0.8, 0.56, 0.45);
-				colors["text_editor/theme/highlighting/comment_markers/critical_color"] = Color(0.8, 0.14, 0.14);
-				colors["text_editor/theme/highlighting/comment_markers/warning_color"] = Color(0.75, 0.39, 0.03);
-				colors["text_editor/theme/highlighting/comment_markers/notice_color"] = Color(0.24, 0.54, 0.09);
 			}
 			if (p_config.preset == "Dracula Dark" || p_config.preset == "Dracula Light") {
 				// https://draculatheme.com/spec (Dracula and Alucard Classic).

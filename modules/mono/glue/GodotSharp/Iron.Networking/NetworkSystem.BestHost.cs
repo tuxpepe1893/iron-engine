@@ -96,7 +96,6 @@ internal sealed partial class NetworkSystem
         _migrationTarget = target;
         _migration = MigrationPhase.Reconnecting;
         _migrationStarted = World.Now;
-        _reconnectAttempts = 0;
         // The successor opens its listen server a moment after it acknowledged the handoff.
         _nextReconnectAttempt = World.Now + 0.5;
         Phase = ClientPhase.Connecting;

@@ -1,0 +1,921 @@
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/OwnedMaterial.cs b/thirdparty/borealis/engine/Borealis.Backend/OwnedMaterial.cs
+deleted file mode 100644
+index 0edc9b9..0000000
+--- a/thirdparty/borealis/engine/Borealis.Backend/OwnedMaterial.cs
++++ /dev/null
+@@ -1,31 +0,0 @@
+-using System.Threading;
+-
+-namespace Borealis.Backend;
+-
+-/// <summary>
+-/// Releases a material owned by a single caller when the caller replaces it or is collected. Shared and borrowed
+-/// materials keep their original owner.
+-/// </summary>
+-internal sealed class OwnedMaterial
+-{
+-	BackendDevice device;
+-
+-	public OwnedMaterial( BackendDevice device, GpuMaterial material )
+-	{
+-		this.device = device;
+-		Material = material;
+-		if ( device is null || material is null ) GC.SuppressFinalize( this );
+-	}
+-
+-	public GpuMaterial Material { get; }
+-
+-	/// <summary>Releases the material once and suppresses finalization.</summary>
+-	public void Release()
+-	{
+-		if ( Interlocked.Exchange( ref device, null ) is not { } owner ) return;
+-		GC.SuppressFinalize( this );
+-		owner.ReleaseMaterial( Material );
+-	}
+-
+-	~OwnedMaterial() => device?.ReleaseMaterial( Material );
+-}
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/Upscalers/TemporalUpscaler.cs b/thirdparty/borealis/engine/Borealis.Backend/Upscalers/TemporalUpscaler.cs
+deleted file mode 100644
+index a363f48..0000000
+--- a/thirdparty/borealis/engine/Borealis.Backend/Upscalers/TemporalUpscaler.cs
++++ /dev/null
+@@ -1,344 +0,0 @@
+-using Borealis.Gpu;
+-using Borealis.Vulkan;
+-using System.IO;
+-using System.Runtime.InteropServices;
+-
+-namespace Borealis.Backend.Upscalers;
+-
+-/// <summary>The temporal upscalers a player can choose.</summary>
+-public enum TemporalUpscalerKind
+-{
+-	/// <summary>AMD FidelityFX Super Resolution 3.</summary>
+-	Fsr3,
+-
+-	/// <summary>NVIDIA DLSS: NVIDIA's GPUs only.</summary>
+-	Dlss,
+-}
+-
+-/// <summary>
+-/// Records FSR3 or DLSS into the frame's command list using the engine's native upscaler library.
+-/// Each context has fixed render and display sizes and expects HDR colour and reverse-Z depth.
+-/// </summary>
+-public sealed unsafe class TemporalUpscaler : IDisposable
+-{
+-	const string LibraryName = "borealis_upscalers";
+-
+-	/// <summary>The images a frame's upscale reads and writes, as the library takes them.</summary>
+-	[StructLayout( LayoutKind.Sequential )]
+-	struct Image
+-	{
+-		public ulong Handle, View;
+-		public int Format;
+-		public uint Width, Height;
+-	}
+-
+-	[StructLayout( LayoutKind.Sequential )]
+-	struct DeviceInfo
+-	{
+-		public ulong Instance, PhysicalDevice, Device, GetInstanceProcAddr;
+-	}
+-
+-	[StructLayout( LayoutKind.Sequential )]
+-	struct DispatchInfo
+-	{
+-		public ulong CommandBuffer;
+-		public Image Color, Depth, MotionVectors, Output;
+-		public float JitterX, JitterY;
+-		public uint RenderWidth, RenderHeight;
+-		public float Sharpness, FrameTimeDeltaMs, CameraNear, CameraFovVertical;
+-		public int Reset;
+-	}
+-
+-	static readonly object loadLock = new();
+-	static nint library;
+-	static bool tried;
+-	static delegate* unmanaged< DeviceInfo*, delegate* unmanaged< int, byte*, void >, int > load;
+-	static delegate* unmanaged< uint, uint, uint, uint, int, int, nint > fsr3Create;
+-	static delegate* unmanaged< nint, DispatchInfo*, int > fsr3Dispatch;
+-	static delegate* unmanaged< nint, void > fsr3Destroy;
+-	static delegate* unmanaged< byte*, int, int > dlssInstanceExtensions;
+-	static delegate* unmanaged< ulong, ulong, ulong, byte*, int, int > dlssDeviceExtensions;
+-	static delegate* unmanaged< int, int, nint > dlssCreate;
+-	static delegate* unmanaged< nint, DispatchInfo*, int > dlssDispatch;
+-	static delegate* unmanaged< nint, void > dlssDestroy;
+-
+-	// The device the library loaded Vulkan from: one at a time, kept while contexts made on it are live (each destroys its
+-	// images through it). Under loadLock
+-	static Device loadedFor;
+-	static int live;
+-
+-	/// <summary>Where the library's messages go: severity (0 information, 1 warning, 2 error) and text.</summary>
+-	public static Action<int, string> Message { get; set; }
+-
+-	/// <summary>Where to look first for the library; the engine's native folder beside the application otherwise.</summary>
+-	public static string Directory { get; set; }
+-
+-	/// <summary>Whether the library is there to call (Windows builds have it).</summary>
+-	public static bool Available => Load();
+-
+-	static bool Load()
+-	{
+-		lock ( loadLock )
+-		{
+-			if ( tried ) return library != 0;
+-			tried = true;
+-			foreach ( var directory in Candidates() )
+-			{
+-				var path = Path.Combine( directory, EngineFolders.Library( LibraryName ) );
+-				if ( !File.Exists( path ) || !NativeLibrary.TryLoad( path, out var handle ) ) continue;
+-
+-				nint Export( string name ) => NativeLibrary.GetExport( handle, name );
+-				try
+-				{
+-					load = (delegate* unmanaged< DeviceInfo*, delegate* unmanaged< int, byte*, void >, int >)Export( "BorealisUpscalersLoad" );
+-					fsr3Create = (delegate* unmanaged< uint, uint, uint, uint, int, int, nint >)Export( "BorealisFsr3Create" );
+-					fsr3Dispatch = (delegate* unmanaged< nint, DispatchInfo*, int >)Export( "BorealisFsr3Dispatch" );
+-					fsr3Destroy = (delegate* unmanaged< nint, void >)Export( "BorealisFsr3Destroy" );
+-					dlssInstanceExtensions = (delegate* unmanaged< byte*, int, int >)Export( "BorealisDlssInstanceExtensions" );
+-					dlssDeviceExtensions = (delegate* unmanaged< ulong, ulong, ulong, byte*, int, int >)Export( "BorealisDlssDeviceExtensions" );
+-					dlssCreate = (delegate* unmanaged< int, int, nint >)Export( "BorealisDlssCreate" );
+-					dlssDispatch = (delegate* unmanaged< nint, DispatchInfo*, int >)Export( "BorealisDlssDispatch" );
+-					dlssDestroy = (delegate* unmanaged< nint, void >)Export( "BorealisDlssDestroy" );
+-				}
+-				catch ( EntryPointNotFoundException )
+-				{
+-					NativeLibrary.Free( handle );
+-					continue;
+-				}
+-
+-				library = handle;
+-				return true;
+-			}
+-
+-			return false;
+-		}
+-	}
+-
+-	static IEnumerable<string> Candidates()
+-	{
+-		if ( !string.IsNullOrEmpty( Directory ) ) yield return Directory;
+-		for ( var dir = new DirectoryInfo( AppContext.BaseDirectory ); dir is not null; dir = dir.Parent )
+-		{
+-			yield return Path.Combine( dir.FullName, EngineFolders.Native );
+-			yield return EngineFolders.NativeIn( Path.Combine( dir.FullName, "game" ) );
+-		}
+-	}
+-
+-	[UnmanagedCallersOnly]
+-	static void OnMessage( int severity, byte* text )
+-	{
+-		try
+-		{
+-			Message?.Invoke( severity, Marshal.PtrToStringUTF8( (nint)text ) );
+-		}
+-		catch
+-		{
+-			// Nothing may escape into native code
+-		}
+-	}
+-
+-	/// <summary>Optional Vulkan instance extensions requested by DLSS. Empty when the library is unavailable.</summary>
+-	public static IReadOnlyList<string> DlssInstanceExtensions()
+-	{
+-		if ( !Load() ) return [];
+-		return Names( ( p, n ) => dlssInstanceExtensions( p, n ) );
+-	}
+-
+-	/// <summary>Optional Vulkan device extensions requested by DLSS for this adapter.</summary>
+-	public static IReadOnlyList<string> DlssDeviceExtensions( nint instance, nint physicalDevice )
+-	{
+-		if ( !Load() ) return [];
+-		var loader = (ulong)Device.LoaderProcAddr;
+-		return Names( ( p, n ) => dlssDeviceExtensions( (ulong)instance, loader, (ulong)physicalDevice, p, n ) );
+-	}
+-
+-	delegate int NameQuery( byte* names, int capacity );
+-
+-	static IReadOnlyList<string> Names( NameQuery query )
+-	{
+-		var needed = query( null, 0 );
+-		if ( needed <= 1 ) return [];
+-		var buffer = new byte[needed];
+-		fixed ( byte* p = buffer ) query( p, needed );
+-		return System.Text.Encoding.UTF8.GetString( buffer, 0, needed - 1 ).Split( '\n', StringSplitOptions.RemoveEmptyEntries );
+-	}
+-
+-	readonly Device gpu;
+-	nint context;
+-
+-	/// <summary>Which upscaler it is.</summary>
+-	public TemporalUpscalerKind Kind { get; }
+-
+-	/// <summary>The size frames are rendered at.</summary>
+-	public (int Width, int Height) RenderSize { get; }
+-
+-	/// <summary>The size they're upscaled to.</summary>
+-	public (int Width, int Height) DisplaySize { get; }
+-
+-	TemporalUpscaler( Device gpu, TemporalUpscalerKind kind, nint context, (int, int) render, (int, int) display )
+-	{
+-		this.gpu = gpu;
+-		this.context = context;
+-		Kind = kind;
+-		RenderSize = render;
+-		DisplaySize = display;
+-	}
+-
+-	/// <summary>
+-	/// Checks library availability and adapter requirements. DLSS requires an NVIDIA GPU and FidelityFX requires device-local memory the host cannot map.
+-	/// The native library can still reject context creation.
+-	/// </summary>
+-	public static bool Supports( Device gpu, TemporalUpscalerKind kind ) => Load() && (kind == TemporalUpscalerKind.Dlss ? gpu.Adapter.VendorId == 0x10DE : gpu.Adapter.HostHiddenMemory);
+-
+-	/// <summary>
+-	/// Creates a context for the given render and display sizes. Returns null if unsupported, if native creation fails (see
+-	/// <see cref="Message"/>), or while another device's contexts are live: the library works on one device at a time.
+-	/// </summary>
+-	public static TemporalUpscaler Create( Device gpu, TemporalUpscalerKind kind, (int Width, int Height) render, (int Width, int Height) display )
+-	{
+-		if ( render.Width < 1 || render.Height < 1 || display.Width < 1 || display.Height < 1 || !Supports( gpu, kind ) ) return null;
+-
+-		// Made and destroyed under the lock, so the library's device can't change between loading it and making the context
+-		lock ( loadLock )
+-		{
+-			if ( loadedFor != gpu )
+-			{
+-				if ( live > 0 ) return null;
+-				var native = gpu.Native;
+-				var info = new DeviceInfo { Instance = (ulong)native.Instance, PhysicalDevice = (ulong)native.PhysicalDevice, Device = (ulong)native.Device, GetInstanceProcAddr = (ulong)native.GetInstanceProcAddr };
+-				if ( load( &info, &OnMessage ) == 0 ) return null;
+-				loadedFor = gpu;
+-			}
+-
+-			var made = kind == TemporalUpscalerKind.Fsr3
+-				? fsr3Create( (uint)render.Width, (uint)render.Height, (uint)display.Width, (uint)display.Height, 1, 1 )
+-				: dlssCreate( 1, 1 );
+-			if ( made == 0 ) return null;
+-			live++;
+-			return new TemporalUpscaler( gpu, kind, made, render, display );
+-		}
+-	}
+-
+-	/// <summary>Contexts made and not yet disposed, all on one device, for tests.</summary>
+-	internal static int LiveContexts
+-	{
+-		get
+-		{
+-			lock ( loadLock ) return live;
+-		}
+-	}
+-
+-	/// <summary>
+-	/// The jitter sequence's length: FSR3's (<c>ffxFsr3UpscalerGetJitterPhaseCount</c>, 8 * (display / render)², truncated)
+-	/// or DLSS's as Source 2's device has it (8 * ⌈(display / render)²⌉).
+-	/// </summary>
+-	public int JitterPhaseCount
+-	{
+-		get
+-		{
+-			var ratio = (float)DisplaySize.Width / RenderSize.Width;
+-			return Math.Max( 1, Kind == TemporalUpscalerKind.Fsr3 ? (int)(8.0f * MathF.Pow( ratio, 2.0f )) : 8 * (int)MathF.Ceiling( ratio * ratio ) );
+-		}
+-	}
+-
+-	/// <summary>The jitter of phase <paramref name="index"/>, in pixels within ±0.5: Halton (2, 3) from index 1, as both have it.</summary>
+-	public (float X, float Y) Jitter( int index )
+-	{
+-		var count = JitterPhaseCount;
+-		var i = index % count + 1;
+-		return (Halton( i, 2 ) - 0.5f, Halton( i, 3 ) - 0.5f);
+-	}
+-
+-	static float Halton( int index, int radix )
+-	{
+-		float f = 1, result = 0;
+-		for ( var i = index; i > 0; i /= radix )
+-		{
+-			f /= radix;
+-			result += f * (i % radix);
+-		}
+-
+-		return result;
+-	}
+-
+-	/// <summary>One frame's upscale settings.</summary>
+-	public struct Frame
+-	{
+-		/// <summary>This frame's jitter, in pixels.</summary>
+-		public float JitterX, JitterY;
+-
+-		/// <summary>FSR3's sharpening, 0 to 1: 0 is off. DLSS has none.</summary>
+-		public float Sharpness;
+-
+-		/// <summary>Time since the last upscaled frame, in milliseconds.</summary>
+-		public float FrameTimeDeltaMs;
+-
+-		/// <summary>The camera's near plane, in world units, and vertical field of view in radians.</summary>
+-		public float CameraNear, CameraFovVertical;
+-
+-		/// <summary>Drop the history: a camera cut.</summary>
+-		public bool Reset;
+-	}
+-
+-	/// <summary>
+-	/// Records an upscale from render-sized inputs to the display-sized storage texture and returns whether the library recorded it.
+-	/// Dispatch once per frame with at most three frames in flight because FSR3 retains its image views.
+-	/// </summary>
+-	public bool Dispatch( GraphicsContext context, TextureHandle color, TextureHandle depth, TextureHandle motionVectors, TextureHandle output, in Frame frame )
+-	{
+-		if ( this.context == 0 ) return false;
+-
+-		// All in General: the library moves its inputs to the layout it samples them in and back
+-		context.PrepareNative( color, ImageLayout.General, false );
+-		context.PrepareNative( depth, ImageLayout.General, false );
+-		context.PrepareNative( motionVectors, ImageLayout.General, false );
+-		context.PrepareNative( output, ImageLayout.General, true );
+-
+-		var info = new DispatchInfo
+-		{
+-			Color = ImageOf( color ),
+-			Depth = ImageOf( depth ),
+-			MotionVectors = ImageOf( motionVectors ),
+-			Output = ImageOf( output ),
+-			JitterX = frame.JitterX,
+-			JitterY = frame.JitterY,
+-			RenderWidth = (uint)RenderSize.Width,
+-			RenderHeight = (uint)RenderSize.Height,
+-			Sharpness = Kind == TemporalUpscalerKind.Fsr3 ? frame.Sharpness : 0,
+-			FrameTimeDeltaMs = frame.FrameTimeDeltaMs,
+-			CameraNear = frame.CameraNear,
+-			CameraFovVertical = frame.CameraFovVertical,
+-			Reset = frame.Reset ? 1 : 0,
+-		};
+-
+-		var list = context.List;
+-		info.CommandBuffer = (ulong)list.BeginNative();
+-		try
+-		{
+-			return Kind == TemporalUpscalerKind.Fsr3 ? fsr3Dispatch( this.context, &info ) == 0 : dlssDispatch( this.context, &info ) != 0;
+-		}
+-		finally
+-		{
+-			list.EndNative();
+-		}
+-	}
+-
+-	Image ImageOf( TextureHandle texture )
+-	{
+-		var native = gpu.NativeOf( texture );
+-		return new Image { Handle = native.Image, View = native.View, Format = native.Format, Width = (uint)native.Width, Height = (uint)native.Height };
+-	}
+-
+-	/// <summary>Free the upscaler's context and images. The GPU must be done with what it recorded.</summary>
+-	public void Dispose()
+-	{
+-		lock ( loadLock )
+-		{
+-			if ( context == 0 ) return;
+-			if ( Kind == TemporalUpscalerKind.Fsr3 ) fsr3Destroy( context );
+-			else dlssDestroy( context );
+-			context = 0;
+-			live--;
+-		}
+-	}
+-}
+diff --git a/thirdparty/borealis/engine/Borealis.Source2/Shaders/ShaderAliases.cs b/thirdparty/borealis/engine/Borealis.Source2/Shaders/ShaderAliases.cs
+index 3853d55..631a522 100644
+--- a/thirdparty/borealis/engine/Borealis.Source2/Shaders/ShaderAliases.cs
++++ b/thirdparty/borealis/engine/Borealis.Source2/Shaders/ShaderAliases.cs
+@@ -62,8 +62,6 @@ public static class ShaderAliases
+ 		["framecopy_mask_cs"] = "passes/frame/framecopy_mask_cs",
+ 		["framecopy_mips_cs"] = "passes/frame/framecopy_mips_cs",
+ 		["framecopy_tail_cs"] = "passes/frame/framecopy_tail_cs",
+-		["fsr1_easu"] = "passes/frame/fsr1_easu",
+-		["fsr1_rcas"] = "passes/frame/fsr1_rcas",
+ 		["line_cs"] = "passes/frame/line_cs",
+ 		["morph_composite"] = "passes/frame/morph_composite",
+ 		["motion_vectors"] = "passes/frame/motion_vectors",
+diff --git a/thirdparty/borealis/engine/Borealis.Source2/Sounds/SoundResource.cs b/thirdparty/borealis/engine/Borealis.Source2/Sounds/SoundResource.cs
+deleted file mode 100644
+index b5dbe9c..0000000
+--- a/thirdparty/borealis/engine/Borealis.Source2/Sounds/SoundResource.cs
++++ /dev/null
+@@ -1,194 +0,0 @@
+-using Borealis.Source2.Resources;
+-using System.Buffers.Binary;
+-using System.IO;
+-
+-namespace Borealis.Source2.Sounds;
+-
+-/// <summary>How a compiled sound's samples are stored (<c>vsound_format_t</c>).</summary>
+-public enum SoundEncoding : byte
+-{
+-	/// <summary>16-bit signed PCM, interleaved.</summary>
+-	Pcm16 = 0,
+-
+-	/// <summary>8-bit PCM.</summary>
+-	Pcm8 = 1,
+-
+-	/// <summary>An MP3 file.</summary>
+-	Mp3 = 2,
+-
+-	/// <summary>Microsoft ADPCM.</summary>
+-	Adpcm = 3,
+-
+-	/// <summary>Opus packets, with a seek table (resource version 5).</summary>
+-	Opus = 4,
+-
+-	/// <summary>An Ogg Vorbis file (resource version 5).</summary>
+-	Vorbis = 5,
+-}
+-
+-/// <summary>
+-/// A compiled sound (<c>.vsnd_c</c>): its <c>DATA</c> block's <c>VSoundOnDisk_t</c> as the sound system reads it on load
+-/// (<c>CVSoundTypeManager::AllocVSound</c>, older versions brought up to date as it does), and where its samples are.
+-/// The samples follow the resource header (<see cref="SamplesOffset"/>): PCM as is, or the encoded stream of the others.
+-/// </summary>
+-/// <remarks>
+-/// Resource versions 0 to 5. Each version's layout extends the one before: 0 has the packed sound info, loop start,
+-/// sample count, duration, a sentence offset nothing reads, the wave header and the streaming data size; 1 adds a seek
+-/// table; 2 an offset nothing reads; 4 the loop end, and sound info as rate, format and channels instead of version 3's
+-/// bit fields. 5 is 4's layout with Opus and Vorbis.
+-/// </remarks>
+-public sealed class SoundResource
+-{
+-	/// <summary>The newest resource version read.</summary>
+-	public const int MaxVersion = 5;
+-
+-	/// <summary>Bytes of the <c>DATA</c> block's fixed part, by resource version.</summary>
+-	static readonly int[] DiskSizes = [32, 40, 44, 44, 48, 48];
+-
+-	/// <summary>The resource's version (<c>m_nResourceVersion</c>).</summary>
+-	public int Version { get; private init; }
+-
+-	/// <summary>Samples a second.</summary>
+-	public int Rate { get; private init; }
+-
+-	/// <summary>How the samples are stored.</summary>
+-	public SoundEncoding Format { get; private init; }
+-
+-	/// <summary>Channels, interleaved.</summary>
+-	public int Channels { get; private init; }
+-
+-	/// <summary>The sample the loop starts at, or -1 when it doesn't loop.</summary>
+-	public int LoopStart { get; private init; }
+-
+-	/// <summary>The sample the loop ends at, or 0 for the end of the sound.</summary>
+-	public int LoopEnd { get; private init; }
+-
+-	/// <summary>Samples per channel.</summary>
+-	public int SampleCount { get; private init; }
+-
+-	/// <summary>Length in seconds.</summary>
+-	public float Duration { get; private init; }
+-
+-	/// <summary>The raw wave header the compiler kept (<c>m_pHeader</c>), often empty.</summary>
+-	public byte[] WaveHeader { get; private init; }
+-
+-	/// <summary>
+-	/// The compressed stream's seek table (<c>m_nSeekTable</c>), empty for most. Opus keeps byte and sample offset pairs and
+-	/// an end sentinel (<c>opus_helpers.h</c>).
+-	/// </summary>
+-	public uint[] SeekTable { get; private init; }
+-
+-	/// <summary>Where the samples start in the file: the end of the resource header.</summary>
+-	public int SamplesOffset { get; private init; }
+-
+-	/// <summary>How many bytes of samples (<c>m_nStreamingDataSize</c>).</summary>
+-	public int SamplesSize { get; private init; }
+-
+-	/// <summary>The stored samples, in the file's bytes.</summary>
+-	public ReadOnlyMemory<byte> Samples { get; private init; }
+-
+-	/// <summary>Bits a sample (<c>BitsPerSample</c>): 8 for 8-bit PCM, 16 for everything else.</summary>
+-	public int BitsPerSample => Format == SoundEncoding.Pcm8 ? 8 : 16;
+-
+-	/// <summary>Bytes a sample (<c>BytesPerSample</c>): 1 for ADPCM and 8-bit PCM, 2 for everything else.</summary>
+-	public int BytesPerSample => Format is SoundEncoding.Adpcm or SoundEncoding.Pcm8 ? 1 : 2;
+-
+-	/// <summary>Bytes a sample of every channel (<c>m_sampleFrameSize</c>): 1 for ADPCM.</summary>
+-	public int SampleFrameSize => Format == SoundEncoding.Adpcm ? 1 : BytesPerSample * Channels;
+-
+-	/// <summary>Read a whole compiled sound. A truncated or corrupt one throws <see cref="InvalidDataException"/>.</summary>
+-	public static SoundResource Read( byte[] data )
+-	{
+-		var resource = ResourceFile.Read( data );
+-		var version = resource.ResourceVersion;
+-		if ( version > MaxVersion ) throw new InvalidDataException( $"Sound resource version {version} isn't supported (0 to {MaxVersion})" );
+-
+-		var (block, size) = resource.Find( "DATA" );
+-		if ( size < DiskSizes[version] ) throw new InvalidDataException( $"Sound DATA block of {size} bytes, version {version} needs {DiskSizes[version]}" );
+-		var fields = data.AsSpan( block, size );
+-
+-		var info = BinaryPrimitives.ReadUInt32LittleEndian( fields );
+-		var loopStart = BinaryPrimitives.ReadInt32LittleEndian( fields[4..] );
+-		var sampleCount = BinaryPrimitives.ReadUInt32LittleEndian( fields[8..] );
+-		var duration = BinaryPrimitives.ReadSingleLittleEndian( fields[12..] );
+-		var waveHeader = Array( fields, 20, 1, "wave header" );
+-		var samplesSize = BinaryPrimitives.ReadUInt32LittleEndian( fields[28..] );
+-		var seekTable = version >= 1 ? Array( fields, 32, 4, "seek table" ) : default;
+-		var loopEnd = version >= 4 ? BinaryPrimitives.ReadInt32LittleEndian( fields[44..] ) : 0;
+-
+-		int rate, channels;
+-		SoundEncoding format;
+-		if ( version >= 4 )
+-		{
+-			rate = (int)(info & 0xFFFF);
+-			format = (SoundEncoding)(byte)(info >> 16);
+-			channels = (int)(info >> 24);
+-		}
+-		else
+-		{
+-			// soundinfoheaderV03_t: type 2 bits, bits per sample 5, channels 2, sample size 3, format 2, rate 17
+-			var type = info & 3;
+-			var bits = (info >> 2) & 31;
+-			channels = (int)((info >> 7) & 3);
+-			var waveFormat = (info >> 12) & 3;
+-			// Into the newer info's 16 bits, as the load does
+-			rate = (int)((info >> 14) & 0xFFFF);
+-			format = type switch
+-			{
+-				2 => SoundEncoding.Mp3,
+-				1 when waveFormat == 2 => SoundEncoding.Adpcm,
+-				1 when bits == 8 => SoundEncoding.Pcm8,
+-				_ => SoundEncoding.Pcm16,
+-			};
+-
+-			// Looping MP3s came in version 3
+-			if ( format == SoundEncoding.Mp3 && version < 3 ) loopStart = -1;
+-		}
+-
+-		if ( format > SoundEncoding.Vorbis ) throw new InvalidDataException( $"Sound format {(int)format} isn't known" );
+-		if ( sampleCount > int.MaxValue ) throw new InvalidDataException( $"Sound has {sampleCount} samples" );
+-
+-		var samplesOffset = resource.HeaderSize;
+-		if ( samplesSize > int.MaxValue || (long)samplesOffset + samplesSize > data.Length )
+-			throw new InvalidDataException( $"Sound samples of {samplesSize} bytes at {samplesOffset} run past the file's {data.Length}" );
+-
+-		var seek = new uint[seekTable.Length / 4];
+-		for ( int i = 0; i < seek.Length; i++ ) seek[i] = BinaryPrimitives.ReadUInt32LittleEndian( seekTable[(i * 4)..] );
+-
+-		return new SoundResource
+-		{
+-			Version = version,
+-			Rate = rate,
+-			Format = format,
+-			Channels = channels,
+-			LoopStart = loopStart,
+-			LoopEnd = loopEnd,
+-			SampleCount = (int)sampleCount,
+-			Duration = duration,
+-			WaveHeader = waveHeader.ToArray(),
+-			SeekTable = seek,
+-			SamplesOffset = samplesOffset,
+-			SamplesSize = (int)samplesSize,
+-			Samples = data.AsMemory( samplesOffset, (int)samplesSize ),
+-		};
+-	}
+-
+-	/// <summary>Read a compiled sound from disk.</summary>
+-	public static SoundResource Load( string path ) => Read( File.ReadAllBytes( path ) );
+-
+-	/// <summary>
+-	/// A <c>CResourceArray</c> at <paramref name="field"/> in the block: an offset from the field itself (0 for none) and a
+-	/// count, its elements inside the block.
+-	/// </summary>
+-	static ReadOnlySpan<byte> Array( ReadOnlySpan<byte> block, int field, int elementSize, string name )
+-	{
+-		var offset = BinaryPrimitives.ReadInt32LittleEndian( block[field..] );
+-		var count = BinaryPrimitives.ReadUInt32LittleEndian( block[(field + 4)..] );
+-		if ( offset == 0 || count == 0 ) return default;
+-
+-		var start = (long)field + offset;
+-		var bytes = (long)count * elementSize;
+-		if ( start < 0 || start + bytes > block.Length ) throw new InvalidDataException( $"Sound {name} of {count} at {start} runs past the DATA block" );
+-		return block.Slice( (int)start, (int)bytes );
+-	}
+-}
+diff --git a/thirdparty/borealis/engine/Borealis.Source2/World/EntityLump.cs b/thirdparty/borealis/engine/Borealis.Source2/World/EntityLump.cs
+deleted file mode 100644
+index 340e875..0000000
+--- a/thirdparty/borealis/engine/Borealis.Source2/World/EntityLump.cs
++++ /dev/null
+@@ -1,288 +0,0 @@
+-using Borealis.Source2.Models;
+-using Borealis.Source2.Resources;
+-using System.Buffers.Binary;
+-using System.IO;
+-using System.Linq;
+-using System.Numerics;
+-using System.Text;
+-
+-namespace Borealis.Source2.World;
+-
+-/// <summary>
+-/// A compiled map's entity lump (<c>.vents_c</c>, KV3 <c>DATA</c>): its entities' key values and the lumps under it
+-/// (<c>m_childLumps</c>). Each entity's key values are a binary blob (<c>m_keyValuesData</c>): a version, a count of
+-/// keys stored by hash and a count stored with their names, then per key its hash (MurmurHash2 of the lower-case name,
+-/// seed <c>0x31415926</c>), its name for the second kind, its field type and its value. Newer lumps may keep them as
+-/// KV3 (<c>m_keyValues3Data</c>) instead.
+-/// </summary>
+-public sealed class EntityLump
+-{
+-	/// <summary>The lump's path, <c>maps/construct_25/entities/default_ents.vents</c>.</summary>
+-	public string Name { get; init; }
+-
+-	/// <summary>Its entities.</summary>
+-	public IReadOnlyList<MapEntity> Entities { get; init; }
+-
+-	/// <summary>The lumps under it, by path.</summary>
+-	public IReadOnlyList<string> ChildLumps { get; init; }
+-
+-	/// <summary>The name it's found by (<c>m_name</c>): <c>default_ents</c>; empty where it has none.</summary>
+-	public string LumpName { get; init; }
+-
+-	/// <summary>Read a lump from <paramref name="content"/>.</summary>
+-	public static EntityLump Load( ContentFiles content, string path )
+-	{
+-		var root = Kv3.Read( ResourceFile.Read( content.Read( path ) ).Block( "DATA" ) ) as Dictionary<string, object>
+-			?? throw new InvalidDataException( $"{path}: DATA isn't an object" );
+-
+-		var entities = new List<MapEntity>();
+-		foreach ( var entry in Kv.Objects( root.Get( "m_entityKeyValues" ) ) )
+-		{
+-			if ( entry.Get( "m_keyValuesData" ) is byte[] { Length: > 0 } data ) entities.Add( MapEntity.Read( data ) );
+-			else if ( entry.Get( "m_keyValues3Data" ) is Dictionary<string, object> kv3 ) entities.Add( MapEntity.FromKv3( kv3 ) );
+-		}
+-
+-		return new EntityLump { Name = path, Entities = entities, ChildLumps = Kv.Strings( root.Get( "m_childLumps" ) ), LumpName = root.Get( "m_name" ) as string ?? "" };
+-	}
+-}
+-
+-/// <summary>
+-/// One entity's key values, looked up by name (hashed as the compiler hashed them). Values are as stored: strings,
+-/// floats, ints, bools, vectors (<see cref="Vector3"/>), colours (four bytes) and so on; the typed getters also read
+-/// the string forms Hammer writes (<c>"1 2 3"</c>).
+-/// </summary>
+-public sealed class MapEntity
+-{
+-	readonly Dictionary<uint, object> values;
+-
+-	MapEntity( Dictionary<uint, object> values ) => this.values = values;
+-
+-	/// <summary>How many key values it has.</summary>
+-	public int Count => values.Count;
+-
+-	/// <summary>Every key value by its key's hash (<see cref="Hash"/>), as stored.</summary>
+-	public IEnumerable<KeyValuePair<uint, object>> Values => values;
+-
+-	/// <summary>
+-	/// A stored value as native's entity key values give it as a string (<c>CVariantBase::AssignTo( char * )</c>): numbers as
+-	/// <c>%g</c>, vectors and angles as numbers with spaces between, bools as <c>true</c>/<c>false</c>, colours as four
+-	/// whole numbers. Null for what native has no string for.
+-	/// </summary>
+-	public static string Format( object value ) => value switch
+-	{
+-		null => null,
+-		string s => s,
+-		float f => G( f ),
+-		double d => G( d ),
+-		int i => i.ToString( System.Globalization.CultureInfo.InvariantCulture ),
+-		uint u => u.ToString( System.Globalization.CultureInfo.InvariantCulture ),
+-		long l => l.ToString( System.Globalization.CultureInfo.InvariantCulture ),
+-		ulong ul => ul.ToString( System.Globalization.CultureInfo.InvariantCulture ),
+-		short s => s.ToString( System.Globalization.CultureInfo.InvariantCulture ),
+-		byte b => ((char)b).ToString(),
+-		bool b => b ? "true" : "false",
+-		Vector2 v => $"{G( v.X )} {G( v.Y )}",
+-		Vector3 v => $"{G( v.X )} {G( v.Y )} {G( v.Z )}",
+-		Vector4 v => $"{G( v.X )} {G( v.Y )} {G( v.Z )} {G( v.W )}",
+-		byte[] { Length: 4 } c => $"{c[0]} {c[1]} {c[2]} {c[3]}",
+-		_ => null,
+-	};
+-
+-	/// <summary>A number as C's <c>%g</c> writes it: six significant digits, no trailing zeros, an exponent of two digits or more.</summary>
+-	public static string G( double value )
+-	{
+-		if ( value == 0 ) return value.ToString( System.Globalization.CultureInfo.InvariantCulture ) == "-0" ? "-0" : "0";
+-		if ( double.IsNaN( value ) ) return "nan";
+-		if ( double.IsInfinity( value ) ) return value > 0 ? "inf" : "-inf";
+-
+-		// %g: scientific when the exponent is below -4 or at least the precision
+-		var exponent = (int)Math.Floor( Math.Log10( Math.Abs( value ) ) );
+-		var rounded = double.Parse( value.ToString( "E5", System.Globalization.CultureInfo.InvariantCulture ), System.Globalization.CultureInfo.InvariantCulture );
+-		if ( rounded != 0 ) exponent = (int)Math.Floor( Math.Log10( Math.Abs( rounded ) ) );
+-		if ( exponent < -4 || exponent >= 6 )
+-		{
+-			var mantissa = (rounded / Math.Pow( 10, exponent )).ToString( "0.#####", System.Globalization.CultureInfo.InvariantCulture );
+-			return $"{mantissa}e{(exponent < 0 ? '-' : '+')}{Math.Abs( exponent ):00}";
+-		}
+-
+-		var decimals = Math.Max( 0, 5 - exponent );
+-		return rounded.ToString( decimals == 0 ? "0" : "0." + new string( '#', decimals ), System.Globalization.CultureInfo.InvariantCulture );
+-	}
+-
+-	/// <summary>Its class, <c>light_spot</c>.</summary>
+-	public string ClassName => String( "classname" );
+-
+-	/// <summary>A key's value, or null.</summary>
+-	public object this[string key] => values.TryGetValue( Hash( key ), out var value ) ? value : null;
+-
+-	/// <summary>A key's value as a string, or <paramref name="fallback"/>.</summary>
+-	public string String( string key, string fallback = null ) => this[key] switch
+-	{
+-		null => fallback,
+-		string s => s,
+-		object o => System.Convert.ToString( o, System.Globalization.CultureInfo.InvariantCulture ),
+-	};
+-
+-	/// <summary>A key's value as a number, or <paramref name="fallback"/>.</summary>
+-	public float Float( string key, float fallback = 0 ) => this[key] switch
+-	{
+-		float f => f,
+-		double d => (float)d,
+-		int i => i,
+-		uint u => u,
+-		long l => l,
+-		ulong ul => ul,
+-		short s => s,
+-		byte b => b,
+-		bool b => b ? 1 : 0,
+-		string s when float.TryParse( s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var f ) => f,
+-		_ => fallback,
+-	};
+-
+-	/// <summary>
+-	/// A key's value as a whole number, exactly where it's stored as one (a light probe volume's <c>handshake</c> is past
+-	/// what a float holds), or <paramref name="fallback"/>.
+-	/// </summary>
+-	public int Int( string key, int fallback = 0 ) => this[key] switch
+-	{
+-		int i => i,
+-		uint u => unchecked((int)u),
+-		long l => unchecked((int)l),
+-		ulong ul => unchecked((int)ul),
+-		double d => (int)d,
+-		string s when long.TryParse( s, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var l ) => unchecked((int)l),
+-		null => fallback,
+-		_ => (int)Float( key, fallback ),
+-	};
+-
+-	/// <summary>A key's value as a bool: true, or a non-zero number.</summary>
+-	public bool Bool( string key, bool fallback = false ) => this[key] switch
+-	{
+-		null => fallback,
+-		bool b => b,
+-		string s when bool.TryParse( s, out var b ) => b,
+-		_ => Float( key, fallback ? 1 : 0 ) != 0,
+-	};
+-
+-	/// <summary>A key's value as three numbers (a vector, angles), or <paramref name="fallback"/>.</summary>
+-	public Vector3 Vector( string key, Vector3 fallback = default )
+-	{
+-		switch ( this[key] )
+-		{
+-			case Vector3 v: return v;
+-			case Vector4 v: return new Vector3( v.X, v.Y, v.Z );
+-			case string s:
+-				var parts = s.Split( ' ', StringSplitOptions.RemoveEmptyEntries );
+-				if ( parts.Length < 3 ) return fallback;
+-				float P( int i ) => float.Parse( parts[i], System.Globalization.CultureInfo.InvariantCulture );
+-				return new Vector3( P( 0 ), P( 1 ), P( 2 ) );
+-			default: return fallback;
+-		}
+-	}
+-
+-	/// <summary>A colour as four 0-255 components (alpha 255 when it has three), or <paramref name="fallback"/>.</summary>
+-	public Vector4 Color( string key, Vector4 fallback = default )
+-	{
+-		switch ( this[key] )
+-		{
+-			case byte[] { Length: >= 4 } c: return new Vector4( c[0], c[1], c[2], c[3] );
+-			case Vector3 v: return new Vector4( v, 255 );
+-			case Vector4 v: return v;
+-			case string s:
+-				var parts = s.Split( ' ', StringSplitOptions.RemoveEmptyEntries ).Select( x => float.Parse( x, System.Globalization.CultureInfo.InvariantCulture ) ).ToArray();
+-				return parts.Length >= 3 ? new Vector4( parts[0], parts[1], parts[2], parts.Length > 3 ? parts[3] : 255 ) : fallback;
+-			default: return fallback;
+-		}
+-	}
+-
+-	/// <summary>Its position (<c>origin</c>).</summary>
+-	public Vector3 Origin => Vector( "origin" );
+-
+-	/// <summary>Its pitch, yaw and roll in degrees (<c>angles</c>).</summary>
+-	public Vector3 Angles => Vector( "angles" );
+-
+-	/// <summary>The hash a key is stored by: MurmurHash2 of its lower-case name, seed <c>0x31415926</c>.</summary>
+-	public static uint Hash( string key )
+-	{
+-		const uint M = 0x5bd1e995;
+-		var data = Encoding.UTF8.GetBytes( key.ToLowerInvariant() );
+-		var length = data.Length;
+-		var h = 0x31415926u ^ (uint)length;
+-		var i = 0;
+-		for ( ; length >= 4; i += 4, length -= 4 )
+-		{
+-			var k = BinaryPrimitives.ReadUInt32LittleEndian( data.AsSpan( i ) ) * M;
+-			k ^= k >> 24;
+-			k *= M;
+-			h = h * M ^ k;
+-		}
+-
+-		if ( length == 3 ) h ^= (uint)data[i + 2] << 16;
+-		if ( length >= 2 ) h ^= (uint)data[i + 1] << 8;
+-		if ( length >= 1 ) h = (h ^ data[i]) * M;
+-
+-		h ^= h >> 13;
+-		h *= M;
+-		h ^= h >> 15;
+-		return h;
+-	}
+-
+-	internal static MapEntity Read( byte[] data )
+-	{
+-		var reader = new ByteReader( data );
+-		reader.UInt();
+-		var hashed = (int)reader.UInt();
+-		var named = (int)reader.UInt();
+-		var values = new Dictionary<uint, object>( hashed + named );
+-
+-		for ( int i = 0; i < hashed; i++ )
+-		{
+-			var hash = reader.UInt();
+-			values[hash] = Value( reader, reader.UInt() );
+-		}
+-
+-		for ( int i = 0; i < named; i++ )
+-		{
+-			reader.UInt();
+-			var name = reader.Terminated();
+-			values[Hash( name )] = Value( reader, reader.UInt() );
+-		}
+-
+-		return new MapEntity( values );
+-	}
+-
+-	internal static MapEntity FromKv3( Dictionary<string, object> kv3 )
+-	{
+-		var source = kv3.Get( "values" ) as Dictionary<string, object> ?? kv3;
+-		return new MapEntity( source.ToDictionary( x => Hash( x.Key ), x => x.Value is object[] a && a.All( v => v is double or float or long or int ) ? Vector3Of( a ) : x.Value ) );
+-	}
+-
+-	static object Vector3Of( object[] a ) => a.Length switch
+-	{
+-		3 => new Vector3( (float)Kv.Number( a[0] ), (float)Kv.Number( a[1] ), (float)Kv.Number( a[2] ) ),
+-		4 => new Vector4( (float)Kv.Number( a[0] ), (float)Kv.Number( a[1] ), (float)Kv.Number( a[2] ), (float)Kv.Number( a[3] ) ),
+-		_ => a,
+-	};
+-
+-	/// <summary>A value by its field type (<c>fieldtype_t</c>).</summary>
+-	static object Value( ByteReader reader, uint type ) => type switch
+-	{
+-		1 or 15 => reader.Float(), // float, time
+-		2 or 17 or 28 or 30 or 31 or 53 => reader.Terminated(), // string, sound name, resource, C string, script, utl string
+-		3 or 14 or 39 or 45 or 46 => new Vector3( reader.Float(), reader.Float(), reader.Float() ), // vector, position, angles, direction
+-		4 or 27 => new Vector4( reader.Float(), reader.Float(), reader.Float(), reader.Float() ), // quaternion, vector4
+-		5 => reader.Int(), // int
+-		6 => reader.Byte() != 0, // bool
+-		7 => reader.Short(),
+-		8 => reader.Byte(), // char
+-		9 => reader.Bytes( 4 ), // colour, four bytes
+-		13 or 16 or 37 or 38 => reader.UInt(), // handle, tick, uint, token
+-		25 => new Vector2( reader.Float(), reader.Float() ),
+-		26 => reader.Long(), // int64
+-		33 => reader.ULong(), // uint64
+-		34 => BitConverter.Int64BitsToDouble( reader.Long() ), // double
+-		20 or 21 => reader.Bytes( 64 ), // matrices
+-		22 => reader.Bytes( 48 ),
+-		_ => throw new InvalidDataException( $"Entity key value type {type} isn't read" ),
+-	};
+-}
+diff --git a/thirdparty/borealis/game/thirdpartylegalnotices/licenses/fidelityfx-sdk b/thirdparty/borealis/game/thirdpartylegalnotices/licenses/fidelityfx-sdk
+deleted file mode 100644
+index 2eda5f5..0000000
+--- a/thirdparty/borealis/game/thirdpartylegalnotices/licenses/fidelityfx-sdk
++++ /dev/null
+@@ -1,21 +0,0 @@
+-MIT License
+-
+-Copyright (c) 2024 Advanced Micro Devices, Inc. All rights reserved.
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in
+-all copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+-THE SOFTWARE.

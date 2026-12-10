@@ -1278,7 +1278,7 @@ void CSharpLanguage::_instance_binding_free_callback(void *, void *, void *p_bin
 #ifdef DEBUG_ENABLED
 		CRASH_COND(csharp_lang && !csharp_lang->script_bindings.is_empty());
 #endif // DEBUG_ENABLED
-	   // Mono runtime finalized, all the gchandle bindings were already released
+	   // the .NET runtime finalized, all the gchandle bindings were already released
 		return;
 	}
 

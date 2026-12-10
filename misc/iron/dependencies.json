@@ -62,7 +62,7 @@
   "sbox-public-borealis": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
     "revision": "342a97b8154ea6bd6dbb1aad52479cecc5b68201",
-    "note": "Same repository as sbox-public, pinned separately for the Borealis renderer vendored in thirdparty/borealis (engine/Borealis*, a slim engine/Sandbox.System and game/core/shaders) with seventeen patches in thirdparty/borealis/patches. MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd)."
+    "note": "Same repository as sbox-public, pinned separately for the Borealis renderer vendored in thirdparty/borealis (engine/Borealis*, a slim engine/Sandbox.System and game/core/shaders) with eighteen patches in thirdparty/borealis/patches. MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd)."
   },
   "slang": {
     "repository": "https://github.com/shader-slang/slang.git",
