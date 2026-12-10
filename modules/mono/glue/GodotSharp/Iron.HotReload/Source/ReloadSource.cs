@@ -112,6 +112,8 @@ public sealed record ReloadSourceContext(string Project, string ArtifactDirector
 {
     /// <summary>The generation directory the process started from. Sources that publish whole assemblies carry its other files over.</summary>
     public string? InitialGeneration { get; init; }
+    /// <summary>Where sources that compile in process keep what they compiled between runs (null: nowhere).</summary>
+    public string? CacheDirectory { get; init; }
 }
 
 /// <summary>Chooses the reload source: `IRON_CSHARP_HOT_RELOAD_COMPILER` (or the `dotnet/hot_reload/compiler` project setting) is auto, service or dotnet.</summary>

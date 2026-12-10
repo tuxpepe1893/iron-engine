@@ -6,6 +6,9 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Iron.HotReload.Compiler;
 
+/// <summary>An EmbeddedResource as the compiler sees it: the manifest resource name and the file whose bytes are embedded (a .resx is the .resources file generated from it).</summary>
+public readonly record struct ProjectResource(string Name, string Path);
+
 /// <summary>
 /// Everything the compiler needs to know about a project, produced by one MSBuild evaluation (or built by hand).
 /// Re-evaluated only when a project input changes or the Compile glob gains or loses a file.
@@ -21,6 +24,11 @@ public sealed class ProjectModel
     public ImmutableArray<string> Analyzers { get; init; } = ImmutableArray<string>.Empty;
     public ImmutableArray<string> AdditionalFiles { get; init; } = ImmutableArray<string>.Empty;
     public ImmutableArray<string> EditorConfigFiles { get; init; } = ImmutableArray<string>.Empty;
+    /// <summary>Full paths of the projects this one references (ProjectReference items that contribute an assembly).</summary>
+    public ImmutableArray<string> ProjectReferences { get; init; } = ImmutableArray<string>.Empty;
+    public ImmutableArray<ProjectResource> Resources { get; init; } = ImmutableArray<ProjectResource>.Empty;
+    /// <summary>The assembly this project builds (MSBuild TargetPath); another project's references name it when it ProjectReferences this one.</summary>
+    public string OutputPath => Properties.TryGetValue("TargetPath", out var path) && path.Length > 0 ? path : "";
     /// <summary>Files whose change invalidates this model (project, props/targets, global.json, assets file...).</summary>
     public ImmutableArray<string> InputFiles { get; init; } = ImmutableArray<string>.Empty;
     public ImmutableDictionary<string, string> Properties { get; init; } = ImmutableDictionary<string, string>.Empty;
@@ -51,7 +59,9 @@ public sealed class ProjectModel
         IEnumerable<string>? additionalFiles = null,
         IEnumerable<string>? editorConfigFiles = null,
         IEnumerable<string>? inputFiles = null,
-        IEnumerable<string>? defines = null)
+        IEnumerable<string>? defines = null,
+        IEnumerable<string>? projectReferences = null,
+        IEnumerable<ProjectResource>? resources = null)
     {
         var props = (properties ?? new Dictionary<string, string>()).ToImmutableDictionary(StringComparer.OrdinalIgnoreCase);
         if (defines is not null)
@@ -67,6 +77,8 @@ public sealed class ProjectModel
             AdditionalFiles = (additionalFiles ?? Array.Empty<string>()).Select(Path.GetFullPath).ToImmutableArray(),
             EditorConfigFiles = (editorConfigFiles ?? Array.Empty<string>()).Select(Path.GetFullPath).ToImmutableArray(),
             InputFiles = (inputFiles ?? Array.Empty<string>()).Select(Path.GetFullPath).ToImmutableArray(),
+            ProjectReferences = (projectReferences ?? Array.Empty<string>()).Select(Path.GetFullPath).ToImmutableArray(),
+            Resources = (resources ?? Array.Empty<ProjectResource>()).ToImmutableArray(),
             Properties = props,
             ParseOptions = parse,
             CompilationOptions = options,

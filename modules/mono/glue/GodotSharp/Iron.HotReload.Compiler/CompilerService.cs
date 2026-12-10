@@ -10,6 +10,8 @@ using System.Diagnostics;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
+using Microsoft.CodeAnalysis.Text;
+using System.Text;
 
 namespace Iron.HotReload.Compiler;
 
@@ -31,6 +33,8 @@ public sealed class CompilerService : IDisposable
         public required ImmutableDictionary<string, (long Length, long Ticks)> ReferenceStamps;
         public required ImmutableDictionary<string, ulong> InputHashes;
         public required ulong EnvKey;
+        /// <summary>Hash of the embedded resources the committed image carries.</summary>
+        public required ulong ResourceKey;
         public long Sequence;
     }
 
@@ -40,23 +44,23 @@ public sealed class CompilerService : IDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly ConcurrentDictionary<string, (long Length, long Ticks, MetadataReference Reference)> _references = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _disposed = new();
+    private readonly CompileCache? _compileCache;
     private GeneratorHost? _generators;
     private ProjectModel? _generatorModel;
     private Snapshot? _snapshot;
     private long _sequence;
+    // Assemblies compiled in memory that replace the files a reference path names (set by CompileGroup for ProjectReferences).
+    private ImmutableDictionary<string, AssemblyImage> _referenceImages = ImmutableDictionary<string, AssemblyImage>.Empty.WithComparers(StringComparer.Ordinal);
 
-    private readonly object _pumpLock = new();
-    private HashSet<string> _pending = new(StringComparer.Ordinal);
-    private bool _pendingAll;
-    private List<TaskCompletionSource<CompileResult>> _waiters = new();
-    private CancellationTokenSource? _inflight;
-    private Task? _pump;
+    private readonly CompilePump<CompileResult> _pump;
     private SourceWatcher? _watcher;
 
     public CompilerService(CompilerOptions options)
     {
         _options = options;
         _evaluator = options.Evaluator ?? new MSBuildProjectEvaluator();
+        _pump = new CompilePump<CompileResult>((paths, token) => CompileAsync(paths, token), result => CompileCompleted?.Invoke(result), _disposed.Token);
+        if (options.CacheDirectory is { } cache) _compileCache = new CompileCache(cache, options.CacheLimitBytes);
     }
 
     /// <summary>Raised after every compile that finished (not for superseded ones), from a thread-pool thread.</summary>
@@ -78,9 +82,14 @@ public sealed class CompilerService : IDisposable
     /// </summary>
     public Task<CompileResult> RequestStructuralAsync()
     {
-        Interlocked.Exchange(ref _forceStructural, 1);
+        ForceStructural();
         return RequestCompileAsync(null);
     }
+
+    internal void ForceStructural() => Interlocked.Exchange(ref _forceStructural, 1);
+
+    /// <summary>Replaces the files that <paramref name="images"/> names by compiled images: the next compile references them and, when one differs, rebuilds.</summary>
+    internal void SetReferenceImages(ImmutableDictionary<string, AssemblyImage> images) => Volatile.Write(ref _referenceImages, images);
 
     public ProjectModel? Project => _snapshot?.Model;
     public CompileResult? LastResult { get; private set; }
@@ -119,20 +128,7 @@ public sealed class CompilerService : IDisposable
     /// Asks for a compile of the given files, coalescing with other requests: a compile in flight is cancelled when newer changes arrive and the
     /// work restarts once with the union of all changed files. The task completes with the result of the compile that covered this request.
     /// </summary>
-    public Task<CompileResult> RequestCompileAsync(IEnumerable<string>? paths = null)
-    {
-        var waiter = new TaskCompletionSource<CompileResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        lock (_pumpLock)
-        {
-            if (paths is null || _pendingAll) _pendingAll = true;
-            else foreach (var path in paths) _pending.Add(Path.GetFullPath(path));
-            if (paths is not null && !paths.Any()) _pendingAll = true;
-            _waiters.Add(waiter);
-            try { _inflight?.Cancel(); } catch (ObjectDisposedException) { }
-            _pump ??= Task.Run(PumpAsync);
-        }
-        return waiter.Task;
-    }
+    public Task<CompileResult> RequestCompileAsync(IEnumerable<string>? paths = null) => _pump.Request(paths);
 
     /// <summary>
     /// Starts watching the project's sources. Every batch of content-changed files is compiled and reported through <see cref="CompileCompleted"/>.
@@ -140,16 +136,30 @@ public sealed class CompilerService : IDisposable
     /// </summary>
     public void StartWatching()
     {
-        var snapshot = _snapshot ?? throw new InvalidOperationException("call InitializeAsync first");
         if (_watcher is not null) return;
-        var model = snapshot.Model;
-        var watched = new HashSet<string>(model.InputFiles.Concat(model.AdditionalFiles).Concat(model.EditorConfigFiles), StringComparer.Ordinal);
+        var watched = new HashSet<string>(WatchedFiles(), StringComparer.Ordinal);
         var watcher = new SourceWatcher(path => IsRelevant(path, watched), changed =>
         {
             try { ChangesDetected?.Invoke(_watcher?.LastBatchStartUtc ?? DateTime.UtcNow); } catch { /* subscriber bugs must not stop the watcher */ }
             _ = RequestCompileAsync(changed.Count == 0 ? null : changed);
         },
             _options.DebounceMilliseconds, _options.IgnoredDirectories);
+        WatchInto(watcher);
+        _watcher = watcher;
+    }
+
+    /// <summary>Files other than .cs sources whose change matters (project inputs, analyzer config, additional files, embedded resources).</summary>
+    internal IEnumerable<string> WatchedFiles()
+    {
+        var model = (_snapshot ?? throw new InvalidOperationException("call InitializeAsync first")).Model;
+        return model.InputFiles.Concat(model.AdditionalFiles).Concat(model.EditorConfigFiles).Concat(model.Resources.Select(r => r.Path));
+    }
+
+    /// <summary>Registers this project's source directories and input files with <paramref name="watcher"/> and primes the content hashes.</summary>
+    internal void WatchInto(SourceWatcher watcher)
+    {
+        var snapshot = _snapshot ?? throw new InvalidOperationException("call InitializeAsync first");
+        var model = snapshot.Model;
         var roots = new HashSet<string>(StringComparer.Ordinal) { model.ProjectDirectory };
         foreach (var source in model.SourceFiles) // sources may live outside the project directory (linked files)
         {
@@ -157,7 +167,7 @@ public sealed class CompilerService : IDisposable
             if (!roots.Any(r => IsUnder(directory, r))) roots.Add(directory);
         }
         foreach (var root in roots) watcher.Watch(root, recursive: true);
-        foreach (var input in model.InputFiles.Concat(model.AdditionalFiles).Concat(model.EditorConfigFiles))
+        foreach (var input in WatchedFiles())
         {
             watcher.Always(input);
             var directory = Path.GetDirectoryName(input)!;
@@ -165,7 +175,6 @@ public sealed class CompilerService : IDisposable
             watcher.Prime(input, ContentHash.OfFile(input));
         }
         foreach (var (path, hash) in snapshot.Hashes) watcher.Prime(path, hash);
-        _watcher = watcher;
     }
 
     public void StopWatching()
@@ -191,78 +200,6 @@ public sealed class CompilerService : IDisposable
         finally { _gate.Release(); }
     }
 
-    // ===== coalescing pump =========================================================================================================
-
-    private async Task PumpAsync()
-    {
-        while (true)
-        {
-            HashSet<string> batch;
-            bool all;
-            List<TaskCompletionSource<CompileResult>> waiters;
-            CancellationTokenSource source;
-            lock (_pumpLock)
-            {
-                if (_pending.Count == 0 && !_pendingAll)
-                {
-                    _pump = null;
-                    return;
-                }
-                batch = _pending;
-                _pending = new HashSet<string>(StringComparer.Ordinal);
-                all = _pendingAll;
-                _pendingAll = false;
-                waiters = _waiters;
-                _waiters = new List<TaskCompletionSource<CompileResult>>();
-                source = _inflight = new CancellationTokenSource();
-            }
-            CompileResult? result = null;
-            Exception? failure = null;
-            try
-            {
-                result = await CompileAsync(all ? null : batch, source.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (!_disposed.IsCancellationRequested)
-            {
-                // Superseded by newer changes: do the work again with everything accumulated.
-                lock (_pumpLock)
-                {
-                    _pending.UnionWith(batch);
-                    if (all) _pendingAll = true;
-                    _waiters.InsertRange(0, waiters);
-                    if (ReferenceEquals(_inflight, source)) _inflight = null;
-                }
-                source.Dispose();
-                continue;
-            }
-            catch (OperationCanceledException e)
-            {
-                failure = e;
-            }
-            catch (Exception e)
-            {
-                failure = e;
-            }
-            lock (_pumpLock)
-                if (ReferenceEquals(_inflight, source)) _inflight = null;
-            source.Dispose();
-            if (result is not null)
-            {
-                try { CompileCompleted?.Invoke(result); } catch { /* subscriber bugs must not stop the pump */ }
-                foreach (var waiter in waiters) waiter.TrySetResult(result);
-            }
-            else
-            {
-                foreach (var waiter in waiters) waiter.TrySetException(failure!);
-                if (_disposed.IsCancellationRequested)
-                {
-                    lock (_pumpLock) _pump = null;
-                    return;
-                }
-            }
-        }
-    }
-
     // ===== the compile =============================================================================================================
 
     private sealed class Clock
@@ -283,6 +220,7 @@ public sealed class CompilerService : IDisposable
         var clock = new Clock();
         var snapshot = _snapshot;
         var reevaluated = false;
+        var images = Volatile.Read(ref _referenceImages);
 
         // ---- project (re)evaluation: first compile, or a project input changed, or the Compile glob gained/lost a file ----
         ProjectModel model;
@@ -325,8 +263,8 @@ public sealed class CompilerService : IDisposable
         // ---- what changed relative to the committed state? ----
         var changedFiles = new List<string>();
         var syntaxErrors = new List<Diagnostic>();
-        var refStamps = StampReferences(model);
-        bool refsChanged, membershipChanged, envChanged = false;
+        var refStamps = StampReferences(model, images);
+        bool refsChanged, membershipChanged, envChanged = false, resourcesChanged = false;
         if (snapshot is null)
         {
             refsChanged = membershipChanged = false;
@@ -353,6 +291,16 @@ public sealed class CompilerService : IDisposable
 
         if (syntaxErrors.Count > 0)
             return Finish(clock, CompileKind.Failed, changedFiles, reevaluated, reason: "syntax errors", diagnostics: DiagnosticInfo.From(syntaxErrors));
+
+        // Embedded resources are only re-read when the project was evaluated again (a .resx is regenerated by MSBuild, and every resource file is an input).
+        ImmutableArray<(string Name, byte[] Bytes)> resources = default;
+        if (snapshot is null || reevaluated)
+        {
+            if (!TryReadResources(model, out resources, out var absent))
+                return Finish(clock, CompileKind.Failed, changedFiles, reevaluated, reason: "embedded resource missing",
+                    diagnostics: new[] { new DiagnosticInfo("ZHR0003", DiagnosticLevel.Error, "embedded resource file not found: " + absent, absent, 0, 0, 0, 0) });
+            if (snapshot is not null && ResourceKey(resources) != snapshot.ResourceKey) { envChanged = true; resourcesChanged = true; }
+        }
 
         var forced = snapshot is not null && Volatile.Read(ref _forceStructural) == 1;
         var noStructuralInputs = snapshot is not null && !refsChanged && !membershipChanged && !optionsChanged && !envChanged && !forced;
@@ -408,17 +356,18 @@ public sealed class CompilerService : IDisposable
         else if (snapshot is not null)
         {
             reason = forced ? "a full assembly was requested" : refsChanged ? "references changed" : membershipChanged ? "source files added or removed" : optionsChanged ? "compilation options changed" :
-                envChanged ? "analyzers or analyzer config changed" : "deltas disabled";
+                resourcesChanged ? "embedded resources changed" : envChanged ? "analyzers or analyzer config changed" : "deltas disabled";
         }
         else reason = "initial build";
 
         if (forced) Interlocked.Exchange(ref _forceStructural, 0);
-        return await BuildStructural(clock, snapshot, model, parseKey, loaded, refStamps, optionsChanged || refsChanged || envChanged, changedFiles, reevaluated, reason ?? "structural change", ct).ConfigureAwait(false);
+        return await BuildStructural(clock, snapshot, model, parseKey, loaded, refStamps, images, resources, optionsChanged || refsChanged || envChanged, changedFiles, reevaluated, reason ?? "structural change", ct).ConfigureAwait(false);
     }
 
     private async Task<CompileResult> BuildStructural(
         Clock clock, Snapshot? snapshot, ProjectModel model, string parseKey, Dictionary<string, LoadedSource> loaded,
-        ImmutableDictionary<string, (long, long)> refStamps, bool environmentChanged, List<string> changedFiles, bool reevaluated, string reason, CancellationToken ct)
+        ImmutableDictionary<string, (long, long)> refStamps, ImmutableDictionary<string, AssemblyImage> images, ImmutableArray<(string Name, byte[] Bytes)> resources,
+        bool environmentChanged, List<string> changedFiles, bool reevaluated, string reason, CancellationToken ct)
     {
         // Every tracked file must be in `loaded` for a full build.
         foreach (var path in model.SourceFiles)
@@ -434,7 +383,10 @@ public sealed class CompilerService : IDisposable
             return Finish(clock, CompileKind.Failed, changedFiles, reevaluated, reason: "syntax errors", diagnostics: DiagnosticInfo.From(newSyntaxErrors));
         clock.Mark("load");
 
-        var references = BuildReferences(model);
+        if (resources.IsDefault && !TryReadResources(model, out resources, out var missing))
+            return Finish(clock, CompileKind.Failed, changedFiles, reevaluated, reason: "embedded resource missing",
+                diagnostics: new[] { new DiagnosticInfo("ZHR0003", DiagnosticLevel.Error, "embedded resource file not found: " + missing, missing, 0, 0, 0, 0) });
+        var references = BuildReferences(model, images);
         CSharpCompilation input;
         if (snapshot is null || model.OptionsKey != snapshot.Model.OptionsKey)
         {
@@ -471,22 +423,47 @@ public sealed class CompilerService : IDisposable
             declKey = ContentHash.Combine(declKey, ContentHash.OfStrings(new[] { tree.FilePath }) ^ ChangeClassifier.DeclarationFingerprint(tree));
             textKey = ContentHash.Combine(textKey, loaded[tree.FilePath].Hash);
         }
-        var run = _generators!.Execute(input, model.ParseOptions, configs, additional, declKey, textKey, envKey, _options.GeneratorPolicy, ct);
-        clock.Mark("generators");
+        var cacheKey = _compileCache is null ? null : CacheKey(model, trees, images, resources, additional, configHash);
+        var hit = snapshot is null && cacheKey is not null ? _compileCache!.TryGet(cacheKey) : null;
+        GeneratorHost.Run? run = null;
+        ImmutableArray<SyntaxTree> generated;
+        CSharpCompilation full;
+        byte[] pe, pdb;
+        DiagnosticInfo[] diagnostics;
+        IReadOnlyList<GeneratorRunInfo> infos = Array.Empty<GeneratorRunInfo>();
+        if (hit is not null)
+        {
+            // Same inputs as an earlier compile: its image and generator output are what the compiler would produce again.
+            generated = hit.Generated.Select(g => CSharpSyntaxTree.ParseText(SourceText.From(g.Text, Encoding.UTF8), model.ParseOptions, g.Path)).ToImmutableArray();
+            full = input.AddSyntaxTrees(generated);
+            (pe, pdb) = (hit.Assembly, hit.Pdb);
+            diagnostics = _generators!.LoadDiagnostics.ToArray();
+            reason = "restored from the compile cache";
+            clock.Mark("cache");
+        }
+        else
+        {
+            run = _generators!.Execute(input, model.ParseOptions, configs, additional, declKey, textKey, envKey, _options.GeneratorPolicy, ct);
+            clock.Mark("generators");
 
-        var full = input.AddSyntaxTrees(run.Trees);
-        using var peStream = new MemoryStream();
-        using var pdbStream = new MemoryStream();
-        var emitOptions = new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb, pdbFilePath: model.AssemblyName + ".pdb");
-        var emit = full.Emit(peStream, pdbStream, options: emitOptions, cancellationToken: ct);
-        clock.Mark("emit");
-        var diagnostics = _generators.LoadDiagnostics
-            .Concat(DiagnosticInfo.From(run.Diagnostics.Concat(emit.Diagnostics))).ToArray();
-        if (!emit.Success)
-            return Finish(clock, CompileKind.Failed, changedFiles, reevaluated, reason: "compile errors", diagnostics: diagnostics, generators: run.Infos);
-
-        var pe = peStream.ToArray();
-        var pdb = pdbStream.ToArray();
+            generated = run.Trees;
+            full = input.AddSyntaxTrees(generated);
+            using var peStream = new MemoryStream();
+            using var pdbStream = new MemoryStream();
+            var emitOptions = new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb, pdbFilePath: model.AssemblyName + ".pdb");
+            var manifest = resources.Select(r => new ResourceDescription(r.Name, () => new MemoryStream(r.Bytes), isPublic: true)).ToArray();
+            var emit = full.Emit(peStream, pdbStream, manifestResources: manifest, options: emitOptions, cancellationToken: ct);
+            clock.Mark("emit");
+            diagnostics = _generators.LoadDiagnostics.Concat(DiagnosticInfo.From(run.Diagnostics.Concat(emit.Diagnostics))).ToArray();
+            infos = run.Infos;
+            if (!emit.Success)
+                return Finish(clock, CompileKind.Failed, changedFiles, reevaluated, reason: "compile errors", diagnostics: diagnostics, generators: infos);
+            pe = peStream.ToArray();
+            pdb = pdbStream.ToArray();
+            // An image built while a generator failed would be served again at every start: only complete outputs are kept.
+            if (!run.Diagnostics.Any(d => d.Id is "ZHR0002" or "CS8784" or "CS8785"))
+                _compileCache?.Put(cacheKey!, new CachedCompile(pe, pdb, generated.Select(t => new CachedSource(t.FilePath, t.GetText().ToString())).ToArray()));
+        }
         ct.ThrowIfCancellationRequested();
         var module = ModuleState.Create(full, pe, pdb);
         clock.Mark("baseline");
@@ -496,21 +473,22 @@ public sealed class CompilerService : IDisposable
             Model = model,
             UserTrees = trees.ToImmutableDictionary(t => t.FilePath, StringComparer.Ordinal),
             Hashes = trees.ToImmutableDictionary(t => t.FilePath, t => loaded[t.FilePath].Hash, StringComparer.Ordinal),
-            GeneratedTrees = run.Trees,
+            GeneratedTrees = generated,
             Compilation = full,
             Module = module,
             ReferenceStamps = refStamps,
             InputHashes = ComputeInputHashes(model),
             EnvKey = envKey,
+            ResourceKey = ResourceKey(resources),
             Sequence = Interlocked.Increment(ref _sequence),
         };
         var previous = _snapshot;
-        _generators.Commit(run);
+        if (run is not null) _generators.Commit(run);
         Interlocked.Exchange(ref _deltasSinceGenerators, 0); // the body-reading generators ran against the text that was just compiled
         Commit(next);
         previous?.Module.Dispose();
         var image = new AssemblyImage { AssemblyName = model.AssemblyName, Assembly = pe, Pdb = pdb, Mvid = module.Mvid };
-        return Finish(clock, CompileKind.Structural, changedFiles, reevaluated, reason: reason, image: image, diagnostics: diagnostics, generators: run.Infos);
+        return Finish(clock, CompileKind.Structural, changedFiles, reevaluated, reason: reason, image: image, diagnostics: diagnostics, generators: infos);
     }
 
     // ===== helpers =================================================================================================================
@@ -570,6 +548,7 @@ public sealed class CompilerService : IDisposable
             ReferenceStamps = stamps,
             InputHashes = ComputeInputHashes(model),
             EnvKey = envKey,
+            ResourceKey = old.ResourceKey,
             Sequence = advance ? Interlocked.Increment(ref _sequence) : old.Sequence,
         };
     }
@@ -617,11 +596,12 @@ public sealed class CompilerService : IDisposable
         return builder.ToImmutable();
     }
 
-    private static ImmutableDictionary<string, (long, long)> StampReferences(ProjectModel model)
+    private static ImmutableDictionary<string, (long, long)> StampReferences(ProjectModel model, ImmutableDictionary<string, AssemblyImage> images)
     {
         var builder = ImmutableDictionary.CreateBuilder<string, (long, long)>(StringComparer.Ordinal);
         foreach (var reference in model.References)
         {
+            if (images.TryGetValue(reference, out var image)) { builder[reference] = ImageStamp(image); continue; }
             try
             {
                 var info = new FileInfo(reference);
@@ -632,23 +612,78 @@ public sealed class CompilerService : IDisposable
         return builder.ToImmutable();
     }
 
-    private ImmutableArray<MetadataReference> BuildReferences(ProjectModel model)
+    // A compiled image has no file stamp: its length and the start of its MVID say whether it is the same build.
+    private static (long, long) ImageStamp(AssemblyImage image) => (image.Assembly.Length, BitConverter.ToInt64(image.Mvid.ToByteArray()));
+
+    private ImmutableArray<MetadataReference> BuildReferences(ProjectModel model, ImmutableDictionary<string, AssemblyImage> images)
     {
         var references = ImmutableArray.CreateBuilder<MetadataReference>(model.References.Length);
         foreach (var path in model.References)
         {
-            var info = new FileInfo(path);
-            if (!info.Exists) continue;
-            var length = info.Length;
-            var ticks = info.LastWriteTimeUtc.Ticks;
+            long length, ticks;
+            AssemblyImage? image = images.GetValueOrDefault(path);
+            if (image is not null) (length, ticks) = ImageStamp(image);
+            else
+            {
+                var info = new FileInfo(path);
+                if (!info.Exists) continue;
+                (length, ticks) = (info.Length, info.LastWriteTimeUtc.Ticks);
+            }
             if (!_references.TryGetValue(path, out var cached) || cached.Length != length || cached.Ticks != ticks)
             {
-                cached = (length, ticks, MetadataReference.CreateFromFile(path));
+                cached = (length, ticks, image is not null ? MetadataReference.CreateFromImage(image.Assembly, filePath: path) : MetadataReference.CreateFromFile(path));
                 _references[path] = cached;
             }
             references.Add(cached.Reference);
         }
         return references.ToImmutable();
+    }
+
+    private static bool TryReadResources(ProjectModel model, out ImmutableArray<(string Name, byte[] Bytes)> resources, out string missing)
+    {
+        var builder = ImmutableArray.CreateBuilder<(string, byte[])>(model.Resources.Length);
+        missing = "";
+        foreach (var resource in model.Resources)
+        {
+            try { builder.Add((resource.Name, File.ReadAllBytes(resource.Path))); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                missing = resource.Path;
+                resources = default;
+                return false;
+            }
+        }
+        resources = builder.ToImmutable();
+        return true;
+    }
+
+    private static ulong ResourceKey(ImmutableArray<(string Name, byte[] Bytes)> resources)
+    {
+        var key = 0UL;
+        foreach (var (name, bytes) in resources)
+            key = ContentHash.Combine(ContentHash.Combine(key, ContentHash.FastHash64(name)), System.IO.Hashing.XxHash3.HashToUInt64(bytes));
+        return key;
+    }
+
+    /// <summary>Hashes everything that decides the emitted image, so an entry found by it can never be stale.</summary>
+    private string CacheKey(
+        ProjectModel model, ImmutableArray<SyntaxTree> trees, ImmutableDictionary<string, AssemblyImage> images,
+        ImmutableArray<(string Name, byte[] Bytes)> resources, ImmutableArray<AdditionalText> additional, ulong configHash)
+    {
+        var key = new CompileCache.Key().Add(model.ProjectPath).Add(model.AssemblyName).Add(model.OptionsKey);
+        foreach (var tree in trees)
+            key.Add(tree.FilePath).Add(tree.GetText().GetChecksum().AsSpan());
+        foreach (var reference in model.References)
+        {
+            if (images.TryGetValue(reference, out var image)) key.Add(reference).Add(image.Mvid.ToByteArray());
+            else key.AddReference(reference);
+        }
+        foreach (var analyzer in model.Analyzers) key.Add(Path.GetFileName(analyzer)).Add(File.Exists(analyzer) ? System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(analyzer)) : Array.Empty<byte>());
+        foreach (var identity in _generators!.Identities) key.Add(identity);
+        key.Add((long)configHash);
+        foreach (var file in additional) key.Add(file.Path).Add(file.GetText()!.GetChecksum().AsSpan());
+        foreach (var (name, bytes) in resources) key.Add(name).Add(System.Security.Cryptography.SHA256.HashData(bytes));
+        return key.Finish();
     }
 
     private void EnsureGenerators(ProjectModel model)
@@ -685,7 +720,7 @@ public sealed class CompilerService : IDisposable
 
     private static readonly string[] RelevantExtensions = { ".cs", ".csproj", ".props", ".targets", ".editorconfig", ".globalconfig", ".json", ".config", ".additionalfile" };
 
-    private static bool IsRelevant(string path, HashSet<string> explicitFiles)
+    internal static bool IsRelevant(string path, HashSet<string> explicitFiles)
     {
         if (explicitFiles.Contains(path)) return true;
         var extension = Path.GetExtension(path);

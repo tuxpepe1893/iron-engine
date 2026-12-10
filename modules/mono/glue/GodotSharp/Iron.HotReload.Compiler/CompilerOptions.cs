@@ -36,10 +36,36 @@ public sealed class CompilerOptions
     /// </summary>
     public Func<Type, bool> IsGeneratorSkipped { get; init; } = DefaultSkipped;
 
+    /// <summary>
+    /// Where structural compiles are kept between runs (null: no cache). An entry is looked up by a hash of every compile input (sources, the metadata of
+    /// every reference, options, analyzers, embedded resources), so an unchanged project starts without running generators or the emitter.
+    /// </summary>
+    public string? CacheDirectory { get; init; }
+
+    /// <summary>The cache is trimmed, least recently used first, to this many bytes.</summary>
+    public long CacheLimitBytes { get; init; } = 256L * 1024 * 1024;
+
     /// <summary>Trailing-edge debounce of the file watcher.</summary>
     public int DebounceMilliseconds { get; init; } = 30;
 
     public IReadOnlyList<string> IgnoredDirectories { get; init; } = SourceWatcher.DefaultIgnoredDirectories;
+
+    /// <summary>The options of another project of a <see cref="CompileGroup"/>: everything but the project and how it is evaluated.</summary>
+    internal CompilerOptions ForProject(string projectPath, IProjectEvaluator evaluator) => new()
+    {
+        ProjectPath = projectPath,
+        Evaluator = evaluator,
+        EnableDeltas = EnableDeltas,
+        AllowDeltaAdditions = AllowDeltaAdditions,
+        GeneratorPolicy = GeneratorPolicy,
+        IsGeneratorBodyInsensitive = IsGeneratorBodyInsensitive,
+        AdditionalGenerators = AdditionalGenerators,
+        IsGeneratorSkipped = IsGeneratorSkipped,
+        CacheDirectory = CacheDirectory,
+        CacheLimitBytes = CacheLimitBytes,
+        DebounceMilliseconds = DebounceMilliseconds,
+        IgnoredDirectories = IgnoredDirectories,
+    };
 
     public static bool DefaultSkipped(Type generator) => generator.Name == "NativeDependenciesGenerator";
 

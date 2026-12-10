@@ -31,11 +31,11 @@ public sealed class MSBuildProjectEvaluator : IProjectEvaluator
     {
         "DefineConstants", "LangVersion", "Nullable", "AllowUnsafeBlocks", "AssemblyName", "TargetFramework", "OutputType",
         "WarningLevel", "NoWarn", "WarningsAsErrors", "TreatWarningsAsErrors", "CheckForOverflowUnderflow", "GenerateDocumentationFile",
-        "ProjectAssetsFile", "MSBuildAllProjects", "Optimize", "RootNamespace",
+        "ProjectAssetsFile", "MSBuildAllProjects", "Optimize", "RootNamespace", "TargetPath",
     };
 
-    private const string Targets = "ResolveReferences;GenerateAssemblyInfo;GenerateTargetFrameworkMonikerAttribute;GenerateMSBuildEditorConfigFile";
-    private const string Items = "Compile,ReferencePath,Analyzer,AdditionalFiles,EditorConfigFiles";
+    private const string Targets = "ResolveReferences;GenerateAssemblyInfo;GenerateTargetFrameworkMonikerAttribute;GenerateMSBuildEditorConfigFile;PrepareResources";
+    private const string Items = "Compile,ReferencePath,Analyzer,AdditionalFiles,EditorConfigFiles,ProjectReference,EmbeddedResource";
 
     public string Configuration { get; init; } = "Debug";
     public RestoreMode Restore { get; init; } = RestoreMode.IfNeeded;
@@ -118,6 +118,11 @@ public sealed class MSBuildProjectEvaluator : IProjectEvaluator
             foreach (var property in props.EnumerateObject()) properties[property.Name] = property.Value.GetString() ?? "";
         var items = root.TryGetProperty("Items", out var it) ? it : default;
 
+        IEnumerable<JsonElement> Entries(string name) =>
+            items.ValueKind == JsonValueKind.Object && items.TryGetProperty(name, out var list) ? list.EnumerateArray() : Enumerable.Empty<JsonElement>();
+
+        string? Meta(JsonElement item, string key) => item.TryGetProperty(key, out var v) ? v.GetString() : null;
+
         List<string> Paths(string name)
         {
             var result = new List<string>();
@@ -136,8 +141,30 @@ public sealed class MSBuildProjectEvaluator : IProjectEvaluator
         if (properties.GetValueOrDefault("MSBuildAllProjects") is { Length: > 0 } all)
             inputs.AddRange(all.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         inputs.AddRange(DiscoverInputs(Path.GetDirectoryName(projectPath)!));
+
+        // A resx is embedded as the .resources file MSBuild generated from it (PrepareResources ran); every other file is embedded as is.
+        var directory = Path.GetDirectoryName(projectPath)!;
+        var resources = new List<ProjectResource>();
+        foreach (var item in Entries("EmbeddedResource"))
+        {
+            if (Meta(item, "WithCulture") == "true") continue; // satellite assemblies are not part of the project assembly
+            var source = Meta(item, "FullPath") ?? "";
+            var manifest = Meta(item, "ManifestResourceName") ?? "";
+            if (source.Length == 0 || manifest.Length == 0) continue;
+            inputs.Add(source);
+            if (Meta(item, "Type") == "Resx" && Meta(item, "OutputResource") is { Length: > 0 } output)
+                resources.Add(new ProjectResource(manifest + ".resources", Path.GetFullPath(Path.Combine(directory, output))));
+            else resources.Add(new ProjectResource(Meta(item, "LogicalName") is { Length: > 0 } logical ? logical : manifest, source));
+        }
+        var references = new List<string>();
+        foreach (var item in Entries("ProjectReference"))
+        {
+            if (Meta(item, "ReferenceOutputAssembly") == "false" || Meta(item, "FullPath") is not { Length: > 0 } full) continue;
+            references.Add(full);
+        }
         return ProjectModel.Create(projectPath, assemblyName, Paths("Compile"), Paths("ReferencePath"), properties,
-            Paths("Analyzer"), Paths("AdditionalFiles"), Paths("EditorConfigFiles"), inputs.Distinct(StringComparer.Ordinal));
+            Paths("Analyzer"), Paths("AdditionalFiles"), Paths("EditorConfigFiles"), inputs.Distinct(StringComparer.Ordinal),
+            projectReferences: references, resources: resources.DistinctBy(r => r.Name, StringComparer.Ordinal));
     }
 
     /// <summary>Well-known files that change evaluation: Directory.Build.*, Directory.Packages.props, global.json, nuget.config, props/targets next to the project.</summary>

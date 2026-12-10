@@ -82,6 +82,9 @@ internal sealed class GeneratorHost : IDisposable
 
     public int Count => _slots.Count;
 
+    /// <summary>Names the loaded generators and the exact build of each; part of the compile cache key.</summary>
+    public IEnumerable<string> Identities => _slots.Select(s => s.Generator.GetGeneratorType() is var type ? type.FullName + "@" + type.Module.ModuleVersionId : "");
+
     public Run Execute(
         Compilation input, CSharpParseOptions parseOptions, AnalyzerConfigOptionsProvider options, ImmutableArray<AdditionalText> additionalTexts,
         ulong declKey, ulong textKey, ulong envKey, GeneratorReusePolicy policy, CancellationToken cancellationToken)
@@ -135,9 +138,30 @@ internal sealed class GeneratorHost : IDisposable
 
     // ----- analyzer plumbing -------------------------------------------------------------------------------------------------
 
+    /// <summary>
+    /// Roslyn itself (and the types it exchanges with generators) must come from the host so generators and the compiler agree on them. The host
+    /// is not necessarily the default load context (the engine loads this assembly into its own plugin context), and the default context may
+    /// by now hold another copy of Roslyn that the editor loaded for itself: a generator that first runs late (a compile restored from the cache
+    /// runs none) would bind to that one and fail with MissingMethodException. Asking the host before the default context is probed fixes the binding.
+    /// </summary>
+    private sealed class AnalyzerContext : AssemblyLoadContext
+    {
+        public AnalyzerContext() : base("Iron.HotReload.Compiler.Analyzers", isCollectible: true) { }
+
+        protected override Assembly? Load(AssemblyName name)
+        {
+            if (name.Name is null || !(name.Name.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal) || name.Name is "System.Collections.Immutable" or "System.Reflection.Metadata")) return null;
+            var host = GetLoadContext(typeof(Microsoft.CodeAnalysis.Compilation).Assembly);
+            if (host is not null && !ReferenceEquals(host, this))
+                foreach (var loaded in host.Assemblies)
+                    if (string.Equals(loaded.GetName().Name, name.Name, StringComparison.Ordinal)) return loaded;
+            return null;
+        }
+    }
+
     private sealed class AnalyzerLoader : IAnalyzerAssemblyLoader, IDisposable
     {
-        private readonly AssemblyLoadContext _context = new("Iron.HotReload.Compiler.Analyzers", isCollectible: true);
+        private readonly AssemblyLoadContext _context = new AnalyzerContext();
         private readonly List<string> _directories = new();
         private readonly Dictionary<string, Assembly> _loaded = new(StringComparer.Ordinal);
 
@@ -145,16 +169,6 @@ internal sealed class GeneratorHost : IDisposable
 
         private Assembly? Resolve(AssemblyLoadContext context, AssemblyName name)
         {
-            // Roslyn itself (and the BCL) come from the host so generators and the compiler agree on types. When the host is not the
-            // default load context (the engine loads this assembly into its own plugin context) the default context cannot find
-            // Roslyn, so ask the context Roslyn was loaded into.
-            if (name.Name is not null && (name.Name.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal) || name.Name is "System.Collections.Immutable" or "System.Reflection.Metadata"))
-            {
-                var host = AssemblyLoadContext.GetLoadContext(typeof(Microsoft.CodeAnalysis.Compilation).Assembly);
-                if (host is not null && !ReferenceEquals(host, context))
-                    foreach (var loaded in host.Assemblies)
-                        if (string.Equals(loaded.GetName().Name, name.Name, StringComparison.Ordinal)) return loaded;
-            }
             lock (_directories)
                 foreach (var directory in _directories)
                 {

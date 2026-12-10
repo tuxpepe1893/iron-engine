@@ -104,6 +104,29 @@ summary line. The game prints each note after the `C# hot reload Applied:` line 
 status message to the editor (`ReloadReport.MigrationNotes`, one more field at the end of `iron_hotreload:status`), which lists them in the MSBuild panel's
 problems next to compile diagnostics and in the reload status tooltip. A delta changes no objects and has no notes.
 
+### Projects the game references, embedded resources and the compile cache
+
+The in-process compiler compiles more than the game's own project (`Iron.HotReload.Compiler/CompileGroup.cs`, ported in design from s&box's
+`CompileGroup`):
+
+- **Referenced projects.** The `ProjectReference` graph of the game is evaluated once (`dotnet msbuild`, one evaluation per project) and every C# project whose
+  assembly the referencing project consumes (sibling class libraries, add-ons) gets its own incremental compiler, built in dependency order. The compiled
+  image of a library stands in for its `.dll` when a dependent compiles, so a change in a library is type-checked against everything that uses it, a new
+  member in a library rebuilds the projects above it, and a body edit in a library is a delta for that library alone. One file watcher covers every project.
+  A save that needs a new assembly swaps in the assemblies of all changed projects together; a project whose deltas only live in the running process is
+  emitted again so the swap cannot lose them. If a project fails, the projects that depend on it wait and nothing is delivered; what the others compiled in the
+  meantime arrives with the next good save. Adding or removing a `ProjectReference` while the game runs is reported (restart the game): the graph is read once.
+  The startup line says how many projects the compiler has (`...; N project(s))`).
+- **Embedded resources.** `EmbeddedResource` items (a `.resx` as the `.resources` file MSBuild makes from it, `LogicalName` honoured, culture-specific
+  satellite resources left out) are embedded as manifest resources, so `GetManifestResourceStream` and `ResourceManager` work in a compiled image exactly as in a
+  `dotnet build` one. Changing a resource file is a complete build (never a delta); a resource file that is gone is an error (`ZHR0003`).
+- **Compile cache.** A structural compile is kept under `<project>/.godot/mono/hotreload-cache` as one checksummed file, found only by a SHA-256 of every input:
+  the sources, the metadata of every reference (and the compiled image of a referenced project), the compilation options, the analyzers and the generators
+  that loaded, analyzer config and additional files, embedded resources and the compiler build. An unchanged project therefore starts without running
+  generators or the emitter: the image and the generated sources are read back and the compilation that deltas need is rebuilt from them (a Godot test project's first compile went from about 3.5 s to 0.7 s; MSBuild is still evaluated). Anything else, including a damaged file, is a miss. A compile in which a generator
+  failed is not stored. The cache holds at most 256 MB (`CompilerOptions.CacheLimitBytes`), least recently used entries go first. Only structural compiles are stored,
+  so a start after body-only edits compiles once.
+
 ## Mounts
 
 Mounts make the content of games the player owns usable in your game, the way s&box does it: a mount finds a game on
@@ -327,7 +350,7 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Mounts dock initialising in a headless editor, including thumbnails, notices and drag previews; fails on any `ERROR:` line or leak warning in the output (prints `MNT_EDITOR_TEST_PASS`) | `python3 misc/iron/test_mounts_editor.py --engine bin/<editor binary>.mono` |
 | Thumbnails drawn by a real renderer under `xvfb-run` (models, bad textures, disabling a mount mid-draw; fails on any `ERROR:` line or leak warning; skipped without `xvfb-run`; prints `MNT_RENDER_TEST_PASS`) | `python3 misc/iron/test_mounts_render.py --engine bin/<editor binary>.mono` |
 | Delta smoke against the engine | `python3 modules/mono/tests/Iron.HotReload.Delta.Tests/smoke/run_smoke.py --engine bin/<editor binary>.mono` |
-| Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]`. `--defaults` runs without `IRON_CSHARP_HOT_RELOAD` and with `log_level=verbose` (default on, migration summary printed); `--disabled` runs with `IRON_CSHARP_HOT_RELOAD=0` and requires no hot reload; `--inherited` starts the game with the variables an editor exports while its own setting is off (it follows its setting); `--no-source` deletes the `.csproj` and requires a plain load with a warning |
+| Live hot reload against the engine | `python3 modules/mono/tests/hotreload/run_live.py --engine bin/<editor binary>.mono [--sequence body,error,field]`. `--defaults` runs without `IRON_CSHARP_HOT_RELOAD` and with `log_level=verbose` (default on, migration summary printed); `--disabled` runs with `IRON_CSHARP_HOT_RELOAD=0` and requires no hot reload; `--inherited` starts the game with the variables an editor exports while its own setting is off (it follows its setting); `--no-source` deletes the `.csproj` and requires a plain load with a warning; `--library` makes it a two-project solution whose saves edit the referenced library (compiled, watched and swapped with the game) |
 | One compiler per project (the editor builds, the games it runs only apply what it sends over the debugger channel; two games; a compile error; a game without an editor; asserts one compilation per save; prints `HRS_TEST_PASS`) | `python3 misc/iron/test_hot_reload_shared.py --engine bin/<editor binary>.mono [--instances N]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |
 | Exposure smoke (every engine class has a C# type, every Iron subsystem is reachable; the windowed run needs `xvfb-run`) | `python3 misc/iron/smoke/exposure/run.py --engine bin/<editor binary>.mono` |

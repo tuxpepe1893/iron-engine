@@ -99,7 +99,11 @@ public static class DevelopmentReload
         ServiceReloadSourceFactory.Log = GD.Print;
         ReloadSources.Register(ReloadSources.Service, ServiceReloadSourceFactory.Create);
         ReloadSources.DeltaApplier = new DeltaReloadApplier(new DeltaApplier(() => _coordinator!.ActiveAssemblies, reportError: Report));
-        var sourceContext = new ReloadSourceContext(source, artifacts, exported ? "ExportDebug" : "Debug", packageCache) { InitialGeneration = initial };
+        var sourceContext = new ReloadSourceContext(source, artifacts, exported ? "ExportDebug" : "Debug", packageCache)
+        {
+            InitialGeneration = initial,
+            CacheDirectory = Path.Combine(Path.GetDirectoryName(source)!, ".godot", "mono", "hotreload-cache"),
+        };
         IReloadSource Standalone()
         {
             var created = ReloadSources.Create(sourceContext, out var note);

@@ -30,6 +30,18 @@ var tests = new (string Name, Func<Task> Run)[]
     ("GeneratorReuse", Tests.GeneratorReuse),
     ("GeneratedMetadataAfterDelta", Tests.GeneratedMetadataAfterDelta),
     ("AnalyzersMoved", Tests.AnalyzersMoved),
+    ("EmbeddedResources", Tests.EmbeddedResources),
+    ("EmbeddedResourcesMatchDotnetBuild", Tests.EmbeddedResourcesMatchDotnetBuild),
+    ("CompileCache", Tests.CompileCache),
+    ("CompileCacheIsBounded", Tests.CompileCacheIsBounded),
+    ("CompileCacheSkipsFailedGenerators", Tests.CompileCacheSkipsFailedGenerators),
+    ("GroupCompilesProjectReferences", Tests.GroupCompilesProjectReferences),
+    ("GroupDeltasAreFoldedIntoSwaps", Tests.GroupDeltasAreFoldedIntoSwaps),
+    ("GroupFailures", Tests.GroupFailures),
+    ("GroupOnlyConsumedProjects", Tests.GroupOnlyConsumedProjects),
+    ("GroupCompileCache", Tests.GroupCompileCache),
+    ("GroupMSBuild", Tests.GroupMSBuild),
+    ("GroupWatcher", Tests.GroupWatcher),
 };
 Console.WriteLine($"MetadataUpdater.IsSupported={MetadataUpdater.IsSupported}");
 var failed = 0;
