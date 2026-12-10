@@ -119,6 +119,12 @@ public sealed class CompileGroup : IDisposable
         return _pump.Request(null);
     }
 
+    /// <summary>Makes the first compile that finds a change emit a complete assembly of every changed project; starts no compile.</summary>
+    public void StructuralOnNextChange()
+    {
+        foreach (var member in _members) member.Service.StructuralOnNextChange();
+    }
+
     public void StartWatching()
     {
         if (_watcher is not null) return;
@@ -212,6 +218,8 @@ public sealed class CompileGroup : IDisposable
         var delivered = _undelivered.Select(u => u).ToList();
         _undelivered.Clear();
         var anyStructural = delivered.Any(u => u.Result.Kind == CompileKind.Structural);
+        // The swap carries the compiler's image of every project, also of those that were not rebuilt: none of them waits for a first change any more.
+        if (anyStructural) foreach (var member in _members) member.Service.ClearStructuralOnNextChange();
         var results = (anyStructural ? delivered.OrderBy(u => _members.IndexOf(u.Member)) : delivered.AsEnumerable()).Select(u => u.Result).ToArray();
         var reason = results.Length == 1 ? results[0].Reason : string.Join("; ", delivered.Select(u => $"{Path.GetFileNameWithoutExtension(u.Member.Path)}: {u.Result.Reason}"));
         return new GroupResult

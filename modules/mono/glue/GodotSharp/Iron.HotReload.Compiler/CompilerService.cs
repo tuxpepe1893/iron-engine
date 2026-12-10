@@ -94,6 +94,16 @@ public sealed class CompilerService : IDisposable
 
     internal void ForceStructural() => Interlocked.Exchange(ref _forceStructural, 1);
 
+    private int _structuralOnChange;
+
+    /// <summary>
+    /// Makes the first compile that finds a changed file a structural build, and starts no compile itself: a compile that finds nothing changed stays
+    /// <see cref="CompileKind.NoChange"/>. A host that runs another build than the compiler's first image uses it to adopt that image at the first real edit.
+    /// </summary>
+    public void StructuralOnNextChange() => Interlocked.Exchange(ref _structuralOnChange, 1);
+
+    internal void ClearStructuralOnNextChange() => Interlocked.Exchange(ref _structuralOnChange, 0);
+
     /// <summary>Replaces the files that <paramref name="images"/> names by compiled images: the next compile references them and, when one differs, rebuilds.</summary>
     internal void SetReferenceImages(ImmutableDictionary<string, AssemblyImage> images) => Volatile.Write(ref _referenceImages, images);
 
@@ -322,7 +332,9 @@ public sealed class CompilerService : IDisposable
             if (snapshot is not null && ResourceKey(resources) != snapshot.ResourceKey) { envChanged = true; resourcesChanged = true; }
         }
 
-        var forced = snapshot is not null && Volatile.Read(ref _forceStructural) == 1;
+        var requested = snapshot is not null && Volatile.Read(ref _forceStructural) == 1;
+        var adopting = snapshot is not null && !requested && changedFiles.Count > 0 && Volatile.Read(ref _structuralOnChange) == 1;
+        var forced = requested || adopting;
         var noStructuralInputs = snapshot is not null && !refsChanged && !membershipChanged && !optionsChanged && !envChanged && !forced;
         if (noStructuralInputs && changedFiles.Count == 0)
         {
@@ -375,13 +387,16 @@ public sealed class CompilerService : IDisposable
         }
         else if (snapshot is not null)
         {
-            reason = forced ? "a full assembly was requested" : refsChanged ? "references changed" : membershipChanged ? "source files added or removed" : optionsChanged ? "compilation options changed" :
+            reason = requested ? "a full assembly was requested" : adopting ? "first change: the compiler's build replaces the one the game started from" : refsChanged ? "references changed" : membershipChanged ? "source files added or removed" : optionsChanged ? "compilation options changed" :
                 resourcesChanged ? "embedded resources changed" : envChanged ? "analyzers or analyzer config changed" : "deltas disabled";
         }
         else reason = "initial build";
 
         if (forced) Interlocked.Exchange(ref _forceStructural, 0);
-        return await BuildStructural(clock, snapshot, model, parseKey, loaded, refStamps, images, resources, optionsChanged || refsChanged || envChanged, changedFiles, reevaluated, reason ?? "structural change", ct).ConfigureAwait(false);
+        var built = await BuildStructural(clock, snapshot, model, parseKey, loaded, refStamps, images, resources, optionsChanged || refsChanged || envChanged, changedFiles, reevaluated, reason ?? "structural change", ct).ConfigureAwait(false);
+        // A complete image ends the wait for the first change; a failed build does not: the game still runs the build it started from.
+        if (built.Kind != CompileKind.Failed) Interlocked.Exchange(ref _structuralOnChange, 0);
+        return built;
     }
 
     private async Task<CompileResult> BuildStructural(

@@ -12,6 +12,9 @@ loaded by Iron.HotReload's Generation and ReloadCoordinator, and edits the game'
   body   changes only a method body: a delta, applied to the loaded assembly. The mount is the same instance running the new
          code; refreshing it makes the resources the new code builds.
 
+The game runs undisturbed for a few seconds after the in-process compiler is ready: an unedited game is never reloaded. The first save
+adopts the compiler's build, so it is a swap whatever it changes (with --compiler dotnet there is no such step).
+
 The game prints MNT_HR_* lines; this script checks them against what each save should have done. Prints MNT_HR_TEST_PASS.
 """
 
@@ -52,8 +55,11 @@ def render(sources, token, gen, added):
     return {"HotMount.cs": mount, "HotMain.cs": main}
 
 
-def check_step(token, gen, step, failures):
-    expect_swap = token == "field"
+# Seconds the game runs untouched once its compiler is ready; no reload may happen in them.
+IDLE_SECONDS = 8
+
+
+def check_step(token, gen, step, failures, expect_swap):
     expected = {
         "title": f"Hot Mount v{gen}",
         "replaced": str(expect_swap),
@@ -158,8 +164,12 @@ def run(args, engine, work, sequence):
     reports = []  # (status, kind) of each reload the engine printed
     steps_seen = 0
     unloaded = 0
-    expected_unloads = sum(1 for token in sequence if token == "field")
-    awaiting_baseline = None
+    # The first change adopts the in-process compiler's build as a complete assembly; later body saves are deltas.
+    swaps = [token == "field" or (index == 0 and args.compiler != "dotnet") for index, token in enumerate(sequence)]
+    expected_unloads = sum(swaps)
+    awaiting_ready = None
+    compiler_seen = False
+    ready_at = None
     started = False
     passed = False
     deadline = time.monotonic() + 150 * len(sequence) + 60
@@ -177,13 +187,16 @@ def run(args, engine, work, sequence):
 
     try:
         while time.monotonic() < deadline:
+            if ready_at is not None and pending_step is None and time.monotonic() - ready_at > IDLE_SECONDS:
+                ready_at = None
+                pending_step = sequence[0]
+                save(pending_step)
             try:
                 _, line = lines.get(timeout=1)
             except queue.Empty:
-                if awaiting_baseline is not None and pending_step is None and time.monotonic() - awaiting_baseline > 60:
-                    awaiting_baseline = None
-                    pending_step = sequence[0]
-                    save(pending_step)
+                if awaiting_ready is not None and ready_at is None and pending_step is None and time.monotonic() - awaiting_ready > 120:
+                    failures.append("the in-process compiler never became ready")
+                    break
                 continue
             if line is None:
                 break
@@ -197,19 +210,20 @@ def run(args, engine, work, sequence):
                 if ready.get("text") != "hello v1" or ready.get("installed") != "True":
                     failures.append(f"the game did not start with its mount working: {line.strip()}")
                     break
-                awaiting_baseline = time.monotonic()
+                awaiting_ready = time.monotonic()
+                ready_at = awaiting_ready if compiler_seen else None
                 continue
-            if awaiting_baseline is not None and pending_step is None and (
-                "baseline: the in-process compiler" in line or "using dotnet build" in line or time.monotonic() - awaiting_baseline > 60
-            ):
-                awaiting_baseline = None
-                time.sleep(0.5)
-                pending_step = sequence[0]
-                save(pending_step)
+            if "in-process compiler ready" in line or "using dotnet build" in line:
+                compiler_seen = True
+                if awaiting_ready is not None and ready_at is None and pending_step is None:
+                    ready_at = time.monotonic()
                 continue
 
             match = REPORT.search(line)
             if match:
+                if saved == 0:
+                    failures.append(f"a game nobody edited was reloaded: {line.strip()}")
+                    break
                 reports.append((match.group("status"), match.group("kind")))
                 if match.group("status") != "Applied":
                     failures.append(f"a reload was {match.group('status')}: {line.strip()}")
@@ -219,12 +233,12 @@ def run(args, engine, work, sequence):
             if line.startswith("MNT_HR_STEP"):
                 steps_seen += 1
                 step = parse_step(line)
-                check_step(sequence[steps_seen - 1], gen, step, failures)
+                check_step(sequence[steps_seen - 1], gen, step, failures, swaps[steps_seen - 1])
                 if failures:
                     break
                 if steps_seen < len(sequence):
                     # The old load context of a swap must be collected before the next save, so a leak shows as a failure here.
-                    if sequence[steps_seen - 1] == "field":
+                    if swaps[steps_seen - 1]:
                         pending_step = None
                         continue
                     time.sleep(0.3)
@@ -256,7 +270,7 @@ def run(args, engine, work, sequence):
             if unloaded != expected_unloads:
                 failures.append(f"{unloaded} old load contexts were unloaded, expected {expected_unloads}")
             kinds = [kind for _, kind in reports]
-            expected_kinds = ["swap" if token == "field" else "delta" for token in sequence]
+            expected_kinds = ["swap" if swap else "delta" for swap in swaps]
             if kinds != expected_kinds:
                 failures.append(f"the engine applied the saves as {kinds}, expected {expected_kinds}")
     finally:

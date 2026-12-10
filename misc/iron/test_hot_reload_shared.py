@@ -4,13 +4,15 @@
 Starts a headless editor on a small C# project (IRON_CSHARP_HOT_RELOAD=1, the in-process compiler) and has it run the project, so the game is a
 debug session of that editor. Then saves edits and checks, from the output of both processes:
 
+  first   the first save: the editor's compiler has not yet delivered anything, so its build replaces the one the game started from (a swap).
   body    a method body changes: the game runs the new code (a delta).
   field   a field is added: the game gets a new assembly (a swap).
   error   a compile error: the editor compiles once and reports it, the game keeps running the last good code.
   fix     the next save recovers.
 
 Every save must be compiled exactly once, by the editor (`C# hot reload: compiled ... [pid N]`); the games print no such line. With --instances 2
-the editor runs two games and both must pick up every save. A last phase starts the game without an editor: it keeps its own compiler.
+the editor runs two games and both must pick up every save. A last phase starts the game without an editor: it keeps its own compiler, leaves the unedited game alone for a while (it must not be reloaded)
+and then does the same first swap and a delta.
 Prints HRS_TEST_PASS.
 """
 
@@ -36,6 +38,7 @@ ROOT = HERE.parents[1]
 STATE = re.compile(r"HRS_STATE pid=(\d+) version=(\d+) fields=(\d+) mvid=(\w+)(?: ctx=(\S+))?")
 COMPILED = re.compile(r"C# hot reload: compiled (\w+) .*\[pid (\d+)\]")
 FOLLOWING = re.compile(r"C# hot reload: following the editor's compiler .*\[pid (\d+)\]")
+IDLE_SECONDS = 8  # how long a game nobody edits runs with its compiler ready
 FILES = ("HotShared.cs", "EditorProbe.cs")
 
 
@@ -240,7 +243,7 @@ def editor_phase(args, editor, project, sources, games):
         failures.append(f"before the first save the editor compiled {settled}: expected one structural baseline compile and no extra swap")
     print(f"HRS_STEP first-play: editor compiled {settled} before the first save")
 
-    steps = [("body", 2, 0, False), ("field", 3, 1, False), ("error", 4, 1, True), ("fix", 5, 1, False)]
+    steps = [("first", 2, 0, False), ("body", 3, 0, False), ("field", 4, 1, False), ("error", 5, 1, True), ("fix", 6, 1, False)]
     version, fields = 1, 0
     for name, new_version, new_fields, error in steps:
         before = snapshot()
@@ -261,6 +264,8 @@ def editor_phase(args, editor, project, sources, games):
                 _, field_count, mvid = editor.latest()[g]
                 if name == "field" and (field_count != fields_before[g] + 1 or mvid == mvids[g]):
                     failures.append(f"{name}: game {g} has {field_count} fields (was {fields_before[g]}) and mvid changed: {mvid != mvids[g]}")
+                if name == "first" and (mvid != mvids[g]) != (not args.separate_roots):
+                    failures.append(f"{name}: game {g} {'did not swap' if not args.separate_roots else 'swapped'} its assembly for the first save")
                 if name == "body" and mvid != mvids[g]:
                     failures.append(f"{name}: game {g} swapped its assembly for a method body edit")
             version, fields = new_version, new_fields
@@ -271,7 +276,7 @@ def editor_phase(args, editor, project, sources, games):
             failures.append(f"{name}: the editor compiled {len(editor_new)} times for one save: {editor_new}")
         if others:
             failures.append(f"{name}: another process compiled: {others}")
-        expected = {"body": "Delta", "field": "Structural", "error": "Failed", "fix": None}[name]
+        expected = {"first": "Delta" if args.separate_roots else "Structural", "body": "Delta", "field": "Structural", "error": "Failed", "fix": None}[name]
         if expected and editor_new and editor_new[0] != expected:
             failures.append(f"{name}: compile kind {editor_new[0]}, expected {expected}")
         print(f"HRS_STEP {name}: editor compiled {editor_new}, games compiled {others or 'nothing'}")
@@ -291,15 +296,26 @@ def standalone_phase(base, env, work, project, sources):
         game.wait(lambda: any("in-process compiler ready" in line for line in game.snapshot()) and game.latest(), "the standalone game's compiler", 240)
         (pid,) = game.latest()
         initial = game.latest()[pid][2]
-        game.wait(lambda: game.latest()[pid][2] != initial, "the baseline swap", 120)
+        # Nobody edits the game: it must not be swapped (issue #298), whatever its compiler built.
+        time.sleep(IDLE_SECONDS)
+        if game.latest()[pid][2] != initial or any("C# hot reload Applied" in line for line in game.snapshot()):
+            failures.append("standalone: a game nobody edited was reloaded")
         before = len(game.compiles().get(pid, []))
         for file, text in render(sources, 6, 0).items():
             (project / file).write_text(text)
         game.wait(lambda: game.latest()[pid][0] == 6, "the standalone game to run version 6", 120)
         time.sleep(1.5)
-        compiled = len(game.compiles().get(pid, [])) - before
-        if compiled != 1:
-            failures.append(f"standalone: the game compiled {compiled} times for one save")
+        compiled = game.compiles().get(pid, [])[before:]
+        if compiled != ["Structural"] or game.latest()[pid][2] == initial:
+            failures.append(f"standalone: the first save compiled {compiled} and the game's assembly changed: {game.latest()[pid][2] != initial}; expected one structural swap")
+        adopted = game.latest()[pid][2]
+        for file, text in render(sources, 7, 0).items():
+            (project / file).write_text(text)
+        game.wait(lambda: game.latest()[pid][0] == 7, "the standalone game to run version 7", 120)
+        time.sleep(1.5)
+        compiled = len(game.compiles().get(pid, [])) - before - 1
+        if compiled != 1 or game.latest()[pid][2] != adopted:
+            failures.append(f"standalone: the second save compiled {compiled} times or swapped the assembly; expected one delta")
         if any("following the editor" in line for line in game.snapshot()):
             failures.append("standalone: a game without an editor followed one")
         print(f"HRS_STEP standalone: the game compiled {compiled} time(s) for one save")

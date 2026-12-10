@@ -90,6 +90,11 @@ loads the plain way with a warning. Settings reach the game through environment 
   the game). The game applies what it receives and never compiles.
 - Several running games each follow the same compiler. A game that connects late (or lost a message) is sent the newest complete generation and the deltas
   made since; a delta that arrives out of order triggers a resync. A game that cannot apply a delta asks the editor for one complete assembly.
+- The compiler builds the project once at start-up (warm-up, diagnostics, the `ZHR0001` generator check) and delivers nothing: a game nobody edits is never
+  swapped. The game runs the build it started from, and a delta needs the compiler's own image as its baseline, so the first real change is a complete
+  assembly (a swap, whatever the edit; `CompileGroup.StructuralOnNextChange`, which starts no compile by itself) and every change after it is a delta where
+  possible. The same holds for the editor's compiler and the games that follow it. A first change that fails to compile keeps this pending. The log line
+  `C# hot reload: in-process compiler ready` marks the end of the start-up build.
 - A compile error is reported once, by the editor. The game keeps running its last good code.
 - A game started without an editor, or whose editor does not answer within 10 s, keeps its own compiler (`.build.lock` still serialises such builds).
 - Every compilation logs `C# hot reload: compiled <kind> [pid N]`; a game that follows prints `following the editor's compiler ... this process does not compile`.
