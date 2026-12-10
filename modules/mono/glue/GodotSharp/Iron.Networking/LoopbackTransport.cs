@@ -16,7 +16,7 @@ public sealed class LoopbackNetwork : INetTransportFactory
     public double UnreliableLoss { get; set; }
 
     /// <inheritdoc />
-    public INetTransport CreateServer(NetworkTransportKind kind, int port, int maxClients)
+    public INetTransport CreateServer(NetworkTransportKind kind, int port, int maxClients, TransportSecurity? security = null)
     {
         if (_servers.TryGetValue(port, out var existing) && !existing.Closed)
             throw new InvalidOperationException($"Port {port} is in use");
@@ -26,7 +26,7 @@ public sealed class LoopbackNetwork : INetTransportFactory
     }
 
     /// <inheritdoc />
-    public INetTransport CreateClient(string target)
+    public INetTransport CreateClient(string target, TransportSecurity? security = null)
     {
         int colon = target.LastIndexOf(':');
         int port = int.Parse(target.AsSpan(colon + 1), System.Globalization.CultureInfo.InvariantCulture);

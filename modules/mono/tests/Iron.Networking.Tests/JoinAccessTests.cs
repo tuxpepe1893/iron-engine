@@ -51,7 +51,10 @@ internal static partial class SessionTests
         Check(!JoinAccess.CanJoin((LobbyPrivacy)42, false, out reason) && reason == JoinAccess.PrivateDenial, "unknown privacy is treated as private");
 
         var access = new JoinAccess { Privacy = LobbyPrivacy.Private, Password = "pw" };
-        Check(access.HasPassword && access.CheckPassword("pw") && !access.CheckPassword("PW") && !access.CheckPassword(null), "password check");
+        var nonce = new byte[] { 1, 2, 3 };
+        Check(access.HasPassword && access.CheckProof(JoinAccess.MakeProof("pw", access.PasswordSalt, nonce), nonce)
+            && !access.CheckProof(JoinAccess.MakeProof("PW", access.PasswordSalt, nonce), nonce) && !access.CheckProof(Array.Empty<byte>(), nonce)
+            && !access.CheckProof(JoinAccess.MakeProof("pw", access.PasswordSalt, nonce), new byte[] { 9 }), "password proofs answer one challenge");
 
         string token = JoinAccess.NewToken();
         Check(JoinAccess.IsWellFormedToken(token) && !JoinAccess.IsWellFormedToken("short") && !JoinAccess.IsWellFormedToken("bad token with spaces!!"), "invite code format");

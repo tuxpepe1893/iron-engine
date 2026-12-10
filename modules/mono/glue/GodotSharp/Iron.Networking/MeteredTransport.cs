@@ -9,10 +9,11 @@ namespace Iron.Networking;
 /// </summary>
 internal sealed class MeteredTransportFactory(INetTransportFactory inner, Func<double> now, Action<byte, int, bool> observer) : INetTransportFactory
 {
-    public INetTransport CreateServer(NetworkTransportKind kind, int port, int maxClients) =>
-        new MeteredTransport(inner.CreateServer(kind, port, maxClients), now, observer);
+    public INetTransport CreateServer(NetworkTransportKind kind, int port, int maxClients, TransportSecurity? security = null) =>
+        new MeteredTransport(inner.CreateServer(kind, port, maxClients, security), now, observer);
 
-    public INetTransport CreateClient(string target) => new MeteredTransport(inner.CreateClient(target), now, observer);
+    public INetTransport CreateClient(string target, TransportSecurity? security = null) =>
+        new MeteredTransport(inner.CreateClient(target, security), now, observer);
 }
 
 internal sealed class MeteredTransport : INetTransport, INetTransportListener

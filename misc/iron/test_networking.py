@@ -12,6 +12,8 @@ implementation: pass --webrtc-extension with the addons/webrtc_native folder of 
 WebRTCPeerConnectionLoopback connections), which needs no extension.
 --suite=leave-together runs an ENet server and three client transports in one process; two clients close in the same
 frame and the server must not log send errors for the peer whose disconnect it has not been told about yet.
+--suite=encryption runs ENet over DTLS and WebSocket over TLS in one process: a generated self-signed certificate, clients that pin it or
+accept any certificate connect; clients that trust only the system, pin another certificate or speak plain ENet do not.
 --suite=dedicated-server starts the project with --dedicated-server and --server-* options, joins it with clients
 and drives its console over stdin (status, kick, ban, unban, quit), then runs `iron server --wait` through the CLI.
 --suite=mount-files runs GodotNetworkWorld.MountFiles in one process: network files that collide with a game file (data and
@@ -45,6 +47,9 @@ from engine_defaults import default_engine
 from godot_debugger import FakeEditor
 
 HERE = Path(__file__).resolve().parent
+# The engine logs this for every client the encryption suite expects to be refused (wrong certificate, plain peer).
+REFUSED_HANDSHAKE = "ERROR: TLS handshake error:"
+
 PROJECT_FILES = (
     "project.iron",
     "NetTest.csproj",
@@ -53,6 +58,7 @@ PROJECT_FILES = (
     "NetBall.cs",
     "WebRtcLoopbackTest.cs",
     "LeaveTogetherTest.cs",
+    "EncryptionTest.cs",
     "MountFilesTest.cs",
     "game_data.json",
     "Level.tscn",
@@ -87,6 +93,18 @@ SINGLE_SUITES = {
         ("unavailable-reported", "connect", "packets", "address", "kick", "client-close", "connect-failed", "rejoin"),
     ),
     "leave-together": ("leave", ("connect", "leave-together", "stayer-notified")),
+    "encryption": (
+        "encryption",
+        (
+            "dtls-pinned",
+            "dtls-unverified",
+            "dtls-other-certificate",
+            "dtls-system-trust",
+            "dtls-plain-client",
+            "wss-pinned",
+            "wss-system-trust",
+        ),
+    ),
     "mount-files": (
         "mount",
         (
@@ -745,7 +763,10 @@ def main():
             failures.append(f"{p.role}: did not finish")
         failures += [line for line in p.lines if line.startswith("NET_FAIL")]
         failures += [
-            f"{p.role}: {line}" for line in p.lines if line.startswith("ERROR:") or line.startswith("SCRIPT ERROR:")
+            f"{p.role}: {line}"
+            for line in p.lines
+            if (line.startswith("ERROR:") or line.startswith("SCRIPT ERROR:"))
+            and not (args.suite == "encryption" and line.startswith(REFUSED_HANDSHAKE))
         ]
         if p.proc.returncode not in (0, None) and not timed_out and p.role not in killed:
             failures.append(f"{p.role}: exit code {p.proc.returncode}")

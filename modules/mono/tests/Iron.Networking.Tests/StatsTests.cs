@@ -92,12 +92,12 @@ internal static partial class SessionTests
             Networking.FakeLag = 20;
             Networking.FakeJitter = 200;
             log.Clear();
-            host.Run(() =>
+            // One send per step: sent in one burst, reliable ordering would clamp every delay to the largest so far.
+            for (int i = 0; i < 30; i++)
             {
-                var to = Connection.All.First(c => c.Name == "alice");
-                for (int i = 0; i < 30; i++)
-                    to.SendMessage(new Beep(i, 0));
-            });
+                host.Run(() => Connection.All.First(c => c.Name == "alice").SendMessage(new Beep(i, 0)));
+                lan.Step();
+            }
             lan.Pump(1.0);
             Check(log.Count == 30 && log.Select(l => int.Parse(l.Split(':')[1])).SequenceEqual(Enumerable.Range(0, 30)), "reliable messages arrive in order despite jitter");
             float jitter = host.Run(() => Connection.All.First(c => c.Name == "alice").Stats.Jitter);

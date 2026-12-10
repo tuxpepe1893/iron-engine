@@ -37,7 +37,7 @@ internal sealed partial class NetworkSystem
     internal MigrationPhase Migration => _migration;
 
     /// <summary>Whether leaving hands the game to another peer.</summary>
-    internal bool CanHandoffHost() => IsHost && !Config.DedicatedServer && !Config.DestroyWhenHostLeaves;
+    internal bool CanHandoffHost() => IsHost && !Config.DedicatedServer && !Config.DestroyWhenHostLeaves && !Config.Encrypted;
 
     /// <summary>Earliest fully connected peer that can listen takes over.</summary>
     private Connection? PickSuccessor() => _connectionList

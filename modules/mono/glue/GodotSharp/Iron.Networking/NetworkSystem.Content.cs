@@ -284,7 +284,7 @@ internal sealed partial class NetworkSystem
 
     /// <summary>Messages a client handles even while it holds the rest back for a download or scene load.</summary>
     private static bool IsImmediateClientMessage(byte type) =>
-        (MsgType)type is MsgType.FileData or MsgType.FileError or MsgType.Kick or MsgType.Reject;
+        (MsgType)type is MsgType.FileData or MsgType.FileError or MsgType.Kick or MsgType.Reject or MsgType.Challenge;
 
     private void OnContentTableChanged(string key)
     {

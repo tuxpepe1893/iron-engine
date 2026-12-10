@@ -41,6 +41,8 @@ public sealed class DedicatedServerOptions
         "--server-max-players=<n>           player slots (the server takes none)\n" +
         "--server-password=<text>           password joiners must send\n" +
         "--server-transport=<kind>          enet (default), websocket or webrtc\n" +
+        "--server-encrypt                   encrypt connections (DTLS for enet, TLS for websocket)\n" +
+        "--server-cert=<path> --server-key=<path>  certificate and key (default user://iron_server.crt/.key, self-signed on first use)\n" +
         "--server-private                   do not answer LAN lobby queries\n" +
         "--server-client-invites            let players invite others past the password (off by default)\n" +
         "--server-data=<key>=<value>        lobby data (repeatable)\n" +
@@ -96,6 +98,16 @@ public sealed class DedicatedServerOptions
                     break;
                 case "--server-password":
                     options.Lobby.Password = value ?? throw new ArgumentException($"{name} needs a value: {name}=<value>");
+                    break;
+                case "--server-encrypt":
+                    Flag(name, value);
+                    options.Lobby.Encrypted = true;
+                    break;
+                case "--server-cert":
+                    options.Lobby.Security = options.Lobby.Security with { CertificatePath = Required(name, value) };
+                    break;
+                case "--server-key":
+                    options.Lobby.Security = options.Lobby.Security with { KeyPath = Required(name, value) };
                     break;
                 case "--server-transport":
                     options.Lobby.Transport = Required(name, value).ToLowerInvariant() switch
@@ -208,7 +220,7 @@ public static class ServerConsole
 
     private static readonly HashSet<string> BuiltIn = new(StringComparer.OrdinalIgnoreCase)
     {
-        "help", "status", "netstats", "netsim", "disconnect", "addempty", "kick", "ban", "unban", "bans", "grant", "revoke", "password", "invite", "maxplayers", "name", "set", "quit",
+        "help", "status", "netstats", "netsim", "disconnect", "addempty", "say", "kick", "ban", "unban", "bans", "grant", "revoke", "password", "invite", "maxplayers", "name", "set", "quit",
     };
 
     /// <summary>Split a console line into words; double quotes group words.</summary>
@@ -266,6 +278,7 @@ public static class ServerConsole
                 "unban" => Unban(args),
                 _ when NetworkSystem.Current is not { IsSessionActive: true, IsHost: true } => $"'{name}' needs a hosted lobby",
                 "addempty" => AddEmpty(args),
+                "say" => Say(args),
                 "kick" => Kick(args),
                 "ban" => Ban(args),
                 "grant" => Grant(args, true),
@@ -292,6 +305,7 @@ public static class ServerConsole
         text.AppendLine("netsim [lag|jitter <ms>] [loss|dup <%>] | off  simulate bad network conditions");
         text.AppendLine("disconnect                       leave the session");
         text.AppendLine("addempty [n]                     add n connections with no peer, to fill the lobby");
+        text.AppendLine("say <text>                       send a chat notice to every player");
         text.AppendLine("kick <player> [reason]           disconnect a player");
         text.AppendLine("ban <player|address> [reason]    kick and refuse the name and address");
         text.AppendLine("unban <name|address>             lift a ban");
@@ -399,6 +413,14 @@ public static class ServerConsole
     }
 
     private static string Reason(string[] args, int from, string fallback) => args.Length > from ? string.Join(' ', args[from..]) : fallback;
+
+    private static string Say(string[] args)
+    {
+        if (args.Length == 0)
+            return "Usage: say <text>";
+        Chat.Broadcast(string.Join(' ', args));
+        return "";
+    }
 
     private static string Kick(string[] args)
     {

@@ -21,7 +21,7 @@ public sealed class GodotTransportFactory : INetTransportFactory
     public SceneMultiplayer? Multiplayer { get; set; }
 
     /// <inheritdoc />
-    public INetTransport CreateServer(NetworkTransportKind kind, int port, int maxClients)
+    public INetTransport CreateServer(NetworkTransportKind kind, int port, int maxClients, TransportSecurity? security = null)
     {
         if (kind == NetworkTransportKind.WebRTC)
         {
@@ -33,13 +33,15 @@ public sealed class GodotTransportFactory : INetTransportFactory
         if (kind == NetworkTransportKind.WebSocket)
         {
             var webSocket = new WebSocketMultiplayerPeer();
-            error = webSocket.CreateServer(port);
+            error = webSocket.CreateServer(port, "*", security == null ? null : ServerOptions(security));
             peer = webSocket;
         }
         else
         {
             var enet = new ENetMultiplayerPeer();
             error = enet.CreateServer(port, Math.Max(1, maxClients));
+            if (error == Error.Ok && security != null)
+                error = enet.Host.DtlsServerSetup(ServerOptions(security));
             peer = enet;
         }
         if (error != Error.Ok)
@@ -48,7 +50,7 @@ public sealed class GodotTransportFactory : INetTransportFactory
     }
 
     /// <inheritdoc />
-    public INetTransport CreateClient(string target)
+    public INetTransport CreateClient(string target, TransportSecurity? security = null)
     {
         if (WebRtcSignal.IsWebRtcTarget(target))
         {
@@ -60,7 +62,7 @@ public sealed class GodotTransportFactory : INetTransportFactory
         if (target.StartsWith("ws://", StringComparison.OrdinalIgnoreCase) || target.StartsWith("wss://", StringComparison.OrdinalIgnoreCase))
         {
             var webSocket = new WebSocketMultiplayerPeer();
-            error = webSocket.CreateClient(target);
+            error = webSocket.CreateClient(target, target.StartsWith("wss://", StringComparison.OrdinalIgnoreCase) ? ClientOptions(security) : null);
             peer = webSocket;
         }
         else
@@ -68,6 +70,8 @@ public sealed class GodotTransportFactory : INetTransportFactory
             var (address, port) = ParseTarget(target);
             var enet = new ENetMultiplayerPeer();
             error = enet.CreateClient(address, port);
+            if (error == Error.Ok && target.StartsWith(DtlsScheme, StringComparison.OrdinalIgnoreCase))
+                error = enet.Host.DtlsClientSetup(security?.TrustedCertificatePath != null ? security.TrustedCertificateName : address, ClientOptions(security));
             peer = enet;
         }
         if (error != Error.Ok)
@@ -75,10 +79,45 @@ public sealed class GodotTransportFactory : INetTransportFactory
         return new GodotNetTransport(peer, isServer: false, Multiplayer);
     }
 
-    /// <summary>Split <c>host:port</c> or <c>[ipv6]:port</c>. A missing port means <see cref="LobbyConfig.DefaultPort"/>.</summary>
+    private const string DtlsScheme = "dtls://";
+
+    /// <summary>The server's key and certificate; a self-signed pair is written first if the files are missing.</summary>
+    private static TlsOptions ServerOptions(TransportSecurity security)
+    {
+        if (!FileAccess.FileExists(security.CertificatePath) || !FileAccess.FileExists(security.KeyPath))
+        {
+            var crypto = new Crypto();
+            var generated = crypto.GenerateRsa(2048);
+            var certificate = crypto.GenerateSelfSignedCertificate(generated, $"CN={TransportSecurity.SelfSignedName},O=Iron Engine");
+            if (generated.Save(security.KeyPath) != Error.Ok || certificate.Save(security.CertificatePath) != Error.Ok)
+                throw new InvalidOperationException($"Could not write the certificate to {security.CertificatePath} and {security.KeyPath}");
+        }
+        var key = new CryptoKey();
+        var chain = new X509Certificate();
+        if (key.Load(security.KeyPath) != Error.Ok || chain.Load(security.CertificatePath) != Error.Ok)
+            throw new InvalidOperationException($"Could not read the certificate {security.CertificatePath} and key {security.KeyPath}");
+        return TlsOptions.Server(key, chain);
+    }
+
+    /// <summary>The pinned certificate, or any certificate if allowed, or the system's trust store.</summary>
+    private static TlsOptions ClientOptions(TransportSecurity? security)
+    {
+        if (security?.TrustedCertificatePath is { } path)
+        {
+            var trusted = new X509Certificate();
+            if (trusted.Load(path) != Error.Ok)
+                throw new InvalidOperationException($"Could not read the trusted certificate {path}");
+            return TlsOptions.Client(trusted, security.TrustedCertificateName);
+        }
+        return security?.AllowUnverified == true ? TlsOptions.ClientUnsafe() : TlsOptions.Client();
+    }
+
+    /// <summary>Split <c>host:port</c> or <c>[ipv6]:port</c> (with an optional <c>dtls://</c>). A missing port means <see cref="LobbyConfig.DefaultPort"/>.</summary>
     public static (string Address, int Port) ParseTarget(string target)
     {
         target = target.Trim();
+        if (target.StartsWith(DtlsScheme, StringComparison.OrdinalIgnoreCase))
+            target = target[DtlsScheme.Length..];
         if (target.StartsWith('['))
         {
             int close = target.IndexOf(']', StringComparison.Ordinal);

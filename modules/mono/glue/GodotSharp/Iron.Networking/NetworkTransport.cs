@@ -66,14 +66,44 @@ public interface INetTransport
 /// </summary>
 public interface INetTransportFactory
 {
-    /// <summary>Listen for clients.</summary>
-    public INetTransport CreateServer(NetworkTransportKind kind, int port, int maxClients);
+    /// <summary>Listen for clients. A <paramref name="security"/> other than <c>null</c> encrypts the connections (DTLS for ENet, TLS for WebSocket).</summary>
+    public INetTransport CreateServer(NetworkTransportKind kind, int port, int maxClients, TransportSecurity? security = null);
 
     /// <summary>
     /// Connect to a server. <paramref name="target"/> is <c>host:port</c> (ENet), a <c>ws://</c>/<c>wss://</c> URL
-    /// (WebSocket) or a <c>webrtc://</c>/<c>webrtcs://</c> URL (WebRTC, signaling on that host and port).
+    /// (WebSocket) or a <c>webrtc://</c>/<c>webrtcs://</c> URL (WebRTC, signaling on that host and port). A
+    /// <c>dtls://host:port</c> target is ENet over DTLS and <c>wss://</c> is WebSocket over TLS; <paramref name="security"/>
+    /// says whom to trust for those.
     /// </summary>
-    public INetTransport CreateClient(string target);
+    public INetTransport CreateClient(string target, TransportSecurity? security = null);
+}
+
+/// <summary>
+/// Certificates for an encrypted transport. A server uses <see cref="CertificatePath"/> and <see cref="KeyPath"/>
+/// (generated as a self-signed certificate when the files do not exist). A client trusts
+/// <see cref="TrustedCertificatePath"/> if it is set, otherwise accepts any certificate when
+/// <see cref="AllowUnverified"/> is set (encrypted, but anyone can pose as the server), otherwise only certificates
+/// the system trusts.
+/// </summary>
+public sealed record TransportSecurity
+{
+    /// <summary>Name a generated certificate is issued to, and the name a pinned certificate is checked against.</summary>
+    public const string SelfSignedName = "iron-server";
+
+    /// <summary>Server: PEM certificate. Default <c>user://iron_server.crt</c>.</summary>
+    public string CertificatePath { get; init; } = "user://iron_server.crt";
+
+    /// <summary>Server: PEM private key. Default <c>user://iron_server.key</c>.</summary>
+    public string KeyPath { get; init; } = "user://iron_server.key";
+
+    /// <summary>Client: the only certificate (or issuer) to trust, usually a self-signed server certificate copied from the host.</summary>
+    public string? TrustedCertificatePath { get; init; }
+
+    /// <summary>Client: name the trusted certificate must be issued to. Default <see cref="SelfSignedName"/>.</summary>
+    public string TrustedCertificateName { get; init; } = SelfSignedName;
+
+    /// <summary>Client: encrypt without checking the server's certificate.</summary>
+    public bool AllowUnverified { get; init; }
 }
 
 /// <summary>

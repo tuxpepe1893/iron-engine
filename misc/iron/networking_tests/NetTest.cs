@@ -55,6 +55,11 @@ public partial class NetTest : Node, INetworkListener
             AddChild(new LeaveTogetherTest { Port = _port });
             return;
         }
+        if (_role == "encryption")
+        {
+            AddChild(new EncryptionTest { Port = _port });
+            return;
+        }
         if (_role == "mount-files")
         {
             AddChild(new MountFilesTest());

@@ -92,8 +92,18 @@ public static partial class Networking
             return Spawnables.Count == 0 || Spawnables.Contains(scenePath);
     }
 
-    /// <summary>Password sent when joining a password-protected lobby.</summary>
+    /// <summary>
+    /// Password for joining a password-protected lobby. It never leaves this machine: the host sends a random
+    /// challenge and the client answers with a proof derived from the password (see <see cref="JoinAccess"/>).
+    /// </summary>
     public static string Password { get; set; } = "";
+
+    /// <summary>
+    /// Whom to trust when connecting to <c>dtls://</c> and <c>wss://</c> targets: a pinned certificate
+    /// (<see cref="TransportSecurity.TrustedCertificatePath"/>), anything (<see cref="TransportSecurity.AllowUnverified"/>,
+    /// encrypted but open to impersonation) or, by default, only certificates the system trusts.
+    /// </summary>
+    public static TransportSecurity Security { get; set; } = new();
 
     /// <summary>Data sent to the host when joining, readable there with <see cref="Connection.GetUserData"/>.</summary>
     public static Dictionary<string, string> UserData { get; } = new();

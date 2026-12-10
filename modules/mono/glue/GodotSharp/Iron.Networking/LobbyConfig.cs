@@ -36,6 +36,18 @@ public sealed class LobbyConfig
     /// </summary>
     public string Password { get; set; } = "";
 
+    /// <summary>
+    /// Encrypt the connections: DTLS for <see cref="NetworkTransportKind.ENet"/>, TLS for
+    /// <see cref="NetworkTransportKind.WebSocket"/> (not available for WebRTC, which is always encrypted). Players
+    /// connect to <see cref="LobbyInformation.ConnectTarget"/> (<c>dtls://</c> or <c>wss://</c>). The certificate comes
+    /// from <see cref="Security"/>. An encrypted lobby does not migrate to another host: a successor would have a
+    /// different certificate than the one the players trust.
+    /// </summary>
+    public bool Encrypted { get; set; }
+
+    /// <summary>The certificate and key an <see cref="Encrypted"/> lobby uses. Self-signed ones are generated on first use.</summary>
+    public TransportSecurity Security { get; set; } = new();
+
     /// <summary>Port to listen on.</summary>
     public int Port { get; set; } = DefaultPort;
 
@@ -89,9 +101,12 @@ public sealed record LobbyInformation(string Name, string Address, int Port, int
     /// <summary>The transport the lobby listens on.</summary>
     public NetworkTransportKind Transport { get; init; } = NetworkTransportKind.ENet;
 
+    /// <summary>Whether the lobby encrypts its connections (<see cref="LobbyConfig.Encrypted"/>).</summary>
+    public bool Encrypted { get; init; }
+
     /// <summary>
     /// The string to pass to <see cref="Networking.Connect(string)"/>: <c>host:port</c>, <c>ws://host:port</c> or
-    /// <c>webrtc://host:port</c> depending on <see cref="Transport"/>.
+    /// <c>webrtc://host:port</c> depending on <see cref="Transport"/> (<c>dtls://</c> or <c>wss://</c> when <see cref="Encrypted"/>).
     /// </summary>
     public string ConnectTarget
     {
@@ -100,9 +115,9 @@ public sealed record LobbyInformation(string Name, string Address, int Port, int
             string host = Address.Contains(':', StringComparison.Ordinal) ? $"[{Address}]" : Address;
             return Transport switch
             {
-                NetworkTransportKind.WebSocket => $"ws://{host}:{Port}",
+                NetworkTransportKind.WebSocket => $"{(Encrypted ? "wss" : "ws")}://{host}:{Port}",
                 NetworkTransportKind.WebRTC => $"webrtc://{host}:{Port}",
-                _ => $"{host}:{Port}",
+                _ => $"{(Encrypted ? "dtls://" : "")}{host}:{Port}",
             };
         }
     }
