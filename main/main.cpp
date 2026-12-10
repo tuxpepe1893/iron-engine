@@ -3222,7 +3222,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 		// The project setting is not validated against the display server, and a driver from the command line
 		// was only checked against all display servers. Fall back to the native OpenGL driver instead of failing.
-		if (DisplayServer::get_create_function_name(display_driver_idx) != "headless") {
+		if (String(DisplayServer::get_create_function_name(display_driver_idx)) != "headless") {
 			const Vector<String> display_server_drivers = DisplayServer::get_create_function_rendering_drivers(display_driver_idx);
 			if (!display_server_drivers.is_empty() && !display_server_drivers.has(rendering_driver)) {
 				const String fallback_driver = display_server_drivers.has(RenderingDriverNames::get_fallback_driver()) ? RenderingDriverNames::get_fallback_driver() : display_server_drivers[0];

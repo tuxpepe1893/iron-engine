@@ -358,38 +358,6 @@ void ScriptTextEditor::_show_errors_panel(bool p_show) {
 	errors_panel->set_visible(p_show);
 }
 
-bool ScriptTextEditor::_warning_clicked(const Variant &p_line) {
-	if (CodeEditorBase::_warning_clicked(p_line)) {
-		return true;
-	} else if (p_line.get_type() == Variant::DICTIONARY) {
-		Dictionary meta = p_line.operator Dictionary();
-		const int line = meta["line"].operator int64_t();
-		const String code = meta["code"].operator String();
-		const String quote_style = EDITOR_GET("text_editor/completion/use_single_quotes") ? "'" : "\"";
-
-		CodeEdit *text_editor = code_editor->get_text_editor();
-		String prev_line = line > 0 ? text_editor->get_line(line - 1) : "";
-		if (prev_line.contains("@warning_ignore")) {
-			const int closing_bracket_idx = prev_line.find_char(')');
-			const String text_to_insert = ", " + code.quote(quote_style);
-			text_editor->insert_text(text_to_insert, line - 1, closing_bracket_idx);
-		} else {
-			const int indent = text_editor->get_indent_level(line) / text_editor->get_indent_size();
-			String annotation_indent;
-			if (!text_editor->is_indent_using_spaces()) {
-				annotation_indent = String("\t").repeat(indent);
-			} else {
-				annotation_indent = String(" ").repeat(text_editor->get_indent_size() * indent);
-			}
-			text_editor->insert_line_at(line, annotation_indent + "@warning_ignore(" + code.quote(quote_style) + ")");
-		}
-
-		_validate_script();
-		return true;
-	}
-	return false;
-}
-
 void ScriptTextEditor::_error_clicked(const Variant &p_line) {
 	if (p_line.get_type() == Variant::INT) {
 		goto_line_centered(p_line.operator int64_t());
@@ -1008,20 +976,8 @@ void ScriptTextEditor::_update_warnings() {
 	}
 
 	// Add script warnings.
-	warnings_panel->push_table(3);
+	warnings_panel->push_table(2);
 	for (const EditorLanguage::Warning &w : warnings) {
-		Dictionary ignore_meta;
-		ignore_meta["line"] = w.start_line - 1;
-		ignore_meta["code"] = w.string_code.to_lower();
-		warnings_panel->push_cell();
-		warnings_panel->push_meta(ignore_meta);
-		warnings_panel->push_color(
-				warnings_panel->get_theme_color(SNAME("accent_color"), EditorStringName(Editor)).lerp(warnings_panel->get_theme_color(SNAME("mono_color"), EditorStringName(Editor)), 0.5f));
-		warnings_panel->add_text(TTR("[Ignore]"));
-		warnings_panel->pop(); // Color.
-		warnings_panel->pop(); // Meta ignore.
-		warnings_panel->pop(); // Cell.
-
 		warnings_panel->push_cell();
 		warnings_panel->push_meta(w.start_line - 1);
 		warnings_panel->push_color(warnings_panel->get_theme_color(SNAME("warning_color"), EditorStringName(Editor)));

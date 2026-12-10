@@ -77,7 +77,7 @@ inline void handshake(MCPProtocol &p_protocol) {
 	Dictionary notification;
 	notification["jsonrpc"] = "2.0";
 	notification["method"] = "notifications/initialized";
-	p_protocol.process_string(JSON::stringify(notification));
+	CHECK(p_protocol.process_string(JSON::stringify(notification)).is_empty());
 }
 
 inline Dictionary call_tool(MCPProtocol &p_protocol, const String &p_name, const Dictionary &p_arguments) {

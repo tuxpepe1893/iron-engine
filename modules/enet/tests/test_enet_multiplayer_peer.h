@@ -97,7 +97,7 @@ TEST_CASE("[ENetConnection] check_events drains queued events on loopback") {
 
 	bool connected = false;
 	for (int i = 0; i < 200 && !connected; i++) {
-		Array s = server->call("service", 5);
+		server->call("service", 5);
 		Array c = client->call("service", 5);
 		connected = int(c[0]) == EVENT_CONNECT;
 	}

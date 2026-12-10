@@ -165,7 +165,6 @@ protected:
 	void _set_theme_for_script();
 	void _show_errors_panel(bool p_show);
 	void _error_clicked(const Variant &p_line);
-	virtual bool _warning_clicked(const Variant &p_line) override;
 	void _on_mouse_exited();
 
 	bool _is_valid_color_info(const Dictionary &p_info);

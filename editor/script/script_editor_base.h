@@ -282,7 +282,7 @@ protected:
 	virtual void _code_complete_script(const String &p_code, List<EditorLanguage::CompletionOption> *r_options, bool &r_force) = 0;
 
 	void _show_warnings_panel(bool p_show);
-	virtual bool _warning_clicked(const Variant &p_line);
+	void _warning_clicked(const Variant &p_line);
 
 	virtual void _make_context_menu(bool p_selection, bool p_foldable, const Vector2 &p_position = Vector2(0, 0), bool p_show = true) override;
 

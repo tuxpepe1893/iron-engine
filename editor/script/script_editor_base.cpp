@@ -827,12 +827,10 @@ void CodeEditorBase::_show_warnings_panel(bool p_show) {
 	warnings_panel->set_visible(p_show);
 }
 
-bool CodeEditorBase::_warning_clicked(const Variant &p_line) {
+void CodeEditorBase::_warning_clicked(const Variant &p_line) {
 	if (p_line.get_type() == Variant::INT) {
 		goto_line_centered(p_line.operator int64_t());
-		return true;
 	}
-	return false;
 }
 
 void CodeEditorBase::_make_context_menu(bool p_selection, bool p_foldable, const Vector2 &p_position, bool p_show) {
