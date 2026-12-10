@@ -108,7 +108,7 @@ public:
 
 	/* MATERIAL API */
 
-	bool owns_material(RID p_rid) { return material_owner.owns(p_rid); }
+	virtual bool owns_material(RID p_rid) override { return material_owner.owns(p_rid); }
 
 	virtual RID material_allocate() override;
 	virtual void material_initialize(RID p_rid) override;
@@ -122,11 +122,11 @@ public:
 
 	virtual void material_set_next_pass(RID p_material, RID p_next_material) override;
 
-	virtual bool material_is_animated(RID p_material) override { return false; }
-	virtual bool material_casts_shadows(RID p_material) override { return false; }
+	virtual bool material_is_animated(RID p_material) override;
+	virtual bool material_casts_shadows(RID p_material) override;
 
 	virtual void material_get_instance_shader_parameters(RID p_material, List<InstanceShaderParam> *r_parameters) override;
-	virtual void material_update_dependency(RID p_material, DependencyTracker *p_instance) override {}
+	virtual void material_update_dependency(RID p_material, DependencyTracker *p_instance) override;
 };
 
 } // namespace RendererDummy
