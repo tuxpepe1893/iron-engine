@@ -93,7 +93,7 @@ public partial class EncryptionTest : Node
         var renewed = new GodotTransportFactory { Multiplayer = new SceneMultiplayer() }.CreateServer(NetworkTransportKind.ENet, Port + 20, 4, new TransportSecurity { CertificatePath = CertificateC, KeyPath = KeyC });
         renewed.Close();
         string current = FileAccess.GetFileAsString(CertificateC);
-        if (current == expired || CertificateValidity.Problem(current, DateTimeOffset.UtcNow, out _) != null)
+        if (current == expired || System.Security.Cryptography.X509Certificates.X509Certificate2.CreateFromPem(current).NotAfter < DateTime.Now)
         {
             Fail("an expired generated certificate was not replaced by a valid one");
             return false;

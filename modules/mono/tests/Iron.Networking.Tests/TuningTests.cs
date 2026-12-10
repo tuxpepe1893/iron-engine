@@ -170,6 +170,7 @@ internal static partial class SessionTests
         string ours = $"CN={TransportSecurity.SelfSignedName},O=Iron Engine";
         Check(CertificateValidity.Problem(CertificatePem(ours, now.AddYears(-1), now.AddYears(1)), now, out bool generated) == null && generated, "a valid certificate of ours passes");
         Check(CertificateValidity.Problem(CertificatePem(ours, now.AddYears(-3), now.AddYears(-1)), now, out generated) == "expired on 2025-12-10" && generated, "an expired one is named as ours, so it can be replaced");
+        Check(CertificateValidity.Problem(CertificatePem($"O=Iron Engine,CN={TransportSecurity.SelfSignedName}", now.AddYears(-3), now.AddYears(-1)), now, out generated) != null && generated, "whatever the order of the name's parts");
         Check(CertificateValidity.Problem(CertificatePem("CN=my-server", now.AddYears(-3), now.AddYears(-1)), now, out generated) == "expired on 2025-12-10" && !generated, "an expired one of the user's is not ours to replace");
         Check(CertificateValidity.Problem(CertificatePem(ours, now.AddYears(1), now.AddYears(2)), now, out _) == "is not valid before 2027-12-10", "one that is not valid yet is reported too");
         Check(CertificateValidity.Problem("not a certificate", now, out _) == null, "what cannot be read here is left to the engine to report");

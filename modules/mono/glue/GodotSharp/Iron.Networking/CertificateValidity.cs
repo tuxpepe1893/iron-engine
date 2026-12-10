@@ -30,8 +30,10 @@ internal static class CertificateValidity
         }
         using (certificate)
         {
+            // Whatever order the writer put the name parts in.
             generatedByIron = certificate.Subject == certificate.Issuer
-                && certificate.Subject.Replace(" ", "", StringComparison.Ordinal) == $"CN={TransportSecurity.SelfSignedName},O=IronEngine";
+                && certificate.GetNameInfo(X509NameType.SimpleName, false) == TransportSecurity.SelfSignedName
+                && certificate.Subject.Contains("O=Iron Engine", StringComparison.Ordinal);
             if (now > certificate.NotAfter)
                 return "expired on " + certificate.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             if (now < certificate.NotBefore)
