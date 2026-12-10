@@ -16,6 +16,8 @@ frame and the server must not log send errors for the peer whose disconnect it h
 accept any certificate connect; clients that trust only the system, pin another certificate or speak plain ENet do not.
 --suite=dedicated-server starts the project with --dedicated-server and --server-* options, joins it with clients
 and drives its console over stdin (status, kick, ban, unban, quit), then runs `iron server --wait` through the CLI.
+--suite=compression runs two ENet connections in one process, one with Networking.Compression on and one off, sends the same state-like
+  packets over both and checks they arrive intact and that the compressed link used under half the wire bytes (ENet's own counters).
 --suite=mount-files runs GodotNetworkWorld.MountFiles in one process: network files that collide with a game file (data and
 scene) must never replace it, not even when the host sends the path again with other content.
 --suite=net-tools starts a dedicated server and a client with --net-console and drives the network console of both over stdin:
@@ -58,6 +60,7 @@ PROJECT_FILES = (
     "NetBall.cs",
     "WebRtcLoopbackTest.cs",
     "LeaveTogetherTest.cs",
+    "CompressionTest.cs",
     "EncryptionTest.cs",
     "MountFilesTest.cs",
     "game_data.json",
@@ -105,6 +108,7 @@ SINGLE_SUITES = {
             "wss-system-trust",
         ),
     ),
+    "compression": ("compression", ("compressed-intact", "plain-intact", "smaller-on-the-wire")),
     "mount-files": (
         "mount",
         (

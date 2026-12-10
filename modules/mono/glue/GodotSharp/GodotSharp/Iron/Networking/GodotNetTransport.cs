@@ -40,6 +40,8 @@ public sealed class GodotTransportFactory : INetTransportFactory
         {
             var enet = new ENetMultiplayerPeer();
             error = enet.CreateServer(port, Math.Max(1, maxClients));
+            if (error == Error.Ok && Networking.Compression)
+                enet.Host.Compress(ENetConnection.CompressionMode.Zstd);
             if (error == Error.Ok && security != null)
                 error = enet.Host.DtlsServerSetup(ServerOptions(security));
             peer = enet;
@@ -70,6 +72,8 @@ public sealed class GodotTransportFactory : INetTransportFactory
             var (address, port) = ParseTarget(target);
             var enet = new ENetMultiplayerPeer();
             error = enet.CreateClient(address, port);
+            if (error == Error.Ok && Networking.Compression)
+                enet.Host.Compress(ENetConnection.CompressionMode.Zstd);
             if (error == Error.Ok && target.StartsWith(DtlsScheme, StringComparison.OrdinalIgnoreCase))
                 error = enet.Host.DtlsClientSetup(security?.TrustedCertificatePath != null ? security.TrustedCertificateName : address, ClientOptions(security));
             peer = enet;

@@ -350,6 +350,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         }
         _sentPackets.Remove(connection.Id);
         _clocks.Remove(connection.Id);
+        _budgets.Remove(connection.Id);
         if (connection != LocalConnection)
             FailRequestsTo(connection.Id, $"{connection} left the session");
         _uploads.Remove(connection.Id);

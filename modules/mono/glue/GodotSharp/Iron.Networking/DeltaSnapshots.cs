@@ -100,12 +100,19 @@ internal sealed class ConnectionObjectState
     public long[] Sent = Array.Empty<long>();
     public double[] SentAt = Array.Empty<double>();
 
+    /// <summary>When a value of this object last went to the connection (congestion ordering: least recently served first).</summary>
+    public double LastSentAt = double.MinValue;
+
+    private long _settledChange = -1;
+    private ushort _settledVersion;
+
     public void Reset(LocalSnapshotState local)
     {
         ClearGeneration = local.ClearGeneration;
         Resets = Interlocked.Increment(ref _nextReset);
         Array.Clear(Acked);
         Array.Clear(Sent);
+        _settledChange = -1;
     }
 
     public void EnsureSize(int count)
@@ -127,11 +134,47 @@ internal sealed class ConnectionObjectState
         return entry.Change > Sent[entry.Index] || now - SentAt[entry.Index] >= resendTime;
     }
 
+    /// <summary>
+    /// Whether the connection acknowledged everything of <paramref name="local"/> the last time it was checked and nothing
+    /// changed since, so the object can be skipped without looking at its entries.
+    /// </summary>
+    public bool IsSettled(LocalSnapshotState local) =>
+        _settledChange == local.LastChange && _settledVersion == local.Version && ClearGeneration == local.ClearGeneration;
+
+    public void Settle(LocalSnapshotState local)
+    {
+        _settledChange = local.LastChange;
+        _settledVersion = local.Version;
+    }
+
     public void MarkSent(LocalSnapshotState.Entry entry, double now)
     {
+        LastSentAt = now;
         EnsureSize(entry.Index + 1);
         Sent[entry.Index] = entry.Change;
         SentAt[entry.Index] = now;
+    }
+}
+
+/// <summary>
+/// How much state one connection may be sent: a bucket that refills at <see cref="Networking.SendRate"/> and is
+/// drained by the packets sent. Ported idea: s&amp;box Networking.SendRate and MaxOutgoingMessagesPerTick.
+/// </summary>
+internal sealed class SendBudget
+{
+    public double Credit;
+    public double LastRefill;
+
+    /// <summary>Whether the last tick stopped sending because the budget ran out (so the next orders by waiting time).</summary>
+    public bool Congested;
+
+    public void Refill(double now)
+    {
+        double perSecond = Math.Clamp(Networking.SendRate, 1, 1024 * 1024) * 1024.0;
+        double elapsed = Math.Clamp(now - LastRefill, 0, 1.0);
+        LastRefill = now;
+        // Capped at two ticks' worth (and never less than two packets) so a pause does not save up a burst.
+        Credit = Math.Min(Credit + perSecond * elapsed, Math.Max(perSecond * 2.0 / Math.Clamp(Networking.UpdateRate, 1, 500), NetworkSystem.MaxDeltaPacket * 2));
     }
 }
 
@@ -178,6 +221,13 @@ internal sealed class ClockOffset
     private bool _known;
     private double _offset;
     private double _lastSample;
+    private double _jitter;
+
+    /// <summary>
+    /// How late packets arrive beyond the fastest ones seen, in seconds: rises quickly with a late packet and falls
+    /// slowly, so it tracks the high end of the arrival variation. 0 when no packet arrived for two seconds.
+    /// </summary>
+    public double Jitter(double localNow) => localNow - _lastSample > 2.0 ? 0 : _jitter;
 
     /// <summary>Remote time mapped onto the local clock.</summary>
     public double ToLocal(double remoteTime) => remoteTime + _offset;
@@ -196,8 +246,14 @@ internal sealed class ClockOffset
             double elapsed = Math.Max(0, localNow - _lastSample);
             _offset = Math.Min(sample, _offset + elapsed * 0.02);
         }
+        double late = localNow - remoteTime - _offset;
+        _jitter += (late - _jitter) * (late > _jitter ? 0.25 : 0.02);
         _lastSample = localNow;
     }
 
-    public void Reset() => _known = false;
+    public void Reset()
+    {
+        _known = false;
+        _jitter = 0;
+    }
 }

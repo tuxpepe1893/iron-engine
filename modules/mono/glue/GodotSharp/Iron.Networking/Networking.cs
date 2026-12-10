@@ -59,8 +59,43 @@ public static partial class Networking
     /// <summary>Network ticks per second for synchronized members. Default 60.</summary>
     public static float UpdateRate { get; set; } = 60f;
 
-    /// <summary>How far in the past proxies render interpolated values, in seconds. Default 0.1.</summary>
-    public static double InterpolationTime { get; set; } = 0.1;
+    /// <summary>
+    /// How far in the past proxies render interpolated values, in seconds. By default it follows the network: two
+    /// update intervals (<c>2 / UpdateRate</c>) plus the measured arrival jitter, so it grows on a jittery link and
+    /// shrinks on a clean one. Setting a value above zero pins it; setting 0 returns to automatic. Reading it gives the
+    /// delay in use.
+    /// </summary>
+    public static double InterpolationTime
+    {
+        get => Current?.InterpolationDelay ?? NetworkSystem.BaseInterpolation;
+        set => InterpolationOverride = Math.Max(0, value);
+    }
+
+    internal static double InterpolationOverride { get; private set; }
+
+    /// <summary>
+    /// Seconds without a change after which a networked object goes dormant (see <see cref="NetworkObject.IsDormant"/>):
+    /// it is then checked for changes only every few network ticks, which saves the per-tick cost of reading all its
+    /// synchronized members. A change shows up on proxies up to 8 ticks later than for an awake object;
+    /// <see cref="NetworkObject.Wake"/> removes that delay. 0 disables dormancy. Default 1.
+    /// </summary>
+    public static double DormancyDelay { get; set; } = 1.0;
+
+    /// <summary>
+    /// Outgoing state per connection in kilobytes per second. When more changed state is waiting than fits, the
+    /// objects that were served least recently go first and the rest wait for the next tick. Clamped to 1 through
+    /// 1048576. Default 5120.
+    /// </summary>
+    public static int SendRate { get; set; } = 5120;
+
+    /// <summary>The most state packets sent to one connection in one network tick. Default 1024.</summary>
+    public static int MaxOutgoingMessagesPerTick { get; set; } = 1024;
+
+    /// <summary>
+    /// Compress ENet packets with zstd. ENet applies the compressor to the whole connection, so host and clients must
+    /// agree: set it identically before hosting or joining. Other transports ignore it. Default true.
+    /// </summary>
+    public static bool Compression { get; set; } = true;
 
     // Declared before LocalName: static initializers run in textual order.
     internal static readonly string DefaultName = "Player-" + Guid.NewGuid().ToString("N")[..4];

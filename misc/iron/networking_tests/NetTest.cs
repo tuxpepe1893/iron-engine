@@ -60,6 +60,11 @@ public partial class NetTest : Node, INetworkListener
             AddChild(new EncryptionTest { Port = _port });
             return;
         }
+        if (_role == "compression")
+        {
+            AddChild(new CompressionTest { Port = _port });
+            return;
+        }
         if (_role == "mount-files")
         {
             AddChild(new MountFilesTest());
