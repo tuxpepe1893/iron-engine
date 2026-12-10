@@ -66,7 +66,7 @@ public sealed partial class MountHost
                     if (!ReferencesMounting(file))
                         continue;
 
-                    // MountHost.Register takes a same-named assembly for a reloaded copy and replaces the mount: two packages would silently do that.
+                    // Two packages with one assembly name would declare the same mounts; the first one wins and the second says why it was skipped.
                     var name = AssemblyName.GetAssemblyName(file).Name!;
                     if (!_dropInAssemblies.TryAdd(name, file))
                     {

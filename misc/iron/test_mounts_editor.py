@@ -33,10 +33,10 @@ from engine_defaults import default_engine
 HERE = Path(__file__).resolve().parent
 PROJECT_FILES = ("project.iron", "MountsTest.csproj", "Main.tscn", "MountsTest.cs", "TestMount.cs", "EditorProbe.cs", "EditorProbe.tscn")
 EXPECTED = (
-    "dock-exists", "dock-lists-mount", "dock-project-enabled", "fixture-dir", "mount-installed", "select-mount",
+    "dock-exists", "dock-lists-mount", "dock-project-enabled", "fixture-dir", "mount-installed", "enabled-mount-not-indexed", "select-mount",
     "dock-browses-resources", "select-resource", "drag-data", "edited-scene", "instantiate", "select-texture",
     "uninstalled-not-saved", "texture-not-instantiated", "filter", "project-disabled", "project-enabled", "player-disabled",
-    "disabled-empty-browser", "player-enabled",
+    "disabled-empty-browser", "player-enabled", "exists-agrees-selected", "exists-agrees-reenabled",
     "dock-notices", "dock-notices-dialog", "dock-thumbnail-shipped", "dock-thumbnail-generated", "dock-model-fallback-icon", "dock-selected-preview",
     "dock-drag-preview", "editor-resource-preview", "thumbnail-cache-in-editor-cache",
     "dock-hides-developer", "dock-tag-filter", "dock-flag-tooltip",

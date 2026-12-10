@@ -1,5 +1,5 @@
 // Ported from Facepunch s&box (MIT, Copyright (c) 2025 Facepunch Studios Ltd):
-//   engine/Sandbox.Mounting/MountedAsset/ResourceLoader.cs @ d8a8c6c (sbox-public-mounting in misc/iron/dependencies.json)
+//   engine/Sandbox.Mounting/MountedAsset/ResourceLoader.cs @ 342a97b (sbox-public-mounting in misc/iron/dependencies.json)
 // Adapted to Iron Engine: renamed MountResourceLoader because Godot already has a ResourceLoader class. The
 // type-to-extension forcing (".vmdl" and friends) is gone, since the extension is part of the path the mount
 // registers. GetOrCreate takes an async gate instead of a Lock held across an await (a Lock must be released on the
@@ -52,7 +52,11 @@ public abstract class MountResourceLoader
     public string RelativePath { get; private set; } = "";
 
     /// <summary>The filename of the asset, without extension.</summary>
-    public string Name { get; private set; } = "";
+    public string Name
+    {
+        get => field ??= System.IO.Path.GetFileNameWithoutExtension(RelativePath.AsSpan()).ToString();
+        private set;
+    }
 
     /// <summary>
     /// A string that changes when this resource's data changes (a file's size and date, a hash). Thumbnails generated for the
@@ -125,7 +129,7 @@ public abstract class MountResourceLoader
         RelativePath = path;
         Path = MountPaths.Make(mount.Ident, path);
         Type = type;
-        Name = System.IO.Path.GetFileNameWithoutExtension(path);
+        Name = null!; // cut from the path when first read: most loaders of a large index never are
     }
 
     private object? _cachedResult;
