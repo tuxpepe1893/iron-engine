@@ -32,6 +32,7 @@
 
 #include "animation_state_machine_editor.h"
 
+#include "core/input/input.h"
 #include "core/io/resource_loader.h"
 #include "core/math/geometry_2d.h"
 #include "core/object/callable_mp.h"

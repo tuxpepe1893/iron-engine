@@ -169,7 +169,7 @@ void PolygonMesh::set_data(const Dictionary &p_data) {
 			k.uv = uvs.is_empty() ? Vector2() : uvs[c];
 			k.color = colors.size() == corner_count ? colors[c] : Color(1, 1, 1, 1);
 			k.blend = blends.size() == corner_count ? blends[c] : Color(1, 0, 0, 0);
-			k.edge_smoothing = smoothing.size() == corner_count ? smoothing[c] : EDGE_SMOOTHING_DEFAULT;
+			k.edge_smoothing = smoothing.size() == corner_count ? smoothing[c] : uint8_t(EDGE_SMOOTHING_DEFAULT);
 			k.uv2 = uv2s.size() == corner_count ? uv2s[c] : Vector2();
 			c++;
 		}

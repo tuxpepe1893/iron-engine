@@ -2162,10 +2162,10 @@ TEST_CASE("[Variant] Writer and parser object") {
 	CHECK_EQ(error, ERR_UNAUTHORIZED);
 	CHECK_EQ(parsed, Variant());
 
-	ss = VariantParser::StreamString();
-	ss.s = expected;
+	VariantParser::StreamString allowed_ss;
+	allowed_ss.s = expected;
 
-	error = VariantParser::parse(&ss, parsed, errs, line, nullptr, true);
+	error = VariantParser::parse(&allowed_ss, parsed, errs, line, nullptr, true);
 
 	CHECK_EQ(error, OK);
 	ref_counted = parsed;
@@ -2190,9 +2190,9 @@ TEST_CASE("[Variant] Parser typed dictionary with objects") {
 
 		CHECK_EQ(error, ERR_UNAUTHORIZED);
 
-		ss = VariantParser::StreamString();
-		ss.s = encoded;
-		error = VariantParser::parse(&ss, parsed, errs, line, nullptr, true);
+		VariantParser::StreamString allowed_ss;
+		allowed_ss.s = encoded;
+		error = VariantParser::parse(&allowed_ss, parsed, errs, line, nullptr, true);
 
 		CHECK_EQ(error, OK);
 		Dictionary dict = parsed;
@@ -2215,9 +2215,9 @@ TEST_CASE("[Variant] Parser typed dictionary with objects") {
 
 		CHECK_EQ(error, ERR_UNAUTHORIZED);
 
-		ss = VariantParser::StreamString();
-		ss.s = encoded;
-		error = VariantParser::parse(&ss, parsed, errs, line, nullptr, true);
+		VariantParser::StreamString allowed_ss;
+		allowed_ss.s = encoded;
+		error = VariantParser::parse(&allowed_ss, parsed, errs, line, nullptr, true);
 
 		CHECK_EQ(error, OK);
 		Dictionary dict = parsed;

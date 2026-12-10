@@ -441,14 +441,14 @@ Node3D *PolygonMeshInstance3D::create_baked_node() const {
 	mi->set_transform(get_transform());
 	Ref<Material> default_mat = default_material.is_valid() ? default_material : get_fallback_material();
 	if (polygon_mesh.is_valid() && !hide_in_game) {
-		Ref<ArrayMesh> mesh;
-		mesh.instantiate();
+		Ref<ArrayMesh> new_mesh;
+		new_mesh.instantiate();
 		HashSet<int> nodraw;
 		for (int f : polygon_mesh->find_nodraw_faces()) {
 			nodraw.insert(f);
 		}
-		polygon_mesh->bake_into(mesh, default_mat, &nodraw, tint);
-		mi->set_mesh(mesh);
+		polygon_mesh->bake_into(new_mesh, default_mat, &nodraw, tint);
+		mi->set_mesh(new_mesh);
 	}
 #ifndef PHYSICS_3D_DISABLED
 	if (polygon_mesh.is_valid() && collision_type != COLLISION_NONE) {

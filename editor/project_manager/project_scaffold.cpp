@@ -607,7 +607,7 @@ Result apply(const String &p_dir, const Options &p_options) {
 		_write_if_missing(dir.path_join("AGENTS.md"), agents_md(options), r);
 		_write_if_missing(dir.path_join("LLMS.md"), llms_md(options), r);
 		_write_if_missing(dir.path_join("CLAUDE.md"), claude_md(), r);
-		for (const String &f : { "AGENTS.md", "LLMS.md", "CLAUDE.md" }) {
+		for (const String f : { "AGENTS.md", "LLMS.md", "CLAUDE.md" }) {
 			if (FileAccess::exists(dir.path_join(f))) {
 				r.agent_files.push_back(dir.path_join(f));
 			}
