@@ -287,6 +287,17 @@ TEST_CASE("[SceneTree][PolygonMeshInstance3D] In the editor a burst of edits bak
 	}
 	CHECK(node->get_decomposition_bake_count() == 3);
 	CHECK(node->get_collision_shape() == flushed);
+
+	// A synchronous bake (scene save) during the debounce still reaches the body.
+	mesh->set_vertex_position(0, mesh->get_vertex_position(0) + Vector3(0.3, 0, 0));
+	node->rebuild();
+	CHECK(node->get_collision_shape() == flushed);
+	Node3D *saved = node->create_baked_node();
+	CHECK(node->get_decomposition_bake_count() == 4);
+	memdelete(saved);
+	node->notification(Node::NOTIFICATION_INTERNAL_PROCESS);
+	CHECK(node->get_collision_shape() != flushed);
+	CHECK(node->get_decomposition_bake_count() == 4);
 	Engine::get_singleton()->set_editor_hint(false);
 	memdelete(node);
 }

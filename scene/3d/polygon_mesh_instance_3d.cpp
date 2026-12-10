@@ -305,6 +305,10 @@ void PolygonMeshInstance3D::_update_decomposition() {
 	} else if (collision_type != COLLISION_DECOMPOSED || polygon_mesh.is_null() || _decomposition_current()) {
 		decomposition_pending = false;
 		set_process_internal(false);
+		if (collision_type == COLLISION_DECOMPOSED && polygon_mesh.is_valid() && !collision_parts.is_empty() && collision_parts[0].shape != decomposition[0]) {
+			// A synchronous bake (scene save, export) made the cache current while the body kept older shapes.
+			_update_collision();
+		}
 	} else if (OS::get_singleton()->get_ticks_msec() >= decomposition_due) {
 		decomposition_pending = false;
 		decomposition_job.hash = polygon_mesh->get_geometry_hash();
