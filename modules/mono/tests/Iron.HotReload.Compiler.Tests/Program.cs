@@ -19,6 +19,7 @@ var tests = new (string Name, Func<Task> Run)[]
 {
     ("DeltaChain", Tests.DeltaChain),
     ("LambdaEdits", Tests.LambdaEdits),
+    ("DeltaAdditions", Tests.DeltaAdditions),
     ("UnloadProbe", Tests.UnloadProbe),
     ("StructuralChanges", Tests.StructuralChanges),
     ("Errors", Tests.Errors),

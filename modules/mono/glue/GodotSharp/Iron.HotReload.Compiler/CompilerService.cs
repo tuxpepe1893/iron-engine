@@ -39,6 +39,7 @@ public sealed class CompilerService : IDisposable
     }
 
     private readonly CompilerOptions _options;
+    private readonly HashSet<string> _runtimeCapabilities;
     private readonly IProjectEvaluator _evaluator;
     private readonly SourceCache _cache = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -58,6 +59,7 @@ public sealed class CompilerService : IDisposable
     public CompilerService(CompilerOptions options)
     {
         _options = options;
+        _runtimeCapabilities = options.RuntimeCapabilities.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
         _evaluator = options.Evaluator ?? new MSBuildProjectEvaluator();
         _pump = new CompilePump<CompileResult>((paths, token) => CompileAsync(paths, token), result => CompileCompleted?.Invoke(result), _disposed.Token);
         if (options.CacheDirectory is { } cache) _compileCache = new CompileCache(cache, options.CacheLimitBytes);
@@ -335,7 +337,7 @@ public sealed class CompilerService : IDisposable
                     Commit(CloneWith(snapshot, model, loaded, next, snapshot.GeneratedTrees, snapshot.Module, refStamps, snapshot.EnvKey, advance: false));
                     return Finish(clock, CompileKind.NoChange, changedFiles, reevaluated, reason: "only comments or whitespace changed");
                 }
-                var attempt = snapshot.Module.EmitDelta(snapshot.Compilation, next, edits, _options.AllowDeltaAdditions, ct);
+                var attempt = snapshot.Module.EmitDelta(snapshot.Compilation, next, edits, _runtimeCapabilities, ct);
                 clock.Mark("delta");
                 switch (attempt.Status)
                 {

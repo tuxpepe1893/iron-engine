@@ -49,6 +49,10 @@ public sealed record DeltaEdit(DeltaEditKind Kind, string Member)
 /// exactly once. Zero means the producer does not number its deltas. A delta the applier refused is not part of the
 /// chain: after any <see cref="DeltaStatus.NeedsSwap"/> the producer must start a new chain from the assembly the swap loads.
 /// </param>
+/// <param name="RequiredCapabilities">
+/// The Edit and Continue capabilities the runtime must report to take this delta (AddMethodToExistingType for a new lambda, for example).
+/// The applier refuses with <see cref="DeltaRefusal.MissingCapability"/> when its runtime lacks one. Null when the producer does not say.
+/// </param>
 public sealed record ReloadDelta(
     string ModuleName,
     Guid ModuleVersionId,
@@ -58,7 +62,8 @@ public sealed record ReloadDelta(
     IReadOnlyList<int> UpdatedMethods,
     IReadOnlyList<int> UpdatedTypes,
     IReadOnlyList<DeltaEdit> Edits,
-    int Sequence = 0);
+    int Sequence = 0,
+    IReadOnlyList<string>? RequiredCapabilities = null);
 
 public enum DeltaStatus
 {

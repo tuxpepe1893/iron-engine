@@ -16,10 +16,12 @@ public sealed class CompilerOptions
     public bool EnableDeltas { get; init; } = true;
 
     /// <summary>
-    /// A body edit that makes Roslyn add members or types (for example a new lambda or closure) is a valid delta only if the runtime reports
-    /// the AddMethodToExistingType / NewTypeDefinition capabilities. False (default) falls back to a structural build for those edits.
+    /// The Edit and Continue capabilities the runtime that applies the deltas reports (<c>MetadataUpdater.GetCapabilities()</c>, space separated).
+    /// A body edit that makes Roslyn add members or types (a new lambda or closure, a state machine) is a delta only if the runtime reports what it
+    /// needs (AddMethodToExistingType, AddStaticFieldToExistingType, AddInstanceFieldToExistingType, NewTypeDefinition, the Generic* variants);
+    /// otherwise, and by default (empty), such an edit falls back to a structural build.
     /// </summary>
-    public bool AllowDeltaAdditions { get; init; }
+    public string RuntimeCapabilities { get; init; } = "";
 
     public GeneratorReusePolicy GeneratorPolicy { get; init; } = GeneratorReusePolicy.ReplayWhenInputsUnchanged;
 
@@ -56,7 +58,7 @@ public sealed class CompilerOptions
         ProjectPath = projectPath,
         Evaluator = evaluator,
         EnableDeltas = EnableDeltas,
-        AllowDeltaAdditions = AllowDeltaAdditions,
+        RuntimeCapabilities = RuntimeCapabilities,
         GeneratorPolicy = GeneratorPolicy,
         IsGeneratorBodyInsensitive = IsGeneratorBodyInsensitive,
         AdditionalGenerators = AdditionalGenerators,

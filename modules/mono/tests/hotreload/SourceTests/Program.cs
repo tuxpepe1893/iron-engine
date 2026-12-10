@@ -376,6 +376,10 @@ internal static class Tests
         var got = new List<ReloadUpdateKind>();
         for (int i = 0; i < 4; i++) { var u = late.Source.TakeLatest(); if (u != null) got.Add(u.Kind); }
         Check(got.SequenceEqual(new[] { ReloadUpdateKind.Swap, ReloadUpdateKind.Delta, ReloadUpdateKind.Delta }), "late game catches up: " + string.Join(",", got));
+        // The capabilities a delta needs travel with it, so the game (which applies it) can refuse what its runtime cannot do.
+        var needs = RealDelta() with { RequiredCapabilities = new[] { "AddMethodToExistingType", "NewTypeDefinition" } };
+        var decoded = SharedReloadMessage.DecodeUpdate(SharedReloadMessage.Delta, SharedReloadMessage.EncodeUpdate(5, new ReloadUpdate(0, ReloadUpdateKind.Delta) { Delta = needs }));
+        Check(((ReloadDelta)decoded!.Value.Update.Delta!).RequiredCapabilities!.SequenceEqual(needs.RequiredCapabilities!), "required capabilities round-trip over the wire");
         // A delta that skips a number means the game missed one: it asks again instead of applying out of order.
         var rig = new FollowerRig(new Loopback(), hub, 8);
         rig.Wire.Pump();

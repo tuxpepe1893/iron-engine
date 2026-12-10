@@ -98,6 +98,7 @@ internal sealed class ServiceReloadSource : IReloadSource
             ProjectPath = context.Project,
             Evaluator = new MSBuildProjectEvaluator { Configuration = context.Configuration, EnvironmentVariables = environment },
             CacheDirectory = context.CacheDirectory,
+            RuntimeCapabilities = DeltaApplier.RuntimeCapabilities,
         });
         _service.ChangesDetected += OnChangesDetected;
         _service.CompileCompleted += Handle;
@@ -307,7 +308,8 @@ internal sealed class ServiceReloadSource : IReloadSource
             "accessor" => DeltaEditKind.AccessorBody,
             _ => DeltaEditKind.MethodBody,
         }, e.ContainingType + "." + e.Name)).ToArray(),
-        delta.Generation);
+        delta.Generation,
+        delta.RequiredCapabilities);
 
     public void Dispose()
     {

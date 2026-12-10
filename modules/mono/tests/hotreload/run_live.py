@@ -43,7 +43,7 @@ def main():
     )
     parser.add_argument(
         "--sequence",
-        help="comma-separated saves, one per cycle: body (edit one method body), field (add a field and edit a body), error (a compile error that must be rejected and then fixed by the next save)",
+        help="comma-separated saves, one per cycle: body (edit one method body), lambda (edit it and add a lambda to it: a delta on a runtime that supports additions), field (add a field and edit a body), error (a compile error that must be rejected and then fixed by the next save)",
     )
     parser.add_argument(
         "--compiler", choices=["auto", "service", "dotnet"], help="IRON_CSHARP_HOT_RELOAD_COMPILER for the run"
@@ -96,7 +96,7 @@ def main():
     if args.failure_first and (not sequence or sequence[0] != "error"):
         sequence.insert(0, "error")
     for token in sequence:
-        if token not in ("body", "field", "error"):
+        if token not in ("body", "lambda", "field", "error"):
             parser.error(f"unknown save '{token}' in --sequence")
     versions = sum(1 for token in sequence if token != "error")
     if versions == 0 or sequence[-1] == "error":
@@ -188,7 +188,10 @@ def main():
             return text + "\n#error intentional reload compiler failure\n"
         if token == "field":
             state["added"] = True
-        text = text.replace("private int Version() => 1;", f"private int Version() => {version};")
+        if token == "lambda":
+            text = text.replace("private int Version() => 1;", f"private int Version() {{ System.Func<int, int> twice = x => x * 2; return twice({version}) / 2; }}")
+        else:
+            text = text.replace("private int Version() => 1;", f"private int Version() => {version};")
         if state["added"]:
             text = text.replace(
                 "private int AddedValue() => 0;", "private int _added = 99;\n    private int AddedValue() => _added;"
@@ -364,8 +367,8 @@ def check_budgets(args, records, project):
     for record in records:
         latency = record["saved_to_applied_ms"]
         label = f"cycle {record['index'] + 1} ({record['token']}, {record['kind']})"
-        if record["token"] == "body" and args.require_delta and record["kind"] != "delta":
-            problems.append(f"{label}: a method-body save was applied as {record['kind']}, not as a delta")
+        if record["token"] in ("body", "lambda") and args.require_delta and record["kind"] != "delta":
+            problems.append(f"{label}: a method-body or lambda save was applied as {record['kind']}, not as a delta")
         if record["kind"] == "delta":
             if latency > args.delta_budget_ms:
                 problems.append(f"{label}: {latency} ms exceeds the {args.delta_budget_ms} ms delta budget")
