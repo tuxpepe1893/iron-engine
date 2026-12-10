@@ -1,8 +1,8 @@
 {
   "godot": {
     "repository": "https://github.com/godotengine/godot.git",
-    "revision": "a87a55fe557a764fdf1f9f9f4e952e02b9b4342a",
-    "note": "Godot master at 2026-12-08 (4.8 rc line). Synced 3-way, Iron-modified, not a verbatim vendor: a 3-way merge of 28bbe24ac31be63fa67f7de25a0871351cb4580c (the previous base) to this revision, restricted to paths Iron still has. Iron removed GDScript, RenderingDevice, Jolt, Godot physics, glslang and texture streaming; those paths are not synced. Translations (.po) Iron carries are taken wholesale from upstream."
+    "revision": "300b860be5d5fed0432169c1e11aad66e3b73500",
+    "note": "Godot master at 2026-12-09 (4.8 rc line). Synced 3-way, Iron-modified, not a verbatim vendor: a 3-way merge of a87a55fe557a764fdf1f9f9f4e952e02b9b4342a (the previous base) to this revision, restricted to paths Iron still has. Iron removed GDScript, RenderingDevice, Jolt, Godot physics, glslang and texture streaming; those paths are not synced. Translations (.po) Iron carries are taken wholesale from upstream."
   },
   "godot-box3d": {
     "repository": "https://github.com/bearlikelion/godot-box3d.git",
@@ -61,8 +61,8 @@
   },
   "sbox-public-borealis": {
     "repository": "https://github.com/Facepunch/sbox-public.git",
-    "revision": "d8a8c6cefb6c5a98015e435745b914e911a53f9a",
-    "note": "Same repository as sbox-public, pinned separately for the Borealis renderer vendored in thirdparty/borealis (engine/Borealis*, a slim engine/Sandbox.System and game/core/shaders) with sixteen patches in thirdparty/borealis/patches. MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd)."
+    "revision": "342a97b8154ea6bd6dbb1aad52479cecc5b68201",
+    "note": "Same repository as sbox-public, pinned separately for the Borealis renderer vendored in thirdparty/borealis (engine/Borealis*, a slim engine/Sandbox.System and game/core/shaders) with seventeen patches in thirdparty/borealis/patches. MIT (LICENSE.md, Copyright (c) 2025 Facepunch Studios Ltd)."
   },
   "slang": {
     "repository": "https://github.com/shader-slang/slang.git",

@@ -72,7 +72,7 @@ Patches:
 ## borealis
 
 - Upstream: https://github.com/Facepunch/sbox-public
-- Version: git (d8a8c6cefb6c5a98015e435745b914e911a53f9a, 2026)
+- Version: git (342a97b8154ea6bd6dbb1aad52479cecc5b68201, 2026)
 - License: MIT (Facepunch Studios Ltd); third-party code inside, see `COPYRIGHT.txt`
 
 Used by `drivers/borealis` as the 3D renderer. Keeps upstream-relative paths, so `ContentFiles.FindGame(thirdparty/borealis/game)` works.
@@ -110,6 +110,7 @@ Patches (apply in order with `git apply` from the repository root; each is also 
 - `0014-subtract-blend.patch`: `SurfaceBlend.Subtract` (reverse subtract of source alpha and one) in the surface render state, the Vulkan pipeline blend state and the pass syntax (`REV_SUBTRACT`)
 - `0015-standard-sampler-and-blend.patch`: `standard.shader` replaces 0012's `F_IRON_TEXTURE_FILTER` by `IronSampler` (a bindless sampler slot plus one, set by the host per filter and repeat, used for every texture the shader samples, no extra shader combos) and gets `IronSubtractBlend` / `IronMultiplyBlend` fields that select `BlendMode.Subtract` / `Multiply`
 - `0016-wireframe-material-colour.patch`: the wireframe tools pass keeps each draw's own pixel shader (lines in the material's colour) instead of the tools stage's constant white
+- `0017-warn-unknown-material-variable.patch`: `BackendDevice.SetValueOnMaterial` writes a line to stderr, once per shader and name, when a surface material's shader has no variable of that name (the value was dropped silently)
 
 
 ## brotli
