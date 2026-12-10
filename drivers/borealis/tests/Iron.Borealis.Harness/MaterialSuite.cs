@@ -393,6 +393,35 @@ sealed partial class FrameSuite
 		Check( "additive blend adds the colour to the background", Near( c, bg[0], bg[1] + L( 0.5f ), bg[2], 0.05f ), $"{Fmt( c )} expected ({bg[0]:F3}, {bg[1] + L( 0.5f ):F3}, {bg[2]:F3})" );
 		Reset();
 
+		// Subtract takes the colour (times its alpha) off what is behind and multiply scales it by the colour; alpha blending would draw
+		// the colour itself over it (0.214 for a 0.5 sRGB grey) or mix it with the background.
+		var light = new[] { 0.8f, 0.8f, 0.8f, 1f };
+		var lightLin = L( 0.8f ); var grey = L( 0.5f );
+		foreach ( var (name, alpha, expected) in new[] { ("sub", 1f, lightLin - grey), ("sub", 0.5f, lightLin - 0.5f * grey), ("mul", 1f, lightLin * grey) } )
+		{
+			f = WithQuad( MScene( clear: light ), MaterialBuilders.Base( 1, 0.5f, 0.5f, 0.5f, alpha ).Flag( "unshaded", true ).Flag( "alpha", true ).Flag( "blend", name ) );
+			c = Mean( Settle( f, $"mat-blend-{name}-{alpha}.png" ), W / 2, H / 2 );
+			Check( $"{name} blend, albedo alpha {alpha}: {(name == "sub" ? "the colour is subtracted from the background" : "the background is multiplied by the colour")}", Near( c, expected, expected, expected, 0.03f ), $"{Fmt( c )} expected {expected:F3}" );
+			Reset();
+		}
+
+		// The vertex colour shader takes the same blend modes: a white vertex-coloured quad.
+		foreach ( var (name, alpha, expected) in new[] { ("sub", 1f, lightLin - grey), ("mul", 1f, lightLin * grey) } )
+		{
+			var q = MaterialBuilders.QuadT( 10, 2 );
+			q.Surfaces[0].Col = new[] { 1f, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+			var vm = MaterialBuilders.Base( 1, 0.5f, 0.5f, 0.5f, alpha ).Flag( "color", true ).Flag( "unshaded", true ).Flag( "alpha", true ).Flag( "blend", name );
+			c = Mean( Settle( WithMesh( MScene( clear: light ), q, vm ), $"mat-blend-vc-{name}.png" ), W / 2, H / 2 );
+			Check( $"{name} blend on a vertex coloured material", Near( c, expected, expected, expected, 0.03f ), $"{Fmt( c )} expected {expected:F3}" );
+			Reset();
+		}
+
+		// An alpha scissor material does not blend, whatever its blend mode: the opaque quad covers the background.
+		f = WithQuad( MScene( clear: light ), MaterialBuilders.Base( 1, 0.5f, 0.5f, 0.5f ).Flag( "unshaded", true ).Flag( "alphaClip", true ).Flag( "blend", "mul" ) );
+		c = Mean( Settle( f, "mat-blend-alphaclip.png" ), W / 2, H / 2 );
+		Check( "alpha scissor with blend mode mul stays opaque (drawn, not multiplied)", Near( c, grey, grey, grey, 0.03f ), $"{Fmt( c )} expected {grey:F3}" );
+		Reset();
+
 		// Alpha scissor: left texel transparent, right opaque.
 		f = MScene( clear: clear );
 		f.Textures.Add( Tex( 2, 1, 2, 1, Pixels( new byte[] { 255, 255, 255, 20 }, new byte[] { 255, 255, 255, 255 } ), true ) );
@@ -576,6 +605,70 @@ sealed partial class FrameSuite
 		Check( "texture filter nearest with mipmaps is hard too", nearestMip < 0.03f, $"luma {nearestMip:F3}" );
 		Check( "texture filter linear blends the texels (a grey gradient left of the middle)", linear > 0.08f && linear < 0.9f, $"luma {linear:F3}" );
 		Check( "texture filter linear with mipmaps blends too", linearMip > 0.08f && linearMip < 0.9f, $"luma {linearMip:F3}" );
+
+		// The filter and repeat reach every texture of the material, not only the albedo and normal maps. A 2x1 black and white
+		// emission texture on a dark scene: nearest keeps the left of the middle black, linear (and the default) blend it.
+		float EmissionLeft( int filter )
+		{
+			Reset();
+			var f = MScene( dark: true );
+			f.Textures.Add( Tex( 2, 1, 2, 1, Pixels( new byte[] { 0, 0, 0, 255 }, new byte[] { 255, 255, 255, 255 } ), true ) );
+			var m = MaterialBuilders.Base( 1, 0, 0, 0 ).Param( "emission", new[] { 1f, 1f, 1f, 1f } ).Param( "emission_energy", 1f ).Tex( "texture_emission", 2, true );
+			m.Code += "\t// Emission Operator: Multiply\n";
+			m.Textures["texture_emission"] = new TextureRef { Id = 2, Srgb = true, Filter = filter };
+			WithQuad( f, m );
+			return Luma( At( Settle( f, $"mat-filter-emission-{filter}.png" ), -0.2f, 0.5f, radius: 1 ) );
+		}
+
+		var emissionNearest = EmissionLeft( 0 ); var emissionLinear = EmissionLeft( 1 );
+		Check( "texture filter nearest reaches the emission texture", emissionNearest < 0.03f, $"luma {emissionNearest:F3}" );
+		Check( "texture filter linear blends the emission texture", emissionLinear > 0.08f && emissionLinear < 0.9f, $"luma {emissionLinear:F3}" );
+
+		// Ambient occlusion in the green channel of its own texture, a half black half white 2x1 texture: nearest keeps the occluded
+		// half fully dark, so the ambient light there is zero; linear leaves some.
+		float AoLeft( int filter )
+		{
+			Reset();
+			var f = MScene( dark: true, ambient: 1 );
+			f.Textures.Add( Tex( 2, 1, 2, 1, Pixels( new byte[] { 0, 0, 0, 255 }, new byte[] { 255, 255, 255, 255 } ), false ) );
+			var m = MaterialBuilders.Base( 1, 1, 1, 1 ).Param( "roughness", 1f ).Tex( "texture_ambient_occlusion", 2 );
+			m.Textures["texture_ambient_occlusion"] = new TextureRef { Id = 2, Filter = filter };
+			WithQuad( f, m );
+			return Luma( At( Settle( f, $"mat-filter-ao-{filter}.png" ), -0.2f, 0.5f, radius: 1 ) );
+		}
+
+		var aoNearest = AoLeft( 0 ); var aoLinear = AoLeft( 1 );
+		Check( "texture filter nearest reaches the occlusion texture (hard edge: darker than linear left of the middle)", aoNearest < 0.5f * aoLinear, $"nearest {aoNearest:F3}, linear {aoLinear:F3}" );
+
+		// The vertex colour shader uses the material's sampler too: nearest keeps the black texel hard, left of the middle.
+		{
+			Reset();
+			var f = MScene();
+			f.Textures.Add( Tex( 2, 1, 2, 1, Pixels( new byte[] { 0, 0, 0, 255 }, new byte[] { 255, 255, 255, 255 } ), true ) );
+			var q = MaterialBuilders.QuadT( 10, 2 );
+			q.Surfaces[0].Col = new[] { 1f, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+			var m = MaterialBuilders.Base( 1, 1, 1, 1 ).Flag( "color", true ).Flag( "unshaded", true ).Tex( "texture_albedo", 2, true );
+			m.Textures["texture_albedo"] = new TextureRef { Id = 2, Srgb = true, Filter = 0 };
+			var vcNearest = Luma( At( Settle( WithMesh( f, q, m ), "mat-filter-vc.png" ), -0.2f, 0.5f, radius: 1 ) );
+			Check( "texture filter nearest reaches the vertex colour shader", vcNearest < 0.03f, $"luma {vcNearest:F3}" );
+		}
+
+		// Repeat: uv1_scale 2 maps u in [0, 2] over the quad; the 2x1 texture is black then white. At x = 0.25 u is 1.25: repeating gives
+		// the black texel, clamping the edge (white) texel.
+		(float r, float g, float b, float a) Wrapped( int repeat )
+		{
+			Reset();
+			var f = MScene();
+			f.Textures.Add( Tex( 2, 1, 2, 1, Pixels( new byte[] { 0, 0, 0, 255 }, new byte[] { 255, 255, 255, 255 } ), true ) );
+			var m = MaterialBuilders.Base( 1, 1, 1, 1 ).Flag( "unshaded", true ).Param( "uv1_scale", new[] { 2f, 1f, 1f } ).Tex( "texture_albedo", 2, true );
+			m.Textures["texture_albedo"] = new TextureRef { Id = 2, Srgb = true, Filter = 0, Repeat = repeat };
+			WithQuad( f, m );
+			return At( Settle( f, $"mat-repeat-{repeat}.png" ), 0.25f, 0.5f, radius: 1 );
+		}
+
+		var repeated = Wrapped( 1 ); var clamped = Wrapped( 0 );
+		Check( "texture repeat enabled: u 1.25 reads the first texel again (black)", Luma( repeated ) < 0.03f, Fmt( repeated ) );
+		Check( "texture repeat disabled: u 1.25 reads the edge texel (white)", Luma( clamped ) > 0.5f, Fmt( clamped ) );
 
 		// Emission on the second uv set: the mesh has the left texel (red) at uv, the right one (green) at uv2.
 		float[] Both( float u ) => new[] { u, 0.5f, u, 0.5f, u, 0.5f, u, 0.5f };

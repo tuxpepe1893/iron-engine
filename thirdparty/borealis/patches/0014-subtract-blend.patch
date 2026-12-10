@@ -1,0 +1,70 @@
+diff --git a/thirdparty/borealis/engine/Borealis.Backend/SurfaceShaders.cs b/thirdparty/borealis/engine/Borealis.Backend/SurfaceShaders.cs
+index b70076c..12af0da 100644
+--- a/thirdparty/borealis/engine/Borealis.Backend/SurfaceShaders.cs
++++ b/thirdparty/borealis/engine/Borealis.Backend/SurfaceShaders.cs
+@@ -2049,6 +2049,7 @@ internal sealed class SurfaceProgram : IDisposable
+ 			SurfaceBlend.Multiply => (BlendFactor.Zero, BlendFactor.SourceColor),
+ 			SurfaceBlend.Mod2x => (BlendFactor.DestinationColor, BlendFactor.SourceColor),
+ 			SurfaceBlend.ModulateAdd => (BlendFactor.DestinationColor, BlendFactor.One),
++			SurfaceBlend.Subtract => (BlendFactor.SourceAlpha, BlendFactor.One),
+ 			_ => (BlendFactor.One, BlendFactor.Zero),
+ 		};
+ 
+@@ -2059,6 +2060,7 @@ internal sealed class SurfaceProgram : IDisposable
+ 			Enable = true,
+ 			SourceColor = source,
+ 			DestinationColor = destination,
++			ColorOp = blend == SurfaceBlend.Subtract ? BlendOp.ReverseSubtract : BlendOp.Add,
+ 			SourceAlpha = premultiplied ? BlendFactor.One : BlendFactor.SourceAlpha,
+ 			DestinationAlpha = premultiplied ? BlendFactor.OneMinusSourceAlpha : BlendFactor.One,
+ 		};
+diff --git a/thirdparty/borealis/engine/Borealis.Slang/Passes/PassSyntax.cs b/thirdparty/borealis/engine/Borealis.Slang/Passes/PassSyntax.cs
+index c95ea00..2fc0ce2 100644
+--- a/thirdparty/borealis/engine/Borealis.Slang/Passes/PassSyntax.cs
++++ b/thirdparty/borealis/engine/Borealis.Slang/Passes/PassSyntax.cs
+@@ -654,12 +654,14 @@ public static partial class PassSyntax
+ 			SurfaceBlend.Additive => ("SRC_ALPHA", "ONE"),
+ 			SurfaceBlend.Multiply => ("ZERO", "SRC_COLOR"),
+ 			SurfaceBlend.Mod2x => ("DEST_COLOR", "SRC_COLOR"),
++			SurfaceBlend.Subtract => ("SRC_ALPHA", "ONE"),
+ 			_ => ("DEST_COLOR", "ONE"),
+ 		};
+ 
+ 		yield return "RenderState( BlendEnable, true );";
+ 		yield return $"RenderState( SrcBlend, {source} );";
+ 		yield return $"RenderState( DstBlend, {destination} );";
++		if ( blend == SurfaceBlend.Subtract ) yield return "RenderState( BlendOp, REV_SUBTRACT );";
+ 	}
+ 
+ 	/// <summary>A post-process module's stages: the engine's fullscreen vertex stage and a pixel entry calling the struct's Shade.</summary>
+diff --git a/thirdparty/borealis/engine/Borealis.Slang/Surfaces/SurfaceRenderState.cs b/thirdparty/borealis/engine/Borealis.Slang/Surfaces/SurfaceRenderState.cs
+index 384ef11..a0257aa 100644
+--- a/thirdparty/borealis/engine/Borealis.Slang/Surfaces/SurfaceRenderState.cs
++++ b/thirdparty/borealis/engine/Borealis.Slang/Surfaces/SurfaceRenderState.cs
+@@ -19,6 +19,8 @@ public enum SurfaceBlend
+ 	Mod2x,
+ 	/// <summary>It times the colour, plus itself (destination colour, one).</summary>
+ 	ModulateAdd,
++	/// <summary>What's behind it minus it, by opacity (reverse subtract of source alpha, one).</summary>
++	Subtract,
+ }
+ 
+ /// <summary>
+@@ -98,7 +100,7 @@ public sealed record SurfaceStateRule( SurfaceStateKind State, int[] Values )
+ 	/// </summary>
+ 	public bool CanMakeTranslucent => State switch
+ 	{
+-		SurfaceStateKind.Blend => Values is null || Values.Any( v => v is > (int)SurfaceBlend.Opaque and <= (int)SurfaceBlend.ModulateAdd ),
++		SurfaceStateKind.Blend => Values is null || Values.Any( v => v is > (int)SurfaceBlend.Opaque and <= (int)SurfaceBlend.Subtract ),
+ 		SurfaceStateKind.Translucent => Values is null || Values.Any( v => v != 0 ),
+ 		_ => false,
+ 	};
+@@ -180,7 +182,7 @@ public sealed record SurfaceStateLayout( SurfaceRenderDefaults Defaults, IReadOn
+ 			if ( field.Rule.Apply( value ) is not { } set ) continue;
+ 			switch ( field.Rule.State )
+ 			{
+-				case SurfaceStateKind.Blend: blend = set is >= 0 and <= (int)SurfaceBlend.ModulateAdd ? (SurfaceBlend)set : SurfaceBlend.Opaque; break;
++				case SurfaceStateKind.Blend: blend = set is >= 0 and <= (int)SurfaceBlend.Subtract ? (SurfaceBlend)set : SurfaceBlend.Opaque; break;
+ 				case SurfaceStateKind.DepthWrite: depthWrite = set != 0; break;
+ 				case SurfaceStateKind.DepthTest: depthTest = set != 0; break;
+ 				case SurfaceStateKind.TwoSided: twoSided = set != 0; break;

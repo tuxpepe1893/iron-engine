@@ -2049,6 +2049,7 @@ internal sealed class SurfaceProgram : IDisposable
 			SurfaceBlend.Multiply => (BlendFactor.Zero, BlendFactor.SourceColor),
 			SurfaceBlend.Mod2x => (BlendFactor.DestinationColor, BlendFactor.SourceColor),
 			SurfaceBlend.ModulateAdd => (BlendFactor.DestinationColor, BlendFactor.One),
+			SurfaceBlend.Subtract => (BlendFactor.SourceAlpha, BlendFactor.One),
 			_ => (BlendFactor.One, BlendFactor.Zero),
 		};
 
@@ -2059,6 +2060,7 @@ internal sealed class SurfaceProgram : IDisposable
 			Enable = true,
 			SourceColor = source,
 			DestinationColor = destination,
+			ColorOp = blend == SurfaceBlend.Subtract ? BlendOp.ReverseSubtract : BlendOp.Add,
 			SourceAlpha = premultiplied ? BlendFactor.One : BlendFactor.SourceAlpha,
 			DestinationAlpha = premultiplied ? BlendFactor.OneMinusSourceAlpha : BlendFactor.One,
 		};

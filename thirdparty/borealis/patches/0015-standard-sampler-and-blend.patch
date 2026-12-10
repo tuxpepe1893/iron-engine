@@ -1,0 +1,137 @@
+diff --git a/thirdparty/borealis/game/core/shaders/standard.shader b/thirdparty/borealis/game/core/shaders/standard.shader
+index 57d6b02..5db1312 100644
+--- a/thirdparty/borealis/game/core/shaders/standard.shader
++++ b/thirdparty/borealis/game/core/shaders/standard.shader
+@@ -1,6 +1,7 @@
+ // ShaderAliases maps complex, simple and generic materials here. Packing selects their texture layouts and
+ // shading conventions.
+ import sbox.surface.v1;
++import sbox.material;
+ 
+ [Features( FeatureSet.Sbox ), VertexLayout( VertexLayout.Standard ), StreamWhen( Stream.SecondaryUv, SecondaryUv ), StreamWhen( Stream.VertexPaintTint, PaintVertexColors ), ShaderFlag( "NeedsLightProbe" )]
+ public struct Standard : ISurface
+@@ -9,9 +10,6 @@ public struct Standard : ISurface
+ 	[Sampler( Filter.Trilinear, Address.Wrap )] SamplerState g_StandardTrilinear;
+ 	// Generic materials use the native default sampler for every texture.
+ 	[Sampler( Filter.Anisotropic, Address.Wrap )] SamplerState g_StandardDefault;
+-	// Iron Engine: BaseMaterial3D.texture_filter (nearest, linear, trilinear) for the colour and normal textures.
+-	[Sampler( Filter.Point, Address.Wrap )] SamplerState g_StandardPoint;
+-	[Sampler( Filter.Bilinear, Address.Wrap )] SamplerState g_StandardBilinear;
+ 
+ 	// Compiled texture packing: 0 complex, 1 simple, 2 generic.
+ 	[Source( "Shader: complex simple generic" ), Range( 0, 2 )] int Packing;
+@@ -30,8 +28,12 @@ public struct Standard : ISurface
+ 	[Group( "Secondary UV" ), Feature( "F_SECONDARY_UV" )] bool SecondaryUv;
+ 	[Group( "PBR" ), Feature( "F_TRANSMISSIVE_BACKFACE_NDOTL" )] bool UseBackfaceTransmission;
+ 	[Group( "Rendering" ), Feature( "F_RENDER_BACKFACES" ), TwoSided] bool RenderBackfaces;
+-	// Iron Engine: the sampler of the colour and normal textures: 0 native default, 1 point, 2 bilinear, 3 trilinear
+-	[Group( "Rendering" ), Feature( "F_IRON_TEXTURE_FILTER" ), Options( "Default | Point | Bilinear | Trilinear" ), Range( 0, 3 )] int IronTextureFilter;
++	// Iron Engine: BaseMaterial3D.texture_filter and texture_repeat for every texture the material samples. The host makes a
++	// sampler per filter and repeat and sets its bindless slot plus one here; 0 keeps this shader's own samplers.
++	[Group( "Rendering" )] int IronSampler;
++	// Iron Engine: BaseMaterial3D.blend_mode Subtract and Multiply, over the alpha blend of F_TRANSLUCENT
++	[Group( "Translucent" ), Blend( BlendMode.Subtract )] bool IronSubtractBlend;
++	[Group( "Translucent" ), Blend( BlendMode.Multiply )] bool IronMultiplyBlend;
+ 
+ 	// Complex and simple materials always enable specular.
+ 	[Source( "F_AMBIENT_OCCLUSION_TEXTURE" )] bool UseAmbientOcclusionTexture;
+@@ -127,6 +129,12 @@ public struct Standard : ISurface
+ 		return float2( dot( xform.xy, uv ), dot( xform.zw, uv ) ) + offset;
+ 	}
+ 
++	/// A texture at uv with the material's sampler (IronSampler), or the shader's own where the host set none.
++	float4 Tex( SurfaceInput i, MaterialTexture2D texture, float2 uv, SamplerState shaderSampler )
++	{
++		return IronSampler > 0 ? i.Sample( texture, uv, BindlessSampler( IronSampler - 1 ) ) : i.Sample( texture, uv, shaderSampler );
++	}
++
+ 	/// vr_common.fxc's GetUVDefault1 and 2: the second uv set where it's streamed and the texture's control picks it, else the first.
+ 	float2 UvOrSecondary( bool useSecondary, float2 first, float2 second )
+ 	{
+@@ -164,10 +172,7 @@ public struct Standard : ISurface
+ 		float3 tint = lerp( float3( 1, 1, 1 ), i.VertexTint.rgb, ModelTintAmount ) * SrgbGammaToLinear( ColorTint );
+ 		float fade = pow( i.VertexTint.a, FadeExponent );
+ 
+-		float4 color = IronTextureFilter == 1 ? i.Sample( Color, uv, g_StandardPoint )
+-			: IronTextureFilter == 2 ? i.Sample( Color, uv, g_StandardBilinear )
+-			: IronTextureFilter == 3 ? i.Sample( Color, uv, g_StandardTrilinear )
+-			: i.Sample( Color, uv );
++		float4 color = Tex( i, Color, uv, g_MaterialFiltering );
+ 
+ 		o.Opacity = UseAlphaTest ? color.a * fade : fade;
+ 		if ( UseTranslucent ) o.Opacity = fade * color.a * OpacityScale;
+@@ -184,13 +189,13 @@ public struct Standard : ISurface
+ 		{
+ 			float2 selfIllumUv = SelfIllumOffset + UvOrSecondary( UseSecondaryUvForSelfIllum, uv, i.Uv2 ) + frac( i.Time * SelfIllumScrollSpeed );
+ 			float3 scaled = pow( 2.0, SelfIllumBrightness ).xxx * saturate( SelfIllumScale ) * SrgbGammaToLinear( SelfIllumTint );
+-			float3 emission = i.Sample( SelfIllumMask, selfIllumUv, g_StandardTrilinear ).rgb * scaled;
++			float3 emission = Tex( i, SelfIllumMask, selfIllumUv, g_StandardTrilinear ).rgb * scaled;
+ 			o.Emission = lerp( emission, emission * albedo, SelfIllumAlbedoFactor );
+ 		}
+ 
+ 		// Occlusion: its own texture; simple's is the colour's alpha unless that holds metalness
+ 		if ( Packing == 1 && !UseMetalnessTexture ) o.AmbientOcclusion = color.a;
+-		else o.AmbientOcclusion = i.Sample( AmbientOcclusion, UvOrSecondary( UseSecondaryUvForAmbientOcclusion, uv, i.Uv2 ), g_StandardTrilinear ).r;
++		else o.AmbientOcclusion = Tex( i, AmbientOcclusion, UvOrSecondary( UseSecondaryUvForAmbientOcclusion, uv, i.Uv2 ), g_StandardTrilinear ).r;
+ 
+ 		// Simple materials use the combiner defaults for direct occlusion.
+ 		if ( Packing == 0 )
+@@ -202,16 +207,13 @@ public struct Standard : ISurface
+ 		// Cloth takes precedence over textured metalness in complex materials. When alpha holds opacity,
+ 		// metalness comes from the metalness texture's green channel.
+ 		o.Metalness = Metalness;
+-		if ( UseMetalnessTexture && ClothShading == 0 ) o.Metalness = UseAlphaTest || UseTranslucent ? i.Sample( MetalnessMap, uv, g_StandardTrilinear ).g : color.a;
++		if ( UseMetalnessTexture && ClothShading == 0 ) o.Metalness = UseAlphaTest || UseTranslucent ? Tex( i, MetalnessMap, uv, g_StandardTrilinear ).g : color.a;
+ 
+ 		float detailMask = 0;
+ 		if ( DetailMode != 0 ) detailMask = max( i.Sample( DetailMask, UvOrSecondary( UseSecondaryUvForDetailMask, uv, i.Uv2 ) ).r, DetailBlendToFull ) * DetailBlendFactor;
+ 
+ 		// Anisotropic gloss stores U and V roughness in AnisoGloss.rg. Isotropic lighting uses their mean.
+-		float4 normal = IronTextureFilter == 1 ? i.Sample( Normal, uv, g_StandardPoint )
+-			: IronTextureFilter == 2 ? i.Sample( Normal, uv, g_StandardBilinear )
+-			: IronTextureFilter == 3 ? i.Sample( Normal, uv, g_StandardTrilinear )
+-			: i.Sample( Normal, uv );
++		float4 normal = Tex( i, Normal, uv, g_MaterialFiltering );
+ 		float3 normalTs = HemiOctahedron( normal.rg );
+ 		o.Roughness = pow( normal.b, RoughnessScaleFactor );
+ 		if ( UseAnisotropicGloss )
+@@ -258,14 +260,14 @@ public struct Standard : ISurface
+ 	/// masked share of both diffuse and specular lighting.
+ 	void Generic( SurfaceInput i, inout SurfaceOutput o )
+ 	{
+-		float4 color = i.Sample( Color, i.Uv, g_StandardDefault );
++		float4 color = Tex( i, Color, i.Uv, g_StandardDefault );
+ 		float3 albedo = color.rgb;
+ 
+-		float tintMask = UseTintMask ? i.Sample( TintMask, i.Uv, g_StandardDefault ).g : 1.0;
++		float tintMask = UseTintMask ? Tex( i, TintMask, i.Uv, g_StandardDefault ).g : 1.0;
+ 		albedo = lerp( albedo, albedo * ColorTint * i.VertexTint.rgb, tintMask );
+ 
+ 		// Generic DXT5 normals store X in alpha and Y in green. Compensate for the combiner's Y flip.
+-		float3 normalTs = ComputeNormalFromRGTexture( i.Sample( Normal, i.Uv, g_StandardDefault ).ag );
++		float3 normalTs = ComputeNormalFromRGTexture( Tex( i, Normal, i.Uv, g_StandardDefault ).ag );
+ 		normalTs.y = -normalTs.y;
+ 		normalTs.xy *= BumpStrength;
+ 		normalTs = normalize( normalTs );
+@@ -276,10 +278,10 @@ public struct Standard : ISurface
+ 		o.SpecularScale = 0;
+ 		if ( UseSpecular )
+ 		{
+-			float4 rough = i.Sample( Roughness, i.Uv, g_StandardDefault );
++			float4 rough = Tex( i, Roughness, i.Uv, g_StandardDefault );
+ 			float2 scaleBias = float2( max( 1.0 - GlossinessRange.x, 1.0 - GlossinessRange.y ) - ( 1.0 - GlossinessRange.y ), 1.0 - GlossinessRange.y );
+ 			o.Roughness = min( 1.0, ( rough.b + rough.a ) * 0.5 * scaleBias.x + scaleBias.y + ( rough.r + rough.g ) * 0.5 );
+-			float metalness = i.Sample( MetalnessReflectanceFresnel, i.Uv, g_StandardDefault ).r;
++			float metalness = Tex( i, MetalnessReflectanceFresnel, i.Uv, g_StandardDefault ).r;
+ 			o.Metalness = metalness * ( max( MetalnessRange.x, MetalnessRange.y ) - MetalnessRange.x ) + MetalnessRange.x;
+ 			o.SpecularScale = 1;
+ 		}
+@@ -298,7 +300,7 @@ public struct Standard : ISurface
+ 		// Self-illumination: the albedo lit by the mask (green), taken off the diffuse and specular colours there
+ 		if ( UseSelfIllum )
+ 		{
+-			float mask = i.Sample( SelfIllumMaskLinear, i.Uv, g_StandardDefault ).g;
++			float mask = Tex( i, SelfIllumMaskLinear, i.Uv, g_StandardDefault ).g;
+ 			o.Emission = SelfIllumScale * SelfIllumTint * albedo * mask;
+ 			o.DiffuseScale = 1.0 - mask;
+ 			o.SpecularScale *= 1.0 - mask;

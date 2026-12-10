@@ -5,9 +5,9 @@
 // Copyright (c) Iron Engine contributors. MIT licensed (see the repository's LICENSE).
 //
 // The mesh colour arrives as the surface's Varyings (the vertex stage converts it from sRGB, so it interpolates in linear space),
-// is multiplied into the albedo, and its alpha into the opacity of alpha tested and blended materials. Create its materials with
-// BorealisDevice.CreateSurfaceMaterial (not Backend.CreateMaterial( name, shader ), which resolves to the Color overload).
+// is multiplied into the albedo, and its alpha into the opacity of alpha tested and blended materials.
 import sbox.surface.v1;
+import sbox.material;
 
 public struct IronVertexColorPaint
 {
@@ -24,6 +24,10 @@ public struct IronVertexColor : ISurface
 	[Group( "Translucent" ), Feature, ParameterKey( "AlphaTest" ), AlphaTest] bool UseAlphaTest;
 	[Group( "Translucent" ), Feature, ParameterKey( "Translucent" ), Blend( BlendMode.Alpha )] bool UseTranslucent;
 	[Group( "Translucent" ), Feature, ParameterKey( "AdditiveBlend" ), Blend( BlendMode.Additive )] bool UseAdditiveBlend;
+	// As in standard.shader: Sub and Mul blend, and the host's per-material sampler slot plus one (0 keeps this shader's samplers)
+	[Group( "Translucent" ), Blend( BlendMode.Subtract )] bool IronSubtractBlend;
+	[Group( "Translucent" ), Blend( BlendMode.Multiply )] bool IronMultiplyBlend;
+	[Group( "Rendering" )] int IronSampler;
 	[Group( "PBR" ), Feature, ParameterKey( "SelfIllum" )] bool UseSelfIllum;
 	[Group( "PBR" ), Feature, ParameterKey( "MetalnessTexture" )] bool UseMetalnessTexture;
 	// Streams the mesh's second uv set, which the occlusion texture reads
@@ -67,6 +71,12 @@ public struct IronVertexColor : ISurface
 	[Group( "Self Illum" ), Order( 40 ), Range( -10, 10 ), ShowIf( "UseSelfIllum != 0" )] float2 SelfIllumScrollSpeed;
 	[Group( "Self Illum" ), Order( 50 ), Range( 0, 1 ), ShowIf( "UseSelfIllum != 0" )] float SelfIllumAlbedoFactor = 1;
 
+	/// A texture at uv with the material's sampler (IronSampler), or the shader's own where the host set none.
+	float4 Tex( SurfaceInput<Varyings> i, MaterialTexture2D texture, float2 uv, SamplerState shaderSampler )
+	{
+		return IronSampler > 0 ? i.Sample( texture, uv, BindlessSampler( IronSampler - 1 ) ) : i.Sample( texture, uv, shaderSampler );
+	}
+
 	/// vr_common.fxc's GetUVDefault1 and 2: the second uv set where it's streamed and the texture's control picks it, else the first.
 	float2 UvOrSecondary( bool useSecondary, float2 first, float2 second )
 	{
@@ -93,7 +103,7 @@ public struct IronVertexColor : ISurface
 		float3 tint = lerp( float3( 1, 1, 1 ), i.VertexTint.rgb, ModelTintAmount ) * SrgbGammaToLinear( ColorTint );
 		float fade = pow( i.VertexTint.a, FadeExponent );
 
-		float4 color = i.Sample( Color, uv );
+		float4 color = Tex( i, Color, uv, g_MaterialFiltering );
 		float4 paint = i.Varyings.Color;
 
 		o.Opacity = UseAlphaTest ? color.a * fade * paint.a : fade;
@@ -110,19 +120,19 @@ public struct IronVertexColor : ISurface
 		{
 			float2 selfIllumUv = SelfIllumOffset + uv + frac( i.Time * SelfIllumScrollSpeed );
 			float3 scaled = pow( 2.0, SelfIllumBrightness ).xxx * saturate( SelfIllumScale ) * SrgbGammaToLinear( SelfIllumTint );
-			float3 emission = i.Sample( SelfIllumMask, selfIllumUv, g_IronVertexColorTrilinear ).rgb * scaled;
+			float3 emission = Tex( i, SelfIllumMask, selfIllumUv, g_IronVertexColorTrilinear ).rgb * scaled;
 			o.Emission = lerp( emission, emission * albedo, SelfIllumAlbedoFactor );
 		}
 
-		o.AmbientOcclusion = i.Sample( AmbientOcclusion, UvOrSecondary( UseSecondaryUvForAmbientOcclusion, uv, i.Uv2 ), g_IronVertexColorTrilinear ).r;
+		o.AmbientOcclusion = Tex( i, AmbientOcclusion, UvOrSecondary( UseSecondaryUvForAmbientOcclusion, uv, i.Uv2 ), g_IronVertexColorTrilinear ).r;
 		o.AmbientOcclusionDirectDiffuse = AmbientOcclusionDirectDiffuse;
 		o.AmbientOcclusionDirectSpecular = AmbientOcclusionDirectSpecular;
 
 		// When alpha holds opacity, metalness comes from the metalness texture's green channel.
 		o.Metalness = Metalness;
-		if ( UseMetalnessTexture ) o.Metalness = UseAlphaTest || UseTranslucent ? i.Sample( MetalnessMap, uv, g_IronVertexColorTrilinear ).g : color.a;
+		if ( UseMetalnessTexture ) o.Metalness = UseAlphaTest || UseTranslucent ? Tex( i, MetalnessMap, uv, g_IronVertexColorTrilinear ).g : color.a;
 
-		float4 normal = i.Sample( Normal, uv );
+		float4 normal = Tex( i, Normal, uv, g_MaterialFiltering );
 		float3 normalTs = HemiOctahedron( normal.rg );
 		o.Roughness = pow( normal.b, RoughnessScaleFactor );
 		o.Normal = TransformNormal( normalTs, i.Normal, i.TangentU, i.TangentV );

@@ -19,6 +19,8 @@ public enum SurfaceBlend
 	Mod2x,
 	/// <summary>It times the colour, plus itself (destination colour, one).</summary>
 	ModulateAdd,
+	/// <summary>What's behind it minus it, by opacity (reverse subtract of source alpha, one).</summary>
+	Subtract,
 }
 
 /// <summary>
@@ -98,7 +100,7 @@ public sealed record SurfaceStateRule( SurfaceStateKind State, int[] Values )
 	/// </summary>
 	public bool CanMakeTranslucent => State switch
 	{
-		SurfaceStateKind.Blend => Values is null || Values.Any( v => v is > (int)SurfaceBlend.Opaque and <= (int)SurfaceBlend.ModulateAdd ),
+		SurfaceStateKind.Blend => Values is null || Values.Any( v => v is > (int)SurfaceBlend.Opaque and <= (int)SurfaceBlend.Subtract ),
 		SurfaceStateKind.Translucent => Values is null || Values.Any( v => v != 0 ),
 		_ => false,
 	};
@@ -180,7 +182,7 @@ public sealed record SurfaceStateLayout( SurfaceRenderDefaults Defaults, IReadOn
 			if ( field.Rule.Apply( value ) is not { } set ) continue;
 			switch ( field.Rule.State )
 			{
-				case SurfaceStateKind.Blend: blend = set is >= 0 and <= (int)SurfaceBlend.ModulateAdd ? (SurfaceBlend)set : SurfaceBlend.Opaque; break;
+				case SurfaceStateKind.Blend: blend = set is >= 0 and <= (int)SurfaceBlend.Subtract ? (SurfaceBlend)set : SurfaceBlend.Opaque; break;
 				case SurfaceStateKind.DepthWrite: depthWrite = set != 0; break;
 				case SurfaceStateKind.DepthTest: depthTest = set != 0; break;
 				case SurfaceStateKind.TwoSided: twoSided = set != 0; break;

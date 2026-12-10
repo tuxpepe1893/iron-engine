@@ -106,6 +106,10 @@ Patches (apply in order with `git apply` from the repository root; each is also 
 - `0010-offline-vertex-defines.patch`: `OfflineShaders.CompileAll` and `CompileGameShaderAsync` take the vertex defines `SlangCompiler.CompileOfflineAsync` already supports, so Iron's build can precompile the `BOREALIS_NO_VERTEX_WAVES` variants (devices without vertex wave operations, such as lavapipe)
 - `0011-slang-load-retry-and-require.patch`: `SlangApi.Load` no longer trusts `File.Exists` (false for any `stat` error, which made the first compile of a run throw "The engine's Slang isn't at ..." and left that surface undrawn for the whole run): it loads directly, retries with pauses and says why it failed; `SlangCompiler.RequireSlang` loads it at start; `SurfaceShaders.Start` retries compiles that failed for a file or loader reason instead of keeping a null program
 - `0012-standard-texture-filter-sampler.patch`: `standard.shader` gets `F_IRON_TEXTURE_FILTER` (0 native default, 1 point, 2 bilinear, 3 trilinear) that picks the sampler of the colour and normal textures, for `BaseMaterial3D.texture_filter`
+- `0013-color-material-rename.patch`: `BackendDevice.CreateMaterial( string, Color )` is `CreateColorMaterial`: it hid the base class's `CreateMaterial( string, string )` (shader path) for callers typed as `BackendDevice`, which took the path as a colour and silently built a standard material
+- `0014-subtract-blend.patch`: `SurfaceBlend.Subtract` (reverse subtract of source alpha and one) in the surface render state, the Vulkan pipeline blend state and the pass syntax (`REV_SUBTRACT`)
+- `0015-standard-sampler-and-blend.patch`: `standard.shader` replaces 0012's `F_IRON_TEXTURE_FILTER` by `IronSampler` (a bindless sampler slot plus one, set by the host per filter and repeat, used for every texture the shader samples, no extra shader combos) and gets `IronSubtractBlend` / `IronMultiplyBlend` fields that select `BlendMode.Subtract` / `Multiply`
+- `0016-wireframe-material-colour.patch`: the wireframe tools pass keeps each draw's own pixel shader (lines in the material's colour) instead of the tools stage's constant white
 
 
 ## brotli

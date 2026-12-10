@@ -217,6 +217,8 @@ public sealed class SceneRenderer : IDisposable
 		view.Viewport = new Rect( 0, 0, width, height );
 		view.Orthographic = camera.Ortho;
 		view.Wireframe = frame.Debug == FrameEnums.DebugWireframe;
+		// The depth prepass fills the faces, so the lines behind them would fail the depth test and the lines on them z-fight (dashes).
+		device.Renderer.DepthPrepass = !view.Wireframe;
 		if ( camera.Ortho )
 		{
 			view.OrthoSize = new Vector2( 2f / camera.Proj[0], 2f / camera.Proj[5] ) * Space.Inches;

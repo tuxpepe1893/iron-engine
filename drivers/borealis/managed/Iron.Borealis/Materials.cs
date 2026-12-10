@@ -7,6 +7,9 @@ using Borealis;
 using Borealis.Backend;
 using Borealis.Gpu;
 using Sandbox;
+using AddressMode = Borealis.Vulkan.AddressMode;
+using Filter = Borealis.Vulkan.Filter;
+using SamplerInfo = Borealis.Vulkan.SamplerInfo;
 
 namespace Iron.Borealis;
 
@@ -251,15 +254,51 @@ internal sealed partial class MaterialTable : IDisposable
 		entry.Hidden = !entry.Info.Base && Flag( data, "usesPosition" );
 		entry.Reads.Clear();
 		entry.Material ??= entry.VertexColored
-			? owner.Device.CreateSurfaceMaterial( $"godot material {data.Id} vertex colour", "shaders/iron_vertex_color.shader" )
-			: backend.CreateMaterial( $"godot material {data.Id}", new Color( 1, 1, 1 ) );
+			? backend.CreateMaterial( $"godot material {data.Id} vertex colour", "shaders/iron_vertex_color.shader" )
+			: backend.CreateColorMaterial( $"godot material {data.Id}", new Color( 1, 1, 1 ) );
 		if ( entry.Info.Base ) ApplyBase( entry );
 		else ApplyFallback( entry );
 	}
 
-	/// <summary>The sampler of the standard shader (<c>F_IRON_TEXTURE_FILTER</c>: 0 default, 1 point, 2 bilinear, 3 trilinear) for the filter of a texture uniform.</summary>
-	static int FilterFeature( MaterialData d, string name ) =>
-		name is not null && d.Textures.TryGetValue( name, out var r ) ? r.Filter switch { 0 or 2 => 1, 1 => 2, 3 => 3, _ => 0 } : 0;
+	/// <summary>Subtract and multiply draw with their own blend states over the alpha blend of F_TRANSLUCENT (alpha clipped materials do not blend).</summary>
+	void SetBlend( Entry entry, string blend )
+	{
+		Set( entry, "IronSubtractBlend", blend == "sub" ? 1f : 0f );
+		Set( entry, "IronMultiplyBlend", blend == "mul" ? 1f : 0f );
+	}
+
+	readonly Dictionary<(int Filter, bool Clamp), int> samplers = new();
+
+	/// <summary>
+	/// The standard shader's <c>IronSampler</c>: the bindless slot plus one of a sampler for the filter and repeat of the material's
+	/// textures, 0 (the shader's own samplers: anisotropic or trilinear, wrapping) for the project default filter, anisotropic
+	/// filters and repeat. A BaseMaterial3D has one filter and one repeat for all its textures; a shader material takes the
+	/// <paramref name="preferred"/> texture's, else the first one's.
+	/// </summary>
+	int SamplerSlot( MaterialData d, string preferred )
+	{
+		if ( d.Textures.Count == 0 ) return 0;
+		var texture = preferred is not null && d.Textures.TryGetValue( preferred, out var named ) ? named : d.Textures.Values.First();
+		var filter = texture.Filter is >= 0 and <= 3 ? texture.Filter : 4;
+		var clamp = texture.Repeat == 0;
+		if ( filter == 4 && !clamp ) return 0;
+		if ( samplers.TryGetValue( (filter, clamp), out var slot ) ) return slot;
+
+		// Godot's nearest and linear have no mipmaps, the mipmap variants do.
+		var info = filter == 4 ? SamplerInfo.Linear( AddressMode.Clamp, 8 ) : new SamplerInfo
+		{
+			MinFilter = filter is 1 or 3 ? Filter.Linear : Filter.Nearest,
+			MagFilter = filter is 1 or 3 ? Filter.Linear : Filter.Nearest,
+			MipFilter = filter == 3 ? Filter.Linear : Filter.Nearest,
+			AddressU = clamp ? AddressMode.Clamp : AddressMode.Wrap,
+			AddressV = clamp ? AddressMode.Clamp : AddressMode.Wrap,
+			AddressW = clamp ? AddressMode.Clamp : AddressMode.Wrap,
+			MaxAnisotropy = 1,
+			MaxLod = filter is 0 or 1 ? 0 : 1000,
+		};
+		var gpu = owner.Device.Gpu;
+		return samplers[(filter, clamp)] = gpu.SamplerIndex( gpu.CreateSampler( info ) ) + 1;
+	}
 
 	static bool Flag( MaterialData d, string name ) => d.Flags.TryGetValue( name, out var v ) && v is true;
 
@@ -325,10 +364,10 @@ internal sealed partial class MaterialTable : IDisposable
 		var alphaClip = Flag( d, "alphaClip" );
 		var additive = blend == "add";
 		var translucent = !alphaClip && (Flag( d, "alpha" ) || blend != "mix");
-		if ( blend is "sub" or "mul" ) owner.Warn( $"blend-{blend}", $"blend mode {blend} is drawn as alpha blending by the Borealis renderer" );
 		features["F_ADDITIVE_BLEND"] = additive ? 1 : 0;
 		features["F_TRANSLUCENT"] = translucent || additive || entry.ForceTranslucent ? 1 : 0;
 		features["F_ALPHA_TEST"] = alphaClip ? 1 : 0;
+		SetBlend( entry, alphaClip ? "mix" : blend );
 		entry.Translucent = translucent || additive || entry.ForceTranslucent;
 		Set( entry, "ColorTint", albedo[0], albedo[1], albedo[2] );
 		Set( entry, "OpacityScale", alpha );
@@ -347,7 +386,7 @@ internal sealed partial class MaterialTable : IDisposable
 		features["F_UNLIT"] = unshaded ? 1 : 0;
 		var cull = FlagString( d, "cull", "back" );
 		features["F_RENDER_BACKFACES"] = cull == "disabled" ? 1 : 0;
-		features["F_IRON_TEXTURE_FILTER"] = FilterFeature( d, "texture_albedo" );
+		Set( entry, "IronSampler", SamplerSlot( d, "texture_albedo" ) );
 		entry.CullFront = cull == "front";
 		entry.UsesVertexColor = Flag( d, "color" );
 		Set( entry, "FogEnabled", Flag( d, "fogDisabled" ) ? 0f : 1f );
@@ -504,13 +543,14 @@ internal sealed partial class MaterialTable : IDisposable
 		var translucent = Flag( d, "alpha" ) || FlagString( d, "blend", "mix" ) != "mix";
 		features["F_TRANSLUCENT"] = translucent || entry.ForceTranslucent ? 1 : 0;
 		features["F_ADDITIVE_BLEND"] = 0;
+		SetBlend( entry, FlagString( d, "blend", "mix" ) );
 		features["F_ALPHA_TEST"] = 0;
 		features["F_SELF_ILLUM"] = 0;
 		features["F_METALNESS_TEXTURE"] = 0;
 		features["F_UNLIT"] = Flag( d, "unshaded" ) || !d.Valid ? 1 : 0;
 		features["F_RENDER_BACKFACES"] = FlagString( d, "cull", "back" ) == "disabled" ? 1 : 0;
 		features["F_SECONDARY_UV"] = 0;
-		features["F_IRON_TEXTURE_FILTER"] = FilterFeature( d, TextureParams.FirstOrDefault( n => d.Textures.ContainsKey( n ) ) ?? d.Textures.Keys.FirstOrDefault() );
+		Set( entry, "IronSampler", SamplerSlot( d, TextureParams.FirstOrDefault( n => d.Textures.ContainsKey( n ) ) ) );
 		entry.Translucent = translucent || entry.ForceTranslucent;
 		entry.UsesVertexColor = Flag( d, "color" );
 		entry.CullFront = FlagString( d, "cull", "back" ) == "front";

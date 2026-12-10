@@ -633,6 +633,30 @@ sealed class GeometrySuite
 		var lit = 0;
 		for ( int dx = -2; dx <= 2; dx++ ) if ( Px( r, (int)edge[0] + dx, (int)edge[1] ) is var c && (c.r > 0.5f && c.g > 0.5f || c.r > 0.9f) ) lit++;
 		Check( "wireframe: the edge of the quad is drawn", lit > 0, $"{lit} bright pixels around ({edge[0]:F0}, {edge[1]:F0})" );
+
+		// The lines have the material's colour, are continuous and are not hidden by faces (nothing is filled): a green 1 by 1 quad
+		// 1 unit behind the red 3 by 3 one shows its left edge through it. A depth prepass of the faces would hide that edge, and
+		// lines tested against it would z-fight into dashes.
+		f.Visible = new[] { 1, 2 };
+		wire = FrameBuilders.Bare( f );
+		wire.Materials.Add( FrameBuilders.Material( 2, 0, 1, 0, unshaded: true ) );
+		wire.Meshes.Add( FrameBuilders.Quad( 11, 1, 1, 2 ) );
+		wire.Instances.Add( FrameBuilders.Instance( 2, 11, FrameBuilders.Xform( 0, 0, -1 ), 2 ) );
+		wire.Debug = FrameEnums.DebugWireframe;
+		r = Settle( wire, "geometry-wireframe-colour.png" );
+		int Gaps( float x, float z, float y0, float y1, float cr, float cg, float cb )
+		{
+			var gaps = 0;
+			for ( int step = 0; step <= 20; step++ )
+			{
+				var p = Pix( camera, f.Camera.Proj, x, y0 + (y1 - y0) * step / 20f, z );
+				if ( !Any( r, p[0], p[1], 1, cr, cg, cb, 0.15f ) ) gaps++;
+			}
+			return gaps;
+		}
+
+		Check( "wireframe: the left edge of the red quad is continuous and red", Gaps( -1.5f, 0, -1.4f, 1.4f, 1, 0, 0 ) == 0, $"{Gaps( -1.5f, 0, -1.4f, 1.4f, 1, 0, 0 )} of 21 samples have no red line" );
+		Check( "wireframe: the edge of the quad behind it shows through, green", Gaps( -0.5f, -1, -0.4f, 0.4f, 0, 1, 0 ) == 0, $"{Gaps( -0.5f, -1, -0.4f, 0.4f, 0, 1, 0 )} of 21 samples have no green line" );
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
