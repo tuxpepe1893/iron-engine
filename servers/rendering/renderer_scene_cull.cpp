@@ -151,12 +151,6 @@ void RendererSceneCull::camera_set_camera_attributes(RID p_camera, RID p_attribu
 	camera->attributes = p_attributes;
 }
 
-void RendererSceneCull::camera_set_compositor(RID p_camera, RID p_compositor) {
-	Camera *camera = camera_owner.get_or_null(p_camera);
-	ERR_FAIL_NULL(camera);
-	camera->compositor = p_compositor;
-}
-
 void RendererSceneCull::camera_set_use_vertical_aspect(RID p_camera, bool p_enable) {
 	Camera *camera = camera_owner.get_or_null(p_camera);
 	ERR_FAIL_NULL(camera);
@@ -275,12 +269,6 @@ void RendererSceneCull::scenario_set_camera_attributes(RID p_scenario, RID p_cam
 	Scenario *scenario = scenario_owner.get_or_null(p_scenario);
 	ERR_FAIL_NULL(scenario);
 	scenario->camera_attributes = p_camera_attributes;
-}
-
-void RendererSceneCull::scenario_set_compositor(RID p_scenario, RID p_compositor) {
-	Scenario *scenario = scenario_owner.get_or_null(p_scenario);
-	ERR_FAIL_NULL(scenario);
-	scenario->compositor = p_compositor;
 }
 
 void RendererSceneCull::scenario_set_fallback_environment(RID p_scenario, RID p_environment) {
@@ -1724,14 +1712,13 @@ void RendererSceneCull::render_camera(const Ref<RenderSceneBuffers> &p_render_bu
 	}
 
 	RID environment = _render_get_environment(p_camera, p_scenario);
-	RID compositor = _render_get_compositor(p_camera, p_scenario);
 
 	RENDER_TIMESTAMP("Update Occlusion Buffer")
 
 	// For now just cull on the first camera
 	RendererSceneOcclusionCull::get_singleton()->buffer_update(p_viewport, camera_data.main_transform, camera_data.main_projection, camera_data.is_orthogonal);
 
-	_render_scene(&camera_data, p_render_buffers, environment, camera->attributes, compositor, camera->visible_layers, p_scenario, p_viewport, p_positional_shadows, p_screen_mesh_lod_threshold, p_window_output_max_value, true, r_render_info);
+	_render_scene(&camera_data, p_render_buffers, environment, camera->attributes, camera->visible_layers, p_scenario, p_viewport, p_positional_shadows, p_screen_mesh_lod_threshold, p_window_output_max_value, true, r_render_info);
 #endif
 }
 
@@ -1928,7 +1915,7 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 	}
 }
 
-void RendererSceneCull::_render_scene(const RendererSceneRender::CameraData *p_camera_data, const Ref<RenderSceneBuffers> &p_render_buffers, RID p_environment, RID p_force_camera_attributes, RID p_compositor, uint32_t p_visible_layers, RID p_scenario, RID p_viewport, bool p_positional_shadows, float p_screen_mesh_lod_threshold, float p_window_output_max_value, bool p_using_shadows, RenderingServerTypes::RenderInfo *r_render_info) {
+void RendererSceneCull::_render_scene(const RendererSceneRender::CameraData *p_camera_data, const Ref<RenderSceneBuffers> &p_render_buffers, RID p_environment, RID p_force_camera_attributes, uint32_t p_visible_layers, RID p_scenario, RID p_viewport, bool p_positional_shadows, float p_screen_mesh_lod_threshold, float p_window_output_max_value, bool p_using_shadows, RenderingServerTypes::RenderInfo *r_render_info) {
 	// Prepare the light - camera volume culling system.
 	light_culler->prepare_camera(p_camera_data->main_transform, p_camera_data->main_projection);
 
@@ -2149,7 +2136,7 @@ void RendererSceneCull::_render_scene(const RendererSceneRender::CameraData *p_c
 	}
 
 	RENDER_TIMESTAMP("Render 3D Scene");
-	scene_render->render_scene(p_render_buffers, p_camera_data, scene_cull_result.geometry_instances, scene_cull_result.light_instances, p_environment, camera_attributes, p_compositor, p_positional_shadows, occluders_tex, p_screen_mesh_lod_threshold, render_shadow_data, max_shadows_used, p_window_output_max_value, r_render_info);
+	scene_render->render_scene(p_render_buffers, p_camera_data, scene_cull_result.geometry_instances, scene_cull_result.light_instances, p_environment, camera_attributes, p_positional_shadows, occluders_tex, p_screen_mesh_lod_threshold, render_shadow_data, max_shadows_used, p_window_output_max_value, r_render_info);
 
 	for (uint32_t i = 0; i < max_shadows_used; i++) {
 		render_shadow_data[i].instances.clear();
@@ -2178,20 +2165,6 @@ RID RendererSceneCull::_render_get_environment(RID p_camera, RID p_scenario) {
 	return RID();
 }
 
-RID RendererSceneCull::_render_get_compositor(RID p_camera, RID p_scenario) {
-	Camera *camera = camera_owner.get_or_null(p_camera);
-	if (camera && scene_render->is_compositor(camera->compositor)) {
-		return camera->compositor;
-	}
-
-	Scenario *scenario = scenario_owner.get_or_null(p_scenario);
-	if (scenario && scene_render->is_compositor(scenario->compositor)) {
-		return scenario->compositor;
-	}
-
-	return RID();
-}
-
 void RendererSceneCull::render_empty_scene(const Ref<RenderSceneBuffers> &p_render_buffers, RID p_scenario, bool p_positional_shadows, float p_window_output_max_value) {
 #ifndef _3D_DISABLED
 	Scenario *scenario = scenario_owner.get_or_null(p_scenario);
@@ -2202,13 +2175,12 @@ void RendererSceneCull::render_empty_scene(const Ref<RenderSceneBuffers> &p_rend
 	} else {
 		environment = scenario->fallback_environment;
 	}
-	RID compositor = scenario->compositor;
 	RENDER_TIMESTAMP("Render Empty 3D Scene");
 
 	RendererSceneRender::CameraData camera_data;
 	camera_data.set_camera(Transform3D(), Projection(), true, false);
 
-	scene_render->render_scene(p_render_buffers, &camera_data, PagedArray<RenderGeometryInstance *>(), PagedArray<RID>(), environment, RID(), compositor, p_positional_shadows, RID(), 0, nullptr, 0, p_window_output_max_value, nullptr);
+	scene_render->render_scene(p_render_buffers, &camera_data, PagedArray<RenderGeometryInstance *>(), PagedArray<RID>(), environment, RID(), p_positional_shadows, RID(), 0, nullptr, 0, p_window_output_max_value, nullptr);
 #endif
 }
 

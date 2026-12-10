@@ -126,7 +126,6 @@
 #include "scene/resources/camera_texture.h"
 #include "scene/resources/canvas_item_material.h"
 #include "scene/resources/color_palette.h"
-#include "scene/resources/compositor.h"
 #include "scene/resources/compressed_texture.h"
 #include "scene/resources/compressed_texture_resource_format.h"
 #include "scene/resources/curve_texture.h"
@@ -974,7 +973,6 @@ void register_scene_types() {
 #if !defined(PHYSICS_2D_DISABLED) || !defined(PHYSICS_3D_DISABLED)
 	GDREGISTER_CLASS(PhysicsMaterial);
 #endif // !defined(PHYSICS_2D_DISABLED) || !defined(PHYSICS_3D_DISABLED)
-	GDREGISTER_CLASS(Compositor);
 	GDREGISTER_CLASS(Environment);
 	GDREGISTER_VIRTUAL_CLASS(CameraAttributes);
 	GDREGISTER_CLASS(CameraAttributesPhysical);
@@ -1154,6 +1152,10 @@ void register_scene_types() {
 	ClassDB::add_compatibility_class("Occluder", "Node3D");
 	// The OccluderShapeSphere resource (used in the old Occluder node) is not present anymore.
 	ClassDB::add_compatibility_class("OccluderShapeSphere", "Resource");
+
+	// Removed with the RenderingDevice renderers: old scenes that contain them still load, as plain resources without the properties.
+	ClassDB::add_compatibility_class("Compositor", "Resource");
+	ClassDB::add_compatibility_class("CompositorEffect", "Resource");
 
 	// Renamed in 4.0.
 	// Keep alphabetical ordering to easily locate classes and avoid duplicates.

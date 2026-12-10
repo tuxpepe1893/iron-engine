@@ -303,8 +303,6 @@ bool RasterizerSceneBorealis::free(RID p_rid) {
 		GLES3::LightStorage::get_singleton()->light_instance_free(p_rid);
 	} else if (RSG::camera_attributes->owns_camera_attributes(p_rid)) {
 		RSG::camera_attributes->camera_attributes_free(p_rid);
-	} else if (is_compositor(p_rid)) {
-		compositor_free(p_rid);
 	} else {
 		return false;
 	}
@@ -1136,7 +1134,7 @@ void RasterizerSceneBorealis::_build_lights(const PagedArray<RID> &p_lights, boo
 
 /* Rendering */
 
-void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_render_buffers, const CameraData *p_camera_data, const PagedArray<RenderGeometryInstance *> &p_instances, const PagedArray<RID> &p_lights, RID p_environment, RID p_camera_attributes, RID p_compositor, bool p_positional_shadows, RID p_occluder_debug_tex, float p_screen_mesh_lod_threshold, const RenderShadowData *p_render_shadows, int p_render_shadow_count, float p_window_output_max_value, RenderingServerTypes::RenderInfo *r_render_info) {
+void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_render_buffers, const CameraData *p_camera_data, const PagedArray<RenderGeometryInstance *> &p_instances, const PagedArray<RID> &p_lights, RID p_environment, RID p_camera_attributes, bool p_positional_shadows, RID p_occluder_debug_tex, float p_screen_mesh_lod_threshold, const RenderShadowData *p_render_shadows, int p_render_shadow_count, float p_window_output_max_value, RenderingServerTypes::RenderInfo *r_render_info) {
 	Ref<RenderSceneBuffersGLES3> rb = p_render_buffers;
 	ERR_FAIL_COND(rb.is_null());
 	ERR_FAIL_COND(rb->get_view_count() != p_camera_data->view_count);
