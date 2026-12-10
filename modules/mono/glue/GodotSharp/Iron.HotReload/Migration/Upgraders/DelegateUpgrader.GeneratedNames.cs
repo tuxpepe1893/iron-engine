@@ -67,10 +67,6 @@ namespace Iron.HotReload
         private static Regex NonCapturingDisplayClassName { get; } =
             new(@"^<>c(?:__(?<smo>[0-9]+)(?:`(?<argCount>[0-9]+)|<(?<args>[^>]+)>))?$");
 
-        /// <summary>The capture mode a generated method's name and declaring type describe, or Unknown.</summary>
-        private static LambdaCaptureMode GetLambdaCaptureMode(MethodInfo lambda)
-            => GetLambdaMethodInfo(lambda, out _, out var captureMode, out _) ? captureMode : LambdaCaptureMode.Unknown;
-
         internal record struct LambdaMethodName(string ScopeMethodName,
             int ScopeMethodOrdinal,
             int LambdaMethodOrdinal,

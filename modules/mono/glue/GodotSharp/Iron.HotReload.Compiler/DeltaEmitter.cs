@@ -345,14 +345,12 @@ internal sealed class ModuleState : IDisposable
     /// </summary>
     private sealed class SyntaxMap
     {
-        private readonly SyntaxNode _oldOwner;
         private readonly SyntaxNode _newOwner;
         private readonly List<(int NewStart, int NewEnd, int Shift)> _regions = new();
         private readonly Dictionary<(int Start, int Kind), List<SyntaxNode>> _oldNodes = new();
 
         public SyntaxMap(SyntaxNode oldOwner, SyntaxNode newOwner, IList<TextChange> changes)
         {
-            _oldOwner = oldOwner;
             _newOwner = newOwner;
             var delta = 0;
             foreach (var change in changes.OrderBy(c => c.Span.Start))

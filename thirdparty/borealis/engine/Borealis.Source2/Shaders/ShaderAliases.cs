@@ -62,8 +62,6 @@ public static class ShaderAliases
 		["framecopy_mask_cs"] = "passes/frame/framecopy_mask_cs",
 		["framecopy_mips_cs"] = "passes/frame/framecopy_mips_cs",
 		["framecopy_tail_cs"] = "passes/frame/framecopy_tail_cs",
-		["fsr1_easu"] = "passes/frame/fsr1_easu",
-		["fsr1_rcas"] = "passes/frame/fsr1_rcas",
 		["line_cs"] = "passes/frame/line_cs",
 		["morph_composite"] = "passes/frame/morph_composite",
 		["motion_vectors"] = "passes/frame/motion_vectors",

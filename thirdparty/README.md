@@ -86,11 +86,13 @@ Files extracted from upstream source:
   StringToken, JobDispatcher, RealTime, MathX and what they need) plus `IronStubs.cs`, which is not upstream (logger, editor
   attribute markers, Humanizer's metric formatter, `InternalsVisibleTo`)
 - `game/core/shaders/`, trimmed to the 110 files the renderer opens (the `*.shader.meta` files only hold a guid the loader never reads). See "Licence trim" below.
-- `game/thirdpartylegalnotices/licenses/{fidelityfx-sdk,vulkan-headers,xxhash}` and, added by Iron, `{glslang,meshoptimizer,zstd}` (see COPYRIGHT.txt)
+- `game/thirdpartylegalnotices/licenses/{vulkan-headers,xxhash}` and, added by Iron, `{glslang,meshoptimizer,zstd}` (see COPYRIGHT.txt)
 - `LICENSE.md`
 
-The 25 shader files from Source 2 that carried a Valve Corporation copyright header (all in `game/core/shaders`) are removed (`git rm`, none is loaded by the renderer); Iron's own MIT replacements are in `drivers/borealis/shaders` (`iron_vertex_color.shader`, `iron_sky_panorama.shader`). AMD FSR1 (`passes/frame/ffx/*`, `fsr1_easu.shader`, `fsr1_rcas.shader`) is removed: its headers were AMD's beta-licensed 20210426 revision and nothing in the renderer uses it (`ShaderAliases.cs` still maps the names `fsr1_easu` and `fsr1_rcas`, which now resolve to nothing; AMD's MIT 20210629 release could be vendored again if upscaling is wanted).
+The 25 shader files from Source 2 that carried a Valve Corporation copyright header (all in `game/core/shaders`) are removed (`git rm`, none is loaded by the renderer); Iron's own MIT replacements are in `drivers/borealis/shaders` (`iron_vertex_color.shader`, `iron_sky_panorama.shader`). AMD FSR1 (`passes/frame/ffx/*`, `fsr1_easu.shader`, `fsr1_rcas.shader`) is removed: its headers were AMD's beta-licensed 20210426 revision and nothing in the renderer uses it (`ShaderAliases.cs` no longer maps its names, `TemporalUpscaler.cs`, the FSR3/DLSS wrapper for a native library Iron never ships, is gone and so is the FidelityFX licence text; AMD's MIT 20210629 release could be vendored again if upscaling is wanted).
 The Slang native libraries are not vendored: `misc/scripts/install_slang.py` downloads Slang 2026.14.1 into `thirdparty/slang/<platform>/`.
+
+Four vendored shaders (`game/core/shaders/sbox/gpu_driven.slangh`, `hiz.slangh`, `shadows/projected_shadow.slangh` and `shadows/projected_shadow_cube.slangh`) carry upstream's line "Copyright (c) Facepunch. All Rights Reserved." They are Facepunch's own files, distributed by Facepunch in sbox-public under its MIT `LICENSE.md` (vendored as `thirdparty/borealis/LICENSE.md`), which covers them. Their headers are unchanged.
 
 Patches (apply in order with `git apply` from the repository root; each is also a commit):
 
@@ -111,6 +113,7 @@ Patches (apply in order with `git apply` from the repository root; each is also 
 - `0015-standard-sampler-and-blend.patch`: `standard.shader` replaces 0012's `F_IRON_TEXTURE_FILTER` by `IronSampler` (a bindless sampler slot plus one, set by the host per filter and repeat, used for every texture the shader samples, no extra shader combos) and gets `IronSubtractBlend` / `IronMultiplyBlend` fields that select `BlendMode.Subtract` / `Multiply`
 - `0016-wireframe-material-colour.patch`: the wireframe tools pass keeps each draw's own pixel shader (lines in the material's colour) instead of the tools stage's constant white
 - `0017-warn-unknown-material-variable.patch`: `BackendDevice.SetValueOnMaterial`, `SetIntOnMaterial`, `SetTextureOnMaterial` and `SetOnMaterial` write a line to stderr, once per shader and name, when a surface material's shader has no variable of that name (the value was dropped silently)
+- `0018-remove-unused-sources.patch`: removes what nothing in Iron reaches: `Borealis.Backend/Upscalers/TemporalUpscaler.cs` (FSR3/DLSS P/Invoke wrapper), `Borealis.Source2/World/EntityLump.cs` (entity lump and `MapEntity` reader), `Borealis.Source2/Sounds/SoundResource.cs`, `Borealis.Backend/OwnedMaterial.cs`, the `fsr1_easu` / `fsr1_rcas` aliases in `ShaderAliases.cs` and `game/thirdpartylegalnotices/licenses/fidelityfx-sdk` (no FidelityFX code remains)
 
 
 ## brotli
