@@ -12,6 +12,25 @@ using Godot;
 
 namespace Iron.Mounting;
 
+/// <summary>What a player sees about a mount, from <see cref="Mounts.GetStatus"/>.</summary>
+public enum MountStatus
+{
+    /// <summary>The game was not found (or there is no such mount). Set its path.</summary>
+    NotInstalled,
+
+    /// <summary>The game is installed and the mount is not enabled.</summary>
+    Installed,
+
+    /// <summary>Enabled and indexing is running right now. A mount that is enabled and not used yet is already <see cref="Mounted"/>: it is indexed on first use.</summary>
+    Mounting,
+
+    /// <summary>Enabled and its resources are available.</summary>
+    Mounted,
+
+    /// <summary>Indexing failed; <see cref="BaseGameMount.Errors"/> says why. Enabling it again retries.</summary>
+    Failed,
+}
+
 /// <summary>
 /// Game content mounts: games the player owns, found on disk and made available as <c>mount://ident/path</c> resources.
 /// This is the Godot side of <see cref="MountHost"/>. It finds the <see cref="BaseGameMount"/> subclasses of the game
@@ -41,6 +60,12 @@ public static class Mounts
     /// Project setting: enable every installed mount the player has not chosen about (<c>bool</c>, default false).
     /// </summary>
     public const string EnableInstalledByDefaultSetting = "mounts/enable_installed_by_default";
+
+    /// <summary>
+    /// Project setting (<c>true</c> by default): a <c>mount://</c> resource of a mount that is not installed or not enabled loads as a
+    /// placeholder, with one warning naming the mount, when it is loaded through <c>ResourceLoader</c>. See <see cref="LoadOrFallback"/>.
+    /// </summary>
+    public const string MissingFallbackSetting = "mounts/missing_fallback";
 
     /// <summary>
     /// The project folder with one subfolder per mount ident: <c>res://mounts/{ident}/thumbs/</c> holds thumbnails a mount ships and
@@ -83,7 +108,7 @@ public static class Mounts
             MountLogging.Sink = WriteLog;
             MountRuntime.ResultValidator = static result => result is not GodotObject godot || GodotObject.IsInstanceValid(godot);
 
-            host = new MountHost();
+            host = new MountHost { InstallLocator = InstallLocators.Create() };
             DefineProjectSettings();
             ReadProjectSettings(host);
             host.ProjectDirectory = ProjectSettings.GlobalizePath(ProjectDirectory);
@@ -98,10 +123,26 @@ public static class Mounts
             AppDomain.CurrentDomain.AssemblyLoad += (_, args) => RegisterAssembly(args.LoadedAssembly);
         }
 
+        foreach (var directory in DropInDirectories)
+            host.LoadDropIns(directory);
+
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             RegisterAssemblyCore(host, assembly);
         host.MountEnabled();
     }
+
+    /// <summary>
+    /// The folders searched for drop-in mounts (<see cref="MountHost.LoadDropIns"/>), those that exist: <c>mounts/</c> in the project folder,
+    /// next to the executable and in the user data folder (<c>user://mounts</c>). Each subfolder is one mount package. They are loaded at
+    /// startup, so the folder must be filled before the game starts.
+    /// </summary>
+    public static IReadOnlyList<string> DropInDirectories => new[]
+        {
+            ProjectSettings.GlobalizePath(ProjectDirectory),
+            System.IO.Path.Combine(System.IO.Path.GetDirectoryName(OS.GetExecutablePath()) ?? "", "mounts"),
+            ProjectSettings.GlobalizePath("user://mounts"),
+        }
+        .Select(System.IO.Path.GetFullPath).Distinct().Where(System.IO.Directory.Exists).ToArray();
 
     /// <summary>Called by the runtime when the game assembly has loaded.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -109,6 +150,7 @@ public static class Mounts
     {
         Install();
         RegisterAssembly(assembly);
+        MountCommandLineRunner.Run();
     }
 
     /// <summary>
@@ -194,6 +236,19 @@ public static class Mounts
             return null;
         }
     }
+
+    /// <summary>Where the player said the game is installed (<see cref="SetPath"/>), or null when it is found by itself.</summary>
+    public static string? GetPath(string ident) => Host.GetSettings(ident).Path;
+
+    /// <summary>What to tell the player about a mount: found or not, mounted, failed. See <see cref="MountStatus"/>.</summary>
+    public static MountStatus GetStatus(string ident) => Host.Get(ident) is not { } mount ? MountStatus.NotInstalled : mount.State switch
+    {
+        MountState.Failed => MountStatus.Failed,
+        MountState.Loading => MountStatus.Mounting,
+        _ when mount.IsMounted => MountStatus.Mounted,
+        _ when !mount.IsInstalled => MountStatus.NotInstalled,
+        _ => MountStatus.Installed,
+    };
 
     /// <summary>Tell a mount where its game is installed, for games that cannot be found any other way. Saved to <c>user://mounts.json</c>.</summary>
     public static void SetPath(string ident, string? path) => Host.SetPath(ident, path);
@@ -285,6 +340,27 @@ public static class Mounts
         return MountResourceCache.Track(loader, resource);
     }
 
+    /// <summary>
+    /// <see cref="Load(string, out Error)"/>, or when the resource's mount is not installed or not enabled and the project setting
+    /// <see cref="MissingFallbackSetting"/> is on, a placeholder so that the scene using it still loads: a checkerboard texture or
+    /// material, an empty mesh in a scene, silent audio, an empty animation, or a plain <see cref="Resource"/>. One warning names the
+    /// mount. This is what <c>ResourceLoader.Load</c> does for these paths. The placeholder has the <c>missing_mount</c> metadata
+    /// holding the mount's ident and is replaced by the real resource when the mount is enabled and the path is loaded again.
+    /// </summary>
+    public static Resource? LoadOrFallback(string path, out Error error)
+    {
+        // A load that starts with the mount enabled and fails (it was disabled meanwhile) fails: it is not a missing game.
+        if (GetLoader(path) is not null)
+            return Load(path, out error);
+
+        error = Error.FileNotFound;
+        if (MountFallbacks.TryCreate(path) is not { } fallback)
+            return null;
+
+        error = Error.Ok;
+        return fallback;
+    }
+
     /// <summary>Load a <c>mount://</c> resource as a Godot resource, or null. See <see cref="Load(string, out Error)"/>.</summary>
     public static T? Load<T>(string path) where T : Resource => Load(path, out _) as T;
 
@@ -315,6 +391,14 @@ public static class Mounts
         }
         return new MountResourceInfo(loader);
     }
+
+    /// <summary>
+    /// The resources of a mount that a query lists, ordered by path: filter by name, tag (<c>tag:prop</c>), flag and type, with
+    /// developer-only resources left out unless <see cref="MountResourceQuery.IncludeDeveloperOnly"/> is set. Indexes the mount
+    /// on first use. Empty if there is no such mount or it is not mounted.
+    /// </summary>
+    public static MountResourceInfo[] Find(string ident, MountResourceQuery query) =>
+        Host.Get(ident) is { IsMounted: true } mount ? mount.Find(query).Select(loader => new MountResourceInfo(loader)).ToArray() : [];
 
     /// <summary>
     /// Mount a game now, if it can be: enables it for this run without remembering the choice, and waits for its resources
@@ -419,6 +503,7 @@ public static class Mounts
     {
         DefineSetting(EnabledSetting, Array.Empty<string>(), Variant.Type.PackedStringArray);
         DefineSetting(EnableInstalledByDefaultSetting, false, Variant.Type.Bool);
+        DefineSetting(MissingFallbackSetting, true, Variant.Type.Bool);
     }
 
     private static void DefineSetting(string name, Variant initial, Variant.Type type)

@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://MountNetTest.cs" id="1"]
+[ext_resource type="Texture2D" path="mount://netfix/tex/pic.png" id="2"]
+
+[node name="MountLevel" type="Node"]
+script = ExtResource("1")
+
+[node name="Pic" type="Sprite2D" parent="."]
+texture = ExtResource("2")

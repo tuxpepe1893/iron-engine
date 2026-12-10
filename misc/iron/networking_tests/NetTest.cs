@@ -60,6 +60,16 @@ public partial class NetTest : Node, INetworkListener
             AddChild(new MountFilesTest());
             return;
         }
+        if (_role is "mhost" or "mfull" or "mmissing" or "mrefuse")
+        {
+            // The host runs MountLevel.tscn, which uses a mounted texture; the clients join from here and the network system loads it.
+            MountNetTest.Configure(_role, _port);
+            if (_role == "mhost")
+                Callable.From(() => GetTree().ChangeSceneToFile("res://MountLevel.tscn")).CallDeferred();
+            else
+                MountNetTest.Join();
+            return;
+        }
         if (_role is "vhost" or "vclient")
         {
             AddChild(new VoiceTest

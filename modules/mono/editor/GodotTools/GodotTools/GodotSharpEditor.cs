@@ -543,6 +543,7 @@ namespace GodotTools
             MountsDock = new Mounting.MountsDock(this);
             AddDock(MountsDock);
             Mounting.EditorMounts.ConfigureThumbnails();
+            Mounting.EditorMounts.ConfigureQuickOpen();
 
             AddChild(new HotReloadAssemblyWatcher { Name = "HotReloadAssemblyWatcher" });
             AddDebuggerPlugin(new HotReloadDebuggerPlugin());
@@ -691,6 +692,7 @@ namespace GodotTools
         public override void _ExitTree()
         {
             Mounting.EditorMounts.ReleaseThumbnails();
+            Mounting.EditorMounts.ReleaseQuickOpen();
             if (IsInstanceValid(MountsDock))
             {
                 RemoveDock(MountsDock);

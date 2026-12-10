@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Godot;
+using Iron.Mounting;
 
 namespace Iron.Networking;
 
@@ -22,7 +23,7 @@ public interface INetworkVisible
 /// The Godot scene tree as seen by Iron networking. A networked object is a node subtree; its components are the nodes
 /// in it whose scripts have <c>[Sync]</c> members or RPCs, addressed by their path below the root.
 /// </summary>
-public sealed class GodotNetworkWorld : INetworkWorld, INetworkContent
+public sealed class GodotNetworkWorld : INetworkWorld, INetworkContent, INetworkMounts
 {
     /// <summary>Node metadata key that marks scene-placed nodes as networked (an <see cref="NetworkMode"/> value).</summary>
     public const string NetworkModeMeta = "iron_network_mode";
@@ -367,6 +368,49 @@ public sealed class GodotNetworkWorld : INetworkWorld, INetworkContent
             GD.PushWarning("[Iron.Networking] " + message);
         else
             GD.PushError("[Iron.Networking] " + message);
+    }
+
+    // ---------------------------------------------------------------- game mounts
+
+    /// <summary>
+    /// The mounts a scene refers to: the <c>mount://</c> dependencies of the scene and of the scenes and resources it
+    /// includes (<c>ResourceLoader.GetDependencies</c>).
+    /// </summary>
+    public IReadOnlyCollection<string> FindSceneMounts(string scenePath)
+    {
+        var idents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<string>();
+        pending.Push(scenePath);
+        while (pending.Count > 0)
+        {
+            var path = pending.Pop();
+            if (!visited.Add(path) || !ResourceLoader.Exists(path))
+                continue;
+            foreach (var dependency in ResourceLoader.GetDependencies(path))
+            {
+                // "uid://...::Type::path", or only the path.
+                var dependencyPath = dependency.Substring(dependency.LastIndexOf("::", StringComparison.Ordinal) is var i and >= 0 ? i + 2 : 0);
+                if (MountPaths.TryParse(dependencyPath, out var ident, out _))
+                    idents.Add(ident);
+                else if (dependencyPath.StartsWith("res://", StringComparison.Ordinal))
+                    pending.Push(dependencyPath);
+            }
+        }
+        return idents;
+    }
+
+    /// <inheritdoc />
+    public string? GetMountVersion(string ident) => Mounts.Get(ident) is { IsInstalled: true } mount ? mount.ContentVersion ?? "" : null;
+
+    /// <inheritdoc />
+    public bool Mount(string ident)
+    {
+        if (Mounts.Get(ident) is not { } mount)
+            return false;
+        if (!mount.IsMounted)
+            Mounts.SetMounted(ident, true);
+        return mount.IsMounted;
     }
 
     // ---------------------------------------------------------------- network files and server packages

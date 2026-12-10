@@ -107875,6 +107875,34 @@
 					]
 				},
 				{
+					"name": "add_quick_open_source",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1611583062,
+					"arguments": [
+						{
+							"name": "source",
+							"type": "Callable"
+						}
+					]
+				},
+				{
+					"name": "remove_quick_open_source",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1611583062,
+					"arguments": [
+						{
+							"name": "source",
+							"type": "Callable"
+						}
+					]
+				},
+				{
 					"name": "popup_create_dialog",
 					"is_const": false,
 					"is_vararg": false,

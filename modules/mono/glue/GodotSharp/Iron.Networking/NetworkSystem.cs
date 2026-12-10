@@ -854,6 +854,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         connection.ReconnectToken = null;
         _welcomed.Add(connection.Id);
 
+        PublishMounts();
         foreach (var table in _tables.Values)
         {
             w = Begin(MsgType.TableFull);

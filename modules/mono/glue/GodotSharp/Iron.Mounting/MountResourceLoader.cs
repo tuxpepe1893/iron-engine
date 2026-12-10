@@ -64,6 +64,9 @@ public abstract class MountResourceLoader
     public HashSet<string> Tags => LazyInitializer.EnsureInitialized(ref _tags, static () => new HashSet<string>(StringComparer.OrdinalIgnoreCase))!;
     private HashSet<string>? _tags;
 
+    /// <summary>The tags set so far, without creating the set for a loader that has none.</summary>
+    internal IReadOnlyCollection<string> AssignedTags => _tags ?? (IReadOnlyCollection<string>)Array.Empty<string>();
+
     /// <summary>Flags allow customization of how this resource is treated by the engine.</summary>
     public ResourceFlags Flags { get; set; }
 

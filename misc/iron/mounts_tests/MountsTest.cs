@@ -76,7 +76,12 @@ public partial class MountsTest : Node
     {
         try
         {
-            if (_phase == "write") Write();
+            if (_phase == "write")
+            {
+                await Write();
+                await CheckMenu();
+                await CheckFailedStatus();
+            }
             else Read();
             await CheckThumbnails();
         }
@@ -342,6 +347,145 @@ public partial class MountsTest : Node
         Check(tag + "material-data", material is { } && Near(material.Metallic, 1) && Near(material.AlbedoColor.G, 0.8f), $"{material}");
     }
 
+    private static T? Find<T>(Node root, string path) where T : Node => root.GetNodeOrNull<T>(path);
+
+    private void CheckRichModels(string tag = "")
+    {
+        if (LoadScene("mount://tmount/models/rig.model") is not { } rig)
+            return;
+
+        var root = rig.Instantiate();
+        AddChild(root);
+        var body = root as MeshInstance3D;
+        var mesh = body?.Mesh as ArrayMesh;
+        var skeleton = Find<Skeleton3D>(root, "Skeleton");
+        Check(tag + "skinned-model", body is { } && body.Name == "Rig" && skeleton is { } && skeleton.GetBoneCount() == 2 && skeleton.GetBoneName(1) == "arm" && skeleton.GetBoneParent(1) == 0 && Near(skeleton.GetBoneRest(1).Origin.Y, 1)
+            && body.Skeleton.ToString() == "Skeleton" && body.Skin is { } skin && skin.GetBindCount() == 2 && body.GetNodeOrNull(body.Skeleton) == skeleton, $"{skeleton?.GetBoneCount()} {body?.Skeleton} {body?.Skin}");
+
+        var arrays = mesh?.SurfaceGetArrays(0);
+        var bones = arrays?[(int)Mesh.ArrayType.Bones].AsInt32Array() ?? [];
+        var weights = arrays?[(int)Mesh.ArrayType.Weights].AsFloat32Array() ?? [];
+        Check(tag + "skinned-weights", bones.Length == 16 && weights.Length == 16 && bones[8] == 1 && bones[9] == 0 && Near(weights[8], 0.75f) && Near(weights[9], 0.25f) && Near(weights[0], 1f), $"{bones.Length} {string.Join(",", weights.Take(12))}");
+
+        var collision = Find<StaticBody3D>(root, "Collision");
+        var box = Find<CollisionShape3D>(root, "Collision/Shape0");
+        var hull = Find<CollisionShape3D>(root, "Collision/Shape1")?.Shape as ConvexPolygonShape3D;
+        var triangles = Find<CollisionShape3D>(root, "Collision/Shape2")?.Shape as ConcavePolygonShape3D;
+        Check(tag + "skinned-collision", collision is { } && collision.GetChildCount() == 3 && box?.Shape is BoxShape3D boxShape && boxShape.Size == new Vector3(1, 2, 1) && Near(box.Position.Y, 1)
+            && hull is { } && hull.Points.Length == 5 && triangles is { } && triangles.Data.Length == 6
+            && collision.PhysicsMaterialOverride is { } physics && Near(physics.Friction, 0.25f) && Near(physics.Bounce, 0.5f), $"{collision?.GetChildCount()} {hull?.Points.Length} {triangles?.Data.Length}");
+
+        var lod = Find<MeshInstance3D>(root, "Lod1");
+        Check(tag + "skinned-lod", lod is { } && lod.Mesh is ArrayMesh far && VertexCount(far, 0) == 3 && Near(lod.VisibilityRangeBegin, 10) && Near(lod.VisibilityRangeEnd, 0) && Near(body!.VisibilityRangeEnd, 10) && Near(body.VisibilityRangeBegin, 0)
+            && lod.Skeleton.ToString() == "../Skeleton" && lod.Skin is not null, $"{lod?.VisibilityRangeBegin} {body?.VisibilityRangeEnd} {lod?.Skeleton}");
+
+        var player = Find<AnimationPlayer>(root, "AnimationPlayer");
+        var walk = player?.GetAnimation("walk");
+        Check(tag + "skinned-animation", player is { } && walk is { } && walk.GetTrackCount() == 2 && Near((float)walk.Length, 1) && walk.LoopMode == Animation.LoopModeEnum.Linear && walk.TrackGetPath(0).ToString() == "Skeleton:arm"
+            && walk.TrackGetType(0) == Animation.TrackType.Rotation3D && walk.TrackGetType(1) == Animation.TrackType.Position3D, $"{walk?.GetTrackCount()} {walk?.Length}");
+
+        // The tracks address the model's own skeleton: playing the clip halfway moves the bones.
+        player!.Play("walk");
+        player.Advance(0.5);
+        var rotation = skeleton!.GetBonePose(1).Basis.GetRotationQuaternion();
+        Check(tag + "skinned-animation-plays", Near(rotation.Z, 0.7071f) && Near(rotation.W, 0.7071f) && Near(skeleton.GetBonePose(0).Origin.X, 1f), $"{rotation} {skeleton.GetBonePose(0).Origin}");
+
+        var material = mesh?.SurfaceGetMaterial(0) as StandardMaterial3D;
+        Check(tag + "pbr-maps", material is { NormalEnabled: true, EmissionEnabled: true } && material.NormalTexture?.GetWidth() == 8 && Near(material.NormalScale, 2f) && material.RoughnessTexture?.GetHeight() == 4 && material.MetallicTexture?.GetWidth() == 8
+            && material.GetFeature(BaseMaterial3D.Feature.AmbientOcclusion) && material.GetTexture(BaseMaterial3D.TextureParam.AmbientOcclusion)?.GetWidth() == 8
+            && material.EmissionTexture?.GetWidth() == 8 && Near(material.Emission.G, 0.5f) && Near(material.EmissionEnergyMultiplier, 3f), $"{material}");
+        var tangents = arrays?[(int)Mesh.ArrayType.Tangent].AsFloat32Array() ?? [];
+        Check(tag + "pbr-tangents", tangents.Length == 16 && Near(tangents[0], 1f) && Near(tangents[1], 0f) && Near(tangents[3], 1f), $"{string.Join(",", tangents.Take(4))}");
+        RemoveChild(root);
+        root.Free();
+
+        // An effect is not solid: the same model has no collision.
+        if (LoadScene("mount://tmount/models/smoke.model") is { } smoke)
+        {
+            var effect = smoke.Instantiate();
+            Check(tag + "effect-no-collision", Find<StaticBody3D>(effect, "Collision") is null && Find<Skeleton3D>(effect, "Skeleton") is not null, effect.GetChildCount().ToString());
+            effect.Free();
+        }
+    }
+
+    private void CheckAnimation(string tag = "")
+    {
+        Check(tag + "animation-types", ResourceLoader.GetResourceType("mount://tmount/anim/rig.skeleton") == "PackedScene" && ResourceLoader.GetResourceType("mount://tmount/anim/run.anim") == "Animation"
+            && ResourceLoader.GetResourceType("mount://tmount/anim/locomotion.graph") == "AnimationNodeStateMachine" && ResourceLoader.GetResourceType("mount://tmount/data/item.gameres") == "Resource");
+
+        if (LoadScene("mount://tmount/anim/rig.skeleton") is { } scene)
+        {
+            var root = scene.Instantiate();
+            Check(tag + "skeleton-scene", root is Skeleton3D skeleton && skeleton.Name == "Skeleton" && skeleton.GetBoneCount() == 2 && skeleton.FindBone("arm") == 1, root.GetClass());
+            root.Free();
+        }
+
+        var run = ResourceLoader.Load("mount://tmount/anim/run.anim") as Animation;
+        Check(tag + "animation-clip", run is { } && Near((float)run.Length, 2) && run.GetTrackCount() == 1 && run.TrackGetType(0) == Animation.TrackType.Scale3D && run.TrackGetPath(0).ToString() == "Skeleton:arm"
+            && run.TrackGetKeyCount(0) == 2 && run.LoopMode == Animation.LoopModeEnum.None, $"{run}");
+
+        var graph = ResourceLoader.Load("mount://tmount/anim/locomotion.graph") as AnimationNodeStateMachine;
+        Check(tag + "animation-graph", graph is { } && graph.HasNode("idle") && graph.GetNode("walk") is AnimationNodeAnimation { Animation: { } clip } && clip.ToString() == "walk" && graph.HasTransition("idle", "walk")
+            && Near(Enumerable.Range(0, graph.GetTransitionCount()).Where(i => graph.GetTransitionFrom(i) == "idle" && graph.GetTransitionTo(i) == "walk").Select(i => (float)graph.GetTransition(i).XfadeTime).FirstOrDefault(), 0.25f) && graph.HasTransition("Start", "idle") && !graph.HasTransition("Start", "walk"), $"{graph}");
+    }
+
+    /// <summary>Loads of a disabled and of an unknown mount give placeholders (one warning per mount, which the driver counts). Returns the texture.</summary>
+    private Texture2D CheckMissingFallbacks(string picPath)
+    {
+        var texture = ResourceLoader.Load(picPath) as Texture2D;
+        var image = texture?.GetImage();
+        Check("fallback-texture", texture is ImageTexture && texture.GetWidth() == 64 && texture.HasMeta("missing_mount") && texture.GetMeta("missing_mount").AsString() == "tmount" && texture.ResourcePath == picPath
+            && image!.GetPixel(0, 0) == new Color(1, 0, 1) && image.GetPixel(8, 0) == new Color(0, 0, 0) && image.GetPixel(8, 8) == new Color(1, 0, 1), $"{texture}");
+
+        var model = ResourceLoader.Load("mount://tmount/models/quad.model") as PackedScene;
+        var root = model?.Instantiate();
+        Check("fallback-model", root is Node3D && root.Name == "MissingMount" && root.GetChildCount() == 1 && root.GetChild<MeshInstance3D>(0).Mesh is ArrayMesh { } mesh && mesh.GetSurfaceCount() == 0, $"{root}");
+        root?.Free();
+
+        var material = ResourceLoader.Load("mount://tmount/materials/gold.material") as StandardMaterial3D;
+        Check("fallback-material", material is { AlbedoTexture: ImageTexture { } albedo } && albedo.GetWidth() == 64, $"{material}");
+
+        var sound = ResourceLoader.Load("mount://tmount/audio/tone.ogg") as AudioStream;
+        Check("fallback-sound", sound is { } && Near((float)sound.GetLength(), 0.1f, 0.01f), $"{sound} {sound?.GetLength()}");
+
+        var unknown = ResourceLoader.Load("mount://notinstalled/anything/at/all.png") as Texture2D;
+        var data = ResourceLoader.Load("mount://tmount/data/item.gameres");
+        Check("fallback-unknown-mount", unknown is { } && unknown.GetMeta("missing_mount").AsString() == "notinstalled" && data is { } && data.GetMeta("missing_mount").AsString() == "tmount" && !data.HasMeta("data"), $"{unknown} {data}");
+
+        ProjectSettings.SetSetting(Mounts.MissingFallbackSetting, false);
+        var off = ResourceLoader.Load("mount://tmount/tex/pic.bmp");
+        ProjectSettings.SetSetting(Mounts.MissingFallbackSetting, true);
+        Check("fallback-setting-off", off is null && !Mounts.Exists(picPath), $"{off}");
+        return texture!;
+    }
+
+    private void CheckGameResources(string tag = "")
+    {
+        var item = ResourceLoader.Load("mount://tmount/data/item.gameres");
+        var data = item?.GetMeta("data", new Variant()).AsGodotDictionary();
+        Check(tag + "game-resource", data is { } && data["name"].AsString() == "Crate" && Near((float)data["weight"].AsDouble(), 2.5f) && data["stack"].VariantType == Variant.Type.Int && data["stack"].AsInt64() == 4 && data["weight"].VariantType == Variant.Type.Float && !data["fragile"].AsBool()
+            && data["tags"].AsGodotArray().Count == 2 && data["size"].AsGodotDictionary()["y"].AsInt64() == 2 && item!.GetMeta("mount_path").AsString() == "mount://tmount/data/item.gameres", $"{data}");
+
+        var raw = ResourceLoader.Load("mount://tmount/data/raw.gameres");
+        Check(tag + "game-resource-bytes", raw is { } && !raw.HasMeta("data") && raw.GetMeta("bytes").AsByteArray().Length == 3, $"{raw}");
+    }
+
+    private void CheckFlagsAndTags(string tag = "")
+    {
+        static string[] Names(MountResourceInfo[] found) => found.Select(info => info.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+
+        var fx = Mounts.Find("tmount", new MountResourceQuery { Text = "tag:fx" });
+        var effects = Mounts.Find("tmount", new MountResourceQuery { Text = "flag:effect" });
+        var smoke = Mounts.GetMetadata("mount://tmount/models/smoke.model");
+        Check(tag + "find-tags-flags", Names(fx).SequenceEqual(["smoke"]) && Names(effects).SequenceEqual(["smoke"]) && smoke is { } info && info.Flags == ResourceFlags.Effect && info.Tags.SequenceEqual(["fx"])
+            && Names(Mounts.Find("tmount", new MountResourceQuery { Text = "character", Type = ResourceType.Model })).SequenceEqual(["rig"]), string.Join(",", Names(fx)));
+
+        var hidden = Mounts.Find("tmount", new MountResourceQuery { Text = "debug" });
+        var shown = Mounts.Find("tmount", new MountResourceQuery { Text = "debug", IncludeDeveloperOnly = true });
+        var all = Mounts.Find("tmount", new MountResourceQuery { Type = ResourceType.Model });
+        Check(tag + "find-hides-developer", hidden.Length == 0 && Names(shown).SequenceEqual(["debug"]) && shown[0].Flags == (ResourceFlags.DeveloperOnly | ResourceFlags.NeverRagdoll) && !Names(all).Contains("debug"), string.Join(",", Names(all)));
+    }
+
     private void CheckScenes(string tag = "")
     {
         if (LoadScene("mount://tmount/scenes/level.scene") is { } level)
@@ -433,6 +577,10 @@ public partial class MountsTest : Node
     private void CheckContent(string tag = "")
     {
         CheckModels(tag);
+        CheckRichModels(tag);
+        CheckAnimation(tag);
+        CheckGameResources(tag);
+        CheckFlagsAndTags(tag);
         CheckScenes(tag);
         CheckTextures(tag);
         CheckAudio(tag);
@@ -449,10 +597,10 @@ public partial class MountsTest : Node
         Check(tag + "exists", ResourceLoader.Exists("mount://tmount/tex/pic.png") && !ResourceLoader.Exists("mount://tmount/nope.png"));
         Check(tag + "resource-type", ResourceLoader.GetResourceType("mount://tmount/tex/pic.png") == "Texture2D", ResourceLoader.GetResourceType("mount://tmount/tex/pic.png"));
         Check(tag + "missing-fails", ResourceLoader.Load("mount://tmount/nope.png") is null);
-        Check(tag + "unknown-mount-fails", ResourceLoader.Load("mount://nomount/x.png") is null);
+        Check(tag + "unknown-mount-fails", Mounts.Load("mount://nomount/x.png", out var unknownError) is null && unknownError == Error.FileNotFound && ResourceLoader.Load("mount://nomount/x.png").HasMeta("missing_mount"), $"{unknownError}");
     }
 
-    private void Write()
+    private async Task Write()
     {
         // Project settings: the one the project sets, and the one it leaves at its default, are registered.
         var enabled = ProjectSettings.GetSetting("mounts/enabled").AsStringArray();
@@ -533,7 +681,9 @@ public partial class MountsTest : Node
         Check("old-reference-valid", held.GetWidth() == 8 && probe.Name == "Level", "the texture and scene still work for their holders");
         probe.Free();
         Check("scene-unloaded-callback", TestMount.ScenesUnloaded == unloadedBefore + 1, $"{TestMount.ScenesUnloaded} vs {unloadedBefore}");
+        var placeholder = CheckMissingFallbacks(picPath);
         Mounts.SetEnabled("tmount", true);
+        Check("fallback-replaced-on-enable", placeholder.ResourcePath == "" && ResourceLoader.Load(picPath) is Texture2D { } real && real.GetWidth() == 8 && !real.HasMeta("missing_mount"), $"'{placeholder.ResourcePath}'");
         Check("re-enabled", ResourceLoader.Exists(picPath));
 
         // ResourceLoader.Exists must agree with Mounts.Exists at every moment, including right after the mount is
@@ -569,7 +719,10 @@ public partial class MountsTest : Node
         Check("reload-replaced", after is not null && !ReferenceEquals(after, before) && after.GetType().Assembly == copy,
             $"mount type is in {after?.GetType().Assembly.GetName()} (copy {copy.GetName()}, original {typeof(TestMount).Assembly.GetHashCode()}, copy {copy.GetHashCode()}, now {after?.GetType().Assembly.GetHashCode()}); mount types in the copy: {MountHost.FindMountTypes(copy).Length}; {Describe(copy)}");
         Check("reload-still-enabled", Mounts.IsEnabled("tmount"));
-        Check("reload-evicts-old", preReload is { } && preReload.ResourcePath == "", $"{preReload?.ResourcePath}");
+        // A module with several mounts registers them in parallel, so the old mount can be shut down on a pool thread; then its cache
+        // entries are evicted by the main thread on the next frame.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        Check("reload-evicts-old", preReload is { } && preReload.ResourcePath == "", $"{preReload?.ResourcePath} before {before.State} {before.IsMounted} after {Mounts.Get("tmount")?.State} same {ReferenceEquals(before, Mounts.Get("tmount"))}");
         CheckLoads("reload-");
         CheckContent("reload-");
         Check("reload-shut-down-old", !before.IsMounted);
@@ -595,7 +748,113 @@ public partial class MountsTest : Node
         var mount = Mounts.Get("tmount");
         Check("discovered", mount is not null);
         Check("installed-from-json", mount is { IsInstalled: true } && Mounts.IsEnabled("tmount"));
+        var menu = MountsMenu.Create();
+        AddChild(menu);
+        var row = menu.GetNodeOrNull<HBoxContainer>("Mount_tmount");
+        Check("menu-persisted", row is not null && row.GetNode<CheckBox>("Enabled").ButtonPressed && row.GetNode<LineEdit>("Path").Text == _dir && Mounts.GetStatus("tmount") is MountStatus.Mounting or MountStatus.Mounted
+            && Mounts.GetPath("tmount") == _dir, $"{row?.GetNode<LineEdit>("Path").Text} {Mounts.GetStatus("tmount")}");
+        menu.Free();
         CheckLoads();
         CheckContent();
+    }
+
+    // ----- the player's menu -----
+
+    private static string RowText(Control menu, string child) => menu.GetNode<Control>("Mount_tmount/" + child) switch
+    {
+        Label label => label.Text,
+        LineEdit edit => edit.Text,
+        _ => "",
+    };
+
+    private async Task CheckMenu()
+    {
+        var menu = MountsMenu.Create();
+        AddChild(menu);
+        var enabled = menu.GetNode<CheckBox>("Mount_tmount/Enabled");
+        var path = menu.GetNode<LineEdit>("Mount_tmount/Path");
+        Check("menu-row", menu.GetChildCount() == 2 && menu.HasNode("Mount_fmount") && enabled.Text == "Test Mount" && enabled.ButtonPressed && path.Text == _dir && RowText(menu, "Status") == "Mounted"
+            && Mounts.GetStatus("tmount") == MountStatus.Mounted, $"{menu.GetChildCount()} '{path.Text}' '{RowText(menu, "Status")}'");
+
+        // The check box is the player's choice and is saved.
+        enabled.ButtonPressed = false;
+        await Frames(3);
+        var json = File.ReadAllText(ProjectSettings.GlobalizePath(Mounts.SettingsFilePath));
+        Check("menu-disable", !Mounts.IsEnabled("tmount") && Mounts.GetStatus("tmount") == MountStatus.Installed && RowText(menu, "Status") == "Installed" && json.Contains("\"enabled\": false"), $"{Mounts.GetStatus("tmount")} {json}");
+        enabled.ButtonPressed = true;
+        Check("menu-enable", Mounts.IsEnabled("tmount") && Mounts.GetStatus("tmount") == MountStatus.Mounted && enabled.ButtonPressed, $"{Mounts.GetStatus("tmount")}");
+
+        // A wrong install path: the game is not found. The right one finds it again. Both are saved.
+        path.Text = Path.Combine(_dir, "nowhere");
+        path.EmitSignal(LineEdit.SignalName.TextSubmitted, path.Text);
+        await Frames(3);
+        Check("menu-wrong-path", Mounts.GetStatus("tmount") == MountStatus.NotInstalled && RowText(menu, "Status") == "Not installed" && Mounts.GetPath("tmount") == path.Text
+            && File.ReadAllText(ProjectSettings.GlobalizePath(Mounts.SettingsFilePath)).Contains("nowhere"), $"{Mounts.GetStatus("tmount")} {RowText(menu, "Status")}");
+        path.Text = $"  {_dir}\t";
+        path.EmitSignal(LineEdit.SignalName.TextSubmitted, path.Text);
+        _ = Mounts.Exists("mount://tmount/readme.txt");
+        await Frames(3);
+        Check("menu-right-path", Mounts.GetStatus("tmount") == MountStatus.Mounted && RowText(menu, "Status") == "Mounted" && Mounts.GetPath("tmount") == _dir
+            && File.ReadAllText(ProjectSettings.GlobalizePath(Mounts.SettingsFilePath)).Contains($"\"path\": \"{_dir.Replace("\\", "\\\\")}\""), $"{Mounts.GetStatus("tmount")} '{Mounts.GetPath("tmount")}'");
+
+        // The menu follows changes made in code (through the mount events, a frame later) while it is in the tree.
+        Mounts.SetEnabled("tmount", false);
+        await Frames(3);
+        Check("menu-follows-code", !enabled.ButtonPressed && RowText(menu, "Status") == "Installed", $"{enabled.ButtonPressed} {RowText(menu, "Status")}");
+
+        // Out of the tree it stops listening; back in the tree it catches up, and a menu that never enters the tree listens to nothing.
+        RemoveChild(menu);
+        Mounts.SetEnabled("tmount", true);
+        await Frames(3);
+        var stale = !enabled.ButtonPressed && RowText(menu, "Status") == "Installed";
+        var never = MountsMenu.Create();
+        Mounts.SetEnabled("tmount", false);
+        await Frames(3);
+        var neverStale = never.GetNode<CheckBox>("Mount_tmount/Enabled").ButtonPressed;
+        AddChild(menu);
+        await Frames(3);
+        Check("menu-reparent", stale && neverStale && !enabled.ButtonPressed && RowText(menu, "Status") == "Installed" && menu.IsInsideTree(), $"{stale} {neverStale} {enabled.ButtonPressed} {RowText(menu, "Status")}");
+        never.Free();
+        Mounts.SetEnabled("tmount", true);
+        _ = Mounts.Exists("mount://tmount/readme.txt");
+        RemoveChild(menu);
+        menu.Free();
+    }
+
+    private async Task Frames(int count)
+    {
+        for (var i = 0; i < count; i++)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    /// <summary>A mount whose game is found and whose indexing throws (it is found like TestMount; only the menu test turns it on).</summary>
+    public sealed class FailingMount : BaseGameMount
+    {
+        public override string Ident => "fmount";
+        public override string Title => "Failing Mount";
+
+        protected override void Initialize(InitializeContext context) => IsInstalled = true;
+
+        protected override Task Mount(MountContext context) => throw new InvalidOperationException("the archive is corrupt");
+    }
+
+    private async Task CheckFailedStatus()
+    {
+        var menu = MountsMenu.Create();
+        AddChild(menu);
+        var row = menu.GetNodeOrNull<HBoxContainer>("Mount_fmount");
+
+        // Turning it on in the menu fails to index it: the row says Error and the tooltip says why.
+        row?.GetNode<CheckBox>("Enabled").SetPressed(true);
+        for (var i = 0; i < 100 && Mounts.GetStatus("fmount") != MountStatus.Failed; i++)
+        {
+            _ = Mounts.Exists("mount://fmount/x");
+            await Task.Delay(20);
+        }
+        await Frames(3);
+        var label = row?.GetNode<Label>("Status");
+        Check("menu-error", Mounts.GetStatus("fmount") == MountStatus.Failed && label?.Text == "Error" && label.TooltipText.Contains("the archive is corrupt"), $"{Mounts.GetStatus("fmount")} '{label?.Text}' '{label?.TooltipText}'");
+        RemoveChild(menu);
+        menu.Free();
     }
 }

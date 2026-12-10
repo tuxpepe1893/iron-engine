@@ -305,6 +305,7 @@ void IronCLI::_register_commands() {
 	iron_cli_register_game_commands();
 	iron_cli_register_render_commands();
 	iron_cli_register_script_commands();
+	iron_cli_register_mounts_commands();
 }
 
 const Vector<IronCLI::CommandSpec> &IronCLI::get_commands() {

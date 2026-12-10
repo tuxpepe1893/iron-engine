@@ -152,8 +152,8 @@ The in-process compiler compiles more than the game's own project (`Iron.HotRelo
 Mounts make the content of games the player owns usable in your game, the way s&box does it: a mount finds a game on
 disk and exposes its files as resources under `mount://<ident>/<path>`. The library is `Iron.Mounting` (engine
 independent, ported from s&box's `Sandbox.Mounting`, see `THIRD_PARTY_NOTICES.md`); the Godot integration is
-`Mounts` in `GodotSharp/Iron/Mounting`. There is no Steam: a mount finds its game through the path in `mounts.json`
-or an optional `IInstallLocator`, and `SteamAppId` is data only (store link, art URLs).
+`Mounts` in `GodotSharp/Iron/Mounting`. There is no Steam client: a mount finds its game through the path in `mounts.json`
+or the install manifests of Steam, GOG and Epic (see Finding installed games), and `SteamAppId` is data only (store link, art URLs).
 
 ### Writing a mount
 
@@ -174,7 +174,7 @@ public sealed class RustMount : BaseGameMount
     protected override void Initialize(InitializeContext context)
     {
         // Runs when the mount is found, in parallel with other mounts. Detect the game; do not index yet.
-        _files = context.GetFileSystem(SteamAppId!.Value);   // from mounts.json "path" or the IInstallLocator
+        _files = context.GetFileSystem(SteamAppId!.Value);   // from mounts.json "path", else the Steam install manifests
         IsInstalled = _files is not null;
     }
 
@@ -217,12 +217,14 @@ What a loader returns (`MountResourceLoader.Load`) is turned into a Godot resour
 | Bytes of a `ResourceType.Sound` file: WAV, Ogg Vorbis, MP3 | `AudioStreamWav`, `AudioStreamOggVorbis` or `AudioStreamMP3` |
 | Bytes of a `ResourceType.Model`, `Scene` or `PrefabFile` file: GLB, self contained glTF (data URIs), Wavefront OBJ with its MTL | `PackedScene` (glTF by Godot's `GltfDocument` from memory; OBJ by `ObjModelReader`, one surface per material, `map_Kd` textures resolved next to the model) |
 | `MountModelData`: raw geometry, the surfaces with vertices, normals, UVs, colors, indices and a `MountMaterialData` each (s&box mounts do the same with `Model.Builder`) | `PackedScene` with a `MeshInstance3D` holding an `ArrayMesh` (`MountMeshBuilder.ToMesh` gives the mesh itself) |
+| `MountSkeletonData`, `MountAnimationData`, `MountAnimationGraphData` (loaders of `AnimationSkeleton`, `AnimationClip`, `AnimationGraph`) | A `PackedScene` whose root is a `Skeleton3D`, an `Animation`, an `AnimationNodeStateMachine` (see "Rich models and animation") |
+| JSON text or UTF-8 bytes of a `ResourceType.GameResource` (an object or array) | A plain `Resource` with the parsed JSON in `get_meta("data")` (`Dictionary` or `Array`; numbers are `int` when whole) and `get_meta("mount_path")`. Strings such as `"mount://rust/items/axe.json"` stay strings: load them with `ResourceLoader`. A game resource that is not JSON keeps the `bytes` or `text` metadata |
 | A `Node` tree | `PackedScene` (the nodes are packed with `PrefabBuilder` and freed) |
 | `MountMaterialData` | `StandardMaterial3D` |
 | A `string`, or any other bytes | A plain `Resource` with the data in its metadata: `get_meta("text")` or `get_meta("bytes")`, and `get_meta("mount_path")` |
 
-`ResourceLoader.GetResourceType` says `Texture2D`, `AudioStream`, `PackedScene` (models, scenes, prefabs), `Material` or
-`Resource`. A glTF that names external `.bin` or image files cannot be read, because a mount is not a directory Godot can open:
+`ResourceLoader.GetResourceType` says `Texture2D`, `AudioStream`, `PackedScene` (models, scenes, prefabs, skeletons), `Material`,
+`Animation`, `AnimationNodeStateMachine` or `Resource`. A glTF that names external `.bin` or image files cannot be read, because a mount is not a directory Godot can open:
 use a GLB or embed them. An OBJ keeps its axes (both are Y up); its triangle winding and texture v are converted to Godot's.
 
 Scenes and prefabs are made in code, as in s&box: derive `MountSceneLoader<TMount>` and return the root of the nodes from
@@ -235,6 +237,42 @@ A loader runs on the thread pool, but packing a scene needs the main thread (it 
 
 Without going through the engine: `Mounts.Exists(path)`, `Mounts.Load(path, out error)`, `Mounts.ReadAllBytes(path)`,
 `ReadAllBytesAsync`, `ReadAllText`, `Mounts.GetLoader(path)`, `Mounts.GetMetadata(path)` (name, title, type, flags; `MountResourceInfo`). A path of a mount that is not enabled does not exist.
+
+### Rich models and animation
+
+`MountModelData` can carry more than surfaces; `MountMeshBuilder.ToNode` (what `ResourceLoader` uses) builds it into one
+`MeshInstance3D` named after the model with these children:
+
+- `Skeleton` (`Skeleton3D`) when `Skeleton` is set. `MountSkeletonData` lists `MountBoneData` (name, parent index, rest position,
+  rotation quaternion and scale, parents first). A surface's `Bones` (four bone indices per vertex) and `Weights` (four weights) skin
+  the mesh; the mesh instance gets the skeleton path and a `Skin` made from the rest pose.
+- `Collision` (`StaticBody3D`) when `Collision` is set: `MountCollisionShape.Box`, `ConvexHull` and `TriangleMesh`, each a
+  `CollisionShape3D`, with a `PhysicsMaterial` from `Friction` and `Bounce`. It is left out when the loader's `Flags` has
+  `ResourceFlags.Effect` (an effect is not solid, as in s&box).
+- `Lod1`, `Lod2`, ... (`MeshInstance3D`) for `Lods`: each level has its surfaces and the `Distance` it takes over from the level before.
+  Godot's visibility ranges switch them (`VisibilityRangeBegin`/`End`), so no renderer support for mesh LODs is needed.
+- `AnimationPlayer` with the model's `Animations` in its default library.  Clip names must be unique and free of `/ : , [`. Tracks name a bone and a property (`MountTrackKind` position,
+  rotation or scale) and are addressed as `Skeleton:bone`, so a clip from any mount resource works on any model built this way.
+
+`MountMaterialData` also has `NormalTexture` (green up, with `NormalScale`; the builder computes tangents, so the surface needs UVs),
+`RoughnessTexture`, `MetallicTexture` and `AmbientOcclusionTexture` (each the red channel; unpack ORM images in the mount),
+`EmissionTexture`, `EmissionColor` and `EmissionEnergy`. Texture paths resolve like `AlbedoTexture`.
+
+Standalone resources: a loader of `ResourceType.AnimationSkeleton` returns `MountSkeletonData` (scene with a `Skeleton3D`),
+`AnimationClip` returns `MountAnimationData` (an `Animation`), `AnimationGraph` returns `MountAnimationGraphData` (states that play named
+clips, transitions with a cross fade; an `AnimationNodeStateMachine` for an `AnimationTree`). `MountAnimationBuilder` gives the same
+conversions, plus `ToLibrary` for an `AnimationLibrary`. s&box's graph format is the mount's business; only what a state machine can
+express is carried. GameResource references are not fixed up: values stay as the mount wrote them.
+Tests: `misc/iron/test_mounts.py` (`skinned-*`, `pbr-*`, `animation-*`, `game-resource*`) and `RichModelTests`.
+
+### Flags and tags
+
+`MountResourceLoader.Flags` (`DeveloperOnly`, `NeverRagdoll`, `Effect`) and `Tags` are read by `MountResourceQuery`, which lists a mount's
+resources: `Text` words must all match the path, title or a tag, `tag:name` and `flag:name` words match exactly (one flag name; `none`, numbers and lists match nothing), `Type` restricts the kind,
+and developer-only resources are left out unless `IncludeDeveloperOnly` is set (as s&box's browsers hide them). `Mounts.Find(ident, query)`
+and `BaseGameMount.Find(query)` run it; `MountResourceInfo` carries `Flags` and `Tags`. The Mounts dock filter field takes the same words, has a
+Developer check box, and shows flags and tags in the row tooltip. `Effect` also decides whether a built model gets collision. `NeverRagdoll`
+is only reported: nothing in the engine builds ragdolls from mounts. Tests: `QueryTests`, and `dock-*` checks in `test_mounts_editor.py`.
 
 ### Enabling mounts and `mounts.json`
 
@@ -252,9 +290,65 @@ A mount is mounted when it is installed and enabled. Enabled means, in order: th
 ```
 
 `enabled` is absent when the player has not chosen. `path` is the install directory given to the mount through
-`InitializeContext.GetFileSystem()`; it wins over any `IInstallLocator`. Entries of mounts that are not loaded are kept.
+`InitializeContext.GetFileSystem()`; it wins over every store. Entries of mounts that are not loaded are kept.
 `Mounts.SetEnabled(ident, bool)` and `Mounts.SetPath(ident, path)` apply a choice and save the file; a file that cannot
 be parsed is logged and ignored until something is saved over it.
+
+### The player's menu
+
+`MountsMenu.Create()` (`Iron/Mounting/MountsMenu.cs`) returns a small `Control` to put in your own settings screen: one row per mount
+with a check box (**enabled**), the **status** and a field for the **install path**. Choices go through `Mounts.SetEnabled` and
+`Mounts.SetPath`, so they are saved in `user://mounts.json`. The rows follow the mounts (an assembly that loads, a game that is
+found, a mount enabled in code) for as long as the control is in the tree. The install path is trimmed before it is saved. `Mounts.GetStatus(ident)` is the same status without the UI: `MountStatus.NotInstalled`,
+`Installed`, `Mounting` (indexing is running right now), `Mounted` (enabled; it is indexed on first use) or `Failed` (the row's tooltip lists `BaseGameMount.Errors`), and `Mounts.GetPath(ident)` is the path the
+player gave. Tests: `misc/iron/test_mounts.py` (`menu-*`).
+
+### Finding installed games
+
+A mount author never asks for a path: `context.GetFileSystem(appId)` (Steam), `context.GetFileSystem(InstallStore.Gog, "1207658924")`
+and `context.GetFileSystem(InstallStore.Epic, "AppName")` answer with a read-only filesystem rooted at the install, or null.
+The `path` of the mount's `mounts.json` entry always wins; otherwise `MountHost.InstallLocator` is asked, which the Godot
+integration sets to `InstallLocators.Create()`: Steam, then GOG, then Epic, reading only the files the stores leave on disk (no
+store client or API):
+
+- **Steam**: every library in `steamapps/libraryfolders.vdf` (both file formats) of the Steam directory, found as the Steam
+  client finds it: Linux (native `~/.local/share/Steam` and `~/.steam/steam`, Flatpak, Snap), macOS (`~/Library/Application
+  Support/Steam`), Windows (the registry's `SteamPath`, `Program Files (x86)\Steam`, `Program Files\Steam`). The game is
+  `steamapps/common/<installdir>` of `steamapps/appmanifest_<appid>.acf`. The VDF reader (`Vdf`) is tolerant.
+- **GOG**: the folder that holds `goggame-<id>.info`, one level below GOG Galaxy's `Games` folder, `GOG Games` and Heroic's
+  `Games/Heroic`, and on Windows the installer's registry key. GOG Galaxy's own database is not read.
+- **Epic**: the launcher's `*.item` manifests (`AppName` or `CatalogItemId` is the app id) on Windows and macOS, and legendary's
+  and Heroic's `installed.json` on Linux.
+
+`InstallLocators.Create(new InstallEnvironment(...))` builds the locators for another machine layout, which is how the tests
+use fake library trees. Set `host.InstallLocator` yourself to replace them.
+
+### Drop-in mounts
+
+A third-party mount does not have to be referenced by the game. Put its package, one folder per mount, in a `mounts/` folder:
+
+```
+mounts/rust-extras/RustExtras.dll    the assembly that declares the mount (it references Iron.Mounting) and its dependencies
+mounts/rust-extras/thumbs/...        content of the mount: thumbs/ and ThirdPartyNotices.txt are its ProjectFileSystem
+```
+
+`Mounts.DropInDirectories` lists where Iron looks, if they exist: `mounts/` in the project folder, next to the executable, and
+`user://mounts` in the user data folder. At startup every assembly in them that references `Iron.Mounting` is loaded in a load
+context of its own (`MountHost.LoadDropIns`; other files are dependencies and are found beside it, anything the process has loaded
+already, such as Iron.Mounting, is shared) and its mounts follow the rules of the built-in ones: the same idents, `mounts.json`,
+`mounts/enabled` and `enable_installed_by_default`. A mount finds its folder as `ProjectFileSystem`. If two packages hold an assembly of the same name (the same package in two of the folders, or two mods with one assembly name), the first in folder order is loaded and the other is skipped with an error in the log. A drop-in assembly stays
+loaded until the process ends and a package added later is picked up by the next start.
+
+### Command line
+
+A game or dedicated server launch line controls mounts with engine flags (`=` is needed, a bare word would be taken for a scene):
+`--mount=rust,hl2` mounts them for this run before the main scene is ready, `--unmount=rust` unmounts, `--mounts-save` with
+either remembers the choice in `mounts.json`, `--mounts-list` prints the mounts as one `IRON_MOUNTS {json}` line and quits, and
+`--mounts-thumbs=rust [--mounts-thumbs-out=dir]` writes the thumbnails of a mount (s&box's `mount`, `unmount` and
+`mount_generatethumbs`) and quits. `MountCommandLine` parses them. The Iron CLI runs a child engine with them:
+`iron mounts list`, `iron mounts mount <ident>...`, `iron mounts unmount <ident>...` (both remembered in `mounts.json`) and
+`iron mounts thumbs <ident> [--out dir]` (drawing models needs a display, so use `xvfb-run -a` on a headless machine). The
+project must be built.
 
 ### The API
 
@@ -287,6 +381,37 @@ path again builds a new resource when the mount is enabled and fails when it is 
 A mount whose game assembly is replaced by a hot reload is shut down too, so nothing of the old assembly is served from the cache.
 `MountSceneLoader` also calls `OnSceneUnloaded()` then, `PrefabBuilder.Destroy(scene)` does the eviction by hand.
 
+### Games the player does not own
+
+A scene that refers to `mount://ident/...` should still load for a player who does not have the game. When the mount is not
+installed, not enabled or failed to mount, `ResourceLoader.Load` gives a placeholder and logs one warning that names the mount (once
+until it is enabled), instead of failing the scene: a magenta and black checkerboard texture (and a material showing it, for
+`.vmat` and `.material`), a scene holding an empty mesh (models, scenes, prefabs, skeletons), silent audio, an empty animation, or
+a plain `Resource` for any other extension. The kind is chosen from the file extension, as the mount that would know the type is
+not there. Placeholders carry the ident in the `missing_mount` metadata and take `ResourceLoader.Exists` to false as before. Enabling
+the mount takes them out of `ResourceLoader`'s cache (their `resource_path` is emptied), so the next load builds the real resource.
+A file that is not in an enabled mount still fails, and `Mounts.Load` never returns a placeholder (`Mounts.LoadOrFallback` does).
+The project setting `mounts/missing_fallback` (default on) turns the placeholders off, so loads of these paths fail again.
+Tests: `misc/iron/test_mounts.py` (`fallback-*`, and one warning per mount).
+
+### Mounts in a networked game
+
+Mounted files are never sent to clients: they belong to another game, and a client that owns it already has them (s&box commit
+71829bf4 does the same, a snapshot names the mounted file and the receiver reads it from its own mounts). Instead the host tells
+joining clients which mounts it uses, with its version of each. The host publishes the `$mounts` table (ident to
+`BaseGameMount.ContentVersion`): the mounts its current scene refers to (found from the `mount://` dependencies of the scene and the
+scenes and resources it includes) plus the ones the game adds with `NetworkMounts.Require("ident")`, for resources it loads from code.
+It is read again for each joining client and survives host migration.
+
+A joining client checks the table before it loads the host's scene. A mount that is installed is enabled for the session
+(`Mounts.SetMounted`, the player's `mounts.json` is left alone). The others are listed in `NetworkMounts.Missing` as `MissingMount`
+(ident, host version, local version, reason `NotInstalled`, `FailedToMount` or `VersionMismatch`), one warning names them, and
+`NetworkMounts.Decide` is asked: return `false` to leave the game (the disconnect reason names the mounts), `true` or leave it
+unset to continue; a client that continues loads the scene with the placeholders above. The engine side is `INetworkMounts`,
+implemented by `GodotNetworkWorld`; a world without it treats every mount as not installed. Only the join is checked, not mounts
+the host adds later. Tests: `Iron.Networking.Tests` (`MountTests.cs`) and `python3 misc/iron/test_networking.py --suite mounts`
+(a host with a game mount and clients that have it, lack it and refuse).
+
 ### The editor dock
 
 The editor has a **Mounts** dock (`GodotTools/Mounting/MountsDock.cs`, next to the MSBuild panel; the dock is where s&box's `MountAsset`
@@ -297,6 +422,15 @@ setting (saved with the project, so the game requires it; the missing and not in
 resources as a folder tree, or filter by name and type; **Instantiate** (or a double click, or dragging) adds the selected scene or model
 to the edited scene as an instance of its `mount://` path, **Inspect** loads the resource into the inspector and **Copy Path** copies the path.
 Dragging carries the paths in the format the FileSystem dock uses, so the scene tree and the viewports take them where they take files.
+
+**Open as Scene** asks for a `.tscn` in the project, saves a copy of the selected mounted scene or model there and opens it, so it can be
+edited (a mount's scene has no file to open). The copy is a scene of its own, not an instance; textures and materials it uses stay
+`mount://` references. Mounted resources are also offered by **Quick Open** and by the **Quick Load** of resource properties (a texture
+property lists the mounted textures), for the mounts that are already indexed (`MountState.Ready`; opening a dialog never indexes a mount, so
+one that is enabled and not used yet shows up after something used it). The editor's own File menu Quick Open, Quick Open Scene and
+Instantiate dialogs do not list them (they open project files). `EditorInterface.AddQuickOpenSource(callable)` is the hook
+(it returns path-to-class names for the dialog's base types; the paths load through `ResourceLoader` and are not kept in the history).
+Tests: `misc/iron/test_mounts_editor.py` (`quick-open-*`, `open-*`).
 
 ### Thumbnails and third-party notices
 
@@ -365,9 +499,11 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | Hot reload migration | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Migration.Tests [name filter] [--verbose]` |
 | Hot reload compiler | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Compiler.Tests [name filter]`. The `RealProject` suite is skipped unless `IRON_COMPILER_TEST_PROJECT` points at a restored `.csproj`. |
 | Hot reload deltas | `dotnet run -c Release --project modules/mono/tests/Iron.HotReload.Delta.Tests`, which also applies a real delta and then a strict reload (internal switches: `--suite`, `--emit-fixture`) |
+| Mounts and networking in the engine (a host that owns a game mount and three clients: with it, without it, and one that refuses; prints `NET_TEST_PASS`) | `python3 misc/iron/test_networking.py --engine bin/<editor binary>.mono --suite mounts` |
+| Mounts in the engine (CLI, flags, drop-ins, Steam discovery) | `python3 misc/iron/test_mounts_cli.py` |
 | Networking | `dotnet run -c Release --project modules/mono/tests/Iron.Networking.Tests` |
-| Mounts (engine independent: discovery, install detection, `mounts.json`, lifecycle, failures, indexing, concurrency, thumbnail folders, notices, content versions; prints `IRON_MOUNTING_PASS`) | `dotnet run -c Release --project modules/mono/tests/Iron.Mounting.Tests` |
-| Mounts against the engine (`mount://` models (GLB, glTF, OBJ, raw geometry, nodes), scenes and prefabs, DDS (BC1, BC3, BC5, BC7, uncompressed) and the other texture formats, Ogg, MP3, WAV and text through `ResourceLoader`, thumbnails (shipped, generated, cached on disk, model fallback) and notices, cache eviction when a mount is disabled or refreshed, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
+| Mounts (engine independent: discovery, install detection, `mounts.json`, lifecycle, failures, indexing, concurrency, thumbnail folders, notices, content versions, the Steam, GOG and Epic locators over fake library trees, a drop-in mount assembly, the mount command-line flags; prints `IRON_MOUNTING_PASS`) | `dotnet run -c Release --project modules/mono/tests/Iron.Mounting.Tests` |
+| Mounts against the engine (`mount://` models (GLB, glTF, OBJ, raw geometry, nodes, skinned models with collision, LODs, animation and PBR maps), skeleton, clip, graph and game resources, tags and flags, scenes and prefabs, DDS (BC1, BC3, BC5, BC7, uncompressed) and the other texture formats, Ogg, MP3, WAV and text through `ResourceLoader`, thumbnails (shipped, generated, cached on disk, model fallback) and notices, cache eviction when a mount is disabled or refreshed, both project settings, `user://mounts.json` round trip across two processes, assembly reload replacing a mount; prints `MNT_TEST_PASS`) | `python3 misc/iron/test_mounts.py --engine bin/<editor binary>.mono [--runs 3]` |
 | Mounts through the real hot reload (the game assembly that declares a mount is saved while it runs: a swap replaces the mount, keeps its settings, evicts its cached resources and lets the old load context unload; a delta keeps the mount; prints `MNT_HR_TEST_PASS`) | `python3 misc/iron/test_mounts_hot_reload.py --engine bin/<editor binary>.mono` |
 | Mounts dock initialising in a headless editor, including thumbnails, notices and drag previews; fails on any `ERROR:` line or leak warning in the output (prints `MNT_EDITOR_TEST_PASS`) | `python3 misc/iron/test_mounts_editor.py --engine bin/<editor binary>.mono` |
 | Thumbnails drawn by a real renderer under `xvfb-run` (models, bad textures, disabling a mount mid-draw; fails on any `ERROR:` line or leak warning; skipped without `xvfb-run`; prints `MNT_RENDER_TEST_PASS`) | `python3 misc/iron/test_mounts_render.py --engine bin/<editor binary>.mono` |

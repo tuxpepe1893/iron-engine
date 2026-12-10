@@ -39,6 +39,9 @@ EXPECTED = (
     "disabled-empty-browser", "player-enabled",
     "dock-notices", "dock-notices-dialog", "dock-thumbnail-shipped", "dock-thumbnail-generated", "dock-model-fallback-icon", "dock-selected-preview",
     "dock-drag-preview", "editor-resource-preview", "thumbnail-cache-in-editor-cache",
+    "dock-hides-developer", "dock-tag-filter", "dock-flag-tooltip",
+    "quick-open-skips-unindexed", "quick-open-lists-mount", "quick-open-filters-type", "quick-open-audio", "quick-open-menu-no-mounts", "quick-open-picker-assigns",
+    "open-scene-saved", "open-scene-edited", "open-model-edited", "open-texture-refused",
 )
 
 

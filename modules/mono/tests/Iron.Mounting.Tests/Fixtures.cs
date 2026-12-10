@@ -273,7 +273,7 @@ internal sealed class FlakyMount : BaseGameMount
 
 internal sealed class FixedLocator(Dictionary<long, string> installs) : IInstallLocator
 {
-    public string? FindInstallPath(long appId) => installs.GetValueOrDefault(appId);
+    public string? FindInstallPath(InstallStore store, string appId) => store == InstallStore.Steam && long.TryParse(appId, out var id) ? installs.GetValueOrDefault(id) : null;
 }
 
 internal sealed class RecordingListener : IMountEvents

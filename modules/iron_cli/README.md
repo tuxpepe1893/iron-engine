@@ -11,6 +11,8 @@ The CLI is editor-build only. The MCP server runs every command that is not `mcp
 - `export preset add <name> <platform> [--export-path F] [--runnable]`, `export preset remove <name>`, `export templates install <file.tpz>`: set up an export without the editor. They use the engine's own `EditorExport` and `ExportTemplateManager` classes, so presets get the platform's default options and templates land where the Export Template Manager puts them. Presets keep options of editor plugins this process does not load. Creating the presets starts the editor settings (they are written on first use). Downloading templates is not supported.
 - `script new|list|reload`: C# scripts from the editor's templates (the class name is the file name; an existing file is never overwritten), the project's script classes, and a reload that only a long-lived engine (the MCP `iron_cli` tool) can do.
 
+- `mounts list|mount|unmount|thumbs`: game content mounts (`modules/mono/README.md`, Mounts). Mounts are C#, so each runs a child engine on the built project with the `--mount`, `--unmount`, `--mounts-list` and `--mounts-thumbs` flags and reads the `IRON_MOUNTS` line it prints. `mount` and `unmount` are remembered in `user://mounts.json`; `thumbs` needs a display for models.
+
 ## Driving a running game: `iron game`
 
 `game start [--scene S] [--render auto|headless|background|window] [--fixed-fps N] [--quit-after N] [-- args]` starts the project's game detached and returns once its bridge answers. Later, separate `iron` processes attach to it: `game status|stop|log|capture <png>|input|tree|wait`, and `api ... --context game`. `--render background` (the `auto` default when a display exists) is needed for `capture`.

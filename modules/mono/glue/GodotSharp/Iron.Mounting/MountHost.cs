@@ -15,7 +15,7 @@ namespace Iron.Mounting;
 /// Holds all of the mounts and acts as a single access point. The Godot integration owns one, see <c>Mounts</c> in
 /// GodotSharp; the library works without an engine, which is how it is tested.
 /// </summary>
-public sealed class MountHost : IDisposable
+public sealed partial class MountHost : IDisposable
 {
     private readonly MountLogger _log = new("MountingSystem");
     private readonly object _gate = new();
@@ -24,7 +24,10 @@ public sealed class MountHost : IDisposable
     private readonly Dictionary<string, MountSettings> _settings = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<IMountEvents> _listeners = new();
 
-    /// <summary>Where installed games are found when a mount asks for a store app. Optional.</summary>
+    /// <summary>
+    /// Where installed games are found when a mount asks for a store app, after its mounts.json path. Null for none, as in the
+    /// tests; the Godot integration sets <see cref="InstallLocators.Create()"/>.
+    /// </summary>
     public IInstallLocator? InstallLocator { get; set; }
 
     /// <summary>

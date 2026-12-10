@@ -1,7 +1,7 @@
 // Ported from Facepunch s&box (MIT, Copyright (c) 2025 Facepunch Studios Ltd):
 //   engine/Sandbox.Mounting/MountedGame/InitializeContext.cs @ d8a8c6c (sbox-public-mounting in misc/iron/dependencies.json)
-// Adapted to Iron Engine: no Steam. A mount finds its game through the path in its mounts.json entry, or through the
-// optional MountHost.InstallLocator. IsDlcInstalled is gone (it was a Steam query).
+// Adapted to Iron Engine: no Steam client. A mount finds its game through the path in its mounts.json entry, which wins, or
+// through MountHost.InstallLocator, which reads the install manifests of Steam, GOG and Epic. IsDlcInstalled is gone (it was a Steam query).
 
 namespace Iron.Mounting;
 
@@ -36,23 +36,27 @@ public readonly ref struct InitializeContext
         }
     }
 
-    /// <summary>Whether the app is installed: a configured path that exists, or the locator knows it.</summary>
-    public bool IsAppInstalled(long appId) => ConfiguredPath is not null || _host.InstallLocator?.FindInstallPath(appId) is { } path && Directory.Exists(path);
+    /// <summary>Whether the Steam app is installed: a configured path that exists, or the locator knows it.</summary>
+    public bool IsAppInstalled(long appId) => IsAppInstalled(InstallStore.Steam, appId.ToString());
+
+    /// <summary>Whether the app of a store is installed: a configured path that exists, or the locator knows it.</summary>
+    public bool IsAppInstalled(InstallStore store, string appId) => ConfiguredPath is not null || FindInstalled(store, appId) is not null;
 
     /// <summary>
-    /// If this app is installed, a read-only virtual filesystem rooted at its install directory. Null if it is not.
+    /// If this Steam app is installed, a read-only virtual filesystem rooted at its install directory. Null if it is not.
     /// The mount only ever knows the app id: it never sees or handles a real disk path.
     /// </summary>
-    public MountFileSystem? GetFileSystem(long appId)
-    {
-        if (ConfiguredPath is { } configured)
-            return new MountFileSystem(configured);
+    public MountFileSystem? GetFileSystem(long appId) => GetFileSystem(InstallStore.Steam, appId.ToString());
 
-        if (_host.InstallLocator?.FindInstallPath(appId) is { } path && Directory.Exists(path))
-            return new MountFileSystem(path);
+    /// <summary>
+    /// Like <see cref="GetFileSystem(long)"/> for an app of any store: a GOG product id or an Epic app name. A mount that
+    /// is sold on several stores tries each in turn.
+    /// </summary>
+    public MountFileSystem? GetFileSystem(InstallStore store, string appId) =>
+        (ConfiguredPath ?? FindInstalled(store, appId)) is { } path ? new MountFileSystem(path) : null;
 
-        return null;
-    }
+    private string? FindInstalled(InstallStore store, string appId) =>
+        _host.InstallLocator?.FindInstallPath(store, appId) is { } path && Directory.Exists(path) ? path : null;
 
     /// <summary>
     /// A read-only filesystem rooted at the install directory from this mount's mounts.json entry. Null if it is not

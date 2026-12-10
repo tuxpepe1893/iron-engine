@@ -44,8 +44,23 @@ public sealed class TestMount : BaseGameMount
         context.Add(ResourceType.Model, "models/quad.model", new QuadModel());
         context.Add(ResourceType.Model, "models/node.model", new NodeModel());
         context.Add(ResourceType.Material, "materials/gold.material", new GoldMaterial());
+        context.Add(ResourceType.Model, "models/rig.model", Tagged(new RigModel(), 0, "character"));
+        context.Add(ResourceType.Model, "models/smoke.model", Tagged(new RigModel(), ResourceFlags.Effect, "fx"));
+        context.Add(ResourceType.Model, "models/debug.model", Tagged(new QuadModel(), ResourceFlags.DeveloperOnly | ResourceFlags.NeverRagdoll, "debug"));
+        context.Add(ResourceType.AnimationSkeleton, "anim/rig.skeleton", new RigSkeleton());
+        context.Add(ResourceType.AnimationClip, "anim/run.anim", new RunClip());
+        context.Add(ResourceType.AnimationGraph, "anim/locomotion.graph", new LocomotionGraph());
+        context.Add(ResourceType.GameResource, "data/item.gameres", new GameData("""{"name":"Crate","weight":2.5,"stack":4,"fragile":false,"tags":["wood","box"],"size":{"x":1,"y":2}}"""));
+        context.Add(ResourceType.GameResource, "data/raw.gameres", new GameData(new byte[] { 1, 2, 3 }));
         IsMounted = true;
         return Task.CompletedTask;
+    }
+
+    private static T Tagged<T>(T loader, ResourceFlags flags, string tag) where T : MountResourceLoader
+    {
+        loader.Flags = flags;
+        loader.Tags.Add(tag);
+        return loader;
     }
 
     private sealed class Loader(MountFileSystem fs, string relative, ResourceType kind) : MountResourceLoader
@@ -136,5 +151,98 @@ public sealed class TestMount : BaseGameMount
     private sealed class GoldMaterial : MountResourceLoader
     {
         protected override object? Load() => new MountMaterialData { Name = "gold", AlbedoColor = [1f, 0.8f, 0.1f, 1f], Metallic = 1f };
+    }
+
+    /// <summary>A skinned model: two bones, weights, a normal mapped and emissive material, collision, a level of detail and a clip.</summary>
+    private sealed class RigModel : MountResourceLoader
+    {
+        protected override object? Load()
+        {
+            var model = new MountModelData { Name = "Rig", Skeleton = RigSkeleton.Data() };
+            model.AddSurface(new MountMeshSurface
+            {
+                Name = "body",
+                Positions = [0, 0, 0, 1, 0, 0, 1, 2, 0, 0, 2, 0],
+                Uvs = [0, 1, 1, 1, 1, 0, 0, 0],
+                Indices = [0, 2, 1, 0, 3, 2],
+                Bones = [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+                Weights = [1, 0, 0, 0, 1, 0, 0, 0, 0.75f, 0.25f, 0, 0, 1, 0, 0, 0],
+                Material = new MountMaterialData
+                {
+                    Name = "skin",
+                    AlbedoTexture = "../tex/pic.png",
+                    NormalTexture = "../tex/pic.png",
+                    NormalScale = 2f,
+                    RoughnessTexture = "../tex/pic.png",
+                    MetallicTexture = "../tex/pic.png",
+                    AmbientOcclusionTexture = "../tex/pic.png",
+                    EmissionTexture = "../tex/pic.png",
+                    EmissionColor = [1f, 0.5f, 0f],
+                    EmissionEnergy = 3f,
+                },
+            });
+
+            var far = new MountMeshSurface
+            {
+                Positions = [0, 0, 0, 1, 0, 0, 1, 2, 0],
+                Bones = [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+                Weights = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+            };
+            model.Lods.Add(new MountModelLod { Distance = 10f });
+            model.Lods[0].Surfaces.Add(far);
+
+            var collision = new MountCollisionData { Friction = 0.25f, Bounce = 0.5f };
+            collision.AddShape(MountCollisionShape.Box(1, 2, 1, [0.5f, 1, 0]));
+            collision.AddShape(MountCollisionShape.ConvexHull([0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 1, 2, 1]));
+            collision.AddShape(MountCollisionShape.TriangleMesh([0, 0, 0, 1, 0, 0, 1, 2, 0, 0, 2, 0], [0, 2, 1, 0, 3, 2]));
+            model.Collision = collision;
+
+            var walk = new MountAnimationData { Name = "walk", Loop = true };
+            walk.Tracks.Add(new MountAnimationTrack { Bone = "arm", Kind = MountTrackKind.Rotation, Times = [0, 0.5f, 1], Values = [0, 0, 0, 1, 0, 0, 0.7071068f, 0.7071068f, 0, 0, 1, 0] });
+            walk.Tracks.Add(new MountAnimationTrack { Bone = "root", Kind = MountTrackKind.Position, Times = [0, 1], Values = [0, 0, 0, 2, 0, 0] });
+            model.Animations.Add(walk);
+            return model;
+        }
+    }
+
+    private sealed class RigSkeleton : MountResourceLoader
+    {
+        public static MountSkeletonData Data()
+        {
+            var skeleton = new MountSkeletonData { Name = "rig" };
+            skeleton.AddBone(new MountBoneData { Name = "root" });
+            skeleton.AddBone(new MountBoneData { Name = "arm", Parent = 0, Position = [0, 1, 0] });
+            return skeleton;
+        }
+
+        protected override object? Load() => Data();
+    }
+
+    private sealed class RunClip : MountResourceLoader
+    {
+        protected override object? Load()
+        {
+            var run = new MountAnimationData { Name = "run", Length = 2f };
+            run.Tracks.Add(new MountAnimationTrack { Bone = "arm", Kind = MountTrackKind.Scale, Times = [0, 1], Values = [1, 1, 1, 2, 2, 2] });
+            return run;
+        }
+    }
+
+    private sealed class LocomotionGraph : MountResourceLoader
+    {
+        protected override object? Load()
+        {
+            var graph = new MountAnimationGraphData { Name = "locomotion", Start = "idle" };
+            graph.States.Add(new MountAnimationState { Name = "idle", Clip = "idle" });
+            graph.States.Add(new MountAnimationState { Name = "walk", Clip = "walk" });
+            graph.Transitions.Add(new MountAnimationTransition { From = "idle", To = "walk", Duration = 0.25f });
+            return graph;
+        }
+    }
+
+    /// <summary>A game resource: its JSON text or raw bytes.</summary>
+    private sealed class GameData(object data) : MountResourceLoader
+    {
+        protected override object? Load() => data;
     }
 }

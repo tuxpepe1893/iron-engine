@@ -14,6 +14,13 @@
 	<tutorials>
 	</tutorials>
 	<methods>
+		<method name="add_quick_open_source">
+			<return type="void" />
+			<param index="0" name="source" type="Callable" />
+			<description>
+				Makes the Quick Open dialog, and so the "Quick Load" of resource properties, list files that are not in the project, such as [code]mount://[/code] resources. The [param source] is called each time the dialog opens, with the base types of the dialog as a [PackedStringArray], and returns a [Dictionary] of resource paths to the class name of each resource (for example [code]{"mount://game/logo.png": "Texture2D"}[/code]). Paths whose class derives from none of the base types are not shown. The paths are loaded with [method ResourceLoader.load] when chosen, are not remembered in the dialog's history, and have no UID. Remove the source with [method remove_quick_open_source].
+			</description>
+		</method>
 		<method name="add_root_node">
 			<return type="void" />
 			<param index="0" name="node" type="Node" />
@@ -448,6 +455,13 @@
 			<param index="0" name="scene_filepath" type="String" />
 			<description>
 				Reloads the scene at the given path. Fails if the scene is not open.
+			</description>
+		</method>
+		<method name="remove_quick_open_source">
+			<return type="void" />
+			<param index="0" name="source" type="Callable" />
+			<description>
+				Removes a source added with [method add_quick_open_source].
 			</description>
 		</method>
 		<method name="restart_editor">

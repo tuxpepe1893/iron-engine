@@ -52,6 +52,9 @@ public readonly struct MountResourceInfo
     /// <inheritdoc cref="MountResourceLoader.Flags" />
     public ResourceFlags Flags { get; init; }
 
+    /// <inheritdoc cref="MountResourceLoader.Tags" />
+    public IReadOnlyCollection<string> Tags { get; init; }
+
     /// <summary>Describe a resource.</summary>
     public MountResourceInfo(MountResourceLoader loader)
     {
@@ -60,6 +63,7 @@ public readonly struct MountResourceInfo
         Title = (loader as ITitleProvider)?.Title;
         Type = loader.Type;
         Flags = loader.Flags;
+        Tags = loader.AssignedTags.Order(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 }
 

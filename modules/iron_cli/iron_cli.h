@@ -278,6 +278,7 @@ void iron_cli_register_session_commands();
 void iron_cli_register_game_commands();
 void iron_cli_register_render_commands();
 void iron_cli_register_script_commands();
+void iron_cli_register_mounts_commands();
 
 // Small helpers shared by the command files.
 namespace IronCLIArgs {

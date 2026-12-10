@@ -54,6 +54,34 @@
 #include "scene/gui/separator.h"
 #include "scene/gui/texture_rect.h"
 
+// Files that are not in the project (mount:// resources) have no UID. They get a made-up one from their path that is only
+// known here, so the lists below can treat them like project files; it never reaches ResourceUID or the history file.
+static HashMap<ResourceUID::ID, String> extra_paths;
+static HashMap<String, ResourceUID::ID> extra_ids;
+static Vector<Callable> extra_sources;
+
+static bool _has_id(ResourceUID::ID p_uid) {
+	return extra_paths.has(p_uid) || ResourceUID::get_singleton()->has_id(p_uid);
+}
+
+static String _get_id_path(ResourceUID::ID p_uid) {
+	const String *path = extra_paths.getptr(p_uid);
+	return path ? *path : ResourceUID::get_singleton()->get_id_path(p_uid);
+}
+
+static ResourceUID::ID _get_file_uid(const String &p_path) {
+	const ResourceUID::ID *id = extra_ids.getptr(p_path);
+	return id ? *id : EditorFileSystem::get_singleton()->get_file_uid(p_path);
+}
+
+void QuickOpenResultContainer::add_file_source(const Callable &p_source) {
+	extra_sources.push_back(p_source);
+}
+
+void QuickOpenResultContainer::remove_file_source(const Callable &p_source) {
+	extra_sources.erase(p_source);
+}
+
 void HighlightedLabel::draw_substr_rects(const Vector2i &p_substr, Vector2 p_offset, int p_line_limit, int line_spacing) {
 	for (int i = get_lines_skipped(); i < p_line_limit; i++) {
 		RID line = get_line_rid(i);
@@ -150,11 +178,11 @@ String EditorQuickOpenDialog::get_dialog_title(const Vector<StringName> &p_base_
 	return vformat(TTR("Select %s"), p_base_types[0]);
 }
 
-void EditorQuickOpenDialog::popup_dialog(const Vector<StringName> &p_base_types, const Callable &p_item_selected_callback, bool p_allow_type_switching) {
+void EditorQuickOpenDialog::popup_dialog(const Vector<StringName> &p_base_types, const Callable &p_item_selected_callback, bool p_allow_type_switching, bool p_external_files) {
 	ERR_FAIL_COND(p_base_types.is_empty());
 	ERR_FAIL_COND(!p_item_selected_callback.is_valid());
 
-	_popup_dialog(p_base_types, p_item_selected_callback, p_allow_type_switching);
+	_popup_dialog(p_base_types, p_item_selected_callback, p_allow_type_switching, nullptr, StringName::EMPTY, false, p_external_files);
 }
 
 void EditorQuickOpenDialog::popup_dialog_for_instantiating_scenes(const Callable &p_item_selected_callback) {
@@ -168,7 +196,7 @@ void EditorQuickOpenDialog::popup_dialog_for_property(const Vector<StringName> &
 	ERR_FAIL_COND(p_base_types.is_empty());
 	ERR_FAIL_COND(!p_item_selected_callback.is_valid());
 
-	_popup_dialog(p_base_types, p_item_selected_callback, false, p_obj, p_path);
+	_popup_dialog(p_base_types, p_item_selected_callback, false, p_obj, p_path, false, true);
 }
 
 void EditorQuickOpenDialog::_finish_dialog_setup(const Vector<StringName> &p_base_types) {
@@ -188,7 +216,7 @@ void EditorQuickOpenDialog::ok_pressed() {
 	hide();
 }
 
-void EditorQuickOpenDialog::_popup_dialog(const Vector<StringName> &p_base_types, const Callable &p_item_selected_callback, bool p_allow_type_switching, Object *p_object, const StringName &p_property, bool p_instantiating) {
+void EditorQuickOpenDialog::_popup_dialog(const Vector<StringName> &p_base_types, const Callable &p_item_selected_callback, bool p_allow_type_switching, Object *p_object, const StringName &p_property, bool p_instantiating, bool p_external_files) {
 	// The arguments are expected to be correct. The validation should be done in calling methods.
 	property_object = p_object;
 	property_path = p_property;
@@ -196,6 +224,7 @@ void EditorQuickOpenDialog::_popup_dialog(const Vector<StringName> &p_base_types
 	allow_type_switching = p_allow_type_switching;
 	is_cycling_items = false;
 	container->set_instantiating_mode(p_instantiating);
+	container->set_external_files(p_external_files);
 
 	if (property_object) {
 		container->set_instant_preview_toggle_visible(true);
@@ -627,8 +656,8 @@ void QuickOpenResultContainer::init(const Vector<StringName> &p_base_types) {
 void QuickOpenResultContainer::_sort_uids(int p_max_results) {
 	struct FilepathComparator {
 		bool operator()(const ResourceUID::ID &p_lhs, const ResourceUID::ID &p_rhs) const {
-			String lhs_path = ResourceUID::get_singleton()->get_id_path(p_lhs);
-			String rhs_path = ResourceUID::get_singleton()->get_id_path(p_rhs);
+			String lhs_path = _get_id_path(p_lhs);
+			String rhs_path = _get_id_path(p_rhs);
 
 			// Sort on (length, alphanumeric) to prioritize shorter filepaths
 			return lhs_path.length() == rhs_path.length() ? lhs_path < rhs_path : lhs_path.length() < rhs_path.length();
@@ -659,6 +688,7 @@ void QuickOpenResultContainer::_create_initial_results() {
 	}
 
 	_find_uids_in_folder(EditorFileSystem::get_singleton()->get_filesystem(), include_addons_toggle->is_pressed());
+	_find_uids_in_sources();
 	_sort_uids(result_items.size());
 	max_total_results = MIN(uids.size(), result_items.size());
 	update_results();
@@ -695,6 +725,47 @@ void QuickOpenResultContainer::_find_uids_in_folder(EditorFileSystemDirectory *p
 	}
 }
 
+void QuickOpenResultContainer::_find_uids_in_sources() {
+	if (!external_files) {
+		return;
+	}
+
+	PackedStringArray types;
+	for (const StringName &base_type : base_types) {
+		types.push_back(base_type);
+	}
+
+	for (const Callable &source : extra_sources) {
+		const Dictionary files = source.call(types); // Path to type.
+		for (const KeyValue<Variant, Variant> &kv : files) {
+			const String path = kv.key;
+			const StringName type = kv.value;
+
+			for (const StringName &base_type : base_types) {
+				if (ClassDB::is_parent_class(type, base_type)) {
+					// The ids are kept, not cleared per search, because every container (and its candidates) shares them.
+					ResourceUID::ID id;
+					if (const ResourceUID::ID *known = extra_ids.getptr(path)) {
+						id = *known;
+					} else {
+						id = path.hash64() & 0x7FFFFFFFFFFFFFFF;
+						while (extra_paths.has(id) || ResourceUID::get_singleton()->has_id(id)) {
+							id = (id + 1) & 0x7FFFFFFFFFFFFFFF;
+						}
+						extra_paths.insert(id, path);
+						extra_ids.insert(path, id);
+					}
+					if (!filetypes.has(id)) {
+						uids.push_back(id);
+						filetypes.insert(id, type);
+					}
+					break;
+				}
+			}
+		}
+	}
+}
+
 void QuickOpenResultContainer::set_query_and_update(const String &p_query) {
 	query = p_query;
 	update_results();
@@ -708,7 +779,7 @@ Vector<ResourceUID::ID> *QuickOpenResultContainer::_get_history() {
 }
 
 QuickOpenResultCandidate QuickOpenResultCandidate::from_uid(const ResourceUID::ID &p_uid, bool &r_success) {
-	if (p_uid == ResourceUID::INVALID_ID || !ResourceUID::get_singleton()->has_id(p_uid)) {
+	if (p_uid == ResourceUID::INVALID_ID || !_has_id(p_uid)) {
 		r_success = false;
 		return QuickOpenResultCandidate();
 	}
@@ -721,7 +792,7 @@ QuickOpenResultCandidate QuickOpenResultCandidate::from_uid(const ResourceUID::I
 }
 
 QuickOpenResultCandidate QuickOpenResultCandidate::from_result(Ref<FuzzySearchMatch> p_result, bool &r_success) {
-	ResourceUID::ID uid = EditorFileSystem::get_singleton()->get_file_uid(p_result->get_target());
+	ResourceUID::ID uid = _get_file_uid(p_result->get_target());
 
 	QuickOpenResultCandidate candidate = from_uid(uid, r_success);
 	if (!r_success) {
@@ -733,7 +804,7 @@ QuickOpenResultCandidate QuickOpenResultCandidate::from_result(Ref<FuzzySearchMa
 }
 
 void QuickOpenResultContainer::_add_candidate(QuickOpenResultCandidate &p_candidate) {
-	ERR_FAIL_COND(!ResourceUID::get_singleton()->has_id(p_candidate.uid));
+	ERR_FAIL_COND(!_has_id(p_candidate.uid));
 
 	StringName actual_type;
 	{
@@ -741,11 +812,11 @@ void QuickOpenResultContainer::_add_candidate(QuickOpenResultCandidate &p_candid
 		if (actual_type_ptr) {
 			actual_type = *actual_type_ptr;
 		} else {
-			ERR_PRINT(vformat("EditorQuickOpenDialog: No type for path %s.", ResourceUID::get_singleton()->get_id_path(p_candidate.uid)));
+			ERR_PRINT(vformat("EditorQuickOpenDialog: No type for path %s.", _get_id_path(p_candidate.uid)));
 		}
 	}
 
-	String file_path = ResourceUID::get_singleton()->get_id_path(p_candidate.uid);
+	String file_path = _get_id_path(p_candidate.uid);
 
 	// Verify that a PackedScene is actually a "real" Scene if in a Open Scene context, unless instantiating scenes.
 	if (!instantiating_mode && base_types.size() == 1 && base_types[0] == SNAME("PackedScene")) {
@@ -838,7 +909,7 @@ Vector<Ref<FuzzySearchMatch>> QuickOpenResultContainer::_get_fuzzy_search_result
 	paths.reserve_exact(uids.size());
 
 	for (const ResourceUID::ID &uid : uids) {
-		paths.push_back(ResourceUID::get_singleton()->get_id_path(uid));
+		paths.push_back(_get_id_path(uid));
 	}
 
 	return fuzzy_search.search_all(query, paths);
@@ -1004,6 +1075,9 @@ void QuickOpenResultContainer::_item_input(const Ref<InputEvent> &p_ev, int p_in
 			emit_signal(SNAME("result_clicked"), mb->is_double_click());
 		} else if (mb->get_button_index() == MouseButton::RIGHT) {
 			_select_item(p_index);
+			if (extra_paths.has(get_selected())) {
+				return; // Not a project file: there is nothing to show in the FileSystem or the file manager.
+			}
 			file_context_menu->set_position(result_items[p_index]->get_screen_position() + mb->get_position());
 			file_context_menu->reset_size();
 			file_context_menu->popup();
@@ -1093,7 +1167,7 @@ ResourceUID::ID QuickOpenResultContainer::get_selected() const {
 
 String QuickOpenResultContainer::get_selected_path() const {
 	ERR_FAIL_COND_V_MSG(has_nothing_selected(), "", "Tried to get selected file path, but nothing was selected.");
-	String path = ResourceUID::get_singleton()->get_id_path(candidates[selection_index].uid);
+	String path = _get_id_path(candidates[selection_index].uid);
 	ERR_FAIL_COND_V_MSG(path.is_empty(), "", "Failed to get selected file path.");
 	return path;
 }
@@ -1138,6 +1212,9 @@ void QuickOpenResultContainer::save_selected_item() {
 
 	const StringName &base_type = base_types[0];
 	ResourceUID::ID selected = get_selected();
+	if (extra_paths.has(selected)) {
+		return; // Not a project file, so there is no UID to remember.
+	}
 	Vector<ResourceUID::ID> *type_history = selected_history.getptr(base_type);
 
 	if (!type_history) {
@@ -1368,7 +1445,7 @@ QuickOpenResultListItem::QuickOpenResultListItem() {
 void QuickOpenResultListItem::set_content(const QuickOpenResultCandidate &p_candidate, bool p_highlight) {
 	thumbnail->set_texture(p_candidate.thumbnail);
 
-	String file_path = ResourceUID::get_singleton()->get_id_path(p_candidate.uid);
+	String file_path = _get_id_path(p_candidate.uid);
 	name->set_text(file_path.get_file());
 	path->set_text(file_path.get_base_dir());
 	name->reset_highlights();
@@ -1441,7 +1518,7 @@ QuickOpenResultGridItem::QuickOpenResultGridItem() {
 void QuickOpenResultGridItem::set_content(const QuickOpenResultCandidate &p_candidate, bool p_highlight) {
 	thumbnail->set_texture(p_candidate.thumbnail);
 
-	String file_path = ResourceUID::get_singleton()->get_id_path(p_candidate.uid);
+	String file_path = _get_id_path(p_candidate.uid);
 	name->set_text(file_path.get_file());
 	name->set_tooltip_text(file_path);
 	name->reset_highlights();

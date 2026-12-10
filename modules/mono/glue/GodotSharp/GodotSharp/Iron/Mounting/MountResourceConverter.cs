@@ -2,6 +2,7 @@
 
 using System;
 using System.Text;
+using System.Text.Json;
 using Godot;
 
 namespace Iron.Mounting;
@@ -18,6 +19,9 @@ internal static class MountResourceConverter
     /// <summary>The metadata key holding the text of a <see cref="ResourceType.Text"/> resource.</summary>
     public const string TextMeta = "text";
 
+    /// <summary>The metadata key holding the parsed JSON (a <c>Dictionary</c> or <c>Array</c>) of a <see cref="ResourceType.GameResource"/>.</summary>
+    public const string DataMeta = "data";
+
     /// <summary>The metadata key holding the <c>mount://</c> path a converted resource came from.</summary>
     public const string PathMeta = "mount_path";
 
@@ -28,16 +32,24 @@ internal static class MountResourceConverter
         ResourceType.Sound => "AudioStream",
         ResourceType.Model or ResourceType.Scene or ResourceType.PrefabFile => "PackedScene",
         ResourceType.Material => "Material",
+        ResourceType.AnimationClip => "Animation",
+        ResourceType.AnimationSkeleton => "PackedScene",
+        ResourceType.AnimationGraph => "AnimationNodeStateMachine",
         _ => "Resource",
     };
 
     /// <summary>
     /// Convert a loader's result. Engine objects pass through; image and audio bytes are decoded; text and everything
-    /// else become a plain <see cref="Resource"/> carrying the data as metadata.
+    /// else become a plain <see cref="Resource"/> carrying the data as metadata. Skeletons, clips and graphs the mount describes
+    /// (<see cref="MountSkeletonData"/>, <see cref="MountAnimationData"/>, <see cref="MountAnimationGraphData"/>) become a scene with a
+    /// <c>Skeleton3D</c>, an <c>Animation</c> and an <c>AnimationNodeStateMachine</c>; the JSON of a game resource becomes the <c>data</c> metadata.
     /// </summary>
     public static Resource? Convert(MountResourceLoader loader, object? result, out Error error)
     {
         error = Error.Ok;
+        if (loader.Type == ResourceType.GameResource && ParseJson(result) is { } data)
+            return Wrap(loader, DataMeta, data);
+
         switch (result)
         {
             case null:
@@ -55,6 +67,12 @@ internal static class MountResourceConverter
                 return MountModelConverter.FromModelData(loader, model, out error);
             case MountMaterialData material:
                 return MountMeshBuilder.ToMaterial(material, MountModelConverter.TextureResolver(loader));
+            case MountSkeletonData skeleton:
+                return Build(loader, out error, () => MountModelConverter.PackNode(loader, MountAnimationBuilder.ToSkeleton(skeleton), out _));
+            case MountAnimationData animation:
+                return Build(loader, out error, () => MountAnimationBuilder.ToAnimation(animation));
+            case MountAnimationGraphData graph:
+                return Build(loader, out error, () => MountAnimationBuilder.ToStateMachine(graph));
         }
 
         if (!TryGetBytes(result, out var bytes))
@@ -98,6 +116,67 @@ internal static class MountResourceConverter
             default:
                 bytes = Array.Empty<byte>();
                 return false;
+        }
+    }
+
+    private static Resource? Build(MountResourceLoader loader, out Error error, Func<Resource?> build)
+    {
+        try
+        {
+            var resource = build();
+            error = resource is null ? Error.Failed : Error.Ok;
+            return resource;
+        }
+        catch (System.IO.InvalidDataException e)
+        {
+            GD.PushError($"Mount resource '{loader.Path}' has data that cannot be built: {e.Message}");
+            error = Error.FileCorrupt;
+            return null;
+        }
+    }
+
+    /// <summary>The JSON object or array in a result that is text or UTF-8 bytes, as a Godot value, or null if it is anything else.</summary>
+    private static Variant? ParseJson(object? result)
+    {
+        var text = result as string ?? (TryGetBytes(result, out var bytes) ? new UTF8Encoding(false, false).GetString(bytes) : null);
+        if (text is null)
+            return null;
+
+        try
+        {
+            using var document = JsonDocument.Parse(text);
+            return document.RootElement.ValueKind is JsonValueKind.Object or JsonValueKind.Array ? FromJson(document.RootElement) : (Variant?)null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static Variant FromJson(JsonElement element)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                var dictionary = new Godot.Collections.Dictionary();
+                foreach (var property in element.EnumerateObject())
+                    dictionary[property.Name] = FromJson(property.Value);
+                return dictionary;
+            case JsonValueKind.Array:
+                var array = new Godot.Collections.Array();
+                foreach (var item in element.EnumerateArray())
+                    array.Add(FromJson(item));
+                return array;
+            case JsonValueKind.String:
+                return element.GetString() ?? "";
+            case JsonValueKind.Number:
+                return element.TryGetInt64(out var integer) ? Variant.From(integer) : Variant.From(element.GetDouble());
+            case JsonValueKind.True:
+                return true;
+            case JsonValueKind.False:
+                return false;
+            default:
+                return new Variant();
         }
     }
 
