@@ -19,8 +19,9 @@ internal sealed partial class NetworkSystem
     /// </summary>
     private void PublishMounts()
     {
+        NetworkMounts.Missing = Array.Empty<MissingMount>();
         var table = GetTable(MountsTable);
-        var idents = new HashSet<string>(NetworkMounts.Pending, StringComparer.Ordinal);
+        var idents = new HashSet<string>(NetworkMounts.Pending, StringComparer.OrdinalIgnoreCase);
         if (Mounts is { } mounts && !string.IsNullOrEmpty(World.CurrentScenePath))
             idents.UnionWith(mounts.FindSceneMounts(World.CurrentScenePath));
         foreach (var ident in idents)
@@ -29,8 +30,17 @@ internal sealed partial class NetworkSystem
             table.Remove(ident);
     }
 
-    /// <summary>After host migration: keep requiring what the previous host required.</summary>
-    private void AdoptMountRequirements() => NetworkMounts.Pending.UnionWith(GetTable(MountsTable).Entries.Keys);
+    /// <summary>
+    /// After host migration: keep requiring what the previous host required through <see cref="NetworkMounts.Require"/>. The
+    /// mounts this host's scene uses are found again by <see cref="PublishMounts"/>, so they are not made permanent.
+    /// </summary>
+    private void AdoptMountRequirements()
+    {
+        var scene = Mounts is { } mounts && !string.IsNullOrEmpty(World.CurrentScenePath)
+            ? mounts.FindSceneMounts(World.CurrentScenePath)
+            : Array.Empty<string>();
+        NetworkMounts.Pending.UnionWith(GetTable(MountsTable).Entries.Keys.Where(k => !scene.Contains(k, StringComparer.OrdinalIgnoreCase)));
+    }
 
     /// <summary>
     /// Client, at join: mount the host's mounts that are installed here, report the others, and let the game decide whether

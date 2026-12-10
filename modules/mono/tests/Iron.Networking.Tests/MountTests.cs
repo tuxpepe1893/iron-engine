@@ -131,11 +131,22 @@ internal static partial class SessionTests
         var bob = MountClient(lan, "bob", w => { w.InstalledMounts["hl2"] = "build-7"; w.InstalledMounts["cs"] = ""; });
         foreach (var ident in NetworkMounts.Pending.ToList())
             NetworkMounts.Remove(ident);
+        NetworkMounts.Require("cs");
+        alice.World.CurrentScenePath = MountScene;
+        alice.World.SceneMountIdents[MountScene] = new[] { "hl2" };
         host.Run(() => host.System.Disconnect());
         Check(lan.PumpUntil(() => alice.Run(() => Networking.IsHost) && bob.Run(() => Connection.Host?.Name == "alice"), 20), "alice becomes host");
         var third = MountClient(lan, "third", w => { });
         Check(alice.System.GetTable(NetworkSystem.MountsTable).Entries.Keys.Order().SequenceEqual(new[] { "cs", "hl2" }) && NetworkMounts.Missing.Count == 2,
             "the new host keeps telling joiners which mounts the game needs");
+
+        // What the new host's scene used is found again, not kept: a level without it drops it, and a differently cased
+        // Require does not list the mount twice.
+        alice.World.CurrentScenePath = "res://maps/plain.tscn";
+        NetworkMounts.Require("CS");
+        MountClient(lan, "fourth", w => { });
+        Check(alice.System.GetTable(NetworkSystem.MountsTable).Entries.Keys.SequenceEqual(new[] { "cs" }),
+            "mounts only the old scene used are not kept after the scene changes, and idents differing in case are one mount");
         Pass("a new host keeps requiring the mounts of the previous one");
     }
 }

@@ -57,7 +57,7 @@ public readonly record struct MissingMount(string Ident, string HostVersion, str
 /// </summary>
 public static class NetworkMounts
 {
-    internal static readonly HashSet<string> Pending = new(StringComparer.Ordinal);
+    internal static readonly HashSet<string> Pending = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Asked on a joining client with the mounts it is missing (or has in another version). Return <c>true</c> to join
@@ -66,7 +66,7 @@ public static class NetworkMounts
     /// </summary>
     public static Func<IReadOnlyList<MissingMount>, bool>? Decide { get; set; }
 
-    /// <summary>What the last join check found missing on this client (empty when everything was there).</summary>
+    /// <summary>What the last join check found missing on this client (empty when everything was there, and reset when this machine starts hosting).</summary>
     public static IReadOnlyList<MissingMount> Missing { get; internal set; } = Array.Empty<MissingMount>();
 
     /// <summary>
