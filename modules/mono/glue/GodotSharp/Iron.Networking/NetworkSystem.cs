@@ -782,6 +782,13 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
             RejectPeer(peerId, "No challenge");
             return;
         }
+        // A host that is leaving has told everyone it knows who the successor is: a newcomer would be welcomed by
+        // a session that is about to close, without the successor ever hearing of it (s&box 29163308, 14ecf7ef).
+        if (_migration != MigrationPhase.None)
+        {
+            RejectPeer(peerId, "The lobby is changing host, try again in a moment");
+            return;
+        }
 
         // Connection ids are public (every client has the connections table): a peer may only take an expected
         // connection over when it also presents that connection's reconnect secret. Players coming back to the new
@@ -910,12 +917,15 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
             if (!networkObject.Registered)
                 continue;
             CaptureAuthored(networkObject);
+            // One answer for both: what the joiner is told and what the host sends it (s&box c6ee240c).
+            bool culled = !IsVisibleTo(networkObject, connection);
             w = Begin(MsgType.ObjectCreate);
-            WriteCreate(w, networkObject, includeCulled: !IsVisibleTo(networkObject, connection));
+            WriteCreate(w, networkObject, includeCulled: culled);
             SendTo(connection, w, NetFlags.Reliable);
-            networkObject.CulledFor.Remove(connection.Id);
-            if (!IsVisibleTo(networkObject, connection))
+            if (culled)
                 networkObject.CulledFor.Add(connection.Id);
+            else
+                networkObject.CulledFor.Remove(connection.Id);
         }
         SendTo(connection, Begin(MsgType.SnapshotEnd), NetFlags.Reliable);
     }

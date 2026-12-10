@@ -264,6 +264,13 @@ public sealed class NetworkObject
         return changed;
     }
 
+    /// <summary>Whether our (version, owner) is ahead of the given one: the same order <see cref="ApplyOwnership"/> keeps.</summary>
+    internal bool IsOwnershipAheadOf(ushort version, Guid owner)
+    {
+        var ahead = (short)(Local.Version - version);
+        return ahead > 0 || (ahead == 0 && OwnerId.CompareTo(owner) > 0);
+    }
+
     /// <inheritdoc />
     public override string ToString() => $"NetworkObject {Name} ({Id})";
 }

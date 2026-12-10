@@ -105,8 +105,10 @@ internal static partial class SessionTests
             net.Pump(2.5);
             Check(h.ObjectOf(pair[0])!.IsDormant && h.ObjectOf(pair[1])!.IsDormant, "idle objects fall asleep");
             Probe.Reads = 0;
-            net.Step();
-            Check(Probe.Reads <= 1, $"a dormant object is skipped on most ticks ({Probe.Reads} reads for two objects)");
+            // Each object has a random phase in the poll period: over one whole period it is read exactly once.
+            for (int i = 0; i < NetworkSystem.DormantPollTicks; i++)
+                net.Step();
+            Check(Probe.Reads == 2, $"a dormant object is read once per {NetworkSystem.DormantPollTicks} ticks ({Probe.Reads} reads for two objects)");
             pair[0].Value = 7;
             for (int i = 0; i < NetworkSystem.DormantPollTicks + 1; i++)
                 net.Step();
@@ -259,7 +261,8 @@ internal static partial class SessionTests
             Check(Delay() == 0.25, "a pinned delay ignores jitter");
             ResetConditions();
             Networking.InterpolationTime = 0;
-            Move(1.0);
+            // The estimate fell only while the value was pinned in the background: it needs time to shrink again.
+            Move(6.0);
             Check(Delay() < 0.1, $"0 returns to the measured delay ({Delay()})");
             Console.WriteLine($"     interpolation delay: clean {clean * 1000:0} ms, jittery {jittery * 1000:0} ms");
             Pass("interpolation delay follows the update rate and measured jitter, and can be pinned");

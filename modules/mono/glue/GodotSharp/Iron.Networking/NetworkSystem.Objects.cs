@@ -6,7 +6,8 @@
 //   engine/Sandbox.Engine/Scene/Networking/NetworkObject.cs (DoOrphanedAction)
 // Adapted to Iron Engine: objects are engine objects resolved through INetworkWorld; ownership messages are
 // protocol messages validated by the host and relayed, applying the same rules on every peer.
-// Synced with s&box d8a8c6ce: objects destroyed during a handoff are not re-created from the older snapshot (s&box c199a7bc).
+// Synced with s&box d8a8c6ce: objects destroyed during a handoff are not re-created from the older snapshot (s&box c199a7bc),
+// and ownership changed since it was taken is kept (s&box aa1b4067).
 
 namespace Iron.Networking;
 
@@ -338,7 +339,9 @@ internal sealed partial class NetworkSystem
         if (existing != null)
         {
             networkObject = existing;
-            if (version != networkObject.Local.Version || owner != networkObject.OwnerId)
+            // A handoff snapshot is older than what the successor did since: ownership only moves forward.
+            bool keepOwnership = _applyingHandoff && networkObject.IsOwnershipAheadOf(version, owner);
+            if (!keepOwnership && (version != networkObject.Local.Version || owner != networkObject.OwnerId))
             {
                 networkObject.Local.Version = version;
                 var previousOwner = networkObject.OwnerId;

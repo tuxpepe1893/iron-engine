@@ -6,7 +6,13 @@
 // successor opens a new listen server on the port it advertised when it joined, and the others reconnect to it
 // with their previous connection id so ownership survives. Unlike s&box, a host that crashes or times out is replaced
 // too: see NetworkSystem.HostLoss.cs.
-// Synced with s&box d8a8c6ce: what the successor makes or destroys during a handoff is kept (s&box c199a7bc).
+// Synced with s&box d8a8c6ce: what the successor makes or destroys during a handoff is kept (s&box c199a7bc), and so is
+// ownership it changed since the snapshot was taken (aa1b4067). A host that is handing over refuses newcomers
+// (29163308, 14ecf7ef) and a join snapshot decides culling once per object (c6ee240c).
+// s&box fixes that do not apply to a star topology where every change goes through the host: dd0e73d8 (a peer ahead of
+// the host's ownership version: the host's create resets it, see OnObjectCreate), eb291edd (pending collection changes
+// are captured before every snapshot, see CaptureAuthored), e4d33aa5 (the delta sequence is one counter per system and
+// never resets), 473fb06d (StartHost is synchronous, there is no lobby answer that can arrive during a scene load).
 
 namespace Iron.Networking;
 
@@ -261,6 +267,7 @@ internal sealed partial class NetworkSystem
     /// <summary>Objects made and destroyed here since the leaving host announced us as its successor, null when not tracking.</summary>
     private HashSet<Guid>? _handoffMade;
     private HashSet<Guid>? _handoffDestroyed;
+    private bool _applyingHandoff;
 
     private sealed class HandoffState
     {
@@ -417,6 +424,7 @@ internal sealed partial class NetworkSystem
         // Same layout as ObjectCreate; trusted, and objects we own keep our values.
         bool wasHost = IsHost;
         IsHost = false;
+        _applyingHandoff = true;
         try
         {
             OnObjectCreate(r, source);
@@ -424,6 +432,7 @@ internal sealed partial class NetworkSystem
         finally
         {
             IsHost = wasHost;
+            _applyingHandoff = false;
         }
     }
 
