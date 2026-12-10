@@ -168,13 +168,22 @@ internal sealed class SendBudget
     /// <summary>Whether the last tick stopped sending because the budget ran out (so the next orders by waiting time).</summary>
     public bool Congested;
 
+    public SendBudget(double now)
+    {
+        LastRefill = now;
+        Credit = Capacity;
+    }
+
+    private static double PerSecond => Math.Clamp(Networking.SendRate, 1, 1024 * 1024) * 1024.0;
+
+    // Two ticks' worth (and never less than two packets) so a pause does not save up a burst.
+    private static double Capacity => Math.Max(PerSecond * 2.0 / Math.Clamp(Networking.UpdateRate, 1, 500), NetworkSystem.MaxDeltaPacket * 2);
+
     public void Refill(double now)
     {
-        double perSecond = Math.Clamp(Networking.SendRate, 1, 1024 * 1024) * 1024.0;
         double elapsed = Math.Clamp(now - LastRefill, 0, 1.0);
         LastRefill = now;
-        // Capped at two ticks' worth (and never less than two packets) so a pause does not save up a burst.
-        Credit = Math.Min(Credit + perSecond * elapsed, Math.Max(perSecond * 2.0 / Math.Clamp(Networking.UpdateRate, 1, 500), NetworkSystem.MaxDeltaPacket * 2));
+        Credit = Math.Min(Credit + PerSecond * elapsed, Capacity);
     }
 }
 
@@ -224,7 +233,7 @@ internal sealed class ClockOffset
     private double _jitter;
 
     /// <summary>
-    /// How late packets arrive beyond the fastest ones seen, in seconds: rises quickly with a late packet and falls
+    /// How late packets arrive beyond the fastest ones seen, in seconds: rises at once with a late packet and falls
     /// slowly, so it tracks the high end of the arrival variation. 0 when no packet arrived for two seconds.
     /// </summary>
     public double Jitter(double localNow) => localNow - _lastSample > 2.0 ? 0 : _jitter;
@@ -247,7 +256,7 @@ internal sealed class ClockOffset
             _offset = Math.Min(sample, _offset + elapsed * 0.02);
         }
         double late = localNow - remoteTime - _offset;
-        _jitter += (late - _jitter) * (late > _jitter ? 0.25 : 0.02);
+        _jitter = late > _jitter ? late : _jitter + (late - _jitter) * 0.02;
         _lastSample = localNow;
     }
 

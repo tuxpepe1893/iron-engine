@@ -22,6 +22,7 @@ internal static partial class SessionTests
         SendBudgetCapsBytesAndStaysFair();
         MessageCapLimitsPacketsPerTick();
         InterpolationDelayFollowsRateAndJitter();
+        NewConnectionsCanSendAndLateBurstsRaiseJitterAtOnce();
     }
 
     private static void ResetBandwidth()
@@ -267,5 +268,26 @@ internal static partial class SessionTests
         {
             ResetBandwidth();
         }
+    }
+
+    /// <summary>A new connection's budget holds a full bucket (its first tick sends), and one late packet raises the jitter estimate fully.</summary>
+    public static void NewConnectionsCanSendAndLateBurstsRaiseJitterAtOnce()
+    {
+        var budget = new SendBudget(10.0);
+        budget.Refill(10.0);
+        Check(budget.Credit >= NetworkSystem.MaxDeltaPacket * 2, $"a new budget starts full ({budget.Credit})");
+
+        var clock = new ClockOffset();
+        double now = 0;
+        for (int i = 0; i < 60; i++)
+        {
+            now += 1.0 / 60;
+            clock.Sample(now, now + 0.03);
+        }
+        Check(clock.Jitter(now) < 0.005, $"no jitter on a steady link ({clock.Jitter(now)})");
+        now += 1.0 / 60;
+        clock.Sample(now, now + 0.03 + 0.2);
+        Check(Math.Abs(clock.Jitter(now) - 0.2) < 0.005, $"one packet 200 ms late raises the estimate to 200 ms ({clock.Jitter(now)})");
+        Pass("a new send budget starts full and a late packet raises the jitter at once");
     }
 }

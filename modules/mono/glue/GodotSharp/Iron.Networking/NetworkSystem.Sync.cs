@@ -117,7 +117,7 @@ internal sealed partial class NetworkSystem
     {
         double resend = ResendTimeFor(connection);
         if (!_budgets.TryGetValue(connection.Id, out var budget))
-            _budgets[connection.Id] = budget = new SendBudget { LastRefill = now };
+            _budgets[connection.Id] = budget = new SendBudget(now);
         budget.Refill(now);
         int packets = 0;
         bool exhausted = budget.Credit <= 0;
