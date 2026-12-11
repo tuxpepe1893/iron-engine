@@ -135,7 +135,7 @@ public sealed partial class MountHost : IDisposable
         lock (_gate) _listeners.Remove(listener);
     }
 
-    internal void RaiseStateChanged(BaseGameMount mount)
+    internal void RaiseStateChanged(BaseGameMount mount, bool mounted)
     {
         IMountEvents[] listeners;
         lock (_gate) listeners = _listeners.ToArray();
@@ -147,7 +147,7 @@ public sealed partial class MountHost : IDisposable
         {
             try
             {
-                if (mount.IsMounted)
+                if (mounted)
                     listener.OnMountEnabled(mount);
                 else
                     listener.OnMountDisabled(mount);

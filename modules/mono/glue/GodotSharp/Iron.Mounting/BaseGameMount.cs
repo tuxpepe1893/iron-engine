@@ -301,7 +301,7 @@ public abstract class BaseGameMount
             if (mounted == _notifiedMounted && !force)
                 return;
             _notifiedMounted = mounted;
-            _host?.RaiseStateChanged(this);
+            _host?.RaiseStateChanged(this, mounted);
         }
     }
 
