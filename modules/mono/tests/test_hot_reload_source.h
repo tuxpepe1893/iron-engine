@@ -64,6 +64,10 @@ TEST_CASE("[CSharpHotReload] Hot reload owns the assembly only when its source .
 	CHECK_FALSE(CSharpLanguage::hot_reload_owns_assembly(assembly));
 
 	OS::get_singleton()->set_environment("IRON_CSHARP_HOT_RELOAD", "1");
+	OS::get_singleton()->set_environment("IRON_CSHARP_HOT_RELOAD_DECLINED", "1");
+	CHECK_MESSAGE(!CSharpLanguage::hot_reload_owns_assembly(assembly), "The managed side could not stage the assembly (a module initializer) and loaded it the plain way.");
+	OS::get_singleton()->unset_environment("IRON_CSHARP_HOT_RELOAD_DECLINED");
+	CHECK(CSharpLanguage::hot_reload_owns_assembly(assembly));
 	OS::get_singleton()->set_environment("IRON_CSHARP_PROJECT", project_folder.path_join("Elsewhere.csproj"));
 	CHECK_MESSAGE(!CSharpLanguage::hot_reload_owns_assembly(assembly), "IRON_CSHARP_PROJECT names a file that is missing.");
 

@@ -9,6 +9,7 @@
 #pragma once
 
 #include "core/templates/hash_set.h"
+#include "core/object/worker_thread_pool.h"
 #include "scene/3d/mesh_instance_3d.h"
 #include "scene/resources/3d/polygon_mesh.h"
 
@@ -39,6 +40,10 @@ public:
 		Transform3D transform;
 	};
 	Vector<CollisionPart> bake_collision_parts() const;
+	// The number of V-HACD bakes this node has run, for tests.
+	int get_decomposition_bake_count() const { return decomposition_bakes; }
+	// Finishes a pending decomposition now, so the body has the shapes of the current geometry.
+	void flush_collision();
 #endif // PHYSICS_3D_DISABLED
 
 
@@ -67,6 +72,19 @@ private:
 	mutable Vector<Ref<Shape3D>> decomposition;
 	mutable uint32_t decomposition_hash = 0;
 	mutable int decomposition_hulls = 0;
+	mutable int decomposition_bakes = 0;
+	// In the editor a stale decomposition is rebaked once the geometry has been still for a moment, on a worker
+	// thread, while the body keeps the previous shapes. Anything that needs the shapes bakes synchronously.
+	struct DecompositionJob {
+		uint32_t hash = 0;
+		int hulls = 0;
+		PackedVector3Array faces;
+		Vector<Vector<Vector3>> result;
+	};
+	DecompositionJob decomposition_job;
+	WorkerThreadPool::TaskID decomposition_task = WorkerThreadPool::INVALID_TASK_ID;
+	bool decomposition_pending = false;
+	uint64_t decomposition_due = 0;
 	// The simplified hull is slow too, so it is kept the same way.
 	mutable Ref<Shape3D> simplified_hull;
 	mutable uint32_t simplified_hash = 0;
@@ -74,6 +92,10 @@ private:
 	void _create_body();
 	void _free_body();
 	void _update_collision();
+	bool _decomposition_current() const;
+	void _run_decomposition_job();
+	void _finish_decomposition_task();
+	void _update_decomposition();
 #endif // PHYSICS_3D_DISABLED
 
 	static Ref<Material> fallback_material;

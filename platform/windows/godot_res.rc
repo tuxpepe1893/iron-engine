@@ -24,7 +24,7 @@ BEGIN
             VALUE "Licence",                "MIT"
             VALUE "LegalCopyright",         "(c) 2026-present David Tatikashvili and Iron Engine contributors, (c) 2024-present Redot Engine contributors, (c) 2014-present Godot Engine contributors, (c) 2007-2014 Juan Linietsky, Ariel Manzur"
             VALUE "Info",                   "https://github.com/tuxpepe1893/iron-engine"
-            VALUE "ProductVersion",         IRON_VERSION_DISPLAY
+            VALUE "ProductVersion",         IRON_VERSION_NUMBER " (" IRON_VERSION_CODENAME ")"
         END
     END
     BLOCK "VarFileInfo"

@@ -34,10 +34,12 @@ internal static class CertificateValidity
             generatedByIron = certificate.Subject == certificate.Issuer
                 && certificate.GetNameInfo(X509NameType.SimpleName, false) == TransportSecurity.SelfSignedName
                 && certificate.Subject.Contains("O=Iron Engine", StringComparison.Ordinal);
-            if (now > certificate.NotAfter)
-                return "expired on " + certificate.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            if (now < certificate.NotBefore)
-                return "is not valid before " + certificate.NotBefore.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            DateTimeOffset notAfterUtc = certificate.NotAfter.ToUniversalTime();
+            DateTimeOffset notBeforeUtc = certificate.NotBefore.ToUniversalTime();
+            if (now > notAfterUtc)
+                return "expired on " + notAfterUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (now < notBeforeUtc)
+                return "is not valid before " + notBeforeUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             return null;
         }
     }

@@ -131,6 +131,27 @@ installed from a ZIP template is committed the same way. `iron project scaffold 
 to an existing project and commits everything git does not ignore only with `--git-commit`; a folder that already is a
 git repository is never committed into. A missing git or git identity only produces a warning.
 
+## Installation (Homebrew)
+
+You can install Iron Engine on macOS (Apple Silicon, unsigned) or Linux (`arm64` / `amd64`) using the repository's Homebrew tap:
+
+```sh
+brew tap tuxpepe1893/iron-engine https://github.com/tuxpepe1893/iron-engine
+```
+
+- **macOS (Apple Silicon):**
+  ```sh
+  brew install --cask iron-engine
+  ```
+  If macOS Gatekeeper blocks the unsigned app on first launch:
+  ```sh
+  xattr -dr com.apple.quarantine "/Applications/Iron Engine.app"
+  ```
+- **Linux (`arm64` / `amd64`):**
+  ```sh
+  brew install iron-engine
+  ```
+
 ## Building
 
 Iron builds like Godot. You need Python 3, SCons, a C++ toolchain and the .NET 11 SDK. C# is the only scripting

@@ -107,7 +107,7 @@ static String fresh_dir(const String &p_name) {
 	return TestUtils::get_temp_path("scaffold-" + p_name + "-" + itos(OS::get_singleton()->get_ticks_usec()));
 }
 
-static String git_output(const String &p_dir, const Vector<String> &p_args) {
+static String git_output(const String &p_dir, const Vector<String> &p_args, int *r_exit_code = nullptr) {
 	List<String> args;
 	args.push_back("-C");
 	args.push_back(p_dir);
@@ -117,7 +117,17 @@ static String git_output(const String &p_dir, const Vector<String> &p_args) {
 	String out;
 	int exit_code = -1;
 	OS::get_singleton()->execute(IronProjectScaffold::find_git(), args, &out, &exit_code, true);
+	if (r_exit_code) {
+		*r_exit_code = exit_code;
+	}
 	return out.strip_edges();
+}
+
+// Runs a git command for its effect and checks that it succeeded.
+static void git_run(const String &p_dir, const Vector<String> &p_args) {
+	int exit_code = -1;
+	const String out = git_output(p_dir, p_args, &exit_code);
+	CHECK_MESSAGE(exit_code == 0, out);
 }
 
 TEST_CASE("[ProjectScaffold] Writes the agent files and the git metadata files into an empty directory") {
@@ -127,7 +137,7 @@ TEST_CASE("[ProjectScaffold] Writes the agent files and the git metadata files i
 	options.git_init = false;
 	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, options);
 
-	for (const String &f : { "AGENTS.md", "LLMS.md", "CLAUDE.md", ".gitignore", ".gitattributes" }) {
+	for (const String f : { "AGENTS.md", "LLMS.md", "CLAUDE.md", ".gitignore", ".gitattributes" }) {
 		CHECK_MESSAGE(FileAccess::exists(dir.path_join(f)), f);
 	}
 	CHECK(r.created.size() == 5);
@@ -185,7 +195,7 @@ TEST_CASE("[ProjectScaffold] Writes the agent files and the git metadata files i
 	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitignore")) == IronProjectScaffold::gitignore_text(false));
 	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitignore")).contains(".iron/"));
 	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitattributes")) == IronProjectScaffold::gitattributes_text());
-	for (const String &secret : { ".env\n", "*.pem\n", "*.key\n" }) {
+	for (const String secret : { ".env\n", "*.pem\n", "*.key\n" }) {
 		CHECK_MESSAGE(IronProjectScaffold::gitignore_text(false).contains("\n" + secret), secret);
 	}
 	CHECK(IronProjectScaffold::gitignore_text(true).contains("NuGet.Config"));
@@ -196,7 +206,7 @@ TEST_CASE("[ProjectScaffold] Writes the agent files and the git metadata files i
 TEST_CASE("[ProjectScaffold] Never overwrites an existing file") {
 	const String dir = fresh_dir("keep");
 	DirAccess::make_dir_recursive_absolute(dir);
-	for (const String &f : { "AGENTS.md", ".gitignore" }) {
+	for (const String f : { "AGENTS.md", ".gitignore" }) {
 		Ref<FileAccess> file = FileAccess::open(dir.path_join(f), FileAccess::WRITE);
 		REQUIRE(file.is_valid());
 		file->store_string("mine");
@@ -302,7 +312,7 @@ TEST_CASE("[ProjectScaffold] AGENTS.md of a project inside a repository puts the
 	const String repo = fresh_dir("nested").path_join("big repo");
 	IsolatedGit isolated(repo + "-config", true);
 	DirAccess::make_dir_recursive_absolute(repo.path_join("games/iron"));
-	git_output(repo, { "init", "-q", "-b", "main" });
+	git_run(repo, { "init", "-q", "-b", "main" });
 	const String dir = repo.path_join("games/iron");
 
 	IronProjectScaffold::Options options;
@@ -326,10 +336,10 @@ TEST_CASE("[ProjectScaffold] AGENTS.md of a project inside a repository puts the
 		Ref<FileAccess> f = FileAccess::open(repo.path_join("README.md"), FileAccess::WRITE);
 		f->store_string("repo\n");
 	}
-	git_output(repo, { "add", "-A" });
-	git_output(repo, { "commit", "-q", "-m", "init" });
+	git_run(repo, { "add", "-A" });
+	git_run(repo, { "commit", "-q", "-m", "init" });
 	const String worktree = repo.path_join("../big repo-worktrees/topic").simplify_path();
-	git_output(dir, { "worktree", "add", String("../../../big repo-worktrees/topic"), "-b", "topic" });
+	git_run(dir, { "worktree", "add", String("../../../big repo-worktrees/topic"), "-b", "topic" });
 	CHECK(FileAccess::exists(worktree.path_join("games/iron/AGENTS.md")));
 }
 
@@ -341,7 +351,7 @@ TEST_CASE("[ProjectScaffold] A project that gets its own repository keeps the si
 	const String repo = fresh_dir("own-in-repo").path_join("outer");
 	IsolatedGit isolated(repo + "-config", true);
 	DirAccess::make_dir_recursive_absolute(repo.path_join("inner"));
-	git_output(repo, { "init", "-q", "-b", "main" });
+	git_run(repo, { "init", "-q", "-b", "main" });
 	IronProjectScaffold::Options options; // git_init: the project is its own repository.
 	IronProjectScaffold::Result r = IronProjectScaffold::apply(repo.path_join("inner"), options);
 	CHECK(r.git_initialized);
@@ -483,16 +493,16 @@ TEST_CASE("[ProjectScaffold] The generated AGENTS.md worktree commands work for 
 	const String worktree = parent.path_join("New Game Project-worktrees/topic");
 	const String agents = FileAccess::get_file_as_string(dir.path_join("AGENTS.md"));
 	CHECK(agents.contains("git worktree add \"../New Game Project-worktrees/<topic>\" -b <topic>"));
-	git_output(dir, { "worktree", "add", worktree, "-b", "topic" });
+	git_run(dir, { "worktree", "add", worktree, "-b", "topic" });
 	REQUIRE(FileAccess::exists(worktree.path_join("AGENTS.md")));
 	{
 		Ref<FileAccess> f = FileAccess::open(worktree.path_join("notes.md"), FileAccess::WRITE);
 		f->store_string("notes\n");
 	}
-	git_output(worktree, { "add", "notes.md" });
-	git_output(worktree, { "commit", "-q", "-m", "Add notes", "-m", "Co-authored-by: Test Model 1 <noreply@example.invalid>" });
+	git_run(worktree, { "add", "notes.md" });
+	git_run(worktree, { "commit", "-q", "-m", "Add notes", "-m", "Co-authored-by: Test Model 1 <noreply@example.invalid>" });
 	// Step 3 of AGENTS.md.
-	git_output(dir, { "merge", "--no-ff", "topic", "-m", "Merge topic", "-m", "Co-authored-by: Test Model 1 <noreply@example.invalid>" });
+	git_run(dir, { "merge", "--no-ff", "topic", "-m", "Merge topic", "-m", "Co-authored-by: Test Model 1 <noreply@example.invalid>" });
 	CHECK(FileAccess::exists(dir.path_join("notes.md")));
 	CHECK(git_output(dir, { "log", "-1", "--format=%B" }).contains("Co-authored-by: Test Model 1 <noreply@example.invalid>"));
 	CHECK(git_output(dir, { "log", "-1", "--format=%p" }).contains(" "));
@@ -514,7 +524,7 @@ TEST_CASE("[ProjectScaffold] The initial commit of a non-empty folder holds only
 	}
 	// What the project manager writes before it calls the scaffold.
 	Vector<String> written;
-	for (const String &name : { "project.iron", "icon.svg" }) {
+	for (const String name : { "project.iron", "icon.svg" }) {
 		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
 		f->store_string("x");
 		written.push_back(dir.path_join(name));
@@ -522,7 +532,7 @@ TEST_CASE("[ProjectScaffold] The initial commit of a non-empty folder holds only
 	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, IronProjectScaffold::project_manager_options("Mine", written));
 	CHECK(r.git_committed);
 	const String tracked = git_output(dir, { "ls-files" });
-	for (const String &name : { "project.iron", "icon.svg", "AGENTS.md", "LLMS.md", "CLAUDE.md", ".gitignore", ".gitattributes" }) {
+	for (const String name : { "project.iron", "icon.svg", "AGENTS.md", "LLMS.md", "CLAUDE.md", ".gitignore", ".gitattributes" }) {
 		CHECK_MESSAGE(tracked.split("\n").has(name), name);
 	}
 	for (const String &name : own) {
@@ -552,7 +562,7 @@ TEST_CASE("[ProjectScaffold] Files of an own .gitignore are respected and an uni
 	const String dir = fresh_dir("ownignore");
 	IsolatedGit isolated(dir + "-config", true);
 	DirAccess::make_dir_recursive_absolute(dir);
-	for (const String &name : { ".gitignore", ".env", "project.iron" }) {
+	for (const String name : { ".gitignore", ".env", "project.iron" }) {
 		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
 		f->store_string(name == ".gitignore" ? "mine\n" : "x");
 	}
@@ -578,7 +588,7 @@ TEST_CASE("[ProjectScaffold] An installed template is committed so that git work
 	IsolatedGit isolated(dir + "-config", true);
 	DirAccess::make_dir_recursive_absolute(dir.path_join("scenes"));
 	Vector<String> extracted;
-	for (const String &name : { "project.iron", "scenes/main.tscn", ".gitignore" }) {
+	for (const String name : { "project.iron", "scenes/main.tscn", ".gitignore" }) {
 		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
 		f->store_string(name == ".gitignore" ? "# template\n" : "x");
 		extracted.push_back(dir.path_join(name));
@@ -597,7 +607,7 @@ TEST_CASE("[ProjectScaffold] An installed template is committed so that git work
 	CHECK(FileAccess::get_file_as_string(dir.path_join(".gitignore")) == "# template\n");
 	// HEAD exists, so the worktree branches from the commit instead of being an orphan.
 	const String worktree = dir + "-worktrees/topic";
-	git_output(dir, { "worktree", "add", worktree, "-b", "topic" });
+	git_run(dir, { "worktree", "add", worktree, "-b", "topic" });
 	CHECK(FileAccess::exists(worktree.path_join("scenes/main.tscn")));
 }
 
@@ -609,7 +619,7 @@ TEST_CASE("[ProjectScaffold] A folder that already is a repository is left alone
 	const String dir = fresh_dir("existing");
 	IsolatedGit isolated(dir + "-config", true);
 	DirAccess::make_dir_recursive_absolute(dir);
-	git_output(dir, { "init", "-q", "-b", "main" });
+	git_run(dir, { "init", "-q", "-b", "main" });
 	IronProjectScaffold::Options options = IronProjectScaffold::project_manager_options("Existing", Vector<String>());
 	options.commit_existing_files = true; // Even when asked to commit everything: it is not this call's repository.
 	IronProjectScaffold::Result r = IronProjectScaffold::apply(dir, options);
@@ -629,7 +639,7 @@ TEST_CASE("[ProjectScaffold] commit_existing_files commits everything that is no
 	const String dir = fresh_dir("commitall");
 	IsolatedGit isolated(dir + "-config", true);
 	DirAccess::make_dir_recursive_absolute(dir);
-	for (const String &name : { "notes.txt", ".env" }) {
+	for (const String name : { "notes.txt", ".env" }) {
 		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
 		f->store_string("x");
 	}
@@ -664,7 +674,7 @@ TEST_CASE("[ProjectScaffold] commit_existing_files leaves out secrets that the o
 	const String dir = fresh_dir("commitsecrets");
 	IsolatedGit isolated(dir + "-config", true);
 	DirAccess::make_dir_recursive_absolute(dir.path_join("keys"));
-	for (const String &name : { ".gitignore", ".env", "code.cs", "keys/server.pem", "keys/server.key" }) {
+	for (const String name : { ".gitignore", ".env", "code.cs", "keys/server.pem", "keys/server.key" }) {
 		Ref<FileAccess> f = FileAccess::open(dir.path_join(name), FileAccess::WRITE);
 		f->store_string(name == ".gitignore" ? "mine\n" : "x");
 	}

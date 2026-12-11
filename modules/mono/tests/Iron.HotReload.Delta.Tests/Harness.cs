@@ -47,6 +47,13 @@ internal sealed class Scenario : IDisposable
         return delta;
     }
 
+    /// <summary>A delta the compiler never makes (see <see cref="DeltaFactory.Raw"/>): for testing what the applier refuses.</summary>
+    public ReloadDelta Raw(string from, string to)
+    {
+        if (!Source.Contains(from)) throw new Exception("test bug: '" + from + "' not in the source");
+        return Factory.Raw(Source.Replace(from, to));
+    }
+
     public DeltaResult Apply(string from, string to)
     {
         var delta = Edit(from, to);

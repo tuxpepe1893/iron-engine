@@ -82,7 +82,7 @@ builds with physics enabled) and return `false` or `0` without them. The 3D rend
 A project's C# is recompiled on save and applied to the running game, in the editor and in games run from it. This is on by default
 (project setting `dotnet/hot_reload/enabled`, default true). `IRON_CSHARP_HOT_RELOAD` overrides the setting both ways: `0` turns it off,
 `1` turns it on. Only the editor binary reads the setting; an exported project never hot reloads unless the variable is `1`, and neither do command-line tool runs (the Iron CLI, `--export-*`, `--import`, `--build-solutions`, `--doctool`), which keep stdout for their own output (a game the CLI starts reads the setting again). A project whose `.csproj` is not found (a prebuilt assembly, a project file outside `res://` without `IRON_CSHARP_PROJECT`)
-loads the plain way with a warning. Settings reach the game through environment variables; the editor lists the ones it derived in
+loads the plain way with a warning, and so does a project with a module initializer (below). Settings reach the game through environment variables; the editor lists the ones it derived in
 `IRON_CSHARP_SETTINGS_ENV` so a game it starts recomputes them from its own settings (a change in the Build menu applies to the next run). Only one process compiles a project:
 
 - The editor owns the persistent compiler. When it runs the game (a debugger session), it sends every update (a metadata delta or a new generation
@@ -98,6 +98,16 @@ loads the plain way with a warning. Settings reach the game through environment 
 - A compile error is reported once, by the editor. The game keeps running its last good code.
 - A game started without an editor, or whose editor does not answer within 10 s, keeps its own compiler (`.build.lock` still serialises such builds).
 - Every compilation logs `C# hot reload: compiled <kind> [pid N]`; a game that follows prints `following the editor's compiler ... this process does not compile`.
+
+### A module initializer turns hot reload off
+
+A module initializer (a `[ModuleInitializer]` method, which gives `<Module>` a `.cctor`; one can also come from a source generator or a package) would run while
+a reload generation is only staged and could touch live state, so hot reload does not load such an assembly. The game still starts: it loads the normal way, hot
+reload is off for the session (the editor's builds, the games it runs and the assembly reload of the editor all follow; `IRON_CSHARP_HOT_RELOAD_DECLINED=1` carries it
+to the native side and to those games), and one warning names the assembly and the fix: remove the initializer, or turn `dotnet/hot_reload/enabled` off for the project.
+A reload that adds an initializer to an assembly that was loaded through hot reload is rejected with the same message (`ModuleInitializerException`) and the running
+generation keeps running; the next save without the initializer applies. `Iron.HotReload.Tests` (`ModuleInitializer`) covers the load and the rejection, `run_live.py`
+covers the fallback in a real game (`--module-initializer`).
 
 ### What a reload tells you
 
@@ -116,7 +126,11 @@ problems next to compile diagnostics and in the reload status tooltip. A delta c
   changed has run and a delta adds members, and no narrower rule held. Random edit sequences (`Iron.HotReload.Compiler.Tests`, `DeltaAddsAreRefused`) crashed it
   for a lambda added after an earlier delta, after an edit of another member or of a lambda in the type's shared `<>c` class, replaced by another in the same member,
   added back after a removal, and a static lambda added to code that had only run; editing, removing and renaming bodies never did. Edits that only change
-  bodies stay deltas. The capabilities a delta needs travel with it
+  bodies stay deltas. The applier refuses the same deltas: `DeltaAdditions` (one file, linked into `Iron.HotReload.Compiler`) is the one definition of what a delta
+  log may not contain (a new type, method or field row, and any `AddMethod`/`AddField`/`AddParameter`/... operation), so a delta that is refused here is refused
+  there, whoever made it, and the game swaps. A lambda that is replaced or added back without adding a row cannot be told from a body edit in the metadata; only the
+  compiler can refuse that one, from the source, and does. `Iron.HotReload.Delta.Tests` makes its deltas with the compiler's own `ModuleState` and checks that
+  the ones the compiler refuses to make are refused by the applier when Roslyn makes them anyway. The capabilities a delta needs travel with it
   (`ReloadDelta.RequiredCapabilities`, also over the debugger channel) and the applier in the game refuses with `MissingCapability` what its runtime cannot do.
   Generic methods and members of generic types are patched in place when the runtime reports `GenericUpdateMethod` (CoreCLR does) and refused (`Generic`)
   otherwise. While a debugger is attached every save stays a swap, because the debugger may be doing Edit and Continue itself; the log says why once

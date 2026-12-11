@@ -62,9 +62,20 @@ public sealed class BeforeReloadAttribute : Attribute { }
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class ReloadFailedAttribute : Attribute { }
 
-public sealed class ReloadRejectedException(string path, string reason) : Exception($"{path}: {reason}")
+public class ReloadRejectedException(string path, string reason) : Exception($"{path}: {reason}")
 {
     public string ReferencePath { get; } = path;
+}
+
+/// <summary>
+/// An assembly of a generation has a module initializer (<c>&lt;Module&gt;..cctor</c>: a <c>[ModuleInitializer]</c> method of the game, of a source
+/// generator or of a package). It would run while the generation is only being staged and could touch live state, so the generation is not loaded.
+/// The first load of a game falls back to loading it without hot reload; a later reload keeps the running generation.
+/// </summary>
+public sealed class ModuleInitializerException(string assembly)
+    : ReloadRejectedException(assembly, "has a module initializer (a [ModuleInitializer] method of the game, a source generator or a package), which C# hot reload " +
+        "cannot run while it stages a generation. Remove the initializer, or turn dotnet/hot_reload/enabled off")
+{
 }
 
 // Implementations belong to the persistent host, not to a reloadable assembly.

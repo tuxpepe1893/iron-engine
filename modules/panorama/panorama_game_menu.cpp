@@ -155,8 +155,8 @@ void PanoramaGameMenu::input(const Ref<InputEvent> &p_event) {
 	if (!p_event->is_action_pressed(SNAME("ui_cancel"), false) || loading_active) {
 		return;
 	}
-	Viewport *viewport = Node::get_viewport();
-	if (viewport && viewport->is_input_handled()) {
+	Viewport *input_vp = Node::get_viewport();
+	if (input_vp && input_vp->is_input_handled()) {
 		return;
 	}
 	if (open_state) {
@@ -172,8 +172,8 @@ void PanoramaGameMenu::input(const Ref<InputEvent> &p_event) {
 	} else {
 		return;
 	}
-	if (viewport) {
-		viewport->set_input_as_handled();
+	if (input_vp) {
+		input_vp->set_input_as_handled();
 	}
 }
 
@@ -229,9 +229,9 @@ void PanoramaGameMenu::_on_js_event(const String &p_name, const Variant &p_data)
 	}
 	Dictionary d = p_data;
 	String action = d.get("action", String());
-	Dictionary data = d.get("data", Dictionary());
+	Dictionary payload = d.get("data", Dictionary());
 	if (!action.is_empty()) {
-		request_action(action, data);
+		request_action(action, payload);
 	}
 }
 

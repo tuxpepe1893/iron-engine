@@ -20,8 +20,12 @@ public static class DevelopmentReload
 
     /// <summary>Iron.Mounting's BaseGameMount is passed between the engine and the game, so every load context uses one copy.</summary>
     public static Assembly MountingAssembly => typeof(Iron.Mounting.BaseGameMount).Assembly;
+    /// <summary>Set (in this process, in the native engine, and so in the games it starts) once the game assembly could not be staged: hot reload is then off for the session.</summary>
+    private const string DeclinedVariable = "IRON_CSHARP_HOT_RELOAD_DECLINED";
+
     public static bool Enabled => System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported &&
         System.Environment.GetEnvironmentVariable("IRON_CSHARP_HOT_RELOAD") == "1" &&
+        System.Environment.GetEnvironmentVariable(DeclinedVariable) != "1" &&
         (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux() || OperatingSystem.IsWindows());
 
     private static string SourceProjectPath(string assemblyPath) => Path.GetFullPath(
@@ -85,14 +89,27 @@ public static class DevelopmentReload
         return Path.Combine(Path.GetDirectoryName(Path.GetFullPath(projectPath))!, ".iron", "mono", "sdk-cache", Convert.ToHexString(hash.GetHashAndReset()));
     }
 
-    public static Assembly Load(string assemblyPath, Assembly? editorApi, bool exported = false)
+    /// <summary>
+    /// Loads the game as the first reload generation. Returns null when hot reload cannot stage it (an assembly has a module initializer): a warning
+    /// says why and how to fix it, hot reload is off for the rest of the session, and the caller loads the assembly the plain way.
+    /// </summary>
+    public static Assembly? Load(string assemblyPath, Assembly? editorApi, bool exported = false)
     {
         if (_coordinator != null) return _coordinator.EntryAssembly;
         var source = SourceProjectPath(assemblyPath);
         var artifacts = Path.Combine(Path.GetDirectoryName(source)!, ".iron", "mono", "hotreload");
         var initial = GenerationArtifact.Publish(Path.GetDirectoryName(assemblyPath)!, artifacts, Path.GetFileName(assemblyPath));
         var shared = editorApi == null ? new[] { typeof(GodotObject).Assembly, NetworkingAssembly, MountingAssembly } : new[] { typeof(GodotObject).Assembly, NetworkingAssembly, MountingAssembly, editorApi };
-        var generation = Generation.Load(initial, shared);
+        Generation generation;
+        try { generation = Generation.Load(initial, shared); }
+        catch (ModuleInitializerException exception)
+        {
+            GD.PushWarning($"C# hot reload is off for this session and {Path.GetFileName(assemblyPath)} loads without it. {exception.Message}.");
+            System.Environment.SetEnvironmentVariable(DeclinedVariable, "1");
+            OS.SetEnvironment(DeclinedVariable, "1"); // the native side (which reloads a plain assembly itself) and the games started from here
+            try { Directory.Delete(initial, recursive: true); } catch (IOException) { }
+            return null;
+        }
         var host = new HotReloadBridge();
         _coordinator = new ReloadCoordinator(generation, Report, shared) { Host = host };
         _coordinator.AddAdapter(host);

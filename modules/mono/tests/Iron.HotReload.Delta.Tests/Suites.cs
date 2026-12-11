@@ -68,7 +68,7 @@ internal static class Suites
             ("property accessors", Accessors),
             ("constructor body", ConstructorBody),
             ("lambda body", LambdaBody),
-            ("a body edit that adds lambdas and closures is applied without a swap", AddedLambdas),
+            ("a delta that adds anything is refused, as the compiler refuses to make one", AdditionsAreRefused),
             ("a generic body edit is applied when the runtime reports GenericUpdateMethod", GenericWithCapability),
             ("async method body, with a state machine in flight", AsyncBody),
             ("async method with optional parameters (the compiler re-emits their default values)", AsyncOptionalParameters),
@@ -197,25 +197,42 @@ internal static class Suites
         Console.WriteLine($"        (a lambda delegate created before the edit now returns {existing()}: {(existing() == 220 ? "new" : "old")} body)");
     }
 
-    // The applier can apply added rows, but CoreCLR aborts the process on some delta sequences that add them (#278), so the compiler (DeltaEmitter)
-    // never produces such a delta; this covers the applier on a single hand-made one.
-    private static void AddedLambdas()
+    // CoreCLR aborts the process on some delta sequences that add rows (#278), so the compiler never makes such a delta and the applier refuses one
+    // all the same: whatever the log adds, a lambda's method and closure included, is a swap. Each edit here is made by Roslyn directly (the compiler
+    // makes no delta for it, which is asserted too) and the module must keep taking the deltas the compiler does make afterwards.
+    private static void AdditionsAreRefused()
     {
-        using var s = new Scenario(Sources.Counter);
-        var type = s.Type("T.Counter");
-        var a = T.New(type);
-        T.Equal(20, T.Call(a, "Instance"), "before");
-        // A lambda that captures this becomes a method of Counter itself; one that captures a local brings a new closure class and its fields.
-        var capturing = s.Edit("public int Instance() => Field * 2;", "public int Instance() { Func<int, int> f = x => x * Field; return f(3); }");
-        T.Equal(false, capturing.UpdatedMethods.Count == 0, "the delta replaces Instance");
-        T.Applied(s.Applier.Apply(capturing), "a lambda added to a method");
-        T.Equal(30, T.Call(a, "Instance"), "the added lambda runs");
-        T.Equal(10, T.Get(a, "Field"), "the instance keeps its state");
-        var closure = s.Edit("return f(3); }", "int k = 5; Func<int, int> g = x => x + k; return f(3) + g(1); }");
-        T.Applied(s.Applier.Apply(closure), "a closure over a local added to the same method");
-        T.Equal(36, T.Call(a, "Instance"), "the closure runs");
-        T.Applied(s.Apply("x + k", "x + k + 100"), "the added lambdas can be edited again");
-        T.Equal(136, T.Call(a, "Instance"), "the edited closure runs");
+        const string capturing = "public int Instance() { Func<int, int> f = x => x * Field; return f(3); }";
+        const string closure = "public int Instance() { int k = 5; Func<int, int> f = x => x + k; return f(1); }";
+        const string asyncLambda = "public async Task<int> AsyncWork(Task gate) { await gate; Func<int> f = () => 1; return f(); }";
+        foreach (var (name, from, to) in new[]
+        {
+            ("a lambda that captures this (a method of Counter)", "public int Instance() => Field * 2;", capturing),
+            ("a lambda that captures a local (a closure class with fields)", "public int Instance() => Field * 2;", closure),
+            ("a lambda added to an async method", "public async Task<int> AsyncWork(Task gate) { await gate; return 1; }", asyncLambda),
+            ("a new field", "public string Marker;", "public string Marker; public int Extra = 3;"),
+            ("a new method", "public int Two() => 1;", "public int Two() => 1; public int Three(int x) => x;"),
+            ("a new type", "public int Two() => 1;\n    }", "public int Two() => 1;\n    }\n    public class Added { public int X() => 1; }"),
+        })
+        {
+            using var s = new Scenario(Sources.Counter);
+            var type = s.Type("T.Counter");
+            var a = T.New(type);
+            T.Check(s.Factory.CompilerRefusal(s.Source.Replace(from, to)) is { Length: > 0 }, name + ": the compiler makes no delta for it");
+            var delta = s.Raw(from, to);
+            T.Refused(s.Applier.Check(delta), DeltaRefusal.RudeEdit, name + " (check)");
+            var result = s.Applier.Apply(delta);
+            T.Refused(result, DeltaRefusal.RudeEdit, name);
+            // Whatever the producer declares (a compiler that calls it a body edit too), the log is what the applier goes by.
+            var hidden = s.Applier.Apply(delta with { Edits = new[] { new DeltaEdit(DeltaEditKind.MethodBody, "T.Counter.Instance") } });
+            T.Refused(hidden, DeltaRefusal.RudeEdit, name + " (declared as a body edit)");
+            T.Check(hidden.Reason!.StartsWith("adds "), name + ": the reason says what is added: " + hidden.Reason);
+            T.Check(result.AssemblyUnchanged && !s.Applier.IsTainted(s.Factory.Mvid), name + ": nothing applied, not a failure");
+            T.Equal(20, T.Call(a, "Instance"), name + ": behavior unchanged");
+            T.Applied(s.Apply("public static int Static() => 1;", "public static int Static() => 2;"), name + ": the module still takes a body delta");
+            T.Equal(2, T.CallStatic(type, "Static"), name + ": and runs it");
+            Console.WriteLine($"        {name}: {result.Reason}");
+        }
     }
 
     private static void GenericWithCapability()
@@ -226,9 +243,10 @@ internal static class Suites
         using (var s = new Scenario(Sources.Counter, backend: new FakeBackend()))
         {
             var delta = s.Edit(from, to);
-            T.Refused(s.Applier.Check(delta), DeltaRefusal.Generic, "generic method body (check)");
-            T.Refused(s.Applier.Apply(delta), DeltaRefusal.Generic, "generic method body");
-            T.Refused(s.Applier.Apply(delta with { Edits = new[] { new DeltaEdit(DeltaEditKind.MethodBody, "T.Counter.Identity") } }), DeltaRefusal.Generic, "generic method hidden as a body edit");
+            T.Refused(s.Applier.Check(delta), DeltaRefusal.MissingCapability, "generic method body (check)");
+            T.Refused(s.Applier.Apply(delta), DeltaRefusal.MissingCapability, "generic method body");
+            // A producer that does not name the capability it needs is caught by the log.
+            T.Refused(s.Applier.Apply(delta with { RequiredCapabilities = null, Edits = new[] { new DeltaEdit(DeltaEditKind.MethodBody, "T.Counter.Identity") } }), DeltaRefusal.Generic, "generic method hidden as a body edit");
             T.Equal(7, ((MethodInfo)s.Type("T.Counter").GetMethod("Identity")!).MakeGenericMethod(typeof(int)).Invoke(null, new object[] { 7 }), "nothing applied");
         }
         // This runtime reports it, so the body is patched in place, for instantiations that already ran too.
@@ -486,7 +504,7 @@ internal static class Suites
             using var s = new Scenario(Sources.Counter);
             var type = s.Type("T.Counter");
             var instance = T.New(type);
-            var delta = s.Edit(from, to);
+            var delta = s.Raw(from, to);
             // Check never applies anything and must agree with Apply.
             var check = s.Applier.Check(delta);
             T.Refused(check, refusal, name + " (check)");
@@ -499,8 +517,6 @@ internal static class Suites
             T.Equal(10, T.Get(instance, "Field"), name + ": instance untouched");
             Console.WriteLine($"        {name}: {result.Reason}");
         }
-        Rude("new field", "public string Marker;", "public string Marker; public int Extra = 3;", DeltaRefusal.RudeEdit);
-        Rude("new type", "public int Two() => 1;\n    }", "public int Two() => 1;\n    }\n    public class Added { public int X() => 1; }", DeltaRefusal.RudeEdit);
         Rude("new method (what a signature change adds)", "public int Two() => 1;", "public int Two() => 1; public int Three(int x) => x;", DeltaRefusal.RudeEdit);
         Rude("attribute on a field (exports and signals are attributes)", "public int Field = 10;", "[Obsolete] public int Field = 10;", DeltaRefusal.ScriptVisible);
     }
@@ -510,7 +526,7 @@ internal static class Suites
         void Lie(string name, string from, string to, DeltaRefusal refusal)
         {
             using var s = new Scenario(Sources.Counter);
-            var delta = s.Edit(from, to) with { Edits = new[] { new DeltaEdit(DeltaEditKind.MethodBody, "T.Counter.Static") } };
+            var delta = s.Raw(from, to) with { Edits = new[] { new DeltaEdit(DeltaEditKind.MethodBody, "T.Counter.Static") } };
             var result = s.Applier.Apply(delta);
             T.Refused(result, refusal, name);
             T.Equal(1, T.CallStatic(s.Type("T.Counter"), "Static"), name + ": nothing applied");
@@ -562,7 +578,7 @@ internal static class Suites
             T.Refused(s.Applier.Apply(s.Edit(edit.Item1, edit.Item2)), DeltaRefusal.MissingCapability, "no capabilities");
         using (var s = new Scenario(Sources.Counter, backend: new FakeBackend { Capabilities = "Baseline" }))
         {
-            var lambda = s.Edit("public int Instance() => Field * 2;", "public int Instance() { Func<int, int> f = x => x * Field; return f(3); }") with { RequiredCapabilities = new[] { "AddMethodToExistingType" } };
+            var lambda = s.Edit("public int Instance() => Field * 2;", "public int Instance() => Field * 3;") with { RequiredCapabilities = new[] { "AddMethodToExistingType" } };
             T.Refused(s.Applier.Apply(lambda), DeltaRefusal.MissingCapability, "a delta that needs a capability the runtime does not report");
             T.Equal(20, T.Call(T.New(s.Type("T.Counter")), "Instance"), "nothing applied");
         }

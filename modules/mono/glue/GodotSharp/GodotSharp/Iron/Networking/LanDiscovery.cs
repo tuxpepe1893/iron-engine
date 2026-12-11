@@ -10,7 +10,7 @@ namespace Iron.Networking;
 
 /// <summary>
 /// Finds lobbies on the local network: hosts of public lobbies answer UDP broadcast queries on
-/// <see cref="Port"/>. Stands in for s&amp;box's lobby list in <see cref="Networking.QueryLobbies"/>.
+/// <see cref="Port"/>. Stands in for s&amp;box's lobby list in <see cref="Networking.QueryLobbies(float)"/>.
 /// </summary>
 /// <remarks>
 /// The responder listens on IPv4 only and answers only queries from loopback, private (10/8, 172.16/12,

@@ -198,10 +198,11 @@ public sealed class CompileGroup : IDisposable
         var watch = Stopwatch.StartNew();
         if (Interlocked.Exchange(ref _forceAll, 0) == 1)
             foreach (var member in _members) member.Service.ForceStructural(); // each service keeps the flag until it has built a complete image
+        var normalized = paths?.Select(Path.GetFullPath).ToArray();
         foreach (var member in _members)
         {
-            if (paths is null) member.PendingAll = true;
-            else member.Pending.UnionWith(paths);
+            if (normalized is null) member.PendingAll = true;
+            else member.Pending.UnionWith(normalized);
         }
 
         var failures = await Pass(ct).ConfigureAwait(false);

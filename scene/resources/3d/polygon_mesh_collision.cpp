@@ -11,6 +11,7 @@
 #ifndef PHYSICS_3D_DISABLED
 
 #include "core/math/convex_hull.h"
+#include "core/math/triangle_mesh.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/pair.h"
 #include "scene/resources/mesh.h"
@@ -109,30 +110,52 @@ Ref<ConvexPolygonShape3D> PolygonMesh::bake_simplified_convex_shape(real_t p_tol
 	return shape;
 }
 
-Vector<Ref<Shape3D>> PolygonMesh::bake_decomposed_shapes(int p_max_hulls) const {
+Vector<Vector<Vector3>> PolygonMesh::decompose_faces(const PackedVector3Array &p_faces, int p_max_hulls) {
+	Vector<Vector<Vector3>> hulls;
+	if (!Mesh::convex_decomposition_function || p_max_hulls <= 1 || p_faces.is_empty()) {
+		return hulls;
+	}
+	Ref<MeshConvexDecompositionSettings> settings;
+	settings.instantiate();
+	settings->set_max_convex_hulls(p_max_hulls);
+	settings->set_max_concavity(0.0025);
+	// V-HACD splits a part only when its concavity exceeds the volume of the voxels on its surface, which shrinks with the
+	// voxel size. At the default resolution a small, thick concave piece (an L of 1 m arms) never does and stays one hull. 300000 splits it (150000 does not) and
+	// bakes in well under a second; 1000000 takes about 3 s per bake, which the editor runs off the main thread.
+	settings->set_resolution(300'000);
+	Ref<TriangleMesh> tm;
+	tm.instantiate();
+	tm->create(p_faces);
+	const Vector<TriangleMesh::Triangle> &triangles = tm->get_triangles();
+	Vector<uint32_t> indices;
+	indices.resize(triangles.size() * 3);
+	uint32_t *w = indices.ptrw();
+	for (int i = 0; i < triangles.size(); i++) {
+		for (int j = 0; j < 3; j++) {
+			w[i * 3 + j] = triangles[i].indices[j];
+		}
+	}
+	const Vector<Vector3> &vertices = tm->get_vertices();
+	return Mesh::convex_decomposition_function((real_t *)vertices.ptr(), vertices.size(), indices.ptr(), triangles.size(), settings, nullptr);
+}
+
+Vector<Ref<Shape3D>> PolygonMesh::make_decomposed_shapes(const Vector<Vector<Vector3>> &p_hulls) const {
 	Vector<Ref<Shape3D>> shapes;
-	if (Mesh::convex_decomposition_function && p_max_hulls > 1) {
-		Ref<MeshConvexDecompositionSettings> settings;
-		settings.instantiate();
-		settings->set_max_convex_hulls(p_max_hulls);
-		settings->set_max_concavity(0.0025);
-		// V-HACD splits a part only when its concavity exceeds the volume of the voxels on its surface, which shrinks with the
-		// voxel size. At the default resolution a small, thick concave piece (an L of 1 m arms) never does and stays one hull. 300000 splits it (150000 does not) and
-		// bakes in well under a second; 1000000 takes about 3 s per bake, too long for a bake that reruns on every vertex edit.
-		settings->set_resolution(300'000);
-		// The collision faces, not the render bake: nodraw faces collide.
-		Array arrays;
-		arrays.resize(Mesh::ARRAY_MAX);
-		arrays[Mesh::ARRAY_VERTEX] = get_collision_faces();
-		Ref<ArrayMesh> mesh;
-		mesh.instantiate();
-		mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, arrays);
-		shapes = mesh->convex_decompose(settings);
+	for (const Vector<Vector3> &points : p_hulls) {
+		Ref<ConvexPolygonShape3D> shape;
+		shape.instantiate();
+		shape->set_points(points);
+		shapes.push_back(shape);
 	}
 	if (shapes.is_empty()) {
 		shapes.push_back(bake_convex_shape());
 	}
 	return shapes;
+}
+
+Vector<Ref<Shape3D>> PolygonMesh::bake_decomposed_shapes(int p_max_hulls) const {
+	// The collision faces, not the render bake: nodraw faces collide.
+	return make_decomposed_shapes(decompose_faces(get_collision_faces(), p_max_hulls));
 }
 
 #endif // PHYSICS_3D_DISABLED

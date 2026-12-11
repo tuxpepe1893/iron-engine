@@ -13,6 +13,10 @@
     <Description>Persistent in-process incremental Roslyn compiler for Iron Engine C# hot reload.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The rule for what a delta may add is shared with the applier (Iron.HotReload), so neither accepts what the other refuses. -->
+    <Compile Include="../Iron.HotReload/Delta/DeltaAdditions.cs" Link="DeltaAdditions.cs" />
+    <!-- The delta tests make their deltas with the compiler's own ModuleState (the real guards), not with a copy of its logic. -->
+    <InternalsVisibleTo Include="Iron.HotReload.Delta.Tests" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
   </ItemGroup>

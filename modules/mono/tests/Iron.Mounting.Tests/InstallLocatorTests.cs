@@ -20,7 +20,7 @@ internal static class InstallLocatorTests
 
     private static string Dir(T.TempDir root, string relative)
     {
-        var path = Path.Combine(root.Path, relative);
+        var path = Path.GetFullPath(Path.Combine(root.Path, relative));
         Directory.CreateDirectory(path);
         return path;
     }

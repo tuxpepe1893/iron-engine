@@ -73,7 +73,7 @@ static bool _is_panorama_layout(const String &p_path) {
 		return false;
 	}
 	// A Panorama XML layout has a <root> element near the top; an HTML layout is a document with <html> or <body>.
-	Vector<uint8_t> head = f->get_buffer(MIN<uint64_t>(f->get_length(), 4096));
+	Vector<uint8_t> head = f->get_buffer(MIN<uint64_t>(f->get_length(), uint64_t(4096)));
 	String text = String::utf8((const char *)head.ptr(), head.size());
 	if (PanoramaLayoutDocument::is_html_path(p_path)) {
 		String lower = text.to_lower();

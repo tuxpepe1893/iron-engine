@@ -1602,7 +1602,8 @@ ResourceLoadedCallback ResourceLoader::_loaded_callback = nullptr;
 
 Ref<ResourceFormatLoader> ResourceLoader::_find_custom_resource_format_loader(const String &p_path) {
 	for (int i = 0; i < loader_count; ++i) {
-		if (loader[i]->get_script_instance() && loader[i]->get_script_instance()->get_script()->get_path() == p_path) {
+		ScriptInstance *si = loader[i]->get_script_instance();
+		if (si && si->get_script() && si->get_script()->get_path() == p_path) {
 			return loader[i];
 		}
 	}
@@ -1658,7 +1659,8 @@ void ResourceLoader::add_custom_loaders() {
 void ResourceLoader::remove_custom_loaders() {
 	Vector<Ref<ResourceFormatLoader>> custom_loaders;
 	for (int i = 0; i < loader_count; ++i) {
-		if (loader[i]->get_script_instance()) {
+		ScriptInstance *si = loader[i]->get_script_instance();
+		if (si && si->get_script() && !si->get_script()->get_path().is_empty()) {
 			custom_loaders.push_back(loader[i]);
 		}
 	}
@@ -1724,7 +1726,12 @@ Vector<String> ResourceLoader::list_directory(const String &p_directory) {
 
 void ResourceLoader::initialize() {}
 
-void ResourceLoader::finalize() {}
+void ResourceLoader::finalize() {
+	for (int i = 0; i < loader_count; ++i) {
+		loader[i].unref();
+	}
+	loader_count = 0;
+}
 
 DependencyErrorNotify ResourceLoader::dep_err_notify = nullptr;
 

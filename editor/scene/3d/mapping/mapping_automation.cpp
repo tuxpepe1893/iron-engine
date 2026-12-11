@@ -631,7 +631,9 @@ static Dictionary do_select(Plugin &p, const Dictionary &p_args) {
 	}
 	if (want_vertices) {
 		if (add) {
-			ids.append_array(p.get_selected_vertices());
+			Vector<int> kept = p.get_ordered_selection_ids(); // The new ids follow the selected ones in selection order.
+			kept.append_array(ids);
+			ids = kept;
 		}
 		p.select_vertices(ids);
 	} else if (want_edges) {

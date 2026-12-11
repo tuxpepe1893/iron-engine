@@ -104,6 +104,8 @@ public static class MountSettingsFile
         }
     }
 
+    private static readonly Lock SaveLock = new();
+
     /// <summary>
     /// Write the settings file, creating its directory. Entries that say nothing are left out. The file is replaced
     /// atomically, so a crash cannot leave half a file.
@@ -118,21 +120,25 @@ public static class MountSettingsFile
             document.Mounts[ident] = entry;
         }
 
-        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (!string.IsNullOrEmpty(directory))
-            Directory.CreateDirectory(directory);
+        var fullPath = Path.GetFullPath(path);
+        var directory = Path.GetDirectoryName(fullPath);
+        lock (SaveLock)
+        {
+            if (!string.IsNullOrEmpty(directory))
+                Directory.CreateDirectory(directory);
 
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            using (var stream = File.Create(temporary))
-                JsonSerializer.Serialize(stream, document, MountJsonContext.Default.MountSettingsDocument);
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-                File.Delete(temporary);
+            var temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                using (var stream = File.Create(temporary))
+                    JsonSerializer.Serialize(stream, document, MountJsonContext.Default.MountSettingsDocument);
+                File.Move(temporary, fullPath, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporary))
+                    File.Delete(temporary);
+            }
         }
     }
 }

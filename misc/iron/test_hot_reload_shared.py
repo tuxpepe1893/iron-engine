@@ -124,7 +124,7 @@ def main():
     parser.add_argument("--keep", action="store_true")
     args = parser.parse_args()
     engine = args.engine.resolve()
-    work = Path(tempfile.mkdtemp(prefix="iron-hrs-"))
+    work = Path(tempfile.mkdtemp(prefix="iron-hrs-")).resolve()
     try:
         return run(args, engine, work)
     finally:

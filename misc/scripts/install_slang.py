@@ -193,7 +193,7 @@ def install(platform_name, archive=None):
                 print(f"Slang {SLANG_VERSION} is already installed in {destination}.")
                 return destination
 
-    with tempfile.TemporaryDirectory(prefix="slang-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="slang-", ignore_cleanup_errors=True) as scratch:
         if archive is None:
             archive = os.path.join(scratch, name)
             download(SLANG_URL + name, archive)

@@ -199,6 +199,7 @@ def stage_managed_licenses(assets_files, godot_sharp_dir, output_dir=None):
 def default_assets_files(module_dir):
     return [
         os.path.join(module_dir, "editor", "GodotTools", "GodotTools", "obj", "project.assets.json"),
+        os.path.join(module_dir, "editor", "GodotTools", "GodotTools.OpenVisualStudio", "obj", "project.assets.json"),
         os.path.join(module_dir, "glue", "GodotSharp", "Iron.HotReload.Compiler", "obj", "project.assets.json"),
     ]
 

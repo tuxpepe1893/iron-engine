@@ -79,7 +79,7 @@ namespace GodotPlugins.Game
                 {
                     HotReloadBridge.Enable();
                     AlcReloadCfg.Configure(true);
-                    projectAssembly = DevelopmentReload.Load(projectAssembly.Location, null, exported: true);
+                    projectAssembly = DevelopmentReload.Load(projectAssembly.Location, null, exported: true) ?? projectAssembly;
                 }
 #endif
                 ScriptManagerBridge.LookupScriptsInAssembly(projectAssembly);

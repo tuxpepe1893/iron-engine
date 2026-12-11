@@ -31,12 +31,12 @@ def _populate(engine, output):
     macos.mkdir(parents=True)
     resources.mkdir()
     shutil.copy2(engine, macos / "iron-engine")
-    shutil.copytree(assemblies, macos / "GodotSharp")
+    shutil.copytree(assemblies, macos / "GodotSharp", ignore=shutil.ignore_patterns("licenses"))
     shutil.copy2(ROOT / "misc/iron/branding/IronEngine.icns", resources / "IronEngine.icns")
     # The compiled catalog contains native light/dark Liquid Glass renditions.
-    # Keep the ICNS fallback for macOS versions predating Icon Composer.
+    # Keep the ICNS fallback for macOS versions predating Icon Composer or runners lacking the macOS 26 SDK.
     icon_plist = contents / "icon-build.plist"
-    subprocess.run(
+    actool_result = subprocess.run(
         [
             "xcrun",
             "actool",
@@ -63,12 +63,19 @@ def _populate(engine, output):
             "--output-partial-info-plist",
             str(icon_plist),
         ],
-        check=True,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
         timeout=120,
     )
-    if not (resources / "Assets.car").is_file():
-        raise RuntimeError("Icon Composer did not produce the app icon catalog")
-    icon_plist.unlink()
+    has_assets_car = actool_result.returncode == 0 and (resources / "Assets.car").is_file()
+    if not has_assets_car:
+        print(
+            "Warning: actool did not produce Assets.car (requires Xcode with macOS 26 SDK); "
+            "falling back to IronEngine.icns.",
+        )
+        (resources / "Assets.car").unlink(missing_ok=True)
+    icon_plist.unlink(missing_ok=True)
     copy_release_notices(resources, assemblies / "Tools/licenses")
     launchers = {
         "Iron Engine": """#!/bin/sh
@@ -93,7 +100,7 @@ exec "$bin/iron-engine" "$@"
         CFBundleDisplayName="Iron Engine",
         CFBundleIdentifier="org.ironengine.editor",
         CFBundleIconFile="IronEngine.icns",
-        CFBundleIconName="IronEngine",
+        **({"CFBundleIconName": "IronEngine"} if has_assets_car else {}),
         CFBundlePackageType="APPL",
         CFBundleShortVersionString=VERSION["iron_version"],
         CFBundleVersion=VERSION["iron_version"],

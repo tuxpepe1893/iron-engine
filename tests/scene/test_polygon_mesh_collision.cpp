@@ -35,7 +35,9 @@ TEST_FORCE_LINK(test_polygon_mesh_collision)
 
 #ifndef PHYSICS_3D_DISABLED
 
+#include "core/config/engine.h"
 #include "core/math/convex_hull.h"
+#include "core/os/os.h"
 #include "core/os/time.h"
 #include "scene/3d/polygon_mesh_compiler_3d.h"
 #include "scene/3d/polygon_mesh_instance_3d.h"
@@ -224,6 +226,79 @@ TEST_CASE("[SceneTree][PolygonMeshInstance3D] Collision types build their shapes
 	REQUIRE(baked->get_child_count() == 1);
 	CHECK(baked->get_child(0)->get_child_count() == 1);
 	memdelete(baked);
+	memdelete(node);
+}
+
+TEST_CASE("[SceneTree][PolygonMeshInstance3D] In the editor a burst of edits bakes the decomposition once, off the main thread") {
+	if (!Mesh::convex_decomposition_function) {
+		return;
+	}
+	PolygonMeshInstance3D *node = memnew(PolygonMeshInstance3D);
+	Ref<PolygonMesh> mesh = make_l();
+	node->set_polygon_mesh(mesh);
+	node->set_collision_type(PolygonMeshInstance3D::COLLISION_DECOMPOSED);
+	SceneTree::get_singleton()->get_root()->add_child(node);
+	CHECK(node->get_decomposition_bake_count() == 1); // The first bake is synchronous: there are no shapes to keep.
+	Ref<Shape3D> first = node->get_collision_shape();
+	REQUIRE(first.is_valid());
+
+	Engine::get_singleton()->set_editor_hint(true);
+	// A drag: the geometry changes every frame.
+	for (int step = 0; step < 10; step++) {
+		for (int v = 0; v < mesh->get_vertex_count(); v++) {
+			mesh->set_vertex_position(v, mesh->get_vertex_position(v) + Vector3(0.01, 0, 0));
+		}
+		node->rebuild();
+	}
+	CHECK(node->get_decomposition_bake_count() == 1);
+	CHECK(node->get_collision_shape() == first); // The previous shapes stay until the new ones are ready.
+
+	uint64_t deadline = OS::get_singleton()->get_ticks_msec() + 30000;
+	while (node->get_collision_shape() == first && OS::get_singleton()->get_ticks_msec() < deadline) {
+		OS::get_singleton()->delay_usec(10000);
+		node->notification(Node::NOTIFICATION_INTERNAL_PROCESS);
+	}
+	CHECK(node->get_decomposition_bake_count() == 2);
+	// The shapes are the decomposition of the final geometry.
+	Vector<PolygonMeshInstance3D::CollisionPart> parts = node->bake_collision_parts();
+	CHECK(node->get_decomposition_bake_count() == 2);
+	CHECK(parts.size() >= 2);
+	AABB bounds(Object::cast_to<ConvexPolygonShape3D>(parts[0].shape.ptr())->get_points()[0], Vector3());
+	for (const PolygonMeshInstance3D::CollisionPart &part : parts) {
+		for (const Vector3 &point : Object::cast_to<ConvexPolygonShape3D>(part.shape.ptr())->get_points()) {
+			bounds.expand_to(point);
+		}
+	}
+	// V-HACD voxelizes, so the hulls match the geometry to within a voxel; the 0.1 m the burst moved it is far more.
+	CHECK(bounds.position.distance_to(mesh->get_aabb().position) < 0.05);
+	CHECK(bounds.size.distance_to(mesh->get_aabb().size) < 0.05);
+	CHECK(PhysicsServer3D::get_singleton()->body_get_shape_count(node->get_collision_rid()) == parts.size());
+
+	// flush_collision gives the shapes of the current geometry at once.
+	mesh->set_vertex_position(0, mesh->get_vertex_position(0) + Vector3(-0.5, 0, 0));
+	node->rebuild();
+	CHECK(node->get_decomposition_bake_count() == 2);
+	node->flush_collision();
+	CHECK(node->get_decomposition_bake_count() == 3);
+	Ref<Shape3D> flushed = node->get_collision_shape();
+	for (int i = 0; i < 5; i++) {
+		OS::get_singleton()->delay_usec(10000);
+		node->notification(Node::NOTIFICATION_INTERNAL_PROCESS);
+	}
+	CHECK(node->get_decomposition_bake_count() == 3);
+	CHECK(node->get_collision_shape() == flushed);
+
+	// A synchronous bake (scene save) during the debounce still reaches the body.
+	mesh->set_vertex_position(0, mesh->get_vertex_position(0) + Vector3(0.3, 0, 0));
+	node->rebuild();
+	CHECK(node->get_collision_shape() == flushed);
+	Node3D *saved = node->create_baked_node();
+	CHECK(node->get_decomposition_bake_count() == 4);
+	memdelete(saved);
+	node->notification(Node::NOTIFICATION_INTERNAL_PROCESS);
+	CHECK(node->get_collision_shape() != flushed);
+	CHECK(node->get_decomposition_bake_count() == 4);
+	Engine::get_singleton()->set_editor_hint(false);
 	memdelete(node);
 }
 

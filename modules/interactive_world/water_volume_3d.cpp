@@ -198,7 +198,7 @@ void WaterVolume3D::simulate(real_t delta) {
 		update_surface_mesh();
 	}
 	TypedArray<Node3D> bodies = get_overlapping_bodies();
-	real_t gravity = GLOBAL_GET("physics/3d/default_gravity");
+	real_t default_gravity = GLOBAL_GET("physics/3d/default_gravity");
 	for (int i = 0; i < bodies.size(); i++) {
 		RigidBody3D *body = Object::cast_to<RigidBody3D>(bodies[i]);
 		if (!body || body->is_freeze_enabled()) {
@@ -230,12 +230,12 @@ void WaterVolume3D::simulate(real_t delta) {
 				}
 				real_t submerged = CLAMP((get_surface_height(point) - point.y + height * .5) / height, 0.0, 1.0);
 				wet += submerged * .25;
-				real_t force = MIN(fluid_density * volume * .25 * gravity * submerged, body->get_mass() * 10);
+				real_t force = MIN(fluid_density * volume * .25 * default_gravity * submerged, body->get_mass() * 10);
 				Vector3 offset = point - body->get_global_position();
 				Vector3 velocity = body->get_linear_velocity() + body->get_angular_velocity().cross(offset);
 				// Damp each buoyancy column near its equilibrium, including angular motion.
 				// This avoids repeatedly launching light, large props out of the surface.
-				real_t damping = 2 * Math::sqrt(fluid_density * volume * gravity / MAX(.05, body->get_mass() * height));
+				real_t damping = 2 * Math::sqrt(fluid_density * volume * default_gravity / MAX(.05, body->get_mass() * height));
 				force -= velocity.y * body->get_mass() * .25 * MIN(damping, 1.0 / MAX(delta, .001)) * MIN(1.0, submerged * 5);
 				force = CLAMP(force, -body->get_mass() * 15, body->get_mass() * 10);
 				body->apply_force(Vector3(0, force, 0), offset);

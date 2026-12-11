@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows amd64
+            runner: windows-2022
+            platform: windows
+            arch: x86_64
+            scons_flags: angle=yes
+            binary: bin/iron.windows.editor.x86_64.mono.exe
+            is_linux: false
+            is_windows: true
+            is_macos: false
+          - name: Windows arm64
+            runner: windows-11-arm
+            platform: windows
+            arch: arm64
+            scons_flags: angle=yes
+            binary: bin/iron.windows.editor.arm64.mono.exe
+            is_linux: false
+            is_windows: true
+            is_macos: false
+          - name: Linux amd64
+            runner: ubuntu-24.04
+            platform: linuxbsd
+            arch: x86_64
+            scons_flags: ""
+            binary: bin/iron.linuxbsd.editor.x86_64.mono
+            is_linux: true
+            is_windows: false
+            is_macos: false
+          - name: Linux arm64
+            runner: ubuntu-24.04-arm
+            platform: linuxbsd
+            arch: arm64
+            scons_flags: ""
+            binary: bin/iron.linuxbsd.editor.arm64.mono
+            is_linux: true
+            is_windows: false
+            is_macos: false
+          - name: macOS arm64 (unsigned)
+            runner: macos-15
+            platform: macos
+            arch: arm64
+            scons_flags: accesskit=no angle=no
+            binary: bin/iron.macos.editor.arm64.mono
+            is_linux: false
+            is_windows: false
+            is_macos: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Install Linux build dependencies
+        if: matrix.is_linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config \
+            libx11-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev libglu1-mesa-dev \
+            libasound2-dev libpulse-dev libudev-dev libxi-dev libxrandr-dev \
+            libxkbcommon-dev libwayland-dev libdbus-1-dev libfontconfig1-dev
+
+      - name: Install SCons and zstandard
+        run: python3 -m pip install --upgrade scons zstandard
+
+      - name: Install ANGLE (Windows)
+        if: matrix.is_windows
+        run: python3 misc/scripts/install_angle.py
+
+      - name: Install Slang
+        run: python3 misc/scripts/install_slang.py
+
+      - name: Build engine
+        shell: bash
+        run: |
+          scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} target=editor tests=yes debug_symbols=no ${{ matrix.scons_flags }} -j$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+
+      - name: Generate C# mono glue
+        shell: bash
+        run: |
+          "${{ matrix.binary }}" --headless --generate-mono-glue modules/mono/glue
+
+      - name: Build C# assemblies
+        shell: bash
+        run: |
+          python3 modules/mono/build_scripts/build_assemblies.py --godot-output-dir bin --no-documentation
+
+      - name: Run native unit tests
+        shell: bash
+        run: |
+          "${{ matrix.binary }}" --headless --test
+
+      - name: Run C# test suites
+        shell: bash
+        env:
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+        run: |
+          dotnet test modules/mono/editor/Godot.NET.Sdk/Godot.SourceGenerators.Tests/Godot.SourceGenerators.Tests.csproj --nologo
+          for proj in \
+            modules/mono/tests/Iron.HotReload.Tests/Iron.HotReload.Tests.csproj \
+            modules/mono/tests/Iron.HotReload.Compiler.Tests/Iron.HotReload.Compiler.Tests.csproj \
+            modules/mono/tests/Iron.HotReload.Delta.Tests/Iron.HotReload.Delta.Tests.csproj \
+            modules/mono/tests/Iron.HotReload.Migration.Tests/Iron.HotReload.Migration.Tests.csproj \
+            modules/mono/tests/Iron.Mounting.Tests/Iron.Mounting.Tests.csproj \
+            modules/mono/tests/Iron.Networking.Tests/Iron.Networking.Tests.csproj; do
+            dotnet run --project "$proj"
+          done
+
+      - name: Package macOS app (unsigned)
+        if: matrix.is_macos
+        shell: bash
+        run: |
+          python3 misc/iron/package_macos.py --engine "${{ matrix.binary }}" --output "bin/Iron Engine.app"
+
+  homebrew-lint:
+    name: Homebrew Tap & Release Notices
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Validate Ruby syntax
+        run: |
+          ruby -c Casks/iron-engine.rb
+          ruby -c Formula/iron-engine.rb
+
+      - name: Validate Homebrew style
+        run: |
+          brew style Casks/iron-engine.rb Formula/iron-engine.rb
+
+      - name: Verify release notices tests
+        run: python3 misc/iron/test_release_notices.py

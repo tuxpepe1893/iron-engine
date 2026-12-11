@@ -114,12 +114,19 @@ public partial class EditorProbe : Node
         await WaitFor(() => dock.Call("GetResourceIconKind", quad).AsString() == "thumbnail");
         Check("dock-thumbnail-shipped", dock.Call("GetResourceIconKind", quad).AsString() == "thumbnail" && MountUtility.GetPreviewSource(quad) == MountThumbnailSource.Shipped, $"{dock.Call("GetResourceIconKind", quad)} {MountUtility.GetPreviewSource(quad)}");
 
-        // Without a renderer a model has no thumbnail: the row keeps its type icon.
+        // Without a renderer (a headless editor) a model has no thumbnail: the row keeps its type icon. With one, the model is drawn.
+        var canRender = MountUtility.CanRenderPreviews;
         dock.Call("SetFilter", "two_triangles.glb");
-        await Frames(10);
-        await Task.Delay(300);
-        await Frames(10);
-        Check("dock-model-fallback-icon", dock.Call("GetResourceIconKind", glb).AsString() == "type" && !MountUtility.CanRenderPreviews && MountUtility.GetPreviewTexture(glb) is null, $"{dock.Call("GetResourceIconKind", glb)}");
+        if (canRender)
+            await WaitFor(() => dock.Call("GetResourceIconKind", glb).AsString() == "thumbnail", 600);
+        else
+        {
+            await Frames(10);
+            await Task.Delay(300);
+            await Frames(10);
+        }
+        var glbKind = dock.Call("GetResourceIconKind", glb).AsString();
+        Check("dock-model-fallback-icon", glbKind == (canRender ? "thumbnail" : "type") && (MountUtility.GetPreviewTexture(glb) is not null) == canRender, $"{glbKind} canRender={canRender}");
 
         // Selecting a resource shows its preview next to the buttons, and a drag carries it.
         dock.Call("SelectResource", quad);
@@ -131,7 +138,7 @@ public partial class EditorProbe : Node
         drag?.Free();
         dock.Call("SelectResource", glb);
         var plain = dock.Call("GetDragPreviewForTest").As<Control>();
-        var withoutThumbnail = plain is not null && !plain.GetChildren().OfType<TextureRect>().Any();
+        var withoutThumbnail = plain is not null && plain.GetChildren().OfType<TextureRect>().Any() == canRender;
         plain?.Free();
         Check("dock-drag-preview", withThumbnail && withoutThumbnail, $"{withThumbnail} {withoutThumbnail}");
 
