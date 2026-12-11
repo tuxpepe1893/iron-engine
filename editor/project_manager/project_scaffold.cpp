@@ -523,17 +523,30 @@ static void _git_setup(const String &p_dir, const Options &p_options, Result &r)
 	if (!_stage_for_initial_commit(git, p_dir, p_options, r)) {
 		return;
 	}
-	Vector<String> commit = { "commit", "--quiet", "-m", vformat("Initial commit (Iron Engine %s project scaffold)", IRON_VERSION_DISPLAY) };
+	String commit_msg = vformat("Initial commit (Iron Engine %s project scaffold)\n", IRON_VERSION_DISPLAY);
 	const String co_author = p_options.co_author.strip_edges();
 	if (!co_author.is_empty()) {
 		if (_valid_co_author(co_author)) {
-			commit.push_back("-m");
-			commit.push_back("Co-authored-by: " + co_author);
+			commit_msg += "\nCo-authored-by: " + co_author + "\n";
 		} else {
 			r.warnings.push_back("The co-author must look like \"Name <email>\"; it was not added to the initial commit.");
 		}
 	}
-	if (_git(git, p_dir, commit)) {
+	// Pass the message through a file inside .git so quotes in IRON_VERSION_DISPLAY or co_author survive Windows CreateProcessW.
+	const String msg_path = p_dir.path_join(".git").path_join("IRON_SCAFFOLD_COMMIT_MSG");
+	bool wrote_msg = false;
+	{
+		Ref<FileAccess> f = FileAccess::open(msg_path, FileAccess::WRITE);
+		if (f.is_valid()) {
+			f->store_string(commit_msg);
+			wrote_msg = true;
+		}
+	}
+	const bool committed = wrote_msg && _git(git, p_dir, { "commit", "--quiet", "-F", msg_path });
+	if (wrote_msg) {
+		DirAccess::remove_absolute(msg_path);
+	}
+	if (committed) {
 		r.git_committed = true;
 		r.git_message += " Made the initial commit.";
 		if (r.untracked_count > 0) {
