@@ -55,7 +55,9 @@ internal static class T
 
         public void Dispose()
         {
-            try { Directory.Delete(Path, recursive: true); } catch (IOException) { }
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            try { Directory.Delete(Path, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
     }
 }

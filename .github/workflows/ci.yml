@@ -102,7 +102,7 @@ jobs:
       - name: Build engine
         shell: bash
         run: |
-          scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} target=editor tests=yes ${{ matrix.scons_flags }} -j$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+          scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} target=editor tests=yes debug_symbols=no ${{ matrix.scons_flags }} -j$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
       - name: Generate C# mono glue
         shell: bash

@@ -104,7 +104,7 @@ jobs:
       - name: Build production editor
         shell: bash
         run: |
-          scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} target=editor production=yes dev_build=no ${{ matrix.scons_flags }} -j$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+          scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} target=editor production=yes dev_build=no lto=none debug_symbols=no ${{ matrix.scons_flags }} -j$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
       - name: Generate C# mono glue
         shell: bash
@@ -134,7 +134,7 @@ jobs:
           cp misc/iron/cli/iron staging/iron-engine/iron
           chmod +x staging/iron-engine/iron
           cp -R bin/GodotSharp staging/iron-engine/GodotSharp
-          cp LICENSE.txt THIRD_PARTY_NOTICES.md staging/iron-engine/
+          python3 -c "import sys; sys.path.insert(0, 'misc/iron'); import release_notices; from pathlib import Path; release_notices.copy_release_notices(Path('staging/iron-engine'), Path('.'), Path('bin/GodotSharp/Tools/licenses'), require_managed=True)"
           tar -C staging -czf "dist/${{ matrix.artifact }}" iron-engine
 
       - name: Package Windows
@@ -143,8 +143,9 @@ jobs:
         run: |
           mkdir -p staging/iron-engine dist
           cp "${{ matrix.binary }}" staging/iron-engine/iron-engine.exe
+          cp misc/iron/cli/iron.cmd staging/iron-engine/iron.cmd
           cp -R bin/GodotSharp staging/iron-engine/GodotSharp
-          cp LICENSE.txt THIRD_PARTY_NOTICES.md staging/iron-engine/
+          python3 -c "import sys; sys.path.insert(0, 'misc/iron'); import release_notices; from pathlib import Path; release_notices.copy_release_notices(Path('staging/iron-engine'), Path('.'), Path('bin/GodotSharp/Tools/licenses'), require_managed=True)"
           python3 -c "import shutil; shutil.make_archive('dist/iron-engine-windows', 'zip', 'staging', 'iron-engine')"
           mv dist/iron-engine-windows.zip "dist/${{ matrix.artifact }}"
 

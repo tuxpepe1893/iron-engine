@@ -111,7 +111,7 @@ public sealed class SteamInstallLocator : IInstallLocator
             return [.. InstallLocators.Combine(environment.SteamPath), .. InstallLocators.Combine(environment.ProgramFilesX86, "Steam"), .. InstallLocators.Combine(environment.ProgramFiles, "Steam")];
         }
         if (environment.Os == OSPlatform.OSX)
-            return [Path.Combine(home, "Library", "Application Support", "Steam")];
+            return [home.TrimEnd('/', '\\') + "/Library/Application Support/Steam"];
 
         return
         [
