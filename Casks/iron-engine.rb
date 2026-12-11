@@ -1,6 +1,6 @@
 cask "iron-engine" do
   version "0.2.0"
-  sha256 :no_check
+  sha256 "c80d2255a204bf8cc6758b9f8ba285c0f15802f620d0061cc7eda79170441aa4"
 
   url "https://github.com/tuxpepe1893/iron-engine/releases/download/v#{version}/iron-engine-macos-arm64.zip"
   name "Iron Engine"

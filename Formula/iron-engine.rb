@@ -7,14 +7,12 @@ class IronEngine < Formula
   on_linux do
     on_arm do
       url "https://github.com/tuxpepe1893/iron-engine/releases/download/v0.2.0/iron-engine-linux-arm64.tar.gz"
-      # Replace with the SHA-256 from SHA256SUMS.txt when publishing v0.2.0.
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "a5d56be14b3464b647bd2c47a50613801a7e0dcd68f3c69f1b50ad13f5d48dc5"
     end
 
     on_intel do
-      url "https://github.com/tuxpep1893/iron-engine/releases/download/v0.2.0/iron-engine-linux-amd64.tar.gz"
-      # Replace with the SHA-256 from SHA256SUMS.txt when publishing v0.2.0.
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      url "https://github.com/tuxpepe1893/iron-engine/releases/download/v0.2.0/iron-engine-linux-amd64.tar.gz"
+      sha256 "7dd06305082932e285e593eb77383f7a4a9e126a0b62b255e059629ed88f00e9"
     end
   end
 
