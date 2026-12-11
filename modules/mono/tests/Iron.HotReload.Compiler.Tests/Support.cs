@@ -77,7 +77,7 @@ internal sealed class TempProject : IDisposable
             resources: Resources.Select(r => new ProjectResource(r.Key, Abs(r.Value))));
     }
 
-    public string Abs(string relative) => Path.Combine(Dir, relative);
+    public string Abs(string relative) => Path.GetFullPath(Path.Combine(Dir, relative));
 
     public string Write(string relative, string text)
     {
@@ -95,7 +95,9 @@ internal sealed class TempProject : IDisposable
     public void Dispose()
     {
         Service.Dispose();
-        try { Directory.Delete(Dir, recursive: true); } catch (IOException) { }
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        try { Directory.Delete(Dir, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 }
 
@@ -224,7 +226,7 @@ internal sealed class TempGroup : IDisposable
 
     public string Project(string name) => Path.Combine(Dir, name, name + ".csproj");
     public string Output(string name) => Path.Combine(Dir, name, "bin", name + ".dll");
-    public string Abs(string relative) => Path.Combine(Dir, relative);
+    public string Abs(string relative) => Path.GetFullPath(Path.Combine(Dir, relative));
 
     private IEnumerable<string> Transitive(string name) =>
         _references[name].SelectMany(r => new[] { r }.Concat(Transitive(r))).Distinct();
@@ -250,7 +252,7 @@ internal sealed class TempGroup : IDisposable
     public void Dispose()
     {
         Group.Dispose();
-        try { Directory.Delete(Dir, recursive: true); } catch (IOException) { }
+        try { Directory.Delete(Dir, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 }
 
