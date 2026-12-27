@@ -12,6 +12,10 @@ extern "C" {
 // Body identity and the requested public mode remain owned by the adapter.
 bool b2Body_SetRayCastCcd( b2BodyId bodyId, bool enabled );
 
+// Runtime equivalent of b2BodyDef.allowFastRotation. Call only on valid, unlocked bodies.
+void b2Body_SetAllowFastRotation( b2BodyId bodyId, bool enabled );
+bool b2Body_IsFastRotationAllowed( b2BodyId bodyId );
+
 #ifdef __cplusplus
 }
 #endif

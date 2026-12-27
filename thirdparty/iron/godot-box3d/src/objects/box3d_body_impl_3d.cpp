@@ -52,7 +52,10 @@ b3BodyId Box3DBodyImpl3D::_create_body_id(b3WorldId p_world_id) {
 	def.enableSleep = sleep_enabled;
 	def.isAwake = true;
 	def.isBullet = ccd_enabled;
-	def.isEnabled = true;
+	def.safetyFactor = safety_factor;
+	def.allowFastRotation = allow_fast_rotation;
+	def.enableContactRecycling = enable_contact_recycling;
+	def.isEnabled = simulation_enabled;
 	// Axis locks are applied after the body exists, see _update_motion_locks().
 	def.fixedRotation = mode == PhysicsServer3D::BODY_MODE_RIGID_LINEAR ||
 			(axis_lock_angular_x && axis_lock_angular_y && axis_lock_angular_z);
@@ -65,6 +68,31 @@ b3BodyId Box3DBodyImpl3D::_create_body_id(b3WorldId p_world_id) {
 	const b3BodyId created = b3CreateBody(p_world_id, &def);
 	b3Body_SetUseWorldSleepThresholds(created, use_world_sleep_thresholds);
 	return created;
+}
+
+void Box3DBodyImpl3D::set_simulation_enabled(bool p_enabled) {
+	if (simulation_enabled == p_enabled) {
+		return;
+	}
+	simulation_enabled = p_enabled;
+	if (!p_enabled) {
+		// Box3D discards velocity when leaving the awake solver set. Clear our
+		// detached-state copies and deferred inputs so they cannot replay later.
+		if (mode != PhysicsServer3D::BODY_MODE_STATIC) {
+			initial_linear_velocity = Vector3();
+			initial_angular_velocity = Vector3();
+		}
+		clear_applied_forces();
+		kinematic_target_pending = false;
+		target_driven = false;
+		contacts.clear();
+		if (has_body_id()) {
+			b3Body_Disable(body_id);
+		}
+	} else if (has_body_id()) {
+		b3Body_Enable(body_id);
+		set_needs_state_sync(true);
+	}
 }
 
 void Box3DBodyImpl3D::set_mode(BodyMode p_mode) {
@@ -83,7 +111,7 @@ void Box3DBodyImpl3D::set_mode(BodyMode p_mode) {
 }
 
 void Box3DBodyImpl3D::set_transform(const Transform3D& p_transform) {
-	if (mode == PhysicsServer3D::BODY_MODE_KINEMATIC && has_body_id() && kinematic_transform_initialized && state_sync_callback.is_valid()) {
+	if (mode == PhysicsServer3D::BODY_MODE_KINEMATIC && simulation_enabled && has_body_id() && kinematic_transform_initialized && state_sync_callback.is_valid()) {
 		// Transform-driven kinematic bodies need a velocity during the next
 		// simulation step. Teleporting them loses platform carry and can race
 		// their state-sync callback. Multiple writes keep the last target.
@@ -217,6 +245,7 @@ Vector3 Box3DBodyImpl3D::get_linear_velocity() const {
 }
 
 void Box3DBodyImpl3D::set_linear_velocity(const Vector3& p_velocity) {
+	if (!simulation_enabled && mode != PhysicsServer3D::BODY_MODE_STATIC) { return; }
 	target_driven = false;
 	kinematic_target_pending = false;
 	initial_linear_velocity = p_velocity;
@@ -233,6 +262,7 @@ Vector3 Box3DBodyImpl3D::get_angular_velocity() const {
 }
 
 void Box3DBodyImpl3D::set_angular_velocity(const Vector3& p_velocity) {
+	if (!simulation_enabled && mode != PhysicsServer3D::BODY_MODE_STATIC) { return; }
 	target_driven = false;
 	kinematic_target_pending = false;
 	initial_angular_velocity = p_velocity;
@@ -275,6 +305,30 @@ void Box3DBodyImpl3D::set_sleep_threshold(real_t p_threshold) {
 	if (has_body_id()) {
 		b3Body_SetSleepThreshold(body_id, (float)p_threshold);
 	}
+}
+
+void Box3DBodyImpl3D::set_collision_tuning(float p_safety_factor, bool p_allow_fast_rotation, bool p_enable_contact_recycling) {
+	safety_factor = p_safety_factor;
+	allow_fast_rotation = p_allow_fast_rotation;
+	enable_contact_recycling = p_enable_contact_recycling;
+	if (has_body_id()) {
+		b3Body_SetSafetyFactor(body_id, safety_factor);
+		b3Body_AllowFastRotation(body_id, allow_fast_rotation);
+		// Box3D samples this flag when creating contacts. Preserve existing manifolds.
+		b3Body_EnableContactRecycling(body_id, enable_contact_recycling);
+	}
+}
+
+float Box3DBodyImpl3D::get_safety_factor() const {
+	return has_body_id() ? b3Body_GetSafetyFactor(body_id) : safety_factor;
+}
+
+bool Box3DBodyImpl3D::is_fast_rotation_allowed() const {
+	return has_body_id() ? b3Body_IsFastRotationAllowed(body_id) : allow_fast_rotation;
+}
+
+bool Box3DBodyImpl3D::is_contact_recycling_enabled() const {
+	return has_body_id() ? b3Body_IsContactRecyclingEnabled(body_id) : enable_contact_recycling;
 }
 
 void Box3DBodyImpl3D::set_ccd_enabled(bool p_enabled) {
@@ -460,14 +514,14 @@ void Box3DBodyImpl3D::apply_torque_impulse(const Vector3& p_impulse) {
 }
 
 void Box3DBodyImpl3D::apply_central_force(const Vector3& p_force) {
-	if (has_body_id()) {
+	if (simulation_enabled && has_body_id()) {
 		applied_force += p_force;
 		b3Body_SetAwake(body_id, true);
 	}
 }
 
 void Box3DBodyImpl3D::apply_force(const Vector3& p_force, const Vector3& p_position) {
-	if (has_body_id()) {
+	if (simulation_enabled && has_body_id()) {
 		applied_force += p_force;
 		applied_torque += (p_position - get_transform().basis.xform(get_center_of_mass())).cross(p_force);
 		b3Body_SetAwake(body_id, true);
@@ -475,7 +529,7 @@ void Box3DBodyImpl3D::apply_force(const Vector3& p_force, const Vector3& p_posit
 }
 
 void Box3DBodyImpl3D::apply_torque(const Vector3& p_torque) {
-	if (has_body_id()) {
+	if (simulation_enabled && has_body_id()) {
 		applied_torque += p_torque;
 		b3Body_SetAwake(body_id, true);
 	}
@@ -553,6 +607,10 @@ void Box3DBodyImpl3D::refresh_contacts() {
 
 			for (int p = 0; p < manifold.pointCount && (int32_t)contacts.size() < max_contacts_reported; p++) {
 				const b3ManifoldPoint& point = manifold.points[p];
+				// Filter before consuming a contact slot. At zero keep speculative contacts too.
+				if (contact_depth_threshold > 0.0 && -point.separation < contact_depth_threshold) {
+					continue;
+				}
 
 				// Anchors are relative to each body's center of mass.
 				const b3Vec3 self_point = b3Add(self_center, self_is_a ? point.anchorA : point.anchorB);
@@ -581,7 +639,7 @@ void Box3DBodyImpl3D::refresh_contacts() {
 }
 
 void Box3DBodyImpl3D::pre_step() {
-	if (!has_body_id()) {
+	if (!simulation_enabled || !has_body_id()) {
 		applied_force = Vector3();
 		applied_torque = Vector3();
 		return;

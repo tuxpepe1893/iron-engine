@@ -87,7 +87,7 @@ void Joint3D::_update_joint(bool p_only_free) {
 	} else if (body_a == body_b) {
 		warning = RTR("Node A and Node B must be different PhysicsBody3Ds");
 	} else {
-		warning = String();
+		warning = _validate_joint(body_a, body_b);
 	}
 
 	update_configuration_warnings();

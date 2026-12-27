@@ -1366,7 +1366,7 @@ void b3GetJointReaction( b3World* world, b3JointSim* sim, float invTimeStep, flo
 		{
 			b3PrismaticJoint* joint = &sim->prismaticJoint;
 			b3Vec3 impulse = {
-				.x = joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse,
+				.x = joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse + joint->springImpulse + joint->dragImpulse,
 				.y = joint->perpImpulse.x,
 				.z = joint->perpImpulse.y,
 			};
@@ -1574,9 +1574,8 @@ float b3Joint_GetLinearSeparation( b3JointId jointId )
 		case b3_prismaticJoint:
 		{
 			b3PrismaticJoint* prismaticJoint = &base->prismaticJoint;
-			b3Vec3 axisA = b3RotateVector( xfA.q, b3Vec3_axisX );
-			b3Vec3 perpA = b3Perp( axisA );
-			float perpendicularSeparation = b3AbsFloat( b3Dot( perpA, dp ) );
+			b3Vec3 axisA = b3RotateVector( b3MulQuat( xfA.q, base->localFrameA.q ), b3Vec3_axisX );
+			float perpendicularSeparation = b3Length( b3Cross( axisA, dp ) );
 			float limitSeparation = 0.0f;
 
 			if ( prismaticJoint->enableLimit )
@@ -1616,9 +1615,8 @@ float b3Joint_GetLinearSeparation( b3JointId jointId )
 		case b3_wheelJoint:
 		{
 			b3WheelJoint* wheelJoint = &base->wheelJoint;
-			b3Vec3 axisA = b3RotateVector( xfA.q, b3Vec3_axisX );
-			b3Vec3 perpA = b3Perp( axisA );
-			float perpendicularSeparation = b3AbsFloat( b3Dot( perpA, dp ) );
+			b3Vec3 axisA = b3RotateVector( b3MulQuat( xfA.q, base->localFrameA.q ), b3Vec3_axisX );
+			float perpendicularSeparation = b3Length( b3Cross( axisA, dp ) );
 			float limitSeparation = 0.0f;
 
 			if ( wheelJoint->enableSuspensionLimit )
@@ -1653,7 +1651,14 @@ float b3Joint_GetAngularSeparation( b3JointId jointId )
 	b3WorldTransform xfA = b3GetBodyTransform( world, joint->edges[0].bodyId );
 	b3WorldTransform xfB = b3GetBodyTransform( world, joint->edges[1].bodyId );
 
-	b3Quat relQ = b3InvMulQuat( xfA.q, xfB.q );
+	b3Quat frameA = b3MulQuat( xfA.q, base->localFrameA.q );
+	b3Quat frameB = b3MulQuat( xfB.q, base->localFrameB.q );
+	b3Quat relQ = b3InvMulQuat( frameA, frameB );
+	// q and -q describe the same frame. Measure the shorter rotation.
+	if ( relQ.s < 0.0f )
+	{
+		relQ = b3NegateQuat( relQ );
+	}
 
 	switch ( joint->type )
 	{

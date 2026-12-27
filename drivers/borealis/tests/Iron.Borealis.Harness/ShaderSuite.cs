@@ -52,7 +52,8 @@ sealed class ShaderSuite( BorealisDevice device, string outDir, TimeSpan timeout
 		if ( shader.Contains( "iron_" ) || shader.Contains( "vertex_color" ) ) ForceCompile( shader );
 		backend.SetValueOnMaterial( m, "g_vColorTint", new[] { tint.r, tint.g, tint.b, 0f } );
 		backend.SetTextureOnMaterial( m, "g_tColor", color ?? device.WhiteTexture );
-		backend.SetTextureOnMaterial( m, "g_tNormal", device.FlatNormalTexture );
+		// The core vertex colour shader uses the geometric normal.
+		if ( shader != "shaders/vertex_color.shader" ) backend.SetTextureOnMaterial( m, "g_tNormal", device.FlatNormalTexture );
 		backend.SetTextureOnMaterial( m, "g_tAmbientOcclusion", device.WhiteTexture );
 		if ( features.Length > 0 ) backend.SetFeaturesOnMaterial( m, features.ToDictionary( f => f.feature, f => f.value ) );
 		return m;

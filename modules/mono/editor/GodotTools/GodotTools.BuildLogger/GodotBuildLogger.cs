@@ -87,7 +87,7 @@ namespace GodotTools.BuildLogger
             WriteLine(line);
 
             string errorLine = $@"error,{e.File?.CsvEscape() ?? string.Empty},{e.LineNumber},{e.ColumnNumber}," +
-                               $"{e.Code?.CsvEscape() ?? string.Empty},{e.Message.CsvEscape()}," +
+                               $"{e.Code?.CsvEscape() ?? string.Empty},{e.Message?.CsvEscape() ?? string.Empty}," +
                                $"{e.ProjectFile?.CsvEscape() ?? string.Empty}";
             _issuesStreamWriter.WriteLine(errorLine);
         }
@@ -102,7 +102,7 @@ namespace GodotTools.BuildLogger
             WriteLine(line);
 
             string warningLine = $@"warning,{e.File?.CsvEscape() ?? string.Empty},{e.LineNumber},{e.ColumnNumber}," +
-                                 $"{e.Code?.CsvEscape() ?? string.Empty},{e.Message.CsvEscape()}," +
+                                 $"{e.Code?.CsvEscape() ?? string.Empty},{e.Message?.CsvEscape() ?? string.Empty}," +
                                  $"{e.ProjectFile?.CsvEscape() ?? string.Empty}";
             _issuesStreamWriter.WriteLine(warningLine);
         }

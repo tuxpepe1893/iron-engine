@@ -34,6 +34,15 @@ void Box3DJointImpl3D::remove_body(Box3DBodyImpl3D* p_body) {
 	}
 }
 
+void Box3DJointImpl3D::set_event_thresholds(float p_force, float p_torque) {
+	force_threshold = p_force;
+	torque_threshold = p_torque;
+	if (has_joint_id()) {
+		b3Joint_SetForceThreshold(joint_id, force_threshold);
+		b3Joint_SetTorqueThreshold(joint_id, torque_threshold);
+	}
+}
+
 void Box3DJointImpl3D::set_collision_disabled(bool p_disabled) {
 	collision_disabled = p_disabled;
 	if (has_joint_id()) {
@@ -87,6 +96,10 @@ void Box3DJointImpl3D::rebuild() {
 
 	if (has_joint_id()) {
 		b3Joint_SetCollideConnected(joint_id, !collision_disabled);
+		if (force_threshold < FLT_MAX || torque_threshold < FLT_MAX) {
+			set_event_thresholds(force_threshold, torque_threshold);
+		}
+		b3Joint_SetUserData(joint_id, this);
 	}
 }
 

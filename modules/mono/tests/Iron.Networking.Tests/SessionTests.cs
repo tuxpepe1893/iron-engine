@@ -11,6 +11,7 @@ public class Player : TestNode, INetworkSpawn
     [HostSync] public int Round { get; set; }
     [Sync(SyncFlags.Interpolate)] public float Speed { get; set; }
     [Sync] public NetList<int> Items { get; set; } = new();
+    [Sync] public NetDictionary<string, int> Inventory { get; set; } = new();
     [Sync] private int _secret;
 
     public int Secret { get => _secret; set => _secret = value; }
@@ -245,6 +246,8 @@ internal static partial class SessionTests
         SpawnReplicatesWithInitialState();
         ClientSpawnAndPermissions();
         SyncConvergesAndRespectsAuthority();
+        NetworkCollectionEvents();
+        CollectionEventsReplicate();
         SyncInterpolates();
         RpcKindsRouteCorrectly();
         RpcFlagsAndFilters();
@@ -264,6 +267,7 @@ internal static partial class SessionTests
         MessageCodecRejectsUnsupportedTypes();
         TypedMessagesAndRequests();
         UserCommandsReplicateInput();
+        SlowPacketHandlerDoesNotLoseHost();
         HostCrashMigratesAfterTimeout();
         HostDropMigratesAtOnce();
         UnreachableSuccessorIsSkipped();

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Borealis;
 using Borealis.Backend;
-using Borealis.Source2.Shaders;
+using Borealis.Shaders;
 using Borealis.Vulkan;
 using Sandbox;
 

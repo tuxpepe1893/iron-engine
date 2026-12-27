@@ -39,7 +39,7 @@ def main():
             'config_version=5\n[application]\nconfig/name="FilterEditorAcceptance"\n[dotnet]\nproject/assembly_name="FilterEditorAcceptance"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/filter_acceptance/plugin.cfg")\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
         )
         (project / "FilterEditorAcceptance.csproj").write_text(
-            '<Project Sdk="Godot.NET.Sdk/4.8.0-rc"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'
+            '<Project Sdk="Godot.NET.Sdk/4.8.0-iron.0.2.0"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'
         )
         packages = engine.parent / "GodotSharp/Tools/nupkgs"
         feed = escape(str(packages), {'"': "&quot;"})

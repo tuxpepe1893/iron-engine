@@ -45,10 +45,22 @@ public static class FrameReader
 		}
 
 		f.Transparent = Bool( frame, "transparent" );
+		f.ReadDepth = Bool( frame, "readDepth" );
 		if ( Has( frame, "clear", out var clear ) ) f.Clear = Color4( clear );
 		f.FlipY = Bool( frame, "flipY" );
 		if ( Has( frame, "env", out var env ) && Dict( env ) is { } envDict ) f.Env = ReadEnvironment( envDict );
 		if ( Has( frame, "visible", out var visible ) ) f.Visible = Ints( visible );
+		if ( Has( frame, "decals", out var decals ) )
+		{
+			foreach ( var item in Items( decals ) )
+			{
+				if ( Dict( item ) is not { } d || !Has( d, "xform", out var transform ) || !Has( d, "color", out var color ) ) continue;
+				f.Decals.Add( new DecalData( Long( d, "order", 0 ), Matrix4( transform ), Color4( color ),
+					Int( d, "albedo", 0 ), Int( d, "normal", 0 ), Int( d, "orm", 0 ), Int( d, "emission", 0 ),
+					Float( d, "energy", 1 ), Float( d, "mix", 1 ), (uint)Long( d, "mask", uint.MaxValue ),
+					Float( d, "above", 0.3f ), Float( d, "below", 0.3f ), Float( d, "normalFade", 0 ) ) );
+			}
+		}
 		if ( Has( frame, "lights", out var lights ) ) foreach ( var l in Items( lights ) ) if ( Dict( l ) is { } ld ) f.Lights.Add( ReadLight( ld ) );
 		f.DirectionalShadowSize = Int( frame, "directionalShadowSize", f.DirectionalShadowSize );
 		if ( Has( frame, "settings", out var settings ) && Dict( settings ) is { } sd ) f.Settings = ReadSettings( sd );

@@ -340,8 +340,6 @@ bool GPUParticles3D::get_interpolate() const {
 PackedStringArray GPUParticles3D::get_configuration_warnings() const {
 	PackedStringArray warnings = GeometryInstance3D::get_configuration_warnings();
 
-	warnings.push_back(RTR("GPUParticles3D is not rendered by the Borealis renderer. Use CPUParticles3D instead."));
-
 	bool meshes_found = false;
 	bool anim_material_found = false;
 
@@ -431,8 +429,11 @@ PackedStringArray GPUParticles3D::get_configuration_warnings() const {
 		warnings.push_back(RTR("Particle trails are not supported by the renderer."));
 	}
 
-	if (sub_emitter != NodePath()) {
-		warnings.push_back(RTR("Particle sub-emitters are not supported by the renderer."));
+	if (!sub_emitter.is_empty()) {
+		const GPUParticles3D *target = Object::cast_to<GPUParticles3D>(get_node_or_null(sub_emitter));
+		if (!target || target == this) {
+			warnings.push_back(RTR("Select a different GPUParticles3D node as the sub-emitter."));
+		}
 	}
 
 	return warnings;
@@ -506,6 +507,7 @@ void GPUParticles3D::_attach_sub_emitter() {
 	if (n) {
 		GPUParticles3D *sen = Object::cast_to<GPUParticles3D>(n);
 		if (sen && sen != this) {
+			sen->set_emitting(false);
 			RS::get_singleton()->particles_set_subemitter(particles, sen->particles);
 		}
 	}

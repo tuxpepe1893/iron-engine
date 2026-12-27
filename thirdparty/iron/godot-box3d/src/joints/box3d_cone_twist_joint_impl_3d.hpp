@@ -1,8 +1,8 @@
 #pragma once
 
-#include "box3d_joint_impl_3d.hpp"
+#include "box3d_spherical_joint_impl_3d.hpp"
 
-class Box3DConeTwistJointImpl3D final : public Box3DJointImpl3D {
+class Box3DConeTwistJointImpl3D final : public Box3DSphericalJointImpl3D {
 public:
 	using Param = PhysicsServer3D::ConeTwistJointParam;
 	Box3DConeTwistJointImpl3D(Box3DBodyImpl3D* p_body_a, Box3DBodyImpl3D* p_body_b, const Transform3D& p_frame_a, const Transform3D& p_frame_b);

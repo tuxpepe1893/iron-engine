@@ -36,7 +36,7 @@ internal sealed partial class MaterialTable
 		if ( translucentVariants.TryGetValue( id, out var v ) )
 		{
 			if ( ReferenceEquals( v.Data, data ) ) return v.Material;
-			v.Material?.Dispose();
+			Release( v.Entry );
 		}
 
 		var entry = new Entry { Id = id, Data = data, ForceTranslucent = true };
@@ -57,7 +57,7 @@ internal sealed partial class MaterialTable
 		if ( colorVariants.TryGetValue( key, out var v ) )
 		{
 			if ( ReferenceEquals( v.Data, data ) ) return v.Material;
-			v.Material?.Dispose();
+			Release( v.Entry );
 		}
 
 		var entry = new Entry { Id = id, Data = data, ForceTranslucent = translucent, VertexColored = true };
@@ -75,8 +75,8 @@ internal sealed partial class MaterialTable
 
 	void DisposeVariants()
 	{
-		foreach ( var v in translucentVariants.Values ) v.Material?.Dispose();
-		foreach ( var v in colorVariants.Values ) v.Material?.Dispose();
+		foreach ( var v in translucentVariants.Values ) Release( v.Entry );
+		foreach ( var v in colorVariants.Values ) Release( v.Entry );
 		translucentVariants.Clear();
 		colorVariants.Clear();
 	}

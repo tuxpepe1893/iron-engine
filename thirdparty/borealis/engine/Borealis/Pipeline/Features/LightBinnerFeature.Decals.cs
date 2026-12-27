@@ -55,9 +55,9 @@ internal sealed partial class LightBinnerFeature
 	}
 
 	/// <summary>
-	/// Native <c>GPUDecalExtraData</c>'s size: 13 words, read by byte offset (Decals.hlsl).
+	/// Native 13 words followed by Iron's receiver mask and two depth fade exponents.
 	/// </summary>
-	const int ExtraWords = 13;
+	const int ExtraWords = 16;
 
 	readonly UploadRing<GpuDecal> decalRing = new( "Borealis decals" );
 	readonly UploadRing<uint> decalExtraRing = new( "Borealis decal extras", GpuBuffer.UsageFlags.ByteAddress );
@@ -159,7 +159,8 @@ internal sealed partial class LightBinnerFeature
 			uint emissionIndex = 0;
 			var emissionEnergy = 1.0f;
 			uint coverage = 0xFF;
-			var hasExtra = decal.BlendMode != DecalBlendMode.Alpha;
+			var hasExtra = decal.BlendMode != DecalBlendMode.Alpha || decal.ReceiverMask != uint.MaxValue
+				|| decal.UpperFade > 0 || decal.LowerFade > 0;
 
 			if ( decal.Height is { } height )
 			{
@@ -173,18 +174,16 @@ internal sealed partial class LightBinnerFeature
 
 			if ( decal.Emission is { } emission )
 			{
-				emissionIndex = (uint)ViewIndex( emission, srgb: false );
+				emissionIndex = (uint)ViewIndex( emission, srgb: true );
 				emissionEnergy = MathF.Max( 0, decal.EmissionEnergy );
 				hasExtra = true;
 			}
 
-			if ( decal.Color is { } color )
+			if ( decal.Color is not null )
 			{
-				// A sheeted texture's frame data (GetSheetSequenceTextureData)
-				var data = color.SheetData;
-				if ( data != Vector4.Zero )
+				if ( decal.SheetData.w > 0 )
 				{
-					sheet = new( data.x, data.y, data.z, data.w );
+					sheet = decal.SheetData;
 					sequence = decal.SequenceIndex;
 					hasExtra = true;
 				}
@@ -219,6 +218,9 @@ internal sealed partial class LightBinnerFeature
 			extra[10] = emissionIndex;
 			extra[11] = BitConverter.SingleToUInt32Bits( emissionEnergy );
 			extra[12] = coverage;
+			extra[13] = decal.ReceiverMask;
+			extra[14] = BitConverter.SingleToUInt32Bits( decal.UpperFade );
+			extra[15] = BitConverter.SingleToUInt32Bits( decal.LowerFade );
 			decalExtraWords += ExtraWords;
 		}
 	}

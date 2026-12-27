@@ -180,6 +180,9 @@ bool DecalSheetFrames( float4 data, float sequence, float time, out float4 frame
 	return true;
 }
 
+// An unbound per-object attribute denotes the default Godot layer (bit 0).
+uint IronReceiverLayers < Attribute( "IronReceiverLayers" ); >;
+
 struct Decals
 {
 	static bool Resolve(
@@ -222,11 +225,22 @@ struct Decals
 				uint blendMode = 0;
 				float4 decal_albedo = float4( 0, 0, 0, 0 );
 				float flHeightCoverageMask = 1;
+				float3 projectedEmission = 0;
+				bool hasEmission = false;
 
 				Texture2D texture = Bindless::GetTexture2D( asDynamicUniform( UniformIndex( color ) ) );
 
 				if ( decal.ExtraDataOffset >= 0 )
 				{
+					uint mask = DecalsExtraDataBuffer.Load( decal.ExtraDataOffset + 52 );
+					if ( (mask & (IronReceiverLayers ^ 1u)) == 0u )
+						return false;
+
+					float2 fade = asfloat( DecalsExtraDataBuffer.Load2( decal.ExtraDataOffset + 56 ) );
+					float exponent = decalPosition.x < 0 ? fade.x : fade.y;
+					if ( exponent > 0 )
+						flHeightCoverageMask *= pow( saturate( 1.0 - 2.0 * abs( decalPosition.x ) ), exponent );
+
 					float4 sheetData = asfloat( DecalsExtraDataBuffer.Load4( decal.ExtraDataOffset ) );
 					uint sequence = DecalsExtraDataBuffer.Load( decal.ExtraDataOffset + 16 );
 					colorMix = asfloat( DecalsExtraDataBuffer.Load( decal.ExtraDataOffset + 20 ) );
@@ -264,7 +278,7 @@ struct Decals
 						if ( flCoverageAmount > 0.0f )
 						{
 							float flCoverageRangeClamped = min( flCoverageRange, min( flCoverageAmount, 1.0f - flCoverageAmount ) );
-							flHeightCoverageMask = smoothstep( flCoverageAmount - flCoverageRangeClamped, flCoverageAmount + 0.001, flHeightmap );
+							flHeightCoverageMask *= smoothstep( flCoverageAmount - flCoverageRangeClamped, flCoverageAmount + 0.001, flHeightmap );
 						}
 					}
 
@@ -293,7 +307,8 @@ struct Decals
 					{
 						float strength = asfloat( DecalsExtraDataBuffer.Load( decal.ExtraDataOffset + 44 ) );
 						float4 decal_emission = Bindless::GetTexture2D( asDynamicUniform( UniformIndex( emissionIdx ) ) ).SampleGrad( textureSampler, decalUV.xy, gradUV.xy, gradUV.zw );
-						material.Emission = lerp( material.Emission, decal_emission.rgb * strength, decal_albedo.a );
+						projectedEmission = decal_emission.rgb * decal_emission.a * strength;
+						hasEmission = true;
 					}
 				}
 				else
@@ -314,10 +329,10 @@ struct Decals
 				}
 
 				decal_albedo *= colorTint;
-				if ( blendMode == 0 )
-					decal_albedo.rgb *= decalAttenuation;
 				decal_albedo.a *= decalAttenuation;
 				decal_albedo.a *= flHeightCoverageMask;
+				if ( hasEmission )
+					material.Emission += projectedEmission * colorTint.rgb * flHeightCoverageMask * decalAttenuation;
 
 				if ( blendMode == 1 )
 					material.Albedo *= lerp( 1, decal_albedo.rgb, colorMix * decal_albedo.a );
@@ -331,7 +346,8 @@ struct Decals
 					// Compute the rotation before the normal fetch to limit overlapping live values.
 					float3x3 rot = DecalRotation( decal.Quat );
 					SamplerState textureSampler = Bindless::GetSampler( asDynamicUniform( samplerIndex ) );
-					float3 normalts = DecodeNormal( Bindless::GetTexture2D( asDynamicUniform( UniformIndex( normal ) ) ).SampleGrad( textureSampler, decalUV.xy, gradUV.xy, gradUV.zw ).xyz );
+					float2 xy = Bindless::GetTexture2D( asDynamicUniform( UniformIndex( normal ) ) ).SampleGrad( textureSampler, decalUV.xy, gradUV.xy, gradUV.zw ).rg * 2 - 1;
+					float3 normalts = normalize( float3( xy, sqrt( saturate( 1 - dot( xy, xy ) ) ) ) );
 
 					float3 normal = TransformNormal( normalts, -rot[0], -rot[1], -rot[2] );
 
@@ -342,9 +358,9 @@ struct Decals
 				{
 					SamplerState textureSampler = Bindless::GetSampler( asDynamicUniform( samplerIndex ) );
 					float4 decal_rma = Bindless::GetTexture2D( asDynamicUniform( UniformIndex( rma ) ) ).SampleGrad( textureSampler, decalUV.xy, gradUV.xy, gradUV.zw );
-					material.Roughness = lerp( material.Roughness, decal_rma.r, decal_albedo.a );
-					material.Metalness = lerp( material.Metalness, decal_rma.g, decal_albedo.a );
-					material.AmbientOcclusion = lerp( material.AmbientOcclusion, decal_rma.b, decal_albedo.a );
+					material.Roughness = lerp( material.Roughness, decal_rma.g, decal_albedo.a );
+					material.Metalness = lerp( material.Metalness, decal_rma.b, decal_albedo.a );
+					material.AmbientOcclusion = lerp( material.AmbientOcclusion, decal_rma.r, decal_albedo.a );
 				}
 			}
 

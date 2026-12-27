@@ -6,6 +6,8 @@ class Box2DPinJoint2D : public Box2DJoint2D {
 public:
 	Box2DPinJoint2D(const Vector2 &p_pos, Box2DBody2D *p_body_a, Box2DBody2D *p_body_b);
 
+	void set_softness(float p_value);
+	float get_softness() const { return softness; }
 	void set_upper_limit(float p_limit);
 	float get_upper_limit() const { return revolute_def.upperAngle; }
 
@@ -22,5 +24,7 @@ public:
 	bool get_limit_enabled() const { return revolute_def.enableLimit; }
 
 private:
+	float softness = 0;
+	float base_hertz = 0;
 	b2RevoluteJointDef revolute_def = b2DefaultRevoluteJointDef();
 };

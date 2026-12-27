@@ -16,6 +16,7 @@
 #include "contact.h"
 #include "core.h"
 #include "dynamic_tree.h"
+#include "engine_mover.h"
 #include "half_space.h"
 #include "island.h"
 #include "joint.h"
@@ -631,8 +632,12 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 
 					taskContext->recycledContactCount += 1;
 
-					// Contact is recycled. This also skips updating other aspects of the contact
-					// such as material parameters.
+					// A space can replace or clear a pair while a manifold persists.
+					if ( world->materialPairFcn != NULL && wasTouching )
+					{
+						b2MixSurfacePair( world, &shapeA->material, &shapeB->material, &contactSim->friction,
+										  &contactSim->restitution );
+					}
 					continue;
 				}
 			}
@@ -736,6 +741,13 @@ static void b2BeginCollide( b2StepContext* context )
 
 	B2_ASSERT( world->workerCount > 0 );
 
+	// A serial step can follow a parallel step, and an empty collide pass returns
+	// early. Clear all allocated workers so neither case retains old statistics.
+	for ( int i = 0; i < world->taskContexts.count; ++i )
+	{
+		world->taskContexts.data[i].recycledContactCount = 0;
+	}
+
 	// gather contacts into a single array for easier parallel-for
 	int contactCount = b2GetCollideContactCount( world );
 	context->collideContactCount = contactCount;
@@ -784,7 +796,6 @@ static void b2BeginCollide( b2StepContext* context )
 	for ( int i = 0; i < world->workerCount; ++i )
 	{
 		b2SetBitCountAndClear( &world->taskContexts.data[i].contactStateBitSet, contactIdCapacity );
-		world->taskContexts.data[i].recycledContactCount = 0;
 	}
 
 	// Task should take at least 40us on a 4GHz CPU (10K cycles)
@@ -2710,6 +2721,18 @@ void* b2World_GetUserData( b2WorldId worldId )
 	return world->userData;
 }
 
+bool b2World_SetMaterialPairCallback( b2WorldId worldId, b2MaterialPairFcn* callback, void* context )
+{
+	b2World* world = b2GetWorldFromId( worldId );
+	if ( world->locked )
+	{
+		return false;
+	}
+	world->materialPairFcn = callback;
+	world->materialPairContext = context;
+	return true;
+}
+
 bool b2World_SetFrictionCallbackWithContext( b2WorldId worldId, b2MaterialCallbackWithContext* callback, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
@@ -3136,6 +3159,7 @@ b2TreeStats b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b
 	WorldQueryContext worldContext = { world, fcn, filter, context };
 
 	// Iron extension: unbounded half-space shapes own no tree proxy.
+	// Early callback termination must still commit and release the query writer.
 	for ( int i = 0; i < world->broadPhase.halfSpaces.count; ++i )
 	{
 		int id = world->broadPhase.halfSpaces.data[i];
@@ -3144,18 +3168,16 @@ b2TreeStats b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b
 			continue;
 		treeStats.leafVisits += 1;
 		if ( !TreeQueryCallback( B2_NULL_INDEX, id, &worldContext ) )
-			return treeStats;
+			break;
 	}
 
-	for ( int i = 0; i < b2_bodyTypeCount; ++i )
+	for ( int i = 0; i < b2_bodyTypeCount && !worldContext.terminated; ++i )
 	{
 		b2TreeStats treeResult = b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, worldBox, filter.maskBits,
 															TreeQueryCallback, &worldContext );
 
 		treeStats.nodeVisits += treeResult.nodeVisits;
 		treeStats.leafVisits += treeResult.leafVisits;
-		if (worldContext.terminated)
-			return treeStats;
 	}
 
 	if ( world->recording != NULL )
@@ -3271,23 +3293,22 @@ b2TreeStats b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2Shape
 		world, fcn, filter, proxy, origin, context,
 	};
 
+	// Early callback termination must still commit and release the query writer.
 	for (int i = 0; i < world->broadPhase.halfSpaces.count; ++i)
 	{
 		int id = world->broadPhase.halfSpaces.data[i];
 		treeStats.leafVisits += 1;
 		if (!TreeOverlapCallback( B2_NULL_INDEX, id, &worldContext ))
-			return treeStats;
+			break;
 	}
 
-	for ( int i = 0; i < b2_bodyTypeCount; ++i )
+	for ( int i = 0; i < b2_bodyTypeCount && !worldContext.terminated; ++i )
 	{
 		b2TreeStats treeResult = b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, aabb, filter.maskBits,
 															TreeOverlapCallback, &worldContext );
 
 		treeStats.nodeVisits += treeResult.nodeVisits;
 		treeStats.leafVisits += treeResult.leafVisits;
-		if (worldContext.terminated)
-			return treeStats;
 	}
 
 	if ( world->recording != NULL )
@@ -3388,16 +3409,17 @@ b2TreeStats b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation
 
 	WorldRayCastContext worldContext = { world, fcn, filter, 1.0f, origin, context };
 
+	// Early callback termination must still commit and release the query writer.
 	for (int i = 0; i < world->broadPhase.halfSpaces.count; ++i)
 	{
 		RayCastCallback( &input, B2_NULL_INDEX, world->broadPhase.halfSpaces.data[i], &worldContext );
 		treeStats.leafVisits += 1;
 		if (worldContext.fraction == 0)
-			return treeStats;
+			break;
 		input.maxFraction = worldContext.fraction;
 	}
 
-	for ( int i = 0; i < b2_bodyTypeCount; ++i )
+	for ( int i = 0; i < b2_bodyTypeCount && worldContext.fraction != 0.0f; ++i )
 	{
 		b2TreeStats treeResult = b2DynamicTree_CastRay( world->broadPhase.trees + i, &input, filter.maskBits,
 														RayCastCallback, &worldContext );
@@ -3615,16 +3637,17 @@ b2TreeStats b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapePro
 	b2AABB box = b2OffsetAABB( localBox, origin );
 	b2BoxCastInput treeInput = { box, translation, 1.0f };
 
+	// Early callback termination must still commit and release the query writer.
 	for (int i = 0; i < world->broadPhase.halfSpaces.count; ++i)
 	{
 		ShapeCastCallback( &treeInput, B2_NULL_INDEX, world->broadPhase.halfSpaces.data[i], &worldContext );
 		treeStats.leafVisits += 1;
 		if (worldContext.fraction == 0)
-			return treeStats;
+			break;
 		treeInput.maxFraction = worldContext.fraction;
 	}
 
-	for ( int i = 0; i < b2_bodyTypeCount; ++i )
+	for ( int i = 0; i < b2_bodyTypeCount && worldContext.fraction != 0.0f; ++i )
 	{
 		b2TreeStats treeResult = b2DynamicTree_CastBox( world->broadPhase.trees + i, &treeInput, filter.maskBits,
 														ShapeCastCallback, &worldContext );
@@ -3654,6 +3677,8 @@ typedef struct WorldMoverCastContext
 	b2World* world;
 	b2QueryFilter filter;
 	float fraction;
+	b2OverlapResultCallbackFcn* accept;
+	void* userContext;
 	b2Pos origin;
 	// origin relative input
 	b2ShapeCastInput input;
@@ -3672,6 +3697,15 @@ static float MoverCastCallback( const b2BoxCastInput* input, int proxyId, uint64
 	if ( b2ShouldQueryCollide( shape->filter, worldContext->filter ) == false )
 	{
 		return worldContext->fraction;
+	}
+
+	if ( worldContext->accept != NULL )
+	{
+		b2ShapeId id = { shape->id + 1, world->worldId, shape->generation };
+		if ( !worldContext->accept( id, worldContext->userContext ) )
+		{
+			return worldContext->fraction;
+		}
 	}
 
 	// Rebuild from the origin relative input, taking only the advancing fraction from the tree
@@ -3711,6 +3745,12 @@ static float MoverCastCallback( const b2BoxCastInput* input, int proxyId, uint64
 float b2World_CastMover( b2WorldId worldId, b2Pos origin, const b2Capsule* mover, b2Vec2 translation,
 						 b2QueryFilter filter )
 {
+	return b2World_CastMoverFiltered( worldId, origin, mover, translation, filter, NULL, NULL );
+}
+
+float b2World_CastMoverFiltered( b2WorldId worldId, b2Pos origin, const b2Capsule* mover, b2Vec2 translation,
+								b2QueryFilter filter, b2OverlapResultCallbackFcn* accept, void* context )
+{
 	B2_ASSERT( b2IsValidPos( origin ) );
 	B2_ASSERT( b2IsValidVec2( translation ) );
 	B2_ASSERT( mover->radius > 2.0f * B2_LINEAR_SLOP );
@@ -3726,6 +3766,8 @@ float b2World_CastMover( b2WorldId worldId, b2Pos origin, const b2Capsule* mover
 	worldContext.world = world;
 	worldContext.filter = filter;
 	worldContext.fraction = 1.0f;
+	worldContext.accept = accept;
+	worldContext.userContext = context;
 	worldContext.origin = origin;
 	worldContext.input.proxy.points[0] = mover->center1;
 	worldContext.input.proxy.points[1] = mover->center2;
@@ -3761,7 +3803,8 @@ float b2World_CastMover( b2WorldId worldId, b2Pos origin, const b2Capsule* mover
 		treeInput.maxFraction = worldContext.fraction;
 	}
 
-	if ( world->recording != NULL )
+	// An engine-side body exclusion callback cannot be reconstructed by native replay.
+	if ( world->recording != NULL && accept == NULL && !filter.ignoreShapeMask )
 	{
 		b2RecBuffer recBuf = { 0 };
 		b2RecW_WORLDID( &recBuf, worldId );
@@ -3836,8 +3879,10 @@ void b2World_CollideMover( b2WorldId worldId, b2Pos origin, const b2Capsule* mov
 
 	B2_ASSERT( b2IsValidPos( origin ) );
 
+	// Native recordings store category and mask bits only, without Iron's one-way query flag.
+	bool recordQuery = world->recording != NULL && !filter.ignoreShapeMask;
 	b2RecQueryWriter recWriter = { 0 };
-	if ( world->recording != NULL )
+	if ( recordQuery )
 	{
 		b2RecQueryBegin( &recWriter, context );
 		recWriter.userFcn.planeFcn = fcn;
@@ -3862,20 +3907,18 @@ void b2World_CollideMover( b2WorldId worldId, b2Pos origin, const b2Capsule* mov
 		world, fcn, filter, *mover, origin, context,
 	};
 
-	for (int i = 0; i < world->broadPhase.halfSpaces.count; ++i)
+	for ( int i = 0; i < world->broadPhase.halfSpaces.count && !worldContext.terminated; ++i )
 	{
-		if (!TreeCollideCallback( B2_NULL_INDEX, world->broadPhase.halfSpaces.data[i], &worldContext ))
-			return;
+		TreeCollideCallback( B2_NULL_INDEX, world->broadPhase.halfSpaces.data[i], &worldContext );
 	}
 
-	for ( int i = 0; i < b2_bodyTypeCount; ++i )
+	// Finish the recording even when a result limit terminates enumeration early.
+	for ( int i = 0; i < b2_bodyTypeCount && !worldContext.terminated; ++i )
 	{
 		b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, aabb, filter.maskBits, TreeCollideCallback, &worldContext );
-		if (worldContext.terminated)
-			return;
 	}
 
-	if ( world->recording != NULL )
+	if ( recordQuery )
 	{
 		b2RecPatchU32( &recWriter.buf, recWriter.countOffset, recWriter.hitCount );
 		// CollideMover returns void; no TREESTATS tail

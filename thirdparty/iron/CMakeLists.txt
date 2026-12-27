@@ -9,9 +9,22 @@ if(GODOT_PRECISION STREQUAL "double")
 else()
     set(BOX3D_DOUBLE_PRECISION OFF CACHE BOOL "" FORCE)
 endif()
-set(GODOTCPP_CUSTOM_API_FILE "${CMAKE_CURRENT_SOURCE_DIR}/engine_api.json" CACHE FILEPATH "" FORCE)
+# These bindings are private to the two built-in adapters. Preserve the full
+# engine snapshot for ABI checks, but avoid compiling unrelated editor classes.
+# Keep the generated input timestamp stable when the selected API hasn't changed.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    engine_api.json physics_profile.json godot-cpp/build_profile.py)
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/godot-cpp/build_profile.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/physics_profile.json" "${CMAKE_CURRENT_SOURCE_DIR}/engine_api.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/physics_api.tmp"
+    COMMAND_ERROR_IS_FATAL ANY
+)
+configure_file("${CMAKE_CURRENT_BINARY_DIR}/physics_api.tmp" "${CMAKE_CURRENT_BINARY_DIR}/physics_api.json" COPYONLY)
+set(GODOTCPP_CUSTOM_API_FILE "${CMAKE_CURRENT_BINARY_DIR}/physics_api.json" CACHE FILEPATH "" FORCE)
 set(GODOTCPP_PRECISION "${GODOT_PRECISION}" CACHE STRING "" FORCE)
-add_subdirectory(godot-cpp)
+add_subdirectory(godot-cpp physics-bindings)
 set_target_properties(godot-cpp PROPERTIES OUTPUT_NAME godot-cpp ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 if(MSVC)
     set_target_properties(godot-cpp PROPERTIES PREFIX "")

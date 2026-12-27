@@ -64,6 +64,29 @@ sealed partial class FrameSuite
 
 	// ---------------------------------------------------------------------------------------------------------------
 
+	void NegativeLights()
+	{
+		foreach ( var (name, light) in new[] {
+			("omni", Omni( 2, 0, 1, 0, -0.5f )),
+			("spot", SpotDown( 2, 0, 1, 0, 40, -0.5f )),
+			("sun", FrameBuilders.Sun( 2, 90, -0.5f )),
+			("extra sun", FrameBuilders.Sun( 2, 90, -0.5f )),
+		} )
+		{
+			var f = LightScene();
+			light.Color = new[] { 1f, 0, 0, 1 };
+			if ( name == "sun" ) f.Lights.Add( light );
+			f.Lights.Add( FrameBuilders.Sun( 1, 90 ) );
+			if ( name != "sun" ) f.Lights.Add( light );
+			var sample = FloorAt( Settle( f ), 0, 0 );
+			Check( $"negative {name} subtracts red only", Near( sample, 0.5f, 1, 1, 0.05f ), Fmt( sample ) );
+			light.Energy = 0;
+			sample = FloorAt( Settle( f ), 0, 0 );
+			Check( $"disabling negative {name} restores light", Near( sample, 1, 1, 1, 0.05f ), Fmt( sample ) );
+			FreeAll( f );
+		}
+	}
+
 	/// <summary>Omni lights: the radiance below a light against Godot's formula, energy, colour, attenuation and the range.</summary>
 	void PositionalLights()
 	{
@@ -101,7 +124,7 @@ sealed partial class FrameSuite
 		Check( "omni range 2.5: lit at 1 m from the axis (2.2 from the light), black at 3 m (3.2 from the light)", inside > 0.2f && outside < 0.01f, $"inside {inside:F3}, outside {outside:F3}" );
 		FreeAll( g );
 
-		// Two lights add; a negative light is not supported and lights nothing.
+		// Two equal lights and a matching negative light leave one contribution.
 		var h = LightScene();
 		h.Lights.Add( Omni( 1, -2, 1, 0, 1 ) );
 		h.Lights.Add( Omni( 2, 2, 1, 0, 1 ) );
@@ -109,7 +132,7 @@ sealed partial class FrameSuite
 		var rh = Settle( h );
 		var mid = Luma( FloorAt( rh, 0, 0 ) );
 		var single = OmniRadiance( 2, 1, 0, 1, 20, 1 );
-		Check( "two omni lights add up at the midpoint; the negative light adds nothing", MathF.Abs( mid - 2 * single ) <= 0.01f + 0.04f * single, $"{mid:F3} expected about {2 * single:F3}" );
+		Check( "one negative omni cancels one positive omni", MathF.Abs( mid - single ) <= 0.01f + 0.04f * single, $"{mid:F3} expected about {single:F3}" );
 		FreeAll( h );
 	}
 

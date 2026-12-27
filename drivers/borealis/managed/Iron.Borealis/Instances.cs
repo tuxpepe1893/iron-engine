@@ -247,6 +247,7 @@ internal sealed class InstanceTable : IDisposable
 				var obj = new MeshObject( material.CullFront ? owner.Meshes.FlippedSurface( mesh, s ) ?? geometry : geometry, inst.Transform )
 				{
 					MaterialOverride = material.Material,
+					Attributes = owner.ReceiverLayers( d.Layers ),
 					Tint = d.Alpha < 1 ? new Color( 1, 1, 1, Math.Clamp( d.Alpha, 0, 1 ) ) : Color.White,
 					CastShadows = inst.Casts && pass == 0,
 					RenderOrder = material.Priority + pass,

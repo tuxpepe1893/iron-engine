@@ -42,6 +42,25 @@ bool b2MotionLockJoint_IsLinearLockEnabled( b2JointId jointId, int axis )
 	return base->motionLockJoint.lockLinear[axis];
 }
 
+void b2MotionLockJoint_EnableAngularLock( b2JointId jointId, bool flag )
+{
+	b2World* world = b2GetWorld( jointId.world0 );
+	B2_REC( world, MotionLockJointEnableAngularLock, jointId, flag );
+	b2JointSim* base = b2GetJointSimCheckType( jointId, b2_motionLockJoint );
+	b2MotionLockJoint* joint = &base->motionLockJoint;
+	if ( flag != joint->lockAngular )
+	{
+		joint->lockAngular = flag;
+		joint->angularImpulse = 0.0f;
+	}
+}
+
+bool b2MotionLockJoint_IsAngularLockEnabled( b2JointId jointId )
+{
+	b2JointSim* base = b2GetJointSimCheckType( jointId, b2_motionLockJoint );
+	return base->motionLockJoint.lockAngular;
+}
+
 b2Vec2 b2GetMotionLockJointForce( b2World* world, b2JointSim* base )
 {
 	b2WorldTransform transformA = b2GetBodyTransform( world, base->bodyIdA );
@@ -109,6 +128,11 @@ void b2PrepareMotionLockJoint( b2JointSim* base, b2StepContext* context )
 	if ( context->enableWarmStarting == false )
 	{
 		joint->linearImpulse = b2Vec2_zero;
+		joint->angularImpulse = 0.0f;
+	}
+	else if ( base->maxLinearForce < FLT_MAX )
+	{
+		joint->linearImpulse = b2LimitJointVector( joint->linearImpulse, context->h * base->maxLinearForce );
 	}
 }
 
@@ -134,8 +158,8 @@ void b2WarmStartMotionLockJoint( b2JointSim* base, b2StepContext* context )
 	b2Rot qA = b2MulRot( stateA->deltaRotation, joint->frameA.q );
 	b2Vec2 P = b2RotateVector( qA, joint->linearImpulse );
 
-	float LA = b2Cross( b2Add( rA, d ), P );
-	float LB = b2Cross( rB, P );
+	float LA = b2Cross( b2Add( rA, d ), P ) + joint->angularImpulse;
+	float LB = b2Cross( rB, P ) + joint->angularImpulse;
 
 	if ( stateA->flags & b2_dynamicFlag )
 	{
@@ -167,7 +191,7 @@ void b2SolveMotionLockJoint( b2JointSim* base, b2StepContext* context, bool useB
 		}
 	}
 
-	if ( count == 0 )
+	if ( count == 0 && !joint->lockAngular )
 	{
 		return;
 	}
@@ -194,7 +218,7 @@ void b2SolveMotionLockJoint( b2JointSim* base, b2StepContext* context, bool useB
 	{
 		massScale = base->constraintSoftness.massScale;
 		impulseScale = base->constraintSoftness.impulseScale;
-		biasRate = base->constraintSoftness.biasRate;
+		biasRate = base->linearBiasRate;
 	}
 
 	b2Vec2 rA = b2RotateVector( stateA->deltaRotation, joint->frameA.p );
@@ -204,6 +228,41 @@ void b2SolveMotionLockJoint( b2JointSim* base, b2StepContext* context, bool useB
 
 	b2Rot qA = b2MulRot( stateA->deltaRotation, joint->frameA.q );
 	b2Vec2 allAxes[2] = { b2Rot_GetXAxis( qA ), b2Rot_GetYAxis( qA ) };
+
+	// Solve the relative angular constraint independently, including rotation-only locks.
+	if ( joint->lockAngular && iA + iB > 0.0f )
+	{
+		b2Rot qB = b2MulRot( stateB->deltaRotation, joint->frameB.q );
+		float bias = useBias ? base->constraintSoftness.biasRate * b2RelativeAngle( qA, qB ) : 0.0f;
+		float impulse = -massScale * ( wB - wA + bias ) / ( iA + iB ) - impulseScale * joint->angularImpulse;
+		joint->angularImpulse += impulse;
+		wA -= iA * impulse;
+		wB += iB * impulse;
+	}
+
+	if ( count == 0 )
+	{
+		if ( stateA->flags & b2_dynamicFlag )
+		{
+			stateA->angularVelocity = wA;
+		}
+		if ( stateB->flags & b2_dynamicFlag )
+		{
+			stateB->angularVelocity = wB;
+		}
+		return;
+	}
+
+	if ( useBias && base->maxLinearBias < FLT_MAX )
+	{
+		float x = joint->lockLinear[0] ? b2Dot( d, allAxes[0] ) : 0.0f;
+		float y = joint->lockLinear[1] ? b2Dot( d, allAxes[1] ) : 0.0f;
+		float error = hypotf( x, y );
+		if ( error * biasRate > base->maxLinearBias )
+		{
+			biasRate = base->maxLinearBias / error;
+		}
+	}
 
 	b2Vec2 vRel = b2Sub( b2Add( vB, b2CrossSV( wB, rB ) ), b2Add( vA, b2CrossSV( wA, rAd ) ) );
 
@@ -269,8 +328,15 @@ void b2SolveMotionLockJoint( b2JointSim* base, b2StepContext* context, bool useB
 		LB += impulses[i] * sB[i];
 	}
 
-	joint->linearImpulse.x = oldImpulses[0];
-	joint->linearImpulse.y = oldImpulses[1];
+	b2Vec2 accumulated = { oldImpulses[0], oldImpulses[1] };
+	if ( base->maxLinearForce < FLT_MAX )
+	{
+		accumulated = b2LimitJointVector( accumulated, context->h * base->maxLinearForce );
+		P = b2RotateVector( qA, b2Sub( accumulated, joint->linearImpulse ) );
+		LA = b2Cross( rAd, P );
+		LB = b2Cross( rB, P );
+	}
+	joint->linearImpulse = accumulated;
 
 	vA = b2MulSub( vA, mA, P );
 	wA -= iA * LA;

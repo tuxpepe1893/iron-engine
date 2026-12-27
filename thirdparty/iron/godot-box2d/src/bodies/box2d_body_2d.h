@@ -12,6 +12,7 @@ public:
 		Box2DBody2D *body;
 		float normal_impulse;
 		Vector2 local_position;
+		Vector2 local_velocity;
 		Vector2 local_normal;
 		float depth = 0.0;
 		int local_shape = 0;
@@ -38,6 +39,8 @@ public:
 	Box2DBody2D();
 	~Box2DBody2D();
 
+	void set_simulation_enabled(bool p_enabled);
+	bool is_simulation_enabled() const { return body_def.isEnabled; }
 	b2BodyId get_body_id() const { return body_id; }
 
 	void set_bullet(bool p_bullet);
@@ -97,6 +100,10 @@ public:
 	Vector2 get_static_linear_velocity() const { return static_linear_velocity; }
 	float get_static_angular_velocity() const { return static_angular_velocity; }
 
+	void set_collision_tuning(float p_safety_factor, bool p_allow_fast_rotation, bool p_enable_contact_recycling);
+	float get_safety_factor() const;
+	bool is_fast_rotation_allowed() const;
+	bool is_contact_recycling_enabled() const;
 	void set_sleep_threshold(float p_value);
 	float get_sleep_threshold() const { return to_godot(body_def.sleepThreshold); }
 	void set_use_world_sleep_thresholds(bool p_enabled);
@@ -108,17 +115,21 @@ public:
 
 	void sync_state(const b2Transform &p_transform, bool p_fell_asleep);
 
+	void invalidate_contacts() { queried_contacts = false; }
 	void update_contacts();
 	void get_contacts(int p_max_count = -1);
 
 	int32_t get_contact_count();
 	void set_hit_events_enabled(bool p_enabled);
 	bool get_hit_events_enabled() const { return shape_def.enableHitEvents; }
-	void set_max_contacts_reported(int32_t p_max_count) { max_contact_count = p_max_count; }
+	void set_max_contacts_reported(int32_t p_max_count) { max_contact_count = p_max_count; invalidate_contacts(); }
 	int32_t get_max_contacts_reported() const { return max_contact_count; }
-	void set_contact_depth_threshold(float p_threshold) { contact_depth_threshold = p_threshold; }
+	void set_contact_depth_threshold(float p_threshold) { contact_depth_threshold = p_threshold; invalidate_contacts(); }
 	float get_contact_depth_threshold() const { return contact_depth_threshold; }
 
+	void set_ignore_speculative_contacts(bool p_enabled) { contact_ignore_speculative = p_enabled; invalidate_contacts(); }
+	bool get_ignore_speculative_contacts() const { return contact_ignore_speculative; }
+	Vector2 get_contact_local_velocity_at_position(int p_contact_idx);
 	Vector2 get_contact_local_position(int p_contact_idx);
 	Vector2 get_contact_local_normal(int p_contact_idx);
 	int get_contact_local_shape(int p_contact_idx);
@@ -131,6 +142,15 @@ public:
 
 	void add_collision_exception(RID p_rid);
 	void remove_collision_exception(RID p_rid);
+	bool requires_presolve(bool p_enabled) const {
+		if (p_enabled && !exceptions.is_empty()) { return true; }
+		for (const auto &shape : shapes) {
+			if (!shape.get_disabled() && (!shape.get_convex_hull().is_empty() || (p_enabled && shape.has_one_way_collision()))) {
+				return true;
+			}
+		}
+		return false;
+	}
 	TypedArray<RID> get_collision_exceptions() const;
 	_FORCE_INLINE_ bool is_collision_exception(RID p_rid) const { return exceptions.has(p_rid); }
 
@@ -232,7 +252,6 @@ protected:
 	bool queried_contacts = false;
 	int max_contact_count = 0;
 	float contact_depth_threshold = -100.0f;
-	// TODO: expose
 	bool contact_ignore_speculative = true;
 	LocalVector<Contact> contacts;
 };

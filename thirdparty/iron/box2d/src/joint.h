@@ -7,6 +7,9 @@
 
 #include "box2d/types.h"
 
+#include <float.h>
+#include <math.h>
+
 typedef struct b2DebugDraw b2DebugDraw;
 typedef struct b2StepContext b2StepContext;
 typedef struct b2World b2World;
@@ -274,6 +277,8 @@ typedef struct b2MotionLockJoint
 	b2Vec2 separation;
 
 	bool lockLinear[2];
+	bool lockAngular;
+	float angularImpulse;
 
 	// The linear block solve has no off diagonal elements
 	bool diagonal;
@@ -301,6 +306,12 @@ typedef struct b2JointSim
 
 	b2Softness constraintSoftness;
 
+	// Iron: linear correction and reaction limits, independent of angular drives.
+	float linearBiasScale;
+	float linearBiasRate;
+	float maxLinearBias;
+	float maxLinearForce;
+
 	float forceThreshold;
 	float torqueThreshold;
 
@@ -317,6 +328,16 @@ typedef struct b2JointSim
 		b2WheelJoint wheelJoint;
 	};
 } b2JointSim;
+
+static inline b2Vec2 b2LimitJointVector( b2Vec2 value, float limit )
+{
+	if ( limit == FLT_MAX )
+	{
+		return value;
+	}
+	float length = hypotf( value.x, value.y );
+	return length > limit ? b2MulSV( limit / length, value ) : value;
+}
 
 void b2DestroyJointInternal( b2World* world, b2Joint* joint );
 

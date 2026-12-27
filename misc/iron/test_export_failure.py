@@ -80,7 +80,7 @@ def main():
         '[preset.0]\nname="Probe"\nplatform="macOS"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="arm64"\n'
     )
     (project / "ExportFailureProbe.csproj").write_text(
-        '<Project Sdk="Godot.NET.Sdk/4.8.0-rc"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'
+        '<Project Sdk="Godot.NET.Sdk/4.8.0-iron.0.2.0"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'
     )
     (project / "ExportFailureProbe.sln").write_text(
         (ROOT / "misc/iron/smoke/IronSmoke.sln").read_text().replace("IronSmoke", "ExportFailureProbe")

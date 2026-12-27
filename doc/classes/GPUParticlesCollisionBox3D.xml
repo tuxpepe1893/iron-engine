@@ -5,10 +5,10 @@
 	</brief_description>
 	<description>
 		A box-shaped 3D particle collision shape affecting [GPUParticles3D] nodes.
-		Particle collision shapes work in real-time and can be moved, rotated and scaled during gameplay. Unlike attractors, non-uniform scaling of collision shapes is [i]not[/i] supported.
-		[b]Note:[/b] [member ParticleProcessMaterial.collision_mode] must be [constant ParticleProcessMaterial.COLLISION_RIGID] or [constant ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT] on the [GPUParticles3D]'s process material for collision to work.
+		You can move, rotate and scale the collider during gameplay. The simulation multiplies each component of [member size] by the scale along that axis.
+		[b]Note:[/b] When using [ParticleProcessMaterial], set [member ParticleProcessMaterial.collision_mode] to [constant ParticleProcessMaterial.COLLISION_RIGID] or [constant ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT].
 		[b]Note:[/b] Particle collision only affects [GPUParticles3D], not [CPUParticles3D].
-		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support this feature: the node is accepted but has no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		See [GPUParticlesCollision3D] for layer filtering, per-emitter limits and particle shader inputs.
 	</description>
 	<tutorials>
 	</tutorials>

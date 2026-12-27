@@ -1,0 +1,1132 @@
+[gd_scene load_steps=20 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Floor"]
+albedo_color = Color(0.116, 0.151, 0.194, 1)
+metallic = 0.09
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Seam"]
+albedo_color = Color(0.093, 0.124, 0.166, 1)
+metallic = 0
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Paint"]
+albedo_color = Color(0.12, 0.22, 0.29, 1)
+metallic = 0.39
+roughness = 0.34
+
+[sub_resource type="StandardMaterial3D" id="Black"]
+albedo_color = Color(0.047, 0.059, 0.079, 1)
+metallic = 0.11
+roughness = 0.52
+
+[sub_resource type="StandardMaterial3D" id="Rubber"]
+albedo_color = Color(0.095, 0.105, 0.117, 1)
+metallic = 0
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="Tread"]
+albedo_color = Color(0.14, 0.15, 0.17, 1)
+metallic = 0
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="Alloy"]
+albedo_color = Color(0.76, 0.82, 0.85, 1)
+metallic = 0.54
+roughness = 0.27
+
+[sub_resource type="StandardMaterial3D" id="Steel"]
+albedo_color = Color(0.42, 0.51, 0.56, 1)
+metallic = 0.58
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="Orange"]
+albedo_color = Color(1, 0.38, 0.043, 1)
+metallic = 0.11
+roughness = 0.31
+
+[sub_resource type="BoxMesh" id="Block"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="CylinderMesh" id="Drum"]
+top_radius = 1.0
+bottom_radius = 1.0
+height = 1.0
+radial_segments = 32
+rings = 1
+
+[sub_resource type="Environment" id="Studio"]
+background_mode = 1
+background_color = Color(0.084, 0.125, 0.169, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.76, 0.85, 1, 1)
+ambient_light_energy = 0.66
+tonemap_mode = 2
+
+[sub_resource type="BoxShape3D" id="Plinth"]
+size = Vector3(4.4, 0.28, 1.85)
+
+[sub_resource type="TorusMesh" id="Ring93"]
+inner_radius = 0.093
+outer_radius = 0.138
+rings = 20
+ring_segments = 8
+
+[sub_resource type="CylinderShape3D" id="TireShape"]
+radius = 1.265
+height = 0.56
+
+[sub_resource type="TorusMesh" id="Ring846"]
+inner_radius = 0.846
+outer_radius = 1.233
+rings = 72
+ring_segments = 16
+
+[sub_resource type="TorusMesh" id="Ring774"]
+inner_radius = 0.774
+outer_radius = 0.935
+rings = 72
+ring_segments = 16
+
+[sub_resource type="TorusMesh" id="Ring929"]
+inner_radius = 0.929
+outer_radius = 0.964
+rings = 72
+ring_segments = 16
+
+[sub_resource type="TorusMesh" id="Ring1071"]
+inner_radius = 1.071
+outer_radius = 1.101
+rings = 72
+ring_segments = 16
+
+[node name="WheelStand" type="Node3D"]
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Studio")
+
+[node name="Key" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.92, -0.65, 0)
+light_color = Color(1, 0.91, 0.8, 1)
+light_energy = 2.1
+shadow_enabled = true
+directional_shadow_max_distance = 24.0
+
+[node name="Rim" type="OmniLight3D" parent="."]
+position = Vector3(1.5, 4, -2.5)
+light_color = Color(0.34, 0.76, 1, 1)
+light_energy = 9.0
+omni_range = 8.0
+
+[node name="Fill" type="OmniLight3D" parent="."]
+position = Vector3(2.7, 2.6, 3.1)
+light_color = Color(0.85, 0.94, 1, 1)
+light_energy = 4.0
+omni_range = 6.0
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(3.8, 4.2, 9.15)
+rotation = Vector3(-0.261351, 0.393627, 0)
+current = true
+fov = 28.0
+
+[node name="Studio" type="Node3D" parent="."]
+
+[node name="Floor" type="MeshInstance3D" parent="Studio"]
+position = Vector3(0, -0.05, 0)
+scale = Vector3(900, 0.1, 900)
+mesh = SubResource("Block")
+material_override = SubResource("Floor")
+
+[node name="SeamX0" type="MeshInstance3D" parent="Studio"]
+position = Vector3(-9, 0.0005, 0)
+scale = Vector3(0.026, 0.001, 32)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamZ0" type="MeshInstance3D" parent="Studio"]
+position = Vector3(0, 0.0005, -9)
+scale = Vector3(32, 0.001, 0.026)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamX1" type="MeshInstance3D" parent="Studio"]
+position = Vector3(-6, 0.0005, 0)
+scale = Vector3(0.026, 0.001, 32)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamZ1" type="MeshInstance3D" parent="Studio"]
+position = Vector3(0, 0.0005, -6)
+scale = Vector3(32, 0.001, 0.026)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamX2" type="MeshInstance3D" parent="Studio"]
+position = Vector3(-3, 0.0005, 0)
+scale = Vector3(0.026, 0.001, 32)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamZ2" type="MeshInstance3D" parent="Studio"]
+position = Vector3(0, 0.0005, -3)
+scale = Vector3(32, 0.001, 0.026)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamX3" type="MeshInstance3D" parent="Studio"]
+position = Vector3(0, 0.0005, 0)
+scale = Vector3(0.026, 0.001, 32)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamZ3" type="MeshInstance3D" parent="Studio"]
+position = Vector3(0, 0.0005, 0)
+scale = Vector3(32, 0.001, 0.026)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamX4" type="MeshInstance3D" parent="Studio"]
+position = Vector3(3, 0.0005, 0)
+scale = Vector3(0.026, 0.001, 32)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamZ4" type="MeshInstance3D" parent="Studio"]
+position = Vector3(0, 0.0005, 3)
+scale = Vector3(32, 0.001, 0.026)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamX5" type="MeshInstance3D" parent="Studio"]
+position = Vector3(6, 0.0005, 0)
+scale = Vector3(0.026, 0.001, 32)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamZ5" type="MeshInstance3D" parent="Studio"]
+position = Vector3(0, 0.0005, 6)
+scale = Vector3(32, 0.001, 0.026)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamX6" type="MeshInstance3D" parent="Studio"]
+position = Vector3(9, 0.0005, 0)
+scale = Vector3(0.026, 0.001, 32)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="SeamZ6" type="MeshInstance3D" parent="Studio"]
+position = Vector3(0, 0.0005, 9)
+scale = Vector3(32, 0.001, 0.026)
+mesh = SubResource("Block")
+material_override = SubResource("Seam")
+
+[node name="Chassis" type="StaticBody3D" parent="."]
+
+[node name="PlinthCollider" type="CollisionShape3D" parent="Chassis"]
+position = Vector3(0, 0.14, 0)
+shape = SubResource("Plinth")
+
+[node name="Base" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 0.105, 0)
+scale = Vector3(4.4, 0.18, 1.85)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Deck" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 0.23, 0)
+scale = Vector3(4.48, 0.105, 1.94)
+mesh = SubResource("Block")
+material_override = SubResource("Paint")
+
+[node name="Lip" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 0.175, 0.948)
+scale = Vector3(4.39, 0.038, 0.04)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Crosshead" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 3.315, -0.55)
+scale = Vector3(3.94, 0.22, 0.44)
+mesh = SubResource("Block")
+material_override = SubResource("Paint")
+
+[node name="CrossheadFace" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 3.315, -0.317)
+scale = Vector3(3.4, 0.11, 0.025)
+mesh = SubResource("Block")
+material_override = SubResource("Steel")
+
+[node name="BearingRail" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 1.81, -0.66)
+scale = Vector3(3.68, 0.3, 0.35)
+mesh = SubResource("Block")
+material_override = SubResource("Steel")
+
+[node name="Backplate" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 1.81, -0.55)
+scale = Vector3(0.71, 1.13, 0.28)
+mesh = SubResource("Block")
+material_override = SubResource("Paint")
+
+[node name="TravelSlot" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 1.81, -0.393)
+scale = Vector3(0.43, 0.88, 0.05)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Left" type="Node3D" parent="Chassis"]
+position = Vector3(-1.72, 0, -0.55)
+
+[node name="Post" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.8, 0)
+scale = Vector3(0.34, 3, 0.36)
+mesh = SubResource("Block")
+material_override = SubResource("Paint")
+
+[node name="Foot" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 0.389, 0.19)
+scale = Vector3(0.58, 0.21, 0.89)
+mesh = SubResource("Block")
+material_override = SubResource("Steel")
+
+[node name="Crown" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 3.26, 0)
+scale = Vector3(0.47, 0.39, 0.51)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Guide" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.8, 0.192)
+scale = Vector3(0.21, 2.52, 0.044)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Piston" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.79, 0.264)
+scale = Vector3(0.061, 2.55, 0.061)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Collar0" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 0.68, 0.264)
+scale = Vector3(0.118, 0.23, 0.118)
+mesh = SubResource("Drum")
+material_override = SubResource("Orange")
+
+[node name="Clamp0" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 0.781, 0.264)
+scale = Vector3(0.127, 0.048, 0.127)
+mesh = SubResource("Drum")
+material_override = SubResource("Steel")
+
+[node name="Collar1" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 2.915, 0.264)
+scale = Vector3(0.118, 0.23, 0.118)
+mesh = SubResource("Drum")
+material_override = SubResource("Orange")
+
+[node name="Clamp1" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 3.016, 0.264)
+scale = Vector3(0.127, 0.048, 0.127)
+mesh = SubResource("Drum")
+material_override = SubResource("Steel")
+
+[node name="Carriage" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.81, 0.16)
+scale = Vector3(0.46, 0.38, 0.4)
+mesh = SubResource("Block")
+material_override = SubResource("Steel")
+
+[node name="Pivot" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.81, 0.395)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.125, 0.08, 0.125)
+mesh = SubResource("Drum")
+material_override = SubResource("Black")
+
+[node name="PivotCap" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.81, 0.448)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.085, 0.045, 0.085)
+mesh = SubResource("Drum")
+material_override = SubResource("Orange")
+
+[node name="Spring0" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 0.87, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring1" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 0.964, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring2" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.058, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring3" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.152, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring4" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.246, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring5" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.34, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring6" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0, 1.434, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Bolt0" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(-0.18, 0.311, 0.135)
+scale = Vector3(0.054, 0.063, 0.054)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Bolt1" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(-0.18, 0.311, 0.954)
+scale = Vector3(0.054, 0.063, 0.054)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Hatch0" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(-0.365, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Hatch1" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(-0.22, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Hatch2" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(-0.075, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Hatch3" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0.07, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Hatch4" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0.215, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Hatch5" type="MeshInstance3D" parent="Chassis/Left"]
+position = Vector3(0.36, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Right" type="Node3D" parent="Chassis"]
+position = Vector3(1.72, 0, -0.55)
+
+[node name="Post" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.8, 0)
+scale = Vector3(0.34, 3, 0.36)
+mesh = SubResource("Block")
+material_override = SubResource("Paint")
+
+[node name="Foot" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 0.389, 0.19)
+scale = Vector3(0.58, 0.21, 0.89)
+mesh = SubResource("Block")
+material_override = SubResource("Steel")
+
+[node name="Crown" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 3.26, 0)
+scale = Vector3(0.47, 0.39, 0.51)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Guide" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.8, 0.192)
+scale = Vector3(0.21, 2.52, 0.044)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Piston" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.79, 0.264)
+scale = Vector3(0.061, 2.55, 0.061)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Collar0" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 0.68, 0.264)
+scale = Vector3(0.118, 0.23, 0.118)
+mesh = SubResource("Drum")
+material_override = SubResource("Orange")
+
+[node name="Clamp0" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 0.781, 0.264)
+scale = Vector3(0.127, 0.048, 0.127)
+mesh = SubResource("Drum")
+material_override = SubResource("Steel")
+
+[node name="Collar1" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 2.915, 0.264)
+scale = Vector3(0.118, 0.23, 0.118)
+mesh = SubResource("Drum")
+material_override = SubResource("Orange")
+
+[node name="Clamp1" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 3.016, 0.264)
+scale = Vector3(0.127, 0.048, 0.127)
+mesh = SubResource("Drum")
+material_override = SubResource("Steel")
+
+[node name="Carriage" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.81, 0.16)
+scale = Vector3(0.46, 0.38, 0.4)
+mesh = SubResource("Block")
+material_override = SubResource("Steel")
+
+[node name="Pivot" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.81, 0.395)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.125, 0.08, 0.125)
+mesh = SubResource("Drum")
+material_override = SubResource("Black")
+
+[node name="PivotCap" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.81, 0.448)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.085, 0.045, 0.085)
+mesh = SubResource("Drum")
+material_override = SubResource("Orange")
+
+[node name="Spring0" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 0.87, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring1" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 0.964, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring2" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.058, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring3" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.152, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring4" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.246, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring5" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.34, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Spring6" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0, 1.434, 0.264)
+mesh = SubResource("Ring93")
+material_override = SubResource("Orange")
+
+[node name="Bolt0" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0.18, 0.311, 0.135)
+scale = Vector3(0.054, 0.063, 0.054)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Bolt1" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0.18, 0.311, 0.954)
+scale = Vector3(0.054, 0.063, 0.054)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Hatch0" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(-0.365, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Hatch1" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(-0.22, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Hatch2" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(-0.075, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Hatch3" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0.07, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Hatch4" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0.215, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Hatch5" type="MeshInstance3D" parent="Chassis/Right"]
+position = Vector3(0.36, 0.286, 1.288)
+rotation = Vector3(0, -0.49, 0)
+scale = Vector3(0.078, 0.007, 0.295)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Wheel" type="RigidBody3D" parent="."]
+position = Vector3(0, 1.81, 0)
+mass = 4.0
+can_sleep = false
+
+[node name="TireCollider" type="CollisionShape3D" parent="Wheel"]
+rotation = Vector3(1.570796, 0, 0)
+shape = SubResource("TireShape")
+
+[node name="RearTire" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, -0.104)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Ring846")
+material_override = SubResource("Rubber")
+
+[node name="RearRim" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, -0.164)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Ring774")
+material_override = SubResource("Alloy")
+
+[node name="RearStripe" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, -0.276)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Ring929")
+material_override = SubResource("Orange")
+
+[node name="FrontTire" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, 0.104)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Ring846")
+material_override = SubResource("Rubber")
+
+[node name="FrontRim" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, 0.164)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Ring774")
+material_override = SubResource("Alloy")
+
+[node name="FrontStripe" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, 0.276)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Ring929")
+material_override = SubResource("Orange")
+
+[node name="Sidewall" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, 0.29)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Ring1071")
+material_override = SubResource("Tread")
+
+[node name="Treads" type="Node3D" parent="Wheel"]
+
+[node name="Block1" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(1.226, 0, 0)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block2" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(1.207374, 0.212893, 0)
+rotation = Vector3(0, 0, 0.174533)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block3" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(1.152063, 0.419317, 0)
+rotation = Vector3(0, 0, 0.349066)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block4" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(1.061747, 0.613, 0)
+rotation = Vector3(0, 0, 0.523599)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block5" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.93917, 0.788058, 0)
+rotation = Vector3(0, 0, 0.698132)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block6" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.788058, 0.93917, 0)
+rotation = Vector3(0, 0, 0.872665)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block7" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.613, 1.061747, 0)
+rotation = Vector3(0, 0, 1.047198)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block8" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.419317, 1.152063, 0)
+rotation = Vector3(0, 0, 1.22173)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block9" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.212893, 1.207374, 0)
+rotation = Vector3(0, 0, 1.396263)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block10" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.0, 1.226, 0)
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block11" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-0.212893, 1.207374, 0)
+rotation = Vector3(0, 0, 1.745329)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block12" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-0.419317, 1.152063, 0)
+rotation = Vector3(0, 0, 1.919862)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block13" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-0.613, 1.061747, 0)
+rotation = Vector3(0, 0, 2.094395)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block14" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-0.788058, 0.93917, 0)
+rotation = Vector3(0, 0, 2.268928)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block15" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-0.93917, 0.788058, 0)
+rotation = Vector3(0, 0, 2.443461)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block16" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-1.061747, 0.613, 0)
+rotation = Vector3(0, 0, 2.617994)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block17" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-1.152063, 0.419317, 0)
+rotation = Vector3(0, 0, 2.792527)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block18" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-1.207374, 0.212893, 0)
+rotation = Vector3(0, 0, 2.96706)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block19" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-1.226, 0.0, 0)
+rotation = Vector3(0, 0, 3.141593)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block20" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-1.207374, -0.212893, 0)
+rotation = Vector3(0, 0, 3.316126)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block21" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-1.152063, -0.419317, 0)
+rotation = Vector3(0, 0, 3.490659)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block22" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-1.061747, -0.613, 0)
+rotation = Vector3(0, 0, 3.665191)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block23" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-0.93917, -0.788058, 0)
+rotation = Vector3(0, 0, 3.839724)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block24" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-0.788058, -0.93917, 0)
+rotation = Vector3(0, 0, 4.014257)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block25" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-0.613, -1.061747, 0)
+rotation = Vector3(0, 0, 4.18879)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block26" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-0.419317, -1.152063, 0)
+rotation = Vector3(0, 0, 4.363323)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block27" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(-0.212893, -1.207374, 0)
+rotation = Vector3(0, 0, 4.537856)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block28" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.0, -1.226, 0)
+rotation = Vector3(0, 0, 4.712389)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block29" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.212893, -1.207374, 0)
+rotation = Vector3(0, 0, 4.886922)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block30" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.419317, -1.152063, 0)
+rotation = Vector3(0, 0, 5.061455)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block31" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.613, -1.061747, 0)
+rotation = Vector3(0, 0, 5.235988)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block32" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.788058, -0.93917, 0)
+rotation = Vector3(0, 0, 5.410521)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block33" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(0.93917, -0.788058, 0)
+rotation = Vector3(0, 0, 5.585054)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block34" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(1.061747, -0.613, 0)
+rotation = Vector3(0, 0, 5.759587)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block35" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(1.152063, -0.419317, 0)
+rotation = Vector3(0, 0, 5.934119)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Block36" type="MeshInstance3D" parent="Wheel/Treads"]
+position = Vector3(1.207374, -0.212893, 0)
+rotation = Vector3(0, 0, 6.108652)
+scale = Vector3(0.067, 0.159, 0.385)
+mesh = SubResource("Block")
+material_override = SubResource("Tread")
+
+[node name="Spokes" type="Node3D" parent="Wheel"]
+
+[node name="Blade1" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.0, 0.51, 0.124)
+rotation = Vector3(0, 0, 1.730796)
+scale = Vector3(0.717, 0.117, 0.129)
+mesh = SubResource("Block")
+material_override = SubResource("Orange")
+
+[node name="Inset1" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.0, 0.53, 0.19)
+rotation = Vector3(0, 0, 1.730796)
+scale = Vector3(0.35, 0.032, 0.009)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Lug1" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.0, 0.241, 0.29)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.031, 0.054, 0.031)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Blade2" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(-0.398734, 0.31798, 0.124)
+rotation = Vector3(0, 0, 2.628394)
+scale = Vector3(0.717, 0.117, 0.129)
+mesh = SubResource("Block")
+material_override = SubResource("Alloy")
+
+[node name="Inset2" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(-0.414371, 0.33045, 0.19)
+rotation = Vector3(0, 0, 2.628394)
+scale = Vector3(0.35, 0.032, 0.009)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Lug2" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(-0.188421, 0.150261, 0.29)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.031, 0.054, 0.031)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Blade3" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(-0.497213, -0.113486, 0.124)
+rotation = Vector3(0, 0, 3.525992)
+scale = Vector3(0.717, 0.117, 0.129)
+mesh = SubResource("Block")
+material_override = SubResource("Alloy")
+
+[node name="Inset3" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(-0.516712, -0.117936, 0.19)
+rotation = Vector3(0, 0, 3.525992)
+scale = Vector3(0.35, 0.032, 0.009)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Lug3" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(-0.234958, -0.053628, 0.29)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.031, 0.054, 0.031)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Blade4" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(-0.221281, -0.459494, 0.124)
+rotation = Vector3(0, 0, 4.42359)
+scale = Vector3(0.717, 0.117, 0.129)
+mesh = SubResource("Block")
+material_override = SubResource("Alloy")
+
+[node name="Inset4" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(-0.229958, -0.477513, 0.19)
+rotation = Vector3(0, 0, 4.42359)
+scale = Vector3(0.35, 0.032, 0.009)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Lug4" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(-0.104566, -0.217133, 0.29)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.031, 0.054, 0.031)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Blade5" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.221281, -0.459494, 0.124)
+rotation = Vector3(0, 0, 5.321188)
+scale = Vector3(0.717, 0.117, 0.129)
+mesh = SubResource("Block")
+material_override = SubResource("Alloy")
+
+[node name="Inset5" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.229958, -0.477513, 0.19)
+rotation = Vector3(0, 0, 5.321188)
+scale = Vector3(0.35, 0.032, 0.009)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Lug5" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.104566, -0.217133, 0.29)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.031, 0.054, 0.031)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Blade6" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.497213, -0.113486, 0.124)
+rotation = Vector3(0, 0, 6.218786)
+scale = Vector3(0.717, 0.117, 0.129)
+mesh = SubResource("Block")
+material_override = SubResource("Alloy")
+
+[node name="Inset6" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.516712, -0.117936, 0.19)
+rotation = Vector3(0, 0, 6.218786)
+scale = Vector3(0.35, 0.032, 0.009)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Lug6" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.234958, -0.053628, 0.29)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.031, 0.054, 0.031)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Blade7" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.398734, 0.31798, 0.124)
+rotation = Vector3(0, 0, 7.116384)
+scale = Vector3(0.717, 0.117, 0.129)
+mesh = SubResource("Block")
+material_override = SubResource("Alloy")
+
+[node name="Inset7" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.414371, 0.33045, 0.19)
+rotation = Vector3(0, 0, 7.116384)
+scale = Vector3(0.35, 0.032, 0.009)
+mesh = SubResource("Block")
+material_override = SubResource("Black")
+
+[node name="Lug7" type="MeshInstance3D" parent="Wheel/Spokes"]
+position = Vector3(0.188421, 0.150261, 0.29)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.031, 0.054, 0.031)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="Axle" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, -0.239)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.17, 0.55, 0.17)
+mesh = SubResource("Drum")
+material_override = SubResource("Steel")
+
+[node name="Bearing" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, 0.093)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.319, 0.315, 0.319)
+mesh = SubResource("Drum")
+material_override = SubResource("Paint")
+
+[node name="Flange" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, 0.248)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.287, 0.045, 0.287)
+mesh = SubResource("Drum")
+material_override = SubResource("Black")
+
+[node name="Cap" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, 0.292)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.171, 0.112, 0.171)
+mesh = SubResource("Drum")
+material_override = SubResource("Orange")
+
+[node name="Center" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, 0.36)
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(0.099, 0.043, 0.099)
+mesh = SubResource("Drum")
+material_override = SubResource("Alloy")
+
+[node name="WheelJoint3D" type="WheelJoint3D" parent="."]
+position = Vector3(0, 1.81, 0)
+node_a = NodePath("../Chassis")
+node_b = NodePath("../Wheel")
+suspension_enabled = true
+suspension_hertz = 2.0
+suspension_damping_ratio = 0.45
+suspension_limits_enabled = true
+suspension_limits_range = Vector2(-0.2, 0.2)
+spin_motor_enabled = true
+spin_motor_speed = 4.0
+spin_motor_max_torque = 24.0
+
+[node name="Caption" type="CanvasLayer" parent="."]
+
+[node name="Marker" type="ColorRect" parent="Caption"]
+offset_left = 42.0
+offset_top = 40.0
+offset_right = 47.0
+offset_bottom = 97.0
+color = Color(1, 0.42, 0.08, 1)
+
+[node name="Series" type="Label" parent="Caption"]
+offset_left = 62.0
+offset_top = 35.0
+theme_override_colors/font_color = Color(1, 0.65, 0.38, 1)
+theme_override_font_sizes/font_size = 15
+text = "BOX3D  /  WJ-01"
+
+[node name="Title" type="Label" parent="Caption"]
+offset_left = 60.0
+offset_top = 54.0
+theme_override_font_sizes/font_size = 32
+text = "Wheel stand"

@@ -1,5 +1,5 @@
 // Ported from Facepunch s&box (MIT, Copyright (c) 2025 Facepunch Studios Ltd):
-//   engine/Sandbox.Mounting/MountedAsset/ResourceLoader.cs @ 342a97b (sbox-public-mounting in misc/iron/dependencies.json)
+//   engine/Sandbox.Mounting/MountedAsset/ResourceLoader.cs @ 41ce7be (sbox-public-mounting in misc/iron/dependencies.json)
 // Adapted to Iron Engine: renamed MountResourceLoader because Godot already has a ResourceLoader class. The
 // type-to-extension forcing (".vmdl" and friends) is gone, since the extension is part of the path the mount
 // registers. GetOrCreate takes an async gate instead of a Lock held across an await (a Lock must be released on the
@@ -41,7 +41,8 @@ public abstract class MountResourceLoader
     public ResourceType Type { get; private set; }
 
     /// <summary>Whether the mount that owned this loader was disabled or refreshed, so the loader is no longer indexed.</summary>
-    public bool IsShutdown { get; private set; }
+    public bool IsShutdown => _shutdown;
+    private volatile bool _shutdown;
 
     internal event Action? ShutdownActions;
 
@@ -125,13 +126,22 @@ public abstract class MountResourceLoader
     private void Setup(ResourceType type, string path, BaseGameMount mount)
     {
         Mount = mount;
-        IsShutdown = false;
+        _shutdown = false;
         RelativePath = path;
         Path = MountPaths.Make(mount.Ident, path);
         Type = type;
         Name = null!; // cut from the path when first read: most loaders of a large index never are
     }
 
+    // A loader may request dependencies before or after an await. Follow this logical
+    // call chain only, so unrelated requests can still wait for a shared result.
+    private sealed class LoadFrame(MountResourceLoader loader, LoadFrame? parent)
+    {
+        public volatile MountResourceLoader? Loader = loader;
+        public readonly LoadFrame? Parent = parent;
+    }
+
+    private static readonly AsyncLocal<LoadFrame?> CurrentLoad = new();
     private object? _cachedResult;
     private readonly SemaphoreSlim _loadGate = new(1, 1);
 
@@ -150,27 +160,43 @@ public abstract class MountResourceLoader
     /// <summary>A bulk bake can reuse an existing resource without retaining every one it loads.</summary>
     internal async Task<object?> GetOrCreate(bool cacheResult)
     {
+        if (IsShutdown) return null;
         var cached = Volatile.Read(ref _cachedResult);
         if (cached is not null && MountRuntime.IsAlive(cached))
             return cached;
 
+        var parent = CurrentLoad.Value;
+        for (var frame = parent; frame is not null; frame = frame.Parent)
+            if (frame.Loader == this) return null;
+
         await _loadGate.WaitAsync().ConfigureAwait(false);
         try
         {
+            if (IsShutdown) return null;
             cached = _cachedResult;
             if (cached is not null && MountRuntime.IsAlive(cached))
                 return cached;
 
+            var active = new LoadFrame(this, parent);
+            CurrentLoad.Value = active;
             object? result = null;
             try
             {
                 result = await LoadAsync().ConfigureAwait(false);
+                if (IsShutdown) return null;
                 if (cacheResult && Type != ResourceType.GameResource)
                     _cachedResult = result;
             }
             catch (Exception e)
             {
                 Log.Warning(e, $"Exception when loading '{Path}'");
+            }
+
+            finally
+            {
+                // Detached child tasks may still hold this execution context.
+                active.Loader = null;
+                CurrentLoad.Value = parent;
             }
 
             return result;
@@ -195,7 +221,7 @@ public abstract class MountResourceLoader
 
     internal void ShutdownInternal()
     {
-        IsShutdown = true;
+        _shutdown = true;
         try
         {
             Shutdown();

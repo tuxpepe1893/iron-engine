@@ -85,16 +85,15 @@ void box3d_shape_contacts(const b3ShapeProxy &p_query, const Box3DShapeImpl3D *p
 		struct Context {
 			Geometry &query;
 			const Transform3D &transform;
-			Vector3 offset;
 			LocalVector<Box3DShapeContact> &contacts;
 			int capacity;
-		} context{ query, p_transform, Vector3(), r_contacts, p_capacity };
+		} context{ query, p_transform, r_contacts, p_capacity };
 		auto visit = [](b3Vec3 a, b3Vec3 b, b3Vec3 c, int, void *data) -> bool {
 			auto &ctx = *static_cast<Context *>(data);
 			b3Vec3 triangle[3] = {
-				godot_to_b3(ctx.transform.xform(b3_to_godot(a) + ctx.offset)),
-				godot_to_b3(ctx.transform.xform(b3_to_godot(b) + ctx.offset)),
-				godot_to_b3(ctx.transform.xform(b3_to_godot(c) + ctx.offset))
+				godot_to_b3(ctx.transform.xform(b3_to_godot(a))),
+				godot_to_b3(ctx.transform.xform(b3_to_godot(b))),
+				godot_to_b3(ctx.transform.xform(b3_to_godot(c)))
 			};
 			b3LocalManifoldPoint points[32]{};
 			b3LocalManifold manifold{};
@@ -111,19 +110,12 @@ void box3d_shape_contacts(const b3ShapeProxy &p_query, const Box3DShapeImpl3D *p
 			append(manifold, true, ctx.contacts, ctx.capacity);
 			return int(ctx.contacts.size()) < ctx.capacity;
 		};
-		if (p_other->get_type() == PhysicsServer3D::SHAPE_CONCAVE_POLYGON) {
-			const auto *data = static_cast<const Box3DConcavePolygonShapeImpl3D *>(p_other)->get_mesh();
-			if (data) {
-				const b3Mesh mesh{ data, { 1, 1, 1 } };
-				b3QueryMesh(&mesh, godot_to_b3(bounds), visit, &context);
-			}
-		} else {
-			const auto *heightmap = static_cast<const Box3DHeightMapShapeImpl3D *>(p_other);
-			context.offset = Vector3(-(heightmap->get_width() - 1) * 0.5, 0, -(heightmap->get_depth() - 1) * 0.5);
-			bounds.position -= context.offset;
-			if (heightmap->get_height_field()) {
-				b3QueryHeightField(heightmap->get_height_field(), godot_to_b3(bounds), visit, &context);
-			}
+		const auto *data = p_other->get_type() == PhysicsServer3D::SHAPE_CONCAVE_POLYGON ?
+				static_cast<const Box3DConcavePolygonShapeImpl3D *>(p_other)->get_mesh() :
+				static_cast<const Box3DHeightMapShapeImpl3D *>(p_other)->get_mesh();
+		if (data) {
+			const b3Mesh mesh{ data, { 1, 1, 1 } };
+			b3QueryMesh(&mesh, godot_to_b3(bounds), visit, &context);
 		}
 		return;
 	}

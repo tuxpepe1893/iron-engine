@@ -1,7 +1,7 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
-// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/ArrayUpgrader.cs @ d8a8c6ce.
-// Adapted for Iron Engine: arrays are always copied, unchanged struct arrays are block-copied, and swapped structs
-// whose layout did not change are copied bitwise through pinned memory instead of the IL-emitting converter.
+// Derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/ArrayUpgrader.cs @ 41ce7bed.
+// Adapted for Iron Engine: unaffected arrays are shared, and swapped structs
+// whose layout did not change are copied bitwise through managed references instead of the IL-emitting converter.
 
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -14,6 +14,7 @@ internal sealed class ArrayUpgrader : Hotload.InstanceUpgrader
 {
     private readonly Dictionary<(Type, Type), bool> _layoutCache = new();
     private readonly Dictionary<Type, bool> _unmanagedCache = new();
+    private readonly Dictionary<Type, bool> _skippableElements = new();
     private SkipUpgrader _skip = null!;
     private AutoSkipUpgrader? _autoSkip;
 
@@ -27,6 +28,7 @@ internal sealed class ArrayUpgrader : Hotload.InstanceUpgrader
     {
         _layoutCache.Clear();
         _unmanagedCache.Clear();
+        _skippableElements.Clear();
     }
 
     public override bool ShouldProcessType(Type type) => type.IsArray;
@@ -34,10 +36,11 @@ internal sealed class ArrayUpgrader : Hotload.InstanceUpgrader
     /// <summary>Types that never change and never reference reloaded objects: bool, float, pointers, plain structs.</summary>
     public bool CanSkipType(Type type)
     {
-        if (type.IsPrimitive || type.IsPointer) return true;
-        if (type.IsEnum) return GetNewType(type) == type;
+        if (type.IsPrimitive || type.IsPointer || type == typeof(string)) return true;
+        if (_skippableElements.TryGetValue(type, out var skip)) return skip;
+        if (type.IsEnum) return _skippableElements[type] = GetNewType(type) == type;
         if (!type.IsValueType && !type.IsSealed) return false;
-        return _skip.ShouldProcessType(type) || (_autoSkip?.ShouldProcessType(type) ?? false);
+        return _skippableElements[type] = _skip.ShouldProcessType(type) || (_autoSkip?.ShouldProcessType(type) ?? false);
     }
 
     protected override bool OnTryCreateNewInstance(object oldInstance, out object? newInstance)

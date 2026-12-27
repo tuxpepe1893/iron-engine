@@ -146,7 +146,7 @@ GPUParticlesCollisionBox3D::~GPUParticlesCollisionBox3D() {
 PackedStringArray GPUParticlesCollisionSDF3D::get_configuration_warnings() const {
 	PackedStringArray warnings = GPUParticlesCollision3D::get_configuration_warnings();
 
-	warnings.push_back(RTR("3D particle colliders are not used by this engine and the SDF cannot be baked: this node has no effect."));
+	warnings.push_back(RTR("This renderer cannot bake or simulate 3D SDF particle collisions. Use a sphere or box collider."));
 
 	return warnings;
 }

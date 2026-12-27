@@ -1,6 +1,6 @@
 // Ported from Facepunch s&box (MIT, Copyright (c) 2025 Facepunch Studios Ltd):
 //   engine/Sandbox.Mounting/MountHost/MountHost.cs, Configuration.cs and ISteamIntegration.cs (replaced by
-//   IInstallLocator) @ d8a8c6c (sbox-public-mounting in misc/iron/dependencies.json)
+//   IInstallLocator) @ 41ce7be (sbox-public-mounting in misc/iron/dependencies.json)
 // Adapted to Iron Engine:
 //   - Public and thread safe, with the mounts.json load and save, the enabled policy and listeners added.
 //   - No dedicated-server switch: a configured path always wins, whatever the process.
@@ -179,6 +179,19 @@ public sealed partial class MountHost : IDisposable
             return null;
         }
 
+        // Detection may block. Keep the prior generation visible until a replacement
+        // has initialized successfully, and never expose a partially initialized mount.
+        try
+        {
+            mount.Config = GetSettings(mount.Ident);
+            mount.InitializeInternal(this);
+        }
+        catch (Exception e)
+        {
+            _log.Error($"Failed to initialize {targetType.Name}: {e}");
+            return null;
+        }
+
         BaseGameMount? replaced = null;
         string? clash = null;
         bool wasPending;
@@ -217,18 +230,6 @@ public sealed partial class MountHost : IDisposable
 
         var wasMounted = replaced?.IsMounted ?? false;
         replaced?.ShutdownInternal();
-
-        try
-        {
-            mount.Config = GetSettings(mount.Ident);
-            mount.InitializeInternal(this);
-        }
-        catch (Exception e)
-        {
-            lock (_gate) _sources.Remove(mount.Ident);
-            _log.Error($"Failed to initialize {targetType.Name}: {e}");
-            return null;
-        }
 
         if (wasPending || wasMounted)
             mount.MountInternal();

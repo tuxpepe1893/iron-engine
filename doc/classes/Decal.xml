@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="Decal" inherits="VisualInstance3D" api_type="core" keywords="stain" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
-		A decal projector (not implemented by Iron Engine).
+		Projects textures onto geometry inside a box.
 	</brief_description>
 	<description>
-		[Decal] projects a set of textures (color, normal, ORM, emission) onto the meshes inside its [AABB] in engines that support decals. Iron Engine does not draw decals, so the node is stored but has no effect.
-		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support this feature: the node is accepted and saved, but has no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		Projects albedo, normal, ORM and emission textures along the local negative Y axis. Set [member size] to cover the receiving geometry. Set [member cull_mask] to select the visual layers that receive the decal.
+		Use an albedo texture to control coverage of normal and ORM maps. To project only light, set an emission texture without an albedo map. Borealis draws up to 1024 decals in a view and 64 in one cluster.
 	</description>
 	<tutorials>
 	</tutorials>

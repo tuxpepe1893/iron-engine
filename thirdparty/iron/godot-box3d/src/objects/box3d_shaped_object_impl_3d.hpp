@@ -28,12 +28,17 @@ public:
 
 	void set_transform(const Transform3D& p_transform);
 	void set_collision_filter(uint64_t p_layer, uint64_t p_mask, int32_t p_group);
+	b3Filter get_shape_filter(int32_t p_index) const;
+	bool has_shape_filter_override(int32_t p_index) const { return shapes[p_index].get_filter_override() != nullptr; }
+	void set_shape_filter(int32_t p_index, const b3Filter *p_filter);
 	int32_t get_collision_group() const { return collision_group; }
 	Basis get_shape_basis() const { return shape_basis; }
 
 	void set_collision_layer(uint64_t p_layer) override;
 	void set_collision_mask(uint64_t p_mask) override;
 
+	Box3DShapeInstance3D::EventFlags get_shape_events(int32_t p_index) const { return shapes[p_index].get_events(hit_events_enabled); }
+	void set_shape_events(int32_t p_index, Box3DShapeInstance3D::EventFlags p_events);
 	void set_hit_events_enabled(bool p_enabled);
 	bool get_hit_events_enabled() const { return hit_events_enabled; }
 	void add_shape(Box3DShapeImpl3D* p_shape, const Transform3D& p_transform, bool p_disabled);
@@ -70,6 +75,15 @@ public:
 	Transform3D get_shape_transform(int32_t p_index) const;
 
 	b3ShapeId get_shape_id(int32_t p_index) const;
+
+	float get_shape_density(int32_t p_index) const;
+	void set_shape_density(int32_t p_index, float p_density);
+
+	bool set_mesh_slots(int32_t p_index, const PackedByteArray &p_slots);
+	const PackedByteArray &get_mesh_slots(int32_t p_index) const { return shapes[p_index].get_slots(); }
+	int slot_count(int32_t p_index) const { return shapes[p_index].slot_count(); }
+	b3SurfaceMaterial get_shape_surface(int32_t p_index, bool &r_overridden, int p_slot = 0) const;
+	void set_shape_surface(int32_t p_index, const b3SurfaceMaterial* p_material, int p_slot = 0);
 
 	int32_t find_shape_index(b3ShapeId p_shape_id) const;
 
@@ -109,6 +123,7 @@ protected:
 
 	virtual float _get_shape_restitution() const { return 0.0f; }
 
+	void _refresh_inherited_surfaces();
 	void _destroy_body_id();
 
 	b3BodyId body_id = b3_nullBodyId;

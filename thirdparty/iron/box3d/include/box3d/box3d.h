@@ -1157,15 +1157,28 @@ B3_API b3Vec3 b3Shape_GetClosestPoint( b3ShapeId shapeId, b3Vec3 target );
 
 /// Apply a wind force to the body for this shape using the density of air. This considers
 /// the projected area of the shape in the wind direction. This also considers
-/// the relative velocity of the shape.
+/// the relative velocity of the shape. This function returns early if the world has not been
+/// stepped or it has been stepped with a zero time step. The wind is clamped internally for stability.
 /// @param shapeId the shape id
 /// @param wind the wind velocity in world space
 /// @param drag the drag coefficient, the force that opposes the relative velocity
 /// @param lift the lift coefficient, the force that is perpendicular to the relative velocity
-/// @param maxSpeed the maximum relative speed. Speed cap is necessary for stability. Typically
-/// 10m/s or less.
 /// @param wake should this wake the body
-B3_API void b3Shape_ApplyWind( b3ShapeId shapeId, b3Vec3 wind, float drag, float lift, float maxSpeed, bool wake );
+B3_API void b3Shape_ApplyWind( b3ShapeId shapeId, b3Vec3 wind, float drag, float lift, bool wake );
+
+/// Apply a buoyancy force to the body for this shape using the density of water. This function returns early if the
+/// world has not been stepped or it has been stepped with a zero time step. The drag is clamped internally for
+/// stability.
+/// @param shapeId the shape id
+/// @param waterNormal the unit normal of the water surface, pointing up out of the water.
+/// @param waterPosition a world position on the water surface.
+/// @param density the density of water, you can tweak this to make the shape porous.
+/// @param waterVelocity the water velocity used to simulate a current.
+/// @param linearDrag linear drag force coefficient, in units of 1/s.
+/// @param angularDrag angular drag torque coefficient, in units of 1/s.
+/// @param wake should this wake the body
+B3_API void b3Shape_ApplyBuoyancy( b3ShapeId shapeId, b3Vec3 waterNormal, b3Pos waterPosition, float density,
+								   b3Vec3 waterVelocity, float linearDrag, float angularDrag, bool wake );
 
 /** @} */ // shape
 
@@ -1633,6 +1646,18 @@ B3_API float b3PrismaticJoint_GetUpperLimit( b3JointId jointId );
 /// Set the prismatic joint limits
 B3_API void b3PrismaticJoint_SetLimits( b3JointId jointId, float lower, float upper );
 
+/// Iron: allow twist about local X in radians. Zero bounds lock rotation (default).
+/// Inverted bounds or [-pi, pi] allow free twist. Swing remains constrained.
+B3_API void b3PrismaticJoint_SetTwistLimits( b3JointId jointId, float lower, float upper );
+
+/// Iron: tune either translation or twist stops. Softness and restitution saturate at one.
+/// Damping attenuates the penetration correction and rebound. All values must be nonnegative.
+B3_API void b3PrismaticJoint_SetLimitTuning( b3JointId jointId, bool angular, float softness, float restitution, float damping );
+
+/// Iron: set relative drag along the sliding or twisting axis (per second) and
+/// the fraction of the default off-axis positional correction to apply [0, 1].
+B3_API void b3PrismaticJoint_SetAxisTuning( b3JointId jointId, bool angular, float drag, float alignment );
+
 /// Enable/disable a prismatic joint motor
 B3_API void b3PrismaticJoint_EnableMotor( b3JointId jointId, bool enableMotor );
 
@@ -1708,6 +1733,11 @@ B3_API float b3RevoluteJoint_GetTargetAngle( b3JointId jointId );
 /// Get the revolute joint current angle in radians relative to the reference angle
 /// @see b3RevoluteJointDef::referenceAngle
 B3_API float b3RevoluteJoint_GetAngle( b3JointId jointId );
+
+/// Iron: scale frame and stop error correction separately. Stiffness multiplies the
+/// stop spring constant, relaxation divides its damping ratio. Unit scales restore defaults.
+/// All scales must be nonnegative. Stiffness is limited to 18, relaxation is floored at 0.001.
+B3_API void b3RevoluteJoint_SetTuning( b3JointId jointId, float frameBias, float limitBias, float stiffness, float relaxation );
 
 /// Enable/disable the revolute joint limit
 B3_API void b3RevoluteJoint_EnableLimit( b3JointId jointId, bool enableLimit );

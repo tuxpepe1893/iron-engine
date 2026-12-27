@@ -36,24 +36,40 @@ bool integrate(T &p_value, const T &p_override_value, PhysicsServer2D::AreaSpace
 
 class Box2DArea2D final : public Box2DCollisionObject2D {
 public:
+	// An end event may arrive after the native visitor was destroyed or
+	// after LocalVector moved either attachment. Keep callback data by value.
 	struct ShapePair {
-		Box2DShapeInstance *other_shape = nullptr;
-		Box2DShapeInstance *self_shape = nullptr;
+		uint64_t visitor_id;
+		uint64_t other_generation;
+		uint64_t self_generation;
+		RID rid;
+		ObjectID instance;
+		Type type;
+		int other_index;
+		int self_index;
+
+		ShapePair(Box2DShapeInstance *p_other, Box2DShapeInstance *p_self) {
+			const auto *visitor = p_other->get_collision_object();
+			visitor_id = b2StoreBodyId(visitor->get_body_id());
+			other_generation = p_other->get_generation();
+			self_generation = p_self->get_generation();
+			rid = visitor->get_rid();
+			instance = visitor->get_instance_id();
+			type = visitor->get_type();
+			other_index = p_other->get_index();
+			self_index = p_self->get_index();
+		}
 
 		static uint32_t hash(const ShapePair &p_pair) {
-			uint32_t hash = hash_murmur3_one_64((uint64_t)p_pair.other_shape);
-			hash = hash_murmur3_one_64((uint64_t)p_pair.self_shape, hash);
-			return hash_fmix32(hash);
+			uint32_t hash = hash_murmur3_one_64(p_pair.visitor_id);
+			hash = hash_murmur3_one_64(p_pair.other_generation, hash);
+			return hash_fmix32(hash_murmur3_one_64(p_pair.self_generation, hash));
 		}
 
-		bool operator==(const ShapePair &other) const {
-			return other_shape == other.other_shape && self_shape == other.self_shape;
+		bool operator==(const ShapePair &p_other) const {
+			return visitor_id == p_other.visitor_id && other_generation == p_other.other_generation &&
+					self_generation == p_other.self_generation && rid == p_other.rid;
 		}
-	};
-
-	struct ObjectAndOverlapCount {
-		Box2DCollisionObject2D *object = nullptr;
-		int count = 0;
 	};
 
 	Box2DArea2D();
@@ -69,12 +85,9 @@ public:
 
 	void update_overlaps();
 
-	void report_event(
-			Type p_type,
-			PhysicsServer2D::AreaBodyStatus p_status,
-			Box2DCollisionObject2D *p_other_object,
-			int32_t p_other_shape_index,
-			int32_t p_self_shape_index);
+	void add_pair(const ShapePair &p_pair);
+	void remove_pair(const ShapePair &p_pair);
+	void report_event(PhysicsServer2D::AreaBodyStatus p_status, const ShapePair &p_pair);
 
 	bool is_default_area() const;
 
@@ -130,8 +143,8 @@ protected:
 
 	// `overlaps` is a HashMap to account for redundant sensor events from compound shapes.
 	// value = number of simultaneous overlap events between two shape instances
-	HashMap<ShapePair, ObjectAndOverlapCount, ShapePair> overlaps;
-	HashMap<Box2DCollisionObject2D *, int> object_overlap_count;
+	HashMap<ShapePair, int, ShapePair> overlaps;
+	HashMap<uint64_t, int> object_overlap_count;
 
 
 	int priority = 0;

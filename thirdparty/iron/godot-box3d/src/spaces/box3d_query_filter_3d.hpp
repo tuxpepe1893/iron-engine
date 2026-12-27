@@ -26,6 +26,7 @@ struct Box3DQueryFilter3D {
 	bool collide_with_bodies = true;
 	bool collide_with_areas = false;
 	bool pick_ray = false;
+	bool hit_back_faces = true;
 	bool ignore_world_boundaries = false;
 
 	Box3DQueryFilter3D() = default;

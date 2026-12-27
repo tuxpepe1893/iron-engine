@@ -60,6 +60,150 @@ BorealisComposite::Mapping BorealisComposite::compute_mapping(const Size2i &p_ta
 	return m;
 }
 
+// The mask and lookup tables share a linear, clamped sampler so the same
+// texture can still use a different filter or repeat mode in other materials.
+GLuint BorealisComposite::get_linear_sampler() {
+	if (!linear_sampler) {
+		glGenSamplers(1, &linear_sampler);
+		glSamplerParameteri(linear_sampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glSamplerParameteri(linear_sampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glSamplerParameteri(linear_sampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glSamplerParameteri(linear_sampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glSamplerParameteri(linear_sampler, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+	}
+	return linear_sampler;
+}
+
+// Downsample before extracting highlights. Generate the lower resolutions from
+// the thresholded image so isolated highlights survive the wider blur levels.
+bool BorealisComposite::prepare_glow(const Params &p_params) {
+	const Size2i size(MAX(1, texture_size.x / 2), MAX(1, texture_size.y / 2));
+	const int last = MIN(6, Image::get_image_required_mipmaps(size.x, size.y, Image::FORMAT_RGBAH));
+	if (!glow_texture) {
+		glGenTextures(1, &glow_texture);
+		glGenFramebuffers(1, &glow_fbo);
+	}
+	glBindFramebuffer(GL_FRAMEBUFFER, glow_fbo);
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, glow_texture);
+	if (glow_size != size) {
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, size.x, size.y, 0, GL_RGBA, GL_HALF_FLOAT, nullptr);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, last);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, glow_texture, 0);
+		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+			glBindTexture(GL_TEXTURE_2D, 0);
+			glActiveTexture(GL_TEXTURE0);
+			glow_size = Size2i();
+			WARN_PRINT_ONCE("Borealis glow requires a renderable half-float color buffer.");
+			return false;
+		}
+		glow_size = size;
+	}
+	// Do not sample the active color attachment during the extraction pass.
+	glBindTexture(GL_TEXTURE_2D, 0);
+	glActiveTexture(GL_TEXTURE0);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glViewport(0, 0, size.x, size.y);
+	glDisable(GL_BLEND);
+	const auto variant = BorealisCompositeShaderGLES3::MODE_DEFAULT;
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::SRC_RECT, Vector4(0, 0, 1, 1), shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::GLOW_PASS, 1, shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::GLOW_THRESHOLD, p_params.glow_threshold, shader_version, variant);
+	GLES3::CopyEffects::get_singleton()->draw_screen_triangle();
+
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, glow_texture);
+	glGenerateMipmap(GL_TEXTURE_2D);
+	glActiveTexture(GL_TEXTURE0);
+	if (p_params.glow_map) {
+		glActiveTexture(GL_TEXTURE2);
+		glBindTexture(GL_TEXTURE_2D, p_params.glow_map);
+		glBindSampler(2, get_linear_sampler());
+		glActiveTexture(GL_TEXTURE0);
+	}
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::MASK_STRENGTH, p_params.glow_map ? p_params.glow_map_strength : 0.0f, shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::GLOW_BICUBIC, p_params.glow_bicubic ? 1 : 0, shader_version, variant);
+	const float *levels = p_params.glow_levels.ptr();
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::GLOW_WEIGHTS_A, levels[0], levels[1], levels[2], levels[3], shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::GLOW_WEIGHTS_B, levels[4], levels[5], levels[6], float(last), shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::GLOW_GAIN, p_params.glow_strength, p_params.glow_intensity, p_params.glow_mix, shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::GLOW_MODE, p_params.glow_blend_mode, shader_version, variant);
+	return true;
+}
+
+void BorealisComposite::ScreenBuffer::clear() {
+	if (texture) {
+		glDeleteFramebuffers(1, &fbo);
+		glDeleteTextures(1, &texture);
+		texture = 0;
+		fbo = 0;
+		size = Size2i();
+	}
+}
+
+// Keep linear depth with visibility or radiance for edge-aware reconstruction.
+bool BorealisComposite::prepare_screen_buffer(const Params &p_params, ScreenEffect p_effect) {
+	const bool indirect = p_effect == ScreenEffect::INDIRECT;
+	const bool reflection = p_effect == ScreenEffect::REFLECTION;
+	ScreenBuffer &buffer = reflection ? reflection_buffer : (indirect ? indirect_buffer : occlusion_buffer);
+	const GLenum unit = reflection ? GL_TEXTURE8 : (indirect ? GL_TEXTURE5 : GL_TEXTURE4);
+	const bool half_size = reflection ? p_params.ssr_half : (indirect ? p_params.il_half : p_params.ao_half);
+	const int step = half_size ? 2 : 1;
+	const Size2i size((texture_size.x + step - 1) / step, (texture_size.y + step - 1) / step);
+	if (!buffer.texture) {
+		glGenTextures(1, &buffer.texture);
+		glGenFramebuffers(1, &buffer.fbo);
+	}
+	glBindFramebuffer(GL_FRAMEBUFFER, buffer.fbo);
+	glActiveTexture(unit);
+	glBindTexture(GL_TEXTURE_2D, buffer.texture);
+	if (buffer.size != size) {
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, size.x, size.y, 0, GL_RGBA, GL_HALF_FLOAT, nullptr);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, buffer.texture, 0);
+		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+			glBindTexture(GL_TEXTURE_2D, 0);
+			glActiveTexture(GL_TEXTURE0);
+			buffer.size = Size2i();
+			WARN_PRINT_ONCE("Borealis screen-space lighting requires renderable half-float color.");
+			return false;
+		}
+		buffer.size = size;
+	}
+	glBindTexture(GL_TEXTURE_2D, 0);
+	glActiveTexture(GL_TEXTURE0);
+	glViewport(0, 0, size.x, size.y);
+	glDisable(GL_BLEND);
+	const auto variant = BorealisCompositeShaderGLES3::MODE_DEFAULT;
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::SRC_RECT, Vector4(0, 0, 1, 1), shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::AO_PASS, reflection ? 5 : (indirect ? 4 : 1), shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::AO_PROJECTION, p_params.ao_projection, shader_version, variant);
+	if (reflection) {
+		shader.version_set_uniform(BorealisCompositeShaderGLES3::SSR_SIZE, Vector2(size.x, size.y), shader_version, variant);
+		shader.version_set_uniform(BorealisCompositeShaderGLES3::SSR_SETTINGS, p_params.ssr_settings, shader_version, variant);
+	} else if (indirect) {
+		shader.version_set_uniform(BorealisCompositeShaderGLES3::IL_SETTINGS, p_params.il_settings, shader_version, variant);
+		shader.version_set_uniform(BorealisCompositeShaderGLES3::IL_FILTER, p_params.il_filter, shader_version, variant);
+		shader.version_set_uniform(BorealisCompositeShaderGLES3::IL_FADE, p_params.il_fade, shader_version, variant);
+	} else {
+		shader.version_set_uniform(BorealisCompositeShaderGLES3::AO_SETTINGS, p_params.ao_settings, shader_version, variant);
+		shader.version_set_uniform(BorealisCompositeShaderGLES3::AO_FILTER, p_params.ao_filter, shader_version, variant);
+		shader.version_set_uniform(BorealisCompositeShaderGLES3::AO_FADE, p_params.ao_fade, shader_version, variant);
+	}
+	GLES3::CopyEffects::get_singleton()->draw_screen_triangle();
+	glActiveTexture(unit);
+	glBindTexture(GL_TEXTURE_2D, buffer.texture);
+	glActiveTexture(GL_TEXTURE0);
+	return true;
+}
+
 void BorealisComposite::draw(const BorealisRenderOutput &p_output, GLuint p_target_fbo, const Size2i &p_target_size, const Rect2i &p_region, const Params &p_params) {
 	ERR_FAIL_NULL(p_output.pixels);
 	ERR_FAIL_COND(p_output.format != 0);
@@ -101,33 +245,110 @@ void BorealisComposite::draw(const BorealisRenderOutput &p_output, GLuint p_targ
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 
 	// Draw.
-	glBindFramebuffer(GL_FRAMEBUFFER, p_target_fbo);
-	glViewport(mapping.dest.position.x, mapping.dest.position.y, mapping.dest.size.x, mapping.dest.size.y);
 	glDisable(GL_DEPTH_TEST);
 	glDisable(GL_CULL_FACE);
 	glDisable(GL_SCISSOR_TEST);
 	glDepthMask(GL_FALSE);
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+	if (!shader.version_bind_shader(shader_version, BorealisCompositeShaderGLES3::MODE_DEFAULT)) {
+		glBindTexture(GL_TEXTURE_2D, 0);
+		return;
+	}
+	const BorealisCompositeShaderGLES3::ShaderVariant variant = BorealisCompositeShaderGLES3::MODE_DEFAULT;
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::TONE_MAPPER, p_params.tone_mapper, shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::EXPOSURE, p_params.exposure, shader_version, variant);
+	const bool depth_enabled = (p_params.focus_camera.w > 0 || p_params.ao_filter.z > 0 || p_params.il_filter.z > 0 || p_params.ssr_settings.x > 0) && (p_output.flags & BOREALIS_OUTPUT_FLAG_DEPTH);
+	if (depth_enabled) {
+		const int64_t pitch = p_output.row_pitch ? p_output.row_pitch : int64_t(image_size.x) * bytes_per_pixel;
+		const uint8_t *depth = static_cast<const uint8_t *>(p_output.pixels) + pitch * image_size.y;
+		glActiveTexture(GL_TEXTURE3);
+		if (!depth_texture) {
+			glGenTextures(1, &depth_texture);
+		}
+		glBindTexture(GL_TEXTURE_2D, depth_texture);
+		if (depth_size != image_size) {
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, image_size.x, image_size.y, 0, GL_RED, GL_FLOAT, depth);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			depth_size = image_size;
+		} else {
+			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, image_size.x, image_size.y, GL_RED, GL_FLOAT, depth);
+		}
+		glActiveTexture(GL_TEXTURE0);
+		shader.version_set_uniform(BorealisCompositeShaderGLES3::FOCUS_PLANES, p_params.focus_planes, shader_version, variant);
+		shader.version_set_uniform(BorealisCompositeShaderGLES3::FOCUS_OPTIONS, float(8 + 8 * p_params.focus_quality), float(p_params.focus_shape), p_params.focus_jitter ? 1.0f : 0.0f, shader_version, variant);
+	}
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::FOCUS_CAMERA, p_params.focus_camera, shader_version, variant);
+	const bool occlusion = depth_enabled && p_params.ao_filter.z > 0 && prepare_screen_buffer(p_params, ScreenEffect::OCCLUSION);
+	const bool indirect = depth_enabled && p_params.il_filter.z > 0 && prepare_screen_buffer(p_params, ScreenEffect::INDIRECT);
+	const bool reflections = depth_enabled && p_params.ssr_settings.x > 0 && prepare_screen_buffer(p_params, ScreenEffect::REFLECTION);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::SSR_PASS, reflections ? 1 : 0, shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::IL_PASS, indirect ? (p_params.il_debug ? 2 : 1) : 0, shader_version, variant);
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::AO_PASS, occlusion ? (p_params.ao_debug ? 3 : 2) : 0, shader_version, variant);
+	const bool glow = !p_params.ao_debug && !p_params.il_debug && p_params.glow_levels.size() == 7 && prepare_glow(p_params);
+	glBindFramebuffer(GL_FRAMEBUFFER, p_target_fbo);
+	glViewport(mapping.dest.position.x, mapping.dest.position.y, mapping.dest.size.x, mapping.dest.size.y);
 	if (p_params.blend) {
 		glEnable(GL_BLEND);
 		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 	} else {
 		glDisable(GL_BLEND);
 	}
-
-	if (!shader.version_bind_shader(shader_version, BorealisCompositeShaderGLES3::MODE_DEFAULT)) {
-		glBindTexture(GL_TEXTURE_2D, 0);
-		return;
+	if (glow) {
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
 	}
-	const BorealisCompositeShaderGLES3::ShaderVariant variant = BorealisCompositeShaderGLES3::MODE_DEFAULT;
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::GLOW_PASS, glow ? 2 : 0, shader_version, variant);
 	shader.version_set_uniform(BorealisCompositeShaderGLES3::SRC_RECT, mapping.src_rect, shader_version, variant);
-	shader.version_set_uniform(BorealisCompositeShaderGLES3::TONE_MAPPER, p_params.tone_mapper, shader_version, variant);
-	shader.version_set_uniform(BorealisCompositeShaderGLES3::EXPOSURE, p_params.exposure, shader_version, variant);
 	shader.version_set_uniform(BorealisCompositeShaderGLES3::WHITE, p_params.white, shader_version, variant);
 	shader.version_set_uniform(BorealisCompositeShaderGLES3::ADJUSTMENTS, p_params.brightness, p_params.contrast, p_params.saturation, p_params.adjustments_enabled ? 1.0f : 0.0f, shader_version, variant);
 	shader.version_set_uniform(BorealisCompositeShaderGLES3::OUTPUT_SRGB, p_params.output_srgb ? 1 : 0, shader_version, variant);
+	const GLuint lut_unit = p_params.lut_1d ? 6 : 7;
+	const GLenum lut_target = p_params.lut_1d ? GL_TEXTURE_2D : GL_TEXTURE_3D;
+	if (p_params.color_lut) {
+		glActiveTexture(GL_TEXTURE0 + lut_unit);
+		glBindTexture(lut_target, p_params.color_lut);
+		glBindSampler(lut_unit, get_linear_sampler());
+	}
+	shader.version_set_uniform(BorealisCompositeShaderGLES3::LUT_MODE, p_params.color_lut ? (p_params.lut_1d ? 1 : 3) : 0, shader_version, variant);
 	GLES3::CopyEffects::get_singleton()->draw_screen_triangle();
 
+	if (p_params.color_lut) {
+		glBindSampler(lut_unit, 0);
+		glBindTexture(lut_target, 0);
+		glActiveTexture(GL_TEXTURE0);
+	}
+	if (reflections) {
+		glActiveTexture(GL_TEXTURE8);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		glActiveTexture(GL_TEXTURE0);
+	}
+	if (indirect) {
+		glActiveTexture(GL_TEXTURE5);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		glActiveTexture(GL_TEXTURE0);
+	}
+	if (occlusion) {
+		glActiveTexture(GL_TEXTURE4);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		glActiveTexture(GL_TEXTURE0);
+	}
+	if (depth_enabled) {
+		glActiveTexture(GL_TEXTURE3);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		glActiveTexture(GL_TEXTURE0);
+	}
+	if (glow) {
+		if (p_params.glow_map) {
+			glActiveTexture(GL_TEXTURE2);
+			glBindSampler(2, 0);
+			glBindTexture(GL_TEXTURE_2D, 0);
+		}
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		glActiveTexture(GL_TEXTURE0);
+	}
 	glBindTexture(GL_TEXTURE_2D, 0);
 	glDisable(GL_BLEND);
 }
@@ -140,6 +361,19 @@ BorealisComposite::BorealisComposite() {
 BorealisComposite::~BorealisComposite() {
 	if (shader_version.is_valid()) {
 		shader.version_free(shader_version);
+	}
+	occlusion_buffer.clear();
+	indirect_buffer.clear();
+	reflection_buffer.clear();
+	if (depth_texture) {
+		glDeleteTextures(1, &depth_texture);
+	}
+	if (linear_sampler) {
+		glDeleteSamplers(1, &linear_sampler);
+	}
+	if (glow_texture) {
+		glDeleteFramebuffers(1, &glow_fbo);
+		glDeleteTextures(1, &glow_texture);
 	}
 	if (texture != 0) {
 		glDeleteTextures(1, &texture);

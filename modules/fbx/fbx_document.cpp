@@ -62,12 +62,24 @@
 
 static size_t _file_access_read_fn(void *user, void *data, size_t size) {
 	FileAccess *file = static_cast<FileAccess *>(user);
-	return (size_t)file->get_buffer((uint8_t *)data, (uint64_t)size);
+	// ufbx requests full blocks even for the last partial read. The in-memory
+	// FileAccess implementations warn when asked to read past the end.
+	const uint64_t position = file->get_position();
+	const uint64_t length = file->get_length();
+	if (position >= length) {
+		return 0;
+	}
+	return (size_t)file->get_buffer((uint8_t *)data, MIN((uint64_t)size, length - position));
 }
 
 static bool _file_access_skip_fn(void *user, size_t size) {
 	FileAccess *file = static_cast<FileAccess *>(user);
-	file->seek(file->get_position() + size);
+	const uint64_t position = file->get_position();
+	const uint64_t length = file->get_length();
+	if (position > length || size > length - position) {
+		return false;
+	}
+	file->seek(position + size);
 	return true;
 }
 

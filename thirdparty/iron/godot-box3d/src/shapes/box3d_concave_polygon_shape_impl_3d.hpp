@@ -30,11 +30,13 @@ public:
 	const PackedVector3Array& get_faces() const { return faces; }
 
 	// Box3D meshes carry no transform, so an offset instance needs its own baked copy.
-	static b3MeshData* build_mesh(const PackedVector3Array& p_faces, const Transform3D& p_transform);
+	static b3MeshData* build_mesh(const PackedVector3Array& p_faces, const Transform3D& p_transform, bool p_backfaces = false, const uint8_t *p_slots = nullptr);
+	bool has_backfaces() const { return backfaces; }
 
 private:
 	void _rebuild_mesh();
 
+	bool backfaces = false;
 	PackedVector3Array faces;
 	b3MeshData* mesh = nullptr;
 	AABB aabb;

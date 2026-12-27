@@ -81,6 +81,9 @@ jobs:
         with:
           dotnet-version: "11.0.x"
 
+      - name: Verify SDK selection against global.json
+        run: dotnet --version
+
       - name: Install Linux build dependencies
         if: matrix.is_linux
         run: |
@@ -133,6 +136,9 @@ jobs:
           chmod +x staging/iron-engine/iron-engine
           cp misc/iron/cli/iron staging/iron-engine/iron
           chmod +x staging/iron-engine/iron
+          cp misc/iron/cli/iron_sbox.py staging/iron-engine/iron_sbox.py
+          mkdir -p staging/iron-engine/examples
+          cp -R misc/iron/examples/peg_drop staging/iron-engine/examples/peg_drop
           cp -R bin/GodotSharp staging/iron-engine/GodotSharp
           python3 -c "import sys; sys.path.insert(0, 'misc/iron'); import release_notices; from pathlib import Path; release_notices.copy_release_notices(Path('staging/iron-engine'), Path('.'), Path('bin/GodotSharp/Tools/licenses'), require_managed=True)"
           tar -C staging -czf "dist/${{ matrix.artifact }}" iron-engine
@@ -144,6 +150,9 @@ jobs:
           mkdir -p staging/iron-engine dist
           cp "${{ matrix.binary }}" staging/iron-engine/iron-engine.exe
           cp misc/iron/cli/iron.cmd staging/iron-engine/iron.cmd
+          cp misc/iron/cli/iron_sbox.py staging/iron-engine/iron_sbox.py
+          mkdir -p staging/iron-engine/examples
+          cp -R misc/iron/examples/peg_drop staging/iron-engine/examples/peg_drop
           cp -R bin/GodotSharp staging/iron-engine/GodotSharp
           python3 -c "import sys; sys.path.insert(0, 'misc/iron'); import release_notices; from pathlib import Path; release_notices.copy_release_notices(Path('staging/iron-engine'), Path('.'), Path('bin/GodotSharp/Tools/licenses'), require_managed=True)"
           python3 -c "import shutil; shutil.make_archive('dist/iron-engine-windows', 'zip', 'staging', 'iron-engine')"

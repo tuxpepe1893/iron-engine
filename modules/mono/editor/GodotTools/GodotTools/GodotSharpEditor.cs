@@ -128,6 +128,7 @@ namespace GodotTools
                     try
                     {
                         solution.Save();
+                        EnsureProjectNuGetConfig();
                     }
                     catch (IOException e)
                     {
@@ -462,10 +463,28 @@ namespace GodotTools
             return BuildManager.EditorBuildCallback();
         }
 
+        private static void EnsureProjectNuGetConfig()
+        {
+            try
+            {
+                ProjectNuGetConfig.CreateIfMissing(
+                    Path.GetDirectoryName(GodotSharpDirs.ProjectCsProjPath)!,
+                    Path.Combine(GodotSharpDirs.DataEditorToolsDir, "nupkgs"),
+                    GodotTools.Shared.GeneratedGodotNupkgsVersions.GodotNETSdk);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                GD.PushWarning($"Could not create NuGet.Config for the local Iron SDK: {e.Message}");
+            }
+        }
+
         private void ApplyNecessaryChangesToSolution()
         {
             try
             {
+                // A fresh clone may be missing its machine-specific package feed even when the SDK is up to date.
+                EnsureProjectNuGetConfig();
+
                 // Migrate solution from old configuration names to: Debug, ExportDebug and ExportRelease
                 DotNetSolution.MigrateFromOldConfigNames(GodotSharpDirs.ProjectSlnPath);
 

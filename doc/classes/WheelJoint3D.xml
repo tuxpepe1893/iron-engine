@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="WheelJoint3D" inherits="Joint3D" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		A Box3D wheel constraint with suspension, a spin motor and steering.
+	</brief_description>
+	<description>
+		Assign the chassis to [member Joint3D.node_a] and the wheel to [member Joint3D.node_b]. Use two distinct bodies and place this joint at the wheel centre at rest. Local Y is the suspension and steering axis. Local Z is the axle. Keep all three nodes at unit scale.
+		This joint requires Box3D. It does not create a tire or a collision shape. Add a shape to the wheel body for ground contact. The C# method [code]Box3D.WheelJointTryGetState(GetRid(), out var state)[/code] reads the wheel speed, steering angle and motor torques.
+	</description>
+	<tutorials>
+	</tutorials>
+	<members>
+		<member name="spin_motor_enabled" type="bool" setter="set_spin_motor_enabled" getter="get_spin_motor_enabled" default="false">
+			Drives the wheel about its local Z axis.
+		</member>
+		<member name="spin_motor_max_torque" type="float" setter="set_spin_motor_max_torque" getter="get_spin_motor_max_torque" default="30.0">
+			Maximum spin torque in newton-metres.
+		</member>
+		<member name="spin_motor_speed" type="float" setter="set_spin_motor_speed" getter="get_spin_motor_speed" default="0.0">
+			Target angular velocity in radians per second. Negative values reverse the motor.
+		</member>
+		<member name="steering_damping_ratio" type="float" setter="set_steering_damping_ratio" getter="get_steering_damping_ratio" default="0.9">
+			Steering damping relative to critical damping.
+		</member>
+		<member name="steering_enabled" type="bool" setter="set_steering_enabled" getter="get_steering_enabled" default="false">
+			Enables steering around local Y. When disabled, the wheel faces straight ahead.
+		</member>
+		<member name="steering_hertz" type="float" setter="set_steering_hertz" getter="get_steering_hertz" default="5.0">
+			Steering spring frequency in hertz.
+		</member>
+		<member name="steering_limits_enabled" type="bool" setter="set_steering_limits_enabled" getter="get_steering_limits_enabled" default="true">
+			Enables steering stops when steering is active.
+		</member>
+		<member name="steering_limits_range" type="Vector2" setter="set_steering_limits_range" getter="get_steering_limits_range" default="Vector2(-0.5, 0.5)">
+			Minimum and maximum steering angles in radians.
+		</member>
+		<member name="steering_max_torque" type="float" setter="set_steering_max_torque" getter="get_steering_max_torque" default="60.0">
+			Maximum steering torque in newton-metres.
+		</member>
+		<member name="steering_target_angle" type="float" setter="set_steering_target_angle" getter="get_steering_target_angle" default="0.0">
+			Steering target in radians, displayed as degrees in the inspector.
+		</member>
+		<member name="suspension_damping_ratio" type="float" setter="set_suspension_damping_ratio" getter="get_suspension_damping_ratio" default="0.8">
+			Damping relative to critical damping.
+		</member>
+		<member name="suspension_enabled" type="bool" setter="set_suspension_enabled" getter="get_suspension_enabled" default="true">
+			Enables the spring along the local Y axis.
+		</member>
+		<member name="suspension_hertz" type="float" setter="set_suspension_hertz" getter="get_suspension_hertz" default="4.0">
+			Suspension spring frequency in hertz.
+		</member>
+		<member name="suspension_limits_enabled" type="bool" setter="set_suspension_limits_enabled" getter="get_suspension_limits_enabled" default="true">
+			Restricts travel independently of the spring.
+		</member>
+		<member name="suspension_limits_range" type="Vector2" setter="set_suspension_limits_range" getter="get_suspension_limits_range" default="Vector2(-0.2, 0.2)">
+			Minimum and maximum travel in metres relative to the initial mount position.
+		</member>
+	</members>
+</class>

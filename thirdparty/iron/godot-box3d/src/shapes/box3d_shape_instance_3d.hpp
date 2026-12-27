@@ -1,8 +1,10 @@
 #pragma once
 
 #include <godot_cpp/variant/transform3d.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <vector>
 
-#include <box3d/id.h>
+#include <box3d/types.h>
 
 typedef struct b3MeshData b3MeshData;
 
@@ -32,6 +34,20 @@ public:
 
 	void set_transform(const Transform3D& p_transform) { transform = p_transform; }
 
+	struct EventFlags {
+		bool contacts = true;
+		bool hits = false;
+		bool sensors = true;
+		bool overridden = false;
+	};
+	EventFlags get_events(bool p_default_hits) const {
+		return events.overridden ? events : EventFlags{ true, p_default_hits, true, false };
+	}
+	void set_events(EventFlags p_events) { events = p_events; }
+
+	float get_density() const { return density; }
+	void set_density(float p_density) { density = p_density; }
+
 	bool is_disabled() const { return disabled; }
 
 	void set_disabled(bool p_disabled) { disabled = p_disabled; }
@@ -54,12 +70,58 @@ public:
 
 	void set_owned_mesh(b3MeshData* p_mesh) { owned_mesh = p_mesh; }
 
+	const b3Filter* get_filter_override() const { return has_filter_override ? &filter_override : nullptr; }
+	void set_filter_override(const b3Filter* p_filter) {
+		has_filter_override = p_filter != nullptr;
+		if (p_filter) { filter_override = *p_filter; }
+	}
+
+	const b3SurfaceMaterial* get_surface_override() const { return has_override ? &surface_override : nullptr; }
+	void set_surface_override(const b3SurfaceMaterial* p_material) {
+		has_override = p_material != nullptr;
+		if (p_material) {
+			surface_override = *p_material;
+		}
+	}
+
+	const PackedByteArray &get_slots() const { return slots; }
+	int slot_count() const { return 1 + int(extra_materials.size()); }
+	void set_slots(const PackedByteArray &p_slots) {
+		slots = p_slots;
+		int highest = 0;
+		for (int64_t i = 0; i < slots.size(); ++i) { highest = MAX(highest, int(slots[i])); }
+		extra_materials.resize(highest);
+	}
+	const b3SurfaceMaterial *slot_override(int p_slot) const {
+		if (!p_slot) { return get_surface_override(); }
+		const auto &entry = extra_materials[p_slot - 1];
+		return entry.overridden ? &entry.material : nullptr;
+	}
+	void set_slot_override(int p_slot, const b3SurfaceMaterial *p_surface) {
+		if (!p_slot) { set_surface_override(p_surface); return; }
+		auto &entry = extra_materials[p_slot - 1];
+		entry.overridden = p_surface != nullptr;
+		if (p_surface) { entry.material = *p_surface; }
+	}
+
 private:
+	struct ExtraMaterial {
+		b3SurfaceMaterial material{};
+		bool overridden = false;
+	};
+	PackedByteArray slots;
+	std::vector<ExtraMaterial> extra_materials;
+	EventFlags events;
+	b3Filter filter_override = {};
+	bool has_filter_override = false;
+	b3SurfaceMaterial surface_override = {};
+	bool has_override = false;
 	Box3DShapeImpl3D* shape = nullptr;
 	Transform3D transform;
 	b3ShapeId shape_id = b3_nullShapeId;
 	b3MeshData* owned_mesh = nullptr;
 	uint64_t generation = 0;
 	uint32_t index = 0;
+	float density = 1.0f;
 	bool disabled = false;
 };

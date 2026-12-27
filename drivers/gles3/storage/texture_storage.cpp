@@ -2536,6 +2536,25 @@ void TextureStorage::decal_free(RID p_decal) {
 	decal_owner.free(p_decal);
 }
 
+AABB TextureStorage::decal_get_aabb(RID p_decal) const {
+	const Decal *decal = get_decal(p_decal);
+	ERR_FAIL_NULL_V(decal, AABB());
+	return AABB(-decal->size * 0.5, decal->size);
+}
+
+void TextureStorage::decal_set_size(RID p_decal, const Vector3 &p_size) {
+	Decal *decal = decal_owner.get_or_null(p_decal);
+	ERR_FAIL_NULL(decal);
+	decal->size = p_size.maxf(0.001);
+	decal->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_AABB);
+}
+
+void TextureStorage::decal_set_cull_mask(RID p_decal, uint32_t p_layers) {
+	Decal *decal = decal_owner.get_or_null(p_decal);
+	ERR_FAIL_NULL(decal);
+	decal->cull_mask = p_layers;
+}
+
 void TextureStorage::decal_set_texture(RID p_decal, RSE::DecalTexture p_type, RID p_texture) {
 	Decal *decal = decal_owner.get_or_null(p_decal);
 	ERR_FAIL_NULL(decal);

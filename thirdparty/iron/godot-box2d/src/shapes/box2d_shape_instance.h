@@ -2,7 +2,9 @@
 
 #include "box2d_shape_2d.h"
 #include <godot_cpp/classes/physics_server2d.hpp>
+#include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/templates/local_vector.hpp>
+#include <memory>
 
 class Box2DShape2D;
 class Box2DCollisionObject2D;
@@ -49,8 +51,31 @@ public:
 
 	Transform2D get_global_transform() const;
 	Transform2D get_global_transform_with_parent_transform(const Transform2D &p_parent_transform) const;
+	struct EventFlags {
+		bool contacts = true;
+		bool hits = false;
+		bool sensors = true;
+		bool overridden = false;
+	};
+	EventFlags get_events() const;
+	void set_events(EventFlags p_events);
 	b2ShapeDef get_shape_def();
+	bool has_filter_override() const { return filter_overridden; }
+	b2Filter get_collision_filter() const;
+	void set_collision_filter(const b2Filter &p_filter, bool p_override);
+	bool supports_density() const;
+	float get_density() const { return density; }
+	void set_density(float p_density);
+	bool has_material_override() const { return material_overridden; }
+	b2SurfaceMaterial get_material() const;
+	void set_material(const b2SurfaceMaterial &p_material, bool p_override);
 
+	void attach_terrain(b2ChainId p_chain, const b2ShapeDef &p_fixture);
+	bool destroy_terrain();
+	int terrain_index(b2ShapeId p_id) const;
+	bool has_segment_material(int p_index) const { return terrain && terrain->materials.has(p_index); }
+	b2SurfaceMaterial get_segment_material(int p_index) const;
+	void set_segment_material(int p_index, const b2SurfaceMaterial *p_material);
 	void build();
 
 	const LocalVector<b2Vec2> &get_convex_hull() const { return convex_hull; }
@@ -58,13 +83,26 @@ public:
 
 	void add_shape_id(b2ShapeId p_id) { shape_ids.push_back(p_id); }
 	const LocalVector<b2ShapeId> &get_shape_ids() { return shape_ids; }
-	void clear_shape_ids() { shape_ids.clear(); convex_hull.clear(); }
+	void clear_shape_ids() {
+		shape_ids.clear();
+		convex_hull.clear();
+		if (terrain) {
+			terrain->chain = b2_nullChainId;
+			terrain->indices.clear();
+		}
+	}
 
 	bool is_separation_ray() const { return shape_type == PhysicsServer2D::SHAPE_SEPARATION_RAY; }
 
 	Box2DCollisionObject2D *get_collision_object() const { return object; }
 
 private:
+	struct Terrain {
+		b2ChainId chain = b2_nullChainId;
+		HashMap<uint64_t, int> indices;
+		HashMap<int, b2SurfaceMaterial> materials;
+	};
+	std::unique_ptr<Terrain> terrain;
 	Box2DCollisionObject2D *object = nullptr;
 	Box2DShape2D *shape = nullptr;
 	PhysicsServer2D::ShapeType shape_type = PhysicsServer2D::SHAPE_CUSTOM;
@@ -76,6 +114,12 @@ private:
 	int index = -1;
 	Transform2D transform;
 	bool disabled = false;
+	EventFlags events;
+	bool filter_overridden = false;
+	b2Filter filter_override{};
+	float density = 1.0f;
+	bool material_overridden = false;
+	b2SurfaceMaterial material_override{};
 	bool one_way_collision = false;
 	Vector2 one_way_collision_direction = Vector2(0, 1);
 	float one_way_collision_margin = 0.0;

@@ -58,6 +58,8 @@ struct Light {
 	real_t distance_fade_length = 10.0;
 	RSE::LightDirectionalSkyMode directional_sky_mode = RSE::LIGHT_DIRECTIONAL_SKY_MODE_LIGHT_AND_SKY;
 	Vector2 area_size = Vector2(1, 1);
+	bool area_normalize_energy = true;
+	RID area_texture;
 
 	Dependency dependency;
 };
@@ -160,8 +162,16 @@ public:
 	virtual void light_area_set_size(RID p_light, const Vector2 &p_size) override;
 	virtual Vector2 light_area_get_size(RID p_light) const override;
 
-	virtual void light_area_set_normalize_energy(RID p_light, bool p_enabled) override {}
-	virtual void light_area_set_texture(RID p_light, RID p_texture) override {}
+	virtual void light_area_set_normalize_energy(RID p_light, bool p_enabled) override {
+		Light *light = light_owner.get_or_null(p_light);
+		ERR_FAIL_NULL(light);
+		light->area_normalize_energy = p_enabled;
+	}
+	virtual void light_area_set_texture(RID p_light, RID p_texture) override {
+		Light *light = light_owner.get_or_null(p_light);
+		ERR_FAIL_NULL(light);
+		light->area_texture = p_texture;
+	}
 
 	virtual RSE::LightType light_get_type(RID p_light) const override {
 		const Light *light = light_owner.get_or_null(p_light);

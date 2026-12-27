@@ -1622,8 +1622,45 @@ static int TestKinematicJointFan( void )
 	return 0;
 }
 
+// Joint diagnostics use the same world-space frames as the solver.
+static int TestJointFrameSeparation( void )
+{
+	JointFixture f = CreateJointFixture();
+	b3Quat quarterTurn = b3MakeQuatFromAxisAngle( b3Vec3_axisZ, 0.5f * B3_PI );
+	b3PrismaticJointDef slider = b3DefaultPrismaticJointDef();
+	SetCommonFrames( &slider.base, &f );
+	slider.base.localFrameA.q = quarterTurn;
+	slider.base.localFrameB.q = quarterTurn;
+	b3JointId id = b3CreatePrismaticJoint( f.worldId, &slider );
+	// Local X points along world Y. Travel along it is free, both other components count.
+	b3Body_SetTransform( f.bodyId, (b3Pos){ 0, 6, 0 }, b3Quat_identity );
+	ENSURE_SMALL( b3Joint_GetLinearSeparation( id ), 1e-5f );
+	b3Body_SetTransform( f.bodyId, (b3Pos){ 3, 6, 4 }, b3Quat_identity );
+	ENSURE_SMALL( b3Joint_GetLinearSeparation( id ) - 5.0f, 1e-5f );
+	b3DestroyJoint( id, true );
+
+	b3WheelJointDef wheel = b3DefaultWheelJointDef();
+	SetCommonFrames( &wheel.base, &f );
+	id = b3CreateWheelJoint( f.worldId, &wheel );
+	b3Body_SetTransform( f.bodyId, (b3Pos){ 0, 4, 2 }, b3Quat_identity );
+	ENSURE_SMALL( b3Joint_GetLinearSeparation( id ) - 2.0f, 1e-5f );
+	b3DestroyJoint( id, true );
+
+	b3WeldJointDef weld = b3DefaultWeldJointDef();
+	SetCommonFrames( &weld.base, &f );
+	weld.base.localFrameA.q = quarterTurn;
+	id = b3CreateWeldJoint( f.worldId, &weld );
+	b3Body_SetTransform( f.bodyId, (b3Pos){ 0, 4, 0 }, b3NegateQuat( quarterTurn ) );
+	ENSURE_SMALL( b3Joint_GetAngularSeparation( id ), 1e-5f );
+	b3Body_SetTransform( f.bodyId, (b3Pos){ 0, 4, 0 }, b3Quat_identity );
+	ENSURE_SMALL( b3Joint_GetAngularSeparation( id ) - 0.5f * B3_PI, 1e-4f );
+	b3DestroyWorld( f.worldId );
+	return 0;
+}
+
 int JointTest( void )
 {
+	RUN_SUBTEST( TestJointFrameSeparation );
 	RUN_SUBTEST( TestMotionLockJoint );
 	RUN_SUBTEST( TestMotionLockJointLinear );
 	RUN_SUBTEST( TestMotionLockJointCoupled );

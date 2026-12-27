@@ -16,6 +16,9 @@ Box2DBody2D::Box2DBody2D() :
 	if (Box2DProjectSettings::get_presolve_enabled()) {
 		shape_def.enablePreSolveEvents = true;
 	}
+	// Track solid contact transitions independently of impact events or
+	// Godot's per-body limit on reported contact points.
+	shape_def.enableContactEvents = true;
 	shape_def.material.restitution = 0.0;
 	shape_def.material.friction = 1.0;
 
@@ -55,9 +58,13 @@ void Box2DBody2D::set_bounce(float p_bounce) {
 		return;
 	}
 
-	BodyShapeRange range(body_id);
-	for (b2ShapeId id : range) {
-		b2Shape_SetRestitution(id, shape_def.material.restitution);
+	for (auto &shape : shapes) {
+		if (shape.has_material_override()) { continue; }
+		for (uint32_t i = 0; i < shape.get_shape_ids().size(); ++i) {
+			if (shape.has_segment_material(i)) { continue; }
+			const b2ShapeId id = shape.get_shape_ids()[i];
+			b2Shape_SetRestitution(id, shape_def.material.restitution);
+		}
 	}
 }
 
@@ -68,9 +75,13 @@ void Box2DBody2D::set_friction(float p_friction) {
 		return;
 	}
 
-	BodyShapeRange range(body_id);
-	for (b2ShapeId id : range) {
-		b2Shape_SetFriction(id, shape_def.material.friction);
+	for (auto &shape : shapes) {
+		if (shape.has_material_override()) { continue; }
+		for (uint32_t i = 0; i < shape.get_shape_ids().size(); ++i) {
+			if (shape.has_segment_material(i)) { continue; }
+			const b2ShapeId id = shape.get_shape_ids()[i];
+			b2Shape_SetFriction(id, shape_def.material.friction);
+		}
 	}
 }
 
@@ -276,6 +287,29 @@ float Box2DBody2D::get_angular_velocity() const {
 	return angular_velocity;
 }
 
+void Box2DBody2D::set_collision_tuning(float p_safety_factor, bool p_allow_fast_rotation, bool p_enable_contact_recycling) {
+	body_def.safetyFactor = p_safety_factor;
+	body_def.allowFastRotation = p_allow_fast_rotation;
+	body_def.enableContactRecycling = p_enable_contact_recycling;
+	if (in_space()) {
+		b2Body_SetSafetyFactor(body_id, p_safety_factor);
+		b2Body_SetAllowFastRotation(body_id, p_allow_fast_rotation);
+		b2Body_EnableContactRecycling(body_id, p_enable_contact_recycling);
+	}
+}
+
+float Box2DBody2D::get_safety_factor() const {
+	return in_space() ? b2Body_GetSafetyFactor(body_id) : body_def.safetyFactor;
+}
+
+bool Box2DBody2D::is_fast_rotation_allowed() const {
+	return in_space() ? b2Body_IsFastRotationAllowed(body_id) : body_def.allowFastRotation;
+}
+
+bool Box2DBody2D::is_contact_recycling_enabled() const {
+	return in_space() ? b2Body_IsContactRecyclingEnabled(body_id) : body_def.enableContactRecycling;
+}
+
 void Box2DBody2D::set_sleep_threshold(float p_value) {
 	body_def.sleepThreshold = to_box2d(p_value);
 	if (in_space()) { b2Body_SetSleepThreshold(body_id, body_def.sleepThreshold); }
@@ -284,6 +318,28 @@ void Box2DBody2D::set_sleep_threshold(float p_value) {
 void Box2DBody2D::set_use_world_sleep_thresholds(bool p_enabled) {
 	use_world_sleep_thresholds = p_enabled;
 	if (in_space()) { b2Body_SetUseWorldSleepThresholds(body_id, p_enabled); }
+}
+
+void Box2DBody2D::set_simulation_enabled(bool p_enabled) {
+	if (body_def.isEnabled == p_enabled) { return; }
+	body_def.isEnabled = p_enabled;
+	sleeping = false;
+	body_def.isAwake = true;
+	if (!p_enabled) {
+		initial_linear_velocity = Vector2();
+		initial_angular_velocity = 0.0f;
+	}
+	if (!in_space()) { return; }
+
+	invalidate_contacts();
+	contacts.clear();
+	if (p_enabled) {
+		b2Body_Enable(body_id);
+	} else {
+		// Box2D drops velocity on transfer but retains accumulated forces in the body sim.
+		b2Body_ClearForces(body_id);
+		b2Body_Disable(body_id);
+	}
 }
 
 void Box2DBody2D::set_sleep_state(bool p_sleeping) {
@@ -368,6 +424,7 @@ void Box2DBody2D::update_contacts() {
 	}
 
 	if (max_contact_count <= 0) {
+		contacts.clear();
 		return;
 	}
 
@@ -381,6 +438,7 @@ void Box2DBody2D::get_contacts(int p_max_count) {
 
 	contacts.clear();
 
+	const bool ignore_speculative = p_max_count < 0 || contact_ignore_speculative;
 	int manifold_count = b2Body_GetContactCapacity(body_id);
 
 	if (p_max_count < 0) {
@@ -407,16 +465,17 @@ void Box2DBody2D::get_contacts(int p_max_count) {
 
 		ERR_FAIL_NULL(other_body);
 
-		// b2ManifoldPoint carries world-oriented anchors; rebuild the world
-		// contact point exactly as the retired point member did.
-		const b2Vec2 contact_base = b2Body_GetTransform(b2Shape_GetBody(box2d_contact.shapeIdA)).p;
+		// Each world-oriented anchor is relative to its body's center of mass.
+		const b2Pos local_center = b2Body_GetWorldCenter(body_id);
+		const b2Pos other_center = b2Body_GetWorldCenter(other_body->get_body_id());
+		const Vector2 normal = to_godot_normalized(box2d_contact.manifold.normal) * (owns_shape_a ? -1 : 1);
 
 		for (int point_index = 0; point_index < box2d_contact.manifold.pointCount; point_index++) {
 			b2ManifoldPoint point = box2d_contact.manifold.points[point_index];
 
 			float depth = -to_godot(point.separation);
 
-			if (contact_ignore_speculative && point.totalNormalImpulse <= 0.0) {
+			if (ignore_speculative && point.totalNormalImpulse <= 0.0) {
 				// contact is speculative
 				continue;
 			}
@@ -428,19 +487,25 @@ void Box2DBody2D::get_contacts(int p_max_count) {
 			Contact contact;
 			contact.body = other_body;
 			contact.normal_impulse = to_godot(point.normalImpulse);
-			contact.local_position = to_godot(b2Add(contact_base, point.anchorA));
-			contact.local_normal = to_godot_normalized(box2d_contact.manifold.normal);
+			// Recycled contacts retain their original anchors while separation
+			// changes. Average the two current estimates of the midpoint, then
+			// separate the surface points along the normal.
+			const Vector2 local_anchor = to_godot(b2OffsetPos(local_center, owns_shape_a ? point.anchorA : point.anchorB));
+			const Vector2 other_anchor = to_godot(b2OffsetPos(other_center, owns_shape_a ? point.anchorB : point.anchorA));
+			const Vector2 midpoint = local_anchor.lerp(other_anchor, 0.5f);
+			const Vector2 half_depth = normal * (0.5f * depth);
+			contact.local_position = midpoint - half_depth;
+			contact.local_velocity = get_velocity_at_point(contact.local_position);
+			contact.local_normal = normal;
 			contact.depth = depth;
 			contact.local_shape = local_shape->get_index();
-			contact.collider_position = other_body->get_transform().get_origin();
+			contact.collider_position = midpoint + half_depth;
 			contact.collider_shape = other_shape->get_index();
 			contact.collider_instance_id = other_body->get_instance_id();
 			contact.collider = other_body->get_rid();
-			contact.collider_velocity = other_body->get_velocity_at_local_point(to_godot(point.anchorB));
+			contact.collider_velocity = other_body->get_velocity_at_point(contact.collider_position);
 
-			Vector2 normal = contact.local_normal;
-			Vector2 tangent = normal.orthogonal();
-			contact.impulse = (normal * point.normalImpulse) + (tangent * point.tangentImpulse);
+			contact.impulse = normal * contact.normal_impulse + normal.orthogonal() * to_godot(point.tangentImpulse);
 
 			contacts.push_back(contact);
 
@@ -459,6 +524,13 @@ int32_t Box2DBody2D::get_contact_count() {
 	ERR_FAIL_COND_V(!in_space(), 0);
 	update_contacts();
 	return contacts.size();
+}
+
+Vector2 Box2DBody2D::get_contact_local_velocity_at_position(int p_contact_idx) {
+	ERR_FAIL_COND_V(!in_space(), Vector2());
+	update_contacts();
+	ERR_FAIL_INDEX_V(p_contact_idx, contacts.size(), Vector2());
+	return contacts[p_contact_idx].local_velocity;
 }
 
 Vector2 Box2DBody2D::get_contact_local_position(int p_contact_idx) {
@@ -564,6 +636,28 @@ void Box2DBody2D::update_mass() {
 		return;
 	}
 
+	if (is_dynamic()) {
+		b2Body_UpdateMassFromShapes(body_id);
+
+		mass_data = b2Body_GetMassData(body_id);
+		// Preserve the mass distribution computed from attachment densities
+		// when replacing that computed mass with the engine's requested mass.
+		if (mass_data.mass > 0.0f) {
+			mass_data.rotationalInertia *= mass / mass_data.mass;
+		}
+		mass_data.mass = mass;
+
+		if (override_inertia) {
+			mass_data.rotationalInertia = to_box2d_squared(inertia);
+		}
+		if (override_center_of_mass) {
+			mass_data.center = to_box2d(center_of_mass);
+		}
+
+		b2Body_SetMassData(body_id, mass_data);
+	}
+
+	// Spring tuning reads get_mass(), so publish the new mass before recalculating it.
 	BodyJointRange range(body_id);
 	for (b2JointId id : range) {
 		Box2DJoint2D *joint = static_cast<Box2DJoint2D *>(b2Joint_GetUserData(id));
@@ -572,29 +666,6 @@ void Box2DBody2D::update_mass() {
 			spring->update_stiffness();
 		}
 	}
-
-	if (!is_dynamic()) {
-		return;
-	}
-
-	b2Body_UpdateMassFromShapes(body_id);
-
-	mass_data = b2Body_GetMassData(body_id);
-	// Native fixtures use a default density; preserve their mass distribution
-	// when replacing that computed mass with the engine's requested mass.
-	if (mass_data.mass > 0.0f) {
-		mass_data.rotationalInertia *= mass / mass_data.mass;
-	}
-	mass_data.mass = mass;
-
-	if (override_inertia) {
-		mass_data.rotationalInertia = to_box2d_squared(inertia);
-	}
-	if (override_center_of_mass) {
-		mass_data.center = to_box2d(center_of_mass);
-	}
-
-	b2Body_SetMassData(body_id, mass_data);
 }
 
 Box2DDirectBodyState2D *Box2DBody2D::get_direct_state() {
@@ -693,6 +764,8 @@ void Box2DBody2D::apply_constant_forces() {
 	}
 
 	if (has_static_velocity()) {
+		// Internal conveyor contacts do not use the reporting cap or speculative filter.
+		queried_contacts = false;
 		get_contacts();
 
 		for (Contact &contact : contacts) {
@@ -794,6 +867,11 @@ void Box2DBody2D::call_force_integration_callback() {
 }
 
 void Box2DBody2D::shapes_changed() {
+	// Fixture removal defers mass updates. Kinematic bodies need fresh motion
+	// extents for sleeping even though their mass stays zero.
+	if (in_space() && b2Body_GetType(body_id) == b2_kinematicBody) {
+		b2Body_UpdateMassFromShapes(body_id);
+	}
 	update_mass();
 }
 
@@ -824,6 +902,8 @@ void Box2DBody2D::on_added_to_space() {
 }
 
 void Box2DBody2D::on_remove_from_space() {
+	invalidate_contacts();
+	contacts.clear();
 	space->remove_body(this);
 	if (in_constant_forces_list) {
 		space->remove_constant_force_body(this);
@@ -870,5 +950,10 @@ void Box2DBody2D::apply_area_overrides(bool p_apply_gravity) {
 
 void Box2DBody2D::set_hit_events_enabled(bool p_enabled) {
 	shape_def.enableHitEvents = p_enabled;
-	if (in_space()) { b2Body_EnableHitEvents(body_id, p_enabled); }
+	if (!in_space()) { return; }
+	for (auto &shape : shapes) {
+		if (!shape.get_events().overridden) {
+			for (b2ShapeId id : shape.get_shape_ids()) { b2Shape_EnableHitEvents(id, p_enabled); }
+		}
+	}
 }

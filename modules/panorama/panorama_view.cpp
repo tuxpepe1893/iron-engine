@@ -742,6 +742,11 @@ bool PanoramaView::_load_layout_into(PanoramaPanelData *p_panel, const String &p
 	bool has_scripts = !doc->script_paths.is_empty() || !doc->inline_scripts.is_empty();
 	if (p_run_scripts && (has_scripts || !ctx)) {
 		ctx = script_host->create_context(p_panel, p_path);
+		if (!ctx) {
+			p_panel->script_context = nullptr;
+			report_error("Could not initialize QuickJS for this layout.", p_path, 0);
+			return false;
+		}
 	}
 	p_panel->script_context = ctx;
 	// The layout's root panel attributes apply to the panel that loads it.
@@ -2086,6 +2091,10 @@ Variant PanoramaView::run_script(const String &p_source) {
 	PanoramaScriptContext *ctx = root->script_context;
 	if (!ctx) {
 		ctx = script_host->create_context(root, layout_path);
+		if (!ctx) {
+			report_error("Could not initialize QuickJS for this script.", layout_path, 0);
+			return Variant();
+		}
 		root->script_context = ctx;
 	}
 	Variant result = script_host->eval(ctx, p_source, "<run_script>");

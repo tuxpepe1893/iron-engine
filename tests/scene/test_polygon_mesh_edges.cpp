@@ -342,6 +342,15 @@ TEST_CASE("[PolygonMesh][Edges] Bevel one box edge") {
 		CHECK(normals_outward(m, Vector3()));
 		CHECK(volume(m) == doctest::Approx(8.0 - d * d));
 	}
+	SUBCASE("Width measured across the bevel") {
+		Ref<PolygonMesh> m = make_box();
+		Vector<int> new_faces;
+		REQUIRE(m->bevel_edges(Vector<Vector2i>({ Vector2i(2, 3) }), d, 1, PolygonMesh::BEVEL_SHAPE_LINEAR, &new_faces, true));
+		REQUIRE(new_faces.size() == 1);
+		CHECK(m->get_face_area(new_faces[0]) == doctest::Approx(2.0 * d));
+		CHECK(find_vertex(m, Vector3(-1, 1 - d / Math::SQRT2, -1)) >= 0);
+		CHECK(is_closed(m));
+	}
 	SUBCASE("Three round segments") {
 		Ref<PolygonMesh> m = make_box();
 		Vector<int> new_faces;

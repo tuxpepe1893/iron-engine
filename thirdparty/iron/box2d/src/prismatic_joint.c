@@ -247,7 +247,7 @@ b2Vec2 b2GetPrismaticJointForce( b2World* world, b2JointSim* base )
 
 	float inv_h = world->inv_h;
 	float perpForce = inv_h * joint->impulse.x;
-	float axialForce = inv_h * ( joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse );
+	float axialForce = inv_h * ( joint->springImpulse + joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse );
 
 	b2Vec2 force = b2Add( b2MulSV( perpForce, perpA ), b2MulSV( axialForce, axisA ) );
 	return force;
@@ -350,6 +350,10 @@ void b2PreparePrismaticJoint( b2JointSim* base, b2StepContext* context )
 	joint->deltaCenter = b2SubPos( bodySimB->center, bodySimA->center );
 
 	joint->springSoftness = b2MakeSoft( joint->hertz, joint->dampingRatio, context->h );
+	if ( base->linearBiasScale > 0.0f )
+	{
+		joint->springSoftness.biasRate *= base->linearBiasScale;
+	}
 
 	if ( context->enableWarmStarting == false )
 	{
@@ -358,6 +362,29 @@ void b2PreparePrismaticJoint( b2JointSim* base, b2StepContext* context )
 		joint->motorImpulse = 0.0f;
 		joint->lowerImpulse = 0.0f;
 		joint->upperImpulse = 0.0f;
+	}
+}
+
+// Iron: share one linear budget between the motor, spring, stops and transverse
+// reaction. The rotational constraint has its own independent impulse.
+static b2Vec2 b2PrismaticLinearImpulse( const b2PrismaticJoint* joint )
+{
+	float axial = joint->springImpulse + joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse;
+	return (b2Vec2){ axial, joint->impulse.x };
+}
+
+static void b2LimitPrismaticImpulse( b2PrismaticJoint* joint, float maxImpulse )
+{
+	b2Vec2 impulse = b2PrismaticLinearImpulse( joint );
+	float magnitude = hypotf( impulse.x, impulse.y );
+	if ( magnitude > maxImpulse )
+	{
+		float scale = maxImpulse / magnitude;
+		joint->springImpulse *= scale;
+		joint->motorImpulse *= scale;
+		joint->lowerImpulse *= scale;
+		joint->upperImpulse *= scale;
+		joint->impulse.x *= scale;
 	}
 }
 
@@ -389,6 +416,10 @@ void b2WarmStartPrismaticJoint( b2JointSim* base, b2StepContext* context )
 	// impulse is applied at anchor point on body B
 	float a1 = b2Cross( b2Add( rA, d ), axisA );
 	float a2 = b2Cross( rB, axisA );
+	if ( base->maxLinearForce < FLT_MAX )
+	{
+		b2LimitPrismaticImpulse( joint, context->h * base->maxLinearForce );
+	}
 	float axialImpulse = joint->springImpulse + joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse;
 
 	// perpendicular constraint
@@ -459,13 +490,25 @@ void b2SolvePrismaticJoint( b2JointSim* base, b2StepContext* context, bool useBi
 	float axialMass = k > 0.0f ? 1.0f / k : 0.0f;
 
 	b2Softness softness = base->constraintSoftness;
+	b2Vec2 previous = base->maxLinearForce < FLT_MAX ? b2PrismaticLinearImpulse( joint ) : b2Vec2_zero;
+	float previousAngular = joint->impulse.y;
+	float biasRate = base->linearBiasRate;
+	if ( useBias && base->maxLinearBias < FLT_MAX )
+	{
+		float axial = joint->enableLimit ? translation - b2ClampFloat( translation, joint->lowerTranslation, joint->upperTranslation ) : 0.0f;
+		float error = hypotf( axial, b2Dot( b2LeftPerp( axisA ), d ) );
+		if ( error * biasRate > base->maxLinearBias )
+		{
+			biasRate = base->maxLinearBias / error;
+		}
+	}
 
 	// spring constraint
 	if ( joint->enableSpring )
 	{
 		// This is a real spring and should be applied even during relax
 		float C = translation - joint->targetTranslation;
-		float bias = joint->springSoftness.biasRate * C;
+		float bias = b2ClampFloat( joint->springSoftness.biasRate * C, -base->maxLinearBias, base->maxLinearBias );
 		float massScale = joint->springSoftness.massScale;
 		float impulseScale = joint->springSoftness.impulseScale;
 
@@ -526,7 +569,7 @@ void b2SolvePrismaticJoint( b2JointSim* base, b2StepContext* context, bool useBi
 				}
 				else if ( useBias )
 				{
-					bias = softness.biasRate * C;
+					bias = biasRate * C;
 					massScale = softness.massScale;
 					impulseScale = softness.impulseScale;
 				}
@@ -573,7 +616,7 @@ void b2SolvePrismaticJoint( b2JointSim* base, b2StepContext* context, bool useBi
 				}
 				else if ( useBias )
 				{
-					bias = softness.biasRate * C;
+					bias = biasRate * C;
 					massScale = softness.massScale;
 					impulseScale = softness.impulseScale;
 				}
@@ -624,7 +667,7 @@ void b2SolvePrismaticJoint( b2JointSim* base, b2StepContext* context, bool useBi
 			C.x = b2Dot( perpA, d );
 			C.y = b2Rot_GetAngle( relQ );
 
-			bias = b2MulSV( softness.biasRate, C );
+			bias = (b2Vec2){ biasRate * C.x, softness.biasRate * C.y };
 			massScale = softness.massScale;
 			impulseScale = softness.impulseScale;
 		}
@@ -656,6 +699,18 @@ void b2SolvePrismaticJoint( b2JointSim* base, b2StepContext* context, bool useBi
 		wA -= iA * LA;
 		vB = b2MulAdd( vB, mB, P );
 		wB += iB * LB;
+	}
+
+	if ( base->maxLinearForce < FLT_MAX )
+	{
+		b2LimitPrismaticImpulse( joint, context->h * base->maxLinearForce );
+		b2Vec2 delta = b2Sub( b2PrismaticLinearImpulse( joint ), previous );
+		float angular = joint->impulse.y - previousAngular;
+		b2Vec2 P = b2Add( b2MulSV( delta.x, axisA ), b2MulSV( delta.y, b2LeftPerp( axisA ) ) );
+		vA = b2MulSub( stateA->linearVelocity, mA, P );
+		wA = stateA->angularVelocity - iA * ( b2Cross( b2Add( d, rA ), P ) + angular );
+		vB = b2MulAdd( stateB->linearVelocity, mB, P );
+		wB = stateB->angularVelocity + iB * ( b2Cross( rB, P ) + angular );
 	}
 
 	B2_ASSERT( b2IsValidVec2( vA ) );

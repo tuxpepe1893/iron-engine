@@ -3,23 +3,17 @@
 
 Box2DGrooveJoint2D::Box2DGrooveJoint2D(const Vector2 &p_a_groove1, const Vector2 &p_a_groove2, const Vector2 &p_b_anchor, Box2DBody2D *p_body_a, Box2DBody2D *p_body_b) :
 		Box2DJoint2D(PhysicsServer2D::JOINT_TYPE_GROOVE, p_body_a, p_body_b) {
-	if (!p_body_a || !p_body_b) {
-		return;
-	}
+	space = (p_body_a ? p_body_a : p_body_b)->get_space();
 
-	ERR_FAIL_COND(!p_body_a->in_space());
-	ERR_FAIL_COND(p_body_a->get_space() != p_body_b->get_space());
-	space = p_body_a->get_space();
-
-	Vector2 point_a_1 = p_body_a->get_transform().affine_inverse().xform(p_a_groove1);
-	Vector2 point_a_2 = p_body_a->get_transform().affine_inverse().xform(p_a_groove2);
+	Vector2 point_a_1 = p_body_a ? p_body_a->get_transform().affine_inverse().xform(p_a_groove1) : p_a_groove1;
+	Vector2 point_a_2 = p_body_a ? p_body_a->get_transform().affine_inverse().xform(p_a_groove2) : p_a_groove2;
 
 	Vector2 anchor_a = point_a_1;
-	Vector2 anchor_b = p_body_b->get_transform().affine_inverse().xform(p_b_anchor);
+	Vector2 anchor_b = p_body_b ? p_body_b->get_transform().affine_inverse().xform(p_b_anchor) : p_b_anchor;
 	Vector2 axis = (point_a_2 - point_a_1).normalized();
 
-	wheel_def.base.bodyIdA = p_body_a->get_body_id();
-	wheel_def.base.bodyIdB = p_body_b->get_body_id();
+	wheel_def.base.bodyIdA = p_body_a ? p_body_a->get_body_id() : space->get_world_anchor();
+	wheel_def.base.bodyIdB = p_body_b ? p_body_b->get_body_id() : space->get_world_anchor();
 	wheel_def.base.localFrameA.p = to_box2d(anchor_a);
 	wheel_def.base.localFrameB.p = to_box2d(anchor_b);
 

@@ -5,6 +5,11 @@
 	</brief_description>
 	<description>
 		A physics joint that restricts the movement of a 3D physics body along an axis relative to another physics body. For example, Body A could be a [StaticBody3D] representing a piston base, while Body B could be a [RigidBody3D] representing the piston head, moving up and down.
+		With Box3D, the joint can also twist about local X. The angular limits are in radians. Equal limits lock the twist at that angle. Set the lower limit above the upper limit or use the full range from -PI to PI to allow free rotation around X. The other two rotational axes stay locked.
+		Box3D tunes the linear and angular stops independently. Each stop uses nonnegative softness, restitution and damping. Softness and restitution saturate at [code]1[/code]. Damping divides the correction and rebound speeds by [code]1 + damping[/code]. For example, restitution [code]0.8[/code] and damping [code]1[/code] return 40% of the incoming speed.
+		Locked axes and impacts slower than [code]0.1[/code] meters per second or radians per second do not bounce.
+		Inside the limits, Box3D applies drag to relative motion along and around the slider axis. The drag rate per second is [code]damping / max(softness, 0.01)[/code]. Set the motion damping to [code]0[/code] for frictionless travel. Box3D stores the motion restitution values for compatibility. Only the limit restitution values affect rebound.
+		The orthogonal settings control how quickly the pivots return to the slider axis and how quickly their axes realign. Box3D scales each correction speed by [code]min(softness, 1) * min(restitution, 1) / (1 + damping)[/code]. A scale of [code]0[/code] leaves existing misalignment in place but still resists further drift.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -28,39 +33,39 @@
 	<members>
 		<member name="angular_limit/damping" type="float" setter="set_param" getter="get_param" default="0.0">
 			The amount of damping of the rotation when the limit is surpassed.
-			A lower damping value allows a rotation initiated by body A to travel to body B slower.
+			In Box3D, higher damping reduces twist rebound and slows correction of an exceeded angular limit.
 		</member>
 		<member name="angular_limit/lower_angle" type="float" setter="set_param" getter="get_param" default="0.0">
 			The lower limit of rotation in the slider.
 		</member>
 		<member name="angular_limit/restitution" type="float" setter="set_param" getter="get_param" default="0.7">
 			The amount of restitution of the rotation when the limit is surpassed.
-			Does not affect damping.
+			In Box3D, [code]0[/code] prevents rebound and [code]1[/code] returns the incoming angular speed before damping.
 		</member>
 		<member name="angular_limit/softness" type="float" setter="set_param" getter="get_param" default="1.0">
-			A factor applied to the all rotation once the limit is surpassed.
-			Makes all rotation slower when between 0 and 1.
+			A factor applied to the rotation once the limit is surpassed.
+			In Box3D, smaller values correct an exceeded twist limit more slowly without affecting swing.
 		</member>
 		<member name="angular_limit/upper_angle" type="float" setter="set_param" getter="get_param" default="0.0">
 			The upper limit of rotation in the slider.
 		</member>
 		<member name="angular_motion/damping" type="float" setter="set_param" getter="get_param" default="1.0">
-			The amount of damping of the rotation in the limits.
+			Resistance to relative twist inside the angular limits.
 		</member>
 		<member name="angular_motion/restitution" type="float" setter="set_param" getter="get_param" default="0.7">
 			The amount of restitution of the rotation in the limits.
 		</member>
 		<member name="angular_motion/softness" type="float" setter="set_param" getter="get_param" default="1.0">
-			A factor applied to the all rotation in the limits.
+			Lower values increase the effect of angular motion damping in Box3D.
 		</member>
 		<member name="angular_ortho/damping" type="float" setter="set_param" getter="get_param" default="1.0">
-			The amount of damping of the rotation across axes orthogonal to the slider.
+			In Box3D, higher values slow the correction of angular misalignment.
 		</member>
 		<member name="angular_ortho/restitution" type="float" setter="set_param" getter="get_param" default="0.7">
-			The amount of restitution of the rotation across axes orthogonal to the slider.
+			In Box3D, higher values restore alignment of the two slider axes more quickly.
 		</member>
 		<member name="angular_ortho/softness" type="float" setter="set_param" getter="get_param" default="1.0">
-			A factor applied to the all rotation across axes orthogonal to the slider.
+			In Box3D, lower values slow the correction of angular misalignment.
 		</member>
 		<member name="linear_limit/damping" type="float" setter="set_param" getter="get_param" default="1.0">
 			The amount of damping that happens once the limit defined by [member linear_limit/lower_distance] and [member linear_limit/upper_distance] is surpassed.
@@ -69,7 +74,7 @@
 			The minimum difference between the pivot points on their X axis before damping happens.
 		</member>
 		<member name="linear_limit/restitution" type="float" setter="set_param" getter="get_param" default="0.7">
-			The amount of restitution once the limits are surpassed. The lower, the more velocity-energy gets lost.
+			The fraction of incoming axial speed returned on impact before damping. Lower values dissipate more energy.
 		</member>
 		<member name="linear_limit/softness" type="float" setter="set_param" getter="get_param" default="1.0">
 			A factor applied to the movement across the slider axis once the limits get surpassed. The lower, the slower the movement.
@@ -78,22 +83,22 @@
 			The maximum difference between the pivot points on their X axis before damping happens.
 		</member>
 		<member name="linear_motion/damping" type="float" setter="set_param" getter="get_param" default="0.0">
-			The amount of damping inside the slider limits.
+			Resistance to sliding inside the linear limits.
 		</member>
 		<member name="linear_motion/restitution" type="float" setter="set_param" getter="get_param" default="0.7">
 			The amount of restitution inside the slider limits.
 		</member>
 		<member name="linear_motion/softness" type="float" setter="set_param" getter="get_param" default="1.0">
-			A factor applied to the movement across the slider axis as long as the slider is in the limits. The lower, the slower the movement.
+			Lower values increase the effect of linear motion damping in Box3D.
 		</member>
 		<member name="linear_ortho/damping" type="float" setter="set_param" getter="get_param" default="1.0">
-			The amount of damping when movement is across axes orthogonal to the slider.
+			In Box3D, higher values slow the correction of sideways displacement.
 		</member>
 		<member name="linear_ortho/restitution" type="float" setter="set_param" getter="get_param" default="0.7">
-			The amount of restitution when movement is across axes orthogonal to the slider.
+			In Box3D, higher values bring the pivots back to the slider axis more quickly.
 		</member>
 		<member name="linear_ortho/softness" type="float" setter="set_param" getter="get_param" default="1.0">
-			A factor applied to the movement across axes orthogonal to the slider.
+			In Box3D, lower values slow the correction of sideways displacement.
 		</member>
 	</members>
 	<constants>
@@ -107,28 +112,28 @@
 			Constant for accessing [member linear_limit/softness]. A factor applied to the movement across the slider axis once the limits get surpassed. The lower, the slower the movement.
 		</constant>
 		<constant name="PARAM_LINEAR_LIMIT_RESTITUTION" value="3" enum="Param">
-			Constant for accessing [member linear_limit/restitution]. The amount of restitution once the limits are surpassed. The lower, the more velocity-energy gets lost.
+			Constant for accessing [member linear_limit/restitution]. The fraction of incoming axial speed returned on impact before damping. Lower values dissipate more energy.
 		</constant>
 		<constant name="PARAM_LINEAR_LIMIT_DAMPING" value="4" enum="Param">
 			Constant for accessing [member linear_limit/damping]. The amount of damping once the slider limits are surpassed.
 		</constant>
 		<constant name="PARAM_LINEAR_MOTION_SOFTNESS" value="5" enum="Param">
-			Constant for accessing [member linear_motion/softness]. A factor applied to the movement across the slider axis as long as the slider is in the limits. The lower, the slower the movement.
+			Constant for accessing [member linear_motion/softness].
 		</constant>
 		<constant name="PARAM_LINEAR_MOTION_RESTITUTION" value="6" enum="Param">
-			Constant for accessing [member linear_motion/restitution]. The amount of restitution inside the slider limits.
+			Constant for accessing [member linear_motion/restitution].
 		</constant>
 		<constant name="PARAM_LINEAR_MOTION_DAMPING" value="7" enum="Param">
-			Constant for accessing [member linear_motion/damping]. The amount of damping inside the slider limits.
+			Constant for accessing [member linear_motion/damping].
 		</constant>
 		<constant name="PARAM_LINEAR_ORTHOGONAL_SOFTNESS" value="8" enum="Param">
-			Constant for accessing [member linear_ortho/softness]. A factor applied to the movement across axes orthogonal to the slider.
+			Constant for accessing [member linear_ortho/softness].
 		</constant>
 		<constant name="PARAM_LINEAR_ORTHOGONAL_RESTITUTION" value="9" enum="Param">
-			Constant for accessing [member linear_motion/restitution]. The amount of restitution when movement is across axes orthogonal to the slider.
+			Constant for accessing [member linear_ortho/restitution].
 		</constant>
 		<constant name="PARAM_LINEAR_ORTHOGONAL_DAMPING" value="10" enum="Param">
-			Constant for accessing [member linear_motion/damping]. The amount of damping when movement is across axes orthogonal to the slider.
+			Constant for accessing [member linear_ortho/damping].
 		</constant>
 		<constant name="PARAM_ANGULAR_LIMIT_UPPER" value="11" enum="Param">
 			Constant for accessing [member angular_limit/upper_angle]. The upper limit of rotation in the slider.
@@ -137,7 +142,7 @@
 			Constant for accessing [member angular_limit/lower_angle]. The lower limit of rotation in the slider.
 		</constant>
 		<constant name="PARAM_ANGULAR_LIMIT_SOFTNESS" value="13" enum="Param">
-			Constant for accessing [member angular_limit/softness]. A factor applied to the all rotation once the limit is surpassed.
+			Constant for accessing [member angular_limit/softness]. A factor applied to the rotation once the limit is surpassed.
 		</constant>
 		<constant name="PARAM_ANGULAR_LIMIT_RESTITUTION" value="14" enum="Param">
 			Constant for accessing [member angular_limit/restitution]. The amount of restitution of the rotation when the limit is surpassed.
@@ -146,22 +151,22 @@
 			Constant for accessing [member angular_limit/damping]. The amount of damping of the rotation when the limit is surpassed.
 		</constant>
 		<constant name="PARAM_ANGULAR_MOTION_SOFTNESS" value="16" enum="Param">
-			Constant for accessing [member angular_motion/softness]. A factor applied to the all rotation in the limits.
+			Constant for accessing [member angular_motion/softness].
 		</constant>
 		<constant name="PARAM_ANGULAR_MOTION_RESTITUTION" value="17" enum="Param">
-			Constant for accessing [member angular_motion/restitution]. The amount of restitution of the rotation in the limits.
+			Constant for accessing [member angular_motion/restitution].
 		</constant>
 		<constant name="PARAM_ANGULAR_MOTION_DAMPING" value="18" enum="Param">
-			Constant for accessing [member angular_motion/damping]. The amount of damping of the rotation in the limits.
+			Constant for accessing [member angular_motion/damping].
 		</constant>
 		<constant name="PARAM_ANGULAR_ORTHOGONAL_SOFTNESS" value="19" enum="Param">
-			Constant for accessing [member angular_ortho/softness]. A factor applied to the all rotation across axes orthogonal to the slider.
+			Constant for accessing [member angular_ortho/softness].
 		</constant>
 		<constant name="PARAM_ANGULAR_ORTHOGONAL_RESTITUTION" value="20" enum="Param">
-			Constant for accessing [member angular_ortho/restitution]. The amount of restitution of the rotation across axes orthogonal to the slider.
+			Constant for accessing [member angular_ortho/restitution].
 		</constant>
 		<constant name="PARAM_ANGULAR_ORTHOGONAL_DAMPING" value="21" enum="Param">
-			Constant for accessing [member angular_ortho/damping]. The amount of damping of the rotation across axes orthogonal to the slider.
+			Constant for accessing [member angular_ortho/damping].
 		</constant>
 		<constant name="PARAM_MAX" value="22" enum="Param">
 			Represents the size of the [enum Param] enum.

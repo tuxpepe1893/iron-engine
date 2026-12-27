@@ -49,7 +49,8 @@ typedef struct b3World b3World;
 // Major recording version is bumped when writers change.
 // Major version 6 widened the body def with the safety factor and (Iron) serializes
 // explicit shape and query filtering policies. Major version 8 added maxSpringTorque.
-#define B3_REC_VERSION_MAJOR 8
+// Major version 9 adds buoyancy and changes wind parameters.
+#define B3_REC_VERSION_MAJOR 9
 
 // Minor tracks op-stream additions that keep the 48 byte header shape.
 // Minor version 7 made the contact body sim locators persistent.
@@ -58,7 +59,11 @@ typedef struct b3World b3World;
 // Minor version 9 adds the isotropic inertia tolerance op.
 // Minor version 10 added the mover and pogo joint ops (0x81-0x8A).
 // Minor version 11 added maxSpringTorque.
-#define B3_REC_VERSION_MINOR 11
+// Minor version 12 adds Iron prismatic twist limits (0xF9).
+// Minor version 13 adds Iron prismatic stop tuning (0xFA).
+// Minor version 14 adds Iron prismatic axis tuning (0xFB).
+// Minor version 15 adds Iron revolute joint tuning (0xFC).
+#define B3_REC_VERSION_MINOR 15
 
 // File header, fixed 48 bytes. Contains the registry locator so the player
 // can load geometry before replaying any ops.

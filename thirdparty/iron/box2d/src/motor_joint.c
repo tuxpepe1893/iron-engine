@@ -247,6 +247,10 @@ void b2PrepareMotorJoint( b2JointSim* base, b2StepContext* context )
 	b2Vec2 rB = joint->frameB.p;
 
 	joint->linearSpring = b2MakeSoft( joint->linearHertz, joint->linearDampingRatio, context->h );
+	if ( base->linearBiasScale > 0.0f )
+	{
+		joint->linearSpring.biasRate *= base->linearBiasScale;
+	}
 	joint->angularSpring = b2MakeSoft( joint->angularHertz, joint->angularDampingRatio, context->h );
 
 	b2Mat22 kl;
@@ -290,6 +294,22 @@ void b2PrepareMotorJoint( b2JointSim* base, b2StepContext* context )
 	}
 }
 
+// Share the generic joint force budget between the two linear drives.
+// Keep the individual force limits intact, even for opposing commands.
+static b2Vec2 b2LimitMotorImpulse( b2MotorJoint* joint, float maxImpulse )
+{
+	b2Vec2 impulse = b2Add( joint->linearVelocityImpulse, joint->linearSpringImpulse );
+	float length = hypotf( impulse.x, impulse.y );
+	if ( length > maxImpulse )
+	{
+		float scale = maxImpulse / length;
+		joint->linearVelocityImpulse = b2MulSV( scale, joint->linearVelocityImpulse );
+		joint->linearSpringImpulse = b2MulSV( scale, joint->linearSpringImpulse );
+		impulse = b2Add( joint->linearVelocityImpulse, joint->linearSpringImpulse );
+	}
+	return impulse;
+}
+
 void b2WarmStartMotorJoint( b2JointSim* base, b2StepContext* context )
 {
 	B2_ASSERT( base->type == b2_motorJoint );
@@ -310,7 +330,9 @@ void b2WarmStartMotorJoint( b2JointSim* base, b2StepContext* context )
 	b2Vec2 rA = b2RotateVector( stateA->deltaRotation, joint->frameA.p );
 	b2Vec2 rB = b2RotateVector( stateB->deltaRotation, joint->frameB.p );
 
-	b2Vec2 linearImpulse = b2Add( joint->linearVelocityImpulse, joint->linearSpringImpulse );
+	b2Vec2 linearImpulse = base->maxLinearForce < FLT_MAX
+							   ? b2LimitMotorImpulse( joint, context->h * base->maxLinearForce )
+							   : b2Add( joint->linearVelocityImpulse, joint->linearSpringImpulse );
 	float angularImpulse = joint->angularVelocityImpulse + joint->angularSpringImpulse;
 
 	if ( stateA->flags & b2_dynamicFlag )
@@ -389,6 +411,10 @@ void b2SolveMotorJoint( b2JointSim* base, b2StepContext* context )
 	b2Vec2 rA = b2RotateVector( stateA->deltaRotation, joint->frameA.p );
 	b2Vec2 rB = b2RotateVector( stateB->deltaRotation, joint->frameB.p );
 
+	b2Vec2 previous = base->maxLinearForce < FLT_MAX ? b2Add( joint->linearVelocityImpulse, joint->linearSpringImpulse ) : b2Vec2_zero;
+	float angularA = wA;
+	float angularB = wB;
+
 	// linear spring
 	if ( joint->maxSpringForce > 0.0f && joint->linearHertz > 0.0f )
 	{
@@ -396,7 +422,7 @@ void b2SolveMotorJoint( b2JointSim* base, b2StepContext* context )
 		b2Vec2 dcB = stateB->deltaPosition;
 		b2Vec2 c = b2Add( b2Add( b2Sub( dcB, dcA ), b2Sub( rB, rA ) ), joint->deltaCenter );
 
-		b2Vec2 bias = b2MulSV( joint->linearSpring.biasRate, c );
+		b2Vec2 bias = b2LimitJointVector( b2MulSV( joint->linearSpring.biasRate, c ), base->maxLinearBias );
 		float massScale = joint->linearSpring.massScale;
 		float impulseScale = joint->linearSpring.impulseScale;
 
@@ -462,6 +488,15 @@ void b2SolveMotorJoint( b2JointSim* base, b2StepContext* context )
 		wA -= iA * b2Cross( rA, impulse );
 		vB = b2MulAdd( vB, mB, impulse );
 		wB += iB * b2Cross( rB, impulse );
+	}
+
+	if ( base->maxLinearForce < FLT_MAX )
+	{
+		b2Vec2 delta = b2Sub( b2LimitMotorImpulse( joint, context->h * base->maxLinearForce ), previous );
+		vA = b2MulSub( stateA->linearVelocity, mA, delta );
+		vB = b2MulAdd( stateB->linearVelocity, mB, delta );
+		wA = angularA - iA * b2Cross( rA, delta );
+		wB = angularB + iB * b2Cross( rB, delta );
 	}
 
 	if ( stateA->flags & b2_dynamicFlag )

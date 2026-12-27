@@ -74,6 +74,7 @@ B2_REC_OP( 0x3A, BodyEnableContactRecycling, RET_NONE, ARG( BODYID, body ) ARG( 
 B2_REC_OP( 0x3B, BodyEnableContactEvents, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
 B2_REC_OP( 0x3C, BodyEnableHitEvents, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
 B2_REC_OP( 0x3D, BodySetSafetyFactor, RET_NONE, ARG( BODYID, body ) ARG( F32, value ) )
+B2_REC_OP( 0x3E, BodySetAllowFastRotation, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
 
 // Shape create/destroy
 B2_REC_OP( 0x40, CreateCircleShape, RET_SHAPEID, ARG( BODYID, body ) ARG( SHAPEDEF, def ) ARG( CIRCLE, circle ) )
@@ -208,6 +209,7 @@ B2_REC_OP( 0xD7, WheelJointSetMaxMotorTorque, RET_NONE, ARG( JOINTID, joint ) AR
 // Motion lock joint
 B2_REC_OP( 0xD8, CreateMotionLockJoint, RET_JOINTID, ARG( WORLDID, world ) ARG( MOTIONLOCKJOINTDEF, def ) )
 B2_REC_OP( 0xD9, MotionLockJointEnableLinearLock, RET_NONE, ARG( JOINTID, joint ) ARG( I32, axis ) ARG( BOOL, flag ) )
+B2_REC_OP( 0xDB, MotionLockJointEnableAngularLock, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, flag ) )
 
 // Revolute joint, continued
 B2_REC_OP( 0xDA, RevoluteJointSetMaxSpringTorque, RET_NONE, ARG( JOINTID, joint ) ARG( F32, torque ) )

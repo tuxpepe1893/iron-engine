@@ -239,6 +239,14 @@ typedef struct b3ParallelJoint
 	b3Softness softness;
 } b3ParallelJoint;
 
+// Trailing, zero-initialized stop settings preserve the original rigid, non-bouncing response.
+typedef struct b3PrismaticStop
+{
+	float correctionLoss;
+	float restitution;
+	float bounceSpeed;
+} b3PrismaticStop;
+
 typedef struct b3PrismaticJoint
 {
 	b3Vec2 perpImpulse;
@@ -254,6 +262,8 @@ typedef struct b3PrismaticJoint
 	float targetTranslation;
 	float lowerTranslation;
 	float upperTranslation;
+	float lowerTwist;
+	float upperTwist;
 
 	int indexA;
 	int indexB;
@@ -263,13 +273,22 @@ typedef struct b3PrismaticJoint
 	b3Vec3 perpAxisY;
 	b3Vec3 perpAxisZ;
 	b3Vec3 deltaCenter;
-	float deltaAngle;
+	float dragImpulse;
 	b3Matrix3 rotationMass;
 	b3Softness springSoftness;
 
 	bool enableSpring;
 	bool enableLimit;
 	bool enableMotor;
+
+	b3PrismaticStop linearStop;
+	b3PrismaticStop angularStop;
+	float linearDrag;
+	float angularDrag;
+	// Store normalized loss in the remaining joint union space. Zero-initialized
+	// snapshots recover the original full perpendicular alignment.
+	uint16_t linearAlignmentLoss;
+	uint16_t angularAlignmentLoss;
 } b3PrismaticJoint;
 
 typedef struct b3RevoluteJoint
@@ -304,6 +323,14 @@ typedef struct b3RevoluteJoint
 	bool enableSpring;
 	bool enableMotor;
 	bool enableLimit;
+
+	// Iron hinge controls. Zero-filled joints from prior snapshots retain native tuning.
+	bool hasTuning;
+	float frameBiasScale;
+	float limitBiasScale;
+	float limitStiffness;
+	float limitRelaxation;
+	b3Softness limitSoftness;
 } b3RevoluteJoint;
 
 typedef struct b3SphericalJoint

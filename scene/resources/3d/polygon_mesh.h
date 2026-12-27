@@ -380,6 +380,8 @@ public:
 	void dissolve_edges(const Vector<Vector2i> &p_edges);
 	// Chamfer or round the edges (s&box BevelEdges). Segments >= 1.
 	bool bevel_edges(const Vector<Vector2i> &p_edges, real_t p_distance, int p_segments = 1, BevelShape p_shape = BEVEL_SHAPE_LINEAR, Vector<int> *r_new_faces = nullptr);
+	// True measures across the bevel strip instead of along the adjoining faces.
+	bool bevel_edges(const Vector<Vector2i> &p_edges, real_t p_distance, int p_segments, BevelShape p_shape, Vector<int> *r_new_faces, bool p_measure_width);
 	// Connect two open edge chains with quads (s&box BridgeEdges). Steps >= 1 inserts intermediate rows.
 	bool bridge_edges(const Vector<Vector2i> &p_edges_a, const Vector<Vector2i> &p_edges_b, int p_steps = 1, Vector<int> *r_new_faces = nullptr);
 	// Extrude open (border) edges outward in the face plane (s&box ExtendEdges).

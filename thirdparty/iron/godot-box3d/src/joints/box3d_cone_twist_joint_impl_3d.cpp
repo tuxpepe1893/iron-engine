@@ -3,7 +3,7 @@
 #include <box3d/box3d.h>
 
 Box3DConeTwistJointImpl3D::Box3DConeTwistJointImpl3D(Box3DBodyImpl3D* p_body_a, Box3DBodyImpl3D* p_body_b, const Transform3D& p_frame_a, const Transform3D& p_frame_b) :
-		Box3DJointImpl3D(p_body_a, p_body_b, p_frame_a, p_frame_b) {}
+		Box3DSphericalJointImpl3D(p_body_a, p_body_b, p_frame_a, p_frame_b) {}
 
 b3JointId Box3DConeTwistJointImpl3D::_create_joint_id(b3WorldId p_world_id, b3BodyId p_body_a, b3BodyId p_body_b, b3Transform p_frame_a, b3Transform p_frame_b) {
 	b3SphericalJointDef def = b3DefaultSphericalJointDef();
@@ -11,12 +11,9 @@ b3JointId Box3DConeTwistJointImpl3D::_create_joint_id(b3WorldId p_world_id, b3Bo
 	def.base.constraintDampingRatio = (float)(2.0 * MAX(params[4], real_t(0)));
 	def.base.bodyIdA = p_body_a;
 	def.base.bodyIdB = p_body_b;
-	// Godot's cone points along local X; Box3D's cone points along local Z.
-	const b3Quat remap = b3MakeQuatFromAxisAngle(b3Vec3{0.0f, 1.0f, 0.0f}, 0.5f * (float)Math::PI);
-	p_frame_a.q = b3MulQuat(p_frame_a.q, remap);
-	p_frame_b.q = b3MulQuat(p_frame_b.q, remap);
 	def.base.localFrameA = p_frame_a;
 	def.base.localFrameB = p_frame_b;
+	configure_drive(def);
 	def.enableConeLimit = params[0] >= 0.0 && params[0] < Math::PI;
 	def.coneAngle = (float)CLAMP(params[0], 0.0, Math::PI);
 	// A span >= pi allows a full turn.
@@ -34,6 +31,7 @@ void Box3DConeTwistJointImpl3D::set_param(Param p_param, real_t p_value) {
 	if (!has_joint_id()) {
 		return;
 	}
+	b3Joint_WakeBodies(get_joint_id());
 	if (p_param == PhysicsServer3D::CONE_TWIST_JOINT_SWING_SPAN) {
 		b3SphericalJoint_SetConeLimit(get_joint_id(), (float)CLAMP(p_value, 0.0, Math::PI));
 		b3SphericalJoint_EnableConeLimit(get_joint_id(), p_value >= 0.0 && p_value < Math::PI);

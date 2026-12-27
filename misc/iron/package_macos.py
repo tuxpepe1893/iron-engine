@@ -92,6 +92,8 @@ exec "$bin/iron-engine" "$@"
     iron_cli = macos / "iron"
     shutil.copy2(ROOT / "misc/iron/cli/iron", iron_cli)
     iron_cli.chmod(0o755)
+    shutil.copy2(ROOT / "misc/iron/cli/iron_sbox.py", macos / "iron_sbox.py")
+    shutil.copytree(ROOT / "misc/iron/examples/peg_drop", macos / "examples/peg_drop", dirs_exist_ok=True)
     plist = dict(
         # LaunchServices must launch the native editor directly. A shell entry
         # point breaks the new-instance handoff from the project manager.

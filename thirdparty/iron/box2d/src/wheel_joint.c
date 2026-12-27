@@ -272,6 +272,10 @@ void b2PrepareWheelJoint( b2JointSim* base, b2StepContext* context )
 	joint->axialMass = ka > 0.0f ? 1.0f / ka : 0.0f;
 
 	joint->springSoftness = b2MakeSoft( joint->hertz, joint->dampingRatio, context->h );
+	if ( base->linearBiasScale > 0.0f )
+	{
+		joint->springSoftness.biasRate *= base->linearBiasScale;
+	}
 
 	float km = iA + iB;
 	joint->motorMass = km > 0.0f ? 1.0f / km : 0.0f;
@@ -283,6 +287,27 @@ void b2PrepareWheelJoint( b2JointSim* base, b2StepContext* context )
 		joint->motorImpulse = 0.0f;
 		joint->lowerImpulse = 0.0f;
 		joint->upperImpulse = 0.0f;
+	}
+}
+
+// A groove has a transverse reaction and, at either endpoint, an axial one.
+// Their vector sum must stay within a single force budget.
+static b2Vec2 b2WheelImpulse( const b2WheelJoint* joint )
+{
+	return (b2Vec2){ joint->springImpulse + joint->lowerImpulse - joint->upperImpulse, joint->perpImpulse };
+}
+
+static void b2LimitWheelImpulse( b2WheelJoint* joint, float maxImpulse )
+{
+	b2Vec2 impulse = b2WheelImpulse( joint );
+	float magnitude = hypotf( impulse.x, impulse.y );
+	if ( magnitude > maxImpulse )
+	{
+		float scale = maxImpulse / magnitude;
+		joint->springImpulse *= scale;
+		joint->lowerImpulse *= scale;
+		joint->upperImpulse *= scale;
+		joint->perpImpulse *= scale;
 	}
 }
 
@@ -316,6 +341,10 @@ void b2WarmStartWheelJoint( b2JointSim* base, b2StepContext* context )
 	float s1 = b2Cross( b2Add( d, rA ), perpA );
 	float s2 = b2Cross( rB, perpA );
 
+	if ( base->maxLinearForce < FLT_MAX )
+	{
+		b2LimitWheelImpulse( joint, context->h * base->maxLinearForce );
+	}
 	float axialImpulse = joint->springImpulse + joint->lowerImpulse - joint->upperImpulse;
 
 	b2Vec2 P = b2Add( b2MulSV( axialImpulse, axisA ), b2MulSV( joint->perpImpulse, perpA ) );
@@ -385,12 +414,28 @@ void b2SolveWheelJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 		wB += iB * impulse;
 	}
 
+	b2Vec2 previousImpulse = base->maxLinearForce < FLT_MAX ? b2WheelImpulse( joint ) : b2Vec2_zero;
+	float motorWA = wA, motorWB = wB;
+
+	// Limit the speed of the full positional correction at a groove endpoint.
+	// Speculative (not yet violated) limits retain their normal stopping distance.
+	float biasRate = base->linearBiasRate;
+	if ( useBias && base->maxLinearBias < FLT_MAX )
+	{
+		float axial = joint->enableLimit ? translation - b2ClampFloat( translation, joint->lowerTranslation, joint->upperTranslation ) : 0.0f;
+		float error = hypotf( axial, b2Dot( b2LeftPerp( axisA ), d ) );
+		if ( error * biasRate > base->maxLinearBias )
+		{
+			biasRate = base->maxLinearBias / error;
+		}
+	}
+
 	// spring constraint
 	if ( joint->enableSpring )
 	{
 		// This is a real spring and should be applied even during relax
 		float C = translation;
-		float bias = joint->springSoftness.biasRate * C;
+		float bias = b2ClampFloat( joint->springSoftness.biasRate * C, -base->maxLinearBias, base->maxLinearBias );
 		float massScale = joint->springSoftness.massScale;
 		float impulseScale = joint->springSoftness.impulseScale;
 
@@ -424,7 +469,7 @@ void b2SolveWheelJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 			}
 			else if ( useBias )
 			{
-				bias = base->constraintSoftness.biasRate * C;
+				bias = biasRate * C;
 				massScale = base->constraintSoftness.massScale;
 				impulseScale = base->constraintSoftness.impulseScale;
 			}
@@ -462,7 +507,7 @@ void b2SolveWheelJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 			}
 			else if ( useBias )
 			{
-				bias = base->constraintSoftness.biasRate * C;
+				bias = biasRate * C;
 				massScale = base->constraintSoftness.massScale;
 				impulseScale = base->constraintSoftness.impulseScale;
 			}
@@ -496,7 +541,7 @@ void b2SolveWheelJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 		if ( useBias )
 		{
 			float C = b2Dot( perpA, d );
-			bias = base->constraintSoftness.biasRate * C;
+			bias = biasRate * C;
 			massScale = base->constraintSoftness.massScale;
 			impulseScale = base->constraintSoftness.impulseScale;
 		}
@@ -516,6 +561,17 @@ void b2SolveWheelJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 		wA -= iA * LA;
 		vB = b2MulAdd( vB, mB, P );
 		wB += iB * LB;
+	}
+
+	if ( base->maxLinearForce < FLT_MAX )
+	{
+		b2LimitWheelImpulse( joint, context->h * base->maxLinearForce );
+		b2Vec2 delta = b2Sub( b2WheelImpulse( joint ), previousImpulse );
+		b2Vec2 P = b2Add( b2MulSV( delta.x, axisA ), b2MulSV( delta.y, b2LeftPerp( axisA ) ) );
+		vA = b2MulSub( stateA->linearVelocity, mA, P );
+		wA = motorWA - iA * b2Cross( b2Add( d, rA ), P );
+		vB = b2MulAdd( stateB->linearVelocity, mB, P );
+		wB = motorWB + iB * b2Cross( rB, P );
 	}
 
 	if ( stateA->flags & b2_dynamicFlag )

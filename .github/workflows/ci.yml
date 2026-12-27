@@ -79,6 +79,9 @@ jobs:
         with:
           dotnet-version: "11.0.x"
 
+      - name: Verify SDK selection against global.json
+        run: dotnet --version
+
       - name: Install Linux build dependencies
         if: matrix.is_linux
         run: |
@@ -119,11 +122,32 @@ jobs:
         run: |
           "${{ matrix.binary }}" --headless --test
 
+      - name: Test the packaged C# SDK and default physics servers
+        run: python3 misc/iron/run_smoke.py --engine "${{ matrix.binary }}"
+
+      - name: Check physics bindings against the live API
+        if: matrix.is_linux && matrix.arch == 'x86_64'
+        run: |
+          python3 misc/iron/test_physics_api.py
+          python3 misc/iron/physics_api.py --engine "${{ matrix.binary }}"
+
+      - name: Exercise gameplay, physics stability and inventory migration
+        if: matrix.is_linux && matrix.arch == 'x86_64'
+        shell: bash
+        env:
+          IRON_EDITOR: ${{ matrix.binary }}
+        run: |
+          ulimit -s 65536
+          python3 modules/mono/tests/gameplay/run.py --engine "$IRON_EDITOR"
+          python3 misc/iron/run_stability.py --engine "$IRON_EDITOR" --report bin/stability/report.json
+          python3 misc/iron/test_networking.py --engine "$IRON_EDITOR" --suite inventory --timeout 400
+
       - name: Run C# test suites
         shell: bash
         env:
           DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
         run: |
+          dotnet run --project modules/mono/editor/GodotTools/GodotTools.Tests
           dotnet test modules/mono/editor/Godot.NET.Sdk/Godot.SourceGenerators.Tests/Godot.SourceGenerators.Tests.csproj --nologo
           for proj in \
             modules/mono/tests/Iron.HotReload.Tests/Iron.HotReload.Tests.csproj \

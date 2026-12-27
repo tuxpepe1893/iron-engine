@@ -494,7 +494,10 @@ internal sealed partial class NetworkSystem
             var author = AuthorOf(networkObject, info.Member);
             if (!acceptAll && author != source.Id)
                 continue;
-            if (skipLocallyAuthored && author == LocalConnection.Id)
+            // BecomeHostCore has already made us the host. The departing host still authored
+            // the final FromHost and unowned slots. Preserve only our own newer owner edits.
+            bool inheritedHostSlot = _applyingHandoff && (info.Member.IsFromHost || networkObject.OwnerId == Guid.Empty);
+            if (skipLocallyAuthored && author == LocalConnection.Id && !inheritedHostSlot)
                 continue;
             info.Interpolation?.Clear();
             ApplySlotValue(networkObject, info, value);

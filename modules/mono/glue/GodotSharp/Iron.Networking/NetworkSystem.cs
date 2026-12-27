@@ -266,6 +266,9 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
     public void Tick()
     {
         using var scope = Push();
+        // This poll can only establish how long the host was silent at its start.
+        // Scene loads and callbacks may block while more heartbeats queue up.
+        double pollStarted = World.Now;
         _transport?.Poll();
         ProcessDeferred();
         double now = World.Now;
@@ -292,7 +295,7 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
         }
         else
         {
-            CheckHostTimeout(now);
+            CheckHostTimeout(pollStarted);
         }
     }
 
@@ -587,16 +590,19 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
     void INetTransportListener.OnPacket(int peerId, byte[] data)
     {
         using var scope = Push();
-        // Any packet from the host, even one held back below, shows it is alive.
-        if (!IsHost)
-            _lastHostPacket = World.Now;
         // Hold messages back while the host's content installs or its scene loads; downloads keep flowing.
         if (!IsHost && (World.IsLoadingScene || _joinContentPending || _deferred.Count > 0) && !(data.Length > 0 && IsImmediateClientMessage(data[0])))
         {
+            _lastHostPacket = World.Now;
             _deferred.Enqueue((peerId, data));
             return;
         }
+        var clientTransport = IsHost ? null : _transport;
         HandlePacket(peerId, data);
+        // SceneTree can dispatch packets before Tick. A slow local handler must not
+        // consume the timeout, and a handler can also replace the session entirely.
+        if (clientTransport != null && ReferenceEquals(clientTransport, _transport))
+            _lastHostPacket = World.Now;
     }
 
     void INetTransportListener.OnConnectedToServer()
@@ -689,8 +695,6 @@ internal sealed partial class NetworkSystem : INetTransportListener, INetworkSes
                 RejectPeer(peerId, "The lobby is changing host, try again in a moment");
             return;
         }
-        if (!IsHost)
-            _lastHostPacket = World.Now;
         Connection? source;
         if (IsHost)
         {

@@ -421,11 +421,7 @@ void b2CreateContact( b2World* world, b2Shape* shapeA, b2Shape* shapeB )
 	contactSim->manifold = (b2Manifold){ 0 };
 
 	// These also get updated in the narrow phase, but these are needed for first touch.
-	// Iron extension: per-world material callbacks with context override the legacy mixer.
-	contactSim->friction = b2MixFrictionContext( world, shapeA->material.friction, shapeA->material.userMaterialId,
-										  shapeB->material.friction, shapeB->material.userMaterialId );
-	contactSim->restitution = b2MixRestitutionContext( world, shapeA->material.restitution, shapeA->material.userMaterialId,
-												shapeB->material.restitution, shapeB->material.userMaterialId );
+	b2MixSurfacePair( world, &shapeA->material, &shapeB->material, &contactSim->friction, &contactSim->restitution );
 
 	contactSim->tangentSpeed = 0.0f;
 	contactSim->simFlags = contact->flags;
@@ -647,11 +643,7 @@ bool b2UpdateContact( b2World* world, b2ContactSim* contactSim, b2Shape* shapeA,
 	}
 
 	// Keep these updated in case the values on the shapes are modified
-	// Iron extension: per-world material callbacks with context override the legacy mixer.
-	contactSim->friction = b2MixFrictionContext( world, shapeA->material.friction, shapeA->material.userMaterialId,
-										  shapeB->material.friction, shapeB->material.userMaterialId );
-	contactSim->restitution = b2MixRestitutionContext( world, shapeA->material.restitution, shapeA->material.userMaterialId,
-												shapeB->material.restitution, shapeB->material.userMaterialId );
+	b2MixSurfacePair( world, &shapeA->material, &shapeB->material, &contactSim->friction, &contactSim->restitution );
 
 	if ( shapeA->material.rollingResistance > 0.0f || shapeB->material.rollingResistance > 0.0f )
 	{

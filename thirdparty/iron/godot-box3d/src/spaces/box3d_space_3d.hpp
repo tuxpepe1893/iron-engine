@@ -14,6 +14,8 @@
 
 using namespace godot;
 
+struct b3Recording;
+struct b3RecPlayer;
 class Box3DAreaImpl3D;
 class Box3DBodyImpl3D;
 class Box3DPhysicsDirectSpaceState3D;
@@ -33,6 +35,7 @@ class Box3DSpace3D {
 	uint64_t last_step_thread_id = 0;
 
 public:
+	Array get_sensor_visitors(const Box3DAreaImpl3D *p_area, b3ShapeId p_sensor, int p_limit) const;
 	bool set_execution_mode(int32_t p_mode);
 	int32_t get_execution_mode() const { return managed_serial ? 1 : 0; }
 	uint64_t get_last_step_thread_id() const { return last_step_thread_id; }
@@ -40,6 +43,19 @@ public:
 	void set_substeps(int p_value) { substeps = p_value; }
 	Vector3 get_contact_tuning() const { return contact_tuning; }
 	void set_contact_tuning(const Vector3 &p_value);
+	using MaterialPair = std::pair<uint64_t, uint64_t>;
+	static MaterialPair pair_key(uint64_t a, uint64_t b) { return a < b ? MaterialPair(a, b) : MaterialPair(b, a); }
+	// The main thread updates these only outside a step. Worker callbacks use const access.
+	using MaterialPairs = std::map<MaterialPair, Vector2>;
+	MaterialPairs material_pairs;
+	static bool configure_material_mixers(b3WorldId p_world, MaterialPairs *p_pairs);
+
+	bool start_recording();
+	bool stop_recording();
+	bool clear_recording();
+	b3RecPlayer *get_replay_player();
+	Dictionary get_recording_info();
+
 	explicit Box3DSpace3D();
 
 	~Box3DSpace3D();
@@ -69,6 +85,43 @@ public:
 
 	float get_last_step() const { return last_step; }
 	bool is_locked() const { return locked; }
+
+	struct JointEvent {
+		RID joint;
+		b3JointId native_id;
+		Vector3 force, torque;
+	};
+	const LocalVector<JointEvent> &get_joint_events() const { return joint_events; }
+
+	// Store identities only. Never retain native handles or owner pointers after a step.
+	struct SensorIdentity {
+		RID area, visitor;
+		uint64_t sensor_generation = 0, visitor_generation = 0;
+		uint64_t area_instance_id = 0, visitor_instance_id = 0;
+		uint64_t begin_step = 0;
+		bool visitor_is_area = false;
+	};
+	struct SensorEvent {
+		SensorIdentity pair;
+		uint64_t step;
+		bool began;
+	};
+	const LocalVector<SensorEvent> &get_sensor_events() const { return sensor_events; }
+
+	struct ContactPair {
+		uint64_t contact_id, begin_step;
+		RID body_a, body_b;
+		uint64_t generation_a, generation_b;
+		uint64_t instance_id_a, instance_id_b;
+		uint64_t material_a, material_b;
+	};
+	struct ContactEvent {
+		ContactPair pair;
+		uint64_t step;
+		bool began;
+	};
+	const LocalVector<ContactEvent> &get_contact_events() const { return contact_events; }
+	const HashMap<uint64_t, ContactPair> &get_touching_pairs() const { return touching_pairs; }
 
 	struct ContactHitEvent {
 		RID body_a, body_b;
@@ -128,11 +181,29 @@ public:
 	AreaOverrides compute_area_overrides(Box3DBodyImpl3D* p_body) const;
 
 private:
+	bool recording_active = false;
+	int32_t recording_bytes = 0;
+	int32_t recorded_frames = 0;
+	b3Recording *recording = nullptr;
+	b3RecPlayer *player = nullptr;
+	MaterialPairs replay_material_pairs;
+
 	PackedVector3Array debug_contacts;
 	int debug_contact_count = 0;
 	LocalVector<BodyMotionEvent> body_motion_events;
+	LocalVector<JointEvent> joint_events;
 	LocalVector<ContactHitEvent> contact_hit_events;
+	uint64_t contact_step = 0;
+	HashMap<uint64_t, ContactPair> touching_pairs;
+	LocalVector<ContactEvent> contact_events;
+	void _pull_contact_events(const struct b3ContactEvents &p_contacts);
+	// Removals can happen outside a step, even after monitor callbacks are flushed.
+	LocalVector<SensorEvent> sensor_events;
+	LocalVector<SensorIdentity> sensor_exits;
+	SensorIdentity _begin_overlap(Box3DAreaImpl3D *p_area, int p_local, Box3DShapedObjectImpl3D *p_other, int p_index, bool p_is_area);
+
 	struct PendingAreaEvent {
+		SensorIdentity identity;
 		RID area_rid;
 		bool other_is_area = false;
 		int32_t other_shape = 0;
@@ -157,6 +228,7 @@ private:
 	};
 
 	struct SensorPair {
+		SensorIdentity identity;
 		RID area;
 		RID other;
 		uint64_t other_instance_id = 0;

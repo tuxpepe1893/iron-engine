@@ -475,6 +475,11 @@ def generate_sdk_package_versions():
 
     import version
 
+    # The public Godot SDK uses the same package IDs. Keep its NuGet cache
+    # entries distinct from Iron builds even when the upstream API is stable.
+    separator = "-" if version_status == "stable" else "."
+    godotsharp_version_str += f"{separator}iron.{version.iron_version}"
+
     version_defines = (
         [
             f"GODOT{version.major}",
@@ -607,7 +612,13 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(description="Builds all Iron Engine .NET solutions")
-    parser.add_argument("--godot-output-dir", type=str, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--godot-output-dir", type=str)
+    mode.add_argument(
+        "--generate-sdk-metadata-only",
+        action="store_true",
+        help="Generate package versions and source generator constants for standalone managed tests.",
+    )
     parser.add_argument(
         "--dev-debug",
         action="store_true",
@@ -630,6 +641,10 @@ def main():
     parser.add_argument("--no-documentation", action="store_true", help="Do not generate or copy XML API documentation")
 
     args = parser.parse_args()
+
+    if args.generate_sdk_metadata_only:
+        generate_sdk_package_versions()
+        return
 
     this_script_dir = os.path.dirname(os.path.realpath(__file__))
     module_dir = os.path.abspath(os.path.join(this_script_dir, os.pardir))

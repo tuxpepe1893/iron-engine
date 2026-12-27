@@ -34,11 +34,20 @@
 		<member name="contact_damping_ratio" type="float" setter="set_contact_damping_ratio" getter="get_contact_damping_ratio" default="10.0">
 			Damping ratio of the contact constraint. Higher values remove oscillation when bodies are pushed out of overlap.
 		</member>
+		<member name="contact_default_bias" type="float" setter="set_contact_default_bias" getter="get_contact_default_bias" default="0.8">
+			Scale of the contact correction. A value of [code]0.8[/code] uses the native correction strength.
+		</member>
 		<member name="contact_hertz" type="float" setter="set_contact_hertz" getter="get_contact_hertz" default="30.0">
 			Stiffness of the contact constraint, as a frequency in hertz.
 		</member>
+		<member name="contact_max_separation" type="float" setter="set_contact_max_separation" getter="get_contact_max_separation" default="0.05">
+			Maximum separation, in meters, at which a contact may be retained.
+		</member>
 		<member name="contact_push_speed" type="float" setter="set_contact_push_speed" getter="get_contact_push_speed" default="3.0">
 			Maximum speed, in meters per second, at which overlapping bodies are pushed apart.
+		</member>
+		<member name="contact_recycle_radius" type="float" setter="set_contact_recycle_radius" getter="get_contact_recycle_radius" default="0.01">
+			Distance, in meters, within which the solver can reuse contact data.
 		</member>
 		<member name="continuous_enabled" type="bool" setter="set_continuous_enabled" getter="get_continuous_enabled" default="true">
 			If [code]true[/code], fast bodies use continuous collision detection so they do not tunnel through thin shapes.

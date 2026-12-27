@@ -1,6 +1,6 @@
 // Portions Copyright (c) 2025 Facepunch Studios Ltd. MIT License.
 // Behavior derived from Facepunch/sbox-public engine/Sandbox.Hotload/Upgraders/SpecialCases (ListUpgrader,
-// DictionaryUpgrader, SetUpgrader, ConcurrentQueueUpgrader, WeakReferenceUpgrader, KeyedCollectionUpgrader) @ d8a8c6ce,
+// DictionaryUpgrader, SetUpgrader, ConcurrentQueueUpgrader, WeakReferenceUpgrader, KeyedCollectionUpgrader) @ 41ce7bed,
 // rewritten for Iron Engine's copy-based migration: a container that holds replaced objects is rebuilt through its
 // public API (so its internal hashing and ordering invariants hold) and never modified in place.
 
@@ -148,12 +148,17 @@ internal sealed class SetUpgrader : ContainerUpgrader
     protected override void Fill(object oldInstance, object newInstance)
     {
         var add = newInstance.GetType().GetMethod("Add")!;
-        var items = ((IEnumerable)oldInstance).Cast<object?>().Select(item => (Old: item, New: GetNewInstance(item))).ToList();
-        CompleteCandidates();
-        foreach (var (old, mapped) in items)
+        var items = ((IEnumerable)oldInstance).Cast<object?>().ToArray();
+        var retained = 0;
+        foreach (var old in items)
         {
-            if (mapped == null && old != null) continue;
-            if (!(bool)add.Invoke(newInstance, new[] { mapped })!)
+            var mapped = GetNewInstance(old);
+            if (mapped != null || old == null) items[retained++] = mapped;
+        }
+        CompleteCandidates();
+        for (var i = 0; i < retained; i++)
+        {
+            if (!(bool)add.Invoke(newInstance, new[] { items[i] })!)
                 Discard("set elements became duplicates");
         }
     }
@@ -184,15 +189,42 @@ internal sealed class DictionaryUpgrader : ContainerUpgrader
     protected override void Fill(object oldInstance, object newInstance)
     {
         var target = (IDictionary)newInstance;
-        var entries = new List<(object? Key, object? Value)>();
-        foreach (DictionaryEntry entry in (IDictionary)oldInstance)
-            entries.Add((GetNewInstance(entry.Key), GetNewInstance(entry.Value)));
-        CompleteCandidates();
-        foreach (var (key, value) in entries)
+        // Snapshot before running replacement constructors. Reuse the same storage for migrated entries.
+        var source = (IDictionary)oldInstance;
+        var entries = new DictionaryEntry[source.Count];
+        var count = 0;
+        foreach (DictionaryEntry entry in source)
         {
-            if (key == null) continue; // the key's type was removed
-            target[key] = value;
+            if (count == entries.Length) throw Reject("dictionary changed during migration");
+            entries[count++] = entry;
         }
+        if (count != entries.Length) throw Reject("dictionary changed during migration");
+
+        var retained = 0;
+        foreach (var entry in entries)
+        {
+            var key = GetNewInstance(entry.Key);
+            if (key != null) entries[retained++] = new DictionaryEntry(key, GetNewInstance(entry.Value));
+        }
+        CompleteCandidates();
+        var expected = 0;
+        var warned = false;
+        for (var i = 0; i < retained; i++)
+        {
+            var entry = entries[i];
+            try
+            {
+                target.Add(entry.Key, entry.Value);
+                expected++;
+            }
+            catch (ArgumentException) when (target.Contains(entry.Key))
+            {
+                if (!warned) Discard("dictionary keys became duplicates");
+                warned = true;
+            }
+        }
+        // ConcurrentDictionary.Count takes every stripe lock.
+        if (target.Count != expected) throw Reject("dictionary changed during migration");
     }
 }
 

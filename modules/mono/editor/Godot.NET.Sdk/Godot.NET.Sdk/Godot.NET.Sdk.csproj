@@ -31,6 +31,60 @@
     <!-- Package Sdk\Sdk.props and Sdk\Sdk.targets file -->
     <None Include="Sdk\Sdk.props" Pack="true" PackagePath="Sdk" />
     <None Include="Sdk\Sdk.targets" Pack="true" PackagePath="Sdk" />
+    <Compile Remove="Sdk\IronGameplay.cs" />
+    <Compile Remove="Sdk\IronInput.cs" />
+    <Compile Remove="Sdk\NavMeshAgent.cs" />
+    <Compile Remove="Sdk\IronDamage.cs" />
+    <Compile Remove="Sdk\IronInventory.cs" />
+    <Compile Remove="Sdk\IronSceneImport.cs" />
+    <Compile Remove="Sdk\IronModels.cs" />
+    <Compile Remove="Sdk\IronVisuals.cs" />
+    <Compile Remove="Sdk\IronGridPrefabs.cs" />
+    <Compile Remove="Sdk\SboxCloneBenchmark.cs" />
+    <Compile Remove="Sdk\SboxAgentBenchmarks.cs" />
+    <Compile Remove="Sdk\SboxBenchmarks.cs" />
+    <Compile Remove="Sdk\SboxGrid.cs" />
+    <Compile Remove="Sdk\IronContacts2D.cs" />
+    <Compile Remove="Sdk\IronContacts.cs" />
+    <Compile Remove="Sdk\IronGeometry.cs" />
+    <Compile Remove="Sdk\IronAnimation.cs" />
+    <Compile Remove="Sdk\IronJoints.cs" />
+    <Compile Remove="Sdk\IronTextures.cs" />
+    <Compile Remove="Sdk\IronSurfaces.cs" />
+    <Compile Remove="Sdk\ActionGraph.cs" />
+    <Compile Remove="Sdk\IronSprites.cs" />
+    <Compile Remove="Sdk\IronTerrain.cs" />
+    <Compile Remove="Sdk\IronParticles.cs" />
+    <Compile Remove="Sdk\IronComponentRegistry.cs" />
+    <Compile Remove="Sdk\IronMeshes.cs" />
+    <Compile Remove="Sdk\IronSkins.cs" />
+    <None Include="Sdk\IronGameplay.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronInput.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\NavMeshAgent.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronDamage.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronInventory.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronSceneImport.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronModels.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronVisuals.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronGridPrefabs.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\SboxCloneBenchmark.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\SboxAgentBenchmarks.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\SboxBenchmarks.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\SboxGrid.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronContacts2D.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronContacts.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronGeometry.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronAnimation.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronJoints.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronTextures.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronSurfaces.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\ActionGraph.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronSprites.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronTerrain.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronParticles.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronComponentRegistry.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronMeshes.cs" Pack="true" PackagePath="Sdk" />
+    <None Include="Sdk\IronSkins.cs" Pack="true" PackagePath="Sdk" />
     <!-- SdkPackageVersions.props -->
     <None Include="$(GodotSdkPackageVersionsFilePath)" Pack="true" PackagePath="Sdk">
       <Link>Sdk\SdkPackageVersions.props</Link>

@@ -77,6 +77,15 @@ public:
 		}
 		return -1;
 	}
+	Box2DShapeInstance *get_shape_instance(uint64_t p_generation) {
+		const int index = find_shape_generation(p_generation);
+		return index >= 0 ? &shapes[index] : nullptr;
+	}
+	const LocalVector<b2ShapeId> *get_enabled_shape_ids(uint64_t p_generation) {
+		const int index = find_shape_generation(p_generation);
+		if (index < 0 || shapes[index].get_disabled()) { return nullptr; }
+		return &shapes[index].get_shape_ids();
+	}
 	int32_t get_shape_count() const { return shapes.size(); }
 	void set_shape_transform(int p_index, const Transform2D &p_transform);
 	Transform2D get_shape_transform(int p_index) const;

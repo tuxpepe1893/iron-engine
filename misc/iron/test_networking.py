@@ -27,6 +27,10 @@ placeholder and one warning names the mount) and one whose game refuses to join 
 netsim, netstats, status, addempty, kick and disconnect, checking that the numbers come from the real ENet connection.
 --suite=net-profiler runs a client with a fake editor debugger attached: with the Network Profiler enabled, the game
 sends per-message-type traffic frames in the format the editor's Network Profiler reads.
+--suite=inventory runs a host and an owning ENet client with the gameplay SDK. A spawned holder sends its initial
+inventory and subsequent selection, slot, ammo and drop changes in response to reliable owner requests.
+The owner fires and reloads a weapon through host RPCs. After handoff, the successor verifies both item IDs,
+selection and both magazines, then fires both triggers at a local target and reloads the remaining reserves.
 --suite=voice runs voice chat between a host and a client (--transport applies): tones are captured through
 AudioEffectCapture, encoded, relayed and decoded, and each side checks the pitch and level it hears, voice through a
 networked object, worldspace playback, lip sync (the mouth value and a face blend shape follow the tone) and a host-side mute.
@@ -609,7 +613,7 @@ def main():
     parser.add_argument("--timeout", type=float, default=150.0, help="hard timeout in seconds for the whole run")
     parser.add_argument(
         "--suite",
-        choices=("session", "dedicated-server", "net-tools", "net-profiler", "voice", "mounts") + tuple(SINGLE_SUITES),
+        choices=("session", "dedicated-server", "net-tools", "net-profiler", "voice", "mounts", "inventory") + tuple(SINGLE_SUITES),
         default="session",
         help="what to run (default: the 4-process session suite)",
     )
@@ -646,8 +650,16 @@ def main():
     try:
         project = temp / "project"
         project.mkdir()
-        for name in PROJECT_FILES:
+        files = PROJECT_FILES
+        if args.suite == "inventory":
+            files = ("project.iron", "NetTest.csproj", "Main.tscn", "InventoryNetTest.cs", "InventoryHolder.cs")
+        for name in files:
             shutil.copy2(HERE / "networking_tests" / name, project / name)
+        if args.suite == "inventory":
+            scene = project / "Main.tscn"
+            scene.write_text(scene.read_text().replace("res://NetTest.cs", "res://InventoryNetTest.cs"))
+            csproj = project / "NetTest.csproj"
+            csproj.write_text(csproj.read_text().replace("</PropertyGroup>", "<IronGameplay>true</IronGameplay></PropertyGroup>"))
         if args.webrtc_extension:
             shutil.copytree(args.webrtc_extension, project / "addons" / "webrtc_native")
         feed = escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
@@ -712,6 +724,25 @@ def main():
         if args.suite == "net-profiler":
             expected = {"server": NET_PROFILER_CHECKS}
             run_net_profiler(engine, project, env, port, deadline, processes)
+            raise SingleDone()
+
+        if args.suite == "inventory":
+            expected = {
+                "ihost": ("spawn", "switch", "fire", "reload", "refire", "secondary", "move", "drop", "holster", "handoff"),
+                "iclient": (
+                    "snapshot", "readonly", "ammo", "fire", "reload", "refire", "secondary", "move", "drop", "holster",
+                    "became-host", "restored", "promoted-fire", "promoted-secondary", "promoted-reload", "writable",
+                ),
+            }
+            host = launch("ihost")
+            if not host.wait_for("NET_LISTENING", deadline):
+                raise EarlyFailure("NET_TEST_FAIL: inventory host did not start listening")
+            launch("iclient")
+            while time.monotonic() < deadline and any(p.proc.poll() is None for p in processes):
+                if any(any(line.startswith("NET_FAIL") for line in p.lines) for p in processes):
+                    break
+                time.sleep(0.1)
+            timed_out = time.monotonic() >= deadline
             raise SingleDone()
 
         if args.suite == "voice":

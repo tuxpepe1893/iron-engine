@@ -73,7 +73,7 @@ def main():
             '[gd_scene load_steps=3 format=3]\n[ext_resource type="Script" path="res://ExistingNode.cs" id="Script"]\n[sub_resource type="CapsuleMesh" id="Mesh"]\n[node name="AIContextFixture" type="MeshInstance3D"]\nscript = ExtResource("Script")\nmesh = SubResource("Mesh")\n[node name="Scriptless" type="Node3D" parent="."]\n'
         )
         (project / "IronAIContextSmoke.csproj").write_text(
-            '<Project Sdk="Godot.NET.Sdk/4.8.0-rc"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>\n'
+            '<Project Sdk="Godot.NET.Sdk/4.8.0-iron.0.2.0"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>\n'
         )
         feed = escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
         (project / "NuGet.Config").write_text(

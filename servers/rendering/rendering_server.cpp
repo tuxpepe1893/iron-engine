@@ -2037,6 +2037,7 @@ Dictionary RenderingServer::get_renderer_features() const {
 	// silent no-ops of the Borealis scene renderer: the RenderingServer calls that configure them are accepted and ignored.
 	static const char *const supported[] = {
 		"lights_directional",
+		"area_lights",
 		"lights_omni",
 		"lights_spot",
 		"shadows_directional",
@@ -2060,28 +2061,27 @@ Dictionary RenderingServer::get_renderer_features() const {
 		"debug_draw_unshaded",
 		"debug_draw_overdraw",
 		"cpu_particles_3d",
-	};
-	static const char *const unsupported[] = {
 		"gpu_particles_3d",
 		"particle_collision",
-		"sdfgi",
-		"voxel_gi",
-		"lightmaps",
-		"lightmap_baking",
 		"decals",
-		"reflection_probes",
-		"fog_volumes",
-		"volumetric_fog",
 		"glow",
 		"ssao",
 		"ssil",
 		"ssr",
 		"depth_of_field",
 		"auto_exposure",
+	};
+	static const char *const unsupported[] = {
+		"sdfgi",
+		"voxel_gi",
+		"lightmaps",
+		"lightmap_baking",
+		"reflection_probes",
+		"fog_volumes",
+		"volumetric_fog",
 		"screen_texture",
 		"depth_texture",
 		"shader_material_translation",
-		"area_lights",
 		"light_projectors",
 		"light_cull_masks",
 		"render_material",
@@ -3057,6 +3057,7 @@ void RenderingServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("environment_set_tonemap_agx_contrast", "env", "agx_contrast"), &RenderingServer::environment_set_tonemap_agx_contrast);
 	ClassDB::bind_method(D_METHOD("environment_set_adjustment", "env", "enable", "brightness", "contrast", "saturation", "use_1d_color_correction", "color_correction"), &RenderingServer::environment_set_adjustment);
 	ClassDB::bind_method(D_METHOD("environment_set_ssr", "env", "enable", "max_steps", "fade_in", "fade_out", "depth_tolerance"), &RenderingServer::environment_set_ssr);
+	ClassDB::bind_method(D_METHOD("environment_set_ssil", "env", "enable", "radius", "intensity", "sharpness", "normal_rejection"), &RenderingServer::environment_set_ssil);
 	ClassDB::bind_method(D_METHOD("environment_set_ssao", "env", "enable", "radius", "intensity", "power", "detail", "horizon", "sharpness", "light_affect", "ao_channel_affect"), &RenderingServer::environment_set_ssao);
 	ClassDB::bind_method(D_METHOD("environment_set_fog", "env", "enable", "light_color", "light_energy", "sun_scatter", "density", "height", "height_density", "aerial_perspective", "sky_affect", "fog_mode"), &RenderingServer::environment_set_fog, DEFVAL(RSE::ENV_FOG_MODE_EXPONENTIAL));
 	ClassDB::bind_method(D_METHOD("environment_set_fog_depth", "env", "curve", "begin", "end"), &RenderingServer::environment_set_fog_depth);

@@ -1,0 +1,3 @@
+{ rootNode = { children = [
+    { _class = "RenderPrimitiveSphere" radius = 6.5 segments_u = 24 segments_v = 16 }
+] } }

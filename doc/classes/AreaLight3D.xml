@@ -6,10 +6,8 @@
 	<description>
 		An area light is a type of [Light3D] node that emits light over a two-dimensional area, in the shape of a rectangle. The light is attenuated throughout the distance. This attenuation can be configured by changing the energy, [member area_attenuation], and [member area_range].
 		Light is emitted in the -Z direction of the node's global basis. For an unrotated light, this means that the light is emitted forwards, illuminating the front side of a 3D model (see [constant Vector3.FORWARD] and [constant Vector3.MODEL_FRONT]).
-		Area lights can cast soft shadows using PCSS, which you can control by tweaking the size parameter. The shadow map is drawn from the center of the light.
-		[b]Warning:[/b] Shadows cast by an area light may look incorrect if the object casting shadows doesn't have enough subdivisions and it's very close to the area light. This is the same limitation as the Dual Paraboloid shadow mode on an [OmniLight3D].
-		[b]Performance:[/b] Area lights are more demanding on the GPU compared to omni and spot lights. Consider using them only for cinematics or when targeting high-end devices.
-		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support this feature: the node is accepted but has no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		Borealis approximates the surface with a 3 by 3 grid of wide spotlights. At close range the individual samples may be visible. Area lights do not cast shadows.
+		[b]Performance:[/b] Each area light uses nine positional lights. Limit how many overlap in the same view.
 	</description>
 	<tutorials>
 		<link title="3D lights and shadows">$DOCS_URL/tutorials/3d/lights_and_shadows.html#area-light</link>
@@ -31,9 +29,7 @@
 			The extents (width and height) of the area in meters.
 		</member>
 		<member name="area_texture" type="Texture2D" setter="set_area_texture" getter="get_area_texture">
-			An optional texture to use as a light source. Changing the texture at runtime might impact performance, as it needs to be drawn to the area light atlas with filtered mipmaps.
-			If no texture is assigned, the area light emits uniform light across its surface.
-			To reduce the performance impact of switching textures at runtime, make sure each dimension of an area texture is either a multiple of 128 pixels, or a power of two. This removes the need for a scaling pass, which slows down texture changes. The textures don't necessarily have to be square to be optimal. Examples of optimal texture sizes include 32×64, 128×128, and 256×384.
+			Optional emission texture. Borealis downsamples it to nine linear RGB values when its contents change. Use a regular 2D texture. Without a texture the rectangle emits uniformly.
 		</member>
 		<member name="light_size" type="float" setter="set_param" getter="get_param" overrides="Light3D" default="0.5" />
 		<member name="shadow_normal_bias" type="float" setter="set_param" getter="get_param" overrides="Light3D" default="1.0" />

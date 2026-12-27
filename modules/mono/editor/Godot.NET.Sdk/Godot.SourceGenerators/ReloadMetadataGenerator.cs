@@ -123,12 +123,19 @@ public sealed class ReloadMetadataGenerator : IIncrementalGenerator
             // instead of the user's, so leave it out and let the compiler report the original.
             if (fieldType.TypeKind == TypeKind.Error) return;
             var conversion = model.ClassifyConversion(initializer, fieldType);
-            if (!conversion.Exists || !(conversion.IsIdentity || conversion.IsImplicit)) return;
+            // Implicit operators such as string -> NodePath execute code and cannot
+            // be repeated as compile-time attribute arguments.
+            if (conversion.IsUserDefined || !conversion.Exists || !(conversion.IsIdentity || conversion.IsImplicit)) return;
             if (constant.Value != null)
             {
+                // A non-null Nullable<T> boxes as T. The nullable cast itself
+                // cannot appear in an attribute constant (CS0182).
+                if (fieldType is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+                    fieldType = nullable.TypeArguments[0];
                 if (fieldType.SpecialType == SpecialType.System_Decimal) return;
-                expression = "(" + fieldType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")" +
-                    SymbolDisplay.FormatPrimitive(constant.Value, quoteStrings: true, useHexadecimalNumbers: false);
+                string? literal = FormatConstant(constant.Value);
+                if (literal == null) return;
+                expression = "(" + fieldType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")" + literal;
             }
         }
         var name = MetadataName(type);
@@ -137,6 +144,27 @@ public sealed class ReloadMetadataGenerator : IIncrementalGenerator
             .Append(SymbolDisplay.FormatLiteral(name, true)).Append(", ")
             .Append(SymbolDisplay.FormatLiteral(field, true)).Append(", ")
             .Append(expression).AppendLine(")]");
+    }
+
+    // FormatPrimitive spells non-finite values as bare identifiers. Attribute arguments need
+    // C# constants. Keep the source type for boxed and widened floating-point initializers.
+    private static string? FormatConstant(object value)
+    {
+        if (value is float f)
+        {
+            if (float.IsPositiveInfinity(f)) return "float.PositiveInfinity";
+            if (float.IsNegativeInfinity(f)) return "float.NegativeInfinity";
+            if (float.IsNaN(f)) return "float.NaN";
+        }
+        if (value is double d)
+        {
+            if (double.IsPositiveInfinity(d)) return "double.PositiveInfinity";
+            if (double.IsNegativeInfinity(d)) return "double.NegativeInfinity";
+            if (double.IsNaN(d)) return "double.NaN";
+        }
+        string? literal = SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false);
+        if (literal == null) return null;
+        return value is float ? literal + "F" : value is double ? literal + "D" : literal;
     }
 
     private static string MetadataName(INamedTypeSymbol type)

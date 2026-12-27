@@ -1488,8 +1488,8 @@
 			[b]Note:[/b] Only supported when using GodotPhysics3D. This parameter is ignored when using Jolt Physics.
 		</constant>
 		<constant name="HINGE_JOINT_BIAS" value="0" enum="HingeJointParam">
-			The speed with which the two bodies get pulled together when they move in different directions.
-			[b]Note:[/b] Only supported when using GodotPhysics3D. This parameter is ignored when using Jolt Physics.
+			Controls how quickly the hinge corrects pivot and axis misalignment. Box3D uses [code]0.3[/code] for the native correction rate.
+			[b]Note:[/b] Supported by Box3D and GodotPhysics3D. Jolt Physics ignores this parameter.
 		</constant>
 		<constant name="HINGE_JOINT_LIMIT_UPPER" value="1" enum="HingeJointParam">
 			The maximum rotation across the Hinge.
@@ -1498,15 +1498,16 @@
 			The minimum rotation across the Hinge.
 		</constant>
 		<constant name="HINGE_JOINT_LIMIT_BIAS" value="3" enum="HingeJointParam">
-			The speed with which the rotation across the axis perpendicular to the hinge gets corrected.
-			[b]Note:[/b] Only supported when using GodotPhysics3D. This parameter is ignored when using Jolt Physics.
+			Controls how quickly the hinge corrects rotation beyond an angular limit. Box3D uses [code]0.3[/code] for the native rate.
+			[b]Note:[/b] Supported by Box3D and GodotPhysics3D. Jolt Physics ignores this parameter.
 		</constant>
 		<constant name="HINGE_JOINT_LIMIT_SOFTNESS" value="4" enum="HingeJointParam">
-			[b]Note:[/b] Only supported when using GodotPhysics3D. This parameter is ignored when using Jolt Physics.
+			Scales the stiffness of the angular stops in Box3D. The default is [code]0.9[/code].
+			[b]Note:[/b] Supported by Box3D and GodotPhysics3D. Jolt Physics ignores this parameter.
 		</constant>
 		<constant name="HINGE_JOINT_LIMIT_RELAXATION" value="5" enum="HingeJointParam">
-			The lower this value, the more the rotation gets slowed down.
-			[b]Note:[/b] Only supported when using GodotPhysics3D. This parameter is ignored when using Jolt Physics.
+			Scales damping at the angular stops in Box3D. The default is [code]1.0[/code].
+			[b]Note:[/b] Supported by Box3D and GodotPhysics3D. Jolt Physics ignores this parameter.
 		</constant>
 		<constant name="HINGE_JOINT_MOTOR_TARGET_VELOCITY" value="6" enum="HingeJointParam">
 			Target speed for the motor.

@@ -326,6 +326,10 @@ void b2PrepareRevoluteJoint( b2JointSim* base, b2StepContext* context )
 	}
 	else
 	{
+		if ( base->maxLinearForce < FLT_MAX )
+		{
+			joint->linearImpulse = b2LimitJointVector( joint->linearImpulse, context->h * base->maxLinearForce );
+		}
 		float maxSpringImpulse = context->h * joint->maxSpringTorque;
 		joint->springImpulse = b2ClampFloat( joint->springImpulse, -maxSpringImpulse, maxSpringImpulse );
 
@@ -525,7 +529,7 @@ void b2SolveRevoluteJoint( b2JointSim* base, b2StepContext* context, bool useBia
 			b2Vec2 dcB = stateB->deltaPosition;
 
 			b2Vec2 separation = b2Add( b2Add( b2Sub( dcB, dcA ), b2Sub( rB, rA ) ), joint->deltaCenter );
-			bias = b2MulSV( base->constraintSoftness.biasRate, separation );
+			bias = b2LimitJointVector( b2MulSV( base->linearBiasRate, separation ), base->maxLinearBias );
 			massScale = base->constraintSoftness.massScale;
 			impulseScale = base->constraintSoftness.impulseScale;
 		}
@@ -540,8 +544,13 @@ void b2SolveRevoluteJoint( b2JointSim* base, b2StepContext* context, bool useBia
 		b2Vec2 impulse;
 		impulse.x = -massScale * b.x - impulseScale * joint->linearImpulse.x;
 		impulse.y = -massScale * b.y - impulseScale * joint->linearImpulse.y;
-		joint->linearImpulse.x += impulse.x;
-		joint->linearImpulse.y += impulse.y;
+		b2Vec2 previous = joint->linearImpulse;
+		joint->linearImpulse = b2Add( previous, impulse );
+		if ( base->maxLinearForce < FLT_MAX )
+		{
+			joint->linearImpulse = b2LimitJointVector( joint->linearImpulse, context->h * base->maxLinearForce );
+			impulse = b2Sub( joint->linearImpulse, previous );
+		}
 
 		vA = b2MulSub( vA, mA, impulse );
 		wA -= iA * ( b2Cross( rA, impulse ) + axialImpulse );

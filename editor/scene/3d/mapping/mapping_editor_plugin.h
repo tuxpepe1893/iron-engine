@@ -338,6 +338,7 @@ private:
 	Label *modal_help = nullptr;
 	SpinBox *modal_width = nullptr;
 	SpinBox *modal_segments = nullptr;
+	CheckBox *modal_measure_width = nullptr;
 	CheckBox *modal_round = nullptr;
 	CheckBox *modal_soft = nullptr;
 	SpinBox *modal_steps = nullptr;

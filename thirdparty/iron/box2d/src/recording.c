@@ -481,6 +481,7 @@ void b2RecW_QUERYFILTER( b2RecBuffer* buf, b2QueryFilter v )
 {
 	b2RecW_U64( buf, v.categoryBits );
 	b2RecW_U64( buf, v.maskBits );
+	b2RecW_BOOL( buf, v.ignoreShapeMask );
 }
 
 void b2RecW_SHAPEPROXY( b2RecBuffer* buf, b2ShapeProxy v )

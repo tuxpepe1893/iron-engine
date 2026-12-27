@@ -1,11 +1,11 @@
 #pragma once
 
-#include "box3d_joint_impl_3d.hpp"
+#include "box3d_spherical_joint_impl_3d.hpp"
 
 // PinJoint3D -> b3SphericalJointDef/b3CreateSphericalJoint (ball-and-socket). Chosen over
 // b3_distanceJoint since Godot's PinJoint3D is 3-DOF-rotation-free/0-translation, matching
 // spherical joint semantics far better.
-class Box3DPinJointImpl3D final : public Box3DJointImpl3D {
+class Box3DPinJointImpl3D final : public Box3DSphericalJointImpl3D {
 public:
 	using Param = PhysicsServer3D::PinJointParam;
 
@@ -21,8 +21,7 @@ protected:
 	b3JointId _create_joint_id(b3WorldId p_world_id, b3BodyId p_body_a, b3BodyId p_body_b, b3Transform p_local_frame_a, b3Transform p_local_frame_b) override;
 
 private:
-	// PinJointParam::DAMPING/BIAS map best-effort to positional constraint tuning; IMPULSE_CLAMP has
-	// no Box3D equivalent (no-op + WARN_PRINT_ONCE).
+	// Linear tuning and impulse clamp remain independent of the optional angular drive.
 	real_t damping = 1.0;
 	real_t bias = 0.3;
 	real_t impulse_clamp = 0.0;

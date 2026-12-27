@@ -11,6 +11,7 @@ internal static partial class SessionTests
     public static void RunMigration()
     {
         HandoffKeepsOwnershipTheSuccessorChanged();
+        HandoffAppliesFinalHostSlots();
         JoinersDuringAHandoffAreRefused();
         ASuccessorThatListensEarlyRefusesHello();
         SuccessorListsTheLobbyData();
@@ -141,6 +142,33 @@ internal static partial class SessionTests
         Check(aliceThing.Owner?.Name == "alice" && aliceThing.IsOwner, $"the successor keeps the ownership it took after the snapshot (owner {aliceThing.Owner?.Name})");
         Check(b.ObjectOf(Find(b, "Thing")!)!.Owner?.Name == "alice", "and the others learn it from the new host");
         Pass("a host handoff keeps an ownership change the successor made after the snapshot was taken");
+    }
+
+    public static void HandoffAppliesFinalHostSlots()
+    {
+        var lan = new Lan();
+        var host = lan.Host();
+        var a = lan.Join("alice");
+        var owner = host.Run(() => Connection.All.First(c => c.Name == "alice"));
+        var player = SpawnPlayer(host, "Player", new NetworkSpawnOptions { Owner = owner });
+        var shared = SpawnPlayer(host, "Shared", new NetworkSpawnOptions { Unowned = true });
+        lan.Pump(0.3);
+        var local = Find(a, "Player")!;
+        var localShared = Find(a, "Shared")!;
+        player.Round = 9;
+        player.Score = 23;
+        shared.Health = 74;
+        host.Run(() => host.System.Disconnect());
+        Check(lan.PumpUntil(() => a.System.Migration == NetworkSystem.MigrationPhase.BecomingHost, 5), "received the final snapshot");
+        // Force stale replicated state without relying on lost deltas, and a genuine owner edit after handoff.
+        local.Round = 1;
+        local.Score = 2;
+        localShared.Health = 3;
+        local.Health = 57;
+        Check(lan.PumpUntil(() => a.Run(() => Networking.IsHost), 10), "successor took over");
+        Check(local.Health == 57, "the newer owner edit survives");
+        Check(local.Round == 9 && local.Score == 23 && localShared.Health == 74, "the authoritative final snapshot wins for host slots");
+        Pass("a graceful handoff applies retiring host slots while keeping newer owner edits");
     }
 
     public static void JoinersDuringAHandoffAreRefused()

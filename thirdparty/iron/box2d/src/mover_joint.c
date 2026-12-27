@@ -37,6 +37,15 @@ void b2MoverJoint_SetMaxVelocityForce( b2JointId jointId, b2Vec2 maxForce )
 
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_moverJoint );
 	joint->moverJoint.maxVelocityForce = maxForce;
+	// A disabled drive must not apply a cached impulse on the next warm start.
+	if ( maxForce.x == 0.0f )
+	{
+		joint->moverJoint.linearVelocityImpulse.x = 0.0f;
+	}
+	if ( maxForce.y == 0.0f )
+	{
+		joint->moverJoint.linearVelocityImpulse.y = 0.0f;
+	}
 }
 
 b2Vec2 b2MoverJoint_GetMaxVelocityForce( b2JointId jointId )

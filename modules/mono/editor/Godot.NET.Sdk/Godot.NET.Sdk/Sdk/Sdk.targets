@@ -28,13 +28,44 @@
     <InterceptorsNamespaces>$(InterceptorsNamespaces);Iron.Networking.Generated</InterceptorsNamespaces>
   </PropertyGroup>
 
+  <!-- Compile lifecycle hooks into the game assembly for Godot's C# script generator and hot reload. -->
+  <ItemGroup Condition=" '$(IronGameplay)' == 'true' ">
+    <Compile Include="$(MSBuildThisFileDirectory)IronGameplay.cs" Link="IronGameplay.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronInput.cs" Link="IronInput.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)NavMeshAgent.cs" Link="NavMeshAgent.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronDamage.cs" Link="IronDamage.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronInventory.cs" Link="IronInventory.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronSceneImport.cs" Link="IronSceneImport.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronModels.cs" Link="IronModels.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronVisuals.cs" Link="IronVisuals.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronGridPrefabs.cs" Link="IronGridPrefabs.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)SboxCloneBenchmark.cs" Link="SboxCloneBenchmark.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)SboxAgentBenchmarks.cs" Link="SboxAgentBenchmarks.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)SboxBenchmarks.cs" Link="SboxBenchmarks.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)SboxGrid.cs" Link="SboxGrid.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronContacts2D.cs" Link="IronContacts2D.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronContacts.cs" Link="IronContacts.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronGeometry.cs" Link="IronGeometry.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronAnimation.cs" Link="IronAnimation.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronJoints.cs" Link="IronJoints.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronTextures.cs" Link="IronTextures.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronSurfaces.cs" Link="IronSurfaces.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)ActionGraph.cs" Link="ActionGraph.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronSprites.cs" Link="IronSprites.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronTerrain.cs" Link="IronTerrain.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronParticles.cs" Link="IronParticles.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronComponentRegistry.cs" Link="IronComponentRegistry.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronMeshes.cs" Link="IronMeshes.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)IronSkins.cs" Link="IronSkins.cs" Visible="false" />
+  </ItemGroup>
+
   <!-- GodotSharp references -->
   <ItemGroup Condition=" '$(DisableImplicitGodotGeneratorReferences)' != 'true' ">
-    <PackageReference Include="Godot.SourceGenerators" IsImplicitlyDefined="true" Version="$(PackageVersion_Godot_SourceGenerators)" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <PackageReference Include="Godot.SourceGenerators" IsImplicitlyDefined="true" Version="[$(PackageVersion_Godot_SourceGenerators)]" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup Condition=" '$(DisableImplicitGodotSharpReferences)' != 'true' ">
-    <PackageReference Include="GodotSharp" IsImplicitlyDefined="true" Version="$(PackageVersion_GodotSharp)" />
-    <PackageReference Include="GodotSharpEditor" IsImplicitlyDefined="true" Version="$(PackageVersion_GodotSharp)" Condition=" '$(Configuration)' == 'Debug' " />
+    <PackageReference Include="GodotSharp" IsImplicitlyDefined="true" Version="[$(PackageVersion_GodotSharp)]" />
+    <PackageReference Include="GodotSharpEditor" IsImplicitlyDefined="true" Version="[$(PackageVersion_GodotSharp)]" Condition=" '$(Configuration)' == 'Debug' " />
   </ItemGroup>
 
   <!--
@@ -47,6 +78,21 @@
     <Error Code="GODOT0001"
            Text="This project targets $(TargetFramework), but the Godot .NET packages require $(GodotMinimumTargetFramework) or newer. Set &lt;TargetFramework&gt;$(GodotMinimumTargetFramework)&lt;/TargetFramework&gt; in $(MSBuildProjectFile) (this needs the .NET $(GodotMinimumTargetFrameworkVersion) SDK), or open the project once in the Iron Engine editor, which upgrades it."
            Condition=" $([MSBuild]::VersionLessThan('$(_TargetFrameworkVersionWithoutV)', '$(GodotMinimumTargetFrameworkVersion)')) " />
+  </Target>
+
+  <!-- Keep the notices from the exact runtime pack selected for this RID. -->
+  <Target Name="IronPublishRuntimeNotices" AfterTargets="ComputeFilesToPublish"
+          DependsOnTargets="ResolveFrameworkReferences" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_IronRuntimePack Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+      <_IronRuntimeNotice Include="@(_IronRuntimePack->'%(PackageDirectory)/LICENSE.TXT')" />
+      <_IronRuntimeNotice Include="@(_IronRuntimePack->'%(PackageDirectory)/THIRD-PARTY-NOTICES.TXT')" />
+      <ResolvedFileToPublish Include="@(_IronRuntimeNotice)" Condition="Exists('%(_IronRuntimeNotice.Identity)')">
+        <RelativePath>licenses/dotnet/runtime/%(_IronRuntimeNotice.Filename)%(_IronRuntimeNotice.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
   </Target>
 
   <!-- iOS-specific build targets -->

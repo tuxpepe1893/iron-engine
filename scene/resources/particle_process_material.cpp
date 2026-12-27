@@ -318,7 +318,7 @@ void ParticleProcessMaterial::_update_shader() {
 		}
 	}
 
-	if (sub_emitter_mode != SUB_EMITTER_DISABLED && !RenderingServer::get_singleton()->is_low_end()) {
+	if (sub_emitter_mode != SUB_EMITTER_DISABLED) {
 		if (sub_emitter_mode == SUB_EMITTER_CONSTANT) {
 			code += "uniform float sub_emitter_frequency;\n";
 		}
@@ -1039,7 +1039,7 @@ void ParticleProcessMaterial::_update_shader() {
 	code += "	float pi = 3.14159;\n";
 	code += "	float degree_to_rad = pi / 180.0;\n\n";
 
-	if (sub_emitter_mode == SUB_EMITTER_AT_START && !RenderingServer::get_singleton()->is_low_end()) {
+	if (sub_emitter_mode == SUB_EMITTER_AT_START) {
 		code += "	bool just_spawned = CUSTOM.y == 0.0;\n";
 	}
 	code += "	bool first_frame = CUSTOM.y == 0.0;\n";
@@ -1315,7 +1315,7 @@ void ParticleProcessMaterial::_update_shader() {
 )";
 	}
 
-	if (sub_emitter_mode != SUB_EMITTER_DISABLED && !RenderingServer::get_singleton()->is_low_end()) {
+	if (sub_emitter_mode != SUB_EMITTER_DISABLED) {
 		code += "	int emit_count = 0;\n";
 		switch (sub_emitter_mode) {
 			case SUB_EMITTER_CONSTANT: {
@@ -1331,8 +1331,9 @@ void ParticleProcessMaterial::_update_shader() {
 				code += "	}\n";
 			} break;
 			case SUB_EMITTER_AT_END: {
-				code += "	if ((CUSTOM.y / CUSTOM.w * LIFETIME) > (LIFETIME - DELTA)) {\n";
+				code += "	if (CUSTOM.y + DELTA / LIFETIME > CUSTOM.w) {\n";
 				code += "		emit_count = sub_emitter_amount_at_end;\n";
+				code += "		ACTIVE = false;\n";
 				code += "	}\n";
 			} break;
 			case SUB_EMITTER_AT_START: {
@@ -2292,9 +2293,6 @@ void ParticleProcessMaterial::set_sub_emitter_mode(SubEmitterMode p_sub_emitter_
 	sub_emitter_mode = p_sub_emitter_mode;
 	_queue_shader_change();
 	notify_property_list_changed();
-	if (sub_emitter_mode != SUB_EMITTER_DISABLED && RenderingServer::get_singleton()->is_low_end()) {
-		WARN_PRINT_ONCE_ED("Sub-emitter modes other than SUB_EMITTER_DISABLED are not supported in the Compatibility renderer.");
-	}
 }
 
 ParticleProcessMaterial::SubEmitterMode ParticleProcessMaterial::get_sub_emitter_mode() const {

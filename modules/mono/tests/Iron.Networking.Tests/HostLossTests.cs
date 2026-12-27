@@ -57,6 +57,39 @@ internal static partial class SessionTests
         }
     }
 
+    public static void SlowPacketHandlerDoesNotLoseHost()
+    {
+        var lan = new Lan();
+        var host = lan.Host(config: new LobbyConfig { Port = 7000, DestroyWhenHostLeaves = true });
+        var client = lan.Join("alice");
+        var timeout = Networking.HostTimeout;
+        Check(timeout == 10, "normal sessions use the default host timeout");
+        bool received = false;
+        using var handler = Networking.AddMessageHandler<Beep>((_, _) =>
+        {
+            received = true;
+            // Simulate blocking client code during dispatch without sleeping in the test.
+            lan.Clock.Now += timeout + 1;
+        });
+        foreach (bool treePoll in new[] { false, true })
+        {
+            received = false;
+            host.Run(() => Connection.All.First(c => c.Name == "alice").SendMessage(new Beep(1, 0)));
+            if (treePoll)
+                client.System.Transport!.Poll(); // SceneTree polls before the process-frame callback.
+            client.System.Tick();
+            Check(received, "the slow handler ran");
+            Check(client.Ended.Count == 0, "handling a host packet is not host silence");
+            host.System.Tick();
+            client.System.Tick();
+            Check(client.Run(() => Networking.IsActive), "the client can receive the next heartbeat");
+        }
+        Crash(lan, host, notifyPeers: false);
+        lan.Step(timeout + 0.1);
+        Check(client.Ended.SequenceEqual(new[] { "The host timed out" }), "real silence still ends the session");
+        Pass("a slow client message handler does not trigger false host loss");
+    }
+
     public static void HostCrashMigratesAfterTimeout()
     {
         Networking.HostTimeout = 2;

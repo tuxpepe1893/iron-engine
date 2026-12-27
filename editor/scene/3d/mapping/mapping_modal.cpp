@@ -287,6 +287,7 @@ void MappingEditorPlugin::modal_settings_from_ui() {
 	MappingModalTool::Settings &s = modal.settings;
 	s.bevel_width = modal_width->get_value();
 	s.bevel_segments = int(modal_segments->get_value());
+	s.bevel_measure_width = modal_measure_width->is_pressed();
 	s.bevel_round = modal_round->is_pressed();
 	s.bevel_soft = modal_soft->is_pressed();
 	s.bridge_steps = int(modal_steps->get_value());
@@ -400,6 +401,7 @@ void MappingEditorPlugin::update_modal_ui() {
 	bool cable = mode == MappingModalTool::MODE_CABLE;
 	show(modal_width, bevel);
 	show(modal_segments, bevel);
+	show(modal_measure_width, bevel);
 	show(modal_round, bevel);
 	show(modal_soft, bevel);
 	show(modal_steps, bridge);

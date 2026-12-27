@@ -79,6 +79,7 @@ namespace Godot.Bridge
         {
             try
             {
+                GameplayClock.EndFrame();
                 HotReloadBridge.FrameAction?.Invoke();
                 if (Iron.HotReload.HotReload.Status == Iron.HotReload.ReloadStatus.Faulted) return;
                 Dispatcher.DefaultGodotTaskScheduler?.Activate();

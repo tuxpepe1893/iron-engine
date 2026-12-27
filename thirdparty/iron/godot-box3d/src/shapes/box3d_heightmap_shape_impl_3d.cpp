@@ -2,12 +2,13 @@
 
 #include <box3d/collision.h>
 
-#include <limits>
+#include "../misc/type_conversions.hpp"
+#include <godot_cpp/templates/local_vector.hpp>
 
 Box3DHeightMapShapeImpl3D::~Box3DHeightMapShapeImpl3D() {
-	if (height_field != nullptr) {
-		b3DestroyHeightField(height_field);
-		height_field = nullptr;
+	if (mesh != nullptr) {
+		b3DestroyMesh(mesh);
+		mesh = nullptr;
 	}
 }
 
@@ -50,77 +51,64 @@ void Box3DHeightMapShapeImpl3D::set_data(const Variant& p_data) {
 }
 
 void Box3DHeightMapShapeImpl3D::_rebuild() {
-	if (height_field != nullptr) {
-		b3DestroyHeightField(height_field);
-		height_field = nullptr;
-	}
-
-	if (width < 2 || depth < 2 || heights.size() != width * depth) {
-		return;
-	}
-
-	float min_height = heights[0];
-	float max_height = heights[0];
-	for (int i = 0; i < heights.size(); i++) {
-		const float h = heights[i];
-		if (h < min_height) {
-			min_height = h;
-		}
-		if (h > max_height) {
-			max_height = h;
-		}
-	}
-
-	if (min_height == max_height) {
-		// Box3D requires a non-degenerate quantization range.
-		max_height = min_height + 0.001f;
-	}
-
-	b3HeightFieldDef def = {};
-	def.heights = heights.ptrw();
-	def.materialIndices = nullptr;
-	def.scale = b3Vec3{1.0f, 1.0f, 1.0f};
-	def.countX = width;
-	def.countZ = depth;
-	def.globalMinimumHeight = min_height;
-	def.globalMaximumHeight = max_height;
-	def.clockwiseWinding = false;
-
-	height_field = b3CreateHeightField(&def);
-
-	const float half_x = (float)(width - 1) * 0.5f;
-	const float half_z = (float)(depth - 1) * 0.5f;
-	aabb = AABB(
-		Vector3(-half_x, min_height, -half_z),
-		Vector3((float)(width - 1), max_height - min_height, (float)(depth - 1))
-	);
+	if (mesh) { b3DestroyMesh(mesh); }
+	mesh = build_mesh(Transform3D());
+	aabb = mesh ? b3_to_godot(mesh->bounds) : AABB();
 }
 
-PackedVector3Array Box3DHeightMapShapeImpl3D::get_faces() const {
-	PackedVector3Array faces;
-	if (width < 2 || depth < 2 || heights.size() != int64_t(width) * depth) {
-		return faces;
+b3MeshData *Box3DHeightMapShapeImpl3D::build_mesh(const Transform3D &p_transform, const uint8_t *p_slots) const {
+	if (width < 2 || depth < 2 || heights.size() != int64_t(width) * depth ||
+			int64_t(width - 1) * (depth - 1) > INT32_MAX / 12) {
+		return nullptr;
 	}
 	const real_t offset_x = (width - 1) * 0.5;
 	const real_t offset_z = (depth - 1) * 0.5;
-	for (int z = 0; z < depth - 1; z++) {
-		for (int x = 0; x < width - 1; x++) {
-			Vector3 corners[4] = {
-				Vector3(x - offset_x, heights[z * width + x], z - offset_z),
-				Vector3(x + 1 - offset_x, heights[z * width + x + 1], z - offset_z),
-				Vector3(x - offset_x, heights[(z + 1) * width + x], z + 1 - offset_z),
-				Vector3(x + 1 - offset_x, heights[(z + 1) * width + x + 1], z + 1 - offset_z),
-			};
-			const int triangles[6] = { 0, 1, 2, 1, 3, 2 };
-			for (int t = 0; t < 6; t += 3) {
-				if (!corners[triangles[t]].is_finite() || !corners[triangles[t + 1]].is_finite() || !corners[triangles[t + 2]].is_finite()) {
-					continue;
-				}
-				for (int v = 0; v < 3; v++) {
-					faces.push_back(corners[triangles[t + v]]);
-				}
-			}
+	LocalVector<b3Vec3> vertices;
+	vertices.resize(heights.size());
+	for (int z = 0; z < depth; ++z) {
+		for (int x = 0; x < width; ++x) {
+			const int i = z * width + x;
+			// Missing samples have no incident faces. Never pass NaNs to the native builder.
+			vertices[i] = Math::is_finite(heights[i]) ?
+					godot_to_b3(p_transform.xform(Vector3(x - offset_x, heights[i], z - offset_z))) : b3Vec3_zero;
 		}
 	}
-	return faces;
+
+	LocalVector<int32_t> indices;
+	indices.reserve(12 * (width - 1) * (depth - 1));
+	LocalVector<uint8_t> materials;
+	int face = 0;
+	auto emit = [&](int a, int b, int c) {
+		// Keep slots stable when a height sample becomes a hole.
+		const int source = face++;
+		if (!Math::is_finite(heights[a]) || !Math::is_finite(heights[b]) || !Math::is_finite(heights[c])) { return; }
+		if (p_slots) {
+			materials.push_back(p_slots[source]);
+			materials.push_back(p_slots[source]);
+		}
+		// Front triangles have index2 > index3, matching the ray filter for
+		// concave polygons. The reverse winding shares the same three vertices.
+		indices.push_back(a);
+		indices.push_back(b);
+		indices.push_back(c);
+		indices.push_back(a);
+		indices.push_back(c);
+		indices.push_back(b);
+	};
+	for (int z = 0; z < depth - 1; ++z) {
+		for (int x = 0; x < width - 1; ++x) {
+			const int i = z * width + x;
+			emit(i, i + width, i + 1);
+			emit(i + width, i + width + 1, i + 1);
+		}
+	}
+	if (indices.is_empty()) { return nullptr; }
+
+	b3MeshDef def{};
+	def.materialIndices = p_slots ? materials.ptr() : nullptr;
+	def.vertices = vertices.ptr();
+	def.vertexCount = vertices.size();
+	def.indices = indices.ptr();
+	def.triangleCount = indices.size() / 3;
+	return b3CreateMesh(&def, nullptr, 0);
 }

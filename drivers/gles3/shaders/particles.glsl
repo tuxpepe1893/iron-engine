@@ -5,12 +5,14 @@ mode_default =
 
 #[specializations]
 
+MODE_3D = false
 USERDATA1_USED = false
 USERDATA2_USED = false
 USERDATA3_USED = false
 USERDATA4_USED = false
 USERDATA5_USED = false
 USERDATA6_USED = false
+SUB_EMISSION = false
 
 #[vertex]
 
@@ -32,15 +34,38 @@ layout(std140) uniform MaterialUniforms{ //ubo:1
 
 /* clang-format on */
 
-// Only the 2D canvas SDF collision is supported: 3D colliders and attractors are not simulated.
+#define MAX_ATTRACTORS 32
+
+#define ATTRACTOR_TYPE_SPHERE uint(0)
+#define ATTRACTOR_TYPE_BOX uint(1)
+#define ATTRACTOR_TYPE_VECTOR_FIELD uint(2)
+
+struct Attractor {
+	mat4 transform;
+	vec4 extents; // Extents or radius. w-channel is padding.
+
+	uint type;
+	float strength;
+	float attenuation;
+	float directionality;
+};
+
+#define MAX_COLLIDERS 32
+
+#define COLLIDER_TYPE_SPHERE uint(0)
+#define COLLIDER_TYPE_BOX uint(1)
+#define COLLIDER_TYPE_SDF uint(2)
+#define COLLIDER_TYPE_HEIGHT_FIELD uint(3)
+#define COLLIDER_TYPE_2D_SDF uint(4)
+
 struct Collider {
 	mat4 transform;
-	vec4 extents; // Screen transform of the SDF.
+	vec4 extents; // Extents or radius. w-channel is padding.
 
+	uint type;
 	float scale;
 	float pad0;
 	float pad1;
-	float pad2;
 };
 
 layout(std140) uniform FrameData { //ubo:0
@@ -54,22 +79,23 @@ layout(std140) uniform FrameData { //ubo:0
 	float time;
 	float delta;
 
-	float particle_size;
+	float base_particle_size;
 	float amount_ratio;
 	float pad1;
 	float pad2;
 
 	uint random_seed;
+	uint attractor_count;
 	uint collider_count;
 	uint frame;
-	uint pad3;
 
 	mat4 emission_transform;
 
 	vec3 emitter_velocity;
 	float interp_to_end;
 
-	Collider collider;
+	Attractor attractors[MAX_ATTRACTORS];
+	Collider colliders[MAX_COLLIDERS];
 };
 
 #define PARTICLE_FLAG_ACTIVE uint(1)
@@ -84,6 +110,9 @@ layout(location = 1) in highp vec4 velocity_flags;
 layout(location = 2) in highp vec4 custom;
 layout(location = 3) in highp vec4 xform_1;
 layout(location = 4) in highp vec4 xform_2;
+#ifdef MODE_3D
+layout(location = 5) in highp vec4 xform_3;
+#endif
 #ifdef USERDATA1_USED
 in highp vec4 userdata1;
 #endif
@@ -108,6 +137,9 @@ out highp vec4 out_velocity_flags; //tfb:
 out highp vec4 out_custom; //tfb:
 out highp vec4 out_xform_1; //tfb:
 out highp vec4 out_xform_2; //tfb:
+#ifdef MODE_3D
+out highp vec4 out_xform_3; //tfb:MODE_3D
+#endif
 #ifdef USERDATA1_USED
 out highp vec4 out_userdata1; //tfb:USERDATA1_USED
 #endif
@@ -154,9 +186,46 @@ float vec4_to_float(vec4 p_vec) {
 	return dot(p_vec, vec4(1.0 / (255.0 * 255.0 * 255.0), 1.0 / (255.0 * 255.0), 1.0 / 255.0, 1.0)) * 2.0 - 1.0;
 }
 
+// One request per simulated slot. Repeated identical calls (bursts) share
+// the record and carry a count. These outputs are never vertex inputs.
+#ifdef SUB_EMISSION
+out highp vec4 sub_color; //tfb:SUB_EMISSION
+out highp vec4 sub_velocity; //tfb:SUB_EMISSION
+out highp vec4 sub_custom; //tfb:SUB_EMISSION
+out highp vec4 sub_x; //tfb:SUB_EMISSION
+out highp vec4 sub_y; //tfb:SUB_EMISSION
+out highp vec4 sub_z; //tfb:SUB_EMISSION
+#endif
+
+bool emit_subparticle(mat4 transform, vec3 velocity, vec4 tint, vec4 data, uint fields) {
+#ifdef SUB_EMISSION
+	mat4 rows = transpose(transform);
+	fields &= 31u;
+	uint packed_request = uint(sub_velocity.w);
+	if (packed_request != 0u && ((packed_request & 31u) != fields || sub_x != rows[0] ||
+			sub_y != rows[1] || sub_z != rows[2] || sub_velocity.xyz != velocity ||
+			sub_color != tint || sub_custom != data || (packed_request >> 5u) >= 65535u)) {
+		return false;
+	}
+	sub_x = rows[0];
+	sub_y = rows[1];
+	sub_z = rows[2];
+	sub_color = tint;
+	sub_custom = data;
+	sub_velocity = vec4(velocity, float((packed_request | fields) + 32u));
+	return true;
+#else
+	return false;
+#endif
+}
+
 #GLOBALS
 
 void main() {
+#ifdef SUB_EMISSION
+	sub_velocity = vec4(0.0);
+	sub_color = sub_custom = sub_x = sub_y = sub_z = vec4(0.0);
+#endif
 	bool apply_forces = true;
 	bool apply_velocity = true;
 	float local_delta = delta;
@@ -174,7 +243,11 @@ void main() {
 	mat4 xform = mat4(1.0);
 	uint flags = 0u;
 
-	if (clear) {
+	bool manual = false;
+#ifdef MODE_3D
+	manual = (floatBitsToUint(velocity_flags.w) & 0x100u) != 0u;
+#endif
+	if (clear && !manual) {
 		out_color = vec4(1.0);
 		out_custom = vec4(0.0);
 		out_velocity_flags = vec4(0.0);
@@ -184,6 +257,9 @@ void main() {
 		out_custom = custom;
 		xform[0] = xform_1;
 		xform[1] = xform_2;
+#ifdef MODE_3D
+		xform[2] = xform_3;
+#endif
 		xform = transpose(xform);
 		flags = floatBitsToUint(velocity_flags.w);
 #ifdef USERDATA1_USED
@@ -213,7 +289,6 @@ void main() {
 	vec3 collision_normal = vec3(0.0);
 	float collision_depth = 0.0;
 
-	// 3D attractors are not simulated: ATTRACTOR_FORCE stays zero for the shaders that read it.
 	vec3 attractor_force = vec3(0.0);
 
 #if !defined(DISABLE_VELOCITY)
@@ -223,7 +298,16 @@ void main() {
 	}
 #endif
 	uint index = uint(gl_VertexID);
-	if (emitting) {
+	if (manual) {
+		uint supplied = flags >> 3u;
+		restart = true;
+		restart_position = (supplied & 1u) == 0u;
+		restart_rotation_scale = (supplied & 2u) == 0u;
+		restart_velocity = (supplied & 4u) == 0u;
+		restart_color = (supplied & 8u) == 0u;
+		restart_custom = (supplied & 16u) == 0u;
+		flags = PARTICLE_FLAG_ACTIVE | PARTICLE_FLAG_STARTED | (cycle << PARTICLE_FRAME_SHIFT);
+	} else if (emitting) {
 		float restart_phase = float(index) / float(total_particles);
 
 		if (randomness > 0.0) {
@@ -283,7 +367,38 @@ void main() {
 	}
 
 	if (particle_active) {
-		float particle_size = particle_size;
+		for (uint i = 0u; i < attractor_count; i++) {
+			vec3 dir;
+			float amount;
+			vec3 rel_vec = xform[3].xyz - attractors[i].transform[3].xyz;
+			vec3 local_pos = rel_vec * mat3(attractors[i].transform);
+
+			if (attractors[i].type == ATTRACTOR_TYPE_SPHERE) {
+				dir = safe_normalize(rel_vec);
+				float d = length(local_pos) / attractors[i].extents.x;
+				if (d > 1.0) {
+					continue;
+				}
+				amount = max(0.0, 1.0 - d);
+			} else if (attractors[i].type == ATTRACTOR_TYPE_BOX) {
+				dir = safe_normalize(rel_vec);
+
+				vec3 abs_pos = abs(local_pos / attractors[i].extents.xyz);
+				float d = max(abs_pos.x, max(abs_pos.y, abs_pos.z));
+				if (d > 1.0) {
+					continue;
+				}
+				amount = max(0.0, 1.0 - d);
+			} else {
+				continue;
+			}
+			mediump float attractor_attenuation = attractors[i].attenuation;
+			amount = attractor_attenuation == 0.0 ? 1.0 : pow(amount, attractor_attenuation);
+			dir = safe_normalize(mix(dir, attractors[i].transform[2].xyz, attractors[i].directionality));
+			attractor_force -= mass * amount * dir * attractors[i].strength;
+		}
+
+		float particle_size = base_particle_size;
 
 #ifdef USE_COLLISION_SCALE
 
@@ -291,15 +406,15 @@ void main() {
 
 #endif
 
-		if (collider_count == 1u) {
-			// Collision against the 2D canvas SDF.
+		if (collider_count == 1u && colliders[0].type == COLLIDER_TYPE_2D_SDF) {
+			//2D collision
 
 			vec2 pos = xform[3].xy;
-			vec4 to_sdf_x = collider.transform[0];
-			vec4 to_sdf_y = collider.transform[1];
+			vec4 to_sdf_x = colliders[0].transform[0];
+			vec4 to_sdf_y = colliders[0].transform[1];
 			vec2 sdf_pos = vec2(dot(vec4(pos, 0, 1), to_sdf_x), dot(vec4(pos, 0, 1), to_sdf_y));
 
-			vec4 sdf_to_screen = vec4(collider.extents.xyz, collider.scale);
+			vec4 sdf_to_screen = vec4(colliders[0].extents.xyz, colliders[0].scale);
 
 			vec2 uv_pos = sdf_pos * sdf_to_screen.xy + sdf_to_screen.zw;
 
@@ -320,12 +435,78 @@ void main() {
 
 					collided = true;
 					sdf_pos2 = sdf_pos + n * d;
-					pos2 = vec2(dot(vec4(sdf_pos2, 0, 1), collider.transform[2]), dot(vec4(sdf_pos2, 0, 1), collider.transform[3]));
+					pos2 = vec2(dot(vec4(sdf_pos2, 0, 1), colliders[0].transform[2]), dot(vec4(sdf_pos2, 0, 1), colliders[0].transform[3]));
 
 					n = pos - pos2;
 
 					collision_normal = normalize(vec3(n, 0.0));
 					collision_depth = length(n);
+				}
+			}
+
+		} else {
+			for (uint i = 0u; i < collider_count; i++) {
+				vec3 normal;
+				float depth;
+				bool col = false;
+
+				vec3 rel_vec = xform[3].xyz - colliders[i].transform[3].xyz;
+				vec3 local_pos = rel_vec * mat3(colliders[i].transform);
+
+				// Allowing for a small epsilon to allow particle just touching colliders to count as collided
+				const float EPSILON = 0.001;
+				if (colliders[i].type == COLLIDER_TYPE_SPHERE) {
+					float d = length(rel_vec) - (particle_size + colliders[i].extents.x);
+
+					if (d < EPSILON) {
+						col = true;
+						depth = -d;
+						normal = length(rel_vec) > 0.0 ? normalize(rel_vec) : vec3(0.0, 1.0, 0.0);
+					}
+				} else if (colliders[i].type == COLLIDER_TYPE_BOX) {
+					vec3 abs_pos = abs(local_pos);
+					vec3 sgn_pos = mix(vec3(-1.0), vec3(1.0), greaterThanEqual(local_pos, vec3(0.0)));
+
+					if (any(greaterThan(abs_pos, colliders[i].extents.xyz))) {
+						//point outside box
+
+						vec3 closest = min(abs_pos, colliders[i].extents.xyz);
+						vec3 rel = abs_pos - closest;
+						depth = length(rel) - particle_size;
+						if (depth < EPSILON) {
+							col = true;
+							normal = mat3(colliders[i].transform) * (normalize(rel) * sgn_pos);
+							depth = -depth;
+						}
+					} else {
+						//point inside box
+						vec3 axis_len = colliders[i].extents.xyz - abs_pos;
+						// there has to be a faster way to do this?
+						if (all(lessThanEqual(axis_len.xx, axis_len.yz))) {
+							normal = vec3(1, 0, 0);
+						} else if (all(lessThanEqual(axis_len.yy, axis_len.xz))) {
+							normal = vec3(0, 1, 0);
+						} else {
+							normal = vec3(0, 0, 1);
+						}
+
+						col = true;
+						depth = dot(normal * axis_len, vec3(1)) + particle_size;
+						normal = mat3(colliders[i].transform) * (normal * sgn_pos);
+					}
+				}
+
+				if (col) {
+					if (!collided) {
+						collided = true;
+						collision_normal = normal;
+						collision_depth = depth;
+					} else {
+						vec3 c = collision_normal * collision_depth;
+						c += normal * max(0.0, depth - dot(normal, c));
+						collision_normal = safe_normalize(c);
+						collision_depth = length(c);
+					}
 				}
 			}
 		}
@@ -343,6 +524,9 @@ void main() {
 	xform = transpose(xform);
 	out_xform_1 = xform[0];
 	out_xform_2 = xform[1];
+#ifdef MODE_3D
+	out_xform_3 = xform[2];
+#endif
 	out_velocity_flags.w = uintBitsToFloat(flags);
 }
 

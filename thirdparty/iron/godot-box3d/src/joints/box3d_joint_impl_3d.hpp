@@ -5,6 +5,7 @@
 #include <godot_cpp/variant/transform3d.hpp>
 
 #include <box3d/id.h>
+#include <cfloat>
 
 using namespace godot;
 
@@ -32,6 +33,8 @@ public:
 	b3JointId get_joint_id() const { return joint_id; }
 
 	bool has_joint_id() const;
+	void set_event_thresholds(float p_force, float p_torque);
+	Vector2 get_event_thresholds() const { return Vector2(force_threshold, torque_threshold); }
 	void remove_body(Box3DBodyImpl3D* p_body);
 
 	bool is_collision_disabled() const { return collision_disabled; }
@@ -67,5 +70,7 @@ private:
 	Box3DBodyImpl3D* body_b = nullptr;
 	b3JointId joint_id = b3_nullJointId;
 	b3BodyId world_body = b3_nullBodyId;
+	float force_threshold = FLT_MAX;
+	float torque_threshold = FLT_MAX;
 	bool collision_disabled = false;
 };

@@ -4,6 +4,24 @@ Iron's 3D renderer: Facepunch's Borealis (GPU driven Vulkan renderer from s&box,
 from C#. It is the only 3D renderer. The engine side is a data pump; everything else is managed code. See the design
 decision record in the repository history (`wip/borealis`) for the rationale.
 
+## Editor preview quality
+
+Under Editor Settings, Editors, 3D, Preview, set Render Scale to reduce 3D viewport resolution
+and Directional Shadow Limit to cap the shadow map size. These defaults preserve the project settings.
+The viewport's Half Resolution option also multiplies the scale, with a lower bound of 0.25.
+The controls leave game exports and the editor interface resolution unchanged.
+
+Negative directional, omni and spot lights subtract direct illumination. A negative sun does not add a
+procedural sky disk. Use `python3 misc/iron/test_borealis_negative.py` for a native pixel check.
+
+## Frame readback
+
+The native compositor uploads RGBA16F pixels directly from a persistently mapped Vulkan buffer.
+It must finish reading before the next render or device shutdown. The transfer follows graphics work
+and waits for the compute timeline when the queues differ. The CPU still waits for the transfer.
+Standalone `BorealisDevice.Render` waits for device idle, and public `SceneRenderer.Render` copies
+pixels to managed memory. Run the harness with `--frames` to compare both pixel paths across resizes.
+
 ## Layout
 
 | Path | What |
@@ -26,7 +44,9 @@ Without it `FrameReader.cs` and `Host.cs` are excluded so the engine independent
   (managed code must copy: `Godot.Variant.CreateCopyingBorrowed`).
 * `BorealisRenderOutput.pixels` belongs to the backend and stays valid until the next `render()` or `shutdown()`; the engine
   uploads it immediately. Format 0 = RGBA16F, linear, scene referred (no tone mapping, no output encoding). Flag bit 0 =
-  rows are bottom-up. Row pitch is in bytes.
+  rows are bottom-up. The color row pitch is in bytes. Bit 1 (`BOREALIS_OUTPUT_FLAG_DEPTH`) indicates that a
+  tightly packed reverse-Z depth plane follows the color rows, with one 32-bit float per pixel. Depth of field,
+  SSAO, SSIL and SSR share this transfer. The compositor uses it internally. Spatial shaders cannot sample it.
 * Resources (meshes, materials, textures, ...) are upserts keyed by ids chosen by the engine; the managed side owns the GPU
   objects and frees them when an id appears in `freed`. `free_resources()` (optional) lets the engine free outside a render.
 * Initialization: `initialize(content_root, native_dir, cache_dir, settings)` returns false when no Vulkan device or Slang
@@ -53,6 +73,7 @@ frame = {
   transparent: bool,              Transparent background: clear alpha 0, no sky.
   clear: [r, g, b, a],            Clear color of the render target.
   flipY: bool,                    The engine renders upside down for its targets (the compositor applies it).
+  readDepth: bool,                Request a depth plane after the HDR color image.
   env: Environment | null,
   visible: Int32Array,            Ids of the instances to draw.
   lights: [Light],
@@ -119,17 +140,117 @@ shader `scene/borealis_composite.glsl`).
 * Orientation: the compositor flips the image when `(!flipY) != bottom_up`. Row 0 of an upright image is its top; the
   render target of a window or viewport has row 0 at the top (the engine renders upside down, `flipY` true); an
   overridden color texture (XR) is not upside down (`flipY` false).
+* When `Environment.glow_enabled` is true, the GLES3 compositor extracts highlights from the linear HDR 3D image
+  before tone mapping. The HDR threshold and scale control the transition into glow. Bloom sets a minimum contribution
+  even for dim pixels, and the luminance cap limits the influence of bright outliers.
+  The first level has half the width and height of the source. Each successive level halves them again, producing a
+  broader halo. The compositor approximates a tent filter with bilinear samples and combines seven weighted levels.
+  Set `glow_normalized` to redistribute the weights proportionally when changing the blur profile.
+  Adjust `glow_strength` for the combined glow levels and `glow_intensity` for the blended result. Additive, Screen, Soft Light and
+  Replace use intensity. Mix interpolates with `glow_mix`. Replace displays the glow alone, useful for tuning the
+  threshold. Use a 2D image texture to mask the glow. Viewport textures are excluded to avoid framebuffer feedback. RenderingServer can enable bicubic reconstruction. The pass does not process the 2D canvas.
 * Tone mapping: the mapper (linear, reinhard, filmic, ACES, AgX), exposure and white of the frame's environment (none:
   linear, exposure 1), then the sRGB transfer function (not when the render target is HDR, `rendering/viewport/hdr_2d`, or
   an overridden XR texture), then the environment adjustments (brightness, contrast, saturation) on the clamped tone mapped color before the
   encoding (the stored brightness is already converted by the environment storage). Reinhard (extended, white squared),
   filmic and ACES follow Godot's tonemap shader, with the white of `environment_get_white()`. AgX is NOT this fork's
   allenwp curve (its shader source is not in the tree): it is a polynomial approximation, without white
-  normalization. The camera attributes exposure is not applied.
+  normalization.
 * Background `BG_CANVAS` and `BG_KEEP`: what is in the render target is kept (copied to the intermediate buffer first) and
   the image is blended over it with its alpha, so the renderer has to output alpha 0 where nothing was drawn.
 * Everything else replaces the target's pixels (alpha included, for transparent viewports).
 * MSAA and 3D scaling are resolved by the engine after the compositing, like before.
+
+### Camera exposure
+
+Assign `CameraAttributesPractical` or `CameraAttributesPhysical` to `WorldEnvironment.camera_attributes` for scene
+defaults. A resource on `Camera3D.attributes` overrides those defaults for that camera. Borealis applies exposure to
+the 3D image before glow extraction and tone mapping. It leaves the 2D canvas unchanged.
+
+* For fixed exposure, leave `auto_exposure_enabled` off and set `exposure_multiplier`. A value of 2 doubles the
+  linear brightness. The compositor multiplies this by `Environment.tonemap_exposure` (1 without an environment).
+  Enabling `rendering/lights_and_shadows/use_physical_light_units` also applies the resource's physical exposure
+  normalization. A physical camera computes this from ISO sensitivity, aperture and shutter speed.
+* With auto exposure enabled, the CPU samples up to 64 × 64 pixels of the raw linear HDR image per viewport.
+  It uses the geometric mean luminance so a few bright pixels have less influence than with an arithmetic mean.
+  Each viewport adapts independently over time. Increase `auto_exposure_speed` to shorten transitions and
+  `auto_exposure_scale` to raise the target luminance. The manual multiplier still applies.
+* The practical camera expresses the metering limits in ISO and the physical camera in EV100. Both resources
+  convert their limits to luminance before passing them to the rendering server. The lower limit prevents
+  excessive brightening in dark areas. The upper limit preserves bright scenes by limiting how far the camera
+  can darken them.
+
+### Screen-space ambient occlusion
+
+Enable `Environment.ssao_enabled` to darken creases and contacts. Set `ssao_radius` in meters to match
+the size of the gaps you want to shade. Raise `ssao_detail` to emphasize nearby features or
+`ssao_horizon` to reduce darkening on flat surfaces. `ssao_intensity` scales occlusion and
+`ssao_power` shapes the resulting contrast. Set `Viewport.debug_draw` to `DEBUG_DRAW_SSAO` to inspect
+the effect with SSAO enabled. White means no occlusion.
+
+The GLES3 compositor reconstructs normals from the visible depth buffer. It cannot see hidden or
+off-screen geometry, and transparent surfaces can pick up occlusion from the background. SSAO
+modulates the entire 3D image before exposure and glow, including direct lighting and emission.
+`ssao_light_affect` and `ssao_ao_channel_affect` have no effect because the compositor receives
+combined RGB. The effect requires a renderable half-float color attachment.
+
+`RenderingServer.environment_set_ssao_quality` sets global quality. Very Low through High use
+6, 10, 16 and 24 samples per occlusion pixel. Ultra uses 24 to 40 as `adaptive_target` rises from
+0 to 1. Half resolution reduces the number of occlusion pixels to about a quarter. A single
+depth-aware filter resolves the result at full resolution. `blur_passes` from 0 to 6 widens this
+filter and `ssao_sharpness` controls how well it preserves depth edges. Use `fadeout_from` and
+`fadeout_to` to fade the effect over a range of camera depths in meters.
+
+### Screen-space indirect lighting
+
+Enable `Environment.ssil_enabled` to add a single bounce of light before exposure. For example, put a brightly
+colored wall next to a neutral floor and set `Viewport.debug_draw` to `DEBUG_DRAW_SSIL` to inspect the color
+that reaches the floor. Adjust `ssil_radius` in meters to control the reach of the light and `ssil_intensity`
+to scale its contribution. Increase `ssil_normal_rejection` to suppress transfer between parallel surfaces
+and `ssil_sharpness` to reduce bleeding across depth edges.
+
+The compositor samples the current frame's linear HDR color and estimates surface normals from visible
+depth. It has no frame history. A light contribution can disappear when its source moves out of view
+or behind another object. Transparent surfaces can contribute color at the depth of the geometry behind them.
+
+SSIL runs in a separate pass and works with SSAO on or off. `RenderingServer.environment_set_ssil_quality`
+uses the same sample counts, half-resolution option, filter widths and fade distances as
+[SSAO](#screen-space-ambient-occlusion). The two effects have independent quality settings.
+
+### Screen-space reflections
+
+Enable `Environment.ssr_enabled` on the active environment. Borealis traces each reflected ray
+against visible depth and refines intersections before sampling HDR scene color.
+`ssr_max_steps` sets the maximum travel in pixels (1 through 512).
+`ssr_depth_tolerance` sets the allowed depth error in meters. Tune `ssr_fade_in`
+and `ssr_fade_out` to suppress hits near the start and end of a ray. The global
+`RenderingServer.environment_set_ssr_half_size` option halves both dimensions
+of the reflection buffer. A depth-aware filter limits bleeding across edges.
+
+This approximation reconstructs normals from depth and applies a shared Fresnel response
+to all depth-writing surfaces. It cannot distinguish material roughness or metallic settings.
+Objects outside the view or behind another object cannot contribute. Transparent objects
+can inherit reflections from geometry behind them. Run `python3 misc/iron/test_borealis_ssr.py`
+to check reflection position, color and resolution changes.
+
+### Depth of field
+
+Use the same camera resource as for [exposure](#camera-exposure). For example, on a `CameraAttributesPractical`
+resource, enable `dof_blur_far_enabled`, set `dof_blur_far_distance` to 5 meters, `dof_blur_far_transition` to
+2 meters and `dof_blur_amount` to 0.25. The background starts to blur at 5 meters and reaches an 8-pixel
+radius at 7 meters. Enable `dof_blur_near_enabled` separately for foreground blur. On a `CameraAttributesPhysical`
+resource, set `frustum_focus_distance` to the subject distance. Focal length and aperture influence the blur.
+
+Borealis requests a 32-bit depth value per pixel alongside HDR color when blur is enabled. The compositor
+reconstructs perspective or orthographic depth and gathers samples in a spiral before exposure and glow
+extraction. The radius is capped at 32 source pixels. This screen-space approximation uses opaque depth,
+including alpha cutouts that write depth. Transparent surfaces can take on the blur of objects behind them.
+Debug draw modes skip the effect. The 2D canvas stays sharp.
+
+Use `RenderingServer.camera_attributes_set_dof_blur_quality` to choose 8, 16, 24 or 32 surrounding samples
+and optional per-pixel jitter. Higher counts reduce sampling artifacts at a higher rendering cost.
+`RenderingServer.camera_attributes_set_dof_blur_bokeh_shape` selects square, hexagonal or circular highlights.
+These settings affect all cameras.
 
 ### Output
 
@@ -225,6 +346,11 @@ the pump sent, shutdown).
 
 * `bin/<editor> --headless --test --test-case="*Borealis*"`: backend registry, texture packing, test backend, compositor
   geometry (region, flip). (`tests/servers/rendering/test_borealis_native.cpp`)
+* Run `python3 misc/iron/test_borealis_glow.py` to check HDR glow in rendered frames.
+* Run `python3 misc/iron/test_borealis_exposure.py` to check manual and automatic camera exposure.
+* Run `python3 misc/iron/test_borealis_ssao.py` to check screen-space ambient occlusion.
+* Run `python3 misc/iron/test_borealis_ssil.py` to check screen-space indirect lighting.
+* Run `python3 misc/iron/test_borealis_focus.py` to check depth of field.
 * `python3 misc/iron/run_borealis_native_test.py`: runs a project under Xvfb with the test backend and compares the
   captured pixels with the tone mappers, exposure, white, adjustments and orientation computed in Python; also checks that
   without a backend nothing is drawn and one warning is printed. The compositor region is covered by the unit test of
@@ -260,9 +386,35 @@ the layouts Borealis expects (hemi-octahedral normal + roughness, colour alpha a
 * Other shaders (gizmos, grids, selection): first colour parameter, first texture parameter, unshaded; shaders that write
   POSITION are hidden.
 
-Unsupported (silently approximated or warned once): clearcoat, rim, anisotropy, heightmap, detail, subsurface, backlight,
-refraction, specular / metallic_specular, triplanar, `shadows_disabled`, depth draw / test flags,
+StandardMaterial3D and ORMMaterial3D support independent triplanar projection on UV1 and UV2.
+Set the three-component scale and offset in metres and use blend sharpness to control
+transitions between axes. Object projection uses the original mesh before skinning.
+World projection stays anchored as the object moves. The material blends packed normal
+textures before decoding them in the mesh tangent frame. The depth-only opacity path
+still uses mesh UVs, which can give alpha-cutout shadows a different silhouette.
+Run `python3 misc/iron/test_borealis_triplanar.py` to check projection and updates.
+
+Enable Heightmap with a UV1-mapped 2D texture. Simple parallax applies
+an offset based on the red channel and the viewing angle. Deep parallax marches
+between the minimum and maximum layer counts (1 through 64) and interpolates
+the depth crossing. Texture inversion, signed scale and tangent flips are
+supported. Height mapping affects surface shading. Geometry, collision,
+silhouettes and shadow depth stay unchanged. UV1 triplanar disables the
+effect. Run `python3 misc/iron/test_borealis_height.py` to measure the shift
+on a tilted plane, including after in-place ImageTexture updates.
+
+Unsupported (silently approximated or warned once): clearcoat, rim, anisotropy, subsurface, backlight,
+refraction, specular / metallic_specular, `shadows_disabled`, depth draw / test flags,
 alpha of the albedo with alpha scissor, linear (non source_color) textures bound as sRGB by the fallback.
+
+AreaLight3D (`area_lights`) emits along local -Z. Borealis samples the rectangle on a
+3 by 3 grid and bins each sample as a wide spotlight. Each sample follows the same range
+and distance attenuation as a local light. Energy normalization keeps the total fixed.
+When normalization is disabled, power scales with the rectangle's area in square metres.
+An optional static 2D texture is reduced to nine linear RGB samples on first use and
+when its version changes. Render targets are excluded. Thin strips of light may be lost,
+and highlights may resolve into distinct points close to the emitter. Area shadows are
+unsupported. Run `python3 misc/iron/test_borealis_area.py` to verify the rendered light.
 
 Lights track: the diffuse term is Lambert (shader patch 0007), so a white surface facing a Godot energy 1 light reads 1.0.
 
@@ -274,14 +426,23 @@ could not be loaded):
 
 * Lights (`Lights.cs`, "Lights"): directional (3 cascade shadow map fitted to the view; at most
   `rendering/borealis/max_shadowed_directional_lights` shadowed directional lights, default 2, the others light without shadow),
-  omni and spot lights with shadow maps, shadow bias, blur and opacity, light colour and energy,
+  omni and spot lights with shadow maps, shadow bias, blur and opacity, light colour and signed energy,
   Godot's falloff and spot cone, `skyMode` of directional lights. `lights_directional`, `lights_omni`, `lights_spot`,
   `shadows_directional`, `shadows_positional`.
 * Environment (`EnvironmentState.cs`, "Environment"): clear and custom colour backgrounds, the sky background (`ProceduralSkyMaterial`,
   `PhysicalSkyMaterial`, `PanoramaSkyMaterial`), canvas and keep (cleared to transparent), ambient light (colour, sky or background
   sourced, sky contribution, energy), reflections and directional sky ambient from a sky probe, linear (depth) and exponential fog,
-  tone mapping (linear, Reinhard, Filmic, ACES, AgX) with exposure and white, and the environment's brightness, contrast and saturation
-  adjustments. `sky_procedural`, `sky_physical`, `sky_panorama`, `ambient_light`, `reflections_from_sky`, `fog`, `tone_mapping`.
+  HDR glow in the GLES3 compositor, tone mapping (linear, Reinhard, Filmic, ACES, AgX) with exposure and white, and
+  the environment's brightness, contrast and saturation adjustments. Assign a gradient or 2D texture
+  to Environment.adjustment_color_correction for three independent curves along the middle row.
+  Use a 3D texture for trilinear color grading with red, green and blue on X, Y and Z respectively.
+  Values are linear RGB after tone mapping and adjustments, before display encoding. Use a regular
+  texture, since render targets are skipped. Run `python3 misc/iron/test_borealis_lut.py` to test both forms.
+  `sky_procedural`, `sky_physical`, `sky_panorama`, `ambient_light`, `reflections_from_sky`, `fog`, `glow`, `tone_mapping`.
+* The native compositor applies [camera exposure](#camera-exposure), including per-viewport auto exposure (`auto_exposure`).
+* The compositor supports [depth of field](#depth-of-field) (`depth_of_field`),
+  [screen-space ambient occlusion](#screen-space-ambient-occlusion) (`ssao`) and
+  [screen-space indirect lighting](#screen-space-indirect-lighting) (`ssil`).
 * Meshes ("Geometry"): surfaces with positions, normals, tangents, colours (per vertex), the first UV set, indices, CPU skinning
   (`mesh_skinning`), blend shapes (`blend_shapes`), `MultiMesh` with per-instance colour (`multimesh`, which also carries CPU
   particles: `cpu_particles_3d`), line and point primitives (`line_and_point_primitives`), billboards (Enabled, Y-Billboard, keep
@@ -294,43 +455,81 @@ could not be loaded):
 * Per-instance state (`RenderGeometryInstanceBase`): transform, material override and overlay, surface materials, skeleton, blend
   shapes, `GeometryInstance3D.transparency`. The other per-instance settings of the `RenderingServer` API (sorting offset, LOD bias,
   double sided shadows, instance shader uniforms, baked light and dynamic GI flags, teleport) are accepted and ignored.
-* Debug draw (`Viewport.debug_draw`): normal, wireframe (`debug_draw_wireframe`), unshaded (`debug_draw_unshaded`) and overdraw
+* Debug draw (`Viewport.debug_draw`): normal, wireframe (`debug_draw_wireframe`), unshaded (`debug_draw_unshaded`), SSAO, SSIL and overdraw
   (`debug_draw_overdraw`, an approximation: the environment is dropped from the frame).
 * Statistics: `viewport_get_render_info` and the render monitors of `Performance` work for 3D (objects, primitives and draw calls
   of the main pass and of the shadow passes).
 
+## 3D GPU particles
+
+For `GPUParticles3D` (`gpu_particles_3d`), assign a `ParticleProcessMaterial` and at least one draw pass mesh.
+GLES3 simulates the particles with transform feedback. For each camera, it builds aligned instance transforms
+without advancing the simulation again. Local particles follow the emitter's transform. World-space particles
+keep their world positions when the emitter moves.
+
+GLES3 and Borealis do not share GPU buffers. For each view in which an active emitter is visible,
+`ParticlesStorage::particles_get_instances_3d` synchronously reads back its full instance buffer. It removes
+inactive slots and passes each active particle's transform and process colour to Borealis. Each mesh draw pass
+uses a separate `MultiMesh` with the same per-view data. Additional passes reuse the readback. Additional views
+repeat it and can stall rendering. Lower `amount` to reduce the readback size. Lowering `amount_ratio` alone
+leaves the buffer size unchanged.
+
+Manual emission through `emit_particle()` is supported in 3D only. Switching to manual emission stops automatic
+emission and clears the previous simulation. Each emitter can queue up to `amount` particles per simulation
+update. Calls beyond that limit are ignored. When the emission cursor wraps, new particles replace the oldest slots.
+
+### 3D sub-emitters
+
+Set the source's `sub_emitter` path to a second GPUParticles3D. Linking switches the target to manual emission. Use ParticleProcessMaterial's start, end, collision or constant mode, or call `emit_subparticle()` in a particle shader. One source slot can send one distinct payload per simulation step. Repeating that payload increases the burst count. A different second payload returns false. Calls without a linked target return false. Custom shaders can use up to four USERDATA slots with sub-emission.
+
+Each linked source adds six vec4s per slot and a synchronous readback per simulation step. The child consumes requests on its next update, capped by its amount. Position, basis and velocity are converted between the two simulation spaces. Set both visibility bounds to cover the effect. Linking a cycle is rejected. 2D sub-emitters remain unsupported.
+
+### Collisions and attraction
+
+The `particle_collision` renderer feature covers sphere and box shapes. Each `GPUParticles3D` emitter can
+use up to 32 colliders and 32 attractors across both shapes. Use `GPUParticlesCollisionSphere3D` or
+`GPUParticlesCollisionBox3D` for contact, and
+`GPUParticlesAttractorSphere3D` or `GPUParticlesAttractorBox3D` to pull or push particles. The field must
+be visible and its `cull_mask` must overlap the emitter's `layers`. Keep the emitter's `visibility_aabb` large
+enough to cover the particles' paths. Both local and world-space particles can interact with these fields.
+
+With `ParticleProcessMaterial`, set `collision_mode` to `COLLISION_RIGID` or `COLLISION_HIDE_ON_CONTACT`.
+Set `attractor_interaction_enabled` to control attraction independently. A custom particle shader can read
+`COLLIDED`, `COLLISION_NORMAL`, `COLLISION_DEPTH` and `ATTRACTOR_FORCE` in `process()` and implement its own
+response. A physics body needs a particle collider child to affect the simulation.
+
+The 3D simulation ignores SDF and heightfield colliders and vector field attractors. Trails remain unsupported. Draw passes do not receive per-particle custom shader data or sprite animation frames.
+`GPUParticles2D` continues to use the canvas renderer and its existing 2D collision path.
+
+### Decals
+
+The scene culler sends visible decal boxes to the Borealis light binner. Projection is along local negative Y. Albedo and emission use sRGB textures. Normal and ORM textures are linear and require an albedo mask. Receiver layers, modulation, albedo mix, distance, depth and normal fading are evaluated per view. The camera's visibility mask selects projectors independently of each projector's receiver mask. The limits are 1024 projectors per view and 64 per cluster. Overlapping boxes are ordered by instance ID. A non-default mesh layer uses per-object parameters and may reduce batching. Shear is approximated by an orthogonal frame. Filtering uses the Borealis sampler.
+
 ## Not supported
 
-None of the features below cost anything: `RendererSceneCull` and the GLES3 storage do no work for them. Decal, reflection probe,
-lightmap, VoxelGI, fog volume and particle collider instances keep only their base (no instance data, no spatial index entry, no
-pairing, no per-frame processing), the `RenderingServer` calls that configure them are accepted and ignored, and `GPUParticles3D` is
-neither simulated on the GPU nor does it request a redraw (the node shows a configuration warning; use `CPUParticles3D`). The GPU
-particle simulation of `ParticlesStorage` only exists for `GPUParticles2D`, which the canvas renderer draws. Project settings for
-these features do not exist. `get_renderer_features()` reports every entry as `false` (name in parentheses).
+Reflection probe, lightmap, VoxelGI and fog volume instances keep only their base.
+They have no instance data, spatial index entry, pairing or per-frame processing. The `RenderingServer` accepts
+and ignores calls that configure them. `get_renderer_features()` reports the feature names below as `false`.
 
 * Global illumination and baked light: SDFGI (`sdfgi`), VoxelGI (`voxel_gi`; `VoxelGI.bake` and the SDF baking of
   `GPUParticlesCollisionSDF3D` are gone, the nodes load old scenes and report that they have no effect), lightmaps
-  (`lightmaps`, `lightmap_baking`, `bake_render_uv2`), decals (`decals`), reflection probes (`reflection_probes`).
+  (`lightmaps`, `lightmap_baking`, `bake_render_uv2`), reflection probes (`reflection_probes`).
 * Volumetrics: fog volumes (`fog_volumes`) and volumetric fog (`volumetric_fog`).
-* Particles: `GPUParticles3D` (`gpu_particles_3d`; CPU particles work through MultiMesh), particle attractors and collision,
-  including heightfield and SDF colliders (`particle_collision`).
-* Post processing: glow (`glow`), SSAO (`ssao`), SSIL (`ssil`), SSR (`ssr`), depth of field (`depth_of_field`) and auto exposure
-  (`auto_exposure`); the camera attributes are not read (only the environment's tone mapper, exposure, white and adjustments are).
-  TAA (`taa`), FSR (`fsr`) and multiview/XR (`multiview_xr`).
+* Unsupported post-processing features include TAA (`taa`), FSR (`fsr`) and multiview/XR (`multiview_xr`).
 * Shaders: the screen and depth textures of shaders (`screen_texture`, `depth_texture`) and the translation of `ShaderMaterial`
   code (`shader_material_translation`): arbitrary spatial shaders fall back to their first colour and first texture parameter
   (unshaded; shaders that write `POSITION` are hidden). The shipped modules do not use screen or depth textures: `WaterVolume3D`
   draws an animated, alpha blended `StandardMaterial3D` surface over a tinted volume, `VolumetricSmoke3D` draws its density grid
   as camera facing soft puffs, and `WorldScape3D.get_intersection()` always raymarches the height data. Neither water nor smoke
   intersects with the scene geometry. Borealis surface shaders (`.shader`, Slang) are the way to write custom shading.
-* Lights: area lights (`area_lights`), light projector textures (`light_projectors`), per-light and camera cull masks
-  (`light_cull_masks`: layer masks are not applied), negative energy lights, shadow normal bias and light size (soft shadow radius),
+* Lights: area light shadows, light projector textures (`light_projectors`), per-light and camera cull masks
+  (`light_cull_masks`: layer masks are not applied), shadow normal bias and light size (soft shadow radius),
   more than 9 directional lights.
 * Rendering server: `render_material` (`render_material`), sky and environment panorama baking (`sky_panorama_baking`), occlusion
   culling debug (`occlusion_culling_debug`), stencil modes (`stencil`), alpha to coverage (`alpha_to_coverage`), every debug draw
-  mode other than normal, wireframe, unshaded and overdraw (`debug_draw_other_modes`: they render like the normal mode).
-* Materials (`BaseMaterial3D` features approximated or ignored, each warned once): clearcoat, rim, anisotropy, heightmap, detail,
-  subsurface, backlight, refraction, specular / metallic_specular, triplanar, `shadows_disabled`, depth draw
+  mode other than normal, wireframe, unshaded, SSAO, SSIL and overdraw (`debug_draw_other_modes`: they render like the normal mode).
+* Materials (`BaseMaterial3D` features approximated or ignored, each warned once): clearcoat, rim, anisotropy,
+  subsurface, backlight, refraction, specular / metallic_specular, `shadows_disabled`, depth draw
   and test flags, alpha of the albedo with alpha scissor.
 
 Limits of what is drawn:
@@ -376,7 +575,8 @@ Limits of what is drawn:
 * Background: 0 clear colour and 1 custom colour clear to the colour times `bgEnergy`; 2 sky draws the sky; 3 canvas and 4 keep
   clear to alpha 0. `transparent: true` clears to alpha 0 and draws no sky. The output is linear HDR, tone mapping is the
   native composite's job: `RenderResult.ToneMapper`, `Exposure` and `White` forward `tone` (additive fields, nothing in the
-  frame contract changed). Borealis runs with `ToneMapScalar` 1 and no auto exposure.
+  frame contract changed). The managed renderer keeps `ToneMapScalar` at 1. The native compositor applies camera
+  exposure once to the linear output.
 * Sky: `ProceduralSkyMaterial` and `PhysicalSkyMaterial` are drawn by `shaders/iron_sky_godot.shader` (feature `F_MODEL` 0 or
   1; up to four sun discs from the directional lights whose `skyMode` is not light only, the optional cover texture, exposure and
   energy through `SkyTint`). `PanoramaSkyMaterial` goes through `iron_sky_panorama.shader`, which samples the equirectangular
@@ -475,6 +675,14 @@ Integration (all branches merged, real engine, Mesa llvmpipe + lavapipe under Xv
 * `python3 misc/iron/run_borealis_render_test.py` (sky, floor, three objects and a shadow, checked by pixel colours): passes on
   `--rendering-driver opengl3` and on `vulkan` (Zink, `--env LIBGL_ALWAYS_SOFTWARE=1 --expect-output "Vulkan (Zink)"`). The floor,
   sky, box and sphere colours match the reference render made with the former renderer (floor (147, 149, 153) in both).
+* `python3 misc/iron/test_borealis_particles.py` checks rendered pixels for local and world-space particles
+  as their parent moves, including two mesh draw passes on the local emitter.
+* `python3 misc/iron/test_particle_emission.py` checks manual emissions, slot reuse, custom shader inputs and captured bounds.
+* `python3 misc/iron/test_borealis_decals.py` checks projection, layer changes, orientation, distance and depth fading, emission and removal.
+* `python3 misc/iron/test_particle_subemitters.py` checks start, end, collision and constant bursts, coordinates
+  across simulation spaces, and custom shader requests with rotation, velocity, color and custom data.
+* `python3 misc/iron/test_particle_fields.py` checks sphere and box collisions and attraction through particle shader
+  output, including mask changes, hiding, moving and removing fields.
 * `python3 misc/iron/test_borealis_editor.py`: opens the editor on a 3D project, selects a mesh through the scene tree and checks
   a screenshot (sky, objects, shadows, grid, selection outline, gizmos, no `ERROR:` in the log). About one minute, most of it the
   first Borealis shader compile.
@@ -493,7 +701,13 @@ stand-ins meanwhile, and is cached afterwards in the cache dir.
 
 
 The harness (`tests/Iron.Borealis.Harness`, `--frames` for the FrameData scenes) drives `SceneRenderer` directly and checks
-pixels. `--soak FRAMES [--resize]` (`SoakSuite.cs`) renders one scene for many frames and prints the process memory, to tell
+pixels. Combine `--frames --materials --geometry --environment --shaders` to run all five suites in separate processes.
+This isolates device resources and material caches between suites. A failure in any suite returns a nonzero exit code.
+On llvmpipe before Mesa 26, Iron caps anisotropy at 1 and uses CPU draw submission. Mesa 25.0.7
+produced nonfinite pixels on constant UVs and lost the Vulkan device during GPU-driven surface draws.
+Mesa 26.1.6 passed the same checks with the default settings. Hardware adapters retain their defaults.
+
+`--soak FRAMES [--resize]` (`SoakSuite.cs`) renders one scene for many frames and prints the process memory, to tell
 renderer-side native memory growth from the engine's (see "Resident memory under software Vulkan"). `FrameReader`, `Host` and `GodotPlugins.InitializeBorealis` need GodotSharp; they compile against it (define
 `IRON_GODOT`) but have not been run against a live engine.
 
@@ -524,14 +738,12 @@ light culling passes, the sky). `modules/mono/build_scripts/build_assemblies.py`
 five minutes the first time on a loaded 4 core machine, seconds when nothing changed: the previous outputs are kept across the
 copy of the folder and an output that is current is skipped). Exports copy the folder whole, so they carry them.
 
-* Keying: every output records the compiler version, the Slang build tag, the SPIR-V optimizer identity, the module text and the
-  hash of every file it read (names relative to the shader search paths, so the install location does not matter and one build
-  serves every platform's Slang). `SlangCompiler.Offline()` offers them first; one whose key or dependency hash differs (a changed
-  shader, header or Slang) is ignored and the shader compiles at run time as before, printing `run-time shader compile: ...`
-  (`Borealis.Vulkan:` prefix, console) with the reason. The run-time cache in the user folder (`<user data>/.borealis`) stays for
-  what the build did not cover, such as a project's own shaders.
-* A failed precompile (a source that does not compile, the tool failing) is a build warning, not an error: the run-time path still
-  works. `IRON_BOREALIS_SKIP_PRECOMPILE=1` skips the step for quick developer builds.
+The precompiler writes `game/iron-shaders.complete` after every core and Iron shader succeeds.
+Borealis uses the compiled archives for surfaces and passes together. A skipped, interrupted or failed
+precompile leaves the marker absent, so both paths use the bundled Slang compiler. Rebuild the
+assemblies after changing shader sources to refresh the archives. Set `IRON_BOREALIS_SKIP_PRECOMPILE=1`
+for a development build that compiles shaders at runtime.
+
 * Variants only known at run time: Vulkan pipelines (built from the SPIR-V per material state, cached in `<cache>/pipeline`) and
   anything a project adds. Their builds still count in `ShadersPending`. A capture or test must not record stand-ins, so the
   renderer waits for them: `--write-movie` runs wait for every frame (up to 180 s a frame, 10 minutes in all, then one warning and
@@ -562,7 +774,7 @@ before/after count. (A few runs were killed by the machine's out-of-memory kille
 Iron's own shaders are in `drivers/borealis/shaders` (MIT, Iron contributors), found by `BorealisDevice` as an extra content
 root (`ExtraContentDirs`, and `<game>/iron/shaders` in built games): `iron_vertex_color.shader` (the twin of a material whose albedo
 is the mesh's vertex colour: lit or unshaded, opaque or translucent, cull and alpha scissor as the material says; it derives from the
-standard surface and adds the colour from `Varyings`; it has the standard shader's emission and occlusion uv switches (`emission_on_uv2`, `ao_on_uv2`) and its detail texture and mask (`DetailMode`, `UseSecondaryUvForDetailTexture`, `UseSecondaryUvForDetailMask`), checked by the harness's materials and shaders suites. As in the standard shader, `Materials.cs` does not map Godot's `detail_*` parameters to them, see the unsupported list)
+standard surface and adds the colour from `Varyings`; it has the standard shader's emission and occlusion uv switches (`emission_on_uv2`, `ao_on_uv2`) and its detail texture and mask (`DetailMode`, `UseSecondaryUvForDetailTexture`, `UseSecondaryUvForDetailMask`), checked by the harness's materials and shaders suites. Iron also selects this shader for StandardMaterial3D and ORMMaterial3D detail layers. The layer uses the first or second UV set with its scale and offset. The red channel of the mask on UV1 multiplies detail albedo alpha. This weight controls Mix, Add, Subtract or Multiply and blends the tangent-space normals. Detail normals use the same retained pixels and normal packing as base maps. Triplanar mapping remains unsupported. Run `python3 misc/iron/test_borealis_detail.py` for an engine-level pixel check.)
 `iron_sky_panorama.shader` (equirectangular or cube sky) and `iron_sky_godot.shader` (Godot's procedural and physical skies). The vendored shader tree is trimmed to what the harness suites open
 (see "Licence trim" in `thirdparty/README.md`); the renderer therefore has no glass, foliage, fur, skin, eye, terrain, water, sprite,
 post-processing, SSR, GTAO, anti-aliasing or FSR1 shaders, no skinning or meshlet compute passes, and no error or copy-texture shader.

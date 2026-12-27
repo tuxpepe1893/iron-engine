@@ -5,9 +5,9 @@
 	</brief_description>
 	<description>
 		A box-shaped attractor that influences particles from [GPUParticles3D] nodes. Can be used to attract particles towards its origin, or to push them away from its origin.
-		Particle attractors work in real-time and can be moved, rotated and scaled during gameplay. Unlike collision shapes, non-uniform scaling of attractors is also supported.
+		You can move, rotate and scale the attractor during gameplay. The simulation multiplies each component of [member size] by the scale along that axis. Enable [member ParticleProcessMaterial.attractor_interaction_enabled] on the process material to apply its force.
 		[b]Note:[/b] Particle attractors only affect [GPUParticles3D], not [CPUParticles3D].
-		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not support this feature: the node is accepted but has no visible effect. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		See [GPUParticlesAttractor3D] for layer filtering, per-emitter limits and particle shader inputs.
 	</description>
 	<tutorials>
 	</tutorials>

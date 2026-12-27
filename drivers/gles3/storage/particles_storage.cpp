@@ -39,6 +39,8 @@
 #include "drivers/gles3/storage/utilities.h"
 #include "servers/rendering/rendering_server_globals.h"
 
+#include <cfloat>
+
 using namespace GLES3;
 
 ParticlesStorage *ParticlesStorage::singleton = nullptr;
@@ -117,6 +119,8 @@ void ParticlesStorage::particles_set_mode(RID p_particles, RSE::ParticlesMode p_
 
 	_particles_free_data(particles);
 
+	particles->emissions.clear();
+	particles->next_emission = 0;
 	particles->mode = p_mode;
 }
 
@@ -188,6 +192,8 @@ void ParticlesStorage::particles_set_amount(RID p_particles, int p_amount) {
 
 	_particles_free_data(particles);
 
+	particles->emissions.clear();
+	particles->next_emission = 0;
 	particles->amount = p_amount;
 
 	particles->prev_ticks = 0;
@@ -317,14 +323,25 @@ void ParticlesStorage::particles_set_collision_base_size(RID p_particles, real_t
 	particles->collision_base_size = p_size;
 }
 
-// Transform alignment (billboards, velocity alignment) only exists for 3D particles, which are not simulated.
 void ParticlesStorage::particles_set_transform_align(RID p_particles, RSE::ParticlesTransformAlign p_transform_align) {
+	Particles *particles = particles_owner.get_or_null(p_particles);
+	ERR_FAIL_NULL(particles);
+
+	particles->transform_align = p_transform_align;
 }
 
 void ParticlesStorage::particles_set_transform_align_channel_filter(RID p_particles, RSE::ParticlesTransformAlignCustomSrc p_channel_filter) {
+	Particles *particles = particles_owner.get_or_null(p_particles);
+	ERR_FAIL_NULL(particles);
+
+	particles->transform_align_channel_filter = p_channel_filter;
 }
 
 void ParticlesStorage::particles_set_transform_align_axis(RID p_particles, RSE::ParticlesTransformAlignAxis p_rotation_axis) {
+	Particles *particles = particles_owner.get_or_null(p_particles);
+	ERR_FAIL_NULL(particles);
+
+	particles->transform_align_axis = p_rotation_axis;
 }
 
 void ParticlesStorage::particles_set_process_material(RID p_particles, RID p_material) {
@@ -368,27 +385,74 @@ void ParticlesStorage::particles_restart(RID p_particles) {
 	Particles *particles = particles_owner.get_or_null(p_particles);
 	ERR_FAIL_NULL(particles);
 
+	particles->emissions.clear();
+	particles->next_emission = 0;
 	particles->restart_request = true;
 }
 
 void ParticlesStorage::particles_set_subemitter(RID p_particles, RID p_subemitter_particles) {
+	Particles *source = particles_owner.get_or_null(p_particles);
+	ERR_FAIL_NULL(source);
 	if (p_subemitter_particles.is_valid()) {
-		WARN_PRINT_ONCE_ED("The Compatibility renderer does not support particle sub-emitters.");
+		Particles *target = particles_owner.get_or_null(p_subemitter_particles);
+		ERR_FAIL_NULL(target);
+		if (source->mode != RSE::PARTICLES_MODE_3D || target->mode != RSE::PARTICLES_MODE_3D) {
+			WARN_PRINT_ONCE_ED("Particle sub-emitters require two 3D emitters.");
+			return;
+		}
+		// A cycle would keep emitting indefinitely even after the root stops.
+		for (Particles *node = target; node; node = particles_owner.get_or_null(node->sub_emitter)) {
+			ERR_FAIL_COND_MSG(node == source, "Particle sub-emitter cycle.");
+			if (node->sub_emitter.is_null()) {
+				break;
+			}
+		}
+		target->emitting = false;
 	}
+	source->sub_emitter = p_subemitter_particles;
 }
 
 void ParticlesStorage::particles_emit(RID p_particles, const Transform3D &p_transform, const Vector3 &p_velocity, const Color &p_color, const Color &p_custom, uint32_t p_emit_flags) {
-	WARN_PRINT_ONCE_ED("The Compatibility renderer does not support manually emitting particles.");
+	Particles *particles = particles_owner.get_or_null(p_particles);
+	ERR_FAIL_NULL(particles);
+	ERR_FAIL_COND(particles->amount <= 0);
+	if (particles->mode != RSE::PARTICLES_MODE_3D) {
+		WARN_PRINT_ONCE_ED("The Compatibility renderer does not support manually emitting 2D particles.");
+		return;
+	}
+	if (particles->emissions.size() >= (uint32_t)particles->amount) {
+		return;
+	}
+	if (particles->emitting || particles->inactive) {
+		particles->clear = true;
+		particles->emitting = false;
+		particles->next_emission = 0;
+	}
+	particles->inactive = false;
+	particles->inactive_time = 0;
+	Particles::Emission emission = {};
+	const Basis basis = (p_emit_flags & RSE::PARTICLES_EMIT_FLAG_ROTATION_SCALE) ? p_transform.basis : Basis();
+	for (int row = 0; row < 3; row++) {
+		for (int col = 0; col < 3; col++) {
+			emission.xform[row * 4 + col] = basis[row][col];
+		}
+		emission.xform[row * 4 + 3] = (p_emit_flags & RSE::PARTICLES_EMIT_FLAG_POSITION) ? p_transform.origin[row] : 0;
+		emission.velocity[row] = (p_emit_flags & RSE::PARTICLES_EMIT_FLAG_VELOCITY) ? p_velocity[row] : 0;
+	}
+	for (int i = 0; i < 4; i++) {
+		emission.color[i] = (p_emit_flags & RSE::PARTICLES_EMIT_FLAG_COLOR) ? p_color[i] : 1;
+		emission.custom[i] = (p_emit_flags & RSE::PARTICLES_EMIT_FLAG_CUSTOM) ? p_custom[i] : 0;
+	}
+	// Low bits 0..2 are simulation flags. Bits 3..7 hold the supplied fields,
+	// and bit 8 requests a one-time shader restart, including on a clear frame.
+	emission.flags = 0x100u | ((p_emit_flags & 31u) << 3);
+	particles->emissions.push_back(emission);
+	particles_request_process(p_particles);
 }
 
 void ParticlesStorage::particles_request_process(RID p_particles) {
 	Particles *particles = particles_owner.get_or_null(p_particles);
 	ERR_FAIL_NULL(particles);
-
-	if (particles->mode == RSE::PARTICLES_MODE_3D) {
-		// GPUParticles3D are not rendered by the Borealis renderer: simulating them would be GPU work without a consumer.
-		return;
-	}
 
 	if (!particles->dirty) {
 		particles->dirty = true;
@@ -403,45 +467,33 @@ AABB ParticlesStorage::particles_get_current_aabb(RID p_particles) {
 	const Particles *particles = particles_owner.get_or_null(p_particles);
 	ERR_FAIL_NULL_V(particles, AABB());
 
-	if (particles->mode == RSE::PARTICLES_MODE_3D) {
-		// 3D particles are not simulated, there is nothing to measure.
+	const bool is_3d = particles->mode == RSE::PARTICLES_MODE_3D;
+	const GLuint read_buffer = is_3d ? particles->front_instance_buffer : (particles->sort_buffer_filled ? particles->sort_buffer : particles->back_instance_buffer);
+	if (!read_buffer || particles->inactive) {
 		return AABB();
 	}
-
-	int total_amount = particles->amount;
-
-	// If available, read from the sort buffer which should be 2 frames out of date.
-	// This will help alleviate GPU stalls.
-	GLuint read_buffer = particles->sort_buffer_filled ? particles->sort_buffer : particles->back_instance_buffer;
-
-	Vector<uint8_t> buffer = Utilities::buffer_get_data(GL_ARRAY_BUFFER, read_buffer, total_amount * sizeof(ParticleInstanceData2D));
-	ERR_FAIL_COND_V(buffer.size() != (int)(total_amount * sizeof(ParticleInstanceData2D)), AABB());
-
-	Transform3D inv = particles->emission_transform.affine_inverse();
+	Vector<uint8_t> buffer = Utilities::buffer_get_data(GL_ARRAY_BUFFER, read_buffer, particles->instance_buffer_size_cache);
+	ERR_FAIL_COND_V(buffer.size() != (int)particles->instance_buffer_size_cache, AABB());
 
 	AABB aabb;
-	if (buffer.size()) {
-		bool first = true;
-
-		const uint8_t *data_ptr = (const uint8_t *)buffer.ptr();
-		uint32_t particle_data_size = sizeof(ParticleInstanceData2D);
-
-		for (int i = 0; i < total_amount; i++) {
-			const ParticleInstanceData2D &particle_data = *(const ParticleInstanceData2D *)&data_ptr[particle_data_size * i];
-			// If scale is 0.0, we assume the particle is inactive.
-			if (particle_data.xform[0] > 0.0) {
-				Vector3 pos = Vector3(particle_data.xform[3], particle_data.xform[7], 0.0);
-				if (!particles->use_local_coords) {
-					pos = inv.xform(pos);
-				}
-				if (first) {
-					aabb.position = pos;
-					first = false;
-				} else {
-					aabb.expand_to(pos);
-				}
-			}
+	bool first = true;
+	// The 2D copy shader already brings world positions into local space.
+	const Transform3D inv = is_3d && !particles->use_local_coords ? particles->emission_transform.affine_inverse() : Transform3D();
+	for (int i = 0; i < particles->amount; i++) {
+		const float *row = reinterpret_cast<const float *>(buffer.ptr() + i * particles->instance_buffer_stride_cache);
+		if (row[3] == -FLT_MAX || (row[0] == 0 && row[1] == 0 && row[2] == 0)) {
+			continue;
 		}
+		const Vector3 pos = inv.xform(Vector3(row[3], row[7], is_3d ? row[11] : 0));
+		if (first) {
+			aabb.position = pos;
+			first = false;
+		} else {
+			aabb.expand_to(pos);
+		}
+	}
+	if (first) {
+		return AABB();
 	}
 
 	float longest_axis_size = 0;
@@ -517,7 +569,7 @@ void ParticlesStorage::_particles_process(Particles *p_particles, double p_delta
 	double new_phase = Math::fmod(p_particles->phase + (p_delta / p_particles->lifetime), 1.0);
 
 	//update current frame
-	ParticlesFrameParams frame_params;
+	ParticlesFrameParams frame_params = {};
 
 	if (p_particles->clear) {
 		p_particles->cycle_number = 0;
@@ -556,7 +608,7 @@ void ParticlesStorage::_particles_process(Particles *p_particles, double p_delta
 	frame_params.emitter_velocity[1] = p_particles->emitter_velocity.y;
 	frame_params.emitter_velocity[2] = p_particles->emitter_velocity.z;
 
-	{ // 2D collision against the canvas SDF (3D colliders and attractors are not supported).
+	{ // Canvas SDF and 3D particle fields.
 
 		frame_params.collider_count = 0;
 		frame_params.particle_size = p_particles->collision_base_size;
@@ -576,32 +628,83 @@ void ParticlesStorage::_particles_process(Particles *p_particles, double p_delta
 
 			Transform2D revert = xform.affine_inverse();
 			frame_params.collider_count = 1;
-			frame_params.collider.transform[0] = xform.columns[0][0];
-			frame_params.collider.transform[1] = xform.columns[0][1];
-			frame_params.collider.transform[2] = 0;
-			frame_params.collider.transform[3] = xform.columns[2][0];
+			frame_params.colliders[0].transform[0] = xform.columns[0][0];
+			frame_params.colliders[0].transform[1] = xform.columns[0][1];
+			frame_params.colliders[0].transform[2] = 0;
+			frame_params.colliders[0].transform[3] = xform.columns[2][0];
 
-			frame_params.collider.transform[4] = xform.columns[1][0];
-			frame_params.collider.transform[5] = xform.columns[1][1];
-			frame_params.collider.transform[6] = 0;
-			frame_params.collider.transform[7] = xform.columns[2][1];
+			frame_params.colliders[0].transform[4] = xform.columns[1][0];
+			frame_params.colliders[0].transform[5] = xform.columns[1][1];
+			frame_params.colliders[0].transform[6] = 0;
+			frame_params.colliders[0].transform[7] = xform.columns[2][1];
 
-			frame_params.collider.transform[8] = revert.columns[0][0];
-			frame_params.collider.transform[9] = revert.columns[0][1];
-			frame_params.collider.transform[10] = 0;
-			frame_params.collider.transform[11] = revert.columns[2][0];
+			frame_params.colliders[0].transform[8] = revert.columns[0][0];
+			frame_params.colliders[0].transform[9] = revert.columns[0][1];
+			frame_params.colliders[0].transform[10] = 0;
+			frame_params.colliders[0].transform[11] = revert.columns[2][0];
 
-			frame_params.collider.transform[12] = revert.columns[1][0];
-			frame_params.collider.transform[13] = revert.columns[1][1];
-			frame_params.collider.transform[14] = 0;
-			frame_params.collider.transform[15] = revert.columns[2][1];
+			frame_params.colliders[0].transform[12] = revert.columns[1][0];
+			frame_params.colliders[0].transform[13] = revert.columns[1][1];
+			frame_params.colliders[0].transform[14] = 0;
+			frame_params.colliders[0].transform[15] = revert.columns[2][1];
 
-			frame_params.collider.extents[0] = p_particles->sdf_collision_to_screen.size.x;
-			frame_params.collider.extents[1] = p_particles->sdf_collision_to_screen.size.y;
-			frame_params.collider.extents[2] = p_particles->sdf_collision_to_screen.position.x;
-			frame_params.collider.scale = p_particles->sdf_collision_to_screen.position.y;
+			frame_params.colliders[0].extents[0] = p_particles->sdf_collision_to_screen.size.x;
+			frame_params.colliders[0].extents[1] = p_particles->sdf_collision_to_screen.size.y;
+			frame_params.colliders[0].extents[2] = p_particles->sdf_collision_to_screen.position.x;
+			frame_params.colliders[0].scale = p_particles->sdf_collision_to_screen.position.y;
 
+			frame_params.colliders[0].type = ParticlesFrameParams::COLLISION_TYPE_2D_SDF;
 			collision_heightmap_texture = p_particles->sdf_collision_texture;
+		}
+
+		Transform3D to_particles;
+		const bool local = p_particles->use_local_coords;
+		const bool invertible = !local || p_particles->emission_transform.basis.determinant() != 0;
+		if (local && invertible && !p_particles->fields.is_empty()) {
+			to_particles = p_particles->emission_transform.affine_inverse();
+		}
+
+		for (const auto &entry : p_particles->fields) {
+			const ParticlesCollision *field = particles_collision_owner.get_or_null(entry.value.base);
+			const Transform3D *world = collision_transforms.getptr(entry.key);
+			if (!invertible || !field || !world || !(field->cull_mask & entry.value.layers) || world->basis.determinant() == 0) {
+				continue;
+			}
+
+			Transform3D transform = local ? to_particles * *world : *world;
+			const Vector3 scale = transform.basis.get_scale().abs();
+			transform.basis.orthonormalize();
+			const bool sphere = field->type == RSE::PARTICLES_COLLISION_TYPE_SPHERE_ATTRACT || field->type == RSE::PARTICLES_COLLISION_TYPE_SPHERE_COLLIDE;
+			const real_t radius = field->radius * (scale.x + scale.y + scale.z) / 3;
+			const Vector3 extents = sphere ? Vector3(radius, radius, radius) : field->extents * scale;
+			if (extents[extents.min_axis_index()] <= 0) {
+				continue;
+			}
+
+			if (field->type == RSE::PARTICLES_COLLISION_TYPE_SPHERE_ATTRACT || field->type == RSE::PARTICLES_COLLISION_TYPE_BOX_ATTRACT) {
+				if (frame_params.attractor_count >= ParticlesFrameParams::MAX_ATTRACTORS) {
+					continue;
+				}
+				auto &attr = frame_params.attractors[frame_params.attractor_count++];
+				GLES3::MaterialStorage::store_transform(transform, attr.transform);
+				attr.type = sphere ? ParticlesFrameParams::ATTRACTOR_TYPE_SPHERE : ParticlesFrameParams::ATTRACTOR_TYPE_BOX;
+				attr.strength = field->attractor_strength;
+				attr.attenuation = field->attractor_attenuation;
+				attr.directionality = field->attractor_directionality;
+				for (int axis = 0; axis < 3; axis++) {
+					attr.extents[axis] = extents[axis];
+				}
+			} else if (field->type == RSE::PARTICLES_COLLISION_TYPE_SPHERE_COLLIDE || field->type == RSE::PARTICLES_COLLISION_TYPE_BOX_COLLIDE) {
+				if (frame_params.collider_count >= ParticlesFrameParams::MAX_COLLIDERS) {
+					continue;
+				}
+				auto &col = frame_params.colliders[frame_params.collider_count++];
+				GLES3::MaterialStorage::store_transform(transform, col.transform);
+				col.type = sphere ? ParticlesFrameParams::COLLISION_TYPE_SPHERE : ParticlesFrameParams::COLLISION_TYPE_BOX;
+				for (int axis = 0; axis < 3; axis++) {
+					col.extents[axis] = extents[axis];
+				}
+			}
 		}
 
 		// Bind heightmap or SDF texture.
@@ -641,6 +744,13 @@ void ParticlesStorage::_particles_process(Particles *p_particles, double p_delta
 		}
 	}
 
+	if (p_particles->mode == RSE::PARTICLES_MODE_3D) {
+		specialization |= ParticlesShaderGLES3::MODE_3D;
+		if (p_particles->capture_sub_emissions) {
+			specialization |= ParticlesShaderGLES3::SUB_EMISSION;
+		}
+	}
+
 	RID version = particles_shader.default_shader_version;
 	if (m->shader_data->version.is_valid() && m->shader_data->valid) {
 		// Bind material uniform buffer and textures.
@@ -657,6 +767,31 @@ void ParticlesStorage::_particles_process(Particles *p_particles, double p_delta
 	material_storage->shaders.particles_process_shader.version_set_uniform(ParticlesShaderGLES3::CLEAR, p_particles->clear, version, variant, specialization);
 	material_storage->shaders.particles_process_shader.version_set_uniform(ParticlesShaderGLES3::TOTAL_PARTICLES, uint32_t(p_particles->amount), version, variant, specialization);
 	material_storage->shaders.particles_process_shader.version_set_uniform(ParticlesShaderGLES3::USE_FRACTIONAL_DELTA, p_particles->fractional_delta, version, variant, specialization);
+
+	if (!p_particles->emissions.is_empty()) {
+		// Upload at most two contiguous ranges when the write wraps. Never
+		// read back the simulation buffer, and clear any shader USERDATA slots.
+		static_assert(sizeof(Particles::Emission) == 24 * sizeof(float));
+		const uint32_t stride = p_particles->process_buffer_stride_cache;
+		const uint32_t count = p_particles->emissions.size();
+		const uint32_t start = p_particles->next_emission;
+		const uint32_t first = MIN(count, (uint32_t)p_particles->amount - start);
+		PackedByteArray records;
+		records.resize_initialized(count * stride);
+		uint8_t *dst = records.ptrw();
+		for (const Particles::Emission &emission : p_particles->emissions) {
+			memcpy(dst, &emission, sizeof(emission));
+			dst += stride;
+		}
+		glBindBuffer(GL_ARRAY_BUFFER, p_particles->back_process_buffer);
+		glBufferSubData(GL_ARRAY_BUFFER, start * stride, first * stride, records.ptr());
+		if (first < count) {
+			glBufferSubData(GL_ARRAY_BUFFER, 0, (count - first) * stride, records.ptr() + first * stride);
+		}
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+		p_particles->next_emission = (start + count) % p_particles->amount;
+		p_particles->emissions.clear();
+	}
 
 	p_particles->clear = false;
 
@@ -675,6 +810,58 @@ void ParticlesStorage::_particles_process(Particles *p_particles, double p_delta
 
 	SWAP(p_particles->front_process_buffer, p_particles->back_process_buffer);
 	SWAP(p_particles->front_vertex_array, p_particles->back_vertex_array);
+	if (p_particles->capture_sub_emissions) {
+		_collect_sub_emissions(p_particles);
+	}
+}
+
+void ParticlesStorage::_collect_sub_emissions(Particles *p_particles) {
+	Particles *target = particles_owner.get_or_null(p_particles->sub_emitter);
+	if (!target || target->amount <= 0 || target->mode != RSE::PARTICLES_MODE_3D) {
+		return;
+	}
+	LocalVector<SubEmission> &pending = pending_sub_emissions[p_particles->sub_emitter];
+	const uint32_t capacity = uint32_t(target->amount);
+	if (pending.size() >= capacity) {
+		return;
+	}
+	Transform3D to_target = p_particles->use_local_coords ? p_particles->emission_transform : Transform3D();
+	if (target->use_local_coords) {
+		if (target->emission_transform.basis.determinant() == 0) {
+			return;
+		}
+		to_target = target->emission_transform.affine_inverse() * to_target;
+	}
+	// Read once per simulation step, even for particles that died this step.
+	// The final six vec4s are separate from the parent's live attributes.
+	const uint32_t stride = p_particles->process_buffer_stride_cache;
+	const uint32_t bytes = stride * p_particles->amount;
+	Vector<uint8_t> data = Utilities::buffer_get_data(GL_ARRAY_BUFFER, p_particles->back_process_buffer, bytes);
+	ERR_FAIL_COND(data.size() != int(bytes));
+	for (int i = 0; i < p_particles->amount && pending.size() < capacity; i++) {
+		float request[24];
+		memcpy(request, data.ptr() + (i + 1) * stride - sizeof(request), sizeof(request));
+		const uint32_t packed = uint32_t(request[7]);
+		const uint32_t count = MIN(packed >> 5, capacity - pending.size());
+		if (!count) {
+			continue;
+		}
+		SubEmission event;
+		event.flags = packed & 31u;
+		event.color = Color(request[0], request[1], request[2], request[3]);
+		event.velocity = to_target.basis.xform(Vector3(request[4], request[5], request[6]));
+		event.custom = Color(request[8], request[9], request[10], request[11]);
+		Transform3D xform;
+		for (int row = 0; row < 3; row++) {
+			const float *values = request + 12 + row * 4;
+			xform.basis[row] = Vector3(values[0], values[1], values[2]);
+			xform.origin[row] = values[3];
+		}
+		event.transform = to_target * xform;
+		for (uint32_t j = 0; j < count; j++) {
+			pending.push_back(event);
+		}
+	}
 }
 
 void ParticlesStorage::_particles_update_buffers(Particles *particles) {
@@ -688,7 +875,13 @@ void ParticlesStorage::_particles_update_buffers(Particles *particles) {
 		}
 	}
 
-	if (userdata_count != particles->userdata_count) {
+	bool capture = particles->mode == RSE::PARTICLES_MODE_3D && particles_owner.owns(particles->sub_emitter);
+	// GLES 3 guarantees 64 interleaved transform feedback components.
+	if (capture && userdata_count > 4) {
+		WARN_PRINT_ONCE_ED("3D particle sub-emitters support at most four USERDATA attributes.");
+		capture = false;
+	}
+	if (userdata_count != particles->userdata_count || capture != particles->capture_sub_emissions) {
 		// Mismatch userdata, re-create buffers.
 		_particles_free_data(particles);
 		particles->restart_request = true;
@@ -698,12 +891,14 @@ void ParticlesStorage::_particles_update_buffers(Particles *particles) {
 		int total_amount = particles->amount;
 
 		particles->userdata_count = userdata_count;
+		particles->capture_sub_emissions = capture;
 
 		static_assert(sizeof(ParticleInstanceData2D) == sizeof(float) * 4 * 3, "The instance data is a 2D transform plus the packed color and custom data.");
-		particles->instance_buffer_stride_cache = sizeof(ParticleInstanceData2D);
+		const bool is_3d = particles->mode == RSE::PARTICLES_MODE_3D;
+		particles->instance_buffer_stride_cache = is_3d ? sizeof(ParticleInstanceData3D) : sizeof(ParticleInstanceData2D);
 		particles->instance_buffer_size_cache = particles->instance_buffer_stride_cache * total_amount;
-		particles->num_attrib_arrays_cache = 5 + userdata_count;
-		particles->process_buffer_stride_cache = sizeof(float) * 4 * particles->num_attrib_arrays_cache;
+		particles->num_attrib_arrays_cache = (is_3d ? 6 : 5) + userdata_count;
+		particles->process_buffer_stride_cache = sizeof(float) * 4 * (particles->num_attrib_arrays_cache + (capture ? 6 : 0));
 
 		PackedByteArray data;
 		data.resize_initialized(particles->process_buffer_stride_cache * total_amount);
@@ -767,17 +962,21 @@ void ParticlesStorage::_particles_allocate_history_buffers(Particles *particles)
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 	}
 }
-void ParticlesStorage::_particles_update_instance_buffer(Particles *particles) {
+bool ParticlesStorage::_particles_update_instance_buffer(Particles *particles, const Vector3 &p_axis, const Vector3 &p_up_axis) {
 	ParticlesCopyShaderGLES3::ShaderVariant variant = ParticlesCopyShaderGLES3::MODE_DEFAULT;
 
 	uint64_t specialization = 0;
+	if (particles->mode == RSE::ParticlesMode::PARTICLES_MODE_3D) {
+		specialization |= ParticlesCopyShaderGLES3::MODE_3D;
+	}
 
 	bool success = particles_shader.copy_shader.version_bind_shader(particles_shader.copy_shader_version, variant, specialization);
 	if (!success) {
-		return;
+		return false;
 	}
 
-	if (particles->use_local_coords) {
+	// Affect 2D only.
+	if (particles->use_local_coords || particles->mode == RSE::PARTICLES_MODE_3D) {
 		// In local mode, particle positions are calculated locally (relative to the node position)
 		// and they're also drawn locally.
 		// It works as expected, so we just pass an identity transform.
@@ -792,6 +991,11 @@ void ParticlesStorage::_particles_update_instance_buffer(Particles *particles) {
 	}
 
 	particles_shader.copy_shader.version_set_uniform(ParticlesCopyShaderGLES3::FRAME_REMAINDER, particles->interpolate ? particles->frame_remainder : 0.0, particles_shader.copy_shader_version, variant, specialization);
+	particles_shader.copy_shader.version_set_uniform(ParticlesCopyShaderGLES3::ALIGN_MODE, uint32_t(particles->transform_align), particles_shader.copy_shader_version, variant, specialization);
+	particles_shader.copy_shader.version_set_uniform(ParticlesCopyShaderGLES3::ALIGN_UP, p_up_axis, particles_shader.copy_shader_version, variant, specialization);
+	particles_shader.copy_shader.version_set_uniform(ParticlesCopyShaderGLES3::SORT_DIRECTION, p_axis, particles_shader.copy_shader_version, variant, specialization);
+	particles_shader.copy_shader.version_set_uniform(ParticlesCopyShaderGLES3::ALIGN_AXIS, uint32_t(particles->transform_align_axis), particles_shader.copy_shader_version, variant, specialization);
+	particles_shader.copy_shader.version_set_uniform(ParticlesCopyShaderGLES3::ALIGN_CHANNEL_FILTER, uint32_t(particles->transform_align_channel_filter), particles_shader.copy_shader_version, variant, specialization);
 
 	glBindVertexArray(particles->back_vertex_array);
 	glBindBufferRange(GL_TRANSFORM_FEEDBACK_BUFFER, 0, particles->front_instance_buffer, 0, particles->instance_buffer_size_cache);
@@ -815,6 +1019,10 @@ void ParticlesStorage::_particles_update_instance_buffer(Particles *particles) {
 			glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, stride, CAST_INT_TO_UCHAR_PTR(stride * lifetime_split + sizeof(float) * 4 * 3));
 			glEnableVertexAttribArray(4); // Xform2.
 			glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, stride, CAST_INT_TO_UCHAR_PTR(stride * lifetime_split + sizeof(float) * 4 * 4));
+			if (particles->mode == RSE::PARTICLES_MODE_3D) {
+				glEnableVertexAttribArray(5); // Xform3.
+				glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, stride, CAST_INT_TO_UCHAR_PTR(stride * lifetime_split + sizeof(float) * 4 * 5));
+			}
 
 			uint32_t to_draw = particles->amount - lifetime_split;
 			glDrawArrays(GL_POINTS, 0, to_draw);
@@ -842,6 +1050,79 @@ void ParticlesStorage::_particles_update_instance_buffer(Particles *particles) {
 	glBindBufferRange(GL_TRANSFORM_FEEDBACK_BUFFER, 0, 0, 0, 0);
 	glBindVertexArray(0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	return true;
+}
+
+PackedFloat32Array ParticlesStorage::particles_get_instances_3d(RID p_particles, const Basis &p_camera, bool &r_local) {
+	Particles *particles = particles_owner.get_or_null(p_particles);
+	ERR_FAIL_NULL_V(particles, PackedFloat32Array());
+	r_local = particles->use_local_coords;
+	if (particles->mode != RSE::PARTICLES_MODE_3D || particles->inactive || !particles->back_process_buffer || particles->amount <= 0) {
+		return PackedFloat32Array();
+	}
+
+	// Simulation uses transform feedback. Build a separate view-facing transform
+	// for each camera without advancing the simulation or touching its state.
+	Vector3 axis = p_camera.get_column(2).normalized();
+	Vector3 up = p_camera.get_column(1).normalized();
+	if (r_local) {
+		const Basis inv = particles->emission_transform.basis.inverse();
+		axis = inv.xform(axis).normalized();
+		up = inv.xform(up).normalized();
+	}
+	glEnable(GL_RASTERIZER_DISCARD);
+	const bool copied = _particles_update_instance_buffer(particles, axis, up);
+	glDisable(GL_RASTERIZER_DISCARD);
+	if (!copied) {
+		return PackedFloat32Array();
+	}
+
+	// Borealis and GLES3 do not share buffers. Read once per view for all
+	// draw passes, dropping inactive slots before crossing the managed boundary.
+	Vector<uint8_t> buffer = Utilities::buffer_get_data(GL_ARRAY_BUFFER, particles->front_instance_buffer, particles->instance_buffer_size_cache);
+	ERR_FAIL_COND_V(buffer.size() != (int)particles->instance_buffer_size_cache, PackedFloat32Array());
+	const ParticleInstanceData3D *rows = reinterpret_cast<const ParticleInstanceData3D *>(buffer.ptr());
+	LocalVector<int> indices;
+	indices.reserve(particles->amount);
+	const bool reverse = particles->draw_order == RSE::PARTICLES_DRAW_ORDER_REVERSE_LIFETIME;
+	const int split = MIN(int(particles->amount * particles->phase), particles->amount - 1);
+	for (int i = 0; i < particles->amount; i++) {
+		const int index = reverse ? (split + particles->amount - i) % particles->amount : i;
+		const float *xform = rows[index].xform;
+		if (xform[3] == -FLT_MAX || (xform[0] == 0 && xform[1] == 0 && xform[2] == 0)) {
+			continue;
+		}
+		indices.push_back(index);
+	}
+	if (particles->draw_order == RSE::PARTICLES_DRAW_ORDER_VIEW_DEPTH) {
+		struct DepthOrder {
+			const ParticleInstanceData3D *rows;
+			Vector3 axis;
+			real_t depth(int p_index) const {
+				const float *v = rows[p_index].xform;
+				return axis.dot(Vector3(v[3], v[7], v[11]));
+			}
+			bool operator()(int p_a, int p_b) const { return depth(p_a) < depth(p_b); }
+		};
+		SortArray<int, DepthOrder> sorter;
+		sorter.compare = { rows, axis };
+		sorter.sort(indices.ptr(), indices.size());
+	}
+
+	PackedFloat32Array result;
+	result.resize(indices.size() * 16);
+	float *dst = result.ptrw();
+	for (int index : indices) {
+		const ParticleInstanceData3D &row = rows[index];
+		memcpy(dst, row.xform, sizeof(row.xform));
+		uint16_t color[4];
+		memcpy(color, row.color, sizeof(color));
+		for (int channel = 0; channel < 4; channel++) {
+			dst[12 + channel] = Math::half_to_float(color[channel]);
+		}
+		dst += 16;
+	}
+	return result;
 }
 
 void ParticlesStorage::update_particles() {
@@ -901,7 +1182,7 @@ void ParticlesStorage::update_particles() {
 
 		// Copy the instance buffer that was last used into the last_frame buffer.
 		// sort_buffer should now be 2 frames out of date.
-		if (particles->draw_order == RSE::PARTICLES_DRAW_ORDER_REVERSE_LIFETIME) {
+		if (particles->mode == RSE::PARTICLES_MODE_2D && particles->draw_order == RSE::PARTICLES_DRAW_ORDER_REVERSE_LIFETIME) {
 			_particles_allocate_history_buffers(particles);
 			SWAP(particles->last_frame_buffer, particles->sort_buffer);
 
@@ -1010,6 +1291,12 @@ void ParticlesStorage::update_particles() {
 			particles->request_process_time = 0.0;
 		}
 
+		// The 3D copy shader needs each viewport's camera for billboarding.
+		if (particles->mode == RSE::PARTICLES_MODE_3D) {
+			particles->last_change = RSG::rasterizer->get_frame_number();
+			continue;
+		}
+
 		// Copy particles to instance buffer and pack Color/Custom.
 		_particles_update_instance_buffer(particles);
 
@@ -1026,6 +1313,15 @@ void ParticlesStorage::update_particles() {
 	}
 
 	glDisable(GL_RASTERIZER_DISCARD);
+
+	// Deliver after draining the list. A child runs on the next update, never
+	// twice in one frame, independent of the order of parents and children.
+	for (const KeyValue<RID, LocalVector<SubEmission>> &entry : pending_sub_emissions) {
+		for (const SubEmission &event : entry.value) {
+			particles_emit(entry.key, event.transform, event.velocity, event.color, event.custom, event.flags);
+		}
+	}
+	pending_sub_emissions.clear();
 }
 
 void ParticlesStorage::_particles_reverse_lifetime_sort(Particles *particles) {
@@ -1079,8 +1375,96 @@ void ParticlesStorage::particles_collision_free(RID p_rid) {
 	particles_collision_owner.free(p_rid);
 }
 
+void ParticlesStorage::particles_add_collision(RID p_particles, RID p_instance, RID p_collision, uint32_t p_layers) {
+	Particles *particles = particles_owner.get_or_null(p_particles);
+	ERR_FAIL_NULL(particles);
+	particles->fields.insert(p_instance, Particles::Field{ p_collision, p_layers });
+}
+
+void ParticlesStorage::particles_remove_collision(RID p_particles, RID p_instance) {
+	Particles *particles = particles_owner.get_or_null(p_particles);
+	ERR_FAIL_NULL(particles);
+	particles->fields.erase(p_instance);
+}
+
+void ParticlesStorage::particles_collision_set_instance_transform(RID p_instance, const Transform3D &p_transform) {
+	collision_transforms.insert(p_instance, p_transform);
+}
+
+void ParticlesStorage::particles_collision_remove_instance(RID p_instance) {
+	collision_transforms.erase(p_instance);
+}
+
+AABB ParticlesStorage::particles_collision_get_aabb(RID p_collision) const {
+	const ParticlesCollision *field = particles_collision_owner.get_or_null(p_collision);
+	ERR_FAIL_NULL_V(field, AABB());
+	switch (field->type) {
+		case RSE::PARTICLES_COLLISION_TYPE_SPHERE_COLLIDE:
+		case RSE::PARTICLES_COLLISION_TYPE_SPHERE_ATTRACT: {
+			const Vector3 half(field->radius, field->radius, field->radius);
+			return AABB(-half, half * 2);
+		}
+		case RSE::PARTICLES_COLLISION_TYPE_BOX_COLLIDE:
+		case RSE::PARTICLES_COLLISION_TYPE_BOX_ATTRACT:
+			return AABB(-field->extents, field->extents * 2);
+		default:
+			return AABB();
+	}
+}
+
+void ParticlesStorage::particles_collision_set_collision_type(RID p_particles_collision, RSE::ParticlesCollisionType p_type) {
+	ParticlesCollision *field = particles_collision_owner.get_or_null(p_particles_collision);
+	ERR_FAIL_NULL(field);
+	if (field->type != p_type) {
+		field->type = p_type;
+		field->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_AABB);
+	}
+}
+
+void ParticlesStorage::particles_collision_set_cull_mask(RID p_particles_collision, uint32_t p_cull_mask) {
+	ParticlesCollision *field = particles_collision_owner.get_or_null(p_particles_collision);
+	ERR_FAIL_NULL(field);
+	field->cull_mask = p_cull_mask;
+}
+
+void ParticlesStorage::particles_collision_set_sphere_radius(RID p_particles_collision, real_t p_radius) {
+	ParticlesCollision *field = particles_collision_owner.get_or_null(p_particles_collision);
+	ERR_FAIL_NULL(field);
+	if (field->radius != p_radius) {
+		field->radius = p_radius;
+		field->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_AABB);
+	}
+}
+
+void ParticlesStorage::particles_collision_set_box_extents(RID p_particles_collision, const Vector3 &p_extents) {
+	ParticlesCollision *field = particles_collision_owner.get_or_null(p_particles_collision);
+	ERR_FAIL_NULL(field);
+	if (field->extents != p_extents) {
+		field->extents = p_extents;
+		field->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_AABB);
+	}
+}
+
+void ParticlesStorage::particles_collision_set_attractor_strength(RID p_particles_collision, real_t p_strength) {
+	ParticlesCollision *field = particles_collision_owner.get_or_null(p_particles_collision);
+	ERR_FAIL_NULL(field);
+	field->attractor_strength = p_strength;
+}
+
+void ParticlesStorage::particles_collision_set_attractor_directionality(RID p_particles_collision, real_t p_directionality) {
+	ParticlesCollision *field = particles_collision_owner.get_or_null(p_particles_collision);
+	ERR_FAIL_NULL(field);
+	field->attractor_directionality = p_directionality;
+}
+
+void ParticlesStorage::particles_collision_set_attractor_attenuation(RID p_particles_collision, real_t p_curve) {
+	ParticlesCollision *field = particles_collision_owner.get_or_null(p_particles_collision);
+	ERR_FAIL_NULL(field);
+	field->attractor_attenuation = p_curve;
+}
+
 void ParticlesStorage::particles_collision_set_field_texture(RID p_particles_collision, RID p_texture) {
-	WARN_PRINT_ONCE_ED("The Compatibility renderer does not support SDF collisions in 3D particle shaders");
+	WARN_PRINT_ONCE_ED("3D particle SDF collisions and vector field attractors are unsupported.");
 }
 
 Dependency *ParticlesStorage::particles_collision_get_dependency(RID p_particles_collision) const {

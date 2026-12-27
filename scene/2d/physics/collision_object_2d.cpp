@@ -588,6 +588,10 @@ void CollisionObject2D::set_body_mode(PS2DE::BodyMode p_mode) {
 }
 
 void CollisionObject2D::_space_changed(const RID &p_new_space) {
+	// Only bodies watched by Box2D scene joints register this internal signal.
+	if (has_signal("_joint_space_changed")) {
+		emit_signal("_joint_space_changed");
+	}
 }
 
 void CollisionObject2D::_update_pickable() {

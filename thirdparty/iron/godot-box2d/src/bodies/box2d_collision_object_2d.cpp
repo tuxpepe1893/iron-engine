@@ -27,6 +27,8 @@ void Box2DCollisionObject2D::set_space(Box2DSpace2D *p_space) {
 
 	if (b2Body_IsValid(body_id)) {
 		b2DestroyBody(body_id);
+		// Box2D destroyed all fixtures and parent chains with the body.
+		for (auto &shape : shapes) { shape.clear_shape_ids(); }
 	}
 	body_id = b2_nullBodyId;
 
@@ -107,7 +109,11 @@ void Box2DCollisionObject2D::set_mode(PhysicsServer2D::BodyMode p_mode) {
 void Box2DCollisionObject2D::set_collision_filter(const b2Filter &p_filter) {
 	shape_def.filter = p_filter;
 	if (!in_space()) { return; }
-	for (b2ShapeId id : BodyShapeRange(body_id)) { b2Shape_SetFilter(id, shape_def.filter); }
+	for (Box2DShapeInstance &shape : shapes) {
+		if (!shape.has_filter_override()) {
+			for (b2ShapeId id : shape.get_shape_ids()) { b2Shape_SetFilter(id, shape_def.filter); }
+		}
+	}
 }
 
 void Box2DCollisionObject2D::set_collision_layer(uint64_t p_layer) {
@@ -136,8 +142,8 @@ void Box2DCollisionObject2D::set_transform(const Transform2D &p_transform, bool 
 	float rotation = p_transform.get_rotation();
 	float last_step = space->get_last_step();
 
-	if (mode == PhysicsServer2D::BODY_MODE_KINEMATIC && (p_move_kinematic || is_animatable_body)) {
-		if (last_step < 0.0) {
+	if (body_def.isEnabled && mode == PhysicsServer2D::BODY_MODE_KINEMATIC && (p_move_kinematic || is_animatable_body)) {
+		if (last_step <= 0.0) {
 			current_transform = p_transform;
 			return;
 		}
@@ -147,7 +153,7 @@ void Box2DCollisionObject2D::set_transform(const Transform2D &p_transform, bool 
 
 		b2Rot target_rotation = b2MakeRot(rotation);
 		b2Rot current_rotation = b2MakeRot(current_transform.get_rotation());
-		float angular = b2RelativeAngle(target_rotation, current_rotation) / last_step;
+		float angular = b2RelativeAngle(current_rotation, target_rotation) / last_step;
 
 		b2Body_SetLinearVelocity(body_id, to_box2d(linear));
 		b2Body_SetAngularVelocity(body_id, (float)angular);
@@ -399,7 +405,6 @@ int Box2DCollisionObject2D::character_collide(
 	filter.ignoreShapeMask = true;
 	// Motion queries use the mover's mask, regardless of the target's mask.
 	filter.categoryBits = UINT64_MAX;
-	filter.maskBits = get_collision_mask();
 
 	class CharacterQueryFilter : public QueryFilter {
 		const Box2DCollisionObject2D *self;
@@ -418,6 +423,7 @@ int Box2DCollisionObject2D::character_collide(
 		if (shape.get_disabled() || shape.is_separation_ray() || shape.get_shape_ids().is_empty()) {
 			continue;
 		}
+		query_filter.box2d_filter.maskBits = shape.get_collision_filter().maskBits;
 		LocalVector<ShapeOverlap> overlaps;
 		shape.get_shape()->overlap(query, p_from * shape.get_transform(), overlaps);
 		for (const ShapeOverlap &overlap : overlaps) {
@@ -435,6 +441,7 @@ int Box2DCollisionObject2D::character_collide(
 		if (!shape.is_separation_ray() || shape.get_disabled()) {
 			continue;
 		}
+		filter.maskBits = shape.get_collision_filter().maskBits;
 		const auto ray = character_ray_query(shape, p_from, p_margin, p_motion, false, space->get_world_id(), filter);
 		if (ray.hit) {
 			p_results.push_back(ray.contact);
@@ -512,7 +519,6 @@ CharacterCastResult Box2DCollisionObject2D::character_cast(const Transform2D &p_
 	b2QueryFilter filter = b2DefaultQueryFilter();
 	filter.ignoreShapeMask = true;
 	filter.categoryBits = UINT64_MAX;
-	filter.maskBits = get_collision_mask();
 
 	BodyShapeRange range(body_id);
 	CharacterCastResult result;
@@ -531,6 +537,7 @@ CharacterCastResult Box2DCollisionObject2D::character_cast(const Transform2D &p_
 		b2ShapeProxy proxy = shape.get_proxy();
 		proxy = b2MakeOffsetProxy(proxy.points, proxy.count, proxy.radius, xf.p, xf.q);
 
+		filter.maskBits = b2Shape_GetFilter(shape_id).maskBits;
 		CharacterCastContext context{ shape_id, xf, shape, result, motion, p_margin };
 		b2World_CastShape(space->get_world_id(), b2Pos_zero, &proxy, to_box2d(motion), filter, character_cast_callback, &context);
 	}
@@ -543,6 +550,7 @@ CharacterCastResult Box2DCollisionObject2D::character_cast(const Transform2D &p_
 		if (!p_collide_separation_ray && !ray_shape->get_slide_on_slope()) {
 			continue;
 		}
+		filter.maskBits = shape.get_collision_filter().maskBits;
 		const auto ray = character_ray_query(shape, p_from, p_margin, p_motion, true, space->get_world_id(), filter);
 		if (ray.hit && ray.unsafe_fraction < result.unsafe_fraction) {
 			result.hit = true;

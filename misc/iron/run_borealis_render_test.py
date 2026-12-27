@@ -167,7 +167,7 @@ def write_project(project, extra_rendering_settings=""):
     (project / "main.tscn").write_text(SCENE)
 
 
-def run_engine(engine, project, out_png, rendering_driver="opengl3", env=None, extra_args=()):
+def run_engine(engine, project, out_png, rendering_driver="opengl3", env=None, extra_args=(), frame_count=30):
     """Runs the project and returns (exit code, combined output). `env` maps names to values and is merged
     over os.environ; a value of None removes the variable. `rendering_driver` None omits the command line option."""
     command = [str(engine)]
@@ -181,7 +181,7 @@ def run_engine(engine, project, out_png, rendering_driver="opengl3", env=None, e
         "--write-movie",
         str(out_png),
         "--quit-after",
-        "30",
+        str(frame_count),
         "--fixed-fps",
         "30",
     ] + list(extra_args)

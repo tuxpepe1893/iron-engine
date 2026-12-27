@@ -1990,6 +1990,7 @@ void MappingEditorPlugin::_build_ui() {
 	modal_section->add_child(modal_help);
 	modal_width = _spin(modal_section, TTR("Width"), TTR("Bevel width in meters. Drag sideways in the viewport to change it."), 0.125, 0.001, 1000, 0.001);
 	modal_segments = _spin(modal_section, TTR("Segments"), TTR("Faces across the bevel."), 1, 1, 32, 1);
+	modal_measure_width = _check(modal_section, TTR("Measure Across Edge"), TTR("Measure the width between the sides of the bevel. When off, the value sets the inset on each adjacent face."), false);
 	modal_round = _check(modal_section, TTR("Round"), TTR("Round the bevel instead of keeping it flat between segments."), false);
 	modal_soft = _check(modal_section, TTR("Soft Edges"), TTR("Smooth the shading across the bevel."), false);
 	modal_steps = _spin(modal_section, TTR("Steps"), TTR("Rows of faces along the bridge. [ and ] change it."), 4, 1, 128, 1);
@@ -2010,7 +2011,7 @@ void MappingEditorPlugin::_build_ui() {
 	for (SpinBox *spin : { modal_width, modal_segments, modal_steps, modal_twist, modal_from_bend, modal_to_bend, modal_height, modal_thickness, modal_radius, modal_sides, modal_detail, modal_slack }) {
 		spin->connect(SceneStringName(value_changed), callable_mp(this, &MappingEditorPlugin::_modal_value_changed));
 	}
-	for (CheckBox *check : { modal_round, modal_soft, modal_loop, modal_caps, modal_offset_surface }) {
+	for (CheckBox *check : { modal_measure_width, modal_round, modal_soft, modal_loop, modal_caps, modal_offset_surface }) {
 		check->connect(SceneStringName(toggled), callable_mp(this, &MappingEditorPlugin::_modal_toggled));
 	}
 	modal_alignment->connect(SceneStringName(item_selected), callable_mp(this, &MappingEditorPlugin::_modal_item_selected));

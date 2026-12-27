@@ -24,7 +24,7 @@ def main():
         project = Path(directory)
         shutil.copy2(ROOT / "misc/iron/tests/TextHighlightSmoke.cs", project)
         (project / "Test.csproj").write_text(
-            '<Project Sdk="Godot.NET.Sdk/4.8.0-rc"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'
+            '<Project Sdk="Godot.NET.Sdk/4.8.0-iron.0.2.0"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'
         )
         feed = escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
         (project / "NuGet.Config").write_text(

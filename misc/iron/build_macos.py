@@ -3,10 +3,8 @@
 
 import argparse
 import os
-import shutil
 import subprocess
 import sys
-import xml.sax.saxutils
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -63,32 +61,7 @@ def main():
         "bin",
         "--no-documentation",
     )
-    smoke = ROOT / "misc/iron/smoke"
-    feed = xml.sax.saxutils.escape(str(ROOT / "bin/GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
-    (smoke / "NuGet.Config").write_text(
-        f'<configuration><packageSources><clear/><add key="Iron" value="{feed}"/>'
-        '<add key="NuGet" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>\n'
-    )
-    shutil.rmtree(ROOT / "bin/nuget-packages", ignore_errors=True)
-    for stale in (".iron", ".godot", "obj", "bin"):
-        shutil.rmtree(smoke / stale, ignore_errors=True)
-    run("dotnet", "build", smoke / "IronSmoke.csproj")
-    result = subprocess.run(
-        [str(engine), "--headless", "--path", str(smoke), "--fixed-fps", "60", "--quit-after", "240"],
-        cwd=ROOT,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        timeout=60,
-    )
-    print(result.stdout)
-    if (
-        result.returncode
-        or "IRON_SMOKE_PASS:" not in result.stdout
-        or "ERROR:" in result.stdout
-        or "leaked" in result.stdout
-    ):
-        raise RuntimeError("Iron integration smoke failed")
+    run(sys.executable, "misc/iron/run_smoke.py", "--engine", engine)
     run(sys.executable, "misc/iron/run_stability.py", "--engine", engine)
     run(
         sys.executable,

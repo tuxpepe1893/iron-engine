@@ -1426,6 +1426,21 @@ static b3TaskBatch b3StartStep( b3World* world, b3WorldId worldId, float timeSte
 
 	world->profile = (b3Profile){ 0 };
 
+	// Recycled manifolds bypass mixing. Invalidate once per batch of callback
+	// changes, including sleeping contacts so they refresh on their next wake.
+	if ( world->materialMixingChanged )
+	{
+		for ( int i = 0; i < world->contacts.count; ++i )
+		{
+			b3Contact* contact = b3Array_Get( world->contacts, i );
+			if ( contact->contactId != B3_NULL_INDEX )
+			{
+				contact->flags &= ~b3_relativeTransformValid;
+			}
+		}
+		world->materialMixingChanged = false;
+	}
+
 	world->locked = true;
 
 	b3StepContext* context = world->stepContext;
@@ -2902,6 +2917,7 @@ bool b3World_SetFrictionCallbackWithContext( b3WorldId worldId, b3MaterialCallba
 	{
 		return false;
 	}
+	world->materialMixingChanged = true;
 	world->frictionCallbackWithContext = callback;
 	world->frictionContext = callback != NULL ? context : NULL;
 	return true;
@@ -2914,6 +2930,7 @@ bool b3World_SetRestitutionCallbackWithContext( b3WorldId worldId, b3MaterialCal
 	{
 		return false;
 	}
+	world->materialMixingChanged = true;
 	world->restitutionCallbackWithContext = callback;
 	world->restitutionContext = callback != NULL ? context : NULL;
 	return true;
@@ -3449,7 +3466,7 @@ b3TreeStats b3World_OverlapAABB_Static( b3WorldId worldId, b3AABB aabb, b3QueryF
 
 	b3World* world = b3GetWorldFromId( worldId );
 
-	WorldQueryContext worldContext = { world, fcn, filter, context };
+	WorldQueryContext worldContext = { world, fcn, filter, context, false };
 	return b3DynamicTree_QueryRelaxed( world->broadPhase.trees + b3_staticBody, aabb, filter.maskBits, false,
 									   TreeQueryCallback, &worldContext );
 }
@@ -3566,7 +3583,7 @@ b3TreeStats b3World_OverlapShape_Static( b3WorldId worldId, b3Pos origin, const 
 
 	b3AABB aabb = b3OffsetAABB( b3MakeAABB( proxy->points, proxy->count, proxy->radius ), origin );
 	WorldOverlapContext worldContext = {
-		world, fcn, filter, *proxy, origin, context,
+		world, fcn, filter, *proxy, origin, context, false,
 	};
 
 	return b3DynamicTree_QueryRelaxed( world->broadPhase.trees + b3_staticBody, aabb, filter.maskBits, false,

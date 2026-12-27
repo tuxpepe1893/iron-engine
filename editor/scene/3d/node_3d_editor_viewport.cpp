@@ -617,7 +617,8 @@ void Node3DEditorViewport::cancel_transform() {
 void Node3DEditorViewport::_update_shrink() {
 	const float scaling_3d_scale = GLOBAL_GET("rendering/scaling_3d/scale");
 	const float shrink_factor = view_display_menu->get_popup()->is_item_checked(view_display_menu->get_popup()->get_item_index(VIEW_HALF_RESOLUTION)) ? 0.5 : 1.0;
-	viewport->set_scaling_3d_scale(MAX(0.25, scaling_3d_scale * shrink_factor));
+	const float preview_scale = EDITOR_GET("editors/3d/preview/render_scale");
+	viewport->set_scaling_3d_scale(MAX(0.25f, scaling_3d_scale * shrink_factor * CLAMP(preview_scale, 0.25f, 1.0f)));
 }
 
 float Node3DEditorViewport::get_znear() const {
@@ -3259,6 +3260,7 @@ void Node3DEditorViewport::_notification(int p_what) {
 		case NOTIFICATION_READY: {
 			ProjectSettings::get_singleton()->connect("settings_changed", callable_mp(this, &Node3DEditorViewport::_project_settings_changed));
 			ProjectSettings::get_singleton()->connect("settings_changed", callable_mp(this, &Node3DEditorViewport::_update_movie_preview));
+			_project_settings_changed();
 			_update_navigation_controls_visibility();
 			_init_gizmo_instance(index);
 		} break;
@@ -3949,6 +3951,7 @@ void Node3DEditorViewport::_notification(int p_what) {
 
 			if (EditorSettings::get_singleton()->check_changed_settings_in_group("editors/3d")) {
 				_update_navigation_controls_visibility();
+				_update_shrink();
 			}
 		} break;
 	}

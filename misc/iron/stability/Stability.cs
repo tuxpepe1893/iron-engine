@@ -47,6 +47,33 @@ public partial class Stability : Node
 			{
 				case "native-body-events": await NativeBodyEvents(); break;
 				case "box3d-query-margins": Box3DQueryMargins(); break;
+				case "box3d-shape-queries": await ShapeQueries3D(); break;
+				case "box3d-manifolds": await Manifolds3D(); break;
+				case "box3d-contact-events": await ContactEvents3D(); break;
+				case "box3d-sensor-events": await SensorEvents3D(); break;
+				case "box3d-body-queries": await BodyQueries3D(); break;
+				case "box3d-joint-inspection": await JointInspection3D(); break;
+				case "box3d-world-diagnostics": await WorldDiagnostics3D(); break;
+				case "box3d-body-motion": await BodyMotion3D(); break;
+				case "box3d-shape-mass": await ShapeMass3D(); break;
+				case "box3d-material-pairs": await MaterialPairs3D(); break;
+				case "box3d-all-casts": await AllCasts3D(); break;
+				case "box2d-all-casts": await AllCasts2D(); break;
+				case "box2d-body-enabled": await BodyEnabled2D(); break;
+				case "box2d-shape-filter": await ShapeFilter2D(); break;
+				case "box3d-body-enabled": await BodyEnabled3D(); break;
+				case "box3d-shape-filter": await ShapeFilter3D(); break;
+				case "box2d-shape-events": await ShapeEvents2D(); break;
+				case "box3d-shape-events": await ShapeEvents3D(); break;
+				case "box2d-wheel-limits": await WheelLimits2D(); break;
+				case "box3d-static-overlaps": await StaticOverlaps3D(); break;
+				case "box2d-terrain-chain": await TerrainChain2D(); break;
+				case "box2d-trajectory": await Trajectory2D(); break;
+				case "box3d-mesh-materials": await MeshMaterials3D(); break;
+				case "box3d-heightmap-faces": await HeightmapFaces3D(); break;
+				case "box3d-mesh-faces": await MeshFaces3D(); break;
+				case "box2d-shape-mass": await ShapeMass2D(); break;
+				case "box3d-collision-tuning": await CollisionTuning3D(); break;
 				case "box3d-picking": await Box3DPicking(); break;
 				case "physics-active-counts": await PhysicsActiveCounts(); break;
 				case "box2d-contact-witnesses": Box2DContactWitnesses(); break;
@@ -95,12 +122,58 @@ public partial class Stability : Node
 				case "joint-lifecycle": JointLifecycle(); break;
 				case "live-filter": LiveFilter(); break;
 				case "area-lifecycle": await AreaLifecycle(); break;
+				case "box3d-contact-allowance": await ContactAllowance(); break;
+				case "box3d-surface": await Surface3D(); break;
+				case "box3d-contact-depth": await Box3DContactDepth(); break;
+				case "box3d-hinge-tuning": await HingeTuning(); break;
+				case "box3d-wheel-node": await WheelNode3D(); break;
+				case "box3d-distance": await Distance3D(); break;
+				case "box3d-weld": await Weld3D(); break;
+				case "box3d-motor": await Motor3D(); break;
+				case "box3d-pogo": await Pogo3D(); break;
+				case "box3d-tire": await Tire3D(); break;
+				case "box3d-lock": await Lock3D(); break;
+				case "box3d-wheel": await Wheel3D(); break;
+				case "box3d-mover-queries": await MoverQueries3D(); break;
+				case "box3d-slider-motion": await SliderMotion(); break;
+				case "box3d-slider-tuning": await SliderTuning(); break;
+				case "box3d-slider-twist": await SliderTwist(); break;
+				case "box3d-spherical-drive": await SphericalDrive(); break;
+				case "box3d-hinge-drive": await HingeDrive(); break;
+				case "box3d-slider-drive": await SliderDrive(); break;
 				case "joint-simulation": await JointSimulation(); break;
 				case "cone-swing": await ConeTwist(false); break;
 				case "cone-twist": await ConeTwist(true); break;
 				case "pin-rotation": await PinRotation(); break;
 				case "callback-free": await CallbackFree(); break;
 				case "space-callback-free": await SpaceCallbackFree(); break;
+				case "world-controls": WorldControls(); break;
+				case "world-replay": await WorldReplay(); break;
+				case "world-replay-guards": await ReplayGuards(); break;
+				case "world-replay-queries": await ReplayQueries(); break;
+				case "box2d-water": await Water2D(); break;
+				case "box2d-world-joints": await WorldJoints2D(); break;
+				case "box2d-joint-limits": await JointLimits2D(); break;
+				case "box2d-prismatic": await Prismatic2D(); break;
+				case "box2d-weld": await Weld2D(); break;
+				case "box2d-motor": await Motor2D(); break;
+				case "box2d-pogo": await Pogo2D(); break;
+				case "box2d-lock": await Lock2D(); break;
+				case "box2d-mover-queries": await MoverQueries2D(); break;
+				case "box2d-collision-tuning": await CollisionTuning2D(); break;
+				case "box2d-sensors": await Sensors2D(); break;
+				case "box2d-contact-events": await ContactEvents2D(); break;
+				case "box2d-sensor-events": await SensorEvents2D(); break;
+				case "box2d-body-queries": await BodyQueries2D(); break;
+				case "box2d-joint-inspection": await JointInspection2D(); break;
+				case "box2d-body-motion": await BodyMotion2D(); break;
+				case "box2d-world-diagnostics": await WorldDiagnostics2D(); break;
+				case "box2d-material-pairs": await MaterialPairs2D(); break;
+				case "box2d-manifolds": await Manifolds2D(); break;
+				case "box2d-material": await Material2D(); break;
+				case "box2d-shape-queries": await ShapeQueries2D(); break;
+				case "box2d-distance-tuning": await DistanceTuning2D(); break;
+				case "box2d-wheel": await Box2DWheel(); break;
 				case "box2d-lifecycle": Box2DLifecycle(); break;
 				default: throw new Exception("Unknown case: " + _case);
 			}
@@ -450,19 +523,96 @@ public partial class Stability : Node
 		await Frames();
 		Require(events.Count == 1 && events.Contains((1, 0, 1)), "Freed body did not exit area");
 	}
+	private async Task SliderDrive()
+	{
+		var space = Space();
+		PhysicsServer3D.SpaceSetActive(space, true);
+		var reference = Body(space, Sphere(.1f));
+		var body = Body(space, Sphere(.1f));
+		PhysicsServer3D.BodySetMode(body, PhysicsServer3D.BodyMode.Rigid);
+		PhysicsServer3D.BodySetParam(body, PhysicsServer3D.BodyParameter.GravityScale, 0f);
+		PhysicsServer3D.BodySetParam(body, PhysicsServer3D.BodyParameter.Mass, 1f);
+		var joint = Own(PhysicsServer3D.JointCreate());
+		Box3DSliderDrive Drive()
+		{
+			Require(Box3D.SliderJointTryGetDrive(joint, out var drive), "Slider drive unavailable");
+			return drive;
+		}
+		Require(!Box3D.SliderJointTryGetDrive(joint, out _) && !Box3D.SliderJointSetMotor(joint, true, 1, 1), "Unconfigured joint accepted a motor");
+		var frame = new Transform3D(new Basis(Vector3.Back, Mathf.Pi * .5f), Vector3.Zero);
+		PhysicsServer3D.JointMakeSlider(joint, reference, frame, body, frame);
+		PhysicsServer3D.JointDisableCollisionsBetweenBodies(joint, true);
+		Require(Drive() is { Live: true, MotorEnabled: false, SpringEnabled: false, LimitsEnabled: true }, "Wrong slider defaults");
+		Require(Box3D.SliderJointSetLimits(joint, true, -.4f, .75f) && Box3D.SliderJointSetMotor(joint, true, 2, 20), "Slider setup failed");
+		Require(!Box3D.SliderJointSetLimits(joint, false, 1, -1) && !Box3D.SliderJointSetMotor(joint, true, float.NaN, 1)
+			&& !Box3D.SliderJointSetMotor(joint, true, 1, -1) && !Box3D.SliderJointSetSpring(joint, true, 0, 1, -1), "Invalid drive accepted");
+		Require(Drive() is { MotorEnabled: true, MotorSpeed: 2, MaxMotorForce: 20, LowerLimit: -.4f, UpperLimit: .75f, LimitsEnabled: true, SpringEnabled: false }, "Bad drive readback");
+		Require(PhysicsServer3D.SliderJointGetParam(joint, PhysicsServer3D.SliderJointParam.LinearLimitUpper) == .75f, "Linear limit disagrees with server");
+		await Frames(12);
+		var moving = Drive();
+		var pos = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.Transform).AsTransform3D().Origin;
+		Require(moving.Speed > 1.8f && moving.Translation > .1f && pos.DistanceTo(Vector3.Up * moving.Translation) < .02f, $"Wrong slider axis or motor speed: {pos}, {moving}");
+		await Frames(36);
+		var stalled = Drive();
+		Require(Math.Abs(stalled.Translation - .75f) < .02f && Math.Abs(stalled.MotorForce - 20) < .1f, $"Motor did not stall against upper limit: {stalled}");
+		PhysicsServer3D.BodySetSpace(body, default);
+		Require(Drive() is { Live: false, MotorEnabled: true, MotorSpeed: 2, MaxMotorForce: 20 }, "Detached slider lost motor settings");
+		Require(Box3D.SliderJointSetMotor(joint, false, 2, 20) && Box3D.SliderJointSetSpring(joint, true, -.2f, 4, 1), "Could not edit detached drive");
+		PhysicsServer3D.BodySetSpace(body, space);
+		Require(Drive() is { Live: true, MotorEnabled: false, MotorSpeed: 2, MaxMotorForce: 20, SpringEnabled: true, TargetTranslation: -.2f,
+			SpringHertz: 4, SpringDampingRatio: 1, LimitsEnabled: true, LowerLimit: -.4f, UpperLimit: .75f }, "Rebuilt slider lost settings");
+		await Frames(60);
+		Require(Math.Abs(Drive().Translation + .2f) < .03f, "Slider did not reach spring target");
+		Require(Box3D.SliderJointSetLimits(joint, false, -.4f, .75f) && Box3D.SliderJointSetSpring(joint, true, 1.25f, 4, 1), "Live drive edit failed");
+		await Frames(60);
+		Require(Math.Abs(Drive().Translation - 1.25f) < .03f, "Spring blocked by disabled limits or sleeping body");
+		PhysicsServer3D.JointClear(joint);
+		Require(!Box3D.SliderJointTryGetDrive(joint, out _), "Cleared slider returned stale drive");
+	}
 	private async Task JointSimulation()
 	{
 		var space = Space(); PhysicsServer3D.SpaceSetActive(space, true);
 		var body = Body(space, Sphere(), new Vector3(0, 3, 0));
 		PhysicsServer3D.BodySetMode(body, PhysicsServer3D.BodyMode.Rigid);
 		var joint = Own(PhysicsServer3D.JointCreate());
+		bool Thresholds(float force, float torque) => Box3D.JointSetEventThresholds(joint, force, torque);
+		Box3DJointEvent[] Events() => Box3D.SpaceGetJointEvents(space);
+		Require(!Thresholds(0, 0), "An unconfigured joint accepted thresholds");
 		PhysicsServer3D.JointMakePin(joint, body, Vector3.Zero, default, new Vector3(0, 3, 0));
+		PhysicsServer3D.BodySetState(body, PhysicsServer3D.BodyState.CanSleep, false);
+		PhysicsServer3D.BodySetConstantForce(body, Vector3.Right * 10);
+		await Frames(3);
+		Require(Events().Length == 0, "Joint thresholds must default to disabled");
+		Require(Thresholds(1, float.MaxValue), "Pin rejected force monitoring");
+		Require(!Thresholds(-1, 2) && !Thresholds(1, float.NaN), "Invalid joint thresholds accepted");
+		Require(Box3D.JointTryGetEventThresholds(joint, out var thresholds) && thresholds == new Vector2(1, float.MaxValue), "Invalid thresholds mutated the pin");
 		await Frames(30);
+		var events = Events();
+		Require(events.Length == 1, "Expected one threshold event per joint per step");
+		var snapshot = events[0];
+		var force = snapshot.Force;
+		Require(snapshot.Joint == joint && Math.Abs(force.X) > 1 && snapshot.Torque.IsFinite(), "Missing pin reaction or wrong joint");
 		Require(PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.Transform).AsTransform3D().Origin.Y > 2.5f, "World pin did not constrain body");
 		PhysicsServer3D.BodySetSpace(body, default);
 		PhysicsServer3D.BodySetSpace(body, space);
+		Require(Events().Length == 0, "A rebuilt joint inherited a stale event");
 		await Frames(30);
 		Require(PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.Transform).AsTransform3D().Origin.Y > 2.5f, "Pin did not recover after space reattachment");
+		Require(Events().Length == 1, "Rebuilt pin lost its force threshold");
+		Require(Thresholds(float.MaxValue, float.MaxValue), "Could not disable monitoring");
+		await Frames(2);
+		Require(Events().Length == 0, "Old events survived another step");
+		Require(events[0].Force == force, "Retained joint snapshot changed");
+		var anchor = new Transform3D(Basis.Identity, new Vector3(0, 3, 0));
+		PhysicsServer3D.JointMakeHinge(joint, body, Transform3D.Identity, default, anchor);
+		PhysicsServer3D.BodySetConstantTorque(body, new Vector3(10, 10, 10));
+		Require(Thresholds(float.MaxValue, 1), "Hinge rejected torque monitoring");
+		await Frames(4);
+		var hinges = Events();
+		Require(hinges.Length == 1 && hinges[0].Torque.Length() > 1, "Hinge torque never crossed threshold");
+		PhysicsServer3D.JointClear(joint);
+		Require(Events().Length == 0, "Cleared joint still reported");
+		Require(!Box3D.JointTryGetEventThresholds(joint, out _), "Cleared joint returned thresholds");
 	}
 	private async Task ConeTwist(bool twist)
 	{

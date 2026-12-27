@@ -2155,6 +2155,13 @@ bool _build_bevel_fan(const PolygonMesh *p_mesh, int p_vertex, const HashSet<uin
 }
 
 struct BevelBuilder {
+	HashMap<uint64_t, real_t> edge_offsets;
+
+	real_t offset(int p_a, int p_b) const {
+		const real_t *value = edge_offsets.getptr(PolygonMesh::edge_key(p_a, p_b));
+		return value ? *value : distance;
+	}
+
 	PolygonMesh *mesh = nullptr;
 	real_t distance = 0;
 	int segments = 1;
@@ -2242,7 +2249,7 @@ struct BevelBuilder {
 		}
 		real_t len = mesh->vertices[p_vertex].distance_to(mesh->vertices[p_slide]);
 		real_t limit = len * (p_bevel_vertices.has(p_slide) ? 0.45 : 0.95);
-		r_distance = MIN(distance / s, limit);
+		r_distance = MIN(offset(p_vertex, p_edge) / s, limit);
 		return true;
 	}
 };
@@ -2288,7 +2295,8 @@ bool _bevel_plan_vertex(BevelBuilder &b, const BevelFan &p_fan, const HashSet<in
 			if (s_angle < 0.05) {
 				return false;
 			}
-			int p = b.add_vertex(origin + (ui + uj) * (b.distance / s_angle), v);
+			// Moving along either edge sets the inset from the other edge.
+			int p = b.add_vertex(origin + (ui * b.offset(v, ej) + uj * b.offset(v, ei)) / s_angle, v);
 			int f = face_at(1);
 			b.replacement[_vf_key(v, f)] = LocalVector<int>({ p });
 			b.side[_vf_key(v, f)] = p;
@@ -2356,6 +2364,10 @@ bool _bevel_plan_vertex(BevelBuilder &b, const BevelFan &p_fan, const HashSet<in
 } // namespace
 
 bool PolygonMesh::bevel_edges(const Vector<Vector2i> &p_edges, real_t p_distance, int p_segments, BevelShape p_shape, Vector<int> *r_new_faces) {
+	return bevel_edges(p_edges, p_distance, p_segments, p_shape, r_new_faces, false);
+}
+
+bool PolygonMesh::bevel_edges(const Vector<Vector2i> &p_edges, real_t p_distance, int p_segments, BevelShape p_shape, Vector<int> *r_new_faces, bool p_measure_width) {
 	if (p_distance <= 0 || p_edges.is_empty()) {
 		return false;
 	}
@@ -2399,6 +2411,16 @@ bool PolygonMesh::bevel_edges(const Vector<Vector2i> &p_edges, real_t p_distance
 	BevelBuilder b;
 	b.mesh = this;
 	b.distance = p_distance;
+	if (p_measure_width) {
+		// s&box PolygonMesh.Bevel.cs (41ce7bed): a unit inset on both sides
+		// spans the length of the sum of the two adjacent unit normals.
+		for (const BevelEdge &edge : edges) {
+			const real_t span = (get_face_normal(edge.f1) + get_face_normal(edge.f2)).length();
+			if (span > 0.0001) {
+				b.edge_offsets[edge_key(edge.a, edge.b)] = p_distance / span;
+			}
+		}
+	}
 	b.segments = CLAMP(p_segments, 1, 64);
 	b.round = p_shape == BEVEL_SHAPE_ROUND;
 	b.base = vertices.size();

@@ -148,6 +148,9 @@ def main():
                 if not selector.select(60):
                     raise AssertionError(f"MCP timeout: {method} {params}")
                 line = process.stdout.readline()
+                if not line:
+                    # EOF remains readable forever, so the selector timeout cannot catch an editor crash.
+                    raise AssertionError(f"Editor closed MCP output during {method}")
                 if line.lstrip().startswith("{"):  # Builds without .NET print notices on stdout first.
                     break
             response = json.loads(line)

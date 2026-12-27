@@ -33,14 +33,16 @@
 #include "core/config/project_settings.h"
 #include "core/object/class_db.h"
 #include "servers/physics_3d/physics_server_3d.h"
+
 Box3DWorldSettings::Box3DWorldSettings() {
 	ProjectSettings *settings = ProjectSettings::get_singleton();
 	if (settings) {
 		set_linear_sleep_threshold(settings->get_setting("physics/3d/sleep_threshold_linear", 0.1));
 		set_angular_sleep_threshold(settings->get_setting("physics/3d/sleep_threshold_angular", Math::deg_to_rad(8.0)));
 		set_allowed_penetration(settings->get_setting("physics/3d/solver/contact_max_allowed_penetration", 0.01));
-	}
-	if (settings) {
+		set_contact_default_bias(settings->get_setting("physics/3d/solver/default_contact_bias", 0.8));
+		set_contact_max_separation(settings->get_setting("physics/3d/solver/contact_max_separation", 0.05));
+		set_contact_recycle_radius(settings->get_setting("physics/3d/solver/contact_recycle_radius", 0.01));
 		set_time_to_sleep(settings->get_setting("physics/3d/time_before_sleep", 0.5));
 	}
 }
@@ -49,6 +51,15 @@ void Box3DWorldSettings::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_allowed_penetration", "value"), &Box3DWorldSettings::set_allowed_penetration);
 	ClassDB::bind_method(D_METHOD("get_allowed_penetration"), &Box3DWorldSettings::get_allowed_penetration);
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "allowed_penetration", PROPERTY_HINT_RANGE, "0,10,0.001,or_greater"), "set_allowed_penetration", "get_allowed_penetration");
+	ClassDB::bind_method(D_METHOD("set_contact_default_bias", "value"), &Box3DWorldSettings::set_contact_default_bias);
+	ClassDB::bind_method(D_METHOD("get_contact_default_bias"), &Box3DWorldSettings::get_contact_default_bias);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "contact_default_bias", PROPERTY_HINT_RANGE, "0,1,0.001"), "set_contact_default_bias", "get_contact_default_bias");
+	ClassDB::bind_method(D_METHOD("set_contact_max_separation", "value"), &Box3DWorldSettings::set_contact_max_separation);
+	ClassDB::bind_method(D_METHOD("get_contact_max_separation"), &Box3DWorldSettings::get_contact_max_separation);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "contact_max_separation", PROPERTY_HINT_RANGE, "0,0.1,0.001,or_greater,suffix:m"), "set_contact_max_separation", "get_contact_max_separation");
+	ClassDB::bind_method(D_METHOD("set_contact_recycle_radius", "value"), &Box3DWorldSettings::set_contact_recycle_radius);
+	ClassDB::bind_method(D_METHOD("get_contact_recycle_radius"), &Box3DWorldSettings::get_contact_recycle_radius);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "contact_recycle_radius", PROPERTY_HINT_RANGE, "0,0.1,0.001,or_greater,suffix:m"), "set_contact_recycle_radius", "get_contact_recycle_radius");
 	ClassDB::bind_method(D_METHOD("set_linear_sleep_threshold", "value"), &Box3DWorldSettings::set_linear_sleep_threshold);
 	ClassDB::bind_method(D_METHOD("get_linear_sleep_threshold"), &Box3DWorldSettings::get_linear_sleep_threshold);
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "linear_sleep_threshold", PROPERTY_HINT_RANGE, "0,100,0.001,or_greater"), "set_linear_sleep_threshold", "get_linear_sleep_threshold");
@@ -108,6 +119,9 @@ bool Box3DWorldSettings::apply_to_space(RID p_space) const {
 	if (!bool(server->call("space_set_allowed_penetration", p_space, allowed_penetration))) {
 		return false;
 	}
+	server->space_set_param(p_space, PS3DE::SPACE_PARAM_CONTACT_DEFAULT_BIAS, contact_default_bias);
+	server->space_set_param(p_space, PS3DE::SPACE_PARAM_CONTACT_MAX_SEPARATION, contact_max_separation);
+	server->space_set_param(p_space, PS3DE::SPACE_PARAM_CONTACT_RECYCLE_RADIUS, contact_recycle_radius);
 	server->call("space_enable_sleeping", p_space, sleeping_enabled);
 	server->call("space_enable_continuous", p_space, continuous_enabled);
 	server->call("space_enable_warm_starting", p_space, warm_starting_enabled);
@@ -142,6 +156,9 @@ bool Box3DWorldSettings::capture_from_space(RID p_space) {
 	angular_sleep_threshold = thresholds.y;
 	time_to_sleep = delay;
 	allowed_penetration = penetration;
+	contact_default_bias = server->space_get_param(p_space, PS3DE::SPACE_PARAM_CONTACT_DEFAULT_BIAS);
+	contact_max_separation = server->space_get_param(p_space, PS3DE::SPACE_PARAM_CONTACT_MAX_SEPARATION);
+	contact_recycle_radius = server->space_get_param(p_space, PS3DE::SPACE_PARAM_CONTACT_RECYCLE_RADIUS);
 	sleeping_enabled = server->call("space_is_sleeping_enabled", p_space);
 	continuous_enabled = server->call("space_is_continuous_enabled", p_space);
 	warm_starting_enabled = server->call("space_is_warm_starting_enabled", p_space);

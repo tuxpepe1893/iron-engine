@@ -421,7 +421,7 @@ Ref<PolygonMesh> MappingModalTool::build(String *r_error, Vector<Vector2i> *r_ne
 		case MODE_BEVEL: {
 			result = original->duplicate_mesh();
 			PolygonMesh::BevelShape shape = settings.bevel_round ? PolygonMesh::BEVEL_SHAPE_ROUND : PolygonMesh::BEVEL_SHAPE_LINEAR;
-			if (!result->bevel_edges(edges, MAX(real_t(0.0001), settings.bevel_width), MAX(1, settings.bevel_segments), shape, &new_faces)) {
+			if (!result->bevel_edges(edges, MAX(real_t(0.0001), settings.bevel_width), MAX(1, settings.bevel_segments), shape, &new_faces, settings.bevel_measure_width)) {
 				error = TTR("These edges cannot be beveled by this width.");
 				result.unref();
 				break;

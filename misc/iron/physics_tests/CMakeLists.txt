@@ -20,9 +20,9 @@ enable_testing()
 add_test(NAME box2d_shape_pair COMMAND shape_pair)
 
 # The checks are static_asserts, so building the object library is the test.
-set(IRON_GODOT_CPP_BUILD "" CACHE PATH "godot-cpp build tree with generated bindings (bin/iron-physics/<platform>-<arch>-<precision>/godot-cpp)")
-if(NOT IRON_GODOT_CPP_BUILD)
-    message(FATAL_ERROR "Set IRON_GODOT_CPP_BUILD to the godot-cpp build tree that contains gen/include.")
+set(IRON_GODOT_CPP_BUILD "" CACHE PATH "godot-cpp build tree with generated bindings (bin/iron-physics/<platform>-<arch>-<precision>/physics-bindings)")
+if(NOT EXISTS "${IRON_GODOT_CPP_BUILD}/gen/include/godot_cpp/classes/physics_test_motion_parameters3d.hpp")
+    message(FATAL_ERROR "Set IRON_GODOT_CPP_BUILD to the physics-bindings build directory after building the Iron physics adapters.")
 endif()
 add_library(object_id_bindings OBJECT object_id_bindings.cpp)
 target_include_directories(object_id_bindings PRIVATE

@@ -117,6 +117,7 @@ public:
 	/* AREA LIGHT ATLAS API */
 
 	/* Decal API */
+	virtual AABB decal_get_aabb(RID p_decal) const { return AABB(); }
 	virtual RID decal_allocate() = 0;
 	virtual void decal_initialize(RID p_rid) = 0;
 	virtual void decal_free(RID p_rid) = 0;

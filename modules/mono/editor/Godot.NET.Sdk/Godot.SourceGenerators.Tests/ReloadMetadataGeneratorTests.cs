@@ -36,6 +36,15 @@ public class ReloadMetadataGeneratorTests
     }
 
     [Fact]
+    public void ImplicitOperatorsDoNotProduceAttributeArguments()
+    {
+        var (output, generated, _) = Run("public class Path { public static implicit operator Path(string value) => new Path(); } public class C { Path p = \"test\"; int n = 4; }");
+        Assert.DoesNotContain("\"p\",", generated);
+        Assert.Contains("\"n\", (int)4", generated);
+        Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
     public void ValidInitializersGetDescriptors()
     {
         var (output, generated, _) = Run("public class C { int x = 5; byte b = 7; string s = \"a\"; float f = 1; }");
@@ -44,6 +53,62 @@ public class ReloadMetadataGeneratorTests
         Assert.Contains("\"s\", (string)\"a\"", generated);
         Assert.Contains("\"f\", (float)1", generated);
         Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void NullableInitializersUseBoxedUnderlyingConstants()
+    {
+        var (output, _, _) = Run("""
+            public class C
+            {
+                public int? Optional { get; set; } = 8;
+                public byte? B = 42;
+                public float? F = 2;
+                public bool? Flag = false;
+                public int? Empty = null;
+                public decimal? Unsupported = 10;
+            }
+            """);
+        Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
+        var defaults = output.Assembly.GetAttributes()
+            .Where(a => a.AttributeClass?.Name == "ReloadFieldDefaultAttribute")
+            .ToDictionary(a => (string)a.ConstructorArguments[1].Value!, a => a.ConstructorArguments[2].Value);
+        Assert.Equal(8, defaults["<Optional>k__BackingField"]);
+        Assert.Equal((byte)42, defaults["B"]);
+        Assert.Equal(2f, defaults["F"]);
+        Assert.Equal(false, defaults["Flag"]);
+        Assert.Null(defaults["Empty"]);
+        Assert.DoesNotContain("Unsupported", defaults.Keys);
+    }
+
+    [Fact]
+    public void FloatingPointDefaultsKeepTheirValuesAndTypes()
+    {
+        var (output, _, _) = Run("""
+            public class C
+            {
+                public float A = float.PositiveInfinity;
+                public double B = double.NegativeInfinity;
+                public float C1 = float.NaN;
+                public double D { get; set; } = double.NaN;
+                public double E = float.NegativeInfinity;
+                public double F = double.PositiveInfinity;
+                public float G = 1.25f;
+                public double H = 0.1f;
+            }
+            """);
+        Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
+        var defaults = output.Assembly.GetAttributes()
+            .Where(a => a.AttributeClass?.Name == "ReloadFieldDefaultAttribute")
+            .ToDictionary(a => (string)a.ConstructorArguments[1].Value!, a => a.ConstructorArguments[2].Value);
+        Assert.Equal(float.PositiveInfinity, defaults["A"]);
+        Assert.Equal(double.NegativeInfinity, defaults["B"]);
+        Assert.Equal(float.NaN, defaults["C1"]);
+        Assert.Equal(double.NaN, defaults["<D>k__BackingField"]);
+        Assert.Equal(double.NegativeInfinity, defaults["E"]);
+        Assert.Equal(double.PositiveInfinity, defaults["F"]);
+        Assert.Equal(1.25f, defaults["G"]);
+        Assert.Equal((double)0.1f, defaults["H"]);
     }
 
     [Fact]

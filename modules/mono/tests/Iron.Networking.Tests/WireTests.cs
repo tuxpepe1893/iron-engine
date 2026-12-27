@@ -9,6 +9,7 @@ internal static partial class SessionTests
     public static void RunWire()
     {
         DefaultUpdateRateIs60();
+        NetworkCollectionSlicesAndTypedReads();
         PositionsQuantizeToMillimetres();
         RotationsUseSmallestThree();
         HalfVectorsKeepThreeDigits();
@@ -27,6 +28,33 @@ internal static partial class SessionTests
         var w = new NetWriter();
         write(w);
         return w.ToArray();
+    }
+
+    public static void NetworkCollectionSlicesAndTypedReads()
+    {
+        var original = new NetList<int> { 10, 20, 30, 40 };
+        int events = 0;
+        original.OnChanged += () => events++;
+        List<int> middle = original[1..^1];
+        Check(middle.SequenceEqual(new[] { 20, 30 }), "range syntax selects the requested list entries");
+        middle.Clear();
+        Check(original.Slice(original.Count, 0).Count == 0, "an empty suffix is valid");
+        Check(original.SequenceEqual(new[] { 10, 20, 30, 40 }) && events == 0, "editing a slice leaves the synchronized list untouched");
+        try
+        {
+            original.Slice(3, 2);
+            throw new Exception("a slice past the end should fail");
+        }
+        catch (ArgumentException) { }
+
+        var nested = new NetList<NetList<int>> { original };
+        Check(ReferenceEquals(nested.Slice(0, 1)[0], original), "a slice preserves element references");
+        var id = Guid.NewGuid();
+        var dictionary = new NetDictionary<Guid, NetList<int>> { [id] = original };
+        var reader = new NetReader(Bytes(dictionary.WriteTo));
+        var copy = NetDictionary<Guid, NetList<int>>.ReadFrom(reader);
+        Check(reader.Remaining == 0 && copy.Count == 1 && copy[id].SequenceEqual(original), "typed dictionary keys and nested list elements round-trip");
+        Pass("network lists slice without change events and nested collections round-trip with their declared types");
     }
 
     public static void PositionsQuantizeToMillimetres()

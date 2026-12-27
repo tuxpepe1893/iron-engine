@@ -58,6 +58,9 @@ public sealed class FrameData
 	/// <summary><c>transparent</c>: transparent background: clear alpha 0, no sky.</summary>
 	public bool Transparent;
 
+	/// <summary>Request a packed reverse-Z depth plane after color for the compositor.</summary>
+	public bool ReadDepth;
+
 	/// <summary><c>clear</c>: [r, g, b, a] clear color of the render target (sRGB).</summary>
 	public float[] Clear = { 0, 0, 0, 1 };
 
@@ -73,6 +76,9 @@ public sealed class FrameData
 
 	/// <summary><c>lights</c>: light instances affecting this render.</summary>
 	public List<LightData> Lights = new();
+
+	/// <summary>Visible decal projectors for this view, replaced each frame.</summary>
+	public List<DecalData> Decals = new();
 
 	/// <summary><c>directionalShadowSize</c>: shadow map size of directional lights (project setting).</summary>
 	public int DirectionalShadowSize = 4096;

@@ -43,8 +43,21 @@ internal sealed class MaterialInfo
 	/// <summary>Emission is read from the second uv set (<c>emission_on_uv2</c>).</summary>
 	public bool EmissionUv2;
 
-	/// <summary>Triplanar mapping is on.</summary>
-	public bool Triplanar;
+	public int DetailOperation;
+	public bool Height;
+	public bool DeepParallax;
+	public bool InvertHeight;
+	public bool DetailUv2;
+
+	// 0 = mesh coordinates, 1 = local triplanar, 2 = world triplanar.
+	public int Projection1, Projection2;
+	public bool NeedsIronSurface => Base && (Height || DetailOperation != 0 || Projection1 != 0 || Projection2 != 0);
+
+	static int Projection( string code, string set )
+	{
+		var marker = "// " + set + " Triplanar: Enabled";
+		return !code.Contains( marker ) ? 0 : code.Contains( marker + " (with World Triplanar)" ) ? 2 : 1;
+	}
 
 	static readonly Regex BaseRegex = new( @"'s (StandardMaterial3D|ORMMaterial3D)\.", RegexOptions.Compiled );
 	static readonly Regex ShadowsRegex = new( @"render_mode[^;]*shadows_disabled", RegexOptions.Compiled );
@@ -60,12 +73,24 @@ internal sealed class MaterialInfo
 			KeepScale = code.Contains( "// Billboard Keep Scale: Enabled" ),
 			EmissionMultiply = code.Contains( "// Emission Operator: Multiply" ),
 			ShadowsDisabled = ShadowsRegex.IsMatch( code ),
-			AoUv2 = code.Contains( "texture_ambient_occlusion, base_uv2" ),
-			EmissionUv2 = code.Contains( "texture_emission, base_uv2" ),
-			Triplanar = code.Contains( "triplanar_texture" ),
+			AoUv2 = code.Contains( "texture_ambient_occlusion, base_uv2" ) || code.Contains( "texture_ambient_occlusion, uv2_power_normal" ),
+			EmissionUv2 = code.Contains( "texture_emission, base_uv2" ) || code.Contains( "texture_emission, uv2_power_normal" ),
+			DetailUv2 = code.Contains( "texture_detail_albedo, base_uv2" ) || code.Contains( "texture_detail_albedo, uv2_power_normal" ),
+			Height = code.Contains( "// Height: Enabled" ),
+			DeepParallax = code.Contains( "// Height Deep Parallax: Enabled" ),
+			InvertHeight = code.Contains( "float depth = texture(texture_heightmap," ),
+			Projection1 = Projection( code, "UV1" ),
+			Projection2 = Projection( code, "UV2" ),
 		};
 		if ( code.Contains( "// Billboard Mode: Enabled" ) || code.Contains( "// Billboard Mode: Particles" ) ) info.Billboard = 1;
 		else if ( code.Contains( "// Billboard Mode: Y-Billboard" ) ) info.Billboard = 2;
+		if ( info.Base && code.Contains( "vec3 detail = mix(ALBEDO.rgb," ) )
+		{
+			info.DetailOperation = code.Contains( "ALBEDO.rgb + detail_tex.rgb" ) ? 2
+				: code.Contains( "ALBEDO.rgb - detail_tex.rgb" ) ? 3
+				: code.Contains( "ALBEDO.rgb * detail_tex.rgb" ) ? 4 : 1;
+		}
+
 		var m = RoughRegex.Match( code );
 		if ( m.Success )
 		{
@@ -249,11 +274,15 @@ internal sealed partial class MaterialTable : IDisposable
 	{
 		var data = entry.Data;
 		var backend = owner.Device.Backend;
-		entry.Info = MaterialInfo.Analyze( data );
+		var info = MaterialInfo.Analyze( data );
+		// Detail layers and triplanar mapping need the Iron surface, even on meshes without a colour stream.
+		if ( !entry.VertexColored && entry.Info != null && entry.Info.NeedsIronSurface != info.NeedsIronSurface )
+			Release( entry );
+		entry.Info = info;
 		entry.Priority = data.Priority;
 		entry.Hidden = !entry.Info.Base && Flag( data, "usesPosition" );
 		entry.Reads.Clear();
-		entry.Material ??= entry.VertexColored
+		entry.Material ??= entry.VertexColored || info.NeedsIronSurface
 			? backend.CreateMaterial( $"godot material {data.Id} vertex colour", "shaders/iron_vertex_color.shader" )
 			: backend.CreateColorMaterial( $"godot material {data.Id}", new Color( 1, 1, 1 ) );
 		if ( entry.Info.Base ) ApplyBase( entry );
@@ -463,15 +492,85 @@ internal sealed partial class MaterialTable : IDisposable
 		ApplyEmission( entry, features );
 
 		// The second uv set, where occlusion or emission read it (the mesh streams it when it has one).
-		var uv2 = (info.AoUv2 && Source( entry, "texture_ambient_occlusion" ).Id != 0) || (info.EmissionUv2 && features["F_SELF_ILLUM"] == 1);
+		var uv2 = info.DetailUv2 || (info.AoUv2 && Source( entry, "texture_ambient_occlusion" ).Id != 0) || (info.EmissionUv2 && features["F_SELF_ILLUM"] == 1);
 		features["F_SECONDARY_UV"] = uv2 ? 1 : 0;
 		Set( entry, "UseSecondaryUvForAmbientOcclusion", info.AoUv2 ? 1f : 0f );
 		Set( entry, "UseSecondaryUvForSelfIllum", info.EmissionUv2 ? 1f : 0f );
-		Set( entry, "UseSecondaryUvForDetailTexture", 0f );
+		Set( entry, "UseSecondaryUvForDetailTexture", info.DetailUv2 ? 1f : 0f );
 		Set( entry, "UseSecondaryUvForDetailMask", 0f );
+		if ( info.NeedsIronSurface || entry.VertexColored )
+		{
+			ApplyProjection( entry, "uv1", "IronUv1", info.Projection1 );
+			ApplyProjection( entry, "uv2", "IronUv2", info.Projection2 );
+			ApplyDetail( entry );
+			ApplyHeight( entry );
+		}
 
 		owner.Device.Backend.SetFeaturesOnMaterial( entry.Material, features );
-		if ( info.Triplanar ) owner.Warn( "triplanar", "triplanar texture mapping is not supported by the Borealis renderer; the uv mapping is used" );
+	}
+
+	void ApplyProjection( Entry entry, string source, string target, int mode )
+	{
+		var d = entry.Data;
+		var scale = Vec( d, source + "_scale" );
+		var offset = Vec( d, source + "_offset" );
+		Set( entry, target + "Scale", scale is { Length: >= 3 } ? scale[0] : 1f,
+			scale is { Length: >= 3 } ? scale[1] : 1f, scale is { Length: >= 3 } ? scale[2] : 1f, mode );
+		Set( entry, target + "Offset", offset is { Length: >= 3 } ? offset[0] : 0f,
+			offset is { Length: >= 3 } ? offset[1] : 0f, offset is { Length: >= 3 } ? offset[2] : 0f,
+			Math.Clamp( Float( d, source + "_blend_sharpness", 1 ), 0, 150 ) );
+	}
+
+	void ApplyHeight( Entry entry )
+	{
+		const string slot = "IronHeight";
+		var info = entry.Info;
+		var source = info.Height ? Source( entry, "texture_heightmap" ) : default;
+		if ( source.Image is null )
+		{
+			Set( entry, "IronHeightSettings", 0, 0, 0, 0 );
+			SetTexture( entry, slot, null );
+			DropDerived( entry, slot );
+			return;
+		}
+		var d = entry.Data;
+		var flip = Vec( d, "heightmap_flip" );
+		Set( entry, "IronHeightFlip", flip is { Length: >= 2 } ? flip[0] : 1f, flip is { Length: >= 2 } ? flip[1] : 1f );
+		Set( entry, "IronHeightSettings", Float( d, "heightmap_scale", 5 ) * 0.01f,
+			info.InvertHeight ? 1 : 0, info.DeepParallax ? Math.Clamp( Float( d, "heightmap_min_layers", 8 ), 1, 64 ) : 0,
+			Math.Clamp( Float( d, "heightmap_max_layers", 32 ), 1, 64 ) );
+		SetTexture( entry, slot, Derived( entry, slot, KeyOf( "height", source ),
+			() => MaterialTextures.Channel( source.Image, new[] { 1f, 0f, 0f, 0f }, 1, 0 ) ) );
+	}
+
+	void ApplyDetail( Entry entry )
+	{
+		Set( entry, "IronSkipVertexColor", entry.VertexColored ? 0f : 1f );
+		Set( entry, "IronDetailOperation", entry.Info.DetailOperation );
+		if ( entry.Info.DetailOperation == 0 )
+		{
+			DropDerived( entry, "g_tNormalDetail" );
+			return;
+		}
+
+		var scale = Vec( entry.Data, "uv2_scale" );
+		var offset = Vec( entry.Data, "uv2_offset" );
+		Set( entry, "DetailTexCoordScale", scale is { Length: >= 2 } ? scale[0] : 1f, scale is { Length: >= 2 } ? scale[1] : 1f );
+		Set( entry, "DetailTexCoordOffset", offset is { Length: >= 2 } ? offset[0] : 0f, offset is { Length: >= 2 } ? offset[1] : 0f );
+		SetTexture( entry, "g_tDetail", Source( entry, "texture_detail_albedo" ).Texture?.Texture );
+		SetTexture( entry, "g_tDetailMask", Source( entry, "texture_detail_mask" ).Texture?.Texture );
+		var normal = Source( entry, "texture_detail_normal" );
+		Set( entry, "IronDetailNormal", normal.Image == null ? 0f : 1f );
+		if ( normal.Image == null )
+		{
+			DropDerived( entry, "g_tNormalDetail" );
+			SetTexture( entry, "g_tNormalDetail", null );
+		}
+		else
+		{
+			SetTexture( entry, "g_tNormalDetail", Derived( entry, "g_tNormalDetail", KeyOf( "dn", normal ),
+				() => MaterialTextures.NormalRoughness( normal.Image, 1, null, null, 1, null ) ) );
+		}
 	}
 
 	void ApplyEmission( Entry entry, Dictionary<string, int> features )

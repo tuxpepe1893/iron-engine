@@ -1094,6 +1094,11 @@ B2_API float b2Joint_GetAngularSeparation( b2JointId jointId );
 /// @param dampingRatio the non-dimensional damping ratio (one for critical damping)
 B2_API void b2Joint_SetConstraintTuning( b2JointId jointId, float hertz, float dampingRatio );
 
+/// Iron: configure linear correction for revolute, wheel, prismatic, weld, motor, motion lock and distance joints.
+/// Zero biasScale follows world tuning (native spring tuning for soft axes).
+/// maxSpeed is in m/s, maxForce in N. FLT_MAX disables either limit.
+B2_API bool b2Joint_SetLinearLimits( b2JointId jointId, float biasScale, float maxSpeed, float maxForce );
+
 /// Get the joint constraint tuning. Advanced feature.
 B2_API void b2Joint_GetConstraintTuning( b2JointId jointId, float* hertz, float* dampingRatio );
 
@@ -1590,6 +1595,12 @@ B2_API void b2MotionLockJoint_EnableLinearLock( b2JointId jointId, int axis, boo
 
 /// Is a linear lock enabled? The axis is 0 for x and 1 for y.
 B2_API bool b2MotionLockJoint_IsLinearLockEnabled( b2JointId jointId, int axis );
+
+/// Iron: constrain the relative angle between the joint frames to zero. Disabled by default.
+B2_API void b2MotionLockJoint_EnableAngularLock( b2JointId jointId, bool flag );
+
+/// Is the relative angular lock enabled?
+B2_API bool b2MotionLockJoint_IsAngularLockEnabled( b2JointId jointId );
 
 /** @} */
 

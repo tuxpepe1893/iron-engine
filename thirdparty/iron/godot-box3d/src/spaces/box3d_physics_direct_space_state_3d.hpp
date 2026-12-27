@@ -18,11 +18,11 @@ class Box3DPhysicsDirectSpaceState3D final : public PhysicsDirectSpaceState3DExt
 	GDCLASS(Box3DPhysicsDirectSpaceState3D, PhysicsDirectSpaceState3DExtension)
 
 public:
-	bool intersect_ray_filtered(const Vector3 &p_from, const Vector3 &p_to, const Box3DQueryFilter3D &filter, bool p_hit_from_inside, PhysicsServer3DExtensionRayResult *p_result);
-	int32_t intersect_point_filtered(const Vector3 &p_position, const Box3DQueryFilter3D &filter, PhysicsServer3DExtensionShapeResult *p_results, int32_t p_max_results);
+	bool intersect_ray_filtered(const Vector3 &p_from, const Vector3 &p_to, const Box3DQueryFilter3D &filter, bool p_hit_from_inside, PhysicsServer3DExtensionRayResult *p_result, uint64_t *r_material = nullptr);
+	int32_t intersect_point_filtered(const Vector3 &p_position, const Box3DQueryFilter3D &filter, PhysicsServer3DExtensionShapeResult *p_results, int32_t p_max_results, bool p_static_tree_only = false);
 
-	int32_t overlap_shape_filtered(const RID &p_shape, const Transform3D &p_transform, real_t p_margin, Box3DQueryFilter3D filter, PhysicsServer3DExtensionShapeResult *p_results, int32_t p_max_results);
-	bool cast_shape_filtered(const RID &p_shape, const Transform3D &p_transform, const Vector3 &p_motion, real_t p_margin, const Box3DQueryFilter3D &filter, float *p_safe, float *p_unsafe, PhysicsServer3DExtensionShapeRestInfo *p_info);
+	int32_t overlap_shape_filtered(const RID &p_shape, const Transform3D &p_transform, real_t p_margin, Box3DQueryFilter3D filter, PhysicsServer3DExtensionShapeResult *p_results, int32_t p_max_results, bool p_static_tree_only = false);
+	bool cast_shape_filtered(const RID &p_shape, const Transform3D &p_transform, const Vector3 &p_motion, real_t p_margin, const Box3DQueryFilter3D &filter, float *p_safe, float *p_unsafe, PhysicsServer3DExtensionShapeRestInfo *p_info, uint64_t *r_material = nullptr);
 
 	void set_space(Box3DSpace3D* p_space) { space = p_space; }
 

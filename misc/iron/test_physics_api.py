@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 import copy
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
-from physics_api import differences, normalize
+from physics_api import SNAPSHOT, differences, normalize
 
 
 class PhysicsAPITests(unittest.TestCase):
@@ -40,6 +45,23 @@ class PhysicsAPITests(unittest.TestCase):
         changed = copy.deepcopy(self.api)
         changed["native_structures"][0]["format"] += "; Vector3 normal"
         self.assertEqual(differences(self.api, changed), ["API section changed: native_structures"])
+
+    def test_private_adapter_profile_preserves_physics_contract(self):
+        root = SNAPSHOT.parent
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "physics_api.json"
+            subprocess.run(
+                [sys.executable, root / "godot-cpp/build_profile.py", root / "physics_profile.json", SNAPSHOT, output],
+                check=True,
+            )
+            profile = json.loads(output.read_text(encoding="utf-8"))
+        full = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+        selected = {entry["name"]: entry for entry in profile["classes"]}
+        for entry in full["classes"]:
+            if entry["name"].startswith("Physics"):
+                self.assertEqual(entry, selected.get(entry["name"]), entry["name"])
+        self.assertEqual(full["native_structures"], profile["native_structures"])
+        self.assertNotIn("EditorPlugin", selected)
 
     def test_wrong_precision_is_rejected(self):
         self.api["header"]["precision"] = "double"

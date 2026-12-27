@@ -1,0 +1,7 @@
+{
+  "Title": "Peg Drop",
+  "Type": "game",
+  "Metadata": {
+    "StartupScene": "pegs.scene"
+  }
+}

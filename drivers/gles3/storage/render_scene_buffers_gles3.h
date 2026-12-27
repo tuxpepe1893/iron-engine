@@ -48,6 +48,11 @@ public:
 
 	RID render_target;
 
+	// Separate history per viewport, even when the camera resource is shared.
+	RID metered_attributes;
+	uint64_t exposure_revision = 0;
+	float adapted_luminance = 0.0f;
+
 	// Color format details from our render target
 	GLuint color_internal_format = GL_RGBA8;
 	GLuint color_format = GL_RGBA;

@@ -768,7 +768,7 @@ String VisualShaderNodeTexture::generate_global(Shader::Mode p_mode, VisualShade
 
 String VisualShaderNodeTexture::generate_code(Shader::Mode p_mode, VisualShader::Type p_type, int p_id, const String *p_input_vars, const String *p_output_vars, bool p_for_preview) const {
 	String default_uv;
-	if (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL) {
+	if (p_type != VisualShader::TYPE_MAX && (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL)) {
 		if (source == SOURCE_SCREEN) {
 			default_uv = "SCREEN_UV";
 		} else {
@@ -1251,7 +1251,7 @@ String VisualShaderNodeSample3D::generate_code(Shader::Mode p_mode, VisualShader
 		}
 	}
 	String default_uv;
-	if (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL) {
+	if (p_type != VisualShader::TYPE_MAX && (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL)) {
 		default_uv = "vec3(UV, 0.0)";
 	} else {
 		default_uv = "vec3(0.0)";
@@ -1501,7 +1501,7 @@ String VisualShaderNodeCubemap::generate_code(Shader::Mode p_mode, VisualShader:
 	}
 
 	String default_uv;
-	if (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL) {
+	if (p_type != VisualShader::TYPE_MAX && (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL)) {
 		default_uv = "vec3(UV, 0.0)";
 	} else {
 		default_uv = "vec3(0.0)";
@@ -3434,7 +3434,7 @@ String VisualShaderNodeUVFunc::generate_code(Shader::Mode p_mode, VisualShader::
 
 	String uv;
 	if (p_input_vars[0].is_empty()) {
-		if (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL) {
+		if (p_type != VisualShader::TYPE_MAX && (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL)) {
 			uv = "UV";
 		} else {
 			uv = "vec2(0.0)";
@@ -3567,7 +3567,7 @@ String VisualShaderNodeUVPolarCoord::generate_code(Shader::Mode p_mode, VisualSh
 
 	String uv;
 	if (p_input_vars[0].is_empty()) {
-		if (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL) {
+		if (p_type != VisualShader::TYPE_MAX && (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL)) {
 			uv = "UV";
 		} else {
 			uv = "vec2(0.0)";
@@ -7232,7 +7232,7 @@ String VisualShaderNodeFresnel::generate_code(Shader::Mode p_mode, VisualShader:
 	String normal;
 	String view;
 	if (p_input_vars[0].is_empty()) {
-		if (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL) {
+		if (p_type != VisualShader::TYPE_MAX && (p_mode == Shader::MODE_CANVAS_ITEM || p_mode == Shader::MODE_SPATIAL)) {
 			normal = "NORMAL";
 		} else {
 			normal = "vec3(0.0)";
@@ -7241,7 +7241,7 @@ String VisualShaderNodeFresnel::generate_code(Shader::Mode p_mode, VisualShader:
 		normal = p_input_vars[0];
 	}
 	if (p_input_vars[1].is_empty()) {
-		if (p_mode == Shader::MODE_SPATIAL && !p_for_preview) {
+		if (p_type != VisualShader::TYPE_MAX && p_mode == Shader::MODE_SPATIAL && !p_for_preview) {
 			view = "VIEW";
 		} else {
 			view = "vec3(0.0)";

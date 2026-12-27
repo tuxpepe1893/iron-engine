@@ -1546,31 +1546,6 @@ static void b2ResetProxy( b2World* world, b2Shape* shape, bool destroyProxy )
 
 	int shapeId = shape->id;
 
-	// Iron extension: a shape whose type just became half-space leaves the
-	// finite trees and registers in the half-space list instead.
-	if ( shape->type == b2_halfSpaceShape )
-	{
-		int contactKey = body->headContactKey;
-		while ( contactKey != B2_NULL_INDEX )
-		{
-			int contactId = contactKey >> 1;
-			int edgeIndex = contactKey & 1;
-
-			b2Contact* contact = b2Array_Get( world->contacts, contactId );
-			contactKey = contact->edges[edgeIndex].nextKey;
-
-			if ( contact->shapeIdA == shapeId || contact->shapeIdB == shapeId )
-			{
-				b2DestroyContact( world, contact );
-			}
-		}
-
-		b2DestroyShapeProxy( shape, &world->broadPhase );
-		b2CreateShapeProxy( world, shape, body->type, b2GetBodyTransformQuick( world, body ), true );
-		b2ValidateSolverSets( world );
-		return;
-	}
-
 	// destroy all contacts associated with this shape
 	int contactKey = body->headContactKey;
 	while ( contactKey != B2_NULL_INDEX )

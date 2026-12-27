@@ -600,6 +600,9 @@ def main():
         feed = engine.parent / "GodotSharp/Tools/nupkgs"
         if feed.is_dir():
             nuget_config = (project / "NuGet.Config").read_text()
+            mapping = nuget_config.split('<packageSource key="IronEngine">')[1].split("</packageSource>")[0]
+            for package in ("Godot.NET.Sdk", "GodotSharp", "GodotSharpEditor", "Godot.SourceGenerators"):
+                assert f'pattern="{package}"' in mapping, nuget_config
             sources = nuget_config.split("<packageSources>")[1]
             assert sources.lstrip().startswith("<clear />"), nuget_config
             assert (

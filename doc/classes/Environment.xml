@@ -4,8 +4,8 @@
 		Resource for environment nodes (like [WorldEnvironment]) that define multiple rendering options.
 	</brief_description>
 	<description>
-		Resource for environment nodes (like [WorldEnvironment]) that define multiple rendering options: the background (a color or a [Sky]), ambient light, reflections from the sky, fog, tone mapping and the brightness, contrast and saturation adjustments.
-		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not implement glow, screen-space ambient occlusion (SSAO), screen-space indirect lighting (SSIL), screen-space reflections (SSR), SDFGI, volumetric fog, the adjustment color correction lookup table or the camera feed background. Their properties are stored (and saved in scenes) but have no effect. Depth of field and auto exposure belong to [CameraAttributes] and are not rendered either. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		Resource for environment nodes (like [WorldEnvironment]) that define multiple rendering options: the background (a color or a [Sky]), ambient light, reflections from the sky, fog, screen-space ambient occlusion (SSAO), screen-space indirect lighting (SSIL), HDR glow, tone mapping and the brightness, contrast and saturation adjustments.
+		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not implement SDFGI, volumetric fog or the camera feed background. Their properties are stored (and saved in scenes) but have no effect. Use [CameraAttributes] for automatic exposure and depth of field. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 		<link title="Environment and post-processing">$DOCS_URL/tutorials/3d/environment_and_post_processing.html</link>
@@ -18,7 +18,7 @@
 			<return type="float" />
 			<param index="0" name="idx" type="int" />
 			<description>
-				Glow is not implemented by Iron Engine: the level is stored and has no effect.
+				Returns the stored weight for glow level [param idx], before normalization. Indices run from [code]0[/code] (tightest halo) to [code]6[/code] (broadest halo).
 			</description>
 		</method>
 		<method name="set_glow_level">
@@ -26,7 +26,7 @@
 			<param index="0" name="idx" type="int" />
 			<param index="1" name="intensity" type="float" />
 			<description>
-				Glow is not implemented by Iron Engine: the level is stored and has no effect.
+				Sets the weight of glow level [param idx] to [param intensity]. Index [code]0[/code] corresponds to [member glow_levels/1] and [code]6[/code] to [member glow_levels/7]. See [member glow_normalized].
 			</description>
 		</method>
 	</methods>
@@ -35,7 +35,7 @@
 			Applies a simple brightness adjustment to the rendered image after tonemaping. To adjust scene brightness use [member tonemap_exposure] instead, which is applied before tonemapping and thus less prone to issues with bright colors. Effective only if [member adjustment_enabled] is [code]true[/code].
 		</member>
 		<member name="adjustment_color_correction" type="Texture" setter="set_adjustment_color_correction" getter="get_adjustment_color_correction">
-			Iron Engine does not implement the color correction lookup table (brightness, contrast and saturation adjustments work), so this property is stored but has no effect.
+			With [member adjustment_enabled], applies a lookup table to linear RGB after brightness, contrast and saturation. Use a [GradientTexture1D] or the middle row of a [Texture2D] for independent red, green and blue curves. A [Texture3D] can mix channels. Its X, Y and Z axes correspond to red, green and blue. The renderer samples between texel centers and ignores alpha. Render targets cannot serve as lookup tables.
 		</member>
 		<member name="adjustment_contrast" type="float" setter="set_adjustment_contrast" getter="get_adjustment_contrast" default="1.0">
 			Increasing [member adjustment_contrast] will make dark values darker and bright values brighter. This simple adjustment is applied to the rendered image after tonemaping. When set to a value greater than [code]1.0[/code], [member adjustment_contrast] is prone to clipping colors that become too bright or too dark. Effective only if [member adjustment_enabled] is [code]true[/code].
@@ -119,68 +119,61 @@
 			Not implemented by Iron Engine: only exponential and depth fog are drawn, and the sky is never fogged. This property is stored but has no effect.
 		</member>
 		<member name="glow_blend_mode" type="int" setter="set_glow_blend_mode" getter="get_glow_blend_mode" enum="Environment.GlowBlendMode" default="1">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			How to combine the glow with the scene. Use [constant GLOW_BLEND_MODE_REPLACE] to inspect the glow in isolation.
 		</member>
 		<member name="glow_bloom" type="float" setter="set_glow_bloom" getter="get_glow_bloom" default="0.0">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			Minimum contribution to glow, including pixels below [member glow_hdr_threshold]. Raise this to give dim surfaces a soft halo.
 		</member>
 		<member name="glow_enabled" type="bool" setter="set_glow_enabled" getter="is_glow_enabled" default="false">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			Enables glow on the HDR 3D image before tone mapping. Bright surfaces contribute halos to nearby pixels. Start with [member glow_hdr_threshold] to select highlights and [member glow_levels/1] through [member glow_levels/7] to control the spread. The 2D canvas is unaffected.
 		</member>
 		<member name="glow_hdr_luminance_cap" type="float" setter="set_glow_hdr_luminance_cap" getter="get_glow_hdr_luminance_cap" default="12.0">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			Limits the brightness that a pixel can contribute to the glow. Lower this to reduce halos from very bright highlights.
 		</member>
 		<member name="glow_hdr_scale" type="float" setter="set_glow_hdr_bleed_scale" getter="get_glow_hdr_bleed_scale" default="2.0">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			Width of the brightness transition above [member glow_hdr_threshold]. Larger values give a more gradual transition into full glow.
 		</member>
 		<member name="glow_hdr_threshold" type="float" setter="set_glow_hdr_bleed_threshold" getter="get_glow_hdr_bleed_threshold" default="1.0">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			HDR brightness at which pixels begin contributing glow above the minimum set by [member glow_bloom]. Increase this to isolate bright highlights.
 		</member>
 		<member name="glow_intensity" type="float" setter="set_glow_intensity" getter="get_glow_intensity" default="0.3">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			Scales the combined glow before blending. [constant GLOW_BLEND_MODE_MIX] uses [member glow_mix] instead.
 		</member>
 		<member name="glow_levels/1" type="float" setter="set_glow_level" getter="get_glow_level" default="0.0">
-			The intensity of the 1st level of glow. This is the most "local" level (least blurry).
-			[b]Note:[/b] [member glow_levels/1] has no effect when using the Compatibility rendering method, due to this rendering method using a simpler glow implementation optimized for low-end devices.
+			Weight of glow level 1, sampled at 1/2 of the original width and height. This produces the tightest halo.
 		</member>
 		<member name="glow_levels/2" type="float" setter="set_glow_level" getter="get_glow_level" default="0.8">
-			The intensity of the 2nd level of glow.
-			[b]Note:[/b] [member glow_levels/2] has no effect when using the Compatibility rendering method, due to this rendering method using a simpler glow implementation optimized for low-end devices.
+			Weight of glow level 2, sampled at 1/4 of the original width and height.
 		</member>
 		<member name="glow_levels/3" type="float" setter="set_glow_level" getter="get_glow_level" default="0.4">
-			The intensity of the 3rd level of glow.
-			[b]Note:[/b] [member glow_levels/3] has no effect when using the Compatibility rendering method, due to this rendering method using a simpler glow implementation optimized for low-end devices.
+			Weight of glow level 3, sampled at 1/8 of the original width and height.
 		</member>
 		<member name="glow_levels/4" type="float" setter="set_glow_level" getter="get_glow_level" default="0.1">
-			The intensity of the 4th level of glow.
-			[b]Note:[/b] [member glow_levels/4] has no effect when using the Compatibility rendering method, due to this rendering method using a simpler glow implementation optimized for low-end devices.
+			Weight of glow level 4, sampled at 1/16 of the original width and height.
 		</member>
 		<member name="glow_levels/5" type="float" setter="set_glow_level" getter="get_glow_level" default="0.0">
-			The intensity of the 5th level of glow.
-			[b]Note:[/b] [member glow_levels/5] has no effect when using the Compatibility rendering method, due to this rendering method using a simpler glow implementation optimized for low-end devices.
+			Weight of glow level 5, sampled at 1/32 of the original width and height.
 		</member>
 		<member name="glow_levels/6" type="float" setter="set_glow_level" getter="get_glow_level" default="0.0">
-			The intensity of the 6th level of glow.
-			[b]Note:[/b] [member glow_levels/6] has no effect when using the Compatibility rendering method, due to this rendering method using a simpler glow implementation optimized for low-end devices.
+			Weight of glow level 6, sampled at 1/64 of the original width and height.
 		</member>
 		<member name="glow_levels/7" type="float" setter="set_glow_level" getter="get_glow_level" default="0.0">
-			The intensity of the 7th level of glow. This is the most "global" level (blurriest).
-			[b]Note:[/b] [member glow_levels/7] has no effect when using the Compatibility rendering method, due to this rendering method using a simpler glow implementation optimized for low-end devices.
+			Weight of glow level 7, sampled at 1/128 of the original width and height. This produces the broadest halo.
 		</member>
 		<member name="glow_map" type="Texture" setter="set_glow_map" getter="get_glow_map">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			Optional 2D texture that multiplies the glow color in screen space. Viewport textures are excluded.
 		</member>
 		<member name="glow_map_strength" type="float" setter="set_glow_map_strength" getter="get_glow_map_strength" default="0.8">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			Strength of [member glow_map]. Zero leaves glow unchanged. One applies the full mask.
 		</member>
 		<member name="glow_mix" type="float" setter="set_glow_mix" getter="get_glow_mix" default="0.05">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			Blend weight for [constant GLOW_BLEND_MODE_MIX]. A value of [code]0.0[/code] shows the original scene and [code]1.0[/code] shows only glow.
 		</member>
 		<member name="glow_normalized" type="bool" setter="set_glow_normalized" getter="is_glow_normalized" default="false">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			If [code]true[/code], divides the level weights by their sum before rendering. This lets you change the spread while keeping the total weight constant. The stored weights stay unchanged.
 		</member>
 		<member name="glow_strength" type="float" setter="set_glow_strength" getter="get_glow_strength" default="1.0">
-			Iron Engine does not implement glow, so this property is stored but has no effect.
+			Scales the combined glow levels before blending them into the scene.
 		</member>
 		<member name="reflected_light_source" type="int" setter="set_reflection_source" getter="get_reflection_source" enum="Environment.ReflectionSource" default="0">
 			The reflected (specular) light source.
@@ -231,61 +224,63 @@
 			The rotation to use for sky rendering.
 		</member>
 		<member name="ssao_ao_channel_affect" type="float" setter="set_ssao_ao_channel_affect" getter="get_ssao_ao_channel_affect" default="0.0">
-			Iron Engine does not implement screen-space ambient occlusion, so this property is stored but has no effect.
+			Stored for compatibility. Borealis cannot separate the material occlusion channel from the combined scene color during SSAO.
 		</member>
 		<member name="ssao_detail" type="float" setter="set_ssao_detail" getter="get_ssao_detail" default="0.5">
-			Iron Engine does not implement screen-space ambient occlusion, so this property is stored but has no effect.
+			Extra weight for samples close to the center of the search pattern. Higher values emphasize small creases.
 		</member>
 		<member name="ssao_enabled" type="bool" setter="set_ssao_enabled" getter="is_ssao_enabled" default="false">
-			Iron Engine does not implement screen-space ambient occlusion, so this property is stored but has no effect.
+			Enables screen-space ambient occlusion (SSAO) to darken corners and points where nearby surfaces meet. Borealis reconstructs surface normals from visible depth. Objects outside the viewport or hidden behind other surfaces cannot contribute. Transparent surfaces can inherit occlusion from geometry behind them.
+			The compositor darkens the combined 3D image, including direct light and emission. Use [constant Viewport.DEBUG_DRAW_SSAO] to inspect the result and [method RenderingServer.environment_set_ssao_quality] to adjust the global cost.
 		</member>
 		<member name="ssao_horizon" type="float" setter="set_ssao_horizon" getter="get_ssao_horizon" default="0.06">
-			Iron Engine does not implement screen-space ambient occlusion, so this property is stored but has no effect.
+			Bias applied to the angle of nearby samples above the surface. Raise this to reduce unwanted darkening on nearly flat surfaces.
 		</member>
 		<member name="ssao_intensity" type="float" setter="set_ssao_intensity" getter="get_ssao_intensity" default="2.0">
-			Iron Engine does not implement screen-space ambient occlusion, so this property is stored but has no effect.
+			Scales occlusion strength before [member ssao_power] is applied. Zero removes the darkening.
 		</member>
 		<member name="ssao_light_affect" type="float" setter="set_ssao_direct_light_affect" getter="get_ssao_direct_light_affect" default="0.0">
-			Iron Engine does not implement screen-space ambient occlusion, so this property is stored but has no effect.
+			Stored for compatibility. Borealis applies SSAO after lighting and cannot adjust its effect on direct light separately.
 		</member>
 		<member name="ssao_power" type="float" setter="set_ssao_power" getter="get_ssao_power" default="1.5">
-			Iron Engine does not implement screen-space ambient occlusion, so this property is stored but has no effect.
+			Exponent applied to the remaining visibility. Higher values darken partially occluded regions.
 		</member>
 		<member name="ssao_radius" type="float" setter="set_ssao_radius" getter="get_ssao_radius" default="1.0">
-			Iron Engine does not implement screen-space ambient occlusion, so this property is stored but has no effect.
+			Maximum distance in meters at which nearby surfaces contribute occlusion. Smaller radii emphasize tight corners. A larger radius spreads the effect across broader features.
 		</member>
 		<member name="ssao_sharpness" type="float" setter="set_ssao_sharpness" getter="get_ssao_sharpness" default="0.98">
-			Iron Engine does not implement screen-space ambient occlusion, so this property is stored but has no effect.
+			Controls how strongly depth differences suppress blending during filtering. Higher values preserve edges between foreground and background surfaces.
 		</member>
 		<member name="ssil_enabled" type="bool" setter="set_ssil_enabled" getter="is_ssil_enabled" default="false">
-			Iron Engine does not implement screen-space indirect lighting, so this property is stored but has no effect.
+			Enables screen-space indirect lighting (SSIL). Borealis estimates one bounce of colored light from visible surfaces in the current HDR image and adds it before exposure. For example, a bright red wall can tint the floor beside it. The effect uses normals reconstructed from depth and has no access to hidden surfaces, off-screen geometry or previous frames. The tint can disappear as the wall leaves the view.
+			Use [constant Viewport.DEBUG_DRAW_SSIL] to inspect the added light and [method RenderingServer.environment_set_ssil_quality] to adjust sampling and resolution independently of [member ssao_enabled].
 		</member>
 		<member name="ssil_intensity" type="float" setter="set_ssil_intensity" getter="get_ssil_intensity" default="1.0">
-			Iron Engine does not implement screen-space indirect lighting, so this property is stored but has no effect.
+			Multiplier for the indirect light added to the scene. Zero removes the contribution.
 		</member>
 		<member name="ssil_normal_rejection" type="float" setter="set_ssil_normal_rejection" getter="get_ssil_normal_rejection" default="1.0">
-			Iron Engine does not implement screen-space indirect lighting, so this property is stored but has no effect.
+			Reduces light transfer between surfaces with parallel normals. Increase this to limit color bleeding across nearly flat surfaces.
 		</member>
 		<member name="ssil_radius" type="float" setter="set_ssil_radius" getter="get_ssil_radius" default="5.0">
-			Iron Engine does not implement screen-space indirect lighting, so this property is stored but has no effect.
+			Maximum distance in meters between a surface and nearby samples that can light it. Larger radii spread light farther but can increase noise at a fixed sample count.
 		</member>
 		<member name="ssil_sharpness" type="float" setter="set_ssil_sharpness" getter="get_ssil_sharpness" default="0.98">
-			Iron Engine does not implement screen-space indirect lighting, so this property is stored but has no effect.
+			Controls how strongly depth differences suppress blending during filtering. Higher values reduce light leaking across object edges.
 		</member>
 		<member name="ssr_depth_tolerance" type="float" setter="set_ssr_depth_tolerance" getter="get_ssr_depth_tolerance" default="0.5">
-			Iron Engine does not implement screen-space reflections, so this property is stored but has no effect.
+			Maximum depth difference in meters accepted at a refined ray intersection. Higher values may cause light leaks.
 		</member>
 		<member name="ssr_enabled" type="bool" setter="set_ssr_enabled" getter="is_ssr_enabled" default="false">
-			Iron Engine does not implement screen-space reflections, so this property is stored but has no effect.
+			Enables screen-space reflections (SSR) from visible geometry in the current frame. Borealis estimates normals from depth and applies a shared Fresnel response to depth-writing surfaces. Material roughness, metallic settings and normal maps do not control this pass. Hidden and off-screen objects cannot appear in reflections.
 		</member>
 		<member name="ssr_fade_in" type="float" setter="set_ssr_fade_in" getter="get_ssr_fade_in" default="0.15">
-			Iron Engine does not implement screen-space reflections, so this property is stored but has no effect.
+			Exponent controlling how quickly short reflections appear. Higher values suppress hits near the start of the ray.
 		</member>
 		<member name="ssr_fade_out" type="float" setter="set_ssr_fade_out" getter="get_ssr_fade_out" default="2.0">
-			Iron Engine does not implement screen-space reflections, so this property is stored but has no effect.
+			Exponent controlling how quickly distant reflections fade. Higher values suppress hits near the end of the ray.
 		</member>
 		<member name="ssr_max_steps" type="int" setter="set_ssr_max_steps" getter="get_ssr_max_steps" default="64">
-			Iron Engine does not implement screen-space reflections, so this property is stored but has no effect.
+			Maximum number of screen pixels to walk per reflection, clamped to 1 through 512. Increasing this value allows longer reflections at a higher rendering cost.
 		</member>
 		<member name="tonemap_agx_contrast" type="float" setter="set_tonemap_agx_contrast" getter="get_tonemap_agx_contrast" default="1.25">
 			Increasing [member tonemap_agx_contrast] will make dark values darker and bright values brighter. Produces a higher quality result than [member adjustment_contrast] without any additional performance cost, but is only available when using the [constant TONE_MAPPER_AGX] tonemapper.
@@ -295,7 +290,7 @@
 			[b]Note:[/b] [member tonemap_agx_white] is dynamically adjusted at runtime by multiplying it by the parent window's [method Window.get_output_max_linear_value] when using [member Viewport.use_hdr_2d] to ensure good behavior with both SDR and HDR output.
 		</member>
 		<member name="tonemap_exposure" type="float" setter="set_tonemap_exposure" getter="get_tonemap_exposure" default="1.0">
-			Adjusts the brightness of values before they are provided to the tonemapper. Higher [member tonemap_exposure] values result in a brighter image. See also [member tonemap_white].
+			Adjusts the brightness of values before they are provided to the tonemapper. Higher [member tonemap_exposure] values result in a brighter image. Borealis multiplies this value by the camera exposure before tone mapping. See [member CameraAttributes.exposure_multiplier] and [member tonemap_white].
 			[b]Note:[/b] Values provided to the tonemapper will also be multiplied by [code]2.0[/code] and [code]1.8[/code] for [constant TONE_MAPPER_FILMIC] and [constant TONE_MAPPER_ACES] respectively to produce a similar apparent brightness as [constant TONE_MAPPER_LINEAR].
 		</member>
 		<member name="tonemap_mode" type="int" setter="set_tonemapper" getter="get_tonemapper" enum="Environment.ToneMapper" default="0">
@@ -408,19 +403,19 @@
 			Uses an adjustable film-like tonemapping curve and desaturates bright values for a more realistic appearance. Better than other tonemappers at maintaining the hue of colors as they become brighter. The slowest tonemapping option.
 		</constant>
 		<constant name="GLOW_BLEND_MODE_ADDITIVE" value="0" enum="GlowBlendMode">
-			Not used: Iron Engine does not implement glow, so this value has no effect.
+			Adds glow to the scene. Bright areas can exceed a value of [code]1.0[/code] before tone mapping.
 		</constant>
 		<constant name="GLOW_BLEND_MODE_SCREEN" value="1" enum="GlowBlendMode">
-			Not used: Iron Engine does not implement glow, so this value has no effect.
+			Uses screen blending to brighten the scene while preserving bright details.
 		</constant>
 		<constant name="GLOW_BLEND_MODE_SOFTLIGHT" value="2" enum="GlowBlendMode">
-			Not used: Iron Engine does not implement glow, so this value has no effect.
+			Uses soft light blending to adjust scene contrast according to the glow.
 		</constant>
 		<constant name="GLOW_BLEND_MODE_REPLACE" value="3" enum="GlowBlendMode">
-			Not used: Iron Engine does not implement glow, so this value has no effect.
+			Displays only the glow. Use this to inspect which parts of the scene contribute to the effect.
 		</constant>
 		<constant name="GLOW_BLEND_MODE_MIX" value="4" enum="GlowBlendMode">
-			Not used: Iron Engine does not implement glow, so this value has no effect.
+			Interpolates between the original scene and the glow using [member glow_mix].
 		</constant>
 		<constant name="FOG_MODE_EXPONENTIAL" value="0" enum="FogMode">
 			Use a physically-based fog model defined primarily by fog density.

@@ -38,6 +38,7 @@
 #include "scene/3d/physics/joints/hinge_joint_3d.h"
 #include "scene/3d/physics/joints/pin_joint_3d.h"
 #include "scene/3d/physics/joints/slider_joint_3d.h"
+#include "scene/3d/physics/joints/wheel_joint_3d.h"
 #include "scene/main/timer.h"
 
 #define BODY_A_RADIUS 0.25
@@ -325,12 +326,12 @@ void Joint3DGizmoPlugin::redraw(EditorNode3DGizmo *p_gizmo) {
 
 	Node3D *node_body_a = nullptr;
 	if (!joint->get_node_a().is_empty()) {
-		node_body_a = Object::cast_to<Node3D>(joint->get_node(joint->get_node_a()));
+		node_body_a = Object::cast_to<Node3D>(joint->get_node_or_null(joint->get_node_a()));
 	}
 
 	Node3D *node_body_b = nullptr;
 	if (!joint->get_node_b().is_empty()) {
-		node_body_b = Object::cast_to<Node3D>(joint->get_node(joint->get_node_b()));
+		node_body_b = Object::cast_to<Node3D>(joint->get_node_or_null(joint->get_node_b()));
 	}
 
 	if (!node_body_a && !node_body_b) {
@@ -344,6 +345,40 @@ void Joint3DGizmoPlugin::redraw(EditorNode3DGizmo *p_gizmo) {
 	Vector<Vector3> points;
 	Vector<Vector3> body_a_points;
 	Vector<Vector3> body_b_points;
+
+	if (WheelJoint3D *wheel = Object::cast_to<WheelJoint3D>(joint)) {
+		const Vector2 travel = wheel->get_suspension_limits_enabled() ? wheel->get_suspension_limits_range() : Vector2(-0.4, 0.4);
+		body_a_points.push_back(Vector3(0, travel.x, 0));
+		body_a_points.push_back(Vector3(0, travel.y, 0));
+		if (wheel->get_suspension_limits_enabled()) {
+			for (real_t stop : { travel.x, travel.y }) {
+				body_a_points.push_back(Vector3(-0.1, stop, 0));
+				body_a_points.push_back(Vector3(0.1, stop, 0));
+			}
+		}
+		real_t angle = wheel->get_steering_enabled() ? wheel->get_steering_target_angle() : 0;
+		if (wheel->get_steering_enabled() && wheel->get_steering_limits_enabled()) {
+			const Vector2 limits = wheel->get_steering_limits_range();
+			angle = CLAMP(angle, limits.x, limits.y);
+		}
+		const Basis steering(Vector3(0, 1, 0), angle);
+		body_b_points.push_back(steering.xform(Vector3(0, 0, -0.3)));
+		body_b_points.push_back(steering.xform(Vector3(0, 0, 0.3)));
+		constexpr int segments = 32;
+		for (int i = 0; i < segments; i++) {
+			for (int end = i; end <= i + 1; end++) {
+				const real_t phase = Math::TAU * end / segments;
+				points.push_back(steering.xform(Vector3(Math::cos(phase), Math::sin(phase), 0) * 0.25));
+			}
+		}
+		p_gizmo->add_collision_segments(points);
+		p_gizmo->add_collision_segments(body_a_points);
+		p_gizmo->add_collision_segments(body_b_points);
+		p_gizmo->add_lines(points, common_material);
+		p_gizmo->add_lines(body_a_points, body_a_material);
+		p_gizmo->add_lines(body_b_points, body_b_material);
+		return;
+	}
 
 	if (Object::cast_to<PinJoint3D>(joint)) {
 		CreatePinJointGizmo(Transform3D(), points);

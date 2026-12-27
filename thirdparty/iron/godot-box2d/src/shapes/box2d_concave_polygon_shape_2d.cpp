@@ -1,4 +1,5 @@
 #include "box2d_concave_polygon_shape_2d.h"
+#include "box2d_compound_cast.h"
 #include "../bodies/box2d_collision_object_2d.h"
 
 void Box2DConcavePolygonShape2D::add_to_body(Box2DShapeInstance *p_instance) const {
@@ -19,6 +20,22 @@ void Box2DConcavePolygonShape2D::add_to_body(Box2DShapeInstance *p_instance) con
 		b2ShapeId id = b2CreateSegmentShape(p_instance->get_collision_object()->get_body_id(), &shape_def, &segment);
 		p_instance->add_shape_id(id);
 	}
+}
+
+int Box2DConcavePolygonShape2D::cast(const CastQuery &p_query, const Transform2D &p_transform, LocalVector<CastHit> &p_results) const {
+	ERR_FAIL_COND_V(data.get_type() != Variant::PACKED_VECTOR2_ARRAY, 0);
+	const PackedVector2Array points = data;
+	ERR_FAIL_COND_V(points.size() % 2, 0);
+	if (p_query.max_results <= 0 || points.is_empty()) {
+		return 0;
+	}
+
+	LocalVector<b2Segment> segments;
+	segments.reserve(points.size() / 2);
+	for (int i = 0; i < points.size(); i += 2) {
+		segments.push_back(b2Segment{ to_box2d(p_transform.xform(points[i])), to_box2d(p_transform.xform(points[i + 1])) });
+	}
+	return box2d_cast_pieces(*this, segments, p_query, p_transform, p_results);
 }
 
 int Box2DConcavePolygonShape2D::overlap(const OverlapQuery &p_query, const Transform2D &p_transform, LocalVector<ShapeOverlap> &p_results) const {

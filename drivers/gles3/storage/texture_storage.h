@@ -354,6 +354,8 @@ private:
 };
 
 struct Decal {
+	Vector3 size = Vector3(2, 2, 2);
+	uint32_t cull_mask = (1 << 20) - 1;
 	RID textures[RSE::DECAL_TEXTURE_MAX];
 	float emission_energy = 1.0;
 	float albedo_mix = 1.0;
@@ -652,12 +654,14 @@ public:
 	virtual void decal_initialize(RID p_decal) override;
 	virtual void decal_free(RID p_decal) override;
 
-	virtual void decal_set_size(RID p_decal, const Vector3 &p_size) override {}
+	const Decal *get_decal(RID p_rid) const { return decal_owner.get_or_null(p_rid); }
+	virtual AABB decal_get_aabb(RID p_decal) const override;
+	virtual void decal_set_size(RID p_decal, const Vector3 &p_size) override;
 	virtual void decal_set_texture(RID p_decal, RSE::DecalTexture p_type, RID p_texture) override;
 	virtual void decal_set_emission_energy(RID p_decal, float p_energy) override;
 	virtual void decal_set_albedo_mix(RID p_decal, float p_mix) override;
 	virtual void decal_set_modulate(RID p_decal, const Color &p_modulate) override;
-	virtual void decal_set_cull_mask(RID p_decal, uint32_t p_layers) override {}
+	virtual void decal_set_cull_mask(RID p_decal, uint32_t p_layers) override;
 	virtual void decal_set_distance_fade(RID p_decal, bool p_enabled, float p_begin, float p_length) override;
 	virtual void decal_set_fade(RID p_decal, float p_above, float p_below) override;
 	virtual void decal_set_normal_fade(RID p_decal, float p_fade) override;

@@ -120,7 +120,7 @@ public sealed class SceneLighting
 	/// </summary>
 	public Vector4 WindDirection { get; set; }
 
-	internal bool SunEnabled => SunColor.r > 0 || SunColor.g > 0 || SunColor.b > 0;
+	internal bool SunEnabled => SunColor.r != 0 || SunColor.g != 0 || SunColor.b != 0;
 
 	/// <summary>
 	/// The most <see cref="ExtraSuns"/> that light a view; the rest are left out.
@@ -185,5 +185,5 @@ public struct ExtraSun
 	/// </summary>
 	internal Features.LightBinnerFeature.GpuLight? Baked;
 
-	internal readonly bool Enabled => Color.r > 0 || Color.g > 0 || Color.b > 0;
+	internal readonly bool Enabled => Color.r != 0 || Color.g != 0 || Color.b != 0;
 }

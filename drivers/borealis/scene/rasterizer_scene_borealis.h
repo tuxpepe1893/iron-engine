@@ -69,6 +69,16 @@ public:
 
 		bool is_multimesh = false;
 		bool is_particles = false;
+		struct ParticlePass {
+			int32_t instance = 0;
+			int32_t multimesh = 0;
+			int32_t mesh = 0;
+			int32_t material = 0;
+			int32_t overlay = 0;
+			bool visible = false;
+		};
+		LocalVector<ParticlePass> particle_passes;
+		uint64_t particle_view = 0;
 
 		virtual void _mark_dirty() override { dirty = true; }
 
@@ -142,6 +152,17 @@ private:
 	HashMap<RID, TextureSync> synced_textures;
 	HashMap<RID, TextureSync> synced_textures_srgb;
 	HashMap<RID, int32_t> light_instance_ids;
+	struct AreaSamples {
+		static constexpr int SIDE = 3;
+		static constexpr int COUNT = SIDE * SIDE;
+		int32_t ids[COUNT] = {};
+		Color colors[COUNT];
+		RID texture;
+		uint64_t version = 0;
+		uint32_t gl_id = 0;
+		void update_texture(RID p_texture);
+	};
+	HashMap<RID, AreaSamples> area_samples;
 
 	// Resources and instance changes collected during the current render_scene() call. Everything is handed to the
 	// backend through one call.
@@ -182,6 +203,16 @@ private:
 	Dictionary _settings_dictionary() const;
 
 	BorealisComposite *composite = nullptr;
+	bool glow_bicubic = false;
+	int ao_samples = 16;
+	bool ao_half = true;
+	int ao_blur = 2;
+	Vector2 ao_fade = Vector2(50.0f, 300.0f);
+	int il_samples = 16;
+	bool il_half = true;
+	bool ssr_half = true;
+	int il_blur = 2;
+	Vector2 il_fade = Vector2(50.0f, 300.0f);
 	const BorealisBackendFunctions *backend = nullptr;
 	double time = 0.0;
 	double time_step = 0.0;
@@ -215,6 +246,8 @@ private:
 	void _update_instance(GeometryInstanceBorealis *p_instance);
 
 	// Position of the camera of the viewport being rendered (the fade ranges of the instances depend on it).
+	Basis particle_camera;
+	void _sync_particles(GeometryInstanceBorealis *p_instance);
 	Vector3 camera_position;
 	Dictionary _material_to_dictionary(RID p_material, int p_depth);
 	Dictionary _build_environment(RID p_env, const Color &p_clear_color, Array &r_skies);
@@ -250,11 +283,11 @@ public:
 
 	virtual void environment_set_volumetric_fog_volume_size(int p_size, int p_depth) override {}
 	virtual void environment_set_volumetric_fog_filter_active(bool p_enable) override {}
-	virtual void environment_glow_set_use_bicubic_upscale(bool p_enable) override {}
-	virtual void environment_set_ssr_half_size(bool p_half_size) override {}
+	virtual void environment_glow_set_use_bicubic_upscale(bool p_enable) override { glow_bicubic = p_enable; }
+	virtual void environment_set_ssr_half_size(bool p_half_size) override { ssr_half = p_half_size; }
 	virtual void environment_set_ssr_roughness_quality(RSE::EnvironmentSSRRoughnessQuality p_quality) override {}
-	virtual void environment_set_ssao_quality(RSE::EnvironmentSSAOQuality p_quality, bool p_half_size, float p_adaptive_target, int p_blur_passes, float p_fadeout_from, float p_fadeout_to) override {}
-	virtual void environment_set_ssil_quality(RSE::EnvironmentSSILQuality p_quality, bool p_half_size, float p_adaptive_target, int p_blur_passes, float p_fadeout_from, float p_fadeout_to) override {}
+	virtual void environment_set_ssao_quality(RSE::EnvironmentSSAOQuality p_quality, bool p_half_size, float p_adaptive_target, int p_blur_passes, float p_fadeout_from, float p_fadeout_to) override;
+	virtual void environment_set_ssil_quality(RSE::EnvironmentSSILQuality p_quality, bool p_half_size, float p_adaptive_target, int p_blur_passes, float p_fadeout_from, float p_fadeout_to) override;
 	virtual void environment_set_sdfgi_ray_count(RSE::EnvironmentSDFGIRayCount p_ray_count) override {}
 	virtual void environment_set_sdfgi_frames_to_converge(RSE::EnvironmentSDFGIFramesToConverge p_frames) override {}
 	virtual void environment_set_sdfgi_frames_to_update_light(RSE::EnvironmentSDFGIFramesToUpdateLight p_update) override {}
@@ -269,7 +302,7 @@ public:
 
 	/* Rendering */
 
-	virtual void render_scene(const Ref<RenderSceneBuffers> &p_render_buffers, const CameraData *p_camera_data, const PagedArray<RenderGeometryInstance *> &p_instances, const PagedArray<RID> &p_lights, RID p_environment, RID p_camera_attributes, bool p_positional_shadows, RID p_occluder_debug_tex, float p_screen_mesh_lod_threshold, const RenderShadowData *p_render_shadows, int p_render_shadow_count, float p_window_output_max_value, RenderingServerTypes::RenderInfo *r_render_info = nullptr) override;
+	virtual void render_scene(const Ref<RenderSceneBuffers> &p_render_buffers, const CameraData *p_camera_data, const PagedArray<RenderGeometryInstance *> &p_instances, const PagedArray<RID> &p_lights, const LocalVector<RenderDecalData> &p_decals, RID p_environment, RID p_camera_attributes, bool p_positional_shadows, RID p_occluder_debug_tex, float p_screen_mesh_lod_threshold, const RenderShadowData *p_render_shadows, int p_render_shadow_count, float p_window_output_max_value, RenderingServerTypes::RenderInfo *r_render_info = nullptr) override;
 	virtual void render_material(const Transform3D &p_cam_transform, const Projection &p_cam_projection, bool p_cam_orthogonal, const PagedArray<RenderGeometryInstance *> &p_instances, RID p_framebuffer, const Rect2i &p_region) override {}
 
 	virtual void set_time(double p_time, double p_step) override;

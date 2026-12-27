@@ -119,6 +119,10 @@
     <Compile Include="Core\Extensions\PackedSceneExtensions.cs" />
     <Compile Include="Core\Extensions\ResourceLoaderExtensions.cs" />
     <Compile Include="Core\GD.cs" />
+    <Compile Include="Core\GameplayTags.cs" />
+    <Compile Include="Core\GameplayTimers.cs" />
+    <Compile Include="Core\SceneTrace.cs" />
+    <Compile Include="Core\SceneTrace2D.cs" />
     <Compile Include="Core\GodotObject.base.cs" />
     <Compile Include="Core\GodotObject.exceptions.cs" />
     <Compile Include="Core\GodotSynchronizationContext.cs" />

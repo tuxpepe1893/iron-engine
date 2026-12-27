@@ -45,6 +45,11 @@ void b2PogoJoint_SetSpringHertz( b2JointId jointId, float hertz )
 
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_pogoJoint );
 	joint->pogoJoint.hertz = hertz;
+	if ( hertz == 0.0f )
+	{
+		joint->pogoJoint.impulse = 0.0f;
+		joint->pogoJoint.velocity = 0.0f;
+	}
 }
 
 void b2PogoJoint_SetSpringDampingRatio( b2JointId jointId, float dampingRatio )

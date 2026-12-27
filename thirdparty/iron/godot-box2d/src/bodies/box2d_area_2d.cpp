@@ -30,7 +30,9 @@ void Box2DArea2D::on_remove_from_space() {
 		in_area_step_list = false;
 	}
 
-	// Areas do not emit events when they are freed - consistent with Godot Physics
+	// No events on detachment. The next space starts with fresh sensor data.
+	overlaps.clear();
+	object_overlap_count.clear();
 }
 
 void Box2DArea2D::shapes_changed() {
@@ -44,49 +46,40 @@ void Box2DArea2D::add_overlap(Box2DShapeInstance *p_other_shape, Box2DShapeInsta
 		return;
 	}
 
-	ShapePair pair{ p_other_shape, p_self_shape };
+	add_pair(ShapePair(p_other_shape, p_self_shape));
+}
 
-	if (++overlaps[pair].count == 1) {
-		report_event(
-				object->get_type(),
-				PhysicsServer2D::AREA_BODY_ADDED,
-				object,
-				p_other_shape->get_index(),
-				p_self_shape->get_index());
-
-		object_overlap_count[p_other_shape->get_collision_object()]++;
+void Box2DArea2D::add_pair(const ShapePair &p_pair) {
+	if (++overlaps[p_pair] == 1) {
+		object_overlap_count[p_pair.visitor_id]++;
+		report_event(PhysicsServer2D::AREA_BODY_ADDED, p_pair);
 	}
+}
 
-	overlaps[pair].object = p_other_shape->get_collision_object();
+static Box2DBody2D *live_visitor_body(uint64_t p_id) {
+	const b2BodyId id = b2LoadBodyId(p_id);
+	if (!b2Body_IsValid(id)) { return nullptr; }
+	auto *object = static_cast<Box2DCollisionObject2D *>(b2Body_GetUserData(id));
+	return object ? object->as_body() : nullptr;
 }
 
 void Box2DArea2D::remove_overlap(Box2DShapeInstance *p_other_shape, Box2DShapeInstance *p_self_shape) {
-	Box2DCollisionObject2D *object = p_other_shape->get_collision_object();
-	Box2DArea2D *area = object->as_area();
-	if (area && !area->get_monitorable()) {
-		return;
-	}
+	remove_pair(ShapePair(p_other_shape, p_self_shape));
+}
 
-	ShapePair pair{ p_other_shape, p_self_shape };
-
-	if (--overlaps[pair].count <= 0) {
-		overlaps.erase(pair);
-
-		report_event(
-				object->get_type(),
-				PhysicsServer2D::AREA_BODY_REMOVED,
-				object,
-				p_other_shape->get_index(),
-				p_self_shape->get_index());
-
-		if (--object_overlap_count[object] <= 0) {
-			object_overlap_count.erase(object);
-			Box2DBody2D *body = object->as_body();
-			if (body) {
-				body->apply_area_overrides();
-			}
+void Box2DArea2D::remove_pair(const ShapePair &p_pair) {
+	auto entry = overlaps.find(p_pair);
+	if (entry == overlaps.end() || --entry->value > 0) { return; }
+	// Report the indices that were originally delivered with the enter event.
+	const ShapePair previous = entry->key;
+	overlaps.erase(p_pair);
+	if (--object_overlap_count[previous.visitor_id] <= 0) {
+		object_overlap_count.erase(previous.visitor_id);
+		if (auto *body = live_visitor_body(previous.visitor_id)) {
+			body->apply_area_overrides();
 		}
 	}
+	report_event(PhysicsServer2D::AREA_BODY_REMOVED, previous);
 }
 
 void Box2DArea2D::update_overlaps() {
@@ -115,7 +108,10 @@ void Box2DArea2D::update_overlaps() {
 			int overlap_count = b2Shape_GetSensorData(shape_id, shape_overlaps.ptr(), capacity);
 
 			for (int i = 0; i < overlap_count; i++) {
+				if (!b2Shape_IsValid(shape_overlaps[i])) { continue; }
 				Box2DShapeInstance *other_shape = static_cast<Box2DShapeInstance *>(b2Shape_GetUserData(shape_overlaps[i]));
+				const auto *visitor = other_shape->get_collision_object()->as_area();
+				if (visitor && !visitor->get_monitorable()) { continue; }
 				ShapePair pair{ other_shape, self_shape };
 				new_overlaps[pair]++;
 			}
@@ -131,31 +127,31 @@ void Box2DArea2D::update_overlaps() {
 
 		if (it == overlaps.end()) {
 			for (int i = 0; i < count; i++) {
-				add_overlap(shape_pair.other_shape, shape_pair.self_shape);
+				add_pair(shape_pair);
 			}
 			continue;
 		}
 
-		int difference = count - it->value.count;
+		int difference = count - it->value;
 
 		if (difference == 0) {
 			continue;
 		} else if (difference > 0) {
 			for (int i = 0; i < difference; i++) {
-				add_overlap(shape_pair.other_shape, shape_pair.self_shape);
+				add_pair(shape_pair);
 			}
 		} else {
 			for (int i = 0; i < Math::abs(difference); i++) {
-				remove_overlap(shape_pair.other_shape, shape_pair.self_shape);
+				remove_pair(shape_pair);
 			}
 		}
 	}
 }
 
 void Box2DArea2D::apply_overrides() {
-	for (const auto &[object, overlap_count] : object_overlap_count) {
-		Box2DBody2D *body = object->as_body();
-		if (!body || !object->in_space()) {
+	for (const auto &[visitor_id, overlap_count] : object_overlap_count) {
+		Box2DBody2D *body = live_visitor_body(visitor_id);
+		if (!body || body->get_space() != space) {
 			continue;
 		}
 
@@ -221,12 +217,7 @@ void Box2DArea2D::update_area_step_list() {
 	}
 }
 
-void Box2DArea2D::report_event(
-		Type p_type,
-		PhysicsServer2D::AreaBodyStatus p_status,
-		Box2DCollisionObject2D *p_other_object,
-		int32_t p_other_shape_index,
-		int32_t p_self_shape_index) {
+void Box2DArea2D::report_event(PhysicsServer2D::AreaBodyStatus p_status, const ShapePair &p_pair) {
 	static thread_local Array arguments = []() {
 		Array array;
 		array.resize(5);
@@ -234,12 +225,12 @@ void Box2DArea2D::report_event(
 	}();
 
 	arguments[0] = p_status;
-	arguments[1] = p_other_object->get_rid();
-	arguments[2] = p_other_object->get_instance_id();
-	arguments[3] = p_other_shape_index;
-	arguments[4] = p_self_shape_index;
+	arguments[1] = p_pair.rid;
+	arguments[2] = p_pair.instance;
+	arguments[3] = p_pair.other_index;
+	arguments[4] = p_pair.self_index;
 
-	if (p_type == Type::AREA) {
+	if (p_pair.type == Type::AREA) {
 		if (area_monitor_callback.is_valid()) {
 			area_monitor_callback.callv(arguments);
 		}

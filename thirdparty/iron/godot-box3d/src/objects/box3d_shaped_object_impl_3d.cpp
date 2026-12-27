@@ -20,6 +20,46 @@
 
 namespace {
 
+b3SurfaceMaterial inherited_surface(float p_friction, float p_restitution) {
+	b3SurfaceMaterial surface = b3DefaultSurfaceMaterial();
+	// Godot encodes rough and absorbent flags as signs. Box3D accepts nonnegative coefficients.
+	surface.friction = Math::abs(p_friction);
+	surface.restitution = Math::abs(p_restitution);
+	return surface;
+}
+
+void update_surface(const Box3DShapeInstance3D &p_instance, const b3SurfaceMaterial &p_material, int p_slot = 0) {
+	const b3ShapeId p_id = p_instance.get_shape_id();
+	if (p_slot == 0) {
+		b3Shape_SetSurfaceMaterial(p_id, p_material);
+		for (int i = 1; i < p_instance.slot_count(); ++i) {
+			if (!p_instance.slot_override(i)) { b3Shape_SetMeshMaterial(p_id, p_material, i); }
+		}
+	} else {
+		b3Shape_SetMeshMaterial(p_id, p_material, p_slot);
+	}
+	// A static belt has no awake island. Wake its resting contacts when it starts or changes direction.
+	b3Body_SetAwake(b3Shape_GetBody(p_id), true);
+	LocalVector<b3ContactData> contacts;
+	contacts.resize(b3Shape_GetContactCapacity(p_id));
+	const int count = b3Shape_GetContactData(p_id, contacts.ptr(), contacts.size());
+	for (int i = 0; i < count; ++i) {
+		const auto &pair = contacts[i];
+		const b3ShapeId other = B3_ID_EQUALS(pair.shapeIdA, p_id) ? pair.shapeIdB : pair.shapeIdA;
+		b3Body_SetAwake(b3Shape_GetBody(other), true);
+	}
+}
+
+int64_t material_face_count(const Box3DShapeImpl3D *p_shape) {
+	if (p_shape->get_type() == PhysicsServer3D::SHAPE_CONCAVE_POLYGON) {
+		return static_cast<const Box3DConcavePolygonShapeImpl3D *>(p_shape)->get_faces().size() / 3;
+	}
+	if (p_shape->get_type() == PhysicsServer3D::SHAPE_HEIGHTMAP) {
+		return static_cast<const Box3DHeightMapShapeImpl3D *>(p_shape)->material_face_count();
+	}
+	return 0;
+}
+
 // Builds and attaches a live b3ShapeId for the given shape instance, dispatching by
 // concrete Box3DShapeImpl3D subtype. p_is_sensor marks every shape on an area body as a
 // sensor (per the plan's area-bridging design). Returns b3_nullShapeId if the shape has no
@@ -27,8 +67,8 @@ namespace {
 b3ShapeId create_box3d_shape(
 		b3BodyId p_body_id,
 		Box3DShapeInstance3D& p_instance,
-		uint32_t p_layer,
-		uint32_t p_mask,
+		uint64_t p_layer,
+		uint64_t p_mask,
 		bool p_is_sensor,
 		void* p_user_data,
 		float p_friction,
@@ -48,16 +88,32 @@ b3ShapeId create_box3d_shape(
 
 	b3ShapeDef def = b3DefaultShapeDef();
 	def.userData = p_user_data;
-	def.filter = godot_to_b3_filter(p_layer, p_mask, self != nullptr ? self->get_collision_group() : 0);
+	const auto *filter = p_instance.get_filter_override();
+	def.filter = filter ? *filter : godot_to_b3_filter(p_layer, p_mask, self != nullptr ? self->get_collision_group() : 0);
 	def.customSolverBias = (float)shape->get_custom_solver_bias();
 	def.isSensor = p_is_sensor;
+	def.enableCustomFiltering = p_is_sensor;
 	// A concave shape may be a sensor, but never a sensor visitor (Box3D can't proxy it).
-	def.enableSensorEvents = p_is_sensor || !is_concave;
-	def.enableContactEvents = !p_is_sensor;
-	def.density = 1.0f;
-	def.baseMaterial = b3DefaultSurfaceMaterial();
-	def.baseMaterial.friction = p_friction;
-	def.baseMaterial.restitution = p_restitution;
+	const auto events = p_instance.get_events(self && self->get_hit_events_enabled());
+	def.enableSensorEvents = p_is_sensor || (!is_concave && events.sensors);
+	def.enableContactEvents = !p_is_sensor && events.contacts;
+	def.enableHitEvents = !p_is_sensor && events.hits;
+	def.density = p_instance.get_density();
+	const auto* surface = p_instance.get_surface_override();
+	def.baseMaterial = surface ? *surface : inherited_surface(p_friction, p_restitution);
+
+	// Native slot zero is also the shape's base material. Box3D copies the palette.
+	LocalVector<b3SurfaceMaterial> materials;
+	const auto &slots = p_instance.get_slots();
+	if (!slots.is_empty()) {
+		materials.resize(p_instance.slot_count());
+		for (int i = 0; i < p_instance.slot_count(); ++i) {
+			const auto *value = p_instance.slot_override(i);
+			materials[i] = value ? *value : def.baseMaterial;
+		}
+		def.materials = materials.ptr();
+		def.materialCount = materials.size();
+	}
 
 	const Transform3D local = self != nullptr ? Transform3D(self->get_shape_basis(), Vector3()) * p_instance.get_transform()
 												 : p_instance.get_transform();
@@ -114,7 +170,7 @@ b3ShapeId create_box3d_shape(
 
 			// b3CreateMeshShape takes no transform, so an offset or rotated instance needs
 			// its own mesh with the local transform baked into the vertices.
-			if (local.origin == Vector3() && local.basis.is_equal_approx(Basis())) {
+			if (slots.is_empty() && local.origin == Vector3() && local.basis.is_equal_approx(Basis())) {
 				const b3MeshData* mesh = mesh_shape->get_mesh();
 				if (mesh == nullptr) {
 					return b3_nullShapeId;
@@ -122,7 +178,7 @@ b3ShapeId create_box3d_shape(
 				return b3CreateMeshShape(p_body_id, &def, mesh, b3Vec3{1.0f, 1.0f, 1.0f});
 			}
 
-			b3MeshData* baked = Box3DConcavePolygonShapeImpl3D::build_mesh(mesh_shape->get_faces(), local);
+			b3MeshData* baked = Box3DConcavePolygonShapeImpl3D::build_mesh(mesh_shape->get_faces(), local, mesh_shape->has_backfaces(), slots.is_empty() ? nullptr : slots.ptr());
 			if (baked == nullptr) {
 				return b3_nullShapeId;
 			}
@@ -134,7 +190,13 @@ b3ShapeId create_box3d_shape(
 			auto* height_shape = static_cast<Box3DHeightMapShapeImpl3D*>(shape);
 			// Mesh baking preserves Godot's centered grid, holes, triangulation and
 			// arbitrary instance transforms. Native height fields have no local pose.
-			b3MeshData *mesh = Box3DConcavePolygonShapeImpl3D::build_mesh(height_shape->get_faces(), local);
+			if (slots.is_empty() && local.origin == Vector3() && local.basis.is_equal_approx(Basis())) {
+				const auto *shared = height_shape->get_mesh();
+				if (!shared) { return b3_nullShapeId; }
+				def.invokeContactCreation = true;
+				return b3CreateMeshShape(p_body_id, &def, shared, b3Vec3{ 1, 1, 1 });
+			}
+			b3MeshData *mesh = height_shape->build_mesh(local, slots.is_empty() ? nullptr : slots.ptr());
 			if (mesh == nullptr) {
 				return b3_nullShapeId;
 			}
@@ -149,6 +211,9 @@ b3ShapeId create_box3d_shape(
 			if (!boundary_shape->get_transformed_plane(local, plane)) {
 				return b3_nullShapeId;
 			}
+			// Half-space creation has no native replay opcode. Finish before
+			// this shape (and any later operations on its ID) enters the world.
+			if (self && self->get_space()) { self->get_space()->stop_recording(); }
 			return b3CreateHalfSpaceShape(p_body_id, &def, { godot_to_b3(plane.normal), float(plane.d) });
 		}
 
@@ -202,9 +267,24 @@ void Box3DShapedObjectImpl3D::set_collision_filter(uint64_t p_layer, uint64_t p_
 	collision_mask = p_mask;
 	collision_group = p_group;
 	for (const auto &instance : shapes) {
-		if (instance.has_shape_id()) {
+		if (instance.has_shape_id() && !instance.get_filter_override()) {
 			b3Shape_SetFilter(instance.get_shape_id(), godot_to_b3_filter(collision_layer, collision_mask, collision_group), true);
 		}
+	}
+}
+
+b3Filter Box3DShapedObjectImpl3D::get_shape_filter(int32_t p_index) const {
+	ERR_FAIL_INDEX_V(p_index, int32_t(shapes.size()), b3DefaultFilter());
+	const auto *filter = shapes[p_index].get_filter_override();
+	return filter ? *filter : godot_to_b3_filter(collision_layer, collision_mask, collision_group);
+}
+
+void Box3DShapedObjectImpl3D::set_shape_filter(int32_t p_index, const b3Filter *p_filter) {
+	ERR_FAIL_INDEX(p_index, int32_t(shapes.size()));
+	auto &instance = shapes[p_index];
+	instance.set_filter_override(p_filter);
+	if (instance.has_shape_id()) {
+		b3Shape_SetFilter(instance.get_shape_id(), get_shape_filter(p_index), true);
 	}
 }
 
@@ -265,6 +345,7 @@ void Box3DShapedObjectImpl3D::set_shape(int32_t p_index, Box3DShapeImpl3D* p_sha
 		old_shape->remove_owner(this);
 	}
 	p_shape->add_owner(this);
+	instance.set_slots({});
 	instance.set_shape(p_shape);
 	if (has_body_id()) {
 		_create_shape_instance(instance);
@@ -298,6 +379,9 @@ void Box3DShapedObjectImpl3D::shape_data_changed(const Box3DShapeImpl3D* p_shape
 		if (instance.get_shape() != p_shape) {
 			continue;
 		}
+		if (!instance.get_slots().is_empty() && instance.get_slots().size() != material_face_count(p_shape)) {
+			instance.set_slots({});
+		}
 		if (has_body_id() && !instance.is_disabled()) {
 			_create_shape_instance(instance);
 		}
@@ -323,6 +407,69 @@ b3ShapeId Box3DShapedObjectImpl3D::get_shape_id(int32_t p_index) const {
 	return shapes[p_index].get_shape_id();
 }
 
+float Box3DShapedObjectImpl3D::get_shape_density(int32_t p_index) const {
+	ERR_FAIL_INDEX_V(p_index, (int32_t)shapes.size(), 0.0f);
+	const auto &instance = shapes[p_index];
+	return instance.has_shape_id() ? b3Shape_GetDensity(instance.get_shape_id()) : instance.get_density();
+}
+
+void Box3DShapedObjectImpl3D::set_shape_density(int32_t p_index, float p_density) {
+	ERR_FAIL_INDEX(p_index, (int32_t)shapes.size());
+	auto &instance = shapes[p_index];
+	if (instance.get_density() == p_density) { return; }
+	instance.set_density(p_density);
+	if (instance.has_shape_id()) {
+		// Use one mass refresh through the adapter to preserve the explicit body
+		// mass and custom center/inertia instead of adopting the raw shape sum.
+		b3Shape_SetDensity(instance.get_shape_id(), p_density, false);
+		_shapes_changed();
+		if (b3Body_GetType(body_id) == b3_dynamicBody) { b3Body_SetAwake(body_id, true); }
+	}
+}
+
+bool Box3DShapedObjectImpl3D::set_mesh_slots(int32_t p_index, const PackedByteArray &p_slots) {
+	ERR_FAIL_INDEX_V(p_index, int32_t(shapes.size()), false);
+	auto &instance = shapes[p_index];
+	if (!p_slots.is_empty() && p_slots.size() != material_face_count(instance.get_shape())) { return false; }
+	if (instance.get_slots() == p_slots) { return true; }
+	_destroy_shape_instance(instance);
+	instance.set_slots(p_slots);
+	if (has_body_id() && !instance.is_disabled()) { _create_shape_instance(instance); }
+	_shapes_changed();
+	return true;
+}
+
+b3SurfaceMaterial Box3DShapedObjectImpl3D::get_shape_surface(int32_t p_index, bool &r_overridden, int p_slot) const {
+	ERR_FAIL_INDEX_V(p_index, (int32_t)shapes.size(), b3DefaultSurfaceMaterial());
+	const auto &instance = shapes[p_index];
+	const auto *surface = instance.slot_override(p_slot);
+	r_overridden = surface != nullptr;
+	if (instance.has_shape_id()) {
+		return p_slot ? b3Shape_GetMeshSurfaceMaterial(instance.get_shape_id(), p_slot) : b3Shape_GetSurfaceMaterial(instance.get_shape_id());
+	}
+	if (!surface) { surface = instance.get_surface_override(); }
+	return surface ? *surface : inherited_surface(_get_shape_friction(), _get_shape_restitution());
+}
+
+void Box3DShapedObjectImpl3D::set_shape_surface(int32_t p_index, const b3SurfaceMaterial* p_material, int p_slot) {
+	ERR_FAIL_INDEX(p_index, (int32_t)shapes.size());
+	auto &instance = shapes[p_index];
+	instance.set_slot_override(p_slot, p_material);
+	if (instance.has_shape_id()) {
+		if (!p_material) { p_material = instance.get_surface_override(); }
+		update_surface(instance, p_material ? *p_material : inherited_surface(_get_shape_friction(), _get_shape_restitution()), p_slot);
+	}
+}
+
+void Box3DShapedObjectImpl3D::_refresh_inherited_surfaces() {
+	const auto material = inherited_surface(_get_shape_friction(), _get_shape_restitution());
+	for (const auto &instance : shapes) {
+		if (instance.has_shape_id() && !instance.get_surface_override()) {
+			update_surface(instance, material);
+		}
+	}
+}
+
 int32_t Box3DShapedObjectImpl3D::find_shape_index(b3ShapeId p_shape_id) const {
 	// LocalVector can relocate its elements, so resolve the stable Box3D ID rather than
 	// storing shape-instance pointers as user data.
@@ -343,7 +490,8 @@ void Box3DShapedObjectImpl3D::set_shape_transform(int32_t p_index, const Transfo
 	ERR_FAIL_INDEX(p_index, (int32_t)shapes.size());
 	Box3DShapeInstance3D& instance = shapes[p_index];
 	instance.set_transform(p_transform);
-	if (instance.has_shape_id()) {
+	// A previously singular transform may have prevented creation of a live shape.
+	if (has_body_id() && !instance.is_disabled()) {
 		_destroy_shape_instance(instance);
 		_create_shape_instance(instance);
 		_shapes_changed();
@@ -428,7 +576,6 @@ void Box3DShapedObjectImpl3D::_create_shape_instance(Box3DShapeInstance3D& p_ins
 	}
 	const b3ShapeId shape_id = create_box3d_shape(body_id, p_instance, collision_layer, collision_mask, _is_sensor_body(), this, _get_shape_friction(), _get_shape_restitution());
 	p_instance.set_shape_id(shape_id);
-	if (b3Shape_IsValid(shape_id)) { b3Shape_EnableHitEvents(shape_id, hit_events_enabled); }
 }
 
 void Box3DShapedObjectImpl3D::_destroy_shape_instance(Box3DShapeInstance3D& p_instance) {
@@ -443,7 +590,27 @@ void Box3DShapedObjectImpl3D::_destroy_shape_instance(Box3DShapeInstance3D& p_in
 	}
 }
 
+void Box3DShapedObjectImpl3D::set_shape_events(int32_t p_index, Box3DShapeInstance3D::EventFlags p_events) {
+	ERR_FAIL_INDEX(p_index, int32_t(shapes.size()));
+	auto &instance = shapes[p_index];
+	instance.set_events(p_events);
+	if (!instance.has_shape_id()) { return; }
+	const auto effective = get_shape_events(p_index);
+	const auto id = instance.get_shape_id();
+	b3Shape_EnableContactEvents(id, effective.contacts);
+	b3Shape_EnableHitEvents(id, effective.hits);
+	// Mesh and height-field visitors use the engine overlap supplement.
+	const auto type = b3Shape_GetType(id);
+	if (type != b3_meshShape && type != b3_heightShape) {
+		b3Shape_EnableSensorEvents(id, effective.sensors);
+	}
+}
+
 void Box3DShapedObjectImpl3D::set_hit_events_enabled(bool p_enabled) {
 	hit_events_enabled = p_enabled;
-	if (has_body_id()) { b3Body_EnableHitEvents(body_id, p_enabled); }
+	for (const auto &instance : shapes) {
+		if (instance.has_shape_id() && !instance.get_events(p_enabled).overridden) {
+			b3Shape_EnableHitEvents(instance.get_shape_id(), p_enabled);
+		}
+	}
 }

@@ -43,11 +43,13 @@ sealed partial class FrameSuite
 	{
 		var tests = new (string Name, Action Body)[]
 		{
+			("mapped readback", MappedReadback),
 			("mapping and projection", MappingAndProjection),
 			("culling and winding", CullingAndWinding),
 			("textures", Textures),
 			("sun and ambient calibration", Calibration),
 			("sun shadows and caster lists", Shadows),
+			("negative lights", NegativeLights),
 			("positional lights", PositionalLights),
 			("spot lights", SpotLights),
 			("local light shadows", LocalShadows),
@@ -177,6 +179,25 @@ sealed partial class FrameSuite
 	/// Unshaded boxes at +X, -X, +Y and far -Z in front of a floor: where each lands in the image is worked out with an
 	/// independent pinhole projection, so the Godot to Borealis mapping, the camera and the projection are all checked.
 	/// </summary>
+	void MappedReadback()
+	{
+		var camera = FrameBuilders.LookAt( (0, 0, 4), (0, 0, 0) );
+		foreach ( var width in new[] { W, W * 2, W } )
+		{
+			var f = FrameBuilders.Frame( width, H, camera, FrameBuilders.Perspective( 50, (float)width / H, 0.1f, 100 ) );
+			f.Materials.Add( FrameBuilders.Material( 1, 0.8f, 0.1f, 0.1f, unshaded: true ) );
+			f.Meshes.Add( FrameBuilders.Box( 10, 1, 1, 1 ) );
+			f.Instances.Add( FrameBuilders.Instance( 1, 10, FrameBuilders.Xform( 0, 0, 0 ), 1 ) );
+			f.Visible = new[] { 1 };
+			var expected = Settle( f ).Pixels.ToArray();
+			var before = device.Gpu.QueueWaitTicksFor( Borealis.Vulkan.QueueWaitReason.Drain );
+			var result = renderer.RenderMapped( FrameBuilders.WithoutUpserts( f ), out var mapped );
+			Check( "mapped pixels match managed copy", result.RowPitch == width * 8 && mapped.Length == width * H * 8 && mapped.SequenceEqual( expected ), $"{width}x{H}, {mapped.Length} bytes" );
+			var ticks = device.Gpu.QueueWaitTicksFor( Borealis.Vulkan.QueueWaitReason.Drain ) - before;
+			Check( "steady frame avoids device drain", ticks == 0, $"{ticks} ticks" );
+		}
+	}
+
 	void MappingAndProjection()
 	{
 		var camera = FrameBuilders.LookAt( (0, 2, 8), (0, 1, 0) );

@@ -52,6 +52,8 @@ struct BorealisRenderOutput {
 };
 
 #define BOREALIS_OUTPUT_FLAG_BOTTOM_UP 1
+// An optional tightly packed D32F reverse-Z plane immediately follows the color rows.
+#define BOREALIS_OUTPUT_FLAG_DEPTH 2
 
 // Copied by the engine to RenderingServer.viewport_get_render_info.
 struct BorealisRenderStats {

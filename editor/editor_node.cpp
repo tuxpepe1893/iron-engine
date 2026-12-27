@@ -462,6 +462,12 @@ void EditorNode::_update_vsync_mode() {
 	DisplayServer::get_singleton()->window_set_vsync_mode(window_vsync_mode);
 }
 
+static void _update_preview_shadows() {
+	const int project_size = GLOBAL_GET("rendering/lights_and_shadows/directional_shadow/size");
+	const int limit = EDITOR_GET("editors/3d/preview/directional_shadow_limit");
+	RS::get_singleton()->directional_shadow_atlas_set_size(limit > 0 ? MIN(project_size, limit) : project_size);
+}
+
 void EditorNode::_update_from_settings() {
 	if (!is_inside_tree()) {
 		return;
@@ -488,8 +494,7 @@ void EditorNode::_update_from_settings() {
 		scene_root->propagate_notification(Control::NOTIFICATION_LAYOUT_DIRECTION_CHANGED);
 	}
 
-	uint32_t directional_shadow_size = GLOBAL_GET("rendering/lights_and_shadows/directional_shadow/size");
-	RS::get_singleton()->directional_shadow_atlas_set_size(directional_shadow_size);
+	_update_preview_shadows();
 
 	RS::get_singleton()->canvas_set_shadow_texture_size(GLOBAL_GET("rendering/2d/shadow_atlas/size"));
 
@@ -1084,6 +1089,10 @@ void EditorNode::_notification(int p_what) {
 		} break;
 
 		case EditorSettings::NOTIFICATION_EDITOR_SETTINGS_CHANGED: {
+			if (EditorSettings::get_singleton()->check_changed_settings_in_group("editors/3d/preview")) {
+				_update_preview_shadows();
+			}
+
 			if (EditorSettings::get_singleton()->check_changed_settings_in_group("filesystem/file_dialog")) {
 				FileDialog::set_default_show_hidden_files(EDITOR_GET("filesystem/file_dialog/show_hidden_files"));
 				FileDialog::set_default_display_mode(EDITOR_GET("filesystem/file_dialog/display_mode"));
@@ -8337,6 +8346,7 @@ EditorNode::EditorNode() {
 	FileAccess::set_backup_save(EDITOR_GET("filesystem/on_save/safe_save_on_backup_then_rename"));
 
 	_update_vsync_mode();
+	_update_preview_shadows();
 
 	// Warm up the project upgrade tool as early as possible.
 	project_upgrade_tool = memnew(ProjectUpgradeTool);

@@ -10,6 +10,7 @@ typedef struct b2Recording b2Recording;
 #include "broad_phase.h"
 #include "constraint_graph.h"
 #include "container.h"
+#include "engine_material.h"
 #include "id_pool.h"
 #include "sensor.h"
 #include "shape.h"
@@ -250,15 +251,17 @@ typedef struct b2World
 	float timeToSleep;
 	float linearSleepThreshold;
 	float angularSleepThreshold;
+	b2MaterialPairFcn* materialPairFcn;
+	void* materialPairContext;
 } b2World;
 
 // Iron extension: material mixing honoring the per-world context callbacks.
 // A NULL legacy callback falls back to the default mixer, matching upstream.
-static inline float b2MixFrictionContext( const b2World* world, float a, int idA, float b, int idB )
+static inline float b2MixFrictionContext( const b2World* world, float a, uint64_t idA, float b, uint64_t idB )
 {
 	if ( world->frictionCallbackWithContext != NULL )
 	{
-		float value = world->frictionCallbackWithContext( a, idA, b, idB, world->frictionContext );
+		float value = world->frictionCallbackWithContext( a, (int)idA, b, (int)idB, world->frictionContext );
 		if ( b2IsValidFloat( value ) && value >= 0.0f )
 		{
 			return value;
@@ -266,16 +269,16 @@ static inline float b2MixFrictionContext( const b2World* world, float a, int idA
 	}
 	if ( world->frictionCallback != NULL )
 	{
-		return world->frictionCallback( a, (uint64_t)idA, b, (uint64_t)idB );
+		return world->frictionCallback( a, idA, b, idB );
 	}
 	return sqrtf( a * b );
 }
 
-static inline float b2MixRestitutionContext( const b2World* world, float a, int idA, float b, int idB )
+static inline float b2MixRestitutionContext( const b2World* world, float a, uint64_t idA, float b, uint64_t idB )
 {
 	if ( world->restitutionCallbackWithContext != NULL )
 	{
-		float value = world->restitutionCallbackWithContext( a, idA, b, idB, world->restitutionContext );
+		float value = world->restitutionCallbackWithContext( a, (int)idA, b, (int)idB, world->restitutionContext );
 		if ( b2IsValidFloat( value ) && value >= 0.0f )
 		{
 			return value;
@@ -283,9 +286,22 @@ static inline float b2MixRestitutionContext( const b2World* world, float a, int 
 	}
 	if ( world->restitutionCallback != NULL )
 	{
-		return world->restitutionCallback( a, (uint64_t)idA, b, (uint64_t)idB );
+		return world->restitutionCallback( a, idA, b, idB );
 	}
 	return b2MaxFloat( a, b );
+}
+
+static inline void b2MixSurfacePair( const b2World* world, const b2SurfaceMaterial* a, const b2SurfaceMaterial* b,
+									 float* friction, float* restitution )
+{
+	if ( world->materialPairFcn != NULL &&
+		 world->materialPairFcn( a->userMaterialId, b->userMaterialId, friction, restitution, world->materialPairContext ) )
+	{
+		return;
+	}
+
+	*friction = b2MixFrictionContext( world, a->friction, a->userMaterialId, b->friction, b->userMaterialId );
+	*restitution = b2MixRestitutionContext( world, a->restitution, a->userMaterialId, b->restitution, b->userMaterialId );
 }
 
 b2World* b2GetWorldFromId( b2WorldId id );

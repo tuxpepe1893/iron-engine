@@ -126,6 +126,15 @@ int Box2DDirectBodyState2D::_get_contact_count() const {
 	return body->get_contact_count();
 }
 
+Vector2 Box2DDirectBodyState2D::_get_contact_local_velocity_at_position(int p_contact_idx) const {
+	return body->get_contact_local_velocity_at_position(p_contact_idx);
+}
+
+Object *Box2DDirectBodyState2D::_get_contact_collider_object(int p_contact_idx) const {
+	const uint64_t id = body->get_contact_collider_id(p_contact_idx);
+	return id ? ObjectDB::get_instance(id) : nullptr;
+}
+
 Vector2 Box2DDirectBodyState2D::_get_contact_local_position(int p_contact_idx) const {
 	return body->get_contact_local_position(p_contact_idx);
 }

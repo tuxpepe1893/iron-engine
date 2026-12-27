@@ -1342,12 +1342,11 @@ B3_FORCE_INLINE void b3PushContactsW( b3SolverBlock block, b3StepContext* contex
 
 				// Speculative bias - positive
 				b3FloatW specBias = b3MulW( s, inv_h );
-				b3FloatW softBias = b3MaxW( b3MulW( biasRate, b3MinW( b3AddW( s, b3SplatW( context->world->allowedPenetration ) ), b3ZeroW() ) ), contactSpeed );
-				b3FloatW bias = b3BlendW( softBias, specBias, separated );
-
-				// Overlap bias - negative
-				b3FloatW overlapBias = b3MaxW( b3MulW( biasRate, s ), contactSpeed );
-				b3FloatW velocityBias = b3BlendW( overlapBias, specBias, separated );
+				// Match the scalar solver's penetration allowance. Positive gaps
+				// still use the speculative bias without the allowance.
+				b3FloatW overlap = b3MinW( b3AddW( s, b3SplatW( context->world->allowedPenetration ) ), zeroW );
+				b3FloatW softBias = b3MaxW( b3MulW( biasRate, overlap ), contactSpeed );
+				b3FloatW velocityBias = b3BlendW( softBias, specBias, separated );
 
 				b3FloatW pointMassScale = b3BlendW( massScale, oneW, separated );
 				b3FloatW pointImpulseScale = b3BlendW( impulseScale, zeroW, separated );

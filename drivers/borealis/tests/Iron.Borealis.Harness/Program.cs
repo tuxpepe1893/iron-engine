@@ -58,6 +58,35 @@ for ( int i = 0; i < args.Length; i++ )
 	}
 }
 
+// The renderer keeps device-bound resources in process-wide caches. Run each selected suite
+// as a standalone harness invocation so no suite can inherit another's materials or textures.
+string[] suites = ["--frames", "--materials", "--geometry", "--environment", "--shaders", "--soak"];
+var selected = suites.Where( args.Contains ).ToArray();
+if ( selected.Length > 1 )
+{
+	var exitCode = 0;
+	foreach ( var suite in selected )
+	{
+		var start = new ProcessStartInfo( Environment.ProcessPath ) { UseShellExecute = false };
+		if ( Path.GetFileNameWithoutExtension( Environment.ProcessPath ).Equals( "dotnet", StringComparison.OrdinalIgnoreCase ) )
+			start.ArgumentList.Add( typeof( ShaderSuite ).Assembly.Location );
+		for ( int i = 0; i < args.Length; i++ )
+		{
+			var arg = args[i];
+			if ( suites.Contains( arg ) && arg != suite )
+			{
+				if ( arg == "--soak" ) i++;
+				continue;
+			}
+			start.ArgumentList.Add( arg );
+		}
+		using var child = Process.Start( start );
+		child.WaitForExit();
+		if ( child.ExitCode != 0 ) exitCode = 1;
+	}
+	return exitCode;
+}
+
 var root = FindRepoRoot();
 var contentDir = positional.Count > 0 ? positional[0] : Path.Combine( root, "thirdparty", "borealis", "game" );
 var slangDir = positional.Count > 1 ? positional[1] : Path.Combine( root, "thirdparty", "slang", HostPlatform() );
@@ -73,7 +102,9 @@ var messages = new List<string>();
 var clock = Stopwatch.StartNew();
 using var device = new BorealisDevice( new BorealisDeviceOptions
 {
-	ContentDir = contentDir, SlangDir = slangDir, CacheDir = cacheDir, Validation = validation, ExtraContentDirs = [Path.Combine( root, "drivers", "borealis" )],
+	ContentDir = contentDir, SlangDir = slangDir, CacheDir = cacheDir, Validation = validation,
+	// A packaged game already carries the Iron shaders and their matching archives.
+	ExtraContentDirs = Directory.Exists( Path.Combine( contentDir, "iron", "shaders" ) ) ? [] : [Path.Combine( root, "drivers", "borealis" )],
 	Message = m => { lock ( messages ) messages.Add( m ); if ( m.StartsWith( "surface:" ) ) Console.WriteLine( "  " + m ); },
 } );
 Console.WriteLine( $"device: {device.Description} (created in {clock.Elapsed.TotalSeconds:F2} s)" );

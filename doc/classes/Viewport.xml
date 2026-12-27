@@ -9,7 +9,7 @@
 		Viewports can also choose to be audio listeners, so they generate positional audio depending on a 2D or 3D camera child of it.
 		Also, viewports can be assigned to different screens in case the devices have multiple screens.
 		Finally, viewports can also behave as render targets, in which case they will not be visible unless the associated texture is used to draw.
-		[b]Note:[/b] Iron Engine's Borealis 3D renderer implements only the normal, wireframe, unshaded and overdraw values of [member debug_draw] (the others render like the normal mode), and does not support TAA, FSR or multiview/XR rendering. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		[b]Note:[/b] Iron Engine's Borealis 3D renderer implements only the normal, wireframe, unshaded, overdraw, SSAO and SSIL values of [member debug_draw] (the others render like the normal mode), and does not support TAA, FSR or multiview/XR rendering. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
 	</description>
 	<tutorials>
 		<link title="Using Viewports">$DOCS_URL/tutorials/rendering/viewports.html</link>
@@ -466,7 +466,7 @@
 		</member>
 		<member name="use_hdr_2d" type="bool" setter="set_use_hdr_2d" getter="is_using_hdr_2d" default="false">
 			If [code]true[/code], 2D rendering will use a high dynamic range (HDR) [code]RGBA16[/code] format framebuffer. Additionally, 2D rendering will be performed on linear values and will be converted using the appropriate transfer function immediately before blitting to the screen (if the Viewport is attached to the screen).
-			Practically speaking, this means that the end result of the Viewport will not be clamped to the [code]0-1[/code] range and can be used in 3D rendering without color encoding adjustments. This allows 2D rendering to take advantage of effects requiring high dynamic range (e.g. 2D glow) as well as substantially improves the appearance of effects requiring highly detailed gradients.
+			Practically speaking, this means that the end result of the Viewport will not be clamped to the [code]0-1[/code] range and can be used in 3D rendering without color encoding adjustments. HDR preserves fine gradients and overbright values. [member Environment.glow_enabled] affects only the 3D image.
 		</member>
 		<member name="use_occlusion_culling" type="bool" setter="set_use_occlusion_culling" getter="is_using_occlusion_culling" default="false">
 			If [code]true[/code], [OccluderInstance3D] nodes will be usable for occlusion culling in 3D for this viewport. For the root viewport, [member ProjectSettings.rendering/occlusion_culling/use_occlusion_culling] must be set to [code]true[/code] instead.
@@ -664,10 +664,10 @@
 			Not implemented by Iron Engine: this mode renders like [constant DEBUG_DRAW_DISABLED].
 		</constant>
 		<constant name="DEBUG_DRAW_SSAO" value="12" enum="DebugDraw">
-			Not implemented by Iron Engine: this mode renders like [constant DEBUG_DRAW_DISABLED].
+			Shows screen-space ambient occlusion when [member Environment.ssao_enabled] is enabled. White means fully visible. Darker areas receive more occlusion.
 		</constant>
 		<constant name="DEBUG_DRAW_SSIL" value="13" enum="DebugDraw">
-			Not implemented by Iron Engine: this mode renders like [constant DEBUG_DRAW_DISABLED].
+			Shows the indirect light added by [member Environment.ssil_enabled] when the effect is enabled. Dark areas receive little or no bounced light.
 		</constant>
 		<constant name="DEBUG_DRAW_PSSM_SPLITS" value="14" enum="DebugDraw">
 			Not implemented by Iron Engine: this mode renders like [constant DEBUG_DRAW_DISABLED].

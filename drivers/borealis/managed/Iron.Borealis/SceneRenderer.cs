@@ -17,6 +17,9 @@ public sealed class RenderResult
 	/// <summary>Half floats, 4 per pixel (r, g, b, a), row 0 is the top (see <see cref="BottomUp"/>).</summary>
 	public ReadOnlyMemory<byte> Pixels;
 
+	/// <summary>Optional D32F plane in the Borealis reverse-Z viewport range, packed by row.</summary>
+	public ReadOnlyMemory<byte> Depth;
+
 	/// <summary>Bytes between two rows.</summary>
 	public int RowPitch;
 
@@ -55,7 +58,7 @@ public struct RenderStats
 /// rendering thread only. The areas live in their own files, for the feature tracks to fill: <c>Geometry.cs</c> (meshes),
 /// <c>Materials.cs</c>, <c>Textures.cs</c>, <c>Instances.cs</c>, <c>Lights.cs</c>, <c>EnvironmentState.cs</c>.
 /// </summary>
-public sealed class SceneRenderer : IDisposable
+public sealed partial class SceneRenderer : IDisposable
 {
 	/// <summary>Targets kept for sizes seen lately (a resizing window makes many).</summary>
 	const int MaxTargets = 3;
@@ -116,6 +119,18 @@ public sealed class SceneRenderer : IDisposable
 	/// </summary>
 	public RenderResult Render( FrameData frame )
 	{
+		var result = RenderMapped( frame, out var mapped );
+		if ( pixels.Length < mapped.Length ) pixels = GC.AllocateUninitializedArray<byte>( mapped.Length );
+		mapped.CopyTo( pixels );
+		int colorBytes = result.RowPitch * result.Height;
+		result.Pixels = pixels.AsMemory( 0, colorBytes );
+		result.Depth = pixels.AsMemory( colorBytes, mapped.Length - colorBytes );
+		return result;
+	}
+
+	// For immediate consumption by the native compositor. Only the public API needs a managed copy.
+	internal RenderResult RenderMapped( FrameData frame, out ReadOnlySpan<byte> mapped )
+	{
 		ObjectDisposedException.ThrowIf( disposed, this );
 		ArgumentNullException.ThrowIfNull( frame );
 		renders++;
@@ -133,6 +148,7 @@ public sealed class SceneRenderer : IDisposable
 		Lights.SetCasters( frame.ShadowCasters );
 		Geometry.Flush();
 
+		ApplyDecals( frame.Decals );
 		Lights.Apply( frame, world.Lighting );
 		Environment.Apply( frame, world.Lighting );
 		Lights.ApplyDebug( frame, world.Lighting );
@@ -145,18 +161,14 @@ public sealed class SceneRenderer : IDisposable
 		if ( frame.Camera.World is { Length: >= 16 } cameraWorld ) Instances.ApplyBillboards( cameraWorld );
 
 		var target = TargetFor( width, height );
-		device.Render( world, view, target );
+		device.SubmitFrame( world, view, target );
 		WaitForShaders( target );
-
-		var bytes = width * height * 8;
-		if ( pixels.Length < bytes ) pixels = GC.AllocateUninitializedArray<byte>( bytes, pinned: true );
-		device.ReadRgba16F( target, pixels.AsSpan( 0, bytes ), out _, out _ );
+		mapped = device.ReadMappedRgba16F( target, out _, out _, depth: frame.ReadDepth );
 
 		return new RenderResult
 		{
 			Width = width,
 			Height = height,
-			Pixels = pixels.AsMemory( 0, bytes ),
 			RowPitch = width * 8,
 			BottomUp = false,
 			ShadersPending = device.HasPendingShaderWork,
@@ -185,12 +197,14 @@ public sealed class SceneRenderer : IDisposable
 	void WaitForShaders( ViewTarget target )
 	{
 		if ( settings.ShaderWait <= TimeSpan.Zero || renders > settings.ShaderWaitFrames || shaderWaitGaveUp || !device.HasPendingShaderWork ) return;
+		device.Gpu.WaitIdle();
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		var limit = TimeSpan.FromTicks( Math.Min( settings.ShaderWait.Ticks, Math.Max( 0, ( settings.ShaderWaitTotal - shaderWaited ).Ticks ) ) );
-		while ( device.HasPendingShaderWork && clock.Elapsed < limit )
+		while ( clock.Elapsed < limit )
 		{
 			System.Threading.Thread.Sleep( 20 );
 			device.Render( world, view, target );
+			if ( !device.HasPendingShaderWork ) break;
 		}
 
 		shaderWaited += clock.Elapsed;
@@ -289,6 +303,7 @@ public sealed class SceneRenderer : IDisposable
 	{
 		if ( disposed ) return;
 		disposed = true;
+		TrimDecals( 0 );
 		Lights.Dispose();
 		Environment.Dispose();
 		Instances.Dispose();

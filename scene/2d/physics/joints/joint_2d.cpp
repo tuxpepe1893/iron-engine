@@ -38,17 +38,18 @@
 #include "servers/physics_2d/physics_server_2d.h"
 
 void Joint2D::_disconnect_signals() {
-	Node *node_a = get_node_or_null(a);
-	PhysicsBody2D *body_a = Object::cast_to<PhysicsBody2D>(node_a);
-	if (body_a) {
-		body_a->disconnect(SceneStringName(tree_exiting), callable_mp(this, &Joint2D::_body_exit_tree));
+	for (ObjectID id : { watched_a, watched_b }) {
+		Object *body = id.is_valid() ? ObjectDB::get_instance(id) : nullptr;
+		if (!body) {
+			continue;
+		}
+		body->disconnect(SceneStringName(tree_exiting), callable_mp(this, &Joint2D::_body_exit_tree));
+		if (body->has_signal("_joint_space_changed") && body->is_connected("_joint_space_changed", callable_mp(this, &Joint2D::_update_joint).bind(false))) {
+			body->disconnect("_joint_space_changed", callable_mp(this, &Joint2D::_update_joint).bind(false));
+		}
 	}
-
-	Node *node_b = get_node_or_null(b);
-	PhysicsBody2D *body_b = Object::cast_to<PhysicsBody2D>(node_b);
-	if (body_b) {
-		body_b->disconnect(SceneStringName(tree_exiting), callable_mp(this, &Joint2D::_body_exit_tree));
-	}
+	watched_a = ObjectID();
+	watched_b = ObjectID();
 }
 
 void Joint2D::_body_exit_tree() {
@@ -86,7 +87,12 @@ void Joint2D::_update_joint(bool p_only_free) {
 		warning = RTR("Node A must be a PhysicsBody2D");
 	} else if (node_b && !body_b) {
 		warning = RTR("Node B must be a PhysicsBody2D");
-	} else if (!body_a || !body_b) {
+	} else if (!body_a && !body_b) {
+		warning = RTR("Connect at least one PhysicsBody2D to the joint.");
+	} else if ((!body_a && !a.is_empty()) || (!body_b && !b.is_empty())) {
+		// A broken path must never silently pin the other body to the world.
+		warning = RTR("The joint body path does not resolve to a node.");
+	} else if ((!body_a || !body_b) && !PhysicsServer2D::get_singleton()->is_class("Box2DPhysicsServer2D")) {
 		warning = RTR("Joint is not connected to two PhysicsBody2Ds");
 	} else if (body_a == body_b) {
 		warning = RTR("Node A and Node B must be different PhysicsBody2Ds");
@@ -100,6 +106,36 @@ void Joint2D::_update_joint(bool p_only_free) {
 	if (!valid) {
 		PhysicsServer2D::get_singleton()->joint_clear(joint);
 		return;
+	}
+
+	PhysicsServer2D *server = PhysicsServer2D::get_singleton();
+	const bool box2d = server->is_class("Box2DPhysicsServer2D");
+	watched_a = body_a ? body_a->get_instance_id() : ObjectID();
+	watched_b = body_b ? body_b->get_instance_id() : ObjectID();
+	for (PhysicsBody2D *body : { body_a, body_b }) {
+		if (!body || body->is_connected(SceneStringName(tree_exiting), callable_mp(this, &Joint2D::_body_exit_tree))) {
+			continue;
+		}
+		body->connect(SceneStringName(tree_exiting), callable_mp(this, &Joint2D::_body_exit_tree));
+		if (box2d) {
+			if (!body->has_signal("_joint_space_changed")) {
+				body->add_user_signal(MethodInfo("_joint_space_changed"));
+			}
+			body->connect("_joint_space_changed", callable_mp(this, &Joint2D::_update_joint).bind(false));
+		}
+	}
+
+	if (box2d) {
+		// Removing a body from its space destroys the native constraint. Keep
+		// watching both endpoints so re-enabling a body rebuilds the joint.
+		RID space_a = body_a ? server->body_get_space(body_a->get_rid()) : RID();
+		RID space_b = body_b ? server->body_get_space(body_b->get_rid()) : RID();
+		if ((body_a && !space_a.is_valid()) || (body_b && !space_b.is_valid()) || (body_a && body_b && space_a != space_b)) {
+			server->joint_clear(joint);
+			warning = RTR("Joint bodies must be active in the same physics space.");
+			update_configuration_warnings();
+			return;
+		}
 	}
 
 	if (body_a) {
@@ -118,15 +154,8 @@ void Joint2D::_update_joint(bool p_only_free) {
 
 	PhysicsServer2D::get_singleton()->joint_set_param(joint, PS2DE::JOINT_PARAM_BIAS, bias);
 
-	ba = body_a->get_rid();
-	bb = body_b->get_rid();
-
-	if (!body_a->is_connected(SceneStringName(tree_exiting), callable_mp(this, &Joint2D::_body_exit_tree))) {
-		body_a->connect(SceneStringName(tree_exiting), callable_mp(this, &Joint2D::_body_exit_tree));
-	}
-	if (!body_b->is_connected(SceneStringName(tree_exiting), callable_mp(this, &Joint2D::_body_exit_tree))) {
-		body_b->connect(SceneStringName(tree_exiting), callable_mp(this, &Joint2D::_body_exit_tree));
-	}
+	ba = body_a ? body_a->get_rid() : RID();
+	bb = body_b ? body_b->get_rid() : RID();
 
 	PhysicsServer2D::get_singleton()->joint_disable_collisions_between_bodies(joint, exclude_from_collision);
 }
@@ -136,9 +165,7 @@ void Joint2D::set_node_a(const NodePath &p_node_a) {
 		return;
 	}
 
-	if (is_configured()) {
-		_disconnect_signals();
-	}
+	_disconnect_signals();
 
 	a = p_node_a;
 	if (Engine::get_singleton()->is_editor_hint()) {
@@ -159,9 +186,7 @@ void Joint2D::set_node_b(const NodePath &p_node_b) {
 		return;
 	}
 
-	if (is_configured()) {
-		_disconnect_signals();
-	}
+	_disconnect_signals();
 
 	b = p_node_b;
 	if (Engine::get_singleton()->is_editor_hint()) {
@@ -178,16 +203,12 @@ NodePath Joint2D::get_node_b() const {
 void Joint2D::_notification(int p_what) {
 	switch (p_what) {
 		case NOTIFICATION_POST_ENTER_TREE: {
-			if (is_configured()) {
-				_disconnect_signals();
-			}
+			_disconnect_signals();
 			_update_joint();
 		} break;
 
 		case NOTIFICATION_EXIT_TREE: {
-			if (is_configured()) {
-				_disconnect_signals();
-			}
+			_disconnect_signals();
 			_update_joint(true);
 		} break;
 	}
@@ -208,9 +229,7 @@ void Joint2D::set_exclude_nodes_from_collision(bool p_enable) {
 	if (exclude_from_collision == p_enable) {
 		return;
 	}
-	if (is_configured()) {
-		_disconnect_signals();
-	}
+	_disconnect_signals();
 	_update_joint(true);
 	exclude_from_collision = p_enable;
 	_update_joint();

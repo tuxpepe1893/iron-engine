@@ -66,6 +66,8 @@
 #include <dlfcn.h>
 #endif
 
+#include <cstdio>
+
 GDMono *GDMono::singleton = nullptr;
 
 namespace {
@@ -100,7 +102,7 @@ using HostFxrCharString = CharString;
 // editor or the game: headless, CLI, MCP, import, export and script runs must not block on it.
 [[maybe_unused]] bool is_non_interactive_run() {
 	DisplayServer *ds = DisplayServer::get_singleton();
-	if (ds != nullptr && ds->get_name() == "headless") {
+	if ((ds != nullptr && ds->get_name() == "headless") || !Engine::get_singleton()->get_write_movie_path().is_empty()) {
 		return true;
 	}
 	static const char *non_interactive_args[] = {
@@ -118,7 +120,7 @@ using HostFxrCharString = CharString;
 
 [[maybe_unused]] void report_dotnet_problem(const String &p_title, const String &p_message) {
 	if (is_non_interactive_run()) {
-		fprintf(stderr, "%s: %s\n", p_title.utf8().get_data(), p_message.utf8().get_data());
+		std::fprintf(stderr, "%s: %s\n", p_title.utf8().get_data(), p_message.utf8().get_data());
 		return;
 	}
 	OS::get_singleton()->alert(p_message, p_title);

@@ -45,10 +45,10 @@ typedef struct b2World b2World;
 // Magic value 'B2RC' in little-endian: bytes B2, R, C yield 0x43523242
 #define B2_REC_MAGIC 0x43523242u
 
-// Recording format version. Any mismatch refuses to load. The minor tracks op stream layout
+// Recording format version. Iron also accepts upstream 4.1 with ordinary two-way query filters. The minor tracks op stream layout
 // changes that keep the 32 byte header shape.
 #define B2_REC_VERSION_MAJOR 4
-#define B2_REC_VERSION_MINOR 1
+#define B2_REC_VERSION_MINOR 0x8001 // Iron extension of 4.1 with one-way query masks
 
 // File header, fixed 32 bytes, little-endian
 typedef struct b2RecHeader

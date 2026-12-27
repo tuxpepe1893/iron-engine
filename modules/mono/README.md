@@ -5,6 +5,1743 @@ language. The managed side runs on CoreCLR from the .NET 11 runtime (target
 framework `net11.0`, C# 15). The Mono runtime is not used, even though the module and
 its scons options keep the historical name `mono`.
 
+## Gameplay timers
+
+Use `TimeSince lastHit = 0;` to measure elapsed seconds and `TimeUntil nextAttack = 0.5;` to
+start a countdown. `if (nextAttack)` succeeds once the deadline is reached. Assign a new
+duration to restart it. `Relative` goes negative after expiry, while `Fraction` stays at
+one. These value types in `Godot` advance once at the end of each unpaused scene frame
+using the scaled process delta. For timers that run through pauses, use `RealTimeSince`
+and `RealTimeUntil`, which read the engine's monotonic microsecond clock.
+
+## Gameplay components
+
+In a game's `.csproj`, put `<IronGameplay>true</IronGameplay>` inside the property
+group with `TargetFramework`. The Iron SDK compiles its optional `Iron.Gameplay`
+sources into the game assembly. Enable this in one assembly per game. Game objects
+are ordinary nodes, including 2D and 3D bodies. Attach components as child nodes.
+
+```csharp
+using Godot;
+using Iron.Gameplay;
+
+public partial class Spin : Component
+{
+    protected override void OnUpdate() => ((Node3D)GameObject).RotateY((float)Delta);
+}
+```
+
+Call `player.AddComponent<Spin>()` or `player.GetOrAddComponent<Spin>()` after
+creating the player. `player.Components.Get<Spin>()` skips disabled components.
+For an entire subtree use `player.GetComponentsInChildren<Spin>(includeDisabled: true)`.
+`OnAwake` runs once at tree entry. `OnEnabled` and `OnDisabled` track the effective
+process mode and tree membership. `OnStart` runs before the first update or fixed
+update, and `OnDestroy` runs on deletion. `Destroy()` schedules deletion of the
+component only. Use `DestroyGameObject()` to delete its parent and siblings.
+Components created at runtime are not automatically saved into the scene.
+
+Assign runtime callbacks to `OnComponentEnabled`, `OnComponentStart`,
+`OnComponentUpdate`, `OnComponentFixedUpdate`, `OnComponentDisabled` and
+`OnComponentDestroy`. Each runs after its matching virtual method. These
+delegates are runtime properties and are not serialized into the scene.
+
+Use `GetTree().GetAll<IEnemy>()` to enumerate active components in the current
+scene or `GetTree().Get<IEnemy>()` to find the first. To narrow the search to
+one owner or a hierarchy, use its `Components` collection with `FindMode`.
+`GetTree().FindAllWithTags("enemy", "visible")` searches for nodes carrying both
+tags. Calling it on a node restricts the search to that subtree. Inherited tags
+count, and each enumeration observes the current hierarchy.
+
+Use `[RequireComponent]` on a writable component property to reuse or create a
+sibling when the component is parented. This resolves runtime dependencies before
+`OnAwake`. Declare an interface such as `interface IHit : ISceneEvent<IHit> { void Hit(); }`
+and implement it on components. Call `player.RunEvent<IHit>(c => c.Hit())` for
+the player subtree or `GetTree().RunEvent<IHit>(c => c.Hit())` for the current scene.
+The default scope includes enabled components. Use `FindMode.EnabledInSelf` to
+restrict dispatch to one owner.
+
+Inside a component, `Invoke(0.5f, Fire)` schedules an action and
+`await Task.DelaySeconds(0.5f)` waits for scaled gameplay time. Both accept
+a cancellation token. The scene clock stops during a pause. Owner deactivation
+or removal cancels outstanding waits. Disabling the component itself suppresses
+callbacks that come due while it is disabled.
+
+The same option adds `GameInput` and `DamageInfo`. Call `GameInput.InstallDefaultActions()`
+once to supply missing bindings. Forward input from a single node's `_Input`
+to `GameInput.ProcessEvent` for mouse movement and device tracking. Implement
+`Component.IDamageable` and call `target.TakeDamage(hit)` on the host to dispatch
+a hit to the nearest owner. Receivers handle health changes. A game may provide
+a ragdoll factory for death events.
+
+Run `python3 modules/mono/tests/gameplay/run.py` to check the gameplay suites
+against a fresh project using the editor's bundled SDK.
+
+### Walking, crouching and jumping in 3D
+
+Attach a `PlayerController` to a Y-up `CharacterBody3D` with a collision shape
+and a child `Camera3D`. For example, give the body a capsule 1.8 metres high,
+centre it 0.9 metres above the body's origin and place the camera at eye height.
+Use this setup in the body's script with `using Godot;` and `using Iron.Gameplay;`.
+
+```csharp
+public override void _Ready()
+{
+    GameInput.InstallDefaultActions();
+    var player = this.AddComponent<PlayerController>();
+    player.Eye = GetNode<Camera3D>("Camera3D");
+    player.CoyoteTime = 0.1f;
+    Input.MouseMode = Input.MouseModeEnum.Captured;
+}
+
+public override void _Input(InputEvent e) => GameInput.ProcessEvent(e);
+```
+
+Forward input to `GameInput` from one node only. WASD or the left stick
+moves relative to body yaw. Shift switches between walking and running.
+`RunByDefault` reverses that choice. Mouse movement and the right stick
+turn the body and pitch the eye within `PitchClamp` degrees. Set
+`UseLookControls = false` to rotate them yourself. The same eye also aims
+press interactions by default.
+
+Hold Ctrl or gamepad B to crouch. Use one upright, unscaled `CapsuleShape3D`
+on a direct child of the body. The controller makes its own copy of the shape
+on first use and moves a direct child `Eye` with the capsule. Set `DuckedHeight`
+in metres (minimum two radii) and `DuckedSpeed` in metres per second.
+`DuckDuration` and `UnduckDuration` set the transition times in seconds on
+the ground. In the air, the feet move instantly while the head stays fixed.
+Releasing the button retries standing each physics tick until a sweep along
+the capsule's expansion direction finds room using the body's collision mask.
+
+Read `IsDucking` and `CurrentHeight` to check posture. For scripted control,
+clear `DuckButton` or disable `UseInputControls`, then call
+`UpdateDucking(true)` or `UpdateDucking(false)` in a physics tick. These
+calls change posture immediately when clear. Retry a blocked request yourself.
+
+Space or gamepad A jumps. `HoldToJump` repeats jumps on landing. `CoyoteTime`
+allows a jump for a short interval after stepping off a ledge. `TryJump()`
+checks eligibility while `Jump(velocity)` launches the body directly.
+Implement `PlayerController.IEvents` to handle `PreInput()`, `OnJumped()`
+and `OnLanded(float distance, Vector3 impactVelocity)` on the player or
+its descendants.
+
+Set `UseInputControls = false` to drive `WishVelocity` manually in world
+metres per second. The controller applies ground friction, acceleration,
+capped air strafing and gravity before resolving contacts with
+`CharacterBody3D.MoveAndSlide()`. Let it own that call. Floor snap, slope
+limits and platform handling come from the body. This walking component
+does not implement network prediction.
+
+### Checking clearance before moving
+
+During a physics tick, use `player.TraceBody(from, to)` to sweep the current
+posture's bounding box between two world-space body origins. Supply the
+same point twice to test occupancy. The sweep uses the player's collision
+mask, skips areas and ignores the player and its descendants. A seated
+player uses the mask saved on entry. `EndPosition` tracks the body origin
+and `HitPosition` reports the contact. Box corners can catch obstacles
+that a rounded capsule would miss.
+
+```csharp
+var start = player.Body.GlobalPosition;
+var check = player.TraceBody(start, start + Vector3.Right * 3);
+if (check.Hit) GD.Print($"Blocked by {check.GameObject} at {check.Distance} m");
+if (player.IsDucking && player.CanUnduck(out var standingOrigin))
+    GD.Print($"Can stand at {standingOrigin}");
+```
+
+`BodyBox(scale, heightScale)` returns the same world-axis `Aabb` relative
+to the body origin. Both methods take positive horizontal and vertical
+multipliers that default to one. Scaling preserves the capsule's base,
+including offsets authored on the shape. Use one enabled upright
+unit-scale capsule on an active player. Invalid setups throw
+`InvalidOperationException`.
+
+`CanUnduck(out newPosition)` previews immediate standing without changing
+posture. It checks the moving capsule cap, keeping the feet fixed on the
+ground and the head fixed in the air. It returns false when blocked,
+seated, inactive or missing a usable capsule.
+
+### Chairs and vehicle seats
+
+Add a `BaseChair` to a traceable 3D body. Place markers for the rider's
+origin, eyes and exits under the body. Assign a direct child eye pivot to
+`player.Eye` for seated eye height and pitch control.
+
+```csharp
+var chair = this.AddComponent<BaseChair>();
+chair.SeatPosition = GetNode<Node3D>("Seat");
+chair.EyePosition = GetNode<Node3D>("Eyes");
+chair.ExitPoints = new[] { GetNode<Node3D>("Left"), GetNode<Node3D>("Right") };
+```
+
+Press use to sit, then look at empty space and press use again to leave.
+The rider follows the seat each physics tick with movement and body
+collision filters suspended. The chair keeps the player's scene parent
+intact and restores the filters and eye transform on exit. Disabling
+either component releases the rider. Use `Sit(player)`, `GetOccupant()`,
+`player.Seat` and `player.IsSitting` for scripted interactions. Override
+`CanEnter` and `CanLeave` to add restrictions. `Eject(player)` bypasses
+the leave check. The exit closest to the rider's facing direction wins.
+Place markers in clear space as exits have no clearance test. Without
+markers the player exits at the seat origin.
+
+This local controller leaves replication, animation poses, damage forwarding
+and enforcement of `AllowWeapons` to the game. Use an independent seat
+hierarchy and keep the rider's collision filters unchanged while seated.
+
+### Aim and eye input
+
+Read or set `player.EyeAngles` as degrees of pitch (positive down) and yaw
+(positive left). Yaw is world-relative while walking and seat-relative
+while sitting. `EyeTransform` is the first-person world pose before camera
+offsets and modifiers. The use ray, swimming and ladder controls share it.
+
+For a player without an `Eye` node, set `UseCapsuleEye = true` to place
+the eye `EyeDistanceFromTop` metres below the top of the upright capsule.
+A nonnegative `DuckedEyeDistanceFromTop` supplies a separate crouching
+offset. Otherwise the standing offset applies to both poses. Pitch turns
+the view while keeping the collision body upright. Assigning an explicit
+eye pivot overrides capsule positioning. Use a direct child of the body
+with zero local yaw and roll for a standard pivot.
+
+Implement `PlayerController.IEvents` on the player or its descendants to
+modify the look delta after sensitivity and before clamping. For example,
+a scope can reduce the input while aiming.
+
+```csharp
+public partial class Scope : Component, PlayerController.IEvents
+{
+    public bool Zoomed { get; set; }
+    public void OnEyeAngles(ref Vector2 angles)
+    {
+        if (Zoomed) angles *= 0.35f;
+    }
+}
+```
+
+Set the delta to zero to prevent a turn. For scripted input, disable
+`UseLookControls` and call `ApplyLookInput(delta)` to run the same filters.
+Setting `EyeAngles` directly bypasses sensitivity and event callbacks.
+
+### First- and third-person cameras
+
+To switch views, use a separate eye pivot and camera. Give the player a
+`Node3D` child named `Eye` at eye height, with a current `Camera3D` child.
+After adding the player controller, assign both nodes.
+
+```csharp
+player.Eye = GetNode<Node3D>("Eye");
+player.Camera = GetNode<Camera3D>("Eye/Camera3D");
+player.CameraOffset = new Vector3(0.4f, 0.25f, 3);
+player.CameraCollisionIgnore.Add("foliage");
+```
+
+The camera starts in third person. Press C or the right stick to toggle
+`ThirdPerson`. Set `ToggleCameraModeButton` to change the action or clear
+it to control the mode from code. `CameraOffset` uses eye-local metres,
+with positive Z behind the player. A sphere sweep ignores the player's
+hierarchy and tagged obstacles. Adjust `CameraCollisionMask` and
+`CameraRadius` to control clipping. The camera retracts immediately and
+eases back at `CameraReturnSpeed`. Use zero for an immediate return.
+
+Implement `ICameraModifier` on the player or its descendants for zoom,
+recoil or other adjustments. Each update begins with the authored lens.
+`ModifyCamera(Camera3D camera, ref CameraView view)` runs in ascending
+`CameraOrder` after the collision sweep. A modifier that moves the camera
+is responsible for any extra collision checks. `PostCameraSetup` receives
+the final view. Read `player.View?.ForwardRay` for a camera ray. Press
+interactions continue to use the eye pivot.
+
+The controller drives only its assigned current camera. Turning off
+`UseCameraControls`, switching cameras or disabling the player releases
+the view and restores the original local transform and lens. Existing
+scenes that assign a camera only to `Eye` keep their direct first-person
+view. This feature does not hide the player mesh or animate a view model.
+
+### Moving platforms and ground contact
+
+A `PlayerController` on an `AnimatableBody3D` platform follows its yaw by
+default. The supporting body must stay the same between physics ticks and
+its layer must be included in `CharacterBody3D.PlatformFloorLayers`. Set
+`player.RotateWithGround = false` to keep facing the same world direction.
+Translation and inherited momentum still use the native body settings,
+including `PlatformOnLeave`. Avoid applying platform velocity a second time.
+
+`GroundObject` identifies the supporting node. `GroundComponent` identifies
+the shape owner when a native floor contact is available. Both can be null
+while airborne. `GroundSurface` exposes the static or rigid body's physics
+material override. `GroundFriction` reports its friction, defaulting to 1
+on an uncustomized floor and 0 in air. This value is informational. The
+controller's braking still uses `Friction`. `GroundIsDynamic` identifies
+an unfrozen rigid body. `TimeSinceGrounded` and `TimeSinceUngrounded`
+measure seconds in air and on the ground respectively.
+
+For a launch pad, call `player.PreventGrounding(0.15f)` and then
+`player.Jump(Vector3.Up * 6)`. During that interval, the character keeps
+colliding with solids but skips floor attachment, floor snap, assisted
+steps and coyote jumps. Longer suppression intervals take precedence over
+shorter ones. Call `RestoreGrounding()` to end suppression early.
+
+### Surface footsteps and landing audio
+
+Attach a `FootstepSurface` to a floor body and give it two one-shot
+`AudioStream` clips. An enabled surface on the contacted `CollisionShape3D`
+overrides the entire body pair. An unassigned clip makes that foot silent.
+
+```csharp
+var floor = GetNode<StaticBody3D>("Floor").AddComponent<FootstepSurface>();
+floor.FootLeft = GD.Load<AudioStream>("res://stone_left.wav");
+floor.FootRight = GD.Load<AudioStream>("res://stone_right.wav");
+player.FootstepDistance = 0.75f;
+player.FootstepVolume = 0.6f;
+```
+
+Positive `FootstepDistance` values alternate feet after that many metres of
+horizontal ground travel, subtracting platform velocity. For animated
+characters, leave it at zero and call
+`player.OnFootstepEvent(worldPosition, volume, foot)` on each foot contact
+(0 for left, 1 for right). Both paths attenuate quiet steps by requested
+movement speed. Call `PlayFootstepSound` with the same arguments to use
+the supplied linear gain directly. Landings after a fall of more than
+2.54 cm play both feet with gain based on impact speed.
+
+`EnableFootstepSounds` gates new sounds. `FootstepVolume` multiplies gain and
+`FootstepMixer` names the audio bus (default `Master`). A current first-person
+camera uses local playback. Other views use spatial audio at the footfall.
+Each foot reuses one voice, so its next contact cuts off any previous clip.
+Disabling the controller frees both voices.
+
+### Stairs and slopes
+
+For stair traversal, add a `MoveModeWalk` beside `PlayerController` on a Y-up
+body with a single upright, unscaled capsule. For example, in the player's
+`_Ready()` after adding the controller, set the following limits in metres
+and degrees.
+
+```csharp
+var walk = this.AddComponent<MoveModeWalk>();
+walk.StepUpHeight = 0.35f;
+walk.StepDownHeight = 0.4f;
+walk.GroundAngle = 40;
+```
+
+A grounded player can step onto a walkable tread if the capsule has room
+to rise and move across it. The lift adds no horizontal travel. Keep stairs
+static and provide enough tread depth for the capsule. Set `StepUpHeight`
+to zero to disable assisted lifts. `StepDownHeight` sets the floor snap
+distance for grounded movement. Jumps remain free of the snap. The mode
+applies the slope limit and `ConstantSpeedOnSlopes` during the walking
+physics call and restores the body's settings afterward.
+
+Read `player.GroundNormal` for the contact normal, with world up as the
+fallback. Implement `PlayerController.IEvents.OnStep(float height)` to
+receive a positive height on an assisted lift or a negative height on a
+discrete drop. This callback describes changes in terrain, independent of
+animation or footstep sounds.
+
+### Climbing ladders
+
+Add a `MoveModeLadder` beside `PlayerController` on a body with one upright,
+unscaled capsule. Build each ladder from an `Area3D` with one box collision
+shape. Set its collision layer to one included in the player's collision mask.
+Place the box along the climbable surface, with local Y pointing up the rails
+and the thinner of X and Z perpendicular to the rungs. Its centre can be
+offset from the area's origin. Add the gameplay tag to the area, for example
+in the player's `_Ready()` after adding the controller.
+
+```csharp
+var ladder = this.AddComponent<MoveModeLadder>();
+ladder.Speed = 0.2f; // About 3.56 metres per second.
+GetNode<Area3D>("../Ladder").Tags.Add("ladder");
+```
+
+Touching a matching trigger at waist height or above engages the ladder.
+`ClimbableTags` defaults to `ladder`. While `player.IsClimbing`, gravity is
+suspended, the body centres on the rungs, and forward/back input moves up
+and down. Looking more than 50 degrees down reverses the controls. Crouching
+halves climbing speed. With `UseInputControls = false`, supply a world-space
+`WishVelocity` along `ladder.ClimbingRotation.Y` yourself.
+
+Jump or call `TryJump()` to push away from the ladder. The player must leave
+all matching volumes before reattaching. Leaving the trigger or removing
+the area also restores walking and gravity. Read `ladder.ClimbingObject` to
+identify the current area. This mode does not animate the player or vault
+over the top rung.
+
+### Swimming and leaving the water
+
+Attach a `MoveModeSwim` beside `PlayerController` on a body with one upright,
+unscaled capsule. Model a pool as an `Area3D` with one upright box shape.
+Place the top of the box at the water surface and extend the bottom beneath
+the pool floor. Include the area's collision layer in the player's mask.
+
+```csharp
+var swim = this.AddComponent<MoveModeSwim>();
+swim.SwimLevel = 0.7f;
+GetNode<Area3D>("../Pool").Tags.Add("water");
+```
+
+`WaterLevel` reports the greatest fraction of the capsule height inside a
+matching volume, rounded up to a hundredth. When it exceeds `SwimLevel`,
+`player.IsSwimming` becomes true and drag replaces gravity. A ladder takes
+priority while attached. Move along the eye's viewing direction, hold Ctrl
+or gamepad B to dive, or hold Space or gamepad A to swim straight up and
+jump through the surface. Adjust `SwimSpeed` in metres per second and
+`Drag` for response and braking. With `UseInputControls = false`, supply
+a three-dimensional `WishVelocity` in world coordinates.
+
+Near the surface, swim toward a bank up to 0.81 metres above the water.
+The controller checks the wall, overhead clearance and landing slope with
+capsule sweeps. During an assisted exit, `IsExitingWater` stays true while
+gravity carries the swimmer onto the bank. Steer away to interrupt the
+exit or call `CancelExit()`. Set `AssistBankExits = false` to disable this
+behaviour. Water boxes provide locomotion only, without waves, flow,
+rendering or buoyancy for other bodies.
+
+### Pressable buttons, doors and pickups
+
+`PlayerController` handles use through its `Eye` by default. For other
+`Node3D` owners, add a `PressController` and assign its `Eye` to a camera
+or another aiming node. An enabled standalone controller on the same body
+takes precedence over automatic player interaction. The default eye is
+the owner itself. Define the
+`use` action or call `GameInput.InstallDefaultActions()` once for E and the
+gamepad Y button. Put an `IPressable` component on the target collider or
+one of its ancestors.
+
+```csharp
+public partial class HatchSwitch : Component, Component.IPressable
+{
+    public bool Open { get; private set; }
+
+    public Component.IPressable.Tooltip? GetTooltip(Component.IPressable.Event e)
+        => new(Open ? "Close" : "Open", "key", "Hatch");
+
+    public bool Press(Component.IPressable.Event e)
+    {
+        Open = !Open;
+        return true;
+    }
+}
+```
+
+The controller traces along the eye's negative Z axis each physics tick,
+ignoring the player's hierarchy. The default `ReachLength` is 2 metres.
+Non-interactive triggers let the trace through. A solid surface limits the
+trace and both aim-assist sweeps. Set `AimRadius` to zero for ray-only use.
+Read `Hovered`, `Pressed` and `Tooltips` to draw interaction prompts.
+`CanPress` can return false to show a disabled tooltip.
+
+`Hover` and `Blur` mark focus changes. `Look` runs while hovering. A successful
+`Press` captures the target while the button stays down. Returning false from
+`Pressing`, moving the contact out of reach, disabling the controller or
+removing the target ends the hold and calls `Release`. Each event identifies
+the source component and, when available, the world-space aim ray.
+
+For player-specific behavior, implement `PlayerController.IEvents` on the
+player or its descendants. Return a component from
+`GetUsableComponent(Node hit)` to redirect a collider to another target,
+or null to keep the normal search. A redirected target can implement
+`IPressable` or rely entirely on the player events.
+`StartPressing(Component target)` and `StopPressing(Component target)`
+report the accepted target
+and the end of its hold. `FailPressing()` reports an empty or rejected use
+attempt once per button press. Set `EnablePressing = false` to disable use
+or change `UseButton` to bind a different action. `UseInputControls = false`
+also stops automatic player interaction.
+
+For custom input, set `Automatic = false` and call `UpdateLookAt(useDown)`
+once per physics tick. Scripts can also call `StartPressing(target)` and
+`StopPressing()` directly. Direct use bypasses targeting, so the caller
+must check reach and visibility. Multiplayer games must validate use requests
+on the host before changing authoritative state.
+
+### Checking a local s&box game
+
+Use Python 3.10 or later and the .NET 11 SDK. From the extracted engine
+directory, run the first command to check the startup scene. The second
+command creates a persistent linked Iron project and opens the game
+window. Choose a new output folder outside the original project.
+
+```sh
+python3 iron_sbox.py "/path/to/Game/game.sbproj"
+python3 iron_sbox.py "/path/to/Game/game.sbproj" --scene scenes/demo.scene --output "$HOME/DemoPreview" --run
+```
+
+To try the included example, run this command from the extracted directory.
+
+```sh
+python3 iron_sbox.py examples/peg_drop/pegs.sbproj --strict --run
+```
+
+The tool builds a C# project, reads the scene and prints JSON. A successful
+import can still have missing assets or custom components. Look at
+`nodeTypes`, `unhandled` and `warnings`. Use `--strict` to exit with
+code 2 when there are warnings or unhandled components. Errors exit with
+code 1. The headless check parses the scene without running the game.
+Omitting `--output` uses a temporary directory.
+
+The generated `Preview.cs` loads local assets on each launch. It reads
+the original project path and optional scene override from `source.json`.
+Run the project again with `./iron-engine --path "$HOME/DemoPreview"`.
+To port a custom script, implement it as an Iron gameplay component and
+register it in `Preview.cs` before the scene is attached. The tool does
+not build or run the source project's scripts. A linked preview depends
+on the original assets and is intended for local use. To move a project or build a Linux game, run
+
+```sh
+python3 iron_sbox.py examples/peg_drop/pegs.sbproj --strict --bundle --output "$HOME/PegProject"
+python3 iron_sbox.py examples/peg_drop/pegs.sbproj --strict --export-linux "$HOME/PegGame"
+"$HOME/PegGame/game.x86_64"
+```
+
+Use new directories outside the original project. You can combine
+`--output` and `--export-linux` to retain both. Export implies bundling.
+The tool checks the exported game headlessly and compares the scene
+report with the editor run. This requires Linux x86-64, the matching
+release template and .NET 11 runtime packs (restored from NuGet).
+Keep the whole game folder together.
+
+A bundle stores the project descriptor and **all** supported raw files
+under Assets in `source.zip`, including unused files. Review it before
+distribution. Hidden entries and scripts are omitted. Linked assets are
+rejected. ZIP entry names must fit in 255 UTF-8 bytes. Rebuild the bundle
+to pick up source edits. Move the generated project with its hidden
+`.iron-sdk` directory and NuGet.Config. The `.iron` cache is disposable.
+When making a custom export preset, include `source.json,source.zip`.
+
+In a source checkout use `python3 misc/iron/cli/iron_sbox.py` with the
+same arguments. Pass `--engine` to select an editor binary.
+
+### Sharing source assets across projects
+
+```sh
+python3 iron_sbox.py "/path/to/Game/game.sbproj" --mount "/path/to/Shared/Assets" --mount "/path/to/Core/Assets" --strict
+```
+
+Iron looks in the project's Assets folder first, then each supplied folder
+in order. Give each folder's root, without a virtual prefix. A scene in
+one folder can reference prefabs, models, materials or audio in another.
+Exact file names win within each folder. On case-sensitive systems use
+unique names when matching a lowercased reference. Use the same order
+in C# with `SboxScene.LoadProject(path, assetMounts: [shared, core])`.
+
+Linked previews read changes on restart. A bundle or export includes
+**every supported file in every specified folder**, including unused
+assets. Choose folders you can redistribute. Avoid links and place
+generated projects outside these folders. Iron ignores source scripts.
+
+### Running local benchmark scenes
+
+Use `--benchmarks` to bind the built-in ports of GridScene, CloneAndDelete, ProceduralMove,
+CharacterControllerTest, NavMeshTest, CollisionEventsTest,
+CollisionListenerTest, TriggerListenerTest and their supported counters.
+This opt-in mode may spawn thousands of instances. A grid accepts a local
+object reference, an external prefab in the asset folders or a template
+assigned by the caller. Each external instance binds its own component
+references. Validation also binds one detached instance. Keep binding callbacks
+free of side effects. Load the source at runtime to retain prefab factories.
+Grids allow 32,768 instances and 131,072 cloned nodes. CloneAndDelete
+replaces up to 4,096 instances and 65,536 nodes each update. Iron
+rejects nested spawners and limits GPU particles to 262,144 slots per clone batch.
+PlaneCollider imports as a finite rectangle. Clothing and cloud asset downloads are unavailable.
+
+```sh
+python3 iron_sbox.py examples/peg_drop/pegs.sbproj --scene orbit.scene --sample 6 --render-sample --strict
+```
+
+`--sample` implies `--benchmarks`. Use a scene with one enabled GridScene.
+Iron starts the grid, waits up to 120 seconds for readiness and allows
+another half second for warm-up. A grid that requests WaitForSleep becomes
+ready when at least 99% of its rigid bodies sleep. The sample object reports
+whether that condition was met, startup and readiness times in seconds,
+frame count, frames per second and wall-clock frame time percentiles in
+milliseconds. Without `--render-sample`, timing covers headless execution.
+With `--export-linux`, Iron measures the exported game. Measurements stay
+local. Hardware, display synchronization and randomized motion affect them.
+
+For comparable workloads across machines, request an exact frame count
+and a seed. This mode fixes simulation at 60 Hz and waits 30 frames
+after readiness before measuring. The actual wall time can vary.
+
+```sh
+python3 iron_sbox.py examples/peg_drop/pegs.sbproj --scene orbit.scene --sample-frames 120 --seed 42 --strict
+```
+
+The default fixed-frame seed is 1. The seed controls Iron benchmark motion
+and grid randomization. Custom components can have independent random
+sources. Call `BenchmarkRunner.MeasureFramesAsync(grid, 120)` in a game
+started with `--fixed-fps 60` for the same sampling window.
+
+In C#, pass `Iron.Gameplay.Benchmarks.BenchmarkComponents.CreateRegistry()`
+to `scene.BindComponents`. To measure a grid manually, set
+`StandalonePreview = false` before attaching the scene, then call
+`await BenchmarkRunner.MeasureAsync(grid, 6)` on the main thread.
+The runner ends the grid and queues its instances for deletion.
+
+### Importing s&box scene data
+
+Enable `<IronGameplay>true</IronGameplay>` in the project. Keep the original
+`.sbproj` alongside its `Assets` folder. The importer reads
+`Metadata.StartupScene` relative to that folder. To load just one
+file, pass a `.scene` or `.prefab` path to `SboxScene.Load`. For JSON held
+in memory use `SboxScene.Parse`. Include these source files in the export
+preset's non-resource filter if loading them in an exported game.
+
+```csharp
+using Iron.Gameplay;
+
+// In a Node's _Ready, supply a resolver for models converted to Iron meshes.
+var scene = SboxScene.LoadProject("res://example/game.sbproj", path =>
+    path == "models/crate.vmdl" ? GD.Load<Mesh>("res://crate.res") : null);
+foreach (var warning in scene.Warnings) GD.Print(warning);
+AddChild(scene.Root);
+```
+
+Without a resolver, `LoadProject` reads text ModelDoc files and local
+OBJ, FBX, glTF and GLB geometry under Assets. For a standalone scene, pass
+`new SboxModels("res://example/Assets").Resolve` to `SboxScene.Load`.
+The cache belongs to that resolver. Supply a callback to `SboxModels.Parse`
+for other referenced meshes in Iron axes and metres. A resolver passed to
+`LoadProject` takes precedence over automatic loading.
+
+The static importer uses the first LOD group and supports boxes, spheres,
+planes and referenced OBJ meshes with convex faces. Source coordinates
+use inches. Include the raw files in exported project data if loading at
+runtime. Static FBX and glTF imports flatten node transforms into geometry.
+ModelDoc import filters can select mesh and node names. Supply material
+remaps for FBX media. glTF resources must be embedded or locally accessible. The
+combined resource limit is 64 MiB. Static model renderers accept per-instance
+tints, shadow settings and a local VMAT material override. Compiled models, Wavefront material libraries,
+skinning and animation need separate conversion. Check warnings for missing
+files. A readable document can still have no supported render geometry.
+
+SpriteRenderer builds world-space quads from static images or named
+animations. Use `PlayAnimation(name)`, `PlaybackSpeed` and `CurrentFrameIndex`
+to control playback. Frame messages go to `OnBroadcastMessage`. Provide the
+raw textures alongside the sprite data. Missing images use a fallback with
+a warning. Refraction and overlay effects require a custom material.
+
+Global post-processing effects supply defaults for cameras. Effects attached
+to a camera override its local copy. The importer maps ambient occlusion,
+depth of field, tone mapping, exposure, color adjustments and color grading.
+A grading texture is a 256 by 16 strip. Exposure bounds and tone curves are
+approximate. Custom tone mapping materials need a port.
+
+For converted characters, `LoadProject` resolves local skinned GLB and
+glTF files, including a converted rig with the same stem as a ModelDoc.
+For `Load` or `Parse`, supply `SboxModels.Resolve` as the model resolver.
+To override this lookup, pass `resolveRig` to `LoadProject`,
+`Load` or `Parse`. Return a trusted PackedScene with a Node3D root, one
+Skeleton3D and weighted MeshInstance3D surfaces. Missing models, scripted
+rigs and invalid bindings generate warnings. The importer provides a
+`SkinnedModelRenderer` component with named sequences, loop settings,
+playback speed, morph controls, bone queries, attachments and bone merging.
+For animation graphs, `LoadProject` reads project-relative text KV3
+`.vanmgrph` files. For `Parse` and `Load`, supply `resolveAnimationGraph`
+or use `SboxModels.Resolve` as the model resolver. A rig with an existing
+AnimationTree uses that tree. For a rig with just an AnimationPlayer,
+Iron can build a tree for one sequence or a one-dimensional parameter
+blend of sequences, optionally followed by a speed control. The player
+must contain the referenced clips. State machines, tag spans, subgraphs,
+IK, physics bones and body groups still require conversion.
+
+Use `renderer.Animation.Parameters` for the controls. The importer reads
+legacy `Parameters` and newer `Animation.Parameters` overrides. It maps
+axes to Iron coordinates while preserving vector magnitudes. Boolean
+conditions and nodes named for their blend or speed control bind to
+matching AnimationTree parameters. Check `IsBound(name)` to distinguish
+a live tree input from a stored parameter. A parsed parameter list alone
+does not animate a rig.
+
+```csharp
+var controls = renderer.Animation.Parameters;
+if (controls.IsBound("speed"))
+    controls.Set("speed", 1.25f);
+controls.TryTrigger("jump");
+```
+
+Triggers reset after the tree evaluates. `Reset()` restores saved scene
+values and `Clear(name)` removes an override and restores the graph
+default. See `SkinsTest.cs` for a weighted rig and playback checks.
+
+For a converted character model, the project loader can use a resolver
+like this one.
+
+```csharp
+var scene = SboxScene.LoadProject("res://example/game.sbproj",
+    resolveRig: name => name == "models/worker.vmdl"
+        ? GD.Load<PackedScene>("res://converted/worker.glb") : null);
+AddChild(scene.Root);
+```
+
+Keep a scene's binary `.scene_d` file alongside its `.scene` file.
+`LoadProject` and `Load` look for this companion file automatically.
+For in-memory loading, supply the bytes via `sceneData` to `Parse`.
+Inline `__blobdata` takes precedence. Sidecars are limited to 256 MiB.
+
+`Sandbox.Terrain` reads embedded storage with resolutions from 2 to 2048,
+builds static mesh tiles and collision geometry, and honors holes. Project
+imports resolve `.tmat` layers using the dominant material per cell.
+External terrain resources, continuous material blending, deformation
+and runtime level of detail require additional game code. A scene that
+generates heights from a script initially shows only its serialized heights.
+
+`ParticleEffect` uses a GPU simulation with sprite passes. Cone, box, ring
+and sphere emitters support bursts, delay, duration, time and distance
+rates. Use `effect.Emit(position, velocity)` with world coordinates in
+metres and velocity in metres per second, and inspect `TotalEmitted`.
+Pass `resolveParticleTexture` to map a texture path to a Texture2D.
+Missing textures use a soft disc. Each effect is capped at 65,536 particles.
+Collision needs GPU collider nodes. Curve ranges use a midpoint approximation.
+Sprite sheets, model emitters, prewarming and motion blur need custom setup.
+
+Static MeshComponent geometry is triangulated with stored UVs and material
+slots. The reader handles compressed topology, version 1 inline Data and
+scene-local `__blobdata` references. Subdivision and
+vertex blends require separate conversion.
+Mesh collision on a static body uses triangles. Moving bodies and triggers
+use a convex approximation. TextRenderer imports as Label3D with a system
+font, alignment, color, outline and billboard settings. Install matching
+fonts locally to preserve typography. Bloom maps to environment glow on
+the same camera, or to global glow when no camera is attached to its owner.
+The intensity, threshold and scatter mapping approximates the source.
+Source tint curves and custom bloom filters are unsupported.
+
+SkyBox2D reads a Layer0 SkyTexture from a text VMAT and expects an
+equirectangular panorama. PNG, JPEG, TGA and EXR files can load from Assets.
+Alternatively pass a `resolveSky` callback returning a PanoramaSkyMaterial.
+The global environment and camera-specific glow environments share the
+sky. Colored tints use approximate luminance. Cubemap layouts and PFM
+images require conversion.
+
+For static materials `SboxModels.ResolveMaterial` reads text VMAT Layer0
+and loads project-relative PNG, JPEG and TGA textures. ModelDoc material
+names, remaps and default overrides can select these materials. To reuse
+imported textures, provide a texture callback to the constructor. To load
+a single material from text use `SboxModels.ParseMaterial`. Custom shader
+programs, dynamic expressions and additional layers need manual conversion.
+
+`Sandbox.CharacterController` creates a Y-up CharacterBody3D with a capsule
+and a script-driven `CharacterController` component. In a physics tick,
+call `Accelerate` with the desired velocity in metres per second, add
+gravity to `Velocity` and call `Move`. Use `Punch` to jump, `ApplyFriction`
+to slow down, `TraceDirection` to sweep the capsule or `MoveTo` for a
+single displacement. Ground and step behavior uses MoveModeWalk. Set
+collision masks explicitly for projects using tag-based collision rules.
+
+`NavMeshAgent.MoveTo` takes a world destination in metres. Supply a baked
+Iron navigation region. The agent retains a pending goal while the map
+synchronizes. A missing route remains pending until a route becomes
+available or you call `Stop`. Use `SetPath` for explicit waypoints or turn
+off `UpdatePosition` and read `WishVelocity` to drive your own mover.
+Custom link traversal and s&box area lists require manual setup.
+
+For Box2D, implement `Component.ICollisionListener` on a physics body
+component using the `Collision2D` start and update overloads and the
+`CollisionStop2D` stop overload. Contact positions use pixels. Attach a
+`Trigger` to an Area2D and implement `Component.ITriggerListener` with
+`TriggerContact2D` for attachment pairs or Node for one event per object.
+See `Contacts2DTest.cs` for compound shapes and removal during contact.
+
+For Box3D collisions, implement `Component.ICollisionListener` on a gameplay
+component and handle `OnCollisionStart`, `OnCollisionUpdate` and
+`OnCollisionStop`. Events identify the two shape attachments. Contacts
+provide the point, normal, velocity and impulse. Use
+`collision.Other.GetSurface(scene)` to look up the imported surface.
+
+Walk mode uses a native Box3D stair probe to skip allocation of query
+resources and result dictionaries for the initial wall check. Descendant
+colliders fall back to the hierarchy-aware scene trace. Step height,
+floor angle, headroom and landing checks still apply.
+
+On a PhysicsBody3D, set `CollisionUpdateEventsEnabled = false` to
+receive just starts and stops. Setting `CollisionEventsEnabled = false`
+ends active listener contacts and suppresses further delivery. These
+settings leave physical response and native Box3D shape flags unchanged.
+
+For generated 3D triggers, implement `Component.ITriggerListener` and
+handle `OnTriggerEnter`, `OnTriggerStay` and `OnTriggerExit`. Use the
+`TriggerContact` overload for individual attachment pairs and retained IDs
+after a collider is freed. See `ContactsTest.cs` for examples.
+
+The importer binds fixed, hinge, slider, ball, spring, wheel, control and
+upright joints after loading the hierarchy. Wheel settings include suspension,
+spin motors, steering and travel limits. Control joints use Box3D motor
+velocity targets and springs. Upright joints use parallel axes.
+`Sandbox.PhysicsFilter` suppresses collisions between linked bodies.
+See `JointadvancedTest.cs` for sample definitions and lifecycle tests.
+A joint can target another body by GUID or attach to the world. Hinge and
+slider motors accept velocity and position targets. Ball joints support
+rotation and angular velocity targets, friction, swing and twist limits.
+Check warnings for missing endpoints and unsupported motor settings.
+See `JointsimportTest.cs` and `ModelimportTest.cs` in the gameplay suite.
+
+The caller owns the detached root until attaching or freeing it. Each
+imported child has the root as its scene owner, so `PackedScene.Pack`
+can serialize the hierarchy. `Objects` maps original GUIDs to nodes.
+Positions in inches convert to metres, with forward, left and up mapped
+to -Z, -X and +Y. The importer maps transforms, tags, rigid bodies with
+axis locks, gravity and continuous collision settings, triggers, cameras,
+point, spot and directional lights, and resolved meshes. Light energy and
+spotlight falloff are approximate. Colliders include boxes, spheres,
+capsules, hulls and models. Model colliders use the resolved render mesh,
+with triangle surfaces for static bodies and one convex hull for moving
+bodies or triggers.
+
+`Sandbox.SoundPointComponent` imports as a gameplay component with
+`StartSound()`, `StopSound()` and `IsActive`. It follows its owner in 3D
+or plays through a nonpositional player for UI and `Force2d` sounds.
+`PlayOnStart` runs each time the component becomes enabled. `StopOnNew`
+allows a new start to interrupt playback. Repeat intervals run from the
+start of a clip, so set `Repeat = false` before stopping permanently.
+Sound and distance overrides apply during playback. Distance uses metres.
+A mixer name selects the corresponding Iron audio bus or falls back to Master.
+
+`LoadProject` reads raw WAV, Ogg Vorbis and JSON `.sound` files under Assets.
+For `.vsnd` references, provide a sibling WAV or Ogg file with the same
+base name. The importer reads event clip lists, forward, backward and random
+selection, volume and pitch ranges, UI mode, mixer and attenuation distance.
+It uses Iron's distance falloff and immediate stops. Custom falloff curves,
+acoustic simulation, source mixer graphs and compiled sounds need separate
+conversion. Local files have size limits of 1 MiB per event, 16 MiB per
+clip and 64 MiB total per import. Paths must be relative and may not traverse
+parent directories or symbolic links inside Assets.
+
+To supply an existing `AudioStream`, pass a `resolveSound` callback.
+`LoadProject` consults it before local loading for events and individual
+clips. `Parse` and `Load` only resolve the component's direct reference
+through the callback. Missing sounds produce warnings.
+
+```csharp
+var scene = SboxScene.Load("res://room.scene", resolveSound: path =>
+    path == "sounds/switch.sound" ? GD.Load<AudioStream>("res://switch.wav") : null);
+AddChild(scene.Root);
+```
+
+`Sandbox.Prop` imports the model as a mesh with static triangle collision
+or a moving convex hull unless explicit renderers or colliders exist.
+Tint changes apply to copies of standard materials. The original shared
+materials remain unchanged. The `sbox_prop_health` metadata records the
+initial health. Positive health adds a `Prop` component that handles damage
+and breaking. An explicit scene `Health` value overrides ModelDoc
+`prop_data.health`, including zero for an unbreakable object. SceneInformation stores
+the title, description, author, group, tags and changes on a metadata node.
+
+`LoadProject` follows nested prefab paths under the project's Assets
+folder and the supplied asset mounts. With `Load` or `Parse`, pass a `resolvePrefab` callback that returns
+JSON by relative asset path or null if missing. Both string and object
+path references are supported. Each import caches the templates. The
+importer applies object additions, removals, moves and direct property
+overrides, then remaps IDs and references per instance. Missing instance
+mappings receive new GUIDs. Paths containing parent traversal, cycles and
+excessive nesting are rejected. See `PrefabTest.cs` for repeated instances.
+
+`SboxModels.ResolveTexture` reads 2D VTEX source descriptors using local
+images. Supported sources include imagefile JSON, sequences and older
+single-input KeyValues2 descriptors. `ResolveTextureSequence(path, index)`
+returns ordered frames and looping metadata for a selected sequence.
+Compiled `.vtex_c` references need a matching source file or a texture
+resolver. Binary-only textures, cube maps, multiple DMX inputs and
+advanced processing filters still require conversion.
+
+Version 9 ActionGraph events on enabled components compile to gameplay
+nodes during import. They run on the owner’s enabled, start, update, fixed
+update, disabled and destroy callbacks. The supported subset follows input
+signals to property writes and resolves local components, scene GUIDs and
+the game object transform. Typed expressions include property reads,
+constants, color and vector constructors, rotations, random values,
+distance, dot and cross products, interpolation, movement toward a
+target, input actions, analog motion and frame delta. Writable properties
+include local and world transforms, model tint, light color and camera
+field of view. Positions in
+the source graph use inches. Each tinted mesh gets its own material copy.
+
+The `if` node runs the chosen branch before its continuation. The `all`
+node starts branches in index order and waits for all to finish before
+continuing. `time.delay` and `time.delayobj` use scaled seconds, respect
+pause and cancel when the scene changes. The object variant also cancels
+if the target is destroyed. Each graph can have 256 invocations pending.
+`DroppedExecutionCount` records additional invocations discarded at that
+limit. Conditional expressions,
+logical AND and OR evaluate only the required inputs. Supported math
+includes scalar comparisons, arithmetic, trigonometry and clamping.
+Synchronous graphs support `while`, `forrange` and `foreach` over literal
+arrays. The latter two expose `body.value` inside the loop, and `foreach`
+also exposes `body.index`. Loops share a budget of 1,024 iterations per
+invocation. Exhausting the budget stops that invocation, preserves prior
+writes and increments `LoopLimitCount`. Custom cancellation tokens,
+dependencies between parallel branch writes, loops mixed with delays,
+arbitrary enumerables and switch nodes require a script.
+
+Version 9 event-local variables accept Single, Int32, Boolean, Vector3,
+Color and Rotation. Both `VarName` links and `var` nodes are supported.
+Each event begins with the declared defaults. Numeric variables and
+scalar properties accept assignment, addition, subtraction, multiplication,
+division, increment and decrement. Vectors and colors also support addition
+and subtraction. Only the selected branch changes local values.
+
+Inspect `scene.Warnings` for skipped graphs. Unsupported nodes, persistent variables,
+cyclic links and missing targets skip the affected graph. This importer
+does not load scripts, invoke arbitrary methods or implement the visual
+graph editor. See `ActiongraphTest.cs` for a scene round trip and reference
+resolution.
+
+To bind custom scripts, port the behavior to a compiled Iron gameplay
+component and register its serialized name before adding the scene to
+the tree. Bindings are explicit. Scene data cannot name a script to load.
+For example, given a `SwitchDriver` component with a `Node? Target` property,
+use the following code on the detached scene.
+
+```csharp
+var types = new SboxComponentRegistry()
+    .Register<SwitchDriver>("Game.SwitchDriver", (driver, data, imported) =>
+    {
+        driver.Target = imported.ResolveReference(data.GetProperty("Target"));
+    });
+int bound = scene.BindComponents(types);
+AddChild(scene.Root);
+```
+
+To use the standard conversion rules, omit the callback and mark writable
+fields or properties on the registered type with `[Property]`. For example,
+`[Property(Name = "Target")] public Node? Destination { get; set; }`
+resolves an object or component reference. Scalars, enums, GUIDs, colors,
+quaternions, vectors and one-dimensional arrays are supported. Lists, sets, dictionaries,
+`NetList` and `NetDictionary` can contain supported values, including
+nested collections. Use `[Property, DefaultValue(3)]` on an integer
+property to supply a fallback for an omitted value. Without
+a fallback, omitted members keep their initializers. Vector3
+values convert from source inches to Iron metres. Use
+`[Property(VectorMode = SboxVectorMode.Direction)]` for axis conversion
+alone or `SboxVectorMode.Raw` to keep all three values. Add `[Export]` for
+Iron scene serialization. An explicit callback replaces automatic binding.
+
+Binding attaches all registered instances before initializing any of them,
+so references can point to later components. On failure the batch removes
+the newly attached components and GUIDs. Limit initialization callbacks
+to their own component. Changes made to unrelated objects are not reversed.
+Unregistered components remain available for inspection in
+`UnhandledComponents`. See `RegistryTest.cs` for cyclic references.
+
+`UnhandledComponents` retains the owner and JSON of each unknown component.
+Use `scene.ResolveReference(data.GetProperty("Target"))` to look up a
+serialized game object or component after the full hierarchy has loaded.
+The method returns null for missing nodes. Custom behavior still requires
+game code. Scripts, project dependencies, network settings, map contents
+and nested property paths need separate
+handling. Disabled objects and components are skipped. Unknown components
+and unresolved models generate warnings. Individual unrecognized properties
+are ignored.
+
+### Inventories, loadouts and ammo
+
+Attach one `BaseInventoryComponent` to a player or container. Give each
+item its own scene root with one `BaseInventoryItem` component. Derive
+from the item class to implement `OnEquipped`, `OnHolstered`, `OnControl`
+and pickup or switching rules. Use a 3D collision body for a world pickup.
+The item can live on that body or on its parent.
+
+```csharp
+var inventory = this.AddComponent<BaseInventoryComponent>();
+inventory.MaxSlots = 6;
+inventory.PickupMode = BaseInventoryComponent.PickupBehaviour.Use;
+inventory.AutoSwitchOnEmpty = true;
+inventory.StartingScenes = new[] { GD.Load<PackedScene>("res://pistol.tscn") };
+inventory.UsesLoadout = true;
+inventory.ActiveItemChanged += (previous, next) => GD.Print(next?.DisplayName ?? "Empty");
+```
+
+Configure a starting loadout before the first tick. `GiveOnStart` defaults
+to true. `GiveLoadout()` also works on demand and grants the configured
+items and ammo again. Use `StartingItems` for live node templates and
+`StartingScenes` for packed scenes. `Pickup` clones a node, packed scene or
+scene path. `Add` moves an existing item into the inventory without
+selecting it. `PickupWorldItem` checks pickup permission and automatically
+selects a first or higher-value item. Choose `Use` for a press controller,
+`Touch` for a 3D radius check every quarter second or `None` for scripted
+pickup. A dropped item has a two-second pickup delay on its previous owner.
+
+Hotbars use one item per slot, falling back from `PreferredSlot` to the
+first free slot. `InventoryBehaviour.Buckets` shares slots by category and
+orders each group by ascending `SlotOrder`. Inspect `Items`, `GetSlot`,
+`GetSlotItems`, `GetItem<T>()` and `FindEmptySlot()`. `MoveSlot` swaps
+occupied hotbar slots. Configure the mode and slot count before adding items.
+
+Use `Switch(item)`, `Switch(item, allowHolster: true)`, `ForceHolster()`
+or `SwitchToBest()` for selection. A higher `Value` wins among usable items
+that do not report `ShouldAvoid`. Only the equipped item receives
+`OnControl`. Enable `ManualPumping` and call `Pump()` to drive it yourself.
+Holstered roots are hidden and disabled. Carried 3D collision filters
+and rigid-body motion are suspended. `Transfer` checks the destination
+before changing ownership, `Drop` returns the item to the scene and
+restores its collision settings, and `Remove` destroys its root. Use
+these methods for ownership changes. Schedule further inventory mutations
+after action callbacks return.
+
+```csharp
+var shells = new BaseAmmoResource { Title = "Shells", MaxReserve = 40 };
+inventory.StartingAmmo.Add(new BaseInventoryComponent.AmmoGrant(shells, 12));
+var pickup = GetNode<Node3D>("ShellBox").AddComponent<BaseAmmoPickup>();
+pickup.AmmoType = shells;
+pickup.Amount = 8;
+```
+
+Share a resource instance or resource path across weapons and pickups.
+`GiveAmmo` returns the quantity accepted up to `MaxReserve`. `TakeAmmo`
+returns the quantity removed. `SetAmmo` explicitly sets any nonnegative
+reserve. Ammo pickups consume no slot and remain in the world when full.
+
+### Replicating inventory state
+
+Put the inventory on a networked holder with the same node path on every
+peer. Attach it before spawning the holder, or include it in the holder's
+packed scene. The holder needs `NetworkMode.Object` for ongoing updates.
+Assign ownership to the connection allowed to request changes. Every peer
+that can see the holder receives its inventory contents. Use network
+visibility rules if this data should be private.
+
+Read `inventory.Snapshot` for a point-in-time HUD view on either side.
+The host synchronizes a single versioned field with the slot mode, capacity,
+ordered item IDs and labels, selection and ammo. `ActiveId == Guid.Empty`
+means holstered. Use `SnapshotReceived` to redraw on receipt. Set a matching
+`BaseAmmoResource.AmmoId` on both peers for ammo created in code, or use
+resources with a shared path. `GetAmmo` reads the received reserves.
+
+```csharp
+var view = inventory.Snapshot;
+if (view.Items.Count > 0)
+{
+    var item = view.Items[0];
+    inventory.RequestSwitch(item.Id, false);
+}
+```
+
+Call `RequestSwitch(id, allowHolster)`, `RequestMoveSlot(id, from, to)`
+or `RequestDrop(id)` from the owning player's SDK-compiled C# code.
+These reliable host RPCs use stable IDs. The host checks current ownership,
+slot contents and item rules. Clients wait for the next snapshot before
+displaying a change. The host runs pickup checks, loadouts, ammo consumption
+and item controls. Direct mutations on replicas are ignored.
+
+The client view contains data only. Live `Items`, `ActiveItem` and derived
+item scripts belong to the host. Replicate equipped visuals and world
+pickups separately. Use the same SDK version on every peer. Inventory
+snapshot version 2 adds an item factory key. Version 1 snapshots remain
+readable for display.
+
+### Saving inventory and promoting a replica
+
+Assign each item prefab a stable `BaseInventoryItem.ItemKey`. Register
+factories in game code and list each supported ammo resource. A factory
+must return a fresh detached root with one enabled item component. The
+loader never treats a saved key as a scene path or type name.
+
+```csharp
+var catalog = new InventoryCatalog();
+catalog.ItemFactories.Add("torch", () => torchScene.Instantiate());
+catalog.AmmoTypes.Add(batteries);
+inventory.MigrationCatalog = catalog;
+
+// Store these bytes in your game's save file.
+byte[] bytes = inventory.SaveInventory(catalog);
+
+// Load on the main thread, offline or on the host.
+if (!inventory.TryRestoreInventory(bytes, catalog, out var error))
+    GD.PushWarning(error);
+```
+
+Save an idle authoritative inventory. Load into an active holder. The
+version 2, 3 or 4 payload preserves mode, capacity, item IDs, slots, ordering,
+labels, values, drop permissions, selection and ammo. Factories supply
+icons, preferred slots and custom script state. Save any additional
+gameplay state separately. Use a stable ammo ID or resource path. Reserves
+must fit each type's `MaxReserve`. The save format allows up to 4 MiB,
+4096 slots, 4096 items and 4096 ammo entries. Invalid mappings or reserves
+cause `SaveInventory` to throw. Loading checks the data and stages all
+factory roots before replacing the old inventory. Restoration skips pickup
+rules and automatic starting grants. Keep factories free of side effects
+and lifecycle callbacks nonthrowing.
+
+On each potential host, set `MigrationCatalog` before migration. When the
+network session raises `OnBecameHost`, the new host uses its last received
+snapshot to restore live items. A missing catalog or failed restore leaves
+the snapshot readable and the holder read-only. After fixing the catalog
+or enabling the holder, call `inventory.TryPromoteReplica(catalog, out var error)`
+on the new host to retry.
+
+### Weapon fire and reloading
+
+Use `BaseCombatWeapon` on a dedicated item root. Give the holder a
+`Node3D` and a `BaseInventoryComponent`. Aim follows the holder's active
+`PlayerController.EyeTransform` or the holder's forward axis. Assign
+`AimSource` to use a specific world transform. The host must have the
+current aiming pose.
+
+```csharp
+var weapon = weaponRoot.AddComponent<BaseCombatWeapon>();
+weapon.ItemKey = "tool";
+weapon.PrimaryAmmoType = cells;
+weapon.ClipMaxSize = 6;
+weapon.StartingAmmo = 18;
+weapon.Damage = 12;
+inventory.PickupWorldItem(weapon);
+```
+
+Run pickup on the host. On the owning player, submit the selected ID
+from input code. The example assumes both input actions are mapped.
+
+```csharp
+var id = inventory.Snapshot.ActiveId;
+if (id != Guid.Empty && GameInput.Pressed("attack1"))
+    inventory.RequestFirePrimary(id);
+if (id != Guid.Empty && GameInput.Pressed("reload"))
+    inventory.RequestReload(id);
+```
+
+Each reliable owner request carries only the item ID. The host checks
+selection and coalesces repeated requests per physics tick. For local
+gameplay or AI, call `FirePrimary()` during physics. It returns true for
+a fired shot, including misses. The host traces a ray or a sphere for
+positive `Radius`, ignores the holder hierarchy, calls `TraceAttack` with
+the bullet tag and publishes `Shot`. Distances use metres. `Force` sets
+the damage impulse metadata. The receiver decides how to apply it.
+
+`Clip1 = -1` initializes a full magazine. A null ammo type supplies infinite
+reserve. Set `UsesClips = false` to spend reserve directly or
+`UsesAmmo = false` to fire without spending. A weapon grants starting
+ammo once when acquired with an empty reserve. Reload transfers available
+rounds after `ReloadTime` seconds of scaled physics time. Incremental mode
+loads one round at a time. Holstering cancels the reload. Firing can
+interrupt it when `CanCancelReload` is set and a round is available.
+An empty trigger starts a reload if `AutoReload` is enabled.
+
+Secondary fire is disabled by default. Configure it before pickup and use
+the same settings in the inventory factory. This example gives the second
+trigger a two-round magazine and a horizontal fan of five pellets.
+
+```csharp
+weapon.SecondaryFire = BaseCombatWeapon.SecondaryMode.Independent;
+weapon.SecondaryAmmoType = shells;
+weapon.SecondaryClipSize = 2;
+weapon.SecondaryDamage = 6;
+weapon.SecondaryPellets = 5;
+weapon.SecondarySpread = new Vector2(4, 0);
+weapon.SecondaryDelay = 0.5f;
+```
+
+From the owning player's input code, call `inventory.RequestFireSecondary(id)`
+for a mapped action such as `attack2`. Local host code can call
+`FireSecondary()` during physics. Each trigger has its own cooldown.
+`SecondaryMode.Shared` spends from the primary magazine or its direct
+reserve. In independent mode, `SecondaryDefaultClip = -1` starts full.
+Set `SecondaryClipSize = -1` to draw directly from the second reserve.
+Grant reserve ammo via `GiveAmmo`. The same ammo type can supply both
+magazines. Reload fills the primary first and uses the remaining reserve
+to top up the secondary. Incremental loading applies to the primary.
+
+Set `Pellets` and `Spread` for the primary trigger. Both triggers accept
+1 to 128 pellets and horizontal and vertical spread half-angles from 0
+up to but excluding 90 degrees. The host samples an elliptical cone
+and spends one round per volley. Each pellet gets a separate trace,
+damage dispatch on hit and `Shot` notification. Multiple pellets hitting
+one target can trigger multiple damage callbacks. Hits carry the
+`bullet` tag, plus `buckshot` for multi-pellet volleys and `secondary`
+for the second trigger.
+
+Weapon inventories use snapshot version 3, or version 4 with independent
+secondary ammo. HUDs can read `ItemState.Clip1`, `Clip2` and `IsReloading`.
+A null `Clip2` means no independent supply. Saving and host migration
+preserve both magazine counts and reserves and restart an active reload
+with the factory's settings. Cooldown progress and pending input are
+transient. Client prediction and audiovisual effects are outside this
+implementation.
+
+### Area triggers and damage zones
+
+Attach one `Trigger` component to a monitoring `Area2D` or `Area3D` with
+a collision shape. Configure the area's collision mask for the bodies or
+monitorable areas you want to detect. Active components on the area or its
+descendants can implement `Component.ITriggerListener`.
+
+```csharp
+public partial class Checkpoint : Component, Component.ITriggerListener
+{
+    public void OnTriggerEnter(Node self, Node other) => GD.Print(self.Name, " entered by ", other.Name);
+    public void OnTriggerExit(Node other) => GD.Print(other.Name, " left");
+}
+```
+
+Both callbacks accept either the other node alone or the monitoring area
+and the other node. Events correspond to bodies or areas, independent of
+their shape count. Use `trigger.Touching` for a snapshot of overlapping nodes.
+Re-enabling the component restores existing overlaps without replaying entry
+events. Callbacks run inside the native area signals, so defer changes to
+physics objects that require an unlocked space.
+
+```csharp
+var zone = area.AddComponent<TriggerHurt>();
+zone.Damage = 7;
+zone.Rate = 0.5f;
+zone.DamageTags.Add("heat");
+zone.Include.Add("player");
+zone.Exclude.Add("safe");
+```
+
+`TriggerHurt` adds or reuses the area's `Trigger`. On the host, it calls
+`OnDamage` directly on each distinct active `Component.IDamageable` on the
+overlapping objects and their ancestors. It bypasses the scene-wide
+`TakeDamage` events. The cooldown in seconds is shared by the zone and resets
+only when a target is hit. Zero applies damage every physics step. A nonempty
+`Include` requires any matching tag on the receiver's owner. A matching
+`Exclude` tag always prevents the hit. The hit origin is the area's world
+position, with Z set to zero for 2D.
+
+### Health and breakable props
+
+Attach `HealthPool` to a character for a host-side damage receiver. A positive
+hit consumes armour and then health. `Heal(amount)` restores living targets up
+to `MaxHealth` and returns the amount restored. The game decides what happens
+to a dead character. Use `TakeDamage` or `TraceAttack` for cancellable scene
+events. Direct calls to `OnDamage` bypass these events.
+
+```csharp
+var pool = character.AddComponent<HealthPool>();
+pool.Armour = 20;
+character.TakeDamage(new DamageInfo(25, attacker, weapon));
+
+var prop = crate.GetOrAddComponent<Prop>();
+prop.Health = 40;
+prop.OnPropBreak = () => GD.Print("Crate broke");
+crate.TraceAttack(new DamageInfo(45, attacker, weapon));
+```
+
+`Prop` tracks `LastAttacker` and calls `OnPropTakeDamage` before subtracting
+damage. An uncancelled death calls `OnPropBreak` once, clears collision layers
+and masks, and queues the owner for deletion. Call `Kill()` to force a break.
+Use the callback for custom debris and sounds. Automatic model break pieces,
+asset effects and network replication of prop state are unavailable.
+
+Text ModelDoc `prop_data` can also specify `flammable`, `explosive`,
+`explosive_damage`, `explosive_radius` (inches converted to metres) and
+`explosive_force`. A flammable prop that survives a hit starts taking fire
+damage. Hits tagged `impact` ignite it only above half its current health.
+Explosive props break on any tagged impact and apply a single blast on the
+next physics tick. Game code supplies impact hits.
+
+### Blast and fire damage
+
+Attach `RadiusDamage` to a 3D origin. It fires once on the first physics
+tick after enabling. To control timing explicitly, set
+`DamageOnEnabled = false` and call `Apply()` during a physics tick.
+
+```csharp
+var blast = origin.AddComponent<RadiusDamage>(false);
+blast.Radius = 6;
+blast.DamageAmount = 80;
+blast.DamageTags.Add("explosion");
+blast.Attacker = player.GameObject;
+blast.Ignore = player.GameObject;
+blast.Enabled = true;
+```
+
+The blast queries 3D bodies and areas, then hits each active damageable
+component on their 3D owners and ancestors once. Damage falls linearly to
+zero at the radius, measured in metres from the blast to the receiver's
+origin. `Ignore` excludes an entire subtree. Occlusion uses one sight line
+to the combined collider bounds of each target. Boxes, spheres, cylinders
+and capsules supply their extents. Other shapes contribute their origins.
+Triggers and objects tagged `trigger`, `debris`, `player` or `npc` do not
+block sight. Set `Occlusion = false` for damage through walls or
+`PhysicsForceScale = 0` to suppress rigid-body push. The static
+`RadiusDamage.ApplyDamage(world, center, radius, damage)` accepts an
+existing `DamageInfo` and preserves it across hits.
+
+Attach `FireDamage` to a burning object or child flame. The nearest owner
+with active damageables receives one fifth of `DamagePerSecond` every
+0.2 seconds, starting after 0.1 seconds. Hits carry `fire` and `burn`
+tags. Disable the component to stop burning. Like `TriggerHurt`, both
+components call `OnDamage` on the host and bypass scene-wide damage events.
+
+## Walking game object hierarchies
+
+With `IronGameplay` enabled, import `Iron.Gameplay` to traverse ordinary
+nodes as game objects. `node.Children` lists direct children in scene order.
+`node.GetNextSibling(enabledOnly: true)` finds the next enabled sibling.
+Both skip component nodes and nodes queued for deletion.
+
+```csharp
+foreach (var part in player.GetAllObjects(enabled: true))
+{
+    if (part.Tags.Has("equipment"))
+        GD.Print(part.Name);
+}
+```
+
+`GetAllObjects` yields the starting node first, then snapshots its descendants
+in depth-first order. Passing `true` skips branches rooted at a node with
+`ProcessMode.Disabled`, including the starting node. Passing `false` includes
+disabled branches. Changes after the snapshot do not reorder the remaining
+visits. Freed or individually queued nodes are skipped.
+
+`node.Root` returns the highest ancestor directly below the current scene, or
+`null` outside that hierarchy. A direct child of the scene has `IsRoot` set to
+`true` and is its own root. `part.IsAncestor(player)` and
+`player.IsDescendant(part)` both ask whether `part` belongs to the player's
+subtree. Both tests include the object itself.
+
+### Moving objects
+
+For a live `Node2D` or `Node3D`, `SetParent` preserves the world transform by
+default. Assigning `Parent` keeps the local transform. A null destination places
+the object directly under the current scene.
+
+```csharp
+weapon.SetParent(hand);
+weapon.Parent = holster;
+anchor.AddSibling(weapon, before: true);
+weapon.SetParent(null);
+```
+
+Use the named argument `before:` or call
+`Iron.Gameplay.GameObject.AddSibling(anchor, weapon, true)`. A positional call
+such as `anchor.AddSibling(weapon, true)` selects Godot's built-in method,
+where the boolean controls naming. For detached hierarchies, use
+`keepWorldPosition: false`. A move that would create a cycle throws
+`InvalidOperationException`.
+
+After a parent change, active components on the moved object receive
+`OnParentChanged(Node? oldParent, Node newParent)`. Reordering within the same
+parent skips this callback. Moving between active parents preserves component
+activation and pending gameplay waits for the whole subtree. Moving under a
+disabled parent deactivates components that inherit its process mode and
+cancels their waits. These lifecycle guarantees apply to the gameplay helpers.
+Direct calls to Godot's `Reparent` still follow native tree exit and entry rules.
+
+### Destruction and temporary effects
+
+Call `node.Destroy()` to queue an owner and its remaining subtree for deletion
+at the end of the frame. `node.IsDestroyed` becomes true when destruction
+starts and stays true after deletion. `node.DestroyImmediate()` frees the
+hierarchy synchronously. Use it only when the tree is unlocked and no code
+still needs those objects. Both helpers protect the current scene and tree root.
+
+Before deleting an owner, the gameplay helpers call `OnParentDestroy()` on
+the components of its direct child objects, including disabled components.
+A child can survive by calling `GameObject.SetParent(null)` in this callback.
+The helpers then visit the remaining branches. `Component.DestroyGameObject()`
+uses the same path. Direct Godot calls to `QueueFree()` or `Free()` bypass
+these rescue callbacks.
+
+For a timed effect, attach a `TemporaryEffect` to the node that should expire.
+
+```csharp
+var lifetime = trail.AddComponent<TemporaryEffect>();
+lifetime.DestroyAfterSeconds = 0.5f;
+lifetime.BecomeOrphan = true;
+```
+
+The timer starts each time the component becomes active and uses scaled
+update time. By default it waits past the deadline while an active component
+on the owner or its descendants implements `Component.ITemporaryEffect` and
+reports `IsActive`. Set `WaitForChildEffects = false` to skip that check.
+`BecomeOrphan` moves the effect to the current scene when its parent is
+destroyed and calls `DisableLooping()` on effect implementations in its
+subtree.
+
+Call `NativeEffect.TrackHierarchy(trail)` after assembling the effect to
+register native players with `TemporaryEffect`. This attaches one tracker to
+each supported node, including the root. Call it again after adding children,
+or use `player.GetOrAddComponent<NativeEffect>()` for a single node. To stop
+loops explicitly, call `Component.ITemporaryEffect.DisableLoopingEffects(trail)`.
+
+- CPU and GPU particle nodes in 2D and 3D stop emitting when asked to end a
+  loop. One-shot bursts finish normally. Only visible particles delay cleanup.
+  For looping GPU emitters, the tracker estimates how long the remaining
+  particles will live by counting down one lifetime at the emitter's speed.
+  A speed of zero pauses that countdown.
+- `AnimationPlayer` and all three audio player types report playback state.
+  Loop shutdown stops the current looping animation or looping WAV, MP3,
+  Ogg Vorbis or playlist playback. Shared resources keep their loop settings.
+  One-shot playback continues.
+- For custom streams or other effect types, implement
+  `Component.ITemporaryEffect` to report activity and handle loop shutdown.
+
+## Cloning nodes and spawning prefabs
+
+With `IronGameplay` enabled and `using Iron.Gameplay;`, call `Clone` on a live
+owner node or a `PackedScene`. To spawn from a resource path, use
+`Iron.Gameplay.GameObject.Clone`. A missing path returns `null`. The clone
+joins the current scene unless you specify a parent.
+
+```csharp
+var spawn = new CloneConfig(
+    new Transform3D(Basis.Identity, new Vector3(0, 2, 0)),
+    parent: this, startEnabled: false, name: "Scout");
+
+var scout = Iron.Gameplay.GameObject.Clone("res://scout.tscn", spawn);
+if (scout != null)
+{
+    scout.Tags.Add("ally");
+    scout.ProcessMode = Node.ProcessModeEnum.Inherit;
+    var wingmate = scout.Clone(new Vector3(3, 2, 0));
+}
+```
+
+A nonidentity spawn transform requires a `Node3D` root and is local to the
+chosen parent. A live clone inherits the source scale and takes its position
+and rotation from the spawn transform. With no transform, it starts at the
+parent's origin with identity rotation. A packed scene also keeps its authored
+position as an offset and composes its rotation with the spawn rotation.
+
+`startEnabled: false` disables processing. The clone remains visible and
+`OnAwake` still runs on tree entry. Set `ProcessMode` to `Inherit` to resume
+processing when the parent is active.
+
+Live cloning copies the hierarchy, scripts, tags and serialized properties.
+Direct exported node references within the hierarchy point to their copies.
+Required components resolve before `OnAwake`. Runtime-only fields and delegates
+are not copied. Resources follow Godot's sharing rules. Cloning does not replicate
+network state or import s&box prefab variables and editor links.
+
+## Scene traces
+
+Tag a collider with `floor.Tags.Add("walkable")`. A node inherits its ancestors' tags.
+During `_PhysicsProcess` on a Node3D, query the default Box3D server in world coordinates.
+
+```csharp
+var down = GetWorld3D().Trace.Ray(GlobalPosition, GlobalPosition + Vector3.Down * 5)
+    .IgnoreGameObjectHierarchy(this);
+var ground = down.Radius(0.2f).WithTag("walkable").Run();
+if (ground.Hit)
+    GD.Print(ground.Distance, ground.Normal);
+var triggers = down.HitTriggersOnly().RunAll();
+```
+
+Builders can be reused. `RunAll()` returns one hit per collider, nearest first.
+Each additional hit or rejected collider requires another cast. Use `WithMask(ulong)`
+for native layer filtering. Overlaps at the start report `StartedSolid`, zero distance
+and a zero normal. Pass identical endpoints for stationary tests. A swept box uses full
+dimensions, and a capsule uses total height along local Y. Use `Rotated` for a fixed
+orientation or `Shape` for a caller-owned Box3D-compatible convex shape. Node filters
+apply to scene nodes, so a raw physics RID has no tags or hierarchy. This API queries
+physics geometry only.
+
+For 2D use `GetWorld2D().Trace.Circle(8, from, to).WithTag("wall").Run()`.
+Positions and full box sizes are in pixels, and `Rotated` takes radians. Box2D
+traces support the same mask, tag, hierarchy, trigger and motion-type filters.
+A circle, box or capsule query with identical endpoints tests initial overlaps.
+Use `Box(bounds, from, to)` or `Size(bounds)` for offset boxes, passing local
+`Rect2` or `Aabb` bounds. Rotation also rotates the offset. The result position
+tracks the trace origin. The contact point is reported separately.
+
+## World settings and fluid forces
+
+Call `SpaceTrySetRestitutionIterations` with a per-space solver count from 0 to
+63, and `SpaceEnableRestitutionPropagation` to control how restitution spreads
+through contacts. Both are available on `Box2D` and `Box3D`. `SpaceTryGetBounds`
+returns a padded broad-phase rectangle in pixels or box in metres. An empty
+space returns zero bounds. Invalid or locked spaces return false.
+`Box3D.SpaceTrySetIsotropicInertiaTolerance` takes a value between 0 and 1.
+It affects subsequent mass calculations.
+
+### Recording and replaying native physics
+
+For a headless Box3D check, run the preview tool from the Linux package.
+The example captures three seconds of physics at 60 Hz. Use
+`--export-linux` to check the standalone game. The `replay` result
+includes the native frame count, byte count and first divergent frame.
+Exit code 3 means the physics state hash differed during playback.
+
+```sh
+python3 iron_sbox.py examples/peg_drop/pegs.sbproj --replay-frames 180 --strict
+```
+
+For C# use the same methods on `Box2D` or `Box3D`. Call from the main
+thread between steps with single-threaded physics dispatch. This
+example runs inside an async method on a Node3D in an active scene.
+
+```cs
+Rid space = GetWorld3D().Space;
+if (!Box3D.SpaceStartRecording(space)) return;
+for (int i = 0; i < 60; ++i)
+    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+Box3D.SpaceStopRecording(space);
+try
+{
+    if (!Box3D.SpaceTryGetRecordingInfo(space, out var clip) ||
+        !Box3D.SpaceReplaySeek(space, clip.Frames) ||
+        !Box3D.SpaceTryGetRecordingInfo(space, out var end)) return;
+    GD.Print($"Replayed {end.Frame} steps. Diverged = {end.Diverged}");
+    for (int i = 0; i < end.Bodies; ++i)
+        if (Box3D.SpaceTryGetReplayBodyTransform(space, i, out var pose))
+            GD.Print(pose.Origin);
+}
+finally { Box3D.SpaceClearRecording(space); }
+```
+
+Each space owns one in-memory clip. Starting a new capture replaces the
+previous clip. Keep captures short because the log grows with each step
+and query. Playback uses an independent native world and up to 16 MiB
+of additional keyframes. Clearing the clip or freeing its space releases
+these resources. A stopped clip begins at frame zero. Use
+`SpaceReplayStep`, `SpaceReplayRestart` or `SpaceReplaySeek` with a frame
+from zero through `Frames`. Read `Diverged` after stepping. Body indices
+can contain gaps after deletion. They belong to the replay and never
+identify live nodes. Poses use pixels in 2D and metres in 3D.
+
+The log captures physics operations. Game scripts, networking and
+rendering do not run in the playback world. Native snapshots exclude
+world-boundary half-spaces. Box2D also excludes contacts that require
+the adapter pre-solve callback, including one-way shapes and collision
+exceptions. Incompatible changes or material pair edits during capture
+can end it early. Check the recorded length. Keep Iron-specific tuning
+constant because the native stream may omit changes. Use the stability
+cases `world-replay` and `world-replay-guards` for examples.
+
+### Inspecting recorded collision queries
+
+To see which shapes a ray crossed in Peg Drop, request one replay frame
+and cast a ray from 10 metres above the origin to 10 metres below it.
+
+```sh
+python3 iron_sbox.py examples/peg_drop/pegs.sbproj --replay-frames 180 --inspect-frame 16 --probe-ray 0 10 0 0 -10 0
+```
+
+Use Iron world coordinates with Y pointing up. Omit `--probe-ray` to inspect
+only the scene's existing queries. Frame numbers start at 1. The
+`inspection` object lists up to 64 queries and 16 hits per query, with
+full counts in `queryCount` and `hitCount`. Masks and shape identifiers
+are hexadecimal strings so JavaScript clients can read every bit.
+
+In C#, seek or step a stopped recording, then read the current query list
+on either backend. This example uses Box3D.
+
+```cs
+if (Box3D.SpaceTryGetRecordingInfo(space, out var info))
+{
+    for (int i = 0; i < info.Queries; i++)
+    {
+        if (!Box3D.SpaceTryGetReplayQuery(space, i, out var q)) continue;
+        GD.Print($"{q.Type} returned {q.HitCount} hits");
+        for (int j = 0; j < q.HitCount; j++)
+        {
+            if (!Box3D.SpaceTryGetReplayQueryHit(space, i, j, out var hit)) continue;
+            if (q.HasHitGeometry) GD.Print(hit.Point, hit.Normal, hit.Fraction);
+            else GD.Print(hit.ShapeId);
+        }
+    }
+}
+```
+
+Queries between steps belong to the preceding step in Box2D and the
+following step in Box3D. Use zero-based query and hit indices. The
+results reflect native callback order before Iron applies its own filters
+and sorting. Shape IDs belong to the replay and may refer to deleted
+shapes. Ray and shape casts include hit geometry. Overlaps and mover
+planes provide identity only. The native mover cast does not expose its
+fraction through the query list. Box2D supplies bounds for AABB
+overlaps only. Some operations such as static-only overlaps have no
+recording hook. See `Stability.ReplayQueries.cs` for the two frame conventions.
+
+Iron's native Box2D recording format extends version 4.1 to preserve
+one-way query masks. Its reader treats old 4.1 filters as two-way.
+The managed API keeps recordings in memory.
+
+### Predicting Box2D motion
+
+Call `Box2D.BodyPredictTrajectory(body, 120, 1f / 60, impulse, offset, stopOnContact: true)`
+on the main thread between steps. Supply the RID of an enabled dynamic
+body, impulse in kg·px/s and a world-axis offset from the center of mass
+in pixels. Samples include time, transform, velocities and contact
+identities. Invalid requests return an empty array. Each call copies the
+whole space and runs up to 600 serial steps, so limit preview frequency.
+
+The copy uses native joints, materials, collision filters and current
+loads. Area effects and one-way directions stay fixed. Scripts, static
+conveyors and event delivery do not run in the preview.
+
+### Imported physics surfaces and traces
+
+`SboxScene.LoadProject` resolves local `.surface` files. When calling
+`Parse` or `Load`, pass `resolveSurface: models.ResolveSurface` and a
+`resolveSound` callback for local clips. VMAT and terrain material
+references supply surface defaults. Explicit collider settings override
+the asset. Static mesh colliders use per-face materials. Dynamic hulls
+use the first material and triggers skip physical overrides.
+
+Use the scene that owns the hit to resolve a surface during a physics tick.
+
+```csharp
+var hit = scene.Root.GetWorld3D().Trace.Ray(start, end).Run();
+if (hit.Hit && scene.GetSurface(hit.MaterialId) is { } surface)
+{
+    GD.Print(surface.Path, " friction ", surface.Friction);
+    scene.PlaySurfaceSound(hit, "FootLeft");
+}
+```
+
+Scene rays and shape casts return the 64-bit material ID. Starting
+overlaps report the attachment default. Missing clips and misses return
+null from `PlaySurfaceSound`. The sound uses the base surface when a
+child omits that event. Playback ends when the clip finishes or after
+30 seconds. Each scene resolves up to 1,024 distinct sound paths.
+
+After instantiating a packed copy, call
+`SboxScene.ApplySurfaceMaterials(collider)` for each restored collision
+shape once it has a body. Per-surface bounce thresholds, fluid drag
+and audio categories are metadata only.
+
+### Box3D mesh materials
+
+Use `Box3D.TrySetMeshMaterialSlots(instance, slots)` to assign one byte per
+source triangle of a concave polygon or two per heightmap cell, including
+holes, in row-major order. The first triangle touches the minimum X/Z
+corner. Backfaces use the same slot. Slot zero is the base material.
+Override another slot with `TrySetMeshMaterial`, inspect it with
+`TryGetMeshMaterial` or restore inheritance with `TryClearMeshMaterial`.
+A different slot map rebuilds the attachment. Replacing the shape or
+changing its face count clears the map. See `Stability.MeshMaterials3D.cs`.
+
+For a one-sided 2D terrain surface, call `Box2D.TerrainChainShapeCreate`
+with an ordered Vector2 array, then `PhysicsServer2D.BodyAddShape` on a
+static body. Order floor vertices left to right. Open chains can use a
+pair of ghost vertices to join adjacent chunks smoothly. For a closed
+path pass `loop: true`. Replace the shape RID to change the path and
+free it with `PhysicsServer2D.FreeRid` after use. Use
+`Box2D.TrySetTerrainSegmentMaterial` on the body attachment for per-edge
+friction, bounce and material IDs. Segment zero joins the first two
+vertices. Multi-hit casts return the nearest edge per attachment.
+See `Stability.TerrainChain2D.cs` for setup and cleanup.
+
+Use `Box2D.GrooveJointSetLimits` to change a wheel's signed travel range in
+pixels from the first groove endpoint toward the second. Disabling limits
+allows unbounded axial travel. `GrooveJointTryGetLimits` reads the configured
+stops. Creating the groove again restores its original limits.
+
+For finite static shapes use `Box3D.SpaceIntersectStaticPoint` or
+`Box3D.SpaceOverlapStaticShape`. `SpaceOverlapStaticAabb` returns broad-phase
+candidates, which can include padding. Use a box shape for an exact geometry
+test. Static queries skip dynamic and kinematic bodies, areas and infinite
+world boundaries.
+
+Use `BodyTrySetSimulationEnabled` on Box2D or Box3D to temporarily exclude
+a body from simulation and queries. Attachments and joints survive. Disabling
+clears transient motion and one-step forces. Use `BodyTryGetSimulationEnabled`
+to check the state. See the BodyEnabled2D and BodyEnabled3D stability tests.
+
+Use `TrySetShapeCollisionFilter` on Box2D or Box3D with a shape reference
+and a `BoxCollisionFilter` containing 64-bit category and mask bits and a
+signed group index. Read the effective filter and override flag with
+`TryGetShapeCollisionFilter`. Use `TryResetShapeCollisionFilter` to resume
+inheriting the owner filter. See the ShapeFilter2D and ShapeFilter3D tests.
+
+Use `TrySetShapeEvents` with a body shape instance and `BoxShapeEvents`
+to select contacts, hits and sensors for that attachment. Read or clear
+the override with `TryGetShapeEvents` and `TryResetShapeEvents`. Contacts
+capture their reporting flags at creation. Either participant can request
+hit reporting. See the ShapeEvents2D and ShapeEvents3D tests.
+
+Use `Box2D.BodyGetShapeInstance` or `Box3D.BodyGetShapeInstance` to get the
+shape handle for a dynamic body. Apply `TryApplyWind` or `TryApplyBuoyancy` to
+that handle each physics tick. For 2D use positions in pixels, velocities in
+pixels per second and fluid density in kg/m². For 3D use metres, metres per
+second and kg/m³. The unit normal points out of the water. Acquire a fresh
+handle after replacing the shape.
+
+## Physics joints
+
+For a 2D linear slide, allocate a RID with `PhysicsServer2D.JointCreate()` and
+call `Box2D.JointMakePrismatic(joint, anchor, axis, bodyA, bodyB)` on the main
+thread. Supply a world-space anchor in pixels and a nonzero direction. The
+axis follows body A. Body B slides along it with the initial relative angle
+locked. Omit body B to slide a single body against the world. Creation returns
+false for invalid input and leaves an existing joint intact.
+
+Use `Box2D.PrismaticJointSetLimits` and `PrismaticJointSetSpring` for signed
+stops and a spring target in pixels from the initial position. Set the motor
+speed in pixels per second and force cap in kg·px/s² with
+`PrismaticJointSetMotor`. The standard bias, maximum bias speed and maximum
+linear force parameters also apply. Read settings and motion with
+`PrismaticJointTryGetDrive`. The standard 2D joint type enum has no prismatic
+entry, so `JointGetType` returns `JointType.Max` for this native joint.
+Release the RID with `PhysicsServer2D.FreeRid(joint)` when finished.
+
+Use `Box2D.GrooveJointSetMotor` and `GrooveJointSetSpring` to drive a wheel on a
+groove. Motor speed is angular in radians per second. Use `Box3D.SliderJointSetMotor`,
+`SliderJointSetSpring` and `SliderJointSetLimits` for linear travel in metres.
+Pass an empty second body RID to `PhysicsServer2D.JointMakePin` for a fixed
+world pivot. The single body's motor rotates in the positive node direction.
+`Box2D.PinJointSetMotor` and `PinJointSetSpring` configure angular drives with
+a torque cap. Pin softness divides the initial constraint frequency by
+`1 + softness`. Use `Box2D.DistanceJointSetMotor`, `DistanceJointSetLimits`
+and `DistanceJointSetSpringForceRange` on a damped spring for a linear drive.
+Set the force range in mass times pixels per second squared. Distances use
+pixels. Disabling the spring locks the distance to the rest length.
+`Box3D.HingeJointSetMotor` and `HingeJointSetSpring` use radians and newton-metres.
+`Box3D.JointTryGetReaction` reads net constraint force and torque directly.
+
+Pins and cone-twist joints can use `Box3D.SphericalJointSetMotor` for angular
+velocity in frame A and `SphericalJointSetSpring` for a relative quaternion
+target. `SphericalJointSetFriction` sets the same motor to zero speed with a
+torque cap, replacing any previous motor target.
+
+Use the standard `SliderJoint3D` angular limits for twist about local X. Equal
+bounds fix the angle, inverted bounds free the axis and ordered bounds limit it
+in radians. A slider still constrains the other rotations. Set limit
+softness, restitution and damping independently for the angular and linear
+stops. Motion damping and softness adjust drag along and around the axis.
+Orthogonal settings adjust how quickly the pivots and axes realign. Motion
+restitution is stored for compatibility. Limit restitution controls rebound.
+
+In the editor, add a `WheelJoint3D` at the centre of the wheel. Set Node A
+to the chassis and Node B to the wheel body. Local Y is the suspension and
+steering axis and local Z is the spin axis. Both bodies and the joint need
+unit scale. The node owns its RID. Set `SpinMotorEnabled` and `SpinMotorSpeed`
+on the node and use `Box3D.WheelJointTryGetState(axle.GetRid(), out var state)`
+for telemetry. See `misc/iron/examples/wheel_stand` for a scene.
+
+For links, springs and winches use `Box3D.DistanceJointCreate`. See
+`misc/iron/box3d_distance.md` for a world anchor example and control units.
+
+For a suspension joint created directly through the physics server, create a wheel from two distinct body RIDs and two
+rigid local frames. Chassis frame X is the suspension and steering axis. Wheel
+frame Z is the spin axis. The frame origins coincide at rest. For a vehicle
+with vertical suspension, rotate both local frames so X points up in world
+space. The following assumes the bodies have matching initial orientations.
+
+```csharp
+var axes = new Basis(Vector3.Back, Mathf.Pi / 2);
+var joint = Box3D.WheelJointCreate(chassis, new Transform3D(axes, mount),
+    wheel, new Transform3D(axes, Vector3.Zero));
+if (!joint.IsValid) throw new System.InvalidOperationException("Invalid wheel joint");
+Box3D.WheelJointSetSuspension(joint, true, 4, 0.8f);
+Box3D.WheelJointSetSuspensionLimits(joint, true, -0.2f, 0.2f);
+Box3D.WheelJointSetSteeringLimits(joint, true, -0.5f, 0.5f);
+Box3D.WheelJointSetSteering(joint, true, 0.25f, 5, 0.9f, 60);
+Box3D.WheelJointSetSpinMotor(joint, true, 8, 30);
+```
+
+Call these methods on the main thread outside a physics step. Suspension travel
+is measured in metres, spring rates in Hz, angles in radians, motor speed in
+radians per second and torque in newton-metres. Connected bodies start with
+mutual collisions disabled. Use `Box3D.WheelJointTryGetState(joint, out var state)`
+to read settings, actual spin speed, steering angle and motor torques. Settings
+persist when either body leaves its space. Live readings require both bodies
+in the same space. Release the joint with `PhysicsServer3D.FreeRid(joint)`.
+
+Use `Box3D.BodySetContactsReportedDepthThreshold(body, metres)` to filter shallow
+contacts from direct body state reports. Zero restores all reports. The threshold
+does not affect the collision response or contact hit events.
+
+Both servers expose `JointSetEventThresholds` and `SpaceGetJointEvents` for native
+joint reactions. Call these from the main thread between physics steps. A zero
+threshold requests every awake joint step and `float.MaxValue` disables a threshold.
+The returned snapshot contains the joint RID and final reactions for that step.
+A peak in an earlier substep can trigger an event even when the final reaction
+is lower. Set thresholds again after replacing a 2D joint. The 3D generic 6DOF
+solver is separate and does not emit native joint events.
+
 ## Layout
 
 | Path | What it is |
@@ -20,6 +1757,11 @@ its scons options keep the historical name `mono`.
 | `thirdparty/` | The `hostfxr` header and the Android cryptography jar. |
 
 ## Building
+
+Install a stable .NET 11 SDK (11.0.101 or later in the 11.0 series).
+The repository's `global.json` selects the latest installed 11.0 feature band
+for the engine, the Borealis renderer and test commands run from the root.
+Run `dotnet --version` from the root to check which SDK will build Iron.
 
 Build the engine with scons (the module is on by default), then generate the glue and
 build the assemblies. The editor binary is needed for the glue, and `bin/` must be
@@ -37,7 +1779,7 @@ python3 modules/mono/build_scripts/build_assemblies.py --godot-output-dir bin \
 `GodotSharp`, `Godot.NET.Sdk`, `Godot.SourceGenerators` and `GodotTools`; add
 `--werror` to treat warnings as errors in the `GodotSharp` solution (the Iron libraries and the
 glue; the SDK and `GodotTools` builds ignore it) and `--no-documentation` to skip the XML docs.
-Packages carry the version in `SdkPackageVersions.props` (`4.8.0-rc`). A project
+Packages carry the version in `SdkPackageVersions.props` (`4.8.0-iron.0.2.0`). The Iron suffix keeps the local packages separate from upstream Godot in NuGet caches. A project
 that fails restore with NU1202 reads a stale cached copy of that version: use a
 clean `NUGET_PACKAGES` folder or run `dotnet nuget locals global-packages --clear`.
 The editor and `iron build` remove such a stale copy themselves: before they restore they compare
@@ -536,6 +2278,8 @@ Trust model, honestly: a self-signed certificate encrypts but proves nothing unl
 
 ## Networking: host changes, lobby discovery and lip sync
 
+**Host timeout.** A client measures silence at the start of the network poll and records the completion of incoming host callbacks. This lets a slow client resume after a blocking handler without immediately electing a new host. A blocked host can still stop sending heartbeats. Set `Networking.HostTimeout` above the longest expected host stall. The session integration test uses the default ten seconds, while `--host-loss` uses three seconds to exercise recovery.
+
 **Host migration fixes (s&box review).** Reviewed against Iron's direct successor handoff (tests in `MigrationTests.cs`; the list is also in `NetworkSystem.Migration.cs`). Ported because the bug can happen here: `aa1b4067` (ownership only moves forward: a successor that took ownership of an object after the leaving host wrote its snapshot keeps it, `NetworkObject.IsOwnershipAheadOf`), `29163308` and `14ecf7ef` (a host that is handing over refuses newcomers with "The lobby is changing host", instead of welcoming a player into a session about to close that the successor never heard of) and `c6ee240c` (a join snapshot asks `INetworkVisible` once per object, so what the joiner was told and what the host sends it cannot disagree). Not applicable, with the reason: `dd0e73d8` (a peer ahead of the host's ownership version: every ownership change goes through the host, and the host's create message resets a client after a handoff), `eb291edd` (collections are sent whole by polling and every snapshot path captures first, also for dormant objects: a test shows a change made while dormant is in the join snapshot), `e4d33aa5` (the delta sequence is one counter per system that never resets) and `473fb06d` (`StartHost` is synchronous, there is no lobby answer that can arrive during a scene load). A successor lists the game's lobby data (`LobbyConfig.Data` and `Networking.SetData`, which live in the replicated lobby table) in its LAN reply and directory entry, and a successor that listens before it is host (`BecomingHost`) answers a `Hello` with "changing host, try again" instead of leaving it unanswered.
 
 **`LobbyConfig.AutoSwitchToBestHost`.** s&box marks its flag obsolete ("the host only changes when the current host leaves"); Iron implements the behaviour its name promises. The host measures every player's link (`Connection.Stats`: ping plus 10 ms per percent of packet loss). A player with a host migration port whose score stays at most half of the median, and at least 50 ms below it, for `AutoSwitchDelay` seconds (default 30) gets the game through the normal handoff, and the old host reconnects as a new player (new connection id, its objects follow their `NetworkOrphaned` mode). Honest limit: a star topology only sees each player's link to the host, so "best" means the player whose link to the current host is clearly better than most; it never triggers with fewer than two players besides the host, on transports that do not measure latency, or in dedicated, encrypted or `DestroyWhenHostLeaves` lobbies. The option rides along in the handoff, so the new host keeps it, but the new host does not switch again (from its side the old host would look best and the game would bounce back); the hold ends when that host hands the game over. The wire protocol is 9.
@@ -546,7 +2290,17 @@ Trust model, honestly: a self-signed certificate encrypts but proves nothing unl
 
 ## Tests
 
-Install the .NET 11 SDK first. Run the harnesses from the repository root. The Python runners take
+Run the harnesses from the repository root with the stable .NET 11 SDK.
+The hot reload, mounting and networking suites run directly on a clean checkout.
+For the native dependency tests, generate SDK metadata first if you haven't
+built the managed assemblies yet.
+
+```sh
+python3 modules/mono/build_scripts/build_assemblies.py --generate-sdk-metadata-only
+```
+
+The source generator tests also need the generated GodotSharp glue (see Building).
+The Python runners take
 `--engine <binary>`; without it they use `$IRON_ENGINE`, else the newest `bin/iron.*.editor*.mono` (the
 shared default is `misc/iron/engine_defaults.py`). The macOS-only packaging and new-project smoke scripts
 still need `--engine`.
@@ -582,10 +2336,10 @@ The console harnesses print a PASS marker. Be careful with arguments: the
 | One compiler per project (the editor builds, the games it runs only apply what it sends over the debugger channel; two games; a compile error; a game without an editor; asserts one compilation per save; prints `HRS_TEST_PASS`) | `python3 misc/iron/test_hot_reload_shared.py --engine bin/<editor binary>.mono [--instances N]` |
 | iOS package restore (any OS, needs network) | `python3 misc/iron/check_ios_dotnet_restore.py` |
 | Exposure smoke (every engine class has a C# type, every Iron subsystem is reachable; the windowed run needs `xvfb-run`) | `python3 misc/iron/smoke/exposure/run.py --engine bin/<editor binary>.mono` |
-| Native dependency analyzer, export manifest and optimization | `dotnet run -c Release --project misc/iron/native_dependency_tests` (prints four `*_PASS` lines; needs `modules/mono/SdkPackageVersions.props` and `Godot.SourceGenerators/Generated`, both written by the `csharp` assembly build) |
+| Native dependency analyzer, export manifest and optimization | `dotnet run -c Release --project misc/iron/native_dependency_tests` (prints four `*_PASS` lines; needs `modules/mono/SdkPackageVersions.props` and `Godot.SourceGenerators/Generated`, both written by `--generate-sdk-metadata-only` or the assembly build) |
 | Reload source, pump and build watcher | `dotnet run -c Release --project modules/mono/tests/hotreload/SourceTests` (prints `ALL PASS`; the Watcher checks start real `dotnet build` processes) |
 | Occluder sidedness (renders, needs a display and the `csharp` build next to the binary) | `xvfb-run -a python3 modules/raycast/tests/run_sidedness.py --engine bin/<editor binary>.mono` |
-| Physics binding types and the Box2D shape-pair test (prints `IRON_SHAPE_PAIR_PASS`) | `cmake -S misc/iron/physics_tests -B /tmp/iron-physics-tests -DIRON_GODOT_CPP_BUILD=bin/iron-physics/<platform>-<arch>-<precision>/godot-cpp && cmake --build /tmp/iron-physics-tests && ctest --test-dir /tmp/iron-physics-tests --output-on-failure` |
+| Physics binding types and the Box2D shape-pair test (prints `IRON_SHAPE_PAIR_PASS`) | `cmake -S misc/iron/physics_tests -B /tmp/iron-physics-tests -DIRON_GODOT_CPP_BUILD=bin/iron-physics/<platform>-<arch>-<precision>/physics-bindings && cmake --build /tmp/iron-physics-tests && ctest --test-dir /tmp/iron-physics-tests --output-on-failure` |
 | Missing-assembly handling | `python3 misc/iron/test_missing_mono_assemblies.py --engine bin/<editor binary>.mono` |
 
 The engine's own doctest suite (`bin/<editor binary>.mono --headless --test`)

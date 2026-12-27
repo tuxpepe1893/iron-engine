@@ -52,31 +52,47 @@ void RendererCameraAttributes::camera_attributes_free(RID p_rid) {
 	camera_attributes_owner.free(p_rid);
 }
 
-// Keep these entry points for serialized resources and RenderingServer callers.
-void RendererCameraAttributes::camera_attributes_set_dof_blur_quality(RSE::DOFBlurQuality, bool) {
+void RendererCameraAttributes::camera_attributes_set_dof_blur_quality(RSE::DOFBlurQuality p_quality, bool p_use_jitter) {
+	ERR_FAIL_COND(p_quality < RSE::DOF_BLUR_QUALITY_VERY_LOW || p_quality > RSE::DOF_BLUR_QUALITY_HIGH);
+	blur_quality = p_quality;
+	blur_jitter = p_use_jitter;
 }
 
-void RendererCameraAttributes::camera_attributes_set_dof_blur_bokeh_shape(RSE::DOFBokehShape) {
+void RendererCameraAttributes::camera_attributes_set_dof_blur_bokeh_shape(RSE::DOFBokehShape p_shape) {
+	ERR_FAIL_COND(p_shape < RSE::DOF_BOKEH_BOX || p_shape > RSE::DOF_BOKEH_CIRCLE);
+	bokeh_shape = p_shape;
 }
 
-void RendererCameraAttributes::camera_attributes_set_dof_blur(RID p_camera_attributes, bool p_far_enable, float, float, bool p_near_enable, float, float, float) {
-	ERR_FAIL_NULL(camera_attributes_owner.get_or_null(p_camera_attributes));
-#ifdef DEBUG_ENABLED
-	if (p_far_enable || p_near_enable) {
-		WARN_PRINT_ONCE_ED("Depth of field blur is not supported by the renderer.");
+void RendererCameraAttributes::camera_attributes_set_dof_blur(RID p_camera_attributes, bool p_far_enable, float p_far, float p_far_transition, bool p_near_enable, float p_near, float p_near_transition, float p_amount) {
+	CameraAttributes *settings = camera_attributes_owner.get_or_null(p_camera_attributes);
+	ERR_FAIL_NULL(settings);
+	settings->blur_near = p_near_enable;
+	settings->blur_far = p_far_enable;
+	settings->near_distance = p_near;
+	settings->far_distance = p_far;
+	settings->near_transition = p_near_transition;
+	settings->far_transition = p_far_transition;
+	settings->amount = MAX(p_amount, 0.0f);
+}
+
+void RendererCameraAttributes::camera_attributes_set_exposure(RID p_camera_attributes, float p_multiplier, float p_normalization) {
+	CameraAttributes *settings = camera_attributes_owner.get_or_null(p_camera_attributes);
+	ERR_FAIL_NULL(settings);
+	ERR_FAIL_COND(!Math::is_finite(p_multiplier) || !Math::is_finite(p_normalization));
+	settings->multiplier = MAX(0.0f, p_multiplier);
+	settings->normalization = MAX(0.0f, p_normalization);
+}
+
+void RendererCameraAttributes::camera_attributes_set_auto_exposure(RID p_camera_attributes, bool p_enable, float p_min, float p_max, float p_speed, float p_scale) {
+	CameraAttributes *settings = camera_attributes_owner.get_or_null(p_camera_attributes);
+	ERR_FAIL_NULL(settings);
+	ERR_FAIL_COND(!Math::is_finite(p_min) || !Math::is_finite(p_max) || !Math::is_finite(p_speed) || !Math::is_finite(p_scale));
+	if (settings->automatic != p_enable) {
+		settings->revision++;
 	}
-#endif
-}
-
-void RendererCameraAttributes::camera_attributes_set_exposure(RID p_camera_attributes, float, float) {
-	ERR_FAIL_NULL(camera_attributes_owner.get_or_null(p_camera_attributes));
-}
-
-void RendererCameraAttributes::camera_attributes_set_auto_exposure(RID p_camera_attributes, bool p_enable, float, float, float, float) {
-	ERR_FAIL_NULL(camera_attributes_owner.get_or_null(p_camera_attributes));
-#ifdef DEBUG_ENABLED
-	if (p_enable) {
-		WARN_PRINT_ONCE_ED("Auto-exposure is not supported by the renderer.");
-	}
-#endif
+	settings->automatic = p_enable;
+	settings->min_luminance = MAX(0.0001f, p_min);
+	settings->max_luminance = MAX(settings->min_luminance, p_max);
+	settings->speed = MAX(0.0f, p_speed);
+	settings->scale = MAX(0.0f, p_scale);
 }

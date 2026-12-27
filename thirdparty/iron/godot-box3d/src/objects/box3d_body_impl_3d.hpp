@@ -43,6 +43,8 @@ public:
 	// to scripts and to Godot core's move_and_slide(); reused for the object's lifetime.
 	Box3DPhysicsDirectBodyState3D* get_direct_state_or_null();
 
+	uint32_t user_flags = 0;
+
 	BodyMode get_mode() const { return mode; }
 
 	real_t get_collision_priority() const { return collision_priority; }
@@ -81,11 +83,21 @@ public:
 
 	real_t get_bounce() const { return bounce; }
 
-	void set_bounce(real_t p_bounce) { bounce = p_bounce; }
+	void set_bounce(real_t p_bounce) {
+		if (Math::is_finite(float(p_bounce)) && bounce != p_bounce) {
+			bounce = p_bounce;
+			_refresh_inherited_surfaces();
+		}
+	}
 
 	real_t get_friction() const { return friction; }
 
-	void set_friction(real_t p_friction) { friction = p_friction; }
+	void set_friction(real_t p_friction) {
+		if (Math::is_finite(float(p_friction)) && friction != p_friction) {
+			friction = p_friction;
+			_refresh_inherited_surfaces();
+		}
+	}
 
 	real_t get_angular_damping() const { return angular_damping; }
 
@@ -129,6 +141,14 @@ public:
 
 	void set_ccd_enabled(bool p_enabled);
 
+	bool is_simulation_enabled() const { return simulation_enabled; }
+	void set_simulation_enabled(bool p_enabled);
+
+	void set_collision_tuning(float p_safety_factor, bool p_allow_fast_rotation, bool p_enable_contact_recycling);
+	float get_safety_factor() const;
+	bool is_fast_rotation_allowed() const;
+	bool is_contact_recycling_enabled() const;
+
 	void set_axis_lock(PhysicsServer3D::BodyAxis p_axis, bool p_lock);
 
 	bool get_axis_lock(PhysicsServer3D::BodyAxis p_axis) const;
@@ -164,6 +184,19 @@ public:
 	// Called before b3World_Step to apply transient and constant force accumulators when
 	// standard force integration is enabled, then clear the transient accumulators.
 	Vector3 get_velocity_at_point(const Vector3 &p_point) const;
+	// A successful explicit velocity target supersedes queued animation targets.
+	void accept_target_velocity() {
+		kinematic_target_pending = false;
+		target_driven = false;
+		initial_linear_velocity = get_linear_velocity();
+		initial_angular_velocity = get_angular_velocity();
+	}
+
+	void clear_applied_forces() {
+		applied_force = Vector3();
+		applied_torque = Vector3();
+	}
+
 	void pre_step();
 
 	bool needs_state_sync() const { return state_sync_pending; }
@@ -182,6 +215,9 @@ public:
 	const Callable& get_force_integration_callback() const { return force_integration_callback; }
 
 	const Variant& get_force_integration_userdata() const { return force_integration_userdata; }
+
+	real_t get_contact_depth_threshold() const { return contact_depth_threshold; }
+	void set_contact_depth_threshold(real_t p_threshold) { contact_depth_threshold = p_threshold; }
 
 	int32_t get_max_contacts_reported() const { return max_contacts_reported; }
 
@@ -248,6 +284,11 @@ private:
 	bool use_world_sleep_thresholds = true;
 	bool sleep_enabled = true;
 	bool ccd_enabled = false;
+	// Match b3DefaultBodyDef for attachments configured before entering a space.
+	float safety_factor = 0.5f;
+	bool allow_fast_rotation = false;
+	bool simulation_enabled = true;
+	bool enable_contact_recycling = true;
 	bool omit_force_integration = false;
 
 	Vector3 initial_linear_velocity;
@@ -279,6 +320,7 @@ private:
 	Variant force_integration_userdata;
 
 	int32_t max_contacts_reported = 0;
+	real_t contact_depth_threshold = 0.0;
 
 	LocalVector<Box3DContactPoint3D> contacts;
 	// Reused every step so contact polling does not allocate in the physics loop.

@@ -72,29 +72,33 @@ Patches:
 ## borealis
 
 - Upstream: https://github.com/Facepunch/sbox-public
-- Version: git (342a97b8154ea6bd6dbb1aad52479cecc5b68201, 2026)
+- Version: git (41ce7bedca9922b0288e453a1417ac3488b30758, 2026)
 - License: MIT (Facepunch Studios Ltd); third-party code inside, see `COPYRIGHT.txt`
 
 Used by `drivers/borealis` as the 3D renderer. Keeps upstream-relative paths, so `ContentFiles.FindGame(thirdparty/borealis/game)` works.
 
 Files extracted from upstream source:
 
-- `engine/{Borealis,Borealis.Vulkan,Borealis.Slang,Borealis.Backend,Borealis.Source2}/` (C# sources and csproj files), without
+- `engine/{Borealis,Borealis.Vulkan,Borealis.Slang,Borealis.Backend,Borealis.Content,Borealis.Drawing,Borealis.Shaders,Borealis.ShaderRuntime,Borealis.Source2}/` (C# sources and csproj files), without
   `engine/Borealis/{AGENTS,CLAUDE}.md` and `engine/Borealis.Source2/Compression/VfxDictionary.zdict` (Valve's vfx Zstandard
   dictionary, only needed to read compiled `.shader_c`)
 - `engine/Sandbox.System/`: a slim project, same assembly name, no NuGet packages. 59 upstream `.cs` files (math structs, Color,
   StringToken, JobDispatcher, RealTime, MathX and what they need) plus `IronStubs.cs`, which is not upstream (logger, editor
   attribute markers, Humanizer's metric formatter, `InternalsVisibleTo`)
-- `game/core/shaders/`, trimmed to the 110 files the renderer opens (the `*.shader.meta` files only hold a guid the loader never reads). See "Licence trim" below.
+- `game/core/shaders/`, trimmed to the 113 files the renderer opens (the `*.shader.meta` files only hold a guid the loader never reads). See "Licence trim" below.
 - `game/thirdpartylegalnotices/licenses/{vulkan-headers,xxhash}` and, added by Iron, `{glslang,meshoptimizer,zstd}` (see COPYRIGHT.txt)
 - `LICENSE.md`
 
 The 25 shader files from Source 2 that carried a Valve Corporation copyright header (all in `game/core/shaders`) are removed (`git rm`, none is loaded by the renderer); Iron's own MIT replacements are in `drivers/borealis/shaders` (`iron_vertex_color.shader`, `iron_sky_panorama.shader`). AMD FSR1 (`passes/frame/ffx/*`, `fsr1_easu.shader`, `fsr1_rcas.shader`) is removed: its headers were AMD's beta-licensed 20210426 revision and nothing in the renderer uses it (`ShaderAliases.cs` no longer maps its names, `TemporalUpscaler.cs`, the FSR3/DLSS wrapper for a native library Iron never ships, is gone and so is the FidelityFX licence text; AMD's MIT 20210629 release could be vendored again if upscaling is wanted).
-The Slang native libraries are not vendored: `misc/scripts/install_slang.py` downloads Slang 2026.14.1 into `thirdparty/slang/<platform>/`.
+The Slang native libraries are not vendored: `misc/scripts/install_slang.py` downloads Slang 2026.24.2 into `thirdparty/slang/<platform>/`.
 
 Four vendored shaders (`game/core/shaders/sbox/gpu_driven.slangh`, `hiz.slangh`, `shadows/projected_shadow.slangh` and `shadows/projected_shadow_cube.slangh`) carry upstream's line "Copyright (c) Facepunch. All Rights Reserved." They are Facepunch's own files, distributed by Facepunch in sbox-public under its MIT `LICENSE.md` (vendored as `thirdparty/borealis/LICENSE.md`), which covers them. Their headers are unchanged.
 
-Patches (apply in order with `git apply` from the repository root; each is also a commit):
+Iron uses the stock depth-only shader with its default parameters when the compiled Source 2 depth material is absent. A compiled material supplied with content takes precedence.
+
+Iron accepts signed directional light colors in `SceneLighting.cs` so that negative directional lights reach the lighting pass. Black still disables a light.
+
+The following historical patches document Iron’s changes on 342a97b8. The 41ce7bed sync merges them into the reorganized sources. Shader aliases now live in Borealis.Shaders and surface render state in Borealis.ShaderRuntime. Offline compilation writes runtime archives. Keep the retry loop in SurfaceShaders on the runtime compilation path and resolve the Windows Slang backend relative to the library path.
 
 - `0001-internals-visible-to-iron.patch`: `InternalsVisibleTo` for `Iron.Borealis` and `Iron.Borealis.Tests`
 - `0002-cache-root-override.patch`: `EngineFolders.CacheRoot` replaces `<game>/.source2` for the shader and pass caches
@@ -113,6 +117,7 @@ Patches (apply in order with `git apply` from the repository root; each is also 
 - `0015-standard-sampler-and-blend.patch`: `standard.shader` replaces 0012's `F_IRON_TEXTURE_FILTER` by `IronSampler` (a bindless sampler slot plus one, set by the host per filter and repeat, used for every texture the shader samples, no extra shader combos) and gets `IronSubtractBlend` / `IronMultiplyBlend` fields that select `BlendMode.Subtract` / `Multiply`
 - `0016-wireframe-material-colour.patch`: the wireframe tools pass keeps each draw's own pixel shader (lines in the material's colour) instead of the tools stage's constant white
 - `0017-warn-unknown-material-variable.patch`: `BackendDevice.SetValueOnMaterial`, `SetIntOnMaterial`, `SetTextureOnMaterial` and `SetOnMaterial` write a line to stderr, once per shader and name, when a surface material's shader has no variable of that name (the value was dropped silently)
+- `0019-decal-receivers.patch`: carries receiver layers and depth fading into clustered decals, uses Godot ORM channel order, and fades emission with coverage. Apply this zero-context patch with `git apply --unidiff-zero`
 - `0018-remove-unused-sources.patch`: removes what nothing in Iron reaches: `Borealis.Backend/Upscalers/TemporalUpscaler.cs` (FSR3/DLSS P/Invoke wrapper), `Borealis.Source2/World/EntityLump.cs` (entity lump and `MapEntity` reader), `Borealis.Source2/Sounds/SoundResource.cs`, `Borealis.Backend/OwnedMaterial.cs`, the `fsr1_easu` / `fsr1_rcas` aliases in `ShaderAliases.cs` and `game/thirdpartylegalnotices/licenses/fidelityfx-sdk` (no FidelityFX code remains)
 
 
@@ -931,7 +936,7 @@ Files extracted from upstream source:
 ## quickjs
 
 - Upstream: https://github.com/quickjs-ng/quickjs (QuickJS-ng)
-- Version: v0.18.0 (d7215b0ad3fc2c562e8317fd9bca058fd4863804)
+- Version: v0.19.0 (1be9d97be830a174ac53ff64fa3d819d264c62df)
 - License: MIT
 
 Used by `modules/panorama` (Panorama UI layouts) as the JavaScript runtime.
@@ -1239,10 +1244,14 @@ Files extracted from upstream source:
 - `CMakeLists.txt`
 - `LICENSE`
 
+Iron's local fixes include using the joint frame orientation when measuring
+prismatic and wheel separation in `src/joint.c`. Keep the vertical groove
+regression in `misc/iron/stability/Stability.Wheel.cs` when updating Box2D.
+
 ### box3d
 
 - Upstream: https://github.com/erincatto/box3d
-- Version: git (c49bcc63b0a4adabab43042cdcafd6cf9d5cedf3)
+- Version: git (804557eb957ae77454c33f09b34a23bd4ffb0708)
 - License: MIT
 
 Files extracted from upstream source:
@@ -1250,6 +1259,17 @@ Files extracted from upstream source:
 - `include/`, `src/`, `shared/`, `test/`
 - `CMakeLists.txt`
 - `LICENSE`
+
+Iron's local changes in `src/joint.c` measure prismatic and wheel separation in
+both directions perpendicular to the joint axis and angular separation between
+the joint frames. Retain `TestJointFrameSeparation` in `test/test_joint.c` and
+`misc/iron/stability/Stability.JointInspection3D.cs` when updating Box3D.
+
+Iron's per-space material overrides use the context callbacks in
+`src/physics_world.c` and `src/physics_world.h`. When changing callbacks,
+invalidate recycled contacts before the next step so both active and sleeping
+pairs pick up the new rules on their next update. Keep the regression in
+`misc/iron/stability/Stability.MaterialPairs3D.cs` when updating Box3D.
 
 ### godot-box2d
 
@@ -1276,12 +1296,12 @@ Files extracted from upstream source:
 ### godot-cpp
 
 - Upstream: https://github.com/godotengine/godot-cpp
-- Version: git (8f5fd84de8d5f533c5f72bb438e9e5cb8b029137)
+- Version: git (7d69bf214ce5f4bd2a75ce9047f606bdd536e679)
 - License: MIT
 
 Files extracted from upstream source:
 
-- `include/`, `src/`, `gdextension/`, `cmake/`, `natvis/`
+- `include/`, `src/`, `gdextension/gdextension_interface.json`, `cmake/`, `natvis/`
 - `CMakeLists.txt`, `binding_generator.py`, `build_profile.py`,
   `doc_source_generator.py`, `make_interface_header.py`
 - `LICENSE.md`

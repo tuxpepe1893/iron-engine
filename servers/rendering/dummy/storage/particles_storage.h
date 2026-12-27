@@ -97,6 +97,12 @@ public:
 
 	/* PARTICLES COLLISION */
 
+	virtual AABB particles_collision_get_aabb(RID p_collision) const override { return AABB(); }
+	virtual void particles_collision_set_instance_transform(RID p_instance, const Transform3D &p_transform) override {}
+	virtual void particles_collision_remove_instance(RID p_instance) override {}
+	virtual void particles_add_collision(RID p_particles, RID p_instance, RID p_collision, uint32_t p_layers) override {}
+	virtual void particles_remove_collision(RID p_particles, RID p_instance) override {}
+
 	virtual RID particles_collision_allocate() override { return RID(); }
 	virtual void particles_collision_initialize(RID p_rid) override {}
 	virtual void particles_collision_free(RID p_rid) override {}

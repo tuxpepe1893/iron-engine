@@ -16,6 +16,11 @@ b3JointId Box3DHingeJointImpl3D::_create_joint_id(b3WorldId p_world_id, b3BodyId
 	def.base.bodyIdB = p_body_b;
 	def.base.localFrameA = p_local_frame_a;
 	def.base.localFrameB = p_local_frame_b;
+	def.enableSpring = enable_spring;
+	def.targetAngle = spring_target;
+	def.hertz = spring_hertz;
+	def.dampingRatio = spring_damping_ratio;
+	def.maxSpringTorque = spring_max_torque;
 	def.enableLimit = use_limit;
 	def.lowerAngle = (float)limit_lower;
 	def.upperAngle = (float)limit_upper;
@@ -24,6 +29,9 @@ b3JointId Box3DHingeJointImpl3D::_create_joint_id(b3WorldId p_world_id, b3BodyId
 	def.maxMotorTorque = (float)motor_max_impulse;
 
 	const b3JointId new_joint_id = b3CreateRevoluteJoint(p_world_id, &def);
+	if (B3_IS_NON_NULL(new_joint_id) && (bias != real_t(0.3) || limit_bias != real_t(0.3) || limit_softness != real_t(0.9) || limit_relaxation != 1)) {
+		_apply_tuning(new_joint_id);
+	}
 	return new_joint_id;
 }
 
@@ -51,10 +59,17 @@ real_t Box3DHingeJointImpl3D::get_param(Param p_param) const {
 }
 
 void Box3DHingeJointImpl3D::set_param(Param p_param, real_t p_value) {
+	ERR_FAIL_COND(!Math::is_finite(p_value));
 	switch (p_param) {
 		case PhysicsServer3D::HINGE_JOINT_BIAS:
+			ERR_FAIL_COND(p_value < 0 || p_value > 1);
+			if (bias == p_value) {
+				return;
+			}
 			bias = p_value;
-			WARN_PRINT_ONCE("Box3D: HingeJoint3D's BIAS parameter has no Box3D equivalent and is ignored.");
+			if (has_joint_id()) {
+				_apply_tuning(get_joint_id());
+			}
 			break;
 		case PhysicsServer3D::HINGE_JOINT_LIMIT_UPPER:
 			limit_upper = p_value;
@@ -65,22 +80,41 @@ void Box3DHingeJointImpl3D::set_param(Param p_param, real_t p_value) {
 			_apply_limit();
 			break;
 		case PhysicsServer3D::HINGE_JOINT_LIMIT_BIAS:
+			ERR_FAIL_COND(p_value < 0 || p_value > 1);
+			if (limit_bias == p_value) {
+				return;
+			}
 			limit_bias = p_value;
-			WARN_PRINT_ONCE("Box3D: HingeJoint3D's LIMIT_BIAS parameter has no Box3D equivalent and is ignored.");
+			if (has_joint_id()) {
+				_apply_tuning(get_joint_id());
+			}
 			break;
 		case PhysicsServer3D::HINGE_JOINT_LIMIT_SOFTNESS:
+			ERR_FAIL_COND(p_value < 0 || p_value > 16);
+			if (limit_softness == p_value) {
+				return;
+			}
 			limit_softness = p_value;
-			WARN_PRINT_ONCE("Box3D: HingeJoint3D's LIMIT_SOFTNESS parameter has no Box3D equivalent and is ignored.");
+			if (has_joint_id()) {
+				_apply_tuning(get_joint_id());
+			}
 			break;
 		case PhysicsServer3D::HINGE_JOINT_LIMIT_RELAXATION:
+			ERR_FAIL_COND(p_value < 0 || p_value > 16);
+			if (limit_relaxation == p_value) {
+				return;
+			}
 			limit_relaxation = p_value;
-			WARN_PRINT_ONCE("Box3D: HingeJoint3D's LIMIT_RELAXATION parameter has no Box3D equivalent and is ignored.");
+			if (has_joint_id()) {
+				_apply_tuning(get_joint_id());
+			}
 			break;
 		case PhysicsServer3D::HINGE_JOINT_MOTOR_TARGET_VELOCITY:
 			motor_target_velocity = p_value;
 			_apply_motor();
 			break;
 		case PhysicsServer3D::HINGE_JOINT_MOTOR_MAX_IMPULSE:
+			ERR_FAIL_COND(p_value < 0);
 			motor_max_impulse = p_value;
 			_apply_motor();
 			break;
@@ -104,24 +138,28 @@ void Box3DHingeJointImpl3D::set_flag(Flag p_flag, bool p_enabled) {
 	switch (p_flag) {
 		case PhysicsServer3D::HINGE_JOINT_FLAG_USE_LIMIT:
 			use_limit = p_enabled;
-			if (has_joint_id()) {
-				b3RevoluteJoint_EnableLimit(get_joint_id(), use_limit);
-			}
+			_apply_limit();
 			break;
 		case PhysicsServer3D::HINGE_JOINT_FLAG_ENABLE_MOTOR:
 			enable_motor = p_enabled;
-			if (has_joint_id()) {
-				b3RevoluteJoint_EnableMotor(get_joint_id(), enable_motor);
-			}
+			_apply_motor();
 			break;
 		default:
 			break;
 	}
 }
 
+void Box3DHingeJointImpl3D::_apply_tuning(b3JointId p_id) const {
+	// HingeJoint3D defaults map to unit scales, preserving Box3D's native response.
+	b3RevoluteJoint_SetTuning(p_id, (float)bias / 0.3f, (float)limit_bias / 0.3f,
+			(float)limit_softness / 0.9f, (float)limit_relaxation);
+}
+
 void Box3DHingeJointImpl3D::_apply_limit() {
 	if (has_joint_id()) {
 		b3RevoluteJoint_SetLimits(get_joint_id(), (float)limit_lower, (float)limit_upper);
+		b3RevoluteJoint_EnableLimit(get_joint_id(), use_limit);
+		b3Joint_WakeBodies(get_joint_id());
 	}
 }
 
@@ -129,5 +167,62 @@ void Box3DHingeJointImpl3D::_apply_motor() {
 	if (has_joint_id()) {
 		b3RevoluteJoint_SetMotorSpeed(get_joint_id(), (float)motor_target_velocity);
 		b3RevoluteJoint_SetMaxMotorTorque(get_joint_id(), (float)motor_max_impulse);
+		b3RevoluteJoint_EnableMotor(get_joint_id(), enable_motor);
+		b3Joint_WakeBodies(get_joint_id());
 	}
+}
+
+void Box3DHingeJointImpl3D::set_motor(bool p_enabled, real_t p_speed, real_t p_max_torque) {
+	enable_motor = p_enabled;
+	motor_target_velocity = p_speed;
+	// Preserve the adapter's existing mapping of MOTOR_MAX_IMPULSE to native torque.
+	motor_max_impulse = p_max_torque;
+	_apply_motor();
+}
+
+void Box3DHingeJointImpl3D::set_spring(bool p_enabled, real_t p_target, real_t p_hertz, real_t p_damping_ratio, real_t p_max_torque) {
+	enable_spring = p_enabled;
+	spring_target = p_target;
+	spring_hertz = p_hertz;
+	spring_damping_ratio = p_damping_ratio;
+	spring_max_torque = p_max_torque;
+	if (has_joint_id()) {
+		const b3JointId id = get_joint_id();
+		b3RevoluteJoint_SetTargetAngle(id, spring_target);
+		b3RevoluteJoint_SetSpringHertz(id, spring_hertz);
+		b3RevoluteJoint_SetSpringDampingRatio(id, spring_damping_ratio);
+		b3RevoluteJoint_SetMaxSpringTorque(id, spring_max_torque);
+		b3RevoluteJoint_EnableSpring(id, enable_spring);
+		b3Joint_WakeBodies(id);
+	}
+}
+
+Dictionary Box3DHingeJointImpl3D::get_drive() const {
+	const bool live = has_joint_id();
+	const b3JointId id = get_joint_id();
+	Dictionary result;
+	result["live"] = live;
+	result["motor_enabled"] = live ? b3RevoluteJoint_IsMotorEnabled(id) : enable_motor;
+	result["motor_speed"] = live ? b3RevoluteJoint_GetMotorSpeed(id) : motor_target_velocity;
+	result["max_motor_torque"] = live ? b3RevoluteJoint_GetMaxMotorTorque(id) : motor_max_impulse;
+	result["spring_enabled"] = live ? b3RevoluteJoint_IsSpringEnabled(id) : enable_spring;
+	result["target_angle"] = live ? b3RevoluteJoint_GetTargetAngle(id) : spring_target;
+	result["spring_hertz"] = live ? b3RevoluteJoint_GetSpringHertz(id) : spring_hertz;
+	result["spring_damping_ratio"] = live ? b3RevoluteJoint_GetSpringDampingRatio(id) : spring_damping_ratio;
+	result["max_spring_torque"] = live ? b3RevoluteJoint_GetMaxSpringTorque(id) : spring_max_torque;
+	result["limits_enabled"] = live ? b3RevoluteJoint_IsLimitEnabled(id) : use_limit;
+	// Report the effective bounds, matching b3CreateRevoluteJoint during detachment.
+	const real_t bound = 0.99f * B3_PI;
+	result["lower_limit"] = live ? b3RevoluteJoint_GetLowerLimit(id) : CLAMP(MIN(limit_lower, limit_upper), -bound, bound);
+	result["upper_limit"] = live ? b3RevoluteJoint_GetUpperLimit(id) : CLAMP(MAX(limit_lower, limit_upper), -bound, bound);
+	if (live) {
+		const b3BodyId a = b3Joint_GetBodyA(id);
+		const b3BodyId b = b3Joint_GetBodyB(id);
+		const b3Quat frame = b3MulQuat(b3Body_GetRotation(a), b3Joint_GetLocalFrameA(id).q);
+		const b3Vec3 axis = b3RotateVector(frame, b3Vec3_axisZ);
+		result["angle"] = b3RevoluteJoint_GetAngle(id);
+		result["speed"] = b3Dot(axis, b3Sub(b3Body_GetAngularVelocity(b), b3Body_GetAngularVelocity(a)));
+		result["motor_torque"] = b3RevoluteJoint_GetMotorTorque(id);
+	}
+	return result;
 }

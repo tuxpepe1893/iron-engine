@@ -34,8 +34,8 @@
 
 // A backend that renders no scene: it returns a known image so the native path (frame pump, compositor, tone mapping)
 // can be tested without .NET or Vulkan. Used by the doctests and by misc/iron/run_borealis_native_test.py, which selects
-// it with the environment variable IRON_BOREALIS_TEST_BACKEND (the rasterizer registers it when no real backend is
-// registered):
+// it with the environment variable IRON_BOREALIS_TEST_BACKEND, overriding any real backend:
+//   none                  Exercise the missing-backend fallback even on machines with a system-wide .NET installation.
 //   gradient              R = 2 * x / (w - 1) (up to 2.0, to exercise tone mapping), G = y / (h - 1) with y = 0 the top
 //                         row, B = 0.25, A = 1.
 //   gradient_bottom_up    The same image stored bottom-up (flag BOREALIS_OUTPUT_FLAG_BOTTOM_UP).

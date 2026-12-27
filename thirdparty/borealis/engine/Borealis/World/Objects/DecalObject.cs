@@ -62,6 +62,14 @@ public sealed class DecalObject : RenderObject
 	/// </summary>
 	public uint ExclusionBitMask { get; set; }
 
+	/// <summary>Iron geometry layers that receive the projection.</summary>
+	public uint ReceiverMask { get; set; } = uint.MaxValue;
+
+	/// <summary>Depth attenuation above the projection plane.</summary>
+	public float UpperFade { get; set; }
+	/// <summary>Depth attenuation below the projection plane.</summary>
+	public float LowerFade { get; set; }
+
 	/// <summary>
 	/// How far from facing the decal a surface can turn before it fades out, 0 to 1.
 	/// </summary>
@@ -71,6 +79,11 @@ public sealed class DecalObject : RenderObject
 	/// How bright the emission map is.
 	/// </summary>
 	public float EmissionEnergy { get; set; } = 1.0f;
+
+	/// <summary>
+	/// The colour texture's placement in the view's sheet cache, or zero for an ordinary texture.
+	/// </summary>
+	public Vector4 SheetData { get; set; }
 
 	/// <summary>
 	/// The sequence of a sheeted colour texture to play.

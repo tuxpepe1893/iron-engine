@@ -54,6 +54,25 @@ internal static partial class Cases
             Check((int)counts[probe2]! == 4, "key in a second dictionary");
         });
 
+        Add("Dictionary key collisions preserve the first value and warn", () =>
+        {
+            const string container = "public class C { public Dictionary<Item, string> D = new(); }";
+            const string merged = "public class Item { public int Id; public override int GetHashCode() => 0; public override bool Equals(object o) => o is Item; } ";
+            using var fx = Build(item + container, merged + container);
+            var c = fx.Create("C");
+            var source = (IDictionary)Fx.Get(c, "D")!;
+            for (var i = 1; i <= 3; i++)
+            {
+                var key = fx.Create("Item");
+                Fx.Set(key, "Id", i);
+                source.Add(key, i.ToString());
+            }
+            var moved = (IDictionary)Fx.Get(fx.Mig(c)!, "D")!;
+            Check(moved.Count == 1 && (string)moved[fx.CreateNew("Item")]! == "1", "collision overwrote the first entry");
+            Check(source.Count == 3, "migration modified the original dictionary");
+            Check(fx.Ctx.Result.Warnings.Count(w => w.Message.ToString().Contains("dictionary keys became duplicates")) == 1, "expected one collision warning");
+        });
+
         Add("Dictionary identity keys", () =>
         {
             const string src = "public class Key { } public class C { public Dictionary<Key, string> D = new(); public HashSet<Key> Set = new(); }";

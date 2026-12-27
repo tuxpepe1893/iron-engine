@@ -205,10 +205,15 @@ void b2PrepareWeldJoint( b2JointSim* base, b2StepContext* context )
 	if ( joint->linearHertz == 0.0f )
 	{
 		joint->linearSpring = base->constraintSoftness;
+		joint->linearSpring.biasRate = base->linearBiasRate;
 	}
 	else
 	{
 		joint->linearSpring = b2MakeSoft( joint->linearHertz, joint->linearDampingRatio, context->h );
+		if ( base->linearBiasScale > 0.0f )
+		{
+			joint->linearSpring.biasRate *= base->linearBiasScale;
+		}
 	}
 
 	if ( joint->angularHertz == 0.0f )
@@ -218,6 +223,11 @@ void b2PrepareWeldJoint( b2JointSim* base, b2StepContext* context )
 	else
 	{
 		joint->angularSpring = b2MakeSoft( joint->angularHertz, joint->angularDampingRatio, context->h );
+	}
+
+	if ( base->maxLinearForce < FLT_MAX )
+	{
+		joint->linearImpulse = b2LimitJointVector( joint->linearImpulse, context->h * base->maxLinearForce );
 	}
 
 	if ( context->enableWarmStarting == false )
@@ -256,6 +266,20 @@ void b2WarmStartWeldJoint( b2JointSim* base, b2StepContext* context )
 		stateB->linearVelocity = b2MulAdd( stateB->linearVelocity, mB, joint->linearImpulse );
 		stateB->angularVelocity += iB * ( b2Cross( rB, joint->linearImpulse ) + joint->angularImpulse );
 	}
+}
+
+// Cap the accumulated linear reaction without restricting the angular weld.
+static b2Vec2 b2AccumulateWeldImpulse( b2JointSim* base, b2StepContext* context, b2Vec2 delta )
+{
+	b2WeldJoint* joint = &base->weldJoint;
+	b2Vec2 previous = joint->linearImpulse;
+	joint->linearImpulse = b2Add( previous, delta );
+	if ( base->maxLinearForce < FLT_MAX )
+	{
+		joint->linearImpulse = b2LimitJointVector( joint->linearImpulse, context->h * base->maxLinearForce );
+		delta = b2Sub( joint->linearImpulse, previous );
+	}
+	return delta;
 }
 
 void b2SolveWeldJoint( b2JointSim* base, b2StepContext* context, bool useBias )
@@ -314,8 +338,9 @@ void b2SolveWeldJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 		b2Vec2 dcB = stateB->deltaPosition;
 		b2Vec2 jointTranslation = b2Add( b2Add( b2Sub( dcB, dcA ), b2Sub( rB, rA ) ), joint->deltaCenter );
 
-		bias.x = joint->linearSpring.biasRate * jointTranslation.x;
-		bias.y = joint->linearSpring.biasRate * jointTranslation.y;
+		b2Vec2 linearBias = b2LimitJointVector( b2MulSV( joint->linearSpring.biasRate, jointTranslation ), base->maxLinearBias );
+		bias.x = linearBias.x;
+		bias.y = linearBias.y;
 		
 		linearMassScale = joint->linearSpring.massScale;
 		linearImpulseScale = joint->linearSpring.impulseScale;
@@ -348,7 +373,7 @@ void b2SolveWeldJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 		-linearMassScale * b.x - linearImpulseScale * joint->linearImpulse.x,
 		-linearMassScale * b.y - linearImpulseScale * joint->linearImpulse.y,
 	};
-	joint->linearImpulse = b2Add( joint->linearImpulse, linearImpulse );
+	linearImpulse = b2AccumulateWeldImpulse( base, context, linearImpulse );
 
 	float angularImpulse = -angularMassScale * b.z - angularImpulseScale * joint->angularImpulse;
 	joint->angularImpulse += angularImpulse;
@@ -414,7 +439,7 @@ void b2SolveWeldJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 			b2Vec2 dcB = stateB->deltaPosition;
 			b2Vec2 C = b2Add( b2Add( b2Sub( dcB, dcA ), b2Sub( rB, rA ) ), joint->deltaCenter );
 
-			bias = b2MulSV( joint->linearSpring.biasRate, C );
+			bias = b2LimitJointVector( b2MulSV( joint->linearSpring.biasRate, C ), base->maxLinearBias );
 			massScale = joint->linearSpring.massScale;
 			impulseScale = joint->linearSpring.impulseScale;
 		}
@@ -433,7 +458,7 @@ void b2SolveWeldJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 			-massScale * b.y - impulseScale * joint->linearImpulse.y,
 		};
 
-		joint->linearImpulse = b2Add( joint->linearImpulse, impulse );
+		impulse = b2AccumulateWeldImpulse( base, context, impulse );
 
 		vA = b2MulSub( vA, mA, impulse );
 		wA -= iA * b2Cross( rA, impulse );

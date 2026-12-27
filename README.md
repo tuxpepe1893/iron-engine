@@ -95,14 +95,31 @@ The OpenGL renderer draws 2D and owns textures, meshes, materials and lights.
 `thirdparty/borealis`): `RasterizerSceneBorealis` (`drivers/borealis/scene`) sends
 each frame to the managed `Iron.Borealis` library, which `modules/mono` loads at
 start-up, and the result is copied into the GLES3 render target with Godot's tone
-mapper. Lights and shadows, sky, reflections, fog, tone mapping,
+mapper. Lights and shadows, sky, reflections, fog, HDR glow, tone mapping,
 `StandardMaterial3D`/`ORMMaterial3D`, skinned and blend shape meshes, `MultiMesh`,
-lines and CPU particles are supported. Borealis needs a Vulkan device (lavapipe works)
+projected decals, lines and CPU particles are supported. For `GPUParticles3D`, GLES3 simulates the
+particles and Borealis draws the active meshes with their transforms and colours.
+Each visible view requires a synchronous GPU readback. The 3D simulation supports
+manual emission and up to 32 sphere or box colliders and 32 sphere or box
+attractors per emitter. Use each field's cull mask to select particle layers.
+A linked 3D sub-emitter can spawn particles at start, end, collision or regular intervals.
+SDF and heightfield colliders, vector field attractors and trails remain unsupported in 3D. Draw materials receive neither custom per-particle
+shader data nor sprite animation frames.
+Borealis needs a Vulkan device (lavapipe works)
 and the Slang libraries (`misc/scripts/install_slang.py`); without them 3D is not drawn.
 
-These 3D features are not drawn: SDFGI, VoxelGI, lightmaps, decals,
-reflection probes, fog volumes and volumetric fog, GPU particles, glow,
-SSAO/SSIL/SSR, area lights, light projectors, TAA/FSR and multiview/XR. The full
+Borealis supports [screen-space ambient occlusion](drivers/borealis/README.md#screen-space-ambient-occlusion)
+using the visible scene depth. The effect also darkens direct lighting and emission.
+[Screen-space indirect lighting](drivers/borealis/README.md#screen-space-indirect-lighting) adds
+one bounce of light from visible surfaces in the current frame.
+[Screen-space reflections](drivers/borealis/README.md#screen-space-reflections) use a shared
+angle-dependent reflection strength across depth-writing surfaces.
+
+Rectangular AreaLight3D emitters use nine samples, including optional texture color.
+
+Remaining rendering gaps include SDFGI, VoxelGI, lightmaps,
+reflection probes, fog volumes and volumetric fog,
+area light shadows, light projectors, TAA/FSR and multiview/XR. The full
 list and the design are in [drivers/borealis/README.md](drivers/borealis/README.md).
 
 ## Panorama game menus
@@ -154,17 +171,19 @@ brew tap tuxpepe1893/iron-engine https://github.com/tuxpepe1893/iron-engine
 
 ## Building
 
-Iron builds like Godot. You need Python 3, SCons, a C++ toolchain and the .NET 11 SDK. C# is the only scripting
+Iron builds like Godot. You need Python 3, SCons, a C++ toolchain and a stable .NET 11 SDK (11.0.101 or newer in the 11.0 series). C# is the only scripting
 language, and the .NET module (`modules/mono`) is enabled by default:
 
 ```sh
+python3 misc/scripts/install_slang.py
 scons platform=<macos|linuxbsd|windows> target=editor
 bin/<editor binary>.mono --headless --generate-mono-glue modules/mono/glue
 python3 modules/mono/build_scripts/build_assemblies.py --godot-output-dir bin
+python3 misc/iron/run_smoke.py --engine bin/<editor binary>.mono
 ```
 
 The editor binary and the GodotSharp assemblies go to `bin/`. The editor
-cannot run C# until the last two steps have run. See Godot's
+cannot run C# until glue generation and assembly compilation finish. The smoke test builds a fresh C# project from the local SDK and checks gameplay timers and both physics servers. See Godot's
 [compiling with .NET docs](https://docs.godotengine.org/en/stable/engine_details/development/compiling/compiling_with_dotnet.html),
 and the general [compiling docs](https://docs.godotengine.org/en/stable/engine_details/development/compiling/)
 for each platform's prerequisites. On Apple Silicon,
@@ -214,9 +233,11 @@ light, Label) on `opengl3` and `vulkan` and checks the pixels and that both fram
 plays generated sines through the mixer (Dummy driver) and checks the captured samples (levels, bus volume, stop, 2D panning).
 
 C# projects target `net11.0`. The `GodotSharp` and
-`Godot.NET.Sdk` packages carry the upstream version (`4.8.0-rc`) but only
-contain `net11.0` assemblies, and NuGet keeps an already extracted copy of a
-version. The editor build and `iron build` therefore remove a cached engine
+`Godot.NET.Sdk` packages use `4.8.0-iron.0.2.0` to keep Iron's local SDK
+separate from upstream Godot 4.8.0 in the NuGet cache. Existing projects should
+set `Sdk="Godot.NET.Sdk/4.8.0-iron.0.2.0"` and list the editor's
+`GodotSharp/Tools/nupkgs` directory in their NuGet.Config. NuGet reuses extracted
+packages across local rebuilds. The editor build and `iron build` therefore remove a cached engine
 package (only that id and version) whose `.nupkg` differs from the one next to
 the engine before they restore. Plain `dotnet build` does not: if it fails with
 NU1202, or compiles against old bindings, remove that package from

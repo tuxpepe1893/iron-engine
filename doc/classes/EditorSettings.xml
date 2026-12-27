@@ -467,6 +467,12 @@
 		<member name="editors/3d/navigation_feel/zoom_inertia" type="float" setter="" getter="">
 			The inertia to use when zooming in the 3D editor. Higher values make the camera start and stop slower, which looks smoother but adds latency.
 		</member>
+		<member name="editors/3d/preview/directional_shadow_limit" type="int" setter="" getter="">
+			Limits the directional shadow map resolution in the editor. Select [b]Project Default[/b] to use the project setting. A smaller map can speed up previews at the cost of shadow detail. Running games use the project setting.
+		</member>
+		<member name="editors/3d/preview/render_scale" type="float" setter="" getter="">
+			Multiplies the project's 3D rendering scale in editor viewports. The [b]Half Resolution[/b] option halves the result, with a minimum of 0.25. The editor interface and running games keep their original resolution.
+		</member>
 		<member name="editors/3d/primary_grid_color" type="Color" setter="" getter="">
 			The color to use for the primary 3D grid. The color's alpha channel affects the grid's opacity.
 		</member>

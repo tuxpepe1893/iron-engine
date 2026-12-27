@@ -293,14 +293,8 @@ def run_engine(engine, project, out_png, backend, extra_env=None, rendering_driv
     if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
         command = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"] + command
     env = dict(os.environ)
-    env.pop("IRON_BOREALIS_TEST_BACKEND", None)
-    if backend:
-        env["IRON_BOREALIS_TEST_BACKEND"] = backend
-    else:
-        # modules/mono registers the real renderer whenever .NET starts, so "no backend" needs a process without .NET.
-        for name in [k for k in env if k.startswith("DOTNET_ROOT")]:
-            del env[name]
-        env["PATH"] = os.pathsep.join(d for d in env.get("PATH", "").split(os.pathsep) if not os.path.exists(os.path.join(d, "dotnet")))
+    # .NET may also be installed system-wide and discoverable outside PATH.
+    env["IRON_BOREALIS_TEST_BACKEND"] = backend or "none"
     env.update(extra_env or {})
     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300, env=env)
     return result.returncode, result.stdout

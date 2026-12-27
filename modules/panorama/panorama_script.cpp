@@ -1668,6 +1668,9 @@ void PanoramaScriptHostData::_ensure_runtime() {
 		return;
 	}
 	rt = JS_NewRuntime();
+	if (!rt) {
+		return;
+	}
 	JS_SetRuntimeOpaque(rt, this);
 	JS_SetMemoryLimit(rt, 256 * 1024 * 1024);
 	JS_SetMaxStackSize(rt, 1024 * 1024);
@@ -1708,13 +1711,16 @@ void PanoramaScriptHostData::_report_exception(PanoramaScriptContext *p_context,
 
 PanoramaScriptContext *PanoramaScriptHostData::create_context(PanoramaPanelData *p_context_panel, const String &p_file) {
 	_ensure_runtime();
+	JSContext *ctx = rt ? JS_NewContext(rt) : nullptr;
+	if (!ctx) {
+		return nullptr;
+	}
 	PanoramaScriptContext *c = memnew(PanoramaScriptContext);
-	c->ctx = JS_NewContext(rt);
+	c->ctx = ctx;
 	c->context_panel = p_context_panel ? p_context_panel->uid : 0;
 	c->file = p_file;
 	JS_SetContextOpaque(c->ctx, c);
 	contexts.push_back(c);
-	JSContext *ctx = c->ctx;
 
 	// Panel prototype.
 	JSValue proto = JS_NewObject(ctx);
@@ -2425,8 +2431,17 @@ int PanoramaScriptHost::get_iron_reference_count() const {
 
 bool PanoramaScriptHost::compile_check(const String &p_source, const String &p_file, int p_first_line, PanoramaDiagnostics &r_diagnostics) {
 	JSRuntime *rt = JS_NewRuntime();
-	JS_SetMemoryLimit(rt, 64 * 1024 * 1024);
-	JSContext *ctx = JS_NewContext(rt);
+	if (rt) {
+		JS_SetMemoryLimit(rt, 64 * 1024 * 1024);
+	}
+	JSContext *ctx = rt ? JS_NewContext(rt) : nullptr;
+	if (!ctx) {
+		if (rt) {
+			JS_FreeRuntime(rt);
+		}
+		r_diagnostics.push_back({ p_file, p_first_line, "Could not initialize QuickJS for script validation." });
+		return false;
+	}
 	String source = p_first_line > 1 ? String("\n").repeat(p_first_line - 1) + p_source : p_source;
 	CharString utf8 = source.utf8();
 	CharString file = p_file.utf8();

@@ -1265,7 +1265,13 @@ static void b3RecDispatch_ShapeSetMesh( const b3RecArgs_ShapeSetMesh* a, b3RecRe
 
 static void b3RecDispatch_ShapeApplyWind( const b3RecArgs_ShapeApplyWind* a, b3RecReader* rdr )
 {
-	b3Shape_ApplyWind( b3RecMakeShapeId( rdr, a->shape ), a->wind, a->drag, a->lift, a->maxSpeed, a->wake );
+	b3Shape_ApplyWind( b3RecMakeShapeId( rdr, a->shape ), a->wind, a->drag, a->lift, a->wake );
+}
+
+static void b3RecDispatch_ShapeApplyBuoyancy( const b3RecArgs_ShapeApplyBuoyancy* a, b3RecReader* rdr )
+{
+	b3Shape_ApplyBuoyancy( b3RecMakeShapeId( rdr, a->shape ), a->waterNormal, a->waterPosition, a->density,
+						   a->waterVelocity, a->linearDrag, a->angularDrag, a->wake );
 }
 
 // Joint creates: remap body ids in the def before calling the API.
@@ -1590,6 +1596,21 @@ static void b3RecDispatch_PrismaticJointSetLimits( const b3RecArgs_PrismaticJoin
 	b3PrismaticJoint_SetLimits( b3RecMakeJointId( rdr, a->joint ), a->lower, a->upper );
 }
 
+static void b3RecDispatch_PrismaticJointSetAxisTuning( const b3RecArgs_PrismaticJointSetAxisTuning* a, b3RecReader* rdr )
+{
+	b3PrismaticJoint_SetAxisTuning( b3RecMakeJointId( rdr, a->joint ), a->angular, a->drag, a->alignment );
+}
+
+static void b3RecDispatch_PrismaticJointSetLimitTuning( const b3RecArgs_PrismaticJointSetLimitTuning* a, b3RecReader* rdr )
+{
+	b3PrismaticJoint_SetLimitTuning( b3RecMakeJointId( rdr, a->joint ), a->angular, a->softness, a->restitution, a->damping );
+}
+
+static void b3RecDispatch_PrismaticJointSetTwistLimits( const b3RecArgs_PrismaticJointSetTwistLimits* a, b3RecReader* rdr )
+{
+	b3PrismaticJoint_SetTwistLimits( b3RecMakeJointId( rdr, a->joint ), a->lower, a->upper );
+}
+
 static void b3RecDispatch_PrismaticJointEnableMotor( const b3RecArgs_PrismaticJointEnableMotor* a, b3RecReader* rdr )
 {
 	b3PrismaticJoint_EnableMotor( b3RecMakeJointId( rdr, a->joint ), a->enableMotor );
@@ -1624,6 +1645,11 @@ static void b3RecDispatch_RevoluteJointSetSpringDampingRatio( const b3RecArgs_Re
 static void b3RecDispatch_RevoluteJointSetTargetAngle( const b3RecArgs_RevoluteJointSetTargetAngle* a, b3RecReader* rdr )
 {
 	b3RevoluteJoint_SetTargetAngle( b3RecMakeJointId( rdr, a->joint ), a->angle );
+}
+
+static void b3RecDispatch_RevoluteJointSetTuning( const b3RecArgs_RevoluteJointSetTuning* a, b3RecReader* rdr )
+{
+	b3RevoluteJoint_SetTuning( b3RecMakeJointId( rdr, a->joint ), a->frameBias, a->limitBias, a->stiffness, a->relaxation );
 }
 
 static void b3RecDispatch_RevoluteJointEnableLimit( const b3RecArgs_RevoluteJointEnableLimit* a, b3RecReader* rdr )

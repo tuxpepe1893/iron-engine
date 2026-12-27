@@ -163,14 +163,13 @@ public static unsafe class Host
 				frame = FrameReader.Read( dictionary );
 			}
 
-			var result = renderer.Render( frame );
-			// The pixel array is pinned (renderer.Render allocates it on the pinned object heap) and replaced only by a
-			// later Render, so the pointer stays valid as the contract says.
+			var result = renderer.RenderMapped( frame, out var mapped );
+			// GL uploads synchronously from the device-owned mapping before the next render.
 			output->Width = result.Width;
 			output->Height = result.Height;
 			output->Format = 0;
-			output->Flags = result.BottomUp ? 1 : 0;
-			output->Pixels = Unsafe.AsPointer( ref MemoryMarshal.GetReference( result.Pixels.Span ) );
+			output->Flags = (result.BottomUp ? 1 : 0) | (frame.ReadDepth ? 2 : 0);
+			output->Pixels = Unsafe.AsPointer( ref MemoryMarshal.GetReference( mapped ) );
 			output->RowPitch = result.RowPitch;
 			if ( stats is not null )
 			{

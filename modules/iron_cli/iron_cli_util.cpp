@@ -99,6 +99,17 @@ String IronCLIUtil::nuget_config_text(const String &p_feed) {
 	}
 	t += "    <add key=\"nuget.org\" value=\"https://api.nuget.org/v3/index.json\" />\n";
 	t += "  </packageSources>\n";
+	if (!p_feed.is_empty()) {
+		t += "  <packageSourceMapping>\n";
+		t += "    <clear />\n";
+		t += "    <packageSource key=\"IronEngine\">\n";
+		for (const char *id : { "Godot.NET.Sdk", "GodotSharp", "GodotSharpEditor", "Godot.SourceGenerators" }) {
+			t += vformat("      <package pattern=\"%s\" />\n", id);
+		}
+		t += "    </packageSource>\n";
+		t += "    <packageSource key=\"nuget.org\"><package pattern=\"*\" /></packageSource>\n";
+		t += "  </packageSourceMapping>\n";
+	}
 	t += "</configuration>\n";
 	return t;
 }
@@ -242,9 +253,9 @@ String IronCLIUtil::godot_sharp_package_version() {
 	String v = vformat("%d.%d.%d", GODOT_VERSION_MAJOR, GODOT_VERSION_MINOR, GODOT_VERSION_PATCH);
 	String status = GODOT_VERSION_STATUS;
 	if (status != "stable") {
-		v += "-" + status;
+		return v + "-" + status + ".iron." IRON_VERSION_NUMBER;
 	}
-	return v;
+	return v + "-iron." IRON_VERSION_NUMBER;
 }
 
 Variant IronCLIUtil::last_envelope(const String &p_output) {

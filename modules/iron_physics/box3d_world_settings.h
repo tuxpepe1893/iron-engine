@@ -38,6 +38,9 @@ class Box3DWorldSettings : public Resource {
 	real_t angular_sleep_threshold = Math::deg_to_rad(8.0);
 	real_t time_to_sleep = 0.5;
 	real_t allowed_penetration = 0.01;
+	real_t contact_default_bias = 0.8;
+	real_t contact_max_separation = 0.05;
+	real_t contact_recycle_radius = 0.01;
 	bool sleeping_enabled = true;
 	bool continuous_enabled = true;
 	bool warm_starting_enabled = true;
@@ -83,6 +86,33 @@ public:
 		emit_changed();
 	}
 	real_t get_allowed_penetration() const { return allowed_penetration; }
+	void set_contact_default_bias(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0 || p_value > 1.0);
+		if (contact_default_bias == p_value) {
+			return;
+		}
+		contact_default_bias = p_value;
+		emit_changed();
+	}
+	real_t get_contact_default_bias() const { return contact_default_bias; }
+	void set_contact_max_separation(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0 || p_value > std::numeric_limits<float>::max());
+		if (contact_max_separation == p_value) {
+			return;
+		}
+		contact_max_separation = p_value;
+		emit_changed();
+	}
+	real_t get_contact_max_separation() const { return contact_max_separation; }
+	void set_contact_recycle_radius(real_t p_value) {
+		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0 || p_value > std::numeric_limits<float>::max());
+		if (contact_recycle_radius == p_value) {
+			return;
+		}
+		contact_recycle_radius = p_value;
+		emit_changed();
+	}
+	real_t get_contact_recycle_radius() const { return contact_recycle_radius; }
 	void set_time_to_sleep(real_t p_value) {
 		ERR_FAIL_COND(!Math::is_finite(p_value) || p_value < 0);
 		if (time_to_sleep == p_value) {

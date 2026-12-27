@@ -2051,6 +2051,27 @@ bool b2Body_IsContactRecyclingEnabled( b2BodyId bodyId )
 	return ( body->flags & b2_bodyEnableContactRecycling ) != 0;
 }
 
+void b2Body_SetAllowFastRotation( b2BodyId bodyId, bool enabled )
+{
+	b2World* world = b2GetWorldLocked( bodyId.world0 );
+	if ( world == NULL )
+	{
+		return;
+	}
+
+	B2_REC( world, BodySetAllowFastRotation, bodyId, enabled );
+	b2Body* body = b2GetBodyFullId( world, bodyId );
+	body->flags = ( body->flags & ~b2_allowFastRotation ) | ( enabled ? b2_allowFastRotation : 0 );
+	b2SyncBodyFlags( world, body );
+}
+
+bool b2Body_IsFastRotationAllowed( b2BodyId bodyId )
+{
+	b2World* world = b2GetWorld( bodyId.world0 );
+	b2Body* body = b2GetBodyFullId( world, bodyId );
+	return ( body->flags & b2_allowFastRotation ) != 0;
+}
+
 bool b2Body_SetRayCastCcd( b2BodyId bodyId, bool enabled )
 {
 	if ( !b2Body_IsValid( bodyId ) )

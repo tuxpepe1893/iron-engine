@@ -50,6 +50,10 @@ public partial class Stability
 			Require(!PhysicsServer2D.BodyTestMotion(mover, parameters, result) && result.GetTravel().Length() < 0.001f, "Recovery ignored the other body's collision exception");
 			PhysicsServer2D.BodyRemoveCollisionException(obstacle, mover);
 			PhysicsServer2D.BodySetSpace(obstacle, default);
+			PhysicsServer2D.AreaAttachObjectInstanceId(area, owner.GetInstanceId());
+			PhysicsServer2D.AreaAttachCanvasInstanceId(area, highId);
+			Require(PhysicsServer2D.AreaGetObjectInstanceId(area) == owner.GetInstanceId() && PhysicsServer2D.AreaGetCanvasInstanceId(area) == highId,
+				"Area object and canvas IDs did not round-trip independently");
 			PhysicsServer2D.AreaAddShape(area, shape);
 			PhysicsServer2D.AreaSetTransform(area, new Transform2D(0, new Vector2(30, 0)));
 			PhysicsServer2D.AreaSetSpace(area, space);
@@ -466,7 +470,7 @@ public partial class Stability
 			Require(state.IntersectShape(query).Count == 0, "Source boundary incorrectly applied its own query margin");
 			query.Shape = circle; query.Margin = 0; query.Motion = Vector2.Zero;
 			PhysicsServer2D.BodySetShape(floor, 0, boundary.GetRid());
-			PhysicsServer2D.BodySetState(floor, PhysicsServer2D.BodyState.Transform, new Transform2D(0, new Vector2(0, 30)));
+			PhysicsServer2D.BodySetState(floor, PhysicsServer2D.BodyState.Transform, new Transform2D(0, new Vector2(50, 30)));
 			PhysicsServer2D.BodySetMode(body, PhysicsServer2D.BodyMode.Kinematic);
 			PhysicsServer2D.BodyAddShape(body, circle.GetRid()); PhysicsServer2D.BodySetSpace(body, space);
 			using var motion = new PhysicsTestMotionParameters2D { From = new Transform2D(0, new Vector2(0, 20)), Motion = new Vector2(0, 20), Margin = 0.01f, RecoveryAsCollision = true };
@@ -485,6 +489,25 @@ public partial class Stability
 			await Frames(90);
 			var position = PhysicsServer2D.BodyGetState(body, PhysicsServer2D.BodyState.Transform).AsTransform2D().Origin;
 			Require(Mathf.Abs(position.X) < 0.1f && position.Y > 28 && position.Y < 30 && PhysicsServer2D.BodyGetDirectState(body).LinearVelocity.Length() < 1, $"Circle failed to settle on boundary: {position}");
+			PhysicsServer2D.BodyAttachObjectInstanceId(floor, GetInstanceId());
+			Require(Box2D.BodyTryGetIgnoreSpeculativeContacts(body, out var ignore) && ignore, "Box2D must ignore speculative contacts by default");
+			Require(Box2D.BodyTrySetIgnoreSpeculativeContacts(body, false) && Box2D.BodyTryGetIgnoreSpeculativeContacts(body, out ignore) && !ignore,
+				"Box2D did not retain the per-body speculative contact filter");
+			Require(!Box2D.BodyTrySetIgnoreSpeculativeContacts(space, false) && !Box2D.BodyTryGetIgnoreSpeculativeContacts(space, out _),
+				"Speculative contact filtering accepted a space RID as a body");
+			PhysicsServer2D.BodySetMaxContactsReported(body, 1);
+			PhysicsServer2D.BodySetState(body, PhysicsServer2D.BodyState.LinearVelocity, new Vector2(12, 0));
+			var bodyContacts = PhysicsServer2D.BodyGetDirectState(body);
+			Require(bodyContacts.GetContactCount() == 1 && bodyContacts.GetContactCollider(0) == floor && bodyContacts.GetContactColliderObject(0) == this,
+				"Direct contact lookup lost its collider object");
+			Require(bodyContacts.GetContactLocalNormal(0).Dot(Vector2.Up) > 0.99f, "Contact normal points into the floor");
+			Require(bodyContacts.GetContactColliderPosition(0).DistanceTo(new Vector2(0, 30)) < 1, "Contact reported the floor origin instead of its contact point");
+			Require(Mathf.Abs(bodyContacts.GetContactLocalVelocityAtPosition(0).X - 12) < 0.1f && bodyContacts.GetContactColliderVelocityAtPosition(0).Length() < 0.1f,
+				"Direct contacts mixed up local and collider velocity");
+			PhysicsServer2D.BodySetState(body, PhysicsServer2D.BodyState.LinearVelocity, Vector2.Zero);
+			PhysicsServer2D.BodySetMaxContactsReported(body, 0);
+			Require(bodyContacts.GetContactCount() == 0, "Disabling contact reporting retained cached points");
+			Require(Box2D.BodyTrySetIgnoreSpeculativeContacts(body, true), "Could not restore the speculative contact filter");
 			// Sleeping must not conceal unstable warm-start impulses on the full hull.
 			PhysicsServer2D.BodySetState(body, PhysicsServer2D.BodyState.CanSleep, false);
 			PhysicsServer2D.BodySetMode(body, PhysicsServer2D.BodyMode.Static);
@@ -825,6 +848,22 @@ public partial class Stability
 			Require(state.GetRestInfo(query)["point"].AsVector2().X < -4.9f, "Concave rest query discarded the deeper segment contact");
 			contacts = state.CollideShape(query, 1);
 			Require(contacts.Count == 2 && Mathf.Abs(contacts[0].DistanceTo(contacts[1]) - 4) < 0.001f, "Capped contact query kept the first shallow contact instead of the deepest pair");
+
+			using var segment = new SegmentShape2D { A = new Vector2(0, -10), B = new Vector2(0, 10) };
+			query.Shape = segment;
+			query.Transform = new Transform2D(0, new Vector2(20, 0));
+			query.Motion = new Vector2(-40, 0);
+			Require(Mathf.Abs(state.CastMotion(query)[1] - 0.375f) < 0.02f, "Segment sweep missed the circle");
+			query.Margin = 2;
+			Require(Mathf.Abs(state.CastMotion(query)[1] - 0.325f) < 0.02f, "Segment sweep lost its margin");
+			query.Shape = segments;
+			query.Margin = 0;
+			Require(Mathf.Abs(state.CastMotion(query)[1] - 0.35f) < 0.02f, "Concave sweep failed to select the nearer second segment");
+			query.Transform = new Transform2D(0, new Vector2(5, 0));
+			Require(state.CastMotion(query)[0] == 1, "Concave sweep hit a target already overlapping another segment");
+			segments.Segments = new Vector2[] { new(0, -20), new(0, -10), new(0, 10), new(0, 20) };
+			query.Transform = new Transform2D(0, new Vector2(20, 0));
+			Require(state.CastMotion(query)[0] == 1, "Concave sweep filled the gap between disconnected segments");
 		}
 		finally { PhysicsServer2D.FreeRid(body); PhysicsServer2D.FreeRid(other); PhysicsServer2D.FreeRid(space); }
 	}

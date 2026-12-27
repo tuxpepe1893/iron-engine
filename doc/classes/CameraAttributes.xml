@@ -4,31 +4,31 @@
 		Parent class for camera settings.
 	</brief_description>
 	<description>
-		Controls camera-specific attributes such as depth of field and exposure override.
-		When used in a [WorldEnvironment] it provides default settings for exposure, auto-exposure, and depth of field that will be used by all cameras without their own [CameraAttributes], including the editor camera. When used in a [Camera3D] it will override any [CameraAttributes] set in the [WorldEnvironment]. When used in [VoxelGI] or [LightmapGI], only the exposure settings will be used.
+		Controls exposure and depth of field for 3D cameras.
+		Assign this resource to [member WorldEnvironment.camera_attributes] to set defaults for the world. A camera with its own [member Camera3D.attributes] uses those settings instead.
 		See also [Environment] for general 3D environment settings.
 		This is a pure virtual class that is inherited by [CameraAttributesPhysical] and [CameraAttributesPractical].
-		[b]Note:[/b] Iron Engine's Borealis 3D renderer does not apply depth of field or auto exposure, and does not read the camera attributes. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		Borealis applies manual and automatic exposure to the linear HDR 3D image before tone mapping. Each viewport adapts independently.
+		Depth of field approximates lens blur using the depth of opaque geometry and alpha cutouts that write depth. Transparent surfaces can inherit the blur of objects behind them. Debug draw modes bypass the effect.
 	</description>
 	<tutorials>
 	</tutorials>
 	<members>
 		<member name="auto_exposure_enabled" type="bool" setter="set_auto_exposure_enabled" getter="is_auto_exposure_enabled" default="false">
-			If [code]true[/code], enables the tonemapping auto exposure mode of the scene renderer. If [code]true[/code], the renderer will automatically determine the exposure setting to adapt to the scene's illumination and the observed light.
+			If [code]true[/code], Borealis measures the geometric mean luminance of the linear HDR image and adapts exposure toward [member auto_exposure_scale]. Use [CameraAttributesPractical] or [CameraAttributesPhysical] to limit the range of luminance the camera adapts to.
 		</member>
 		<member name="auto_exposure_scale" type="float" setter="set_auto_exposure_scale" getter="get_auto_exposure_scale" default="0.4">
-			The scale of the auto exposure effect. Affects the intensity of auto exposure.
+			Target luminance for auto exposure. Raising this value brightens the result. The final brightness also depends on [member exposure_multiplier], [member Environment.tonemap_exposure] and the tone mapper.
 		</member>
 		<member name="auto_exposure_speed" type="float" setter="set_auto_exposure_speed" getter="get_auto_exposure_speed" default="0.5">
-			The speed of the auto exposure effect. Affects the time needed for the camera to perform auto exposure.
+			How quickly exposure adapts to changes in scene luminance. Higher values shorten the transition between bright and dark areas.
 		</member>
 		<member name="exposure_multiplier" type="float" setter="set_exposure_multiplier" getter="get_exposure_multiplier" default="1.0">
-			Multiplier for the exposure amount. A higher value results in a brighter image.
+			Scales exposure in both manual and automatic modes. Set this to [code]2.0[/code] to double the linear brightness before tone mapping, or [code]0.5[/code] to halve it. This combines with [member Environment.tonemap_exposure].
 		</member>
 		<member name="exposure_sensitivity" type="float" setter="set_exposure_sensitivity" getter="get_exposure_sensitivity" default="100.0">
-			Sensitivity of camera sensors, measured in ISO. A higher sensitivity results in a brighter image.
-			If [member auto_exposure_enabled] is [code]true[/code], this can be used as a method of exposure compensation, doubling the value will increase the exposure value (measured in EV100) by 1 stop.
-			[b]Note:[/b] Only available when [member ProjectSettings.rendering/lights_and_shadows/use_physical_light_units] is enabled.
+			Camera sensitivity in ISO. A higher value increases the camera's physical exposure. Borealis also uses this value when converting the auto exposure limits to luminance.
+			The inspector shows this property when [member ProjectSettings.rendering/lights_and_shadows/use_physical_light_units] is enabled.
 		</member>
 	</members>
 </class>

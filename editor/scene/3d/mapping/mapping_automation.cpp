@@ -148,6 +148,7 @@ struct CheckParam {
 };
 
 static inline const CheckParam check_params[] = {
+	{ "measure_width", &Plugin::modal_measure_width },
 	{ "round", &Plugin::modal_round },
 	{ "soft", &Plugin::modal_soft },
 };

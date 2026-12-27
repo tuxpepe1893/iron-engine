@@ -1,6 +1,7 @@
 #include "box2d_world_boundary_shape_2d.h"
 
 #include "../bodies/box2d_collision_object_2d.h"
+#include "../spaces/box2d_space_2d.h"
 
 #include <cmath>
 
@@ -25,7 +26,8 @@ void Box2DWorldBoundaryShape2D::add_to_body(Box2DShapeInstance *p_instance) cons
 		return;
 	}
 	b2ShapeDef definition = p_instance->get_shape_def();
-	p_instance->add_shape_id(b2CreateHalfSpaceShape(p_instance->get_collision_object()->get_body_id(), &definition, plane));
+	auto *owner = p_instance->get_collision_object();
+	p_instance->add_shape_id(owner->get_space()->create_boundary(owner->get_body_id(), definition, plane));
 }
 
 int Box2DWorldBoundaryShape2D::overlap(const OverlapQuery &p_query, const Transform2D &p_transform, LocalVector<ShapeOverlap> &p_results) const {

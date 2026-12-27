@@ -23,6 +23,7 @@ public:
 	virtual int cast(const CastQuery &p_query, const Transform2D &p_transform, LocalVector<CastHit> &p_results) const = 0;
 	virtual int overlap(const OverlapQuery &p_query, const Transform2D &p_transform, LocalVector<ShapeOverlap> &p_results) const = 0;
 
+	virtual int get_terrain_segment_count() const { return 0; }
 	virtual PhysicsServer2D::ShapeType get_type() const = 0;
 
 	void set_rid(const RID &p_rid) { rid = p_rid; }

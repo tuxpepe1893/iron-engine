@@ -8,6 +8,7 @@
 #include "replay.h"
 
 #include "body.h"
+#include "engine_ccd.h"
 #include "physics_world.h"
 #include "snapshot.h"
 
@@ -591,9 +592,10 @@ b2AABB b2RecR_AABB( b2RecReader* rdr )
 
 b2QueryFilter b2RecR_QUERYFILTER( b2RecReader* rdr )
 {
-	b2QueryFilter f;
+	b2QueryFilter f = { 0 };
 	f.categoryBits = b2RecR_U64( rdr );
 	f.maskBits = b2RecR_U64( rdr );
+	f.ignoreShapeMask = !rdr->legacyQueryFilter && b2RecR_BOOL( rdr );
 	return f;
 }
 
@@ -1034,6 +1036,11 @@ static void b2RecDispatch_BodySetSleepThreshold( const b2RecArgs_BodySetSleepThr
 static void b2RecDispatch_BodySetSafetyFactor( const b2RecArgs_BodySetSafetyFactor* a, b2RecReader* rdr )
 {
 	b2Body_SetSafetyFactor( b2RecMakeBodyId( rdr, a->body ), a->value );
+}
+
+static void b2RecDispatch_BodySetAllowFastRotation( const b2RecArgs_BodySetAllowFastRotation* a, b2RecReader* rdr )
+{
+	b2Body_SetAllowFastRotation( b2RecMakeBodyId( rdr, a->body ), a->flag );
 }
 
 static void b2RecDispatch_BodyDisable( const b2RecArgs_BodyDisable* a, b2RecReader* rdr )
@@ -1666,6 +1673,12 @@ static void b2RecDispatch_MotionLockJointEnableLinearLock( const b2RecArgs_Motio
 	b2MotionLockJoint_EnableLinearLock( b2RecMakeJointId( rdr, a->joint ), a->axis, a->flag );
 }
 
+static void b2RecDispatch_MotionLockJointEnableAngularLock( const b2RecArgs_MotionLockJointEnableAngularLock* a,
+															b2RecReader* rdr )
+{
+	b2MotionLockJoint_EnableAngularLock( b2RecMakeJointId( rdr, a->joint ), a->flag );
+}
+
 static void b2RecDispatch_RevoluteJointSetMaxSpringTorque( const b2RecArgs_RevoluteJointSetMaxSpringTorque* a,
 														   b2RecReader* rdr )
 {
@@ -2138,7 +2151,7 @@ b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
 		return NULL;
 	}
 
-	if ( hdr.versionMajor != B2_REC_VERSION_MAJOR || hdr.versionMinor != B2_REC_VERSION_MINOR )
+	if ( hdr.versionMajor != B2_REC_VERSION_MAJOR || ( hdr.versionMinor != B2_REC_VERSION_MINOR && hdr.versionMinor != 1 ) )
 	{
 		printf( "b2CreateReplay: version mismatch (file=%u.%u, runtime=%u.%u)\n", hdr.versionMajor, hdr.versionMinor,
 				B2_REC_VERSION_MAJOR, B2_REC_VERSION_MINOR );
@@ -2185,6 +2198,7 @@ b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
 	player->divergeFrame = -1;
 	player->atEnd = false;
 	player->rdr.data = copy;
+	player->rdr.legacyQueryFilter = hdr.versionMinor == 1;
 	player->rdr.size = size;
 	player->rdr.cursor = headerEnd; // past header and the snapshot blob
 	player->rdr.replayWorldId = b2_nullWorldId;

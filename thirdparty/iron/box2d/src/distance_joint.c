@@ -331,6 +331,10 @@ void b2PrepareDistanceJoint( b2JointSim* base, b2StepContext* context )
 	joint->axialMass = k > 0.0f ? 1.0f / k : 0.0f;
 
 	joint->distanceSoftness = b2MakeSoft( joint->hertz, joint->dampingRatio, context->h );
+	if ( base->linearBiasScale > 0.0f )
+	{
+		joint->distanceSoftness.biasRate *= base->linearBiasScale;
+	}
 
 	if ( context->enableWarmStarting == false )
 	{
@@ -361,6 +365,26 @@ void b2PrepareDistanceJoint( b2JointSim* base, b2StepContext* context )
 	}
 }
 
+// The spring, motor and limits act along one axis. Cap their combined reaction,
+// including cached impulses from the previous step when the limit or dt changes.
+static float b2DistanceImpulse( const b2DistanceJoint* joint )
+{
+	return joint->impulse + joint->lowerImpulse - joint->upperImpulse + joint->motorImpulse;
+}
+
+static void b2LimitDistanceImpulse( b2DistanceJoint* joint, float maxImpulse )
+{
+	float magnitude = b2AbsFloat( b2DistanceImpulse( joint ) );
+	if ( magnitude > maxImpulse )
+	{
+		float scale = maxImpulse / magnitude;
+		joint->impulse *= scale;
+		joint->lowerImpulse *= scale;
+		joint->upperImpulse *= scale;
+		joint->motorImpulse *= scale;
+	}
+}
+
 void b2WarmStartDistanceJoint( b2JointSim* base, b2StepContext* context )
 {
 	B2_ASSERT( base->type == b2_distanceJoint );
@@ -384,7 +408,11 @@ void b2WarmStartDistanceJoint( b2JointSim* base, b2StepContext* context )
 	b2Vec2 separation = b2Add( joint->deltaCenter, ds );
 	b2Vec2 axis = b2Normalize( separation );
 
-	float axialImpulse = joint->impulse + joint->lowerImpulse - joint->upperImpulse + joint->motorImpulse;
+	if ( base->maxLinearForce < FLT_MAX )
+	{
+		b2LimitDistanceImpulse( joint, context->h * base->maxLinearForce );
+	}
+	float axialImpulse = b2DistanceImpulse( joint );
 	b2Vec2 P = b2MulSV( axialImpulse, axis );
 
 	if ( stateA->flags & b2_dynamicFlag )
@@ -432,6 +460,8 @@ void b2SolveDistanceJoint( b2JointSim* base, b2StepContext* context, bool useBia
 	float length = b2Length( separation );
 	b2Vec2 axis = b2Normalize( separation );
 
+	float previousImpulse = base->maxLinearForce < FLT_MAX ? b2DistanceImpulse( joint ) : 0.0f;
+
 	// joint is soft if
 	// - spring is enabled
 	// - and (joint limit is disabled or limits are not equal)
@@ -444,7 +474,7 @@ void b2SolveDistanceJoint( b2JointSim* base, b2StepContext* context, bool useBia
 			b2Vec2 vr = b2Add( b2Sub( vB, vA ), b2Sub( b2CrossSV( wB, rB ), b2CrossSV( wA, rA ) ) );
 			float cdot = b2Dot( axis, vr );
 			float c = length - joint->length;
-			float bias = joint->distanceSoftness.biasRate * c;
+			float bias = b2ClampFloat( joint->distanceSoftness.biasRate * c, -base->maxLinearBias, base->maxLinearBias );
 
 			float m = joint->distanceSoftness.massScale * joint->axialMass;
 			float oldImpulse = joint->impulse;
@@ -497,7 +527,7 @@ void b2SolveDistanceJoint( b2JointSim* base, b2StepContext* context, bool useBia
 				}
 				else if ( useBias )
 				{
-					bias = base->constraintSoftness.biasRate * c;
+					bias = b2ClampFloat( base->linearBiasRate * c, -base->maxLinearBias, base->maxLinearBias );
 					massScale = base->constraintSoftness.massScale;
 					impulseScale = base->constraintSoftness.impulseScale;
 				}
@@ -531,7 +561,7 @@ void b2SolveDistanceJoint( b2JointSim* base, b2StepContext* context, bool useBia
 				}
 				else if ( useBias )
 				{
-					bias = base->constraintSoftness.biasRate * C;
+					bias = b2ClampFloat( base->linearBiasRate * C, -base->maxLinearBias, base->maxLinearBias );
 					massScale = base->constraintSoftness.massScale;
 					impulseScale = base->constraintSoftness.impulseScale;
 				}
@@ -562,7 +592,7 @@ void b2SolveDistanceJoint( b2JointSim* base, b2StepContext* context, bool useBia
 		float impulseScale = 0.0f;
 		if ( useBias )
 		{
-			bias = base->constraintSoftness.biasRate * C;
+			bias = b2ClampFloat( base->linearBiasRate * C, -base->maxLinearBias, base->maxLinearBias );
 			massScale = base->constraintSoftness.massScale;
 			impulseScale = base->constraintSoftness.impulseScale;
 		}
@@ -575,6 +605,17 @@ void b2SolveDistanceJoint( b2JointSim* base, b2StepContext* context, bool useBia
 		wA -= iA * b2Cross( rA, P );
 		vB = b2MulAdd( vB, mB, P );
 		wB += iB * b2Cross( rB, P );
+	}
+
+	if ( base->maxLinearForce < FLT_MAX )
+	{
+		b2LimitDistanceImpulse( joint, context->h * base->maxLinearForce );
+		// Recompute from the incoming state to avoid subtracting large opposing impulses.
+		b2Vec2 P = b2MulSV( b2DistanceImpulse( joint ) - previousImpulse, axis );
+		vA = b2MulSub( stateA->linearVelocity, mA, P );
+		wA = stateA->angularVelocity - iA * b2Cross( rA, P );
+		vB = b2MulAdd( stateB->linearVelocity, mB, P );
+		wB = stateB->angularVelocity + iB * b2Cross( rB, P );
 	}
 
 	if ( stateA->flags & b2_dynamicFlag )

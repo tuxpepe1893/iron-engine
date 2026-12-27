@@ -37,11 +37,36 @@ class RendererCameraAttributes {
 private:
 	static RendererCameraAttributes *singleton;
 
-	struct CameraAttributes {};
+	public:
+	struct CameraAttributes {
+		float near_distance = 0.0f;
+		float near_transition = 0.0f;
+		float far_distance = 0.0f;
+		float far_transition = 0.0f;
+		float amount = 0.0f;
+		bool blur_near = false;
+		bool blur_far = false;
+		float multiplier = 1.0f;
+		float normalization = 1.0f;
+		float min_luminance = 0.0f;
+		float max_luminance = 1.0f;
+		float speed = 0.5f;
+		float scale = 0.4f;
+		bool automatic = false;
+		uint64_t revision = 0;
+	};
+
+	const CameraAttributes *get_camera_attributes(RID p_rid) const { return camera_attributes_owner.get_or_null(p_rid); }
+
+private:
 
 	mutable RID_Owner<CameraAttributes, true> camera_attributes_owner;
 
 public:
+	RSE::DOFBlurQuality blur_quality = RSE::DOF_BLUR_QUALITY_MEDIUM;
+	RSE::DOFBokehShape bokeh_shape = RSE::DOF_BOKEH_CIRCLE;
+	bool blur_jitter = false;
+
 	static RendererCameraAttributes *get_singleton() { return singleton; }
 
 	RendererCameraAttributes();

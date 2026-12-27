@@ -41,6 +41,10 @@
     <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Sandbox.System\Sandbox.System.csproj" />
     <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Vulkan\Borealis.Vulkan.csproj" />
     <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Slang\Borealis.Slang.csproj" />
+    <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Content\Borealis.Content.csproj" />
+    <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Shaders\Borealis.Shaders.csproj" />
+    <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.ShaderRuntime\Borealis.ShaderRuntime.csproj" />
+    <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Drawing\Borealis.Drawing.csproj" />
     <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Source2\Borealis.Source2.csproj" />
     <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis\Borealis.csproj" />
     <ProjectReference Include="..\..\..\..\thirdparty\borealis\engine\Borealis.Backend\Borealis.Backend.csproj" />

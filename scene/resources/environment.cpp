@@ -738,7 +738,7 @@ void Environment::_update_glow() {
 			size += glow_levels[i];
 		}
 		for (int i = 0; i < glow_levels.size(); i++) {
-			normalized_levels.write[i] = glow_levels[i] / size;
+			normalized_levels.write[i] = size > 0.0f ? glow_levels[i] / size : 0.0f;
 		}
 	} else {
 		normalized_levels = glow_levels;
@@ -1071,6 +1071,13 @@ float Environment::get_adjustment_saturation() const {
 }
 
 void Environment::set_adjustment_color_correction(Ref<Texture> p_color_correction) {
+	if (adjustment_color_correction == p_color_correction) {
+		return;
+	}
+	Ref<GradientTexture1D> previous = adjustment_color_correction;
+	if (previous.is_valid()) {
+		previous->disconnect_changed(callable_mp(this, &Environment::_update_adjustment));
+	}
 	adjustment_color_correction = p_color_correction;
 	Ref<GradientTexture1D> grad_tex = p_color_correction;
 	if (grad_tex.is_valid()) {
@@ -1165,30 +1172,20 @@ void Environment::_validate_property(PropertyInfo &p_property) const {
 	}
 
 	if (p_property.name == "glow_intensity") {
-		if (glow_blend_mode == GLOW_BLEND_MODE_MIX && OS::get_singleton()->get_current_rendering_method() != "gl_compatibility") {
+		if (glow_blend_mode == GLOW_BLEND_MODE_MIX) {
 			p_property.usage = PROPERTY_USAGE_NO_EDITOR;
 		}
 		return;
 	}
 
-	if (OS::get_singleton()->get_current_rendering_method() == "gl_compatibility") {
-		// Hide glow properties we do not support in GL Compatibility.
-		if (p_property.name.begins_with("glow_levels") || p_property.name == "glow_normalized" || p_property.name == "glow_strength" || p_property.name == "glow_mix" || p_property.name == "glow_blend_mode" || p_property.name == "glow_map_strength" || p_property.name == "glow_map") {
-			p_property.usage = PROPERTY_USAGE_NO_EDITOR;
-			return;
-		}
-	} else {
-		if (p_property.name == "glow_mix" && glow_blend_mode != GLOW_BLEND_MODE_MIX) {
-			p_property.usage = PROPERTY_USAGE_NO_EDITOR;
-			return;
-		}
+	if (p_property.name == "glow_mix" && glow_blend_mode != GLOW_BLEND_MODE_MIX) {
+		p_property.usage = PROPERTY_USAGE_NO_EDITOR;
+		return;
 	}
 
-	// Hide the SSAO properties that the renderer does not support.
-	if (p_property.name.begins_with("ssao_")) {
-		if ((p_property.name != "ssao_enabled") && (p_property.name != "ssao_radius") && (p_property.name != "ssao_intensity")) {
-			p_property.usage = PROPERTY_USAGE_NO_EDITOR;
-		}
+	// Post-process occlusion has no separate lighting or material channels.
+	if (p_property.name == "ssao_light_affect" || p_property.name == "ssao_ao_channel_affect") {
+		p_property.usage = PROPERTY_USAGE_NO_EDITOR;
 		return;
 	}
 

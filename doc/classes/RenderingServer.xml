@@ -61,7 +61,7 @@
 			<param index="4" name="speed" type="float" />
 			<param index="5" name="scale" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine's renderers do not read camera attributes (no depth of field, auto exposure or exposure).
+				Sets automatic exposure for [param camera_attributes]. When [param enable] is true, Borealis adapts to the geometric mean luminance of each viewport's linear HDR image. Pass luminance limits in [param min_sensitivity] and [param max_sensitivity]. The [CameraAttributes] resources convert their ISO or EV100 limits to these values. [param scale] sets the target luminance and [param speed] sets how quickly the exposure changes.
 			</description>
 		</method>
 		<method name="camera_attributes_set_dof_blur">
@@ -75,14 +75,14 @@
 			<param index="6" name="near_transition" type="float" />
 			<param index="7" name="amount" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine's renderers do not read camera attributes (no depth of field, auto exposure or exposure).
+				Configures depth of field for [param camera_attributes]. Enable [param near_enable] for depths below [param near_distance] and [param far_enable] for depths above [param far_distance]. Distances are in meters. [param near_transition] and [param far_transition] specify how far into each region blur reaches its maximum. Negative transitions scale blur by the distance past the threshold divided by the surface depth. [param amount] sets the maximum radius as a fraction of 32 pixels. Zero disables blur.
 			</description>
 		</method>
 		<method name="camera_attributes_set_dof_blur_bokeh_shape">
 			<return type="void" />
 			<param index="0" name="shape" type="int" enum="RenderingServer.DOFBokehShape" />
 			<description>
-				Accepted and ignored: Iron Engine's renderers do not read camera attributes (no depth of field, auto exposure or exposure).
+				Sets the global sampling shape for depth of field. [param shape] controls the outline of out-of-focus highlights.
 			</description>
 		</method>
 		<method name="camera_attributes_set_dof_blur_quality">
@@ -90,7 +90,7 @@
 			<param index="0" name="quality" type="int" enum="RenderingServer.DOFBlurQuality" />
 			<param index="1" name="use_jitter" type="bool" />
 			<description>
-				Accepted and ignored: Iron Engine's renderers do not read camera attributes (no depth of field, auto exposure or exposure).
+				Sets the global depth of field sample count using [param quality]. Enabling [param use_jitter] rotates the sample pattern per pixel to reduce banding at the cost of visible noise.
 			</description>
 		</method>
 		<method name="camera_attributes_set_exposure">
@@ -99,7 +99,7 @@
 			<param index="1" name="multiplier" type="float" />
 			<param index="2" name="normalization" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine's renderers do not read camera attributes (no depth of field, auto exposure or exposure).
+				Sets the manual exposure [param multiplier] and physical exposure [param normalization] for [param camera_attributes]. Use [code]1.0[/code] for normalization when physical light units are disabled. Both factors also apply during automatic exposure.
 			</description>
 		</method>
 		<method name="camera_create">
@@ -115,7 +115,7 @@
 			<param index="0" name="camera" type="RID" />
 			<param index="1" name="effects" type="RID" />
 			<description>
-				Sets the camera_attributes created with [method camera_attributes_create] to the given camera.
+				Assigns the camera attributes [param effects] created with [method camera_attributes_create] to [param camera]. Pass an empty [RID] to use the scenario defaults from [method scenario_set_camera_attributes].
 			</description>
 		</method>
 		<method name="camera_set_cull_mask">
@@ -1084,7 +1084,7 @@
 		<method name="decal_create">
 			<return type="RID" />
 			<description>
-				Creates a decal and returns its RID. Iron Engine does not draw decals: the decal is stored and never rendered. Free the RID with [method free_rid] when finished.
+				Creates a decal and returns its RID. Free the RID with [method free_rid] when finished.
 			</description>
 		</method>
 		<method name="decal_set_albedo_mix">
@@ -1092,7 +1092,7 @@
 			<param index="0" name="decal" type="RID" />
 			<param index="1" name="albedo_mix" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement decals.
+				Sets how strongly the projected albedo blends with the receiver.
 			</description>
 		</method>
 		<method name="decal_set_cull_mask">
@@ -1100,7 +1100,7 @@
 			<param index="0" name="decal" type="RID" />
 			<param index="1" name="mask" type="int" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement decals.
+				Sets which visual layers receive this decal.
 			</description>
 		</method>
 		<method name="decal_set_distance_fade" keywords="decal_set_lod">
@@ -1110,7 +1110,7 @@
 			<param index="2" name="begin" type="float" />
 			<param index="3" name="length" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement decals.
+				Sets whether to fade this decal by distance from the camera, when fading begins, and its length.
 			</description>
 		</method>
 		<method name="decal_set_emission_energy">
@@ -1118,7 +1118,7 @@
 			<param index="0" name="decal" type="RID" />
 			<param index="1" name="energy" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement decals.
+				Sets the intensity of the projected emission texture.
 			</description>
 		</method>
 		<method name="decal_set_fade">
@@ -1127,7 +1127,7 @@
 			<param index="1" name="above" type="float" />
 			<param index="2" name="below" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement decals.
+				Sets the fade exponents above and below the center of the projection box.
 			</description>
 		</method>
 		<method name="decal_set_modulate">
@@ -1135,7 +1135,7 @@
 			<param index="0" name="decal" type="RID" />
 			<param index="1" name="color" type="Color" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement decals.
+				Sets the tint and opacity of the projected color.
 			</description>
 		</method>
 		<method name="decal_set_normal_fade">
@@ -1143,7 +1143,7 @@
 			<param index="0" name="decal" type="RID" />
 			<param index="1" name="fade" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement decals.
+				Sets how much projection fades on surfaces facing away from the projector.
 			</description>
 		</method>
 		<method name="decal_set_size">
@@ -1151,7 +1151,7 @@
 			<param index="0" name="decal" type="RID" />
 			<param index="1" name="size" type="Vector3" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement decals.
+				Sets the dimensions of the local projection box.
 			</description>
 		</method>
 		<method name="decal_set_texture">
@@ -1160,14 +1160,14 @@
 			<param index="1" name="type" type="int" enum="RenderingServer.DecalTexture" />
 			<param index="2" name="texture" type="RID" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement decals.
+				Sets a projected texture. See [Decal] for the supported maps.
 			</description>
 		</method>
 		<method name="decals_set_filter">
 			<return type="void" />
 			<param index="0" name="filter" type="int" enum="RenderingServer.DecalFilter" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement decals.
+				Borealis uses its own decal sampler. This setting has no effect.
 			</description>
 		</method>
 		<method name="directional_light_create">
@@ -1217,7 +1217,7 @@
 			<return type="void" />
 			<param index="0" name="enable" type="bool" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement glow.
+				Enables bicubic filtering when reconstructing glow levels. Disable to use bilinear samples with a tent filter.
 			</description>
 		</method>
 		<method name="environment_set_adjustment">
@@ -1329,7 +1329,9 @@
 			<param index="11" name="glow_map_strength" type="float" />
 			<param index="12" name="glow_map" type="RID" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement glow.
+				Configures HDR glow for [param env] before tone mapping. Supply exactly seven weights in [param levels], from the tightest to the broadest halo. Normalize them before calling if desired. See [member Environment.glow_enabled].
+				[param hdr_bleed_threshold] and [param hdr_bleed_scale] control which highlights contribute. [param bloom_threshold] sets the minimum contribution and [param hdr_luminance_cap] limits bright outliers. [param strength] controls the blur. [constant ENV_GLOW_BLEND_MODE_MIX] uses [param mix] and the other blend modes use [param intensity].
+				Use [param glow_map] to modulate glow using a 2D image texture. Set [param glow_map_strength] to zero to ignore the map.
 			</description>
 		</method>
 		<method name="environment_set_sdfgi">
@@ -1407,7 +1409,7 @@
 			<param index="8" name="light_affect" type="float" />
 			<param index="9" name="ao_channel_affect" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement screen-space ambient occlusion.
+				Sets screen-space ambient occlusion on [param env]. See [member Environment.ssao_enabled] and the associated SSAO properties. Borealis applies occlusion to the combined scene color, including direct lighting and emission. It stores [param light_affect] and [param ao_channel_affect] without applying them.
 			</description>
 		</method>
 		<method name="environment_set_ssao_quality">
@@ -1419,7 +1421,19 @@
 			<param index="4" name="fadeout_from" type="float" />
 			<param index="5" name="fadeout_to" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement screen-space ambient occlusion.
+				Sets global screen-space ambient occlusion quality. [param quality] selects the sample count. At Ultra, [param adaptive_target] from 0 to 1 raises the count from 24 to 40. Enable [param half_size] to halve both dimensions of the occlusion buffer. [param blur_passes] sets the width of a single depth-aware filter from 0 (nearest sample) to 6 (widest). The effect fades between [param fadeout_from] and [param fadeout_to] meters from the camera.
+			</description>
+		</method>
+		<method name="environment_set_ssil">
+			<return type="void" />
+			<param index="0" name="env" type="RID" />
+			<param index="1" name="enable" type="bool" />
+			<param index="2" name="radius" type="float" />
+			<param index="3" name="intensity" type="float" />
+			<param index="4" name="sharpness" type="float" />
+			<param index="5" name="normal_rejection" type="float" />
+			<description>
+				Sets screen-space indirect lighting for [param env]. Set [param enable] to [code]true[/code] to add one bounce of light from the current frame. [param radius] limits the search distance in meters and [param intensity] scales the added light. Increase [param sharpness] to preserve edges across depth changes and [param normal_rejection] to reduce transfer between parallel surfaces. See [member Environment.ssil_enabled].
 			</description>
 		</method>
 		<method name="environment_set_ssil_quality">
@@ -1431,7 +1445,7 @@
 			<param index="4" name="fadeout_from" type="float" />
 			<param index="5" name="fadeout_to" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement screen-space indirect lighting.
+				Sets global quality for screen-space indirect lighting independently of ambient occlusion. [param quality] selects the sample count. At Ultra, increasing [param adaptive_target] from 0 to 1 raises the count from 24 to 40. Set [param half_size] to [code]true[/code] to halve both dimensions of the indirect lighting buffer. [param blur_passes] widens the depth-aware filter from 0 (nearest sample) to 6 (widest). Indirect light fades between [param fadeout_from] and [param fadeout_to] meters from the camera.
 			</description>
 		</method>
 		<method name="environment_set_ssr">
@@ -1443,21 +1457,21 @@
 			<param index="4" name="fade_out" type="float" />
 			<param index="5" name="depth_tolerance" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement screen-space reflections.
+				Enables or disables screen-space reflections and sets the ray length, fade exponents and depth tolerance. See [member Environment.ssr_enabled].
 			</description>
 		</method>
 		<method name="environment_set_ssr_half_size">
 			<return type="void" />
 			<param index="0" name="half_size" type="bool" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement screen-space reflections.
+				If [param half_size] is [code]true[/code], traces reflections at half the viewport width and height. This reduces work but can miss thin surfaces.
 			</description>
 		</method>
 		<method name="environment_set_ssr_roughness_quality" deprecated="This option no longer does anything.">
 			<return type="void" />
 			<param index="0" name="quality" type="int" enum="RenderingServer.EnvironmentSSRRoughnessQuality" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement screen-space reflections.
+				Deprecated. The reflection pass has no material roughness data.
 			</description>
 		</method>
 		<method name="environment_set_tonemap">
@@ -2869,14 +2883,14 @@
 		<method name="particles_collision_create">
 			<return type="RID" />
 			<description>
-				Creates a 3D GPU particle collision or attractor and returns its RID. Iron Engine does not simulate 3D GPU particles: the object is stored and has no effect. Free the RID with [method free_rid] when finished.
+				Creates a particle collider or attractor and returns its [RID]. Set its type with [method particles_collision_set_collision_type] and use the RID as the base of a rendering instance. Each 3D emitter can use up to 32 visible sphere or box colliders and 32 visible sphere or box attractors. Free the RID with [method free_rid] when finished.
 			</description>
 		</method>
 		<method name="particles_collision_height_field_update">
 			<return type="void" />
 			<param index="0" name="particles_collision" type="RID" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Iron Engine ignores heightfield update requests. See [GPUParticlesCollisionHeightField3D].
 			</description>
 		</method>
 		<method name="particles_collision_set_attractor_attenuation">
@@ -2884,7 +2898,7 @@
 			<param index="0" name="particles_collision" type="RID" />
 			<param index="1" name="curve" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Sets the attenuation of a sphere or box attractor. See [member GPUParticlesAttractor3D.attenuation].
 			</description>
 		</method>
 		<method name="particles_collision_set_attractor_directionality">
@@ -2892,7 +2906,7 @@
 			<param index="0" name="particles_collision" type="RID" />
 			<param index="1" name="amount" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Sets the directionality of a sphere or box attractor. See [member GPUParticlesAttractor3D.directionality].
 			</description>
 		</method>
 		<method name="particles_collision_set_attractor_strength">
@@ -2900,7 +2914,7 @@
 			<param index="0" name="particles_collision" type="RID" />
 			<param index="1" name="strength" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Sets the strength of a sphere or box attractor. Negative values repel particles. See [member GPUParticlesAttractor3D.strength].
 			</description>
 		</method>
 		<method name="particles_collision_set_box_extents">
@@ -2908,7 +2922,7 @@
 			<param index="0" name="particles_collision" type="RID" />
 			<param index="1" name="extents" type="Vector3" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Sets the half-size of a box collider or attractor along each local axis. The corresponding node property, [member GPUParticlesCollisionBox3D.size] or [member GPUParticlesAttractorBox3D.size], uses full dimensions.
 			</description>
 		</method>
 		<method name="particles_collision_set_collision_type">
@@ -2916,7 +2930,7 @@
 			<param index="0" name="particles_collision" type="RID" />
 			<param index="1" name="type" type="int" enum="RenderingServer.ParticlesCollisionType" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Selects the shape and whether it collides with or attracts particles. Iron Engine simulates sphere and box shapes. See [enum ParticlesCollisionType].
 			</description>
 		</method>
 		<method name="particles_collision_set_cull_mask">
@@ -2924,7 +2938,7 @@
 			<param index="0" name="particles_collision" type="RID" />
 			<param index="1" name="mask" type="int" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Sets the particle layers affected by this collider or attractor. The emitter must have at least one [member VisualInstance3D.layers] bit in common with [param mask].
 			</description>
 		</method>
 		<method name="particles_collision_set_field_texture">
@@ -2932,7 +2946,7 @@
 			<param index="0" name="particles_collision" type="RID" />
 			<param index="1" name="texture" type="RID" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Iron Engine ignores field textures for SDF particle colliders and vector field attractors.
 			</description>
 		</method>
 		<method name="particles_collision_set_height_field_mask">
@@ -2940,7 +2954,7 @@
 			<param index="0" name="particles_collision" type="RID" />
 			<param index="1" name="mask" type="int" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Iron Engine ignores the heightfield mask. See [GPUParticlesCollisionHeightField3D].
 			</description>
 		</method>
 		<method name="particles_collision_set_height_field_resolution">
@@ -2948,7 +2962,7 @@
 			<param index="0" name="particles_collision" type="RID" />
 			<param index="1" name="resolution" type="int" enum="RenderingServer.ParticlesCollisionHeightfieldResolution" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Iron Engine ignores the heightfield resolution. See [GPUParticlesCollisionHeightField3D].
 			</description>
 		</method>
 		<method name="particles_collision_set_sphere_radius">
@@ -2956,7 +2970,7 @@
 			<param index="0" name="particles_collision" type="RID" />
 			<param index="1" name="radius" type="float" />
 			<description>
-				Accepted and ignored: Iron Engine does not implement 3D GPU particle collision or attractors.
+				Sets the radius of a sphere collider or attractor in meters. See [member GPUParticlesCollisionSphere3D.radius] and [member GPUParticlesAttractorSphere3D.radius].
 			</description>
 		</method>
 		<method name="particles_create">
@@ -2978,7 +2992,7 @@
 			<param index="4" name="custom" type="Color" />
 			<param index="5" name="emit_flags" type="int" />
 			<description>
-				Manually emits particles from the [param particles] instance.
+				Queues a particle for [param particles]. Iron Engine supports manual emission only for 3D particle systems. See [method GPUParticles3D.emit_particle] for queue limits and slot reuse.
 			</description>
 		</method>
 		<method name="particles_get_current_aabb">
@@ -4306,7 +4320,7 @@
 			<param index="1" name="enabled" type="bool" />
 			<description>
 				If [code]true[/code], 2D rendering will use a high dynamic range (HDR) [code]RGBA16[/code] format framebuffer. Additionally, 2D rendering will be performed on linear values and will be converted using the appropriate transfer function immediately before blitting to the screen (if the Viewport is attached to the screen).
-				Practically speaking, this means that the end result of the Viewport will not be clamped to the [code]0-1[/code] range and can be used in 3D rendering without color encoding adjustments. This allows 2D rendering to take advantage of effects requiring high dynamic range (e.g. 2D glow) as well as substantially improves the appearance of effects requiring highly detailed gradients. This setting has the same effect as [member Viewport.use_hdr_2d].
+				Practically speaking, this means that the end result of the Viewport will not be clamped to the [code]0-1[/code] range and can be used in 3D rendering without color encoding adjustments. HDR preserves fine gradients and overbright values. [member Environment.glow_enabled] affects only the 3D image. This setting has the same effect as [member Viewport.use_hdr_2d].
 			</description>
 		</method>
 		<method name="viewport_set_use_occlusion_culling">
@@ -5031,22 +5045,22 @@
 			Represents the size of the [enum DecalTexture] enum.
 		</constant>
 		<constant name="DECAL_FILTER_NEAREST" value="0" enum="DecalFilter">
-			Not used: Iron Engine does not implement decals, so this value has no effect.
+			Borealis uses its own decal sampler. This setting has no effect.
 		</constant>
 		<constant name="DECAL_FILTER_LINEAR" value="1" enum="DecalFilter">
-			Not used: Iron Engine does not implement decals, so this value has no effect.
+			Borealis uses its own decal sampler. This setting has no effect.
 		</constant>
 		<constant name="DECAL_FILTER_NEAREST_MIPMAPS" value="2" enum="DecalFilter">
-			Not used: Iron Engine does not implement decals, so this value has no effect.
+			Borealis uses its own decal sampler. This setting has no effect.
 		</constant>
 		<constant name="DECAL_FILTER_LINEAR_MIPMAPS" value="3" enum="DecalFilter">
-			Not used: Iron Engine does not implement decals, so this value has no effect.
+			Borealis uses its own decal sampler. This setting has no effect.
 		</constant>
 		<constant name="DECAL_FILTER_NEAREST_MIPMAPS_ANISOTROPIC" value="4" enum="DecalFilter">
-			Not used: Iron Engine does not implement decals, so this value has no effect.
+			Borealis uses its own decal sampler. This setting has no effect.
 		</constant>
 		<constant name="DECAL_FILTER_LINEAR_MIPMAPS_ANISOTROPIC" value="5" enum="DecalFilter">
-			Not used: Iron Engine does not implement decals, so this value has no effect.
+			Borealis uses its own decal sampler. This setting has no effect.
 		</constant>
 		<constant name="VOXEL_GI_QUALITY_LOW" value="0" enum="VoxelGIQuality">
 			Not used: Iron Engine does not implement VoxelGI, so this value has no effect.
@@ -5124,43 +5138,43 @@
 			Sort particles based on their distance to the camera.
 		</constant>
 		<constant name="PARTICLES_COLLISION_TYPE_SPHERE_ATTRACT" value="0" enum="ParticlesCollisionType">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Sphere attractor. See [GPUParticlesAttractorSphere3D].
 		</constant>
 		<constant name="PARTICLES_COLLISION_TYPE_BOX_ATTRACT" value="1" enum="ParticlesCollisionType">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Box attractor. See [GPUParticlesAttractorBox3D].
 		</constant>
 		<constant name="PARTICLES_COLLISION_TYPE_VECTOR_FIELD_ATTRACT" value="2" enum="ParticlesCollisionType">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Vector field attractor. Iron Engine ignores this type.
 		</constant>
 		<constant name="PARTICLES_COLLISION_TYPE_SPHERE_COLLIDE" value="3" enum="ParticlesCollisionType">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Sphere collider. See [GPUParticlesCollisionSphere3D].
 		</constant>
 		<constant name="PARTICLES_COLLISION_TYPE_BOX_COLLIDE" value="4" enum="ParticlesCollisionType">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Box collider. See [GPUParticlesCollisionBox3D].
 		</constant>
 		<constant name="PARTICLES_COLLISION_TYPE_SDF_COLLIDE" value="5" enum="ParticlesCollisionType">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Signed distance field collider. Iron Engine ignores this type.
 		</constant>
 		<constant name="PARTICLES_COLLISION_TYPE_HEIGHTFIELD_COLLIDE" value="6" enum="ParticlesCollisionType">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Heightfield collider. Iron Engine ignores this type.
 		</constant>
 		<constant name="PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_256" value="0" enum="ParticlesCollisionHeightfieldResolution">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Reserved for heightfield colliders. Iron Engine ignores this setting.
 		</constant>
 		<constant name="PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_512" value="1" enum="ParticlesCollisionHeightfieldResolution">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Reserved for heightfield colliders. Iron Engine ignores this setting.
 		</constant>
 		<constant name="PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_1024" value="2" enum="ParticlesCollisionHeightfieldResolution">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Reserved for heightfield colliders. Iron Engine ignores this setting.
 		</constant>
 		<constant name="PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_2048" value="3" enum="ParticlesCollisionHeightfieldResolution">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Reserved for heightfield colliders. Iron Engine ignores this setting.
 		</constant>
 		<constant name="PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_4096" value="4" enum="ParticlesCollisionHeightfieldResolution">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Reserved for heightfield colliders. Iron Engine ignores this setting.
 		</constant>
 		<constant name="PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_8192" value="5" enum="ParticlesCollisionHeightfieldResolution">
-			Not used: Iron Engine does not implement 3D GPU particle collision, so this value has no effect.
+			Reserved for heightfield colliders. Iron Engine ignores this setting.
 		</constant>
 		<constant name="PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_MAX" value="6" enum="ParticlesCollisionHeightfieldResolution">
 			Represents the size of the [enum ParticlesCollisionHeightfieldResolution] enum.
@@ -5242,7 +5256,7 @@
 			Represents the size of the [enum ViewportEnvironmentMode] enum.
 		</constant>
 		<constant name="VIEWPORT_SDF_OVERSIZE_100_PERCENT" value="0" enum="ViewportSDFOversize">
-			Do not oversize the 2D signed distance field. Occluders may disappear when touching the viewport's edges, and [GPUParticles3D] collision may stop working earlier than intended. This has the lowest GPU requirements.
+			Do not oversize the 2D signed distance field. Occluders may disappear when touching the viewport's edges, and [GPUParticles2D] collision may stop working earlier than intended. This has the lowest GPU requirements.
 		</constant>
 		<constant name="VIEWPORT_SDF_OVERSIZE_120_PERCENT" value="1" enum="ViewportSDFOversize">
 			2D signed distance field covers 20% of the viewport's size outside the viewport on each side (top, right, bottom, left).
@@ -5385,10 +5399,10 @@
 			Not implemented by Iron Engine: this mode renders like [constant VIEWPORT_DEBUG_DRAW_DISABLED].
 		</constant>
 		<constant name="VIEWPORT_DEBUG_DRAW_SSAO" value="12" enum="ViewportDebugDraw">
-			Not implemented by Iron Engine: this mode renders like [constant VIEWPORT_DEBUG_DRAW_DISABLED].
+			Shows screen-space ambient occlusion when [member Environment.ssao_enabled] is enabled. White means fully visible. Darker areas receive more occlusion.
 		</constant>
 		<constant name="VIEWPORT_DEBUG_DRAW_SSIL" value="13" enum="ViewportDebugDraw">
-			Not implemented by Iron Engine: this mode renders like [constant VIEWPORT_DEBUG_DRAW_DISABLED].
+			Shows the indirect light added by [member Environment.ssil_enabled] when the effect is enabled. Dark areas receive little or no bounced light.
 		</constant>
 		<constant name="VIEWPORT_DEBUG_DRAW_PSSM_SPLITS" value="14" enum="ViewportDebugDraw">
 			Not implemented by Iron Engine: this mode renders like [constant VIEWPORT_DEBUG_DRAW_DISABLED].
@@ -5509,19 +5523,19 @@
 			Use the [Sky] for reflections regardless of what the background is.
 		</constant>
 		<constant name="ENV_GLOW_BLEND_MODE_ADDITIVE" value="0" enum="EnvironmentGlowBlendMode">
-			Not used: Iron Engine does not implement glow, so this value has no effect.
+			Adds glow to the scene. Bright areas can exceed a value of [code]1.0[/code] before tone mapping.
 		</constant>
 		<constant name="ENV_GLOW_BLEND_MODE_SCREEN" value="1" enum="EnvironmentGlowBlendMode">
-			Not used: Iron Engine does not implement glow, so this value has no effect.
+			Uses screen blending to brighten the scene while preserving bright details.
 		</constant>
 		<constant name="ENV_GLOW_BLEND_MODE_SOFTLIGHT" value="2" enum="EnvironmentGlowBlendMode">
-			Not used: Iron Engine does not implement glow, so this value has no effect.
+			Uses soft light blending to adjust scene contrast according to the glow.
 		</constant>
 		<constant name="ENV_GLOW_BLEND_MODE_REPLACE" value="3" enum="EnvironmentGlowBlendMode">
-			Not used: Iron Engine does not implement glow, so this value has no effect.
+			Displays only the glow. Use this to inspect which parts of the scene contribute to the effect.
 		</constant>
 		<constant name="ENV_GLOW_BLEND_MODE_MIX" value="4" enum="EnvironmentGlowBlendMode">
-			Not used: Iron Engine does not implement glow, so this value has no effect.
+			Interpolates between the original scene and the glow using the mix weight passed to [method environment_set_glow].
 		</constant>
 		<constant name="ENV_FOG_MODE_EXPONENTIAL" value="0" enum="EnvironmentFogMode">
 			Use a physically-based fog model defined primarily by fog density.
@@ -5549,46 +5563,46 @@
 			Uses an adjustable film-like tonemapping curve and desaturates bright values for a more realistic appearance. Better than other tonemappers at maintaining the hue of colors as they become brighter. The slowest tonemapping option.
 		</constant>
 		<constant name="ENV_SSR_ROUGHNESS_QUALITY_DISABLED" value="0" enum="EnvironmentSSRRoughnessQuality">
-			Not used: Iron Engine does not implement screen-space reflections, so this value has no effect.
+			Unused. See [method environment_set_ssr_roughness_quality].
 		</constant>
 		<constant name="ENV_SSR_ROUGHNESS_QUALITY_LOW" value="1" enum="EnvironmentSSRRoughnessQuality">
-			Not used: Iron Engine does not implement screen-space reflections, so this value has no effect.
+			Unused. See [method environment_set_ssr_roughness_quality].
 		</constant>
 		<constant name="ENV_SSR_ROUGHNESS_QUALITY_MEDIUM" value="2" enum="EnvironmentSSRRoughnessQuality">
-			Not used: Iron Engine does not implement screen-space reflections, so this value has no effect.
+			Unused. See [method environment_set_ssr_roughness_quality].
 		</constant>
 		<constant name="ENV_SSR_ROUGHNESS_QUALITY_HIGH" value="3" enum="EnvironmentSSRRoughnessQuality">
-			Not used: Iron Engine does not implement screen-space reflections, so this value has no effect.
+			Unused. See [method environment_set_ssr_roughness_quality].
 		</constant>
 		<constant name="ENV_SSAO_QUALITY_VERY_LOW" value="0" enum="EnvironmentSSAOQuality">
-			Not used: Iron Engine does not implement screen-space ambient occlusion, so this value has no effect.
+			Uses 6 samples per occlusion pixel.
 		</constant>
 		<constant name="ENV_SSAO_QUALITY_LOW" value="1" enum="EnvironmentSSAOQuality">
-			Not used: Iron Engine does not implement screen-space ambient occlusion, so this value has no effect.
+			Uses 10 samples per occlusion pixel.
 		</constant>
 		<constant name="ENV_SSAO_QUALITY_MEDIUM" value="2" enum="EnvironmentSSAOQuality">
-			Not used: Iron Engine does not implement screen-space ambient occlusion, so this value has no effect.
+			Uses 16 samples per occlusion pixel.
 		</constant>
 		<constant name="ENV_SSAO_QUALITY_HIGH" value="3" enum="EnvironmentSSAOQuality">
-			Not used: Iron Engine does not implement screen-space ambient occlusion, so this value has no effect.
+			Uses 24 samples per occlusion pixel.
 		</constant>
 		<constant name="ENV_SSAO_QUALITY_ULTRA" value="4" enum="EnvironmentSSAOQuality">
-			Not used: Iron Engine does not implement screen-space ambient occlusion, so this value has no effect.
+			Uses 24 to 40 samples per occlusion pixel, depending on the adaptive target passed to [method environment_set_ssao_quality].
 		</constant>
 		<constant name="ENV_SSIL_QUALITY_VERY_LOW" value="0" enum="EnvironmentSSILQuality">
-			Not used: Iron Engine does not implement screen-space indirect lighting, so this value has no effect.
+			Uses 6 samples per indirect lighting pixel.
 		</constant>
 		<constant name="ENV_SSIL_QUALITY_LOW" value="1" enum="EnvironmentSSILQuality">
-			Not used: Iron Engine does not implement screen-space indirect lighting, so this value has no effect.
+			Uses 10 samples per indirect lighting pixel.
 		</constant>
 		<constant name="ENV_SSIL_QUALITY_MEDIUM" value="2" enum="EnvironmentSSILQuality">
-			Not used: Iron Engine does not implement screen-space indirect lighting, so this value has no effect.
+			Uses 16 samples per indirect lighting pixel.
 		</constant>
 		<constant name="ENV_SSIL_QUALITY_HIGH" value="3" enum="EnvironmentSSILQuality">
-			Not used: Iron Engine does not implement screen-space indirect lighting, so this value has no effect.
+			Uses 24 samples per indirect lighting pixel.
 		</constant>
 		<constant name="ENV_SSIL_QUALITY_ULTRA" value="4" enum="EnvironmentSSILQuality">
-			Not used: Iron Engine does not implement screen-space indirect lighting, so this value has no effect.
+			Uses 24 to 40 samples per indirect lighting pixel, depending on the adaptive target passed to [method environment_set_ssil_quality].
 		</constant>
 		<constant name="ENV_SDFGI_Y_SCALE_50_PERCENT" value="0" enum="EnvironmentSDFGIYScale">
 			Not used: Iron Engine does not implement SDFGI, so this value has no effect.
@@ -5675,25 +5689,25 @@
 			Not used: Iron Engine does not implement screen-space subsurface scattering, so this value has no effect.
 		</constant>
 		<constant name="DOF_BOKEH_BOX" value="0" enum="DOFBokehShape">
-			Not used: Iron Engine does not implement depth of field, so this value has no effect.
+			Uses a square blur pattern.
 		</constant>
 		<constant name="DOF_BOKEH_HEXAGON" value="1" enum="DOFBokehShape">
-			Not used: Iron Engine does not implement depth of field, so this value has no effect.
+			Uses a hexagonal blur pattern.
 		</constant>
 		<constant name="DOF_BOKEH_CIRCLE" value="2" enum="DOFBokehShape">
-			Not used: Iron Engine does not implement depth of field, so this value has no effect.
+			Uses a circular blur pattern.
 		</constant>
 		<constant name="DOF_BLUR_QUALITY_VERY_LOW" value="0" enum="DOFBlurQuality">
-			Not used: Iron Engine does not implement depth of field, so this value has no effect.
+			Samples up to 8 positions around each blurred pixel.
 		</constant>
 		<constant name="DOF_BLUR_QUALITY_LOW" value="1" enum="DOFBlurQuality">
-			Not used: Iron Engine does not implement depth of field, so this value has no effect.
+			Samples up to 16 positions around each blurred pixel.
 		</constant>
 		<constant name="DOF_BLUR_QUALITY_MEDIUM" value="2" enum="DOFBlurQuality">
-			Not used: Iron Engine does not implement depth of field, so this value has no effect.
+			Samples up to 24 positions around each blurred pixel.
 		</constant>
 		<constant name="DOF_BLUR_QUALITY_HIGH" value="3" enum="DOFBlurQuality">
-			Not used: Iron Engine does not implement depth of field, so this value has no effect.
+			Samples up to 32 positions around each blurred pixel.
 		</constant>
 		<constant name="INSTANCE_NONE" value="0" enum="InstanceType">
 			The instance does not have a type.

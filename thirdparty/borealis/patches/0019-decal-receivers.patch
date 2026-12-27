@@ -1,0 +1,79 @@
+diff --git a/thirdparty/borealis/engine/Borealis/World/Objects/DecalObject.cs b/thirdparty/borealis/engine/Borealis/World/Objects/DecalObject.cs
+index 0615305..c0bb77a 100644
+--- a/thirdparty/borealis/engine/Borealis/World/Objects/DecalObject.cs
++++ b/thirdparty/borealis/engine/Borealis/World/Objects/DecalObject.cs
+@@ -64,0 +65,8 @@ public sealed class DecalObject : RenderObject
++	/// <summary>Iron geometry layers that receive the projection.</summary>
++	public uint ReceiverMask { get; set; } = uint.MaxValue;
++
++	/// <summary>Depth attenuation above the projection plane.</summary>
++	public float UpperFade { get; set; }
++	/// <summary>Depth attenuation below the projection plane.</summary>
++	public float LowerFade { get; set; }
++
+diff --git a/thirdparty/borealis/engine/Borealis/Pipeline/Features/LightBinnerFeature.Decals.cs b/thirdparty/borealis/engine/Borealis/Pipeline/Features/LightBinnerFeature.Decals.cs
+index 98f760c..ae272e5 100644
+--- a/thirdparty/borealis/engine/Borealis/Pipeline/Features/LightBinnerFeature.Decals.cs
++++ b/thirdparty/borealis/engine/Borealis/Pipeline/Features/LightBinnerFeature.Decals.cs
+@@ -58 +58 @@ internal sealed partial class LightBinnerFeature
+-	/// Native <c>GPUDecalExtraData</c>'s size: 13 words, read by byte offset (Decals.hlsl).
++	/// Native 13 words followed by Iron's receiver mask and two depth fade exponents.
+@@ -60 +60 @@ internal sealed partial class LightBinnerFeature
+-	const int ExtraWords = 13;
++	const int ExtraWords = 16;
+@@ -162 +162,2 @@ internal sealed partial class LightBinnerFeature
+-			var hasExtra = decal.BlendMode != DecalBlendMode.Alpha;
++			var hasExtra = decal.BlendMode != DecalBlendMode.Alpha || decal.ReceiverMask != uint.MaxValue
++				|| decal.UpperFade > 0 || decal.LowerFade > 0;
+@@ -176 +177 @@ internal sealed partial class LightBinnerFeature
+-				emissionIndex = (uint)ViewIndex( emission, srgb: false );
++				emissionIndex = (uint)ViewIndex( emission, srgb: true );
+@@ -219,0 +221,3 @@ internal sealed partial class LightBinnerFeature
++			extra[13] = decal.ReceiverMask;
++			extra[14] = BitConverter.SingleToUInt32Bits( decal.UpperFade );
++			extra[15] = BitConverter.SingleToUInt32Bits( decal.LowerFade );
+diff --git a/thirdparty/borealis/game/core/shaders/sbox/classes/decals.slangh b/thirdparty/borealis/game/core/shaders/sbox/classes/decals.slangh
+index c0b7b9d..c5e240c 100644
+--- a/thirdparty/borealis/game/core/shaders/sbox/classes/decals.slangh
++++ b/thirdparty/borealis/game/core/shaders/sbox/classes/decals.slangh
+@@ -182,0 +183,3 @@ bool DecalSheetFrames( float4 data, float sequence, float time, out float4 frame
++// An unbound per-object attribute denotes the default Godot layer (bit 0).
++uint IronReceiverLayers < Attribute( "IronReceiverLayers" ); >;
++
+@@ -224,0 +228,2 @@ struct Decals
++				float3 projectedEmission = 0;
++				bool hasEmission = false;
+@@ -229,0 +235,9 @@ struct Decals
++					uint mask = DecalsExtraDataBuffer.Load( decal.ExtraDataOffset + 52 );
++					if ( (mask & (IronReceiverLayers ^ 1u)) == 0u )
++						return false;
++
++					float2 fade = asfloat( DecalsExtraDataBuffer.Load2( decal.ExtraDataOffset + 56 ) );
++					float exponent = decalPosition.x < 0 ? fade.x : fade.y;
++					if ( exponent > 0 )
++						flHeightCoverageMask *= pow( saturate( 1.0 - 2.0 * abs( decalPosition.x ) ), exponent );
++
+@@ -267 +281 @@ struct Decals
+-							flHeightCoverageMask = smoothstep( flCoverageAmount - flCoverageRangeClamped, flCoverageAmount + 0.001, flHeightmap );
++							flHeightCoverageMask *= smoothstep( flCoverageAmount - flCoverageRangeClamped, flCoverageAmount + 0.001, flHeightmap );
+@@ -296 +310,2 @@ struct Decals
+-						material.Emission = lerp( material.Emission, decal_emission.rgb * strength, decal_albedo.a );
++						projectedEmission = decal_emission.rgb * decal_emission.a * strength;
++						hasEmission = true;
+@@ -317,2 +331,0 @@ struct Decals
+-				if ( blendMode == 0 )
+-					decal_albedo.rgb *= decalAttenuation;
+@@ -320,0 +334,2 @@ struct Decals
++				if ( hasEmission )
++					material.Emission += projectedEmission * colorTint.rgb * flHeightCoverageMask * decalAttenuation;
+@@ -334 +349,2 @@ struct Decals
+-					float3 normalts = DecodeNormal( Bindless::GetTexture2D( asDynamicUniform( UniformIndex( normal ) ) ).SampleGrad( textureSampler, decalUV.xy, gradUV.xy, gradUV.zw ).xyz );
++					float2 xy = Bindless::GetTexture2D( asDynamicUniform( UniformIndex( normal ) ) ).SampleGrad( textureSampler, decalUV.xy, gradUV.xy, gradUV.zw ).rg * 2 - 1;
++					float3 normalts = normalize( float3( xy, sqrt( saturate( 1 - dot( xy, xy ) ) ) ) );
+@@ -345,3 +361,3 @@ struct Decals
+-					material.Roughness = lerp( material.Roughness, decal_rma.r, decal_albedo.a );
+-					material.Metalness = lerp( material.Metalness, decal_rma.g, decal_albedo.a );
+-					material.AmbientOcclusion = lerp( material.AmbientOcclusion, decal_rma.b, decal_albedo.a );
++					material.Roughness = lerp( material.Roughness, decal_rma.g, decal_albedo.a );
++					material.Metalness = lerp( material.Metalness, decal_rma.b, decal_albedo.a );
++					material.AmbientOcclusion = lerp( material.AmbientOcclusion, decal_rma.r, decal_albedo.a );

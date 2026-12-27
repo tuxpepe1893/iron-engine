@@ -160,4 +160,111 @@ internal static class ConcurrencyTests
         T.Eq(0, mount.Resources.Count, "nothing is left");
         T.Eq(1, mount.ShutdownCalls, "shut down once");
     }
+
+    [MountTest]
+    public static void MountIsPublishedOnlyAfterDetection()
+    {
+        using var dir = new T.TempDir();
+        using var host = new MountHost();
+        host.GetSettings("gated").Path = dir.Path;
+        using var gate = new ManualResetEventSlim();
+        GatedMount.Entered.Reset();
+        GatedMount.Gate = gate;
+        var registration = Task.Run(() => host.Register(typeof(GatedMount)));
+        try
+        {
+            T.Check(GatedMount.Entered.Wait(10_000), "detection started");
+            T.Check(host.Get("gated") is null && host.All.Count == 0, "unfinished mount stays private");
+        }
+        finally
+        {
+            gate.Set();
+            GatedMount.Gate = null;
+            registration.GetAwaiter().GetResult();
+        }
+        T.Check(host.Get("gated")?.IsInstalled == true, "initialized mount was published");
+    }
+
+    private sealed class DependencyLoader : MountResourceLoader
+    {
+        public Func<Task<object?>> Read = () => Task.FromResult<object?>(null);
+        protected override Task<object?> LoadAsync() => Read();
+    }
+
+    [MountTest]
+    public static void RecursiveDependenciesDoNotWaitOnTheirOwnLoad()
+    {
+        var first = new DependencyLoader();
+        var second = new DependencyLoader();
+        first.Read = () => second.GetOrCreate();
+        second.Read = async () =>
+        {
+            await Task.Yield();
+            return await first.GetOrCreate() ?? "fallback";
+        };
+        var loading = first.GetOrCreate();
+        T.Check(loading.Wait(10_000), "cyclic dependency finished");
+        T.Eq("fallback", loading.Result, "recursive request returned null");
+        var direct = new DependencyLoader();
+        direct.Read = direct.GetOrCreate;
+        T.Check(direct.GetOrCreate().WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult() is null, "direct recursion returned null");
+    }
+
+    [MountTest]
+    public static void RetiredLoaderRejectsQueuedAndInFlightLoads()
+    {
+        var finish = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+        var loader = new DependencyLoader { Read = () => { calls++; return finish.Task; } };
+        var running = loader.GetOrCreate();
+        var queued = loader.GetOrCreate();
+        loader.ShutdownInternal();
+        finish.SetResult("retired");
+        T.Check(running.Result is null && queued.Result is null && loader.GetOrCreate().Result is null, "retired result was discarded");
+        T.Eq(1, calls, "no load starts after shutdown");
+    }
+
+    private sealed class DependencyMount : DirectoryMount
+    {
+        public override string Ident => "dependency";
+        public override string Title => "Dependency";
+        public Func<Task>? Prepare;
+        protected override async Task Mount(MountContext context)
+        {
+            if (Prepare is not null) await Prepare();
+            IsMounted = true;
+        }
+    }
+
+    [MountTest]
+    public static void SynchronousIndexCanPrepareDependenciesWhenBothWorkerSlotsAreBusy()
+    {
+        using var dir = new T.TempDir();
+        using var first = Fixture.HostFor(dir, typeof(DependencyMount));
+        using var second = Fixture.HostFor(dir, typeof(DependencyMount));
+        using var outer = Fixture.HostFor(dir, typeof(DependencyMount));
+        using var inner = Fixture.HostFor(dir, typeof(DependencyMount));
+        var mounts = new[] { first, second, outer, inner }.Select(host =>
+        {
+            host.Mount("dependency");
+            return (DependencyMount)host.Get("dependency")!;
+        }).ToArray();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var occupied = new CountdownEvent(2);
+        mounts[0].Prepare = mounts[1].Prepare = () => { occupied.Signal(); return release.Task; };
+        mounts[2].Prepare = () => mounts[3].PrepareAsync();
+        var workers = Task.WhenAll(mounts[0].PrepareAsync(), mounts[1].PrepareAsync());
+        try
+        {
+            T.Check(occupied.Wait(10_000), "both preparation slots occupied");
+            var lookup = Task.Run(() => mounts[2].Resources.Count);
+            T.Check(lookup.Wait(10_000), "synchronous lookup finished without another slot");
+            T.Eq(MountState.Ready, mounts[3].State, "dependency indexed inline");
+        }
+        finally
+        {
+            release.SetResult();
+            workers.GetAwaiter().GetResult();
+        }
+    }
 }

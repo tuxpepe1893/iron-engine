@@ -54,6 +54,7 @@ typedef struct b2RecReader
 	const uint8_t* data;
 	int size;
 	int cursor;
+	bool legacyQueryFilter; // Upstream 4.1 omits the engine-only ignoreShapeMask field.
 	b2WorldId replayWorldId; // world created during replay; valid after CreateWorld record
 	int workerCount;		 // 0 = use recorded count
 	bool ok;				 // false on read overrun or id mismatch, a fatal stop

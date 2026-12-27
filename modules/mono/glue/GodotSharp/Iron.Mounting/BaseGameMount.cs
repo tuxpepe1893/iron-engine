@@ -1,5 +1,5 @@
 // Ported from Facepunch s&box (MIT, Copyright (c) 2025 Facepunch Studios Ltd):
-//   engine/Sandbox.Mounting/MountedGame/BaseGameMount.cs @ 342a97b (sbox-public-mounting in misc/iron/dependencies.json)
+//   engine/Sandbox.Mounting/MountedGame/BaseGameMount.cs @ 41ce7be (sbox-public-mounting in misc/iron/dependencies.json)
 // Adapted to Iron Engine:
 //   - No Steam: IsOwned is gone; SteamAppId stays as data (store link and CDN art URLs).
 //   - Mounting is synchronous (the s&box MountInternal returned a completed task); indexing is still lazy.
@@ -218,7 +218,7 @@ public abstract class BaseGameMount
     }
 
     /// <summary>
-    /// Called on startup, in parallel with other sources. Use this to check for the presence of the game on disk and
+    /// Called before publication, potentially on a worker alongside other sources. Use this to check for the presence of the game on disk and
     /// set the IsInstalled property if it is. Acquire resource indexes and persistent archive handles in <see cref="Mount"/>,
     /// since <see cref="Shutdown"/> is only called after mounting has begun.
     /// </summary>
@@ -346,7 +346,6 @@ public abstract class BaseGameMount
     private async Task<bool> PrepareResourcesAsync(int generation)
     {
         await PreparationSlots.WaitAsync().ConfigureAwait(false);
-        InsidePreparation.Value = true;
         try
         {
             EnsureResources(generation);
@@ -354,7 +353,6 @@ public abstract class BaseGameMount
         }
         finally
         {
-            InsidePreparation.Value = false;
             PreparationSlots.Release();
         }
     }
@@ -377,8 +375,12 @@ public abstract class BaseGameMount
 
             // The mount and its awaited child work can look up entries already registered.
             // Other callers, including shutdown, wait until the entire index is published.
-            _insideMount.Value = true;
+            // A synchronous lookup can also start indexing. Run dependencies inline even
+            // when all preparation slots are occupied, and preserve enclosing preparations.
             var context = new MountContext(this);
+            var nested = InsidePreparation.Value;
+            InsidePreparation.Value = true;
+            _insideMount.Value = true;
             try
             {
                 AsyncPump.RunSynchronously(() => Mount(context));
@@ -407,6 +409,7 @@ public abstract class BaseGameMount
                 context.Close();
                 if (failedEntries is not null) _state = MountState.Failed;
                 _insideMount.Value = false;
+                InsidePreparation.Value = nested;
             }
         }
 

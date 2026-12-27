@@ -17,6 +17,8 @@ namespace Iron.Borealis;
 /// </summary>
 public static class ShaderPrecompiler
 {
+	internal const string CompletionFile = "iron-shaders.complete";
+
 	/// <summary>
 	/// Compile the shaders of <paramref name="gameDir"/> (the folder with <c>core/shaders</c>, <c>iron/shaders</c>) with the Slang
 	/// in <paramref name="slangDir"/>. <paramref name="scratchDir"/> holds converted sources and compile caches (not needed
@@ -25,6 +27,8 @@ public static class ShaderPrecompiler
 	public static int Run( string gameDir, string slangDir, string scratchDir, Action<string> log )
 	{
 		gameDir = Path.GetFullPath( gameDir );
+		var completion = Path.Combine( gameDir, CompletionFile );
+		File.Delete( completion );
 		scratchDir = Path.GetFullPath( scratchDir );
 		Directory.CreateDirectory( scratchDir );
 		EngineFolders.NativeFolder = Path.GetFullPath( slangDir );
@@ -48,6 +52,7 @@ public static class ShaderPrecompiler
 			} ) ).GetAwaiter().GetResult().Sum();
 		}
 
+		if ( failed == 0 ) File.WriteAllText( completion, "1" );
 		return failed;
 	}
 }

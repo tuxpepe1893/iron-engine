@@ -393,6 +393,8 @@ static b2JointPair b2CreateJoint( b2World* world, const b2JointDef* def, b2Joint
 	B2_ASSERT( b2IsValidFloat( def->forceThreshold ) && def->forceThreshold >= 0.0f );
 	B2_ASSERT( b2IsValidFloat( def->torqueThreshold ) && def->torqueThreshold >= 0.0f );
 
+	jointSim->maxLinearBias = FLT_MAX;
+	jointSim->maxLinearForce = FLT_MAX;
 	jointSim->forceThreshold = def->forceThreshold;
 	jointSim->torqueThreshold = def->torqueThreshold;
 
@@ -1144,6 +1146,7 @@ void b2GetJointReaction( b2JointSim* sim, float invTimeStep, float* force, float
 
 		case b2_motionLockJoint:
 			linearImpulse = b2Length( sim->motionLockJoint.linearImpulse );
+			angularImpulse = b2AbsFloat( sim->motionLockJoint.angularImpulse );
 			break;
 
 		case b2_pogoJoint:
@@ -1157,7 +1160,7 @@ void b2GetJointReaction( b2JointSim* sim, float invTimeStep, float* force, float
 		{
 			b2PrismaticJoint* joint = &sim->prismaticJoint;
 			float perpImpulse = joint->impulse.x;
-			float axialImpulse = joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse;
+			float axialImpulse = joint->springImpulse + joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse;
 			linearImpulse = sqrtf( perpImpulse * perpImpulse + axialImpulse * axialImpulse );
 			angularImpulse = b2AbsFloat( joint->impulse.y );
 		}
@@ -1252,11 +1255,13 @@ static float b2GetJointConstraintTorque( b2World* world, b2Joint* joint )
 		case b2_motorJoint:
 			return b2GetMotorJointTorque( world, base );
 
+		case b2_moverJoint:
+		case b2_pogoJoint:
 		case b2_filterJoint:
 			return 0.0f;
 
 		case b2_motionLockJoint:
-			return 0.0f;
+			return world->inv_h * base->motionLockJoint.angularImpulse;
 
 		case b2_prismaticJoint:
 			return b2GetPrismaticJointTorque( world, base );
@@ -1338,6 +1343,8 @@ float b2Joint_GetLinearSeparation( b2JointId jointId )
 		case b2_motorJoint:
 			return 0.0f;
 
+		case b2_moverJoint:
+		case b2_pogoJoint:
 		case b2_filterJoint:
 			return 0.0f;
 
@@ -1353,7 +1360,7 @@ float b2Joint_GetLinearSeparation( b2JointId jointId )
 		case b2_prismaticJoint:
 		{
 			b2PrismaticJoint* prismaticJoint = &base->prismaticJoint;
-			b2Vec2 axisA = b2RotateVector( xfA.q, (b2Vec2){ 1.0f, 0.0f } );
+			b2Vec2 axisA = b2Rot_GetXAxis( b2MulRot( xfA.q, base->localFrameA.q ) );
 			b2Vec2 perpA = b2LeftPerp( axisA );
 			float perpendicularSeparation = b2AbsFloat( b2Dot( perpA, dp ) );
 			float limitSeparation = 0.0f;
@@ -1392,7 +1399,7 @@ float b2Joint_GetLinearSeparation( b2JointId jointId )
 		case b2_wheelJoint:
 		{
 			b2WheelJoint* wheelJoint = &base->wheelJoint;
-			b2Vec2 axisA = b2RotateVector( xfA.q, (b2Vec2){ 1.0f, 0.0f } );
+			b2Vec2 axisA = b2Rot_GetXAxis( b2MulRot( xfA.q, base->localFrameA.q ) );
 			b2Vec2 perpA = b2LeftPerp( axisA );
 			float perpendicularSeparation = b2AbsFloat( b2Dot( perpA, dp ) );
 			float limitSeparation = 0.0f;
@@ -1438,11 +1445,15 @@ float b2Joint_GetAngularSeparation( b2JointId jointId )
 		case b2_motorJoint:
 			return 0.0f;
 
+		case b2_moverJoint:
+		case b2_pogoJoint:
 		case b2_filterJoint:
 			return 0.0f;
 
 		case b2_motionLockJoint:
-			return 0.0f;
+			return base->motionLockJoint.lockAngular
+					   ? b2RelativeAngle( b2MulRot( qA, base->localFrameA.q ), b2MulRot( qB, base->localFrameB.q ) )
+					   : 0.0f;
 
 		case b2_prismaticJoint:
 		{
@@ -1487,6 +1498,35 @@ float b2Joint_GetAngularSeparation( b2JointId jointId )
 			B2_ASSERT( false );
 			return 0.0f;
 	}
+}
+
+bool b2Joint_SetLinearLimits( b2JointId jointId, float biasScale, float maxSpeed, float maxForce )
+{
+	if ( !b2Joint_IsValid( jointId ) || !b2IsValidFloat( biasScale ) || biasScale < 0.0f ||
+		 !b2IsValidFloat( maxSpeed ) || maxSpeed < 0.0f || !b2IsValidFloat( maxForce ) || maxForce < 0.0f )
+	{
+		return false;
+	}
+	b2World* world = b2GetWorld( jointId.world0 );
+	if ( world->locked )
+	{
+		return false;
+	}
+	b2JointSim* base = b2GetJointSim( world, b2GetJointFullId( world, jointId ) );
+	if ( base->type != b2_revoluteJoint && base->type != b2_distanceJoint && base->type != b2_wheelJoint &&
+		 base->type != b2_prismaticJoint && base->type != b2_weldJoint && base->type != b2_motorJoint &&
+		 base->type != b2_motionLockJoint )
+	{
+		return false;
+	}
+	if ( base->linearBiasScale != biasScale || base->maxLinearBias != maxSpeed || base->maxLinearForce != maxForce )
+	{
+		base->linearBiasScale = biasScale;
+		base->maxLinearBias = maxSpeed;
+		base->maxLinearForce = maxForce;
+		b2Joint_WakeBodies( jointId );
+	}
+	return true;
 }
 
 void b2Joint_SetConstraintTuning( b2JointId jointId, float hertz, float dampingRatio )
@@ -1555,6 +1595,8 @@ void b2PrepareJoint( b2JointSim* joint, b2StepContext* context )
 	float hertz = b2MinFloat( joint->constraintHertz, 0.25f * context->inv_h );
 	joint->constraintSoftness = b2MakeSoft( hertz, joint->constraintDampingRatio, context->h );
 	// Iron compat: world-level joint bias scale (see b2World_SetJointBiasScale).
+	float scale = joint->linearBiasScale > 0.0f ? joint->linearBiasScale : context->world->jointBiasScale;
+	joint->linearBiasRate = joint->constraintSoftness.biasRate * scale;
 	joint->constraintSoftness.biasRate *= context->world->jointBiasScale;
 
 	switch ( joint->type )

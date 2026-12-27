@@ -53,7 +53,37 @@ public:
 		int tone_mapper = 0;
 		float exposure = 1.0f;
 		float white = 1.0f;
+		// Empty levels disable the HDR glow pass.
+		Vector<float> glow_levels;
+		Vector4 focus_planes;
+		Vector4 focus_camera;
+		Vector4 ao_settings; // radius, intensity, power, horizon
+		Vector4 ao_projection;
+		Vector4 ao_filter; // detail, edge sharpness, samples, filter width
+		Vector2 ao_fade;
+		bool ao_debug = false;
+		bool ao_half = false;
+		Vector4 il_settings;
+		Vector4 il_filter;
+		Vector2 il_fade;
+		bool il_debug = false;
+		bool il_half = false;
+		Vector4 ssr_settings; // steps, thickness, fade in, fade out
+		bool ssr_half = false;
+		int focus_quality = 0;
+		int focus_shape = 0;
+		bool focus_jitter = false;
+		GLuint glow_map = 0;
+		float glow_map_strength = 0.0f;
+		bool glow_bicubic = false;
+		float glow_strength = 1.0f;
+		float glow_intensity = 1.0f;
+		float glow_mix = 0.0f;
+		int glow_blend_mode = 0;
+		Vector4 glow_threshold; // HDR threshold, transition width, bloom floor, luminance cap.
 		bool adjustments_enabled = false;
+		GLuint color_lut = 0;
+		bool lut_1d = false;
 		float brightness = 1.0f;
 		float contrast = 1.0f;
 		float saturation = 1.0f;
@@ -86,6 +116,25 @@ private:
 	RID shader_version;
 	GLuint texture = 0;
 	Size2i texture_size;
+	struct ScreenBuffer {
+		GLuint texture = 0;
+		GLuint fbo = 0;
+		Size2i size;
+		void clear();
+	};
+	ScreenBuffer occlusion_buffer;
+	ScreenBuffer indirect_buffer;
+	ScreenBuffer reflection_buffer;
+	enum class ScreenEffect { OCCLUSION, INDIRECT, REFLECTION };
+	bool prepare_screen_buffer(const Params &p_params, ScreenEffect p_effect);
+	GLuint depth_texture = 0;
+	Size2i depth_size;
+	GLuint glow_texture = 0;
+	GLuint glow_fbo = 0;
+	GLuint linear_sampler = 0;
+	GLuint get_linear_sampler();
+	Size2i glow_size;
+	bool prepare_glow(const Params &p_params);
 
 public:
 	// Draws into the framebuffer p_target_fbo, which has the size p_target_size.

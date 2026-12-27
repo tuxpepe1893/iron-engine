@@ -21,6 +21,7 @@ sealed partial class FrameSuite
 		{
 			("albedo colour, default material", Albedo),
 			("unshaded", Unshaded),
+			("detail layers", DetailLayers),
 			("roughness and metallic", RoughnessMetallic),
 			("metallic and roughness textures, ORM", MetalRoughTextures),
 			("normal map, normal scale", NormalMap),
@@ -161,6 +162,55 @@ sealed partial class FrameSuite
 		r = Settle( f, "mat-default.png" );
 		c = Mean( r, W / 2, H / 2 );
 		Check( "a surface without a material draws with the default material (about 0.6 grey under the sun)", c.r > 0.4f && c.r < 0.9f && MathF.Abs( c.r - c.b ) < 0.05f, Fmt( c ) );
+	}
+
+	void DetailLayers()
+	{
+		float Lit( byte red )
+		{
+			Reset();
+			var f = MScene( Tilt( 60 ) );
+			f.Textures.Add( Tex( 2, 1, 2, 2, Solid( 2, 2, red, 128, 255 ), false ) );
+			var m = MaterialBuilders.Base( 1, 1, 1, 1 ).Param( "roughness", 1f ).Tex( "texture_detail_normal", 2 );
+			m.Code += "vec3 detail = mix(ALBEDO.rgb, detail_tex.rgb, detail_tex.a);";
+			WithMesh( f, MaterialBuilders.QuadT( 10, 2 ), m );
+			return Luma( Mean( Settle( f ), W / 2, H / 2 ) );
+		}
+		var flat = Lit( 128 );
+		var facing = Lit( 30 );
+		var away = Lit( 226 );
+		Check( "detail normals change lighting", facing > 1.25f * flat && away < 0.7f * flat, $"facing {facing:F3}, flat {flat:F3}, away {away:F3}" );
+
+		var baseRed = L( 0.7f );
+		foreach ( var (op, expected) in new[] { ("", 1f), ("+", baseRed + 1), ("-", baseRed - 1), ("*", baseRed) } )
+		{
+			Reset();
+			var f = MScene( dark: true );
+			f.Textures.Add( Tex( 2, 1, 2, 2, Solid( 2, 2, 255, 0, 0, 128 ), true ) );
+			f.Textures.Add( Tex( 3, 1, 2, 2, Solid( 2, 2, 128, 0, 0 ), false ) );
+			var m = MaterialBuilders.Base( 1, 0.7f, 1, 0 ).Flag( "unshaded", true ).Tex( "texture_detail_albedo", 2, true ).Tex( "texture_detail_mask", 3 );
+			var prefix = op == "" ? "" : $"ALBEDO.rgb {op} ";
+			m.Code += $"vec3 detail = mix(ALBEDO.rgb, {prefix}detail_tex.rgb, detail_tex.a);";
+			var pixel = Mean( Settle( WithQuad( f, m ) ), W / 2, H / 2 );
+			var green = op == "+" || op == "-" ? 1f : 0.75f;
+			Check( $"masked detail '{op}'", Near( pixel, baseRed + (expected - baseRed) * 0.25f, green, 0, 0.025f ), Fmt( pixel ) );
+		}
+
+		Reset();
+		var frame = MScene( dark: true );
+		frame.Textures.Add( Tex( 2, 1, 2, 1, new byte[] { 255, 0, 0, 255, 0, 255, 0, 255 }, true ) );
+		frame.Textures.Add( Tex( 3, 1, 2, 1, new byte[] { 255, 0, 0, 255, 0, 0, 0, 255 }, false ) );
+		var layer = MaterialBuilders.Base( 1, 0, 0, 1 ).Flag( "unshaded", true ).Tex( "texture_detail_albedo", 2, true ).Tex( "texture_detail_mask", 3 );
+		layer.Code += "vec4 detail_tex = texture(texture_detail_albedo, base_uv2); vec3 detail = mix(ALBEDO.rgb, detail_tex.rgb, detail_tex.a);";
+		var mesh = MaterialBuilders.QuadT( 10, 2 );
+		mesh.Surfaces[0].Uv = new[] { 0.25f, 0.5f, 0.25f, 0.5f, 0.25f, 0.5f, 0.25f, 0.5f };
+		mesh.Surfaces[0].Uv2 = new[] { 0.75f, 0.5f, 0.75f, 0.5f, 0.75f, 0.5f, 0.75f, 0.5f };
+		WithMesh( frame, mesh, layer );
+		var result = Mean( Settle( frame ), W / 2, H / 2 );
+		Check( "detail uses uv2 and mask uses uv1", Near( result, 0, 1, 0, 0.03f ), Fmt( result ) );
+		var plain = WithQuad( MScene( dark: true ), MaterialBuilders.Base( 1, 0, 0, 1 ).Flag( "unshaded", true ) );
+		result = Mean( Settle( plain ), W / 2, H / 2 );
+		Check( "disabling detail restores base", Near( result, 0, 0, 1, 0.03f ), Fmt( result ) );
 	}
 
 	void Unshaded()

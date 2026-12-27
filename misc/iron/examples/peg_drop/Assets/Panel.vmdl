@@ -1,0 +1,3 @@
+{ rootNode = { children = [
+    { _class = "RenderPrimitiveBox" dimensions = [9, 344, 260] }
+] } }

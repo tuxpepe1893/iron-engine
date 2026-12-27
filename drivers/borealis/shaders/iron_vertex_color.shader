@@ -12,6 +12,8 @@ import sbox.material;
 public struct IronVertexColorPaint
 {
 	public float4 Color : COLOR0;
+	public float3 LocalPoint;
+	public float3 LocalNormal;
 }
 
 [Features( FeatureSet.Sbox ), VertexLayout( VertexLayout.Standard ), Stream( Stream.Color ), StreamWhen( Stream.SecondaryUv, SecondaryUv ), ShaderFlag( "NeedsLightProbe" )]
@@ -58,6 +60,18 @@ public struct IronVertexColor : ISurface
 	Texture2D Detail;
 	Texture2D NormalDetail;
 	Texture2D DetailMask;
+	// BaseMaterial3D selects Mix, Add, Subtract or Multiply. Zero preserves Borealis detail modes.
+	int IronDetailOperation;
+	bool IronSkipVertexColor;
+	bool IronDetailNormal;
+	// XYZ scale and offset, with projection mode and blend sharpness in W.
+	float4 IronUv1Scale;
+	float4 IronUv1Offset;
+	float4 IronUv2Scale;
+	float4 IronUv2Offset;
+	Texture2D IronHeight;
+	float4 IronHeightSettings; // scale, invert, minimum layers (0 for simple), maximum layers
+	float2 IronHeightFlip;
 	[Group( "Detail Texture", 80, 20 ), Range( 0, 1 ), ShowIf( "DetailMode != 0" )] float DetailBlendFactor = 1;
 	[Group( "Detail Texture", 80, 50 ), Range( 0, 1 ), ShowIf( "DetailMode != 0" )] float DetailBlendToFull;
 	[Group( "Detail Texture", 80, 15 ), Range( 0, 1 ), ShowIf( "DetailMode >= 3" )] float DetailNormalStrength = 1;
@@ -132,17 +146,76 @@ public struct IronVertexColor : ISurface
 	public void Vertex( inout WorldVertexInput v, inout Varyings values )
 	{
 		values.Color.rgb = SrgbGammaToLinear( values.Color.rgb );
+		values.LocalPoint = v.ObjectPosition;
+		values.LocalNormal = v.ObjectNormal;
+	}
+
+	// Convert Borealis inches and Z-up axes back to Iron metres and Y-up
+	// before applying BaseMaterial3D's XY, XZ and mirrored ZY projections.
+	float4 Mapped( SurfaceInput<Varyings> i, MaterialTexture2D tex, float2 uv, SamplerState samp, bool second )
+	{
+		float4 scale = second ? IronUv2Scale : IronUv1Scale;
+		if ( scale.w < 0.5 ) return Tex( i, tex, uv, samp );
+		float4 offset = second ? IronUv2Offset : IronUv1Offset;
+		float3 p = scale.w > 1.5 ? i.Position : i.Varyings.LocalPoint;
+		float3 n = abs( scale.w > 1.5 ? i.Normal : i.Varyings.LocalNormal );
+		p = (float3( -p.y, p.z, -p.x ) / 39.3701) * scale.xyz + offset.xyz;
+		p.y = -p.y;
+
+		// Normalize by the largest component before exponentiation so an
+		// oblique surface stays visible even at the maximum sharpness.
+		float3 w = n.yzx / max( 0.000001, max( n.x, max( n.y, n.z ) ) );
+		w = offset.w > 0.0 ? pow( w, offset.www ) : float3( 1, 1, 1 );
+		w /= max( 0.000001, w.x + w.y + w.z );
+		return Tex( i, tex, p.xy, samp ) * w.z + Tex( i, tex, p.xz, samp ) * w.y
+			+ Tex( i, tex, float2( -p.z, p.y ), samp ) * w.x;
+	}
+
+	float HeightDepth( SurfaceInput<Varyings> i, float2 uv )
+	{
+		// Use explicit gradients throughout the ray march, including divergent iterations.
+		float2 dx = i.UvDdx * TexCoordScale;
+		float2 dy = i.UvDdy * TexCoordScale;
+		float h = IronSampler > 0
+			? i.SampleGrad( IronHeight, uv, dx, dy, BindlessSampler( IronSampler - 1 ) ).r
+			: i.SampleGrad( IronHeight, uv, dx, dy ).r;
+		return IronHeightSettings.y > 0.5 ? h : 1.0 - h;
+	}
+
+	float2 HeightUv( SurfaceInput<Varyings> i, float2 uv )
+	{
+		if ( IronHeightSettings.x == 0.0 ) return uv;
+		float3 view = normalize( float3( dot( i.View, i.TangentU ), dot( i.View, i.TangentV ), dot( i.View, i.Normal ) ) );
+		float2 shift = view.xy * IronHeightFlip * IronHeightSettings.x;
+		float depth = HeightDepth( i, uv );
+		if ( IronHeightSettings.z == 0.0 ) return uv - shift * depth;
+
+		float layers = lerp( IronHeightSettings.w, IronHeightSettings.z, saturate( abs( view.z ) ) );
+		float stepSize = 1.0 / layers;
+		float travel = 0.0;
+		[loop] for ( int layer = 0; layer < 64 && travel < depth; ++layer )
+		{
+			float before = depth - travel;
+			travel += stepSize;
+			depth = HeightDepth( i, uv - shift * travel );
+			if ( travel >= depth )
+			{
+				travel -= stepSize * ( travel - depth ) / max( before + travel - depth, 0.000001 );
+				break;
+			}
+		}
+		return uv - shift * travel;
 	}
 
 	public void Evaluate( SurfaceInput<Varyings> i, inout SurfaceOutput o )
 	{
 		// The vertex stage's work (vr_shared_standard_vs_code.fxc): uv scale, offset and scroll; object tint and fade
-		float2 uv = i.Uv * TexCoordScale + TexCoordOffset + TexCoordScrollSpeed * i.Time;
+		float2 uv = HeightUv( i, i.Uv * TexCoordScale + TexCoordOffset + TexCoordScrollSpeed * i.Time );
 		float3 tint = lerp( float3( 1, 1, 1 ), i.VertexTint.rgb, ModelTintAmount ) * SrgbGammaToLinear( ColorTint );
 		float fade = pow( i.VertexTint.a, FadeExponent );
 
-		float4 color = Tex( i, Color, uv, g_MaterialFiltering );
-		float4 paint = i.Varyings.Color;
+		float4 color = Mapped( i, Color, uv, g_MaterialFiltering, false );
+		float4 paint = IronSkipVertexColor ? float4( 1, 1, 1, 1 ) : i.Varyings.Color;
 
 		o.Opacity = UseAlphaTest ? color.a * fade * paint.a : fade;
 		if ( UseTranslucent ) o.Opacity = fade * color.a * OpacityScale * paint.a;
@@ -158,22 +231,22 @@ public struct IronVertexColor : ISurface
 		{
 			float2 selfIllumUv = SelfIllumOffset + UvOrSecondary( UseSecondaryUvForSelfIllum, uv, i.Uv2 ) + frac( i.Time * SelfIllumScrollSpeed );
 			float3 scaled = pow( 2.0, SelfIllumBrightness ).xxx * saturate( SelfIllumScale ) * SrgbGammaToLinear( SelfIllumTint );
-			float3 emission = Tex( i, SelfIllumMask, selfIllumUv, g_IronVertexColorTrilinear ).rgb * scaled;
+			float3 emission = Mapped( i, SelfIllumMask, selfIllumUv, g_IronVertexColorTrilinear, UseSecondaryUvForSelfIllum ).rgb * scaled;
 			o.Emission = lerp( emission, emission * albedo, SelfIllumAlbedoFactor );
 		}
 
-		o.AmbientOcclusion = Tex( i, AmbientOcclusion, UvOrSecondary( UseSecondaryUvForAmbientOcclusion, uv, i.Uv2 ), g_IronVertexColorTrilinear ).r;
+		o.AmbientOcclusion = Mapped( i, AmbientOcclusion, UvOrSecondary( UseSecondaryUvForAmbientOcclusion, uv, i.Uv2 ), g_IronVertexColorTrilinear, UseSecondaryUvForAmbientOcclusion ).r;
 		o.AmbientOcclusionDirectDiffuse = AmbientOcclusionDirectDiffuse;
 		o.AmbientOcclusionDirectSpecular = AmbientOcclusionDirectSpecular;
 
 		// When alpha holds opacity, metalness comes from the metalness texture's green channel.
 		o.Metalness = Metalness;
-		if ( UseMetalnessTexture ) o.Metalness = UseAlphaTest || UseTranslucent ? Tex( i, MetalnessMap, uv, g_IronVertexColorTrilinear ).g : color.a;
+		if ( UseMetalnessTexture ) o.Metalness = UseAlphaTest || UseTranslucent ? Mapped( i, MetalnessMap, uv, g_IronVertexColorTrilinear, false ).g : color.a;
 
 		float detailMask = 0;
 		if ( DetailMode != 0 ) detailMask = max( i.Sample( DetailMask, UvOrSecondary( UseSecondaryUvForDetailMask, uv, i.Uv2 ) ).r, DetailBlendToFull ) * DetailBlendFactor;
 
-		float4 normal = Tex( i, Normal, uv, g_MaterialFiltering );
+		float4 normal = Mapped( i, Normal, uv, g_MaterialFiltering, false );
 		float3 normalTs = HemiOctahedron( normal.rg );
 		o.Roughness = pow( normal.b, RoughnessScaleFactor );
 
@@ -187,6 +260,22 @@ public struct IronVertexColor : ISurface
 			normalTs *= detailTs.z;
 			normalTs.xy += normalTs.z * detailTs.xy;
 			normalTs = normalize( normalTs );
+		}
+
+		if ( IronDetailOperation != 0 )
+		{
+			float2 layerUv = UvOrSecondary( UseSecondaryUvForDetailTexture, uv, i.Uv2 * DetailTexCoordScale + DetailTexCoordOffset );
+			float4 layer = Mapped( i, Detail, layerUv, g_MaterialFiltering, UseSecondaryUvForDetailTexture );
+			float weight = layer.a * Mapped( i, DetailMask, uv, g_MaterialFiltering, false ).r;
+			float3 blended = layer.rgb;
+			if ( IronDetailOperation == 2 ) blended = albedo + layer.rgb;
+			if ( IronDetailOperation == 3 ) blended = albedo - layer.rgb;
+			if ( IronDetailOperation == 4 ) blended = albedo * layer.rgb;
+			albedo = lerp( albedo, blended, weight );
+			float3 layerNormal = float3( 0, 0, 1 );
+			if ( IronDetailNormal ) layerNormal = HemiOctahedron( Mapped( i, NormalDetail, layerUv, g_MaterialFiltering, UseSecondaryUvForDetailTexture ).rg );
+			float2 xy = lerp( normalTs.xy, layerNormal.xy, weight );
+			normalTs = float3( xy, sqrt( saturate( 1 - dot( xy, xy ) ) ) );
 		}
 
 		o.Normal = TransformNormal( normalTs, i.Normal, i.TangentU, i.TangentV );

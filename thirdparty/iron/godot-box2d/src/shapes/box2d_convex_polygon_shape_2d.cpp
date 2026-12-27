@@ -2,7 +2,7 @@
 #include "../bodies/box2d_collision_object_2d.h"
 #include <godot_cpp/classes/geometry2d.hpp>
 #include <cfloat>
-#include <climits>
+#include "box2d_compound_cast.h"
 
 void Box2DConvexPolygonShape2D::add_to_body(Box2DShapeInstance *p_instance) const {
 	LocalVector<b2Polygon> polygons;
@@ -30,53 +30,7 @@ int Box2DConvexPolygonShape2D::cast(const CastQuery &p_query, const Transform2D 
 	if (p_query.max_results <= 0 || !make_polygons(p_transform, data, polygons)) {
 		return 0;
 	}
-	// Ignore an initially overlapping engine shape across every native fan piece.
-	// Other shapes on the same body remain eligible for later hits.
-	CastQuery query = p_query;
-	HashSet<Box2DShapeInstance *> initial_overlaps;
-	if (query.ignore_intial_overlaps && !query.initial_overlaps) {
-		OverlapQuery initial_query(query.filter);
-		initial_query.world = query.world;
-		initial_query.margin = query.margin;
-		initial_query.max_results = INT_MAX;
-		LocalVector<ShapeOverlap> overlaps;
-		overlap(initial_query, p_transform, overlaps);
-		for (const ShapeOverlap &overlap : overlaps) {
-			initial_overlaps.insert(overlap.shape);
-		}
-		query.initial_overlaps = &initial_overlaps;
-	}
-	LocalVector<CastHit> hits;
-	for (const b2Polygon &polygon : polygons) {
-		LocalVector<CastHit> piece_hits;
-		box2d_cast_shape(polygon, query, piece_hits);
-		for (const CastHit &hit : piece_hits) {
-			int duplicate = -1;
-			for (int i = 0; i < hits.size(); ++i) {
-				if (hits[i].shape == hit.shape) {
-					duplicate = i;
-					break;
-				}
-			}
-			if (duplicate < 0) {
-				hits.push_back(hit);
-			} else if (hit.fraction < hits[duplicate].fraction) {
-				hits[duplicate] = hit;
-			}
-		}
-	}
-	if (hits.is_empty()) {
-		return 0;
-	}
-	if (p_query.find_nearest) {
-		p_results.push_back(hits[find_nearest_cast_hit(hits)]);
-		return 1;
-	}
-	int count = MIN(int(hits.size()), p_query.max_results);
-	for (int i = 0; i < count; ++i) {
-		p_results.push_back(hits[i]);
-	}
-	return count;
+	return box2d_cast_pieces(*this, polygons, p_query, p_transform, p_results);
 }
 
 int Box2DConvexPolygonShape2D::overlap(const OverlapQuery &p_query, const Transform2D &p_transform, LocalVector<ShapeOverlap> &p_results) const {

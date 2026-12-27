@@ -76,6 +76,10 @@ void Box3DGeneric6DOFJointImpl3D::solve(real_t p_step) {
 	}
 	const b3BodyId a = b3Joint_GetBodyA(get_joint_id());
 	const b3BodyId b = b3Joint_GetBodyB(get_joint_id());
+	// The adapter solves these rows separately from Box3D's native joints.
+	if (!b3Body_IsEnabled(a) || !b3Body_IsEnabled(b)) {
+		return;
+	}
 	const Transform3D frame_a = b3_to_godot(b3Body_GetTransform(a)) * local_frame_a;
 	const Transform3D frame_b = b3_to_godot(b3Body_GetTransform(b)) * local_frame_b;
 	const Vector3 relative = frame_b.origin - frame_a.origin;

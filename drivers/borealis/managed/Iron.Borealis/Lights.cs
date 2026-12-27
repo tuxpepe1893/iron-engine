@@ -158,21 +158,21 @@ internal sealed class LightState
 
 		var settings = owner.Settings;
 		var host = RenderHost.Current;
-		ApplyShadowSettings( frame, host?.Shadows, settings );
 
 		directional.Clear();
 		ShadowLight = null;
 		foreach ( var light in frame.Lights )
 		{
 			if ( light.Shadow && !casterLists.ContainsKey( light.Id ) ) CastAll = true;
-			if ( light.Shadow && light.Energy > 0 && (ShadowLight is null || light.Type == FrameEnums.LightDirectional && ShadowLight.Type != FrameEnums.LightDirectional) ) ShadowLight = light;
-			if ( light.Type == FrameEnums.LightDirectional && light.Energy > 0 )
+			if ( light.Shadow && light.Energy != 0 && (ShadowLight is null || light.Type == FrameEnums.LightDirectional && ShadowLight.Type != FrameEnums.LightDirectional) ) ShadowLight = light;
+			if ( light.Type == FrameEnums.LightDirectional && light.Energy != 0 )
 			{
-				if ( light.SkyMode != FrameEnums.SkyLightOnly ) AddSkySun( light );
+				if ( light.Energy > 0 && light.SkyMode != FrameEnums.SkyLightOnly ) AddSkySun( light );
 				if ( light.SkyMode != FrameEnums.SkySkyOnly ) directional.Add( light );
 			}
 		}
 
+		ApplyShadowSettings( frame, host?.Shadows, settings );
 		ApplySuns( lighting, settings );
 		ApplyLocals( frame );
 	}
@@ -205,13 +205,13 @@ internal sealed class LightState
 
 		var maxShadowed = Math.Clamp( settings.MaxShadowedDirectionalLights, 1, 4 );
 		var shadowed = 0;
-		var extras = 0;
 		float extraDistance = 0;
 
 		// The first light that casts shadows is the sun (it has cascades), else the first.
 		var sun = directional.Find( l => l.Shadow ) ?? directional[0];
 		if ( directional.Count > MaxSuns ) owner.Warn( "suns", $"more than {MaxSuns} directional lights: the rest are not lit" );
 		SetSun( lighting, sun, ref shadowed );
+		var extras = lighting.ExtraSuns.Count;
 
 		// Casters first, so the shadow budget goes to them.
 		for ( var pass = 0; pass < 2; pass++ )
@@ -316,14 +316,7 @@ internal sealed class LightState
 
 		// How far from the camera the sun casts shadows: its max distance, up to the camera's far plane.
 		var far = frame.Camera.Far > 0 ? frame.Camera.Far : 100f;
-		var sun = directional.Count > 0 ? directional[0] : null;
-		foreach ( var light in frame.Lights )
-		{
-			if ( light.Type != FrameEnums.LightDirectional || light.Energy <= 0 || !light.Shadow ) continue;
-			sun = light;
-			break;
-		}
-
+		var sun = directional.Find( l => l.Shadow );
 		var reach = sun is { ShadowMaxDistance: > 0 } ? Math.Min( sun.ShadowMaxDistance, far ) : far;
 		shadows.CascadeDistance = Math.Max( Space.Length( reach ), 10f );
 	}
@@ -337,7 +330,7 @@ internal sealed class LightState
 		foreach ( var light in frame.Lights )
 		{
 			if ( light.Type != FrameEnums.LightOmni && light.Type != FrameEnums.LightSpot ) continue;
-			if ( Unshaded || light.Energy <= 0 ) continue;
+			if ( Unshaded || light.Energy == 0 ) continue;
 
 			var type = light.Type == FrameEnums.LightSpot ? LightObject.LightKind.Spot : LightObject.LightKind.Point;
 			if ( !locals.TryGetValue( light.Id, out var local ) || local.Type != light.Type )

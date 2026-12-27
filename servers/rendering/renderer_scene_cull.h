@@ -700,15 +700,13 @@ public:
 		}
 	};
 
-	// Decals, reflection probes, lightmaps, VoxelGI, fog volumes and particle colliders are not rendered by the Borealis
+	// Reflection probes, lightmaps, VoxelGI and fog volumes are not rendered by the Borealis
 	// renderer. Their instances only keep the base (no base data, no BVH entry, no pairing, no culling) so the
 	// RenderingServer API keeps working, and nothing is done for them.
 	static _FORCE_INLINE_ bool _is_instance_base_rendered(RSE::InstanceType p_type) {
 		switch (p_type) {
-			case RSE::INSTANCE_PARTICLES_COLLISION:
 			case RSE::INSTANCE_FOG_VOLUME:
 			case RSE::INSTANCE_REFLECTION_PROBE:
-			case RSE::INSTANCE_DECAL:
 			case RSE::INSTANCE_LIGHTMAP:
 			case RSE::INSTANCE_VOXEL_GI:
 				return false;
@@ -879,6 +877,7 @@ public:
 		PagedArray<RenderGeometryInstance *> geometry_instances;
 		PagedArray<Instance *> lights;
 		PagedArray<RID> light_instances;
+		LocalVector<RendererSceneRender::RenderDecalData> decals;
 
 		struct DirectionalShadow {
 			PagedArray<RenderGeometryInstance *> geometry_instances;
@@ -888,6 +887,7 @@ public:
 			geometry_instances.clear();
 			lights.clear();
 			light_instances.clear();
+			decals.clear();
 			for (int i = 0; i < RendererSceneRender::MAX_DIRECTIONAL_LIGHTS; i++) {
 				directional_shadows[i].geometry_instances.clear();
 			}
@@ -897,6 +897,7 @@ public:
 			geometry_instances.reset();
 			lights.reset();
 			light_instances.reset();
+			decals.reset();
 			for (int i = 0; i < RendererSceneRender::MAX_DIRECTIONAL_LIGHTS; i++) {
 				directional_shadows[i].geometry_instances.reset();
 			}
@@ -906,6 +907,9 @@ public:
 			geometry_instances.merge_unordered(p_cull_result.geometry_instances);
 			lights.merge_unordered(p_cull_result.lights);
 			light_instances.merge_unordered(p_cull_result.light_instances);
+			for (const RendererSceneRender::RenderDecalData &decal : p_cull_result.decals) {
+				decals.push_back(decal);
+			}
 
 			for (int i = 0; i < RendererSceneRender::MAX_DIRECTIONAL_LIGHTS; i++) {
 				directional_shadows[i].geometry_instances.merge_unordered(p_cull_result.directional_shadows[i].geometry_instances);

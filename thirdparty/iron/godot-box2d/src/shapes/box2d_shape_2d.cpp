@@ -6,6 +6,9 @@ Box2DShape2D::~Box2DShape2D() {
 }
 
 void Box2DShape2D::remove_from_body(Box2DShapeInstance *p_instance) const {
+	// The base destructor also removes attachments. A parent chain must be
+	// destroyed as a unit even when the concrete shape has been destructed.
+	if (p_instance->destroy_terrain()) { return; }
 	for (b2ShapeId shape_id : p_instance->get_shape_ids()) {
 		if (b2Shape_IsValid(shape_id)) {
 			b2DestroyShape(shape_id, false);

@@ -6,7 +6,10 @@
 	<description>
 		3D particle node used to create a variety of particle systems and effects. [GPUParticles3D] features an emitter that generates some number of particles at a given rate.
 		Use [member process_material] to add a [ParticleProcessMaterial] to configure particle appearance and behavior. Alternatively, you can add a [ShaderMaterial] which will be applied to all particles.
-		[b]Note:[/b] Iron Engine's Borealis 3D renderer neither simulates [GPUParticles3D] on the GPU nor draws them (the node shows a configuration warning); use [CPUParticles3D] instead. See [code]drivers/borealis/README.md[/code] in the Iron Engine repository for the list of unsupported 3D features.
+		In Iron Engine, assign a mesh to [member draw_pass_1] to draw the particles. GLES3 simulates them with transform feedback. Borealis renders the active particles as [MultiMesh] instances with per-particle transforms, alignment and process color.
+		[b]Performance:[/b] Each view that sees the active emitter requires a synchronous readback of its full instance buffer. All draw passes in that view share the readback. Reduce [member amount] to shrink the buffer.
+		Each emitter can interact with up to 32 visible sphere or box colliders and 32 visible sphere or box attractors. The field's cull mask must overlap the emitter's [member VisualInstance3D.layers]. See [GPUParticlesCollision3D] and [GPUParticlesAttractor3D].
+		[b]Limitations:[/b] Iron Engine does not support SDF or heightfield particle colliders, vector field attractors or trails. Draw materials do not receive per-particle custom shader data or sprite animation frames.
 	</description>
 	<tutorials>
 		<link title="Particle systems (3D)">$DOCS_URL/tutorials/3d/particles/index.html</link>
@@ -35,9 +38,9 @@
 			<param index="3" name="custom" type="Color" />
 			<param index="4" name="flags" type="int" />
 			<description>
-				Emits a single particle. Whether [param xform], [param velocity], [param color] and [param custom] are applied depends on the value of [param flags]. See [enum EmitFlags].
-				The default ParticleProcessMaterial needs to have [member ParticleProcessMaterial.particle_flag_preserve_color] set to [code]true[/code] to correctly use the color given from this function.
-				Additionally, it will use the contents of [param custom] as [code](rotation, lifetime, animation, lifetime randomness)[/code].
+				Queues one particle for the next simulation update. Use [param flags] to select which parts of [param xform], [param velocity], [param color] and [param custom] to apply. See [enum EmitFlags].
+				Switching to manual emission stops automatic emission and clears the previous simulation. Up to [member amount] particles can be pending at once. If the queue is full, additional calls are ignored until the next update. When the emission cursor wraps, new particles replace the oldest slots.
+				To preserve [param color] with [ParticleProcessMaterial], enable [member ParticleProcessMaterial.particle_flag_preserve_color]. The process shader can use [param custom], but Borealis does not forward it to the draw material.
 			</description>
 		</method>
 		<method name="get_draw_pass_mesh" qualifiers="const">
@@ -84,8 +87,7 @@
 			[b]Note:[/b] Reducing the [member amount_ratio] has no performance benefit, since resources need to be allocated and processed for the total [member amount] of particles regardless of the [member amount_ratio]. If you don't intend to change the number of particles emitted while the particles are emitting, make sure [member amount_ratio] is set to [code]1[/code] and change [member amount] to your liking instead.
 		</member>
 		<member name="collision_base_size" type="float" setter="set_collision_base_size" getter="get_collision_base_size" default="0.01">
-			The base diameter for particle collision in meters. If particles appear to sink into the ground when colliding, increase this value. If particles appear to float when colliding, decrease this value. Only effective if [member ParticleProcessMaterial.collision_mode] is [constant ParticleProcessMaterial.COLLISION_RIGID] or [constant ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT].
-			[b]Note:[/b] Particles always have a spherical collision shape.
+			The particle's base collision radius in meters. Enable [member ParticleProcessMaterial.collision_use_scale] to scale this radius with the particle.
 		</member>
 		<member name="draw_order" type="int" setter="set_draw_order" getter="get_draw_order" enum="GPUParticles3D.DrawOrder" default="0">
 			Particle draw order.
@@ -157,13 +159,10 @@
 			Speed scaling ratio. A value of [code]0[/code] can be used to pause the particles.
 		</member>
 		<member name="sub_emitter" type="NodePath" setter="set_sub_emitter" getter="get_sub_emitter" default="NodePath(&quot;&quot;)">
-			Path to another [GPUParticles3D] node that will be used as a subemitter (see [member ParticleProcessMaterial.sub_emitter_mode]). Subemitters can be used to achieve effects such as fireworks, sparks on collision, bubbles popping into water drops, and more.
-			[b]Note:[/b] When [member sub_emitter] is set, the target [GPUParticles3D] node will no longer emit particles on its own.
+			Path to another [GPUParticles3D]. Linking stops the target's automatic emission. Configure [member ParticleProcessMaterial.sub_emitter_mode] on the source to send particles at start, at end, on collision or at a constant rate. Each batch reaches the target on its next simulation update. A link adds a GPU readback per simulation step. Avoid cycles and keep both visibility bounds large enough for the effect.
 		</member>
 		<member name="trail_enabled" type="bool" setter="set_trail_enabled" getter="is_trail_enabled" default="false">
-			If [code]true[/code], enables particle trails using a mesh skinning system. Designed to work with [RibbonTrailMesh] and [TubeTrailMesh] or with a custom skinned mesh if [member draw_skin] is set.
-			[b]Note:[/b] [member BaseMaterial3D.use_particle_trails] must also be enabled on the particle mesh's material. Otherwise, setting [member trail_enabled] to [code]true[/code] will have no effect.
-			[b]Note:[/b] Unlike [GPUParticles2D], the number of trail sections and subdivisions is set in the [RibbonTrailMesh] or the [TubeTrailMesh]'s properties. If [member draw_skin] is set, the number of trail sections will be based on the number of bones in the skin.
+			Iron Engine does not draw particle trails. Enabling this setting or [member BaseMaterial3D.use_particle_trails] has no visible effect.
 		</member>
 		<member name="trail_lifetime" type="float" setter="set_trail_lifetime" getter="get_trail_lifetime" default="0.3">
 			The amount of time the particle's trail should represent (in seconds). Only effective if [member trail_enabled] is [code]true[/code].

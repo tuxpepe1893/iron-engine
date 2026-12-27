@@ -11,6 +11,14 @@ void Box2DSegmentShape2D::add_to_body(Box2DShapeInstance *p_instance) const {
 	p_instance->add_shape_id(id);
 }
 
+int Box2DSegmentShape2D::cast(const CastQuery &p_query, const Transform2D &p_transform, LocalVector<CastHit> &p_results) const {
+	b2Segment segment;
+	if (p_query.max_results <= 0 || !make_segment(p_transform, data, segment)) {
+		return 0;
+	}
+	return box2d_cast_shape(segment, p_query, p_results);
+}
+
 int Box2DSegmentShape2D::overlap(const OverlapQuery &p_query, const Transform2D &p_transform, LocalVector<ShapeOverlap> &p_results) const {
 	b2Capsule shape;
 	if (!make_capsule_segment(p_transform, data, shape)) {

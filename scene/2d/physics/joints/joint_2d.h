@@ -39,6 +39,7 @@ class Joint2D : public Node2D {
 
 	RID joint;
 	RID ba, bb;
+	ObjectID watched_a, watched_b;
 
 	NodePath a;
 	NodePath b;

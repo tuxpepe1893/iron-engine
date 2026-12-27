@@ -198,6 +198,11 @@ void RendererSceneCull::_instance_pair(Instance *p_A, Instance *p_B) {
 		SWAP(A, B); //lesser always first
 	}
 
+	if (A->base_type == RSE::INSTANCE_PARTICLES && B->base_type == RSE::INSTANCE_PARTICLES_COLLISION) {
+		RSG::particles_storage->particles_add_collision(A->base, B->self, B->base, A->layer_mask);
+		return;
+	}
+
 	if (B->base_type == RSE::INSTANCE_LIGHT && ((1 << A->base_type) & RSE::INSTANCE_GEOMETRY_MASK)) {
 		InstanceLightData *light = static_cast<InstanceLightData *>(B->base_data);
 		InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(A->base_data);
@@ -223,6 +228,11 @@ void RendererSceneCull::_instance_unpair(Instance *p_A, Instance *p_B) {
 	//instance indices are designed so greater always contains lesser
 	if (A->base_type > B->base_type) {
 		SWAP(A, B); //lesser always first
+	}
+
+	if (A->base_type == RSE::INSTANCE_PARTICLES && B->base_type == RSE::INSTANCE_PARTICLES_COLLISION) {
+		RSG::particles_storage->particles_remove_collision(A->base, B->self);
+		return;
 	}
 
 	if (B->base_type == RSE::INSTANCE_LIGHT && ((1 << A->base_type) & RSE::INSTANCE_GEOMETRY_MASK)) {
@@ -390,6 +400,9 @@ void RendererSceneCull::instance_set_base(RID p_instance, RID p_base) {
 				InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(instance->base_data);
 				scene_render->geometry_instance_free(geom->geometry_instance);
 			} break;
+			case RSE::INSTANCE_PARTICLES_COLLISION: {
+				RSG::particles_storage->particles_collision_remove_instance(instance->self);
+			} break;
 			case RSE::INSTANCE_LIGHT: {
 				InstanceLightData *light = static_cast<InstanceLightData *>(instance->base_data);
 
@@ -480,10 +493,14 @@ void RendererSceneCull::instance_set_base(RID p_instance, RID p_base) {
 				vnd->base = p_base;
 				instance->base_data = vnd;
 			} break;
-			case RSE::INSTANCE_PARTICLES_COLLISION:
+			case RSE::INSTANCE_PARTICLES_COLLISION: {
+				// The scene instance RID identifies this field in particle storage.
+			} break;
+			case RSE::INSTANCE_DECAL: {
+				// Collected per view. The backend clusters visible projection boxes.
+			} break;
 			case RSE::INSTANCE_FOG_VOLUME:
 			case RSE::INSTANCE_REFLECTION_PROBE:
-			case RSE::INSTANCE_DECAL:
 			case RSE::INSTANCE_LIGHTMAP:
 			case RSE::INSTANCE_VOXEL_GI: {
 				// The Borealis renderer has no use for these: the instance only keeps its base, it has no
@@ -1166,6 +1183,10 @@ void RendererSceneCull::_update_instance(Instance *p_instance) const {
 		light->make_shadow_dirty();
 
 		light->cull_mask = RSG::light_storage->light_get_cull_mask(p_instance->base);
+	} else if (p_instance->base_type == RSE::INSTANCE_PARTICLES) {
+		RSG::particles_storage->particles_set_emission_transform(p_instance->base, *instance_xform);
+	} else if (p_instance->base_type == RSE::INSTANCE_PARTICLES_COLLISION) {
+		RSG::particles_storage->particles_collision_set_instance_transform(p_instance->self, *instance_xform);
 	} else if (p_instance->base_type == RSE::INSTANCE_OCCLUDER) {
 		if (p_instance->scenario) {
 			RendererSceneOcclusionCull::get_singleton()->scenario_set_instance(p_instance->scenario->self, p_instance->self, p_instance->base, *instance_xform, p_instance->visible);
@@ -1307,8 +1328,14 @@ void RendererSceneCull::_update_instance(Instance *p_instance) const {
 	pair.pair_mask = 0;
 
 	if ((1 << p_instance->base_type) & RSE::INSTANCE_GEOMETRY_MASK) {
-		// Geometry is only paired with the lights that can shadow it (RendererSceneCull::_light_instance_collect_shadow_casters()).
 		pair.pair_mask |= 1 << RSE::INSTANCE_LIGHT;
+		pair.bvh = &p_instance->scenario->indexers[Scenario::INDEXER_VOLUMES];
+		if (p_instance->base_type == RSE::INSTANCE_PARTICLES) {
+			pair.pair_mask |= 1 << RSE::INSTANCE_PARTICLES_COLLISION;
+		}
+	} else if (p_instance->base_type == RSE::INSTANCE_PARTICLES_COLLISION) {
+		pair.pair_mask = 1 << RSE::INSTANCE_PARTICLES;
+		pair.bvh = &p_instance->scenario->indexers[Scenario::INDEXER_GEOMETRY];
 	} else if (p_instance->base_type == RSE::INSTANCE_LIGHT) {
 		pair.pair_mask |= RSE::INSTANCE_GEOMETRY_MASK;
 		pair.bvh = &p_instance->scenario->indexers[Scenario::INDEXER_GEOMETRY];
@@ -1418,8 +1445,14 @@ void RendererSceneCull::_update_instance_aabb(Instance *p_instance) const {
 			}
 
 		} break;
+		case RSE::INSTANCE_PARTICLES_COLLISION: {
+			new_aabb = RSG::particles_storage->particles_collision_get_aabb(p_instance->base);
+		} break;
 		case RSE::INSTANCE_VISIBLITY_NOTIFIER: {
 			new_aabb = RSG::utilities->visibility_notifier_get_aabb(p_instance->base);
+		} break;
+		case RSE::INSTANCE_DECAL: {
+			new_aabb = RSG::texture_storage->decal_get_aabb(p_instance->base);
 		} break;
 		case RSE::INSTANCE_LIGHT: {
 			new_aabb = RSG::light_storage->light_get_aabb(p_instance->base);
@@ -1620,9 +1653,7 @@ bool RendererSceneCull::_light_instance_update_shadow(Instance *p_instance, Scen
 
 	for (int j = 0; j < (int)instance_shadow_cull_result.size(); j++) {
 		Instance *instance = instance_shadow_cull_result[j];
-		// GPU particles are not rendered, so they cast no shadow.
-		const bool is_particles = instance->base_type == RSE::INSTANCE_PARTICLES;
-		if (!instance->visible || !((1 << instance->base_type) & RSE::INSTANCE_GEOMETRY_MASK) || !static_cast<InstanceGeometryData *>(instance->base_data)->can_cast_shadows || !(p_visible_layers & instance->layer_mask & RSG::light_storage->light_get_shadow_caster_mask(p_instance->base)) || is_particles) {
+		if (!instance->visible || !((1 << instance->base_type) & RSE::INSTANCE_GEOMETRY_MASK) || !static_cast<InstanceGeometryData *>(instance->base_data)->can_cast_shadows || !(p_visible_layers & instance->layer_mask & RSG::light_storage->light_get_shadow_caster_mask(p_instance->base))) {
 			continue;
 		}
 		if (static_cast<InstanceGeometryData *>(instance->base_data)->material_is_animated) {
@@ -1852,6 +1883,8 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 					cull_result.lights.push_back(idata.instance);
 					cull_result.light_instances.push_back(RID::from_uint64(idata.instance_data_rid));
 
+				} else if (base_type == RSE::INSTANCE_DECAL) {
+					cull_result.decals.push_back({ idata.base_rid, idata.instance->transform, idata.instance->self.get_id() });
 				} else if (base_type == RSE::INSTANCE_VISIBLITY_NOTIFIER) {
 					InstanceVisibilityNotifierData *vnd = idata.visibility_notifier;
 					if (!vnd->list_element.in_list()) {
@@ -1869,9 +1902,10 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 					}
 
 					if (base_type == RSE::INSTANCE_PARTICLES) {
-						// GPUParticles3D are not rendered by the Borealis renderer (only the 2D canvas renderer simulates GPU particles),
-						// so nothing is processed, drawn or redrawn for them.
-						keep = false;
+						keep = !RSG::particles_storage->particles_is_inactive(idata.base_rid);
+						if (keep) {
+							RenderingServerDefault::redraw_request();
+						}
 					}
 
 					if (idata.parent_array_index != -1) {
@@ -1897,8 +1931,7 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 				if (IN_FRUSTUM(cull_data.cull->shadows[j].frustum) && VIS_CHECK) {
 					uint32_t base_type = idata.flags & InstanceData::FLAG_BASE_TYPE_MASK;
 
-					const bool is_particles = base_type == RSE::INSTANCE_PARTICLES; // Not rendered, see above.
-					if (((1 << base_type) & RSE::INSTANCE_GEOMETRY_MASK) && idata.flags & InstanceData::FLAG_CAST_SHADOWS && (LAYER_CHECK & cull_data.cull->shadows[j].caster_mask) && !is_particles) {
+					if (((1 << base_type) & RSE::INSTANCE_GEOMETRY_MASK) && idata.flags & InstanceData::FLAG_CAST_SHADOWS && (LAYER_CHECK & cull_data.cull->shadows[j].caster_mask)) {
 						cull_result.directional_shadows[j].geometry_instances.push_back(idata.instance_geometry);
 					}
 				}
@@ -2060,7 +2093,7 @@ void RendererSceneCull::_render_scene(const RendererSceneRender::CameraData *p_c
 		for (uint32_t i = 0; i < (uint32_t)scene_cull_result.lights.size() && p_positional_shadows; i++) {
 			Instance *ins = scene_cull_result.lights[i];
 
-			// Area lights are not rendered by the 3D scene renderer.
+			// Borealis area emitters have no shadow atlas entry.
 			if (RSG::light_storage->light_get_type(ins->base) == RSE::LIGHT_AREA) {
 				continue;
 			}
@@ -2136,7 +2169,7 @@ void RendererSceneCull::_render_scene(const RendererSceneRender::CameraData *p_c
 	}
 
 	RENDER_TIMESTAMP("Render 3D Scene");
-	scene_render->render_scene(p_render_buffers, p_camera_data, scene_cull_result.geometry_instances, scene_cull_result.light_instances, p_environment, camera_attributes, p_positional_shadows, occluders_tex, p_screen_mesh_lod_threshold, render_shadow_data, max_shadows_used, p_window_output_max_value, r_render_info);
+	scene_render->render_scene(p_render_buffers, p_camera_data, scene_cull_result.geometry_instances, scene_cull_result.light_instances, scene_cull_result.decals, p_environment, camera_attributes, p_positional_shadows, occluders_tex, p_screen_mesh_lod_threshold, render_shadow_data, max_shadows_used, p_window_output_max_value, r_render_info);
 
 	for (uint32_t i = 0; i < max_shadows_used; i++) {
 		render_shadow_data[i].instances.clear();
@@ -2180,7 +2213,7 @@ void RendererSceneCull::render_empty_scene(const Ref<RenderSceneBuffers> &p_rend
 	RendererSceneRender::CameraData camera_data;
 	camera_data.set_camera(Transform3D(), Projection(), true, false);
 
-	scene_render->render_scene(p_render_buffers, &camera_data, PagedArray<RenderGeometryInstance *>(), PagedArray<RID>(), environment, RID(), p_positional_shadows, RID(), 0, nullptr, 0, p_window_output_max_value, nullptr);
+	scene_render->render_scene(p_render_buffers, &camera_data, PagedArray<RenderGeometryInstance *>(), PagedArray<RID>(), {}, environment, RID(), p_positional_shadows, RID(), 0, nullptr, 0, p_window_output_max_value, nullptr);
 #endif
 }
 

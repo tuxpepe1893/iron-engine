@@ -3,7 +3,7 @@
 		"version_major": 4,
 		"version_minor": 8,
 		"version_patch": 0,
-		"version_status": "rc",
+		"version_status": "stable",
 		"version_build": "custom_build",
 		"version_full_name": "Iron Engine",
 		"precision": "single"
@@ -60607,6 +60607,87 @@
 					}
 				},
 				{
+					"name": "set_contact_default_bias",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_contact_default_bias",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_contact_max_separation",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_contact_max_separation",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_contact_recycle_radius",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_contact_recycle_radius",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
 					"name": "set_linear_sleep_threshold",
 					"is_const": false,
 					"is_vararg": false,
@@ -60992,6 +61073,24 @@
 					"name": "allowed_penetration",
 					"setter": "set_allowed_penetration",
 					"getter": "get_allowed_penetration"
+				},
+				{
+					"type": "float",
+					"name": "contact_default_bias",
+					"setter": "set_contact_default_bias",
+					"getter": "get_contact_default_bias"
+				},
+				{
+					"type": "float",
+					"name": "contact_max_separation",
+					"setter": "set_contact_max_separation",
+					"getter": "get_contact_max_separation"
+				},
+				{
+					"type": "float",
+					"name": "contact_recycle_radius",
+					"setter": "set_contact_recycle_radius",
+					"getter": "get_contact_recycle_radius"
 				},
 				{
 					"type": "float",
@@ -247065,6 +247164,26 @@
 			],
 			"methods": [
 				{
+					"name": "flush_collision",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3218959716
+				},
+				{
+					"name": "get_decomposition_bake_count",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3905245786,
+					"return_value": {
+						"type": "int",
+						"meta": "int32"
+					}
+				},
+				{
 					"name": "set_polygon_mesh",
 					"is_const": false,
 					"is_vararg": false,
@@ -263481,6 +263600,44 @@
 						},
 						{
 							"name": "depth_tolerance",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "environment_set_ssil",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 4266986332,
+					"arguments": [
+						{
+							"name": "env",
+							"type": "RID"
+						},
+						{
+							"name": "enable",
+							"type": "bool"
+						},
+						{
+							"name": "radius",
+							"type": "float",
+							"meta": "float"
+						},
+						{
+							"name": "intensity",
+							"type": "float",
+							"meta": "float"
+						},
+						{
+							"name": "sharpness",
+							"type": "float",
+							"meta": "float"
+						},
+						{
+							"name": "normal_rejection",
 							"type": "float",
 							"meta": "float"
 						}
@@ -355852,6 +356009,498 @@
 					"name": "heartbeat_interval",
 					"setter": "set_heartbeat_interval",
 					"getter": "get_heartbeat_interval"
+				}
+			]
+		},
+		{
+			"name": "WheelJoint3D",
+			"is_refcounted": false,
+			"is_instantiable": true,
+			"inherits": "Joint3D",
+			"api_type": "core",
+			"methods": [
+				{
+					"name": "set_suspension_enabled",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2586408642,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "bool"
+						}
+					]
+				},
+				{
+					"name": "get_suspension_enabled",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 36873697,
+					"return_value": {
+						"type": "bool"
+					}
+				},
+				{
+					"name": "set_suspension_hertz",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_suspension_hertz",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_suspension_damping_ratio",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_suspension_damping_ratio",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_suspension_limits_enabled",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2586408642,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "bool"
+						}
+					]
+				},
+				{
+					"name": "get_suspension_limits_enabled",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 36873697,
+					"return_value": {
+						"type": "bool"
+					}
+				},
+				{
+					"name": "set_suspension_limits_range",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 743155724,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "Vector2"
+						}
+					]
+				},
+				{
+					"name": "get_suspension_limits_range",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3341600327,
+					"return_value": {
+						"type": "Vector2"
+					}
+				},
+				{
+					"name": "set_spin_motor_enabled",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2586408642,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "bool"
+						}
+					]
+				},
+				{
+					"name": "get_spin_motor_enabled",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 36873697,
+					"return_value": {
+						"type": "bool"
+					}
+				},
+				{
+					"name": "set_spin_motor_speed",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_spin_motor_speed",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_spin_motor_max_torque",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_spin_motor_max_torque",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_steering_enabled",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2586408642,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "bool"
+						}
+					]
+				},
+				{
+					"name": "get_steering_enabled",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 36873697,
+					"return_value": {
+						"type": "bool"
+					}
+				},
+				{
+					"name": "set_steering_target_angle",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_steering_target_angle",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_steering_hertz",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_steering_hertz",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_steering_damping_ratio",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_steering_damping_ratio",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_steering_max_torque",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 373806689,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "float",
+							"meta": "float"
+						}
+					]
+				},
+				{
+					"name": "get_steering_max_torque",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1740695150,
+					"return_value": {
+						"type": "float",
+						"meta": "float"
+					}
+				},
+				{
+					"name": "set_steering_limits_enabled",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2586408642,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "bool"
+						}
+					]
+				},
+				{
+					"name": "get_steering_limits_enabled",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 36873697,
+					"return_value": {
+						"type": "bool"
+					}
+				},
+				{
+					"name": "set_steering_limits_range",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 743155724,
+					"arguments": [
+						{
+							"name": "value",
+							"type": "Vector2"
+						}
+					]
+				},
+				{
+					"name": "get_steering_limits_range",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3341600327,
+					"return_value": {
+						"type": "Vector2"
+					}
+				}
+			],
+			"properties": [
+				{
+					"type": "bool",
+					"name": "suspension_enabled",
+					"setter": "set_suspension_enabled",
+					"getter": "get_suspension_enabled"
+				},
+				{
+					"type": "float",
+					"name": "suspension_hertz",
+					"setter": "set_suspension_hertz",
+					"getter": "get_suspension_hertz"
+				},
+				{
+					"type": "float",
+					"name": "suspension_damping_ratio",
+					"setter": "set_suspension_damping_ratio",
+					"getter": "get_suspension_damping_ratio"
+				},
+				{
+					"type": "bool",
+					"name": "suspension_limits_enabled",
+					"setter": "set_suspension_limits_enabled",
+					"getter": "get_suspension_limits_enabled"
+				},
+				{
+					"type": "Vector2",
+					"name": "suspension_limits_range",
+					"setter": "set_suspension_limits_range",
+					"getter": "get_suspension_limits_range"
+				},
+				{
+					"type": "bool",
+					"name": "spin_motor_enabled",
+					"setter": "set_spin_motor_enabled",
+					"getter": "get_spin_motor_enabled"
+				},
+				{
+					"type": "float",
+					"name": "spin_motor_speed",
+					"setter": "set_spin_motor_speed",
+					"getter": "get_spin_motor_speed"
+				},
+				{
+					"type": "float",
+					"name": "spin_motor_max_torque",
+					"setter": "set_spin_motor_max_torque",
+					"getter": "get_spin_motor_max_torque"
+				},
+				{
+					"type": "bool",
+					"name": "steering_enabled",
+					"setter": "set_steering_enabled",
+					"getter": "get_steering_enabled"
+				},
+				{
+					"type": "float",
+					"name": "steering_target_angle",
+					"setter": "set_steering_target_angle",
+					"getter": "get_steering_target_angle"
+				},
+				{
+					"type": "float",
+					"name": "steering_hertz",
+					"setter": "set_steering_hertz",
+					"getter": "get_steering_hertz"
+				},
+				{
+					"type": "float",
+					"name": "steering_damping_ratio",
+					"setter": "set_steering_damping_ratio",
+					"getter": "get_steering_damping_ratio"
+				},
+				{
+					"type": "float",
+					"name": "steering_max_torque",
+					"setter": "set_steering_max_torque",
+					"getter": "get_steering_max_torque"
+				},
+				{
+					"type": "bool",
+					"name": "steering_limits_enabled",
+					"setter": "set_steering_limits_enabled",
+					"getter": "get_steering_limits_enabled"
+				},
+				{
+					"type": "Vector2",
+					"name": "steering_limits_range",
+					"setter": "set_steering_limits_range",
+					"getter": "get_steering_limits_range"
 				}
 			]
 		},

@@ -5,6 +5,7 @@
 	</brief_description>
 	<description>
 		A physics joint that restricts the rotation of a 3D physics body around an axis relative to another physics body. For example, Body A can be a [StaticBody3D] representing a door hinge that a [RigidBody3D] rotates around.
+		Box3D corrects pivot and axis misalignment separately from angular limit violations. The default bias values of [code]0.3[/code] preserve the native correction rates. Each bias accepts values from [code]0[/code] to [code]1[/code]. At [code]0[/code], the solver resists further motion but leaves existing error uncorrected. At higher values it corrects at most the full error per substep.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -42,7 +43,7 @@
 	</methods>
 	<members>
 		<member name="angular_limit/bias" type="float" setter="set_param" getter="get_param" default="0.3">
-			The speed with which the rotation across the axis perpendicular to the hinge gets corrected.
+			How quickly the hinge returns to its angular range after exceeding a limit.
 		</member>
 		<member name="angular_limit/enable" type="bool" setter="set_flag" getter="get_flag" default="false">
 			If [code]true[/code], the hinges maximum and minimum rotation, defined by [member angular_limit/lower] and [member angular_limit/upper] has effects.
@@ -51,9 +52,10 @@
 			The minimum rotation. Only active if [member angular_limit/enable] is [code]true[/code].
 		</member>
 		<member name="angular_limit/relaxation" type="float" setter="set_param" getter="get_param" default="1.0">
-			The lower this value, the more the rotation gets slowed down.
+			In Box3D, lower values increase damping at the angular stops and slow the return to the allowed range. Values from [code]0[/code] to [code]16[/code] are accepted. Box3D divides the stop damping ratio by [code]max(relaxation, 0.001)[/code].
 		</member>
-		<member name="angular_limit/softness" type="float" setter="set_param" getter="get_param" default="0.9" deprecated="This property is never set by the engine and is kept for compatibility purposes.">
+		<member name="angular_limit/softness" type="float" setter="set_param" getter="get_param" default="0.9">
+			In Box3D, lower values soften the angular stops. The stop stiffness is multiplied by [code]softness / 0.9[/code]. Values from [code]0[/code] to [code]16[/code] are accepted. This does not affect the motor or the torsion spring.
 		</member>
 		<member name="angular_limit/upper" type="float" setter="set_param" getter="get_param" default="1.5707964">
 			The maximum rotation. Only active if [member angular_limit/enable] is [code]true[/code].
@@ -68,12 +70,12 @@
 			Target speed for the motor.
 		</member>
 		<member name="params/bias" type="float" setter="set_param" getter="get_param" default="0.3">
-			The speed with which the two bodies get pulled together when they move in different directions.
+			How quickly the hinge realigns its pivots and rotation axes.
 		</member>
 	</members>
 	<constants>
 		<constant name="PARAM_BIAS" value="0" enum="Param">
-			The speed with which the two bodies get pulled together when they move in different directions.
+			How quickly the hinge realigns its pivots and rotation axes.
 		</constant>
 		<constant name="PARAM_LIMIT_UPPER" value="1" enum="Param">
 			The maximum rotation. Only active if [member angular_limit/enable] is [code]true[/code].
@@ -82,12 +84,13 @@
 			The minimum rotation. Only active if [member angular_limit/enable] is [code]true[/code].
 		</constant>
 		<constant name="PARAM_LIMIT_BIAS" value="3" enum="Param">
-			The speed with which the rotation across the axis perpendicular to the hinge gets corrected.
+			How quickly the hinge returns to its angular range after exceeding a limit.
 		</constant>
-		<constant name="PARAM_LIMIT_SOFTNESS" value="4" enum="Param" deprecated="This property is never used by the engine and is kept for compatibility purpose.">
+		<constant name="PARAM_LIMIT_SOFTNESS" value="4" enum="Param">
+			Controls angular stop stiffness. See [member angular_limit/softness].
 		</constant>
 		<constant name="PARAM_LIMIT_RELAXATION" value="5" enum="Param">
-			The lower this value, the more the rotation gets slowed down.
+			Controls angular stop damping. See [member angular_limit/relaxation].
 		</constant>
 		<constant name="PARAM_MOTOR_TARGET_VELOCITY" value="6" enum="Param">
 			Target speed for the motor.

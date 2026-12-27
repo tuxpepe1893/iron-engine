@@ -34,7 +34,7 @@ namespace GodotTools.Build
 
         private static bool _stalePackagesChecked;
 
-        // Every engine build ships its packages under the same version (for example 4.8.0-rc) and NuGet keeps the first
+        // Every engine build ships its packages under the same version (for example 4.8.0) and NuGet keeps the first
         // copy of a version it saw, so a project could silently compile against the bindings of an older engine build.
         // Remove, from the packages folder only, the id and version of each engine package whose cached .nupkg differs
         // from the one this editor ships. The next restore extracts the current one.

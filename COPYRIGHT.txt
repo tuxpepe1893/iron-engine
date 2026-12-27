@@ -392,7 +392,7 @@ Copyright: 2016, Activision Publishing, Inc.
 License: Expat
 
 Files: thirdparty/slang/*
-Comment: Slang shader compiler, Slang 2026.14.1 runtime libraries (libslang, the compiler, glslang and the
+Comment: Slang shader compiler, Slang 2026.24.2 runtime libraries (libslang, the compiler, glslang and the
  GLSL module). Downloaded by misc/scripts/install_slang.py into this folder (ignored by git); they are not
  committed to the repository, but are redistributed in editor and export builds with the licenses installed
  beside them. Slang is Apache-2.0 WITH LLVM-exception. The release also contains code under BSL-1.0,

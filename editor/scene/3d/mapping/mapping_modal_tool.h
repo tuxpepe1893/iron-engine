@@ -41,6 +41,7 @@ public:
 		// Bevel (s&box BevelParameters). One segment is a chamfer.
 		real_t bevel_width = 0.125;
 		int bevel_segments = 1;
+		bool bevel_measure_width = false;
 		bool bevel_round = false;
 		bool bevel_soft = false;
 		// Bridge (s&box BridgeTool).

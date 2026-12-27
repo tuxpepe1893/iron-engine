@@ -51,6 +51,55 @@
 // So:
 // Cdot + max(C1, 0)/h >= 0
 
+void b3PrismaticJoint_SetTwistLimits( b3JointId jointId, float lower, float upper )
+{
+	B3_CHECK_INPUT( b3IsValidFloat( lower ) && b3IsValidFloat( upper ) );
+	b3World* world = b3GetWorld( jointId.world0 );
+	B3_REC( world, PrismaticJointSetTwistLimits, jointId, lower, upper );
+	b3PrismaticJoint* joint = &b3GetJointSimCheckType( jointId, b3_prismaticJoint )->prismaticJoint;
+	joint->lowerTwist = lower > upper ? -B3_PI : b3ClampFloat( lower, -B3_PI, B3_PI );
+	joint->upperTwist = lower > upper ? B3_PI : b3ClampFloat( upper, -B3_PI, B3_PI );
+	joint->angularImpulse = b3Vec3_zero;
+	b3Joint_WakeBodies( jointId );
+}
+
+void b3PrismaticJoint_SetLimitTuning( b3JointId jointId, bool angular, float softness, float restitution, float damping )
+{
+	B3_CHECK_INPUT( b3IsValidFloat( softness ) && softness >= 0.0f && b3IsValidFloat( restitution ) && restitution >= 0.0f &&
+					b3IsValidFloat( damping ) && damping >= 0.0f );
+	b3World* world = b3GetWorld( jointId.world0 );
+	B3_REC( world, PrismaticJointSetLimitTuning, jointId, angular, softness, restitution, damping );
+	b3PrismaticJoint* joint = &b3GetJointSimCheckType( jointId, b3_prismaticJoint )->prismaticJoint;
+	b3PrismaticStop* stop = angular ? &joint->angularStop : &joint->linearStop;
+	// Apply the dimensionless damping once per impact, independent of the number of solver iterations.
+	float attenuation = 1.0f / ( 1.0f + damping );
+	stop->correctionLoss = 1.0f - b3MinFloat( softness, 1.0f ) * attenuation;
+	stop->restitution = b3MinFloat( restitution, 1.0f ) * attenuation;
+	b3Joint_WakeBodies( jointId );
+}
+
+void b3PrismaticJoint_SetAxisTuning( b3JointId jointId, bool angular, float drag, float alignment )
+{
+	B3_CHECK_INPUT( b3IsValidFloat( drag ) && drag >= 0.0f && b3IsValidFloat( alignment ) && alignment >= 0.0f && alignment <= 1.0f );
+	b3World* world = b3GetWorld( jointId.world0 );
+	B3_REC( world, PrismaticJointSetAxisTuning, jointId, angular, drag, alignment );
+	b3PrismaticJoint* joint = &b3GetJointSimCheckType( jointId, b3_prismaticJoint )->prismaticJoint;
+	uint16_t loss = (uint16_t)( ( 1.0f - alignment ) * UINT16_MAX + 0.5f );
+	if ( angular )
+	{
+		joint->angularDrag = drag;
+		joint->angularAlignmentLoss = loss;
+		joint->angularImpulse = b3Vec3_zero;
+	}
+	else
+	{
+		joint->linearDrag = drag;
+		joint->linearAlignmentLoss = loss;
+		joint->dragImpulse = 0.0f;
+	}
+	b3Joint_WakeBodies( jointId );
+}
+
 void b3PrismaticJoint_EnableLimit( b3JointId jointId, bool enableLimit )
 {
 	b3World* world = b3GetWorld( jointId.world0 );
@@ -278,7 +327,7 @@ b3Vec3 b3GetPrismaticJointForce( b3World* world, b3JointSim* base )
 
 	// impulse in joint space
 	b3Vec3 impulse = {
-		joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse + joint->springImpulse,
+		joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse + joint->springImpulse + joint->dragImpulse,
 		joint->perpImpulse.x,
 		joint->perpImpulse.y,
 	};
@@ -353,6 +402,7 @@ void b3PreparePrismaticJoint( b3JointSim* base, b3StepContext* context )
 		joint->angularImpulse = (b3Vec3){ 0.0f, 0.0f, 0.0f };
 		joint->motorImpulse = 0.0f;
 		joint->springImpulse = 0.0f;
+		joint->dragImpulse = 0.0f;
 		joint->lowerImpulse = 0.0f;
 		joint->upperImpulse = 0.0f;
 	}
@@ -360,6 +410,29 @@ void b3PreparePrismaticJoint( b3JointSim* base, b3StepContext* context )
 	{
 		joint->angularImpulse = b3Vec3_zero;
 	}
+}
+
+static float b3PrismaticTwist( b3Quat relQ )
+{
+	return 2.0f * ( relQ.s < 0.0f ? b3Atan2( -relQ.v.x, -relQ.s ) : b3Atan2( relQ.v.x, relQ.s ) );
+}
+
+// Sample the incoming speed before warm starting. Keep the speculative solve inelastic
+// so the body travels to the stop, then impose the outgoing speed in the relaxation pass.
+static float b3PrismaticBounce( float position, float speed, float lower, float upper, float h, float restitution )
+{
+	if ( lower >= upper || b3AbsFloat( speed ) < 0.1f )
+	{
+		return 0.0f;
+	}
+	// Quaternion integration and angle extraction can leave a small gap at impact.
+	float predicted = position + h * speed;
+	float slop = b3MinFloat( 0.0001f, 0.1f * h * b3AbsFloat( speed ) );
+	if ( ( speed < 0.0f && predicted <= lower + slop ) || ( speed > 0.0f && predicted >= upper - slop ) )
+	{
+		return -restitution * speed;
+	}
+	return 0.0f;
 }
 
 void b3WarmStartPrismaticJoint( b3JointSim* base, b3StepContext* context )
@@ -395,7 +468,8 @@ void b3WarmStartPrismaticJoint( b3JointSim* base, b3StepContext* context )
 	b3Vec3 sAz = b3Cross( b3Add( rA, d ), perpZ );
 	b3Vec3 sBz = b3Cross( rB, perpZ );
 
-	float axialImpulse = joint->springImpulse + joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse;
+	float axialImpulse = joint->springImpulse + joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse +
+						 joint->dragImpulse;
 	b3Vec2 perpImpulse = joint->perpImpulse;
 
 	b3Vec3 P = b3Blend3( axialImpulse, jointAxis, perpImpulse.x, perpY, perpImpulse.y, perpZ );
@@ -406,6 +480,25 @@ void b3WarmStartPrismaticJoint( b3JointSim* base, b3StepContext* context )
 	b3Vec3 wA = stateA->angularVelocity;
 	b3Vec3 vB = stateB->linearVelocity;
 	b3Vec3 wB = stateB->angularVelocity;
+
+	joint->linearStop.bounceSpeed = 0.0f;
+	joint->angularStop.bounceSpeed = 0.0f;
+	if ( joint->enableLimit && joint->linearStop.restitution > 0.0f )
+	{
+		float speed = b3Dot( jointAxis, b3Sub( vB, vA ) ) + b3Dot( wB, sBx ) - b3Dot( wA, sAx );
+		joint->linearStop.bounceSpeed = b3PrismaticBounce( b3Dot( d, jointAxis ), speed, joint->lowerTranslation,
+														joint->upperTranslation, context->h, joint->linearStop.restitution );
+	}
+	if ( joint->angularStop.restitution > 0.0f && joint->lowerTwist < joint->upperTwist &&
+		 ( joint->lowerTwist > -B3_PI || joint->upperTwist < B3_PI ) )
+	{
+		b3Quat qa = b3MulQuat( stateA->deltaRotation, joint->frameA.q );
+		b3Quat qb = b3MulQuat( stateB->deltaRotation, joint->frameB.q );
+		float twist = b3PrismaticTwist( b3InvMulQuat( qa, qb ) );
+		joint->angularStop.bounceSpeed = b3PrismaticBounce( twist, b3Dot( jointAxis, b3Sub( wB, wA ) ), joint->lowerTwist,
+														  joint->upperTwist, context->h, joint->angularStop.restitution );
+	}
+
 	vA = b3MulSub( vA, mA, P );
 	wA = b3Sub( wA, b3MulMV( iA, LA ) );
 	vB = b3MulAdd( vB, mB, P );
@@ -461,6 +554,21 @@ void b3SolvePrismaticJoint( b3JointSim* base, b3StepContext* context, bool useBi
 	float ka = mA + mB + b3Dot( sAx, b3MulMV( iA, sAx ) ) + b3Dot( sBx, b3MulMV( iB, sBx ) );
 	float axialMass = ka > 0.0f ? 1.0f / ka : 0.0f;
 
+	// Backward Euler drag: impulse = -h * rate * effectiveMass * finalSpeed.
+	// Solve for the accumulated impulse, so extra solver iterations do not add drag.
+	if ( joint->linearDrag > 0.0f )
+	{
+		float speed = b3Dot( jointAxis, b3Sub( vB, vA ) ) + b3Dot( wB, sBx ) - b3Dot( wA, sAx );
+		float retain = 1.0f / ( 1.0f + context->h * joint->linearDrag );
+		float delta = -( 1.0f - retain ) * axialMass * speed - retain * joint->dragImpulse;
+		joint->dragImpulse += delta;
+		b3Vec3 P = b3MulSV( delta, jointAxis );
+		vA = b3MulSub( vA, mA, P );
+		wA = b3MulSub( wA, delta, b3MulMV( iA, sAx ) );
+		vB = b3MulAdd( vB, mB, P );
+		wB = b3MulAdd( wB, delta, b3MulMV( iB, sBx ) );
+	}
+
 	// Solve spring
 	if ( joint->enableSpring )
 	{
@@ -512,32 +620,42 @@ void b3SolvePrismaticJoint( b3JointSim* base, b3StepContext* context, bool useBi
 	{
 		float speculativeDistance = 0.25f * ( joint->upperTranslation - joint->lowerTranslation );
 
+		// Relaxation follows position integration. Keep the incoming speed until
+		// the stop is reached instead of slowing down a substep early.
+		const bool rebound = !useBias && joint->linearStop.restitution > 0.0f;
+		const float bounce = rebound ? joint->linearStop.bounceSpeed : 0.0f;
+
 		// Lower limit
 		{
 			float C = jointTranslation - joint->lowerTranslation;
 
-			if ( C < speculativeDistance )
+			if ( C <= speculativeDistance || joint->linearStop.bounceSpeed > 0.0f )
 			{
 				float bias = 0.0f;
 				float massScale = 1.0f;
 				float impulseScale = 0.0f;
 				if ( C > 0.0f )
 				{
-					// speculation
 					bias = C * context->inv_h;
 				}
 				else if ( useBias )
 				{
-					bias = base->constraintSoftness.biasRate * C;
+					bias = base->constraintSoftness.biasRate * ( 1.0f - joint->linearStop.correctionLoss ) * C;
 					massScale = base->constraintSoftness.massScale;
 					impulseScale = base->constraintSoftness.impulseScale;
+				}
+
+				const bool hit = bounce > 0.0f && C <= 0.0001f;
+				if ( hit )
+				{
+					bias = -bounce;
 				}
 
 				b3Vec3 vRel = b3Sub( b3Sub( b3Add( vB, b3Cross( wB, rB ) ), vA ), b3Cross( wA, b3Add( rA, d ) ) );
 				float cdot = b3Dot( vRel, jointAxis );
 				float oldImpulse = joint->lowerImpulse;
 				float deltaImpulse = -massScale * axialMass * ( cdot + bias ) - impulseScale * oldImpulse;
-				joint->lowerImpulse = b3MaxFloat( oldImpulse + deltaImpulse, 0.0f );
+				joint->lowerImpulse = rebound && C > 0.0f && !hit ? 0.0f : b3MaxFloat( oldImpulse + deltaImpulse, 0.0f );
 				deltaImpulse = joint->lowerImpulse - oldImpulse;
 
 				b3Vec3 P = b3MulSV( deltaImpulse, jointAxis );
@@ -559,21 +677,26 @@ void b3SolvePrismaticJoint( b3JointSim* base, b3StepContext* context, bool useBi
 		{
 			float C = joint->upperTranslation - jointTranslation;
 
-			if ( C < speculativeDistance )
+			if ( C <= speculativeDistance || joint->linearStop.bounceSpeed < 0.0f )
 			{
 				float bias = 0.0f;
 				float massScale = 1.0f;
 				float impulseScale = 0.0f;
 				if ( C > 0.0f )
 				{
-					// speculation
 					bias = C * context->inv_h;
 				}
 				else if ( useBias )
 				{
-					bias = base->constraintSoftness.biasRate * C;
+					bias = base->constraintSoftness.biasRate * ( 1.0f - joint->linearStop.correctionLoss ) * C;
 					massScale = base->constraintSoftness.massScale;
 					impulseScale = base->constraintSoftness.impulseScale;
+				}
+
+				const bool hit = bounce < 0.0f && C <= 0.0001f;
+				if ( hit )
+				{
+					bias = bounce;
 				}
 
 				// sign flipped on Cdot
@@ -581,7 +704,7 @@ void b3SolvePrismaticJoint( b3JointSim* base, b3StepContext* context, bool useBi
 				float cdot = -b3Dot( vRel, jointAxis );
 				float oldImpulse = joint->upperImpulse;
 				float deltaImpulse = -massScale * axialMass * ( cdot + bias ) - impulseScale * oldImpulse;
-				joint->upperImpulse = b3MaxFloat( oldImpulse + deltaImpulse, 0.0f );
+				joint->upperImpulse = rebound && C > 0.0f && !hit ? 0.0f : b3MaxFloat( oldImpulse + deltaImpulse, 0.0f );
 
 				// sign flipped on applied impulse
 				float negDeltaImpulse = oldImpulse - joint->upperImpulse;
@@ -608,17 +731,30 @@ void b3SolvePrismaticJoint( b3JointSim* base, b3StepContext* context, bool useBi
 		float massScale = 1.0f;
 		float impulseScale = 0.0f;
 
+		const bool allowTwist = joint->lowerTwist < joint->upperTwist;
+		b3Quat quatA = b3MulQuat( stateA->deltaRotation, joint->frameA.q );
+		b3Quat quatB = b3MulQuat( stateB->deltaRotation, joint->frameB.q );
+		b3Quat relQ = b3InvMulQuat( quatA, quatB );
+		float twist = 0.0f;
+		if ( allowTwist )
+		{
+			// Extract local X twist independently of swing, using the shortest quaternion.
+			twist = b3PrismaticTwist( relQ );
+		}
+
 		if ( useBias )
 		{
-			b3Quat quatA = b3MulQuat( stateA->deltaRotation, joint->frameA.q );
-			b3Quat quatB = b3MulQuat( stateB->deltaRotation, joint->frameB.q );
-
-			b3Quat relQ = b3InvMulQuat( quatA, quatB );
-			b3Quat targetQuat = b3Quat_identity;
+			float target = allowTwist ? twist : joint->lowerTwist;
+			b3Quat targetQuat = target == 0.0f ? b3Quat_identity : b3MakeQuatFromAxisAngle( b3Vec3_axisX, target );
 			b3Vec3 deltaRotation = b3DeltaQuatToRotation( relQ, targetQuat );
 			b3Vec3 c = b3Neg( b3RotateVector( quatA, deltaRotation ) );
 
 			bias = b3MulSV( base->constraintSoftness.biasRate, c );
+			// Scale swing without weakening the locked twist or changing its target.
+			float swingLoss = (float)joint->angularAlignmentLoss / UINT16_MAX;
+			float twistLoss = allowTwist ? 0.0f : joint->angularStop.correctionLoss;
+			float axialBias = b3Dot( bias, jointAxis );
+			bias = b3MulAdd( b3MulSV( 1.0f - swingLoss, bias ), ( swingLoss - twistLoss ) * axialBias, jointAxis );
 			massScale = base->constraintSoftness.massScale;
 			impulseScale = base->constraintSoftness.impulseScale;
 		}
@@ -627,6 +763,50 @@ void b3SolvePrismaticJoint( b3JointSim* base, b3StepContext* context, bool useBi
 		b3Vec3 impulse = b3Sub(
 			b3MulSV( -massScale, b3MulMV( joint->rotationMass, b3Add( cdot, bias ) ) ),
 			b3MulSV( impulseScale, joint->angularImpulse ) );
+		if ( allowTwist )
+		{
+			// Project the accumulated block impulse along M * axis. This changes
+			// only the axial velocity, even with anisotropic inertia tensors.
+			b3Vec3 direction = b3MulMV( joint->rotationMass, jointAxis );
+			float effectiveMass = b3Dot( jointAxis, direction );
+			if ( effectiveMass > 0.0f )
+			{
+				float locked = b3Dot( jointAxis, b3Add( joint->angularImpulse, impulse ) );
+				// "locked" is the impulse needed to stop twist. Retain a fraction of
+				// the free speed according to the same implicit drag law as translation.
+				float axial = locked * ( 1.0f - 1.0f / ( 1.0f + context->h * joint->angularDrag ) );
+				if ( joint->lowerTwist > -B3_PI || joint->upperTwist < B3_PI )
+				{
+					// Predict impacts inside the interval and correct violations only in bias passes.
+					float correction = useBias ? base->constraintSoftness.biasRate * ( 1.0f - joint->angularStop.correctionLoss ) : 0.0f;
+					float lower = joint->lowerTwist - twist;
+					float upper = joint->upperTwist - twist;
+					float minSpeed = lower * ( lower < 0.0f ? context->inv_h : correction );
+					float maxSpeed = upper * ( upper > 0.0f ? context->inv_h : correction );
+					if ( !useBias && joint->angularStop.restitution > 0.0f )
+					{
+						float bounce = joint->angularStop.bounceSpeed;
+						if ( bounce > 0.0f && lower >= -0.0001f )
+						{
+							axial = b3MaxFloat( axial, locked + effectiveMass * bounce );
+						}
+						else if ( bounce < 0.0f && upper <= 0.0001f )
+						{
+							axial = b3MinFloat( axial, locked + effectiveMass * bounce );
+						}
+						else if ( lower >= 0.0f || upper <= 0.0f )
+						{
+							axial = b3ClampFloat( axial, locked + effectiveMass * minSpeed, locked + effectiveMass * maxSpeed );
+						}
+					}
+					else
+					{
+						axial = b3ClampFloat( axial, locked + effectiveMass * minSpeed, locked + effectiveMass * maxSpeed );
+					}
+				}
+				impulse = b3MulAdd( impulse, ( axial - locked ) / effectiveMass, direction );
+			}
+		}
 		joint->angularImpulse = b3Add( joint->angularImpulse, impulse );
 
 		wA = b3Sub( wA, b3MulMV( iA, impulse ) );
@@ -644,7 +824,8 @@ void b3SolvePrismaticJoint( b3JointSim* base, b3StepContext* context, bool useBi
 		if ( useBias )
 		{
 			b3Vec2 c = { b3Dot( perpY, d ), b3Dot( perpZ, d ) };
-			bias = b3MulSV2( base->constraintSoftness.biasRate, c );
+			float alignment = 1.0f - (float)joint->linearAlignmentLoss / UINT16_MAX;
+			bias = b3MulSV2( base->constraintSoftness.biasRate * alignment, c );
 			massScale = base->constraintSoftness.massScale;
 			impulseScale = base->constraintSoftness.impulseScale;
 		}

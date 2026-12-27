@@ -4,16 +4,104 @@
 		Physics server that simulates 2D physics with the Box2D engine.
 	</brief_description>
 	<description>
-		The server replaces the default physics server when the Box2D engine is selected in the project settings. It implements [PhysicsServer2DExtension] and adds methods for the features of Box2D: 64-bit collision filters (see [BoxPhysicsCollisionFilter]), hit and motion events, sleeping thresholds, solver tuning, explosions and per-space statistics. Settings of a space can be saved with [Box2DWorldSettings]. Distances are in pixels. Methods that change a space fail while the space is being stepped.
+		The server replaces the default physics server when the Box2D engine is selected in the project settings. It implements [PhysicsServer2DExtension] and adds methods for the features of Box2D: 64-bit collision filters (see [BoxPhysicsCollisionFilter]), contact transitions, touching pairs, hit and motion events, sleeping thresholds, solver tuning, explosions and per-space statistics. Settings of a space can be saved with [Box2DWorldSettings]. Distances are in pixels. Methods that change a space fail while the space is being stepped.
 	</description>
 	<tutorials>
 	</tutorials>
 	<methods>
+		<method name="area_get_shape_overlaps" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="area" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="max_results" type="int" />
+			<description>
+				Returns visitor shapes detected by a single sensor on [param area] during the last completed step. Obtain [param generation] with [method object_get_shape_generation]. Set [param max_results] between 1 and 65536. Multiple overlapping pieces of one compound attachment count once. Skips destroyed shapes, separation rays and unmonitorable areas. Call on the main thread outside a physics step.
+				Each entry contains visitor [code]rid[/code], [code]collider_id[/code], [code]is_area[/code], current [code]shape[/code] index and [code]generation[/code]. Multiple attachments on the same object can appear. Returns an empty array for invalid input, unavailable sensors or no overlaps.
+			</description>
+		</method>
+		<method name="body_apply_shape_buoyancy">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="water_normal" type="Vector2" />
+			<param index="3" name="water_position" type="Vector2" />
+			<param index="4" name="density" type="float" />
+			<param index="5" name="water_velocity" type="Vector2" />
+			<param index="6" name="linear_drag" type="float" />
+			<param index="7" name="angular_drag" type="float" />
+			<param index="8" name="wake" type="bool" />
+			<description>
+				Applies buoyancy and drag for one step. The water surface passes through [param water_position] in world pixels with unit normal [param water_normal] pointing out of the water. [param water_velocity] is the current in pixels per second. [param density] is the fluid density in kilograms per square meter. The density and both drag coefficients must be nonnegative.
+				Pass the [param generation] from [method body_get_shape_generation] for a circle, capsule or convex polygon attached to a dynamic [param body]. Call on the main thread after the space has stepped. Returns [code]false[/code] for invalid inputs, stale or disabled attachments, or a locked space. A successful request can leave the body asleep if [param wake] is [code]false[/code].
+			</description>
+		</method>
+		<method name="body_apply_shape_wind">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="wind" type="Vector2" />
+			<param index="3" name="drag" type="float" />
+			<param index="4" name="lift" type="float" />
+			<param index="5" name="wake" type="bool" />
+			<description>
+				Applies wind for one step. [param wind] is the world velocity of air in pixels per second. [param drag] must be nonnegative and opposes relative motion. [param lift] acts perpendicular to relative motion.
+				Pass the [param generation] from [method body_get_shape_generation] for a circle, capsule or convex polygon attached to a dynamic [param body]. Call on the main thread after the space has stepped. Returns [code]false[/code] for invalid inputs, stale or disabled attachments, or a locked space. A successful request can leave the body asleep if [param wake] is [code]false[/code].
+			</description>
+		</method>
 		<method name="body_are_hit_events_enabled" qualifiers="const">
 			<return type="bool" />
 			<param index="0" name="body" type="RID" />
 			<description>
-				Returns [code]true[/code] if the body [param body] produces hit events, see [method body_enable_hit_events].
+				Returns [code]true[/code] if [param body] requests hit events by default, see [method body_enable_hit_events].
+			</description>
+		</method>
+		<method name="body_cast_ray_at_pose" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="pose" type="Transform2D" />
+			<param index="2" name="from" type="Vector2" />
+			<param index="3" name="to" type="Vector2" />
+			<param index="4" name="mask" type="int" />
+			<param index="5" name="max_fraction" type="float" />
+			<description>
+				Casts a world segment from [param from] to [param to] against [param body] as if its origin and orientation were [param pose]. This does not move the body. Use a rigid pose without scale, shear or reflection. The 64-bit [param mask] selects target layers independently of the body's own mask. Set [param max_fraction] above zero and at most one to limit travel as a fraction of the full segment. Disabled attachments and separation rays are skipped.
+				Returns the closest hit across all attachments. The dictionary contains [code]rid[/code], [code]collider_id[/code], current [code]shape[/code] index, [code]generation[/code], world [code]position[/code] in pixels and world [code]normal[/code], [code]fraction[/code], [code]material_id[/code] and [code]iterations[/code].
+				Call on the main thread outside a physics step. Returns an empty dictionary for invalid input, detached bodies or misses.
+				[code]segment_index[/code] is the zero-based terrain edge or [code]-1[/code] for other shapes. See [method terrain_chain_shape_create].
+			</description>
+		</method>
+		<method name="body_cast_shape_at_pose" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="pose" type="Transform2D" />
+			<param index="2" name="shape" type="RID" />
+			<param index="3" name="transform" type="Transform2D" />
+			<param index="4" name="translation" type="Vector2" />
+			<param index="5" name="mask" type="int" />
+			<param index="6" name="margin" type="float" />
+			<param index="7" name="max_fraction" type="float" />
+			<param index="8" name="can_encroach" type="bool" />
+			<description>
+				Sweeps [param shape] from the rigid world [param transform] along a nonzero world [param translation] against [param body] at [param pose]. Pass a circle, capsule, rectangle, segment or convex polygon. A nonnegative [param margin] expands the probe in pixels. With a positive probe radius, [param can_encroach] allows a slight approach when initially touching. World boundaries ignore [param can_encroach] and skip probes that already penetrate the boundary.
+				Uses the same rigid pose, mask, fraction limit, thread restrictions and result format as [method body_cast_ray_at_pose]. Neither the body nor the probe is moved.
+			</description>
+		</method>
+		<method name="body_cast_shape_ray" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="from" type="Vector2" />
+			<param index="3" name="to" type="Vector2" />
+			<description>
+				Casts a nonzero segment in world pixels against the specified attachment alone, ignoring collision masks. Returns the nearest [code]position[/code], outward [code]normal[/code] and [code]fraction[/code] along the segment. Initial overlap can return zero fraction and a zero normal. A miss returns an empty dictionary.
+				Use the [param generation] from [method body_get_shape_generation]. Call on the main thread with an unlocked space. Returns an empty dictionary for invalid inputs, disabled or stale attachments, or an unavailable space.
+			</description>
+		</method>
+		<method name="body_clear_forces">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<description>
+				Clears accumulated force and torque on a live dynamic [param body] before the next step. Existing velocities, applied impulses and constant forces and torques are preserved. Returns [code]false[/code] for non-dynamic or unavailable bodies. Call on the main thread outside a physics step.
 			</description>
 		</method>
 		<method name="body_collide_shape_contacts">
@@ -33,7 +121,67 @@
 			<param index="0" name="body" type="RID" />
 			<param index="1" name="enabled" type="bool" />
 			<description>
-				Enables or disables hit events for the body [param body]. Hit events are collected with [method space_get_contact_hit_events]. Returns [code]false[/code] if the body is invalid.
+				Sets the default hit event request for [param body]. Attachments with an explicit [method body_set_shape_events] override retain it. Hit events are collected with [method space_get_contact_hit_events]. Returns [code]false[/code] if the body is invalid.
+			</description>
+		</method>
+		<method name="body_get_collision_tuning" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<description>
+				Reads [code]safety_factor[/code], [code]allow_fast_rotation[/code] and [code]enable_contact_recycling[/code] as described in [method body_set_collision_tuning]. The independent [code]bullet[/code] flag is true for both the ray and shape continuous collision detection modes. When [code]live[/code] is true the values come from Box2D. A detached body returns its stored settings. Returns an empty dictionary for an invalid body, locked space or call outside the main thread.
+			</description>
+		</method>
+		<method name="body_get_contact_manifolds" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="max_results" type="int" />
+			<description>
+				Returns a snapshot of touching solid contacts, including speculative points, independently of hit events and the body's reported-contact limit. Pass [code]0[/code] for [param generation] to inspect the entire body, or a value from [method body_get_shape_generation] to inspect all fixtures of one attachment. Request 1 to 4096 manifolds on the main thread. Invalid input, a locked space, and missing or disabled attachments return an empty array.
+				Each dictionary contains [code]contact_id[/code] (stable for this contact's lifetime within its space), [code]body_a[/code], [code]body_b[/code], [code]generation_a[/code], [code]generation_b[/code], [code]material_a[/code], [code]material_b[/code], [code]normal[/code], [code]rolling_impulse[/code] and [code]points[/code]. The unit normal points from A to B. The queried body can be either side. Rolling impulse uses mass times squared pixels per second.
+				Each of up to two points contains a contact-local [code]id[/code], [code]persisted[/code] (present in the previous step), world anchors [code]anchor_a[/code] and [code]anchor_b[/code] in pixels, signed [code]separation[/code] in pixels (negative for penetration), [code]normal_impulse[/code], [code]tangent_impulse[/code] and [code]total_normal_impulse[/code] in mass times pixels per second. The total includes all substeps and restitution.
+			</description>
+		</method>
+		<method name="body_get_motion_bounds" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<description>
+				Reads Box2D motion extents for a live dynamic or kinematic [param body]. Returns the world [code]bounds[/code] as a [Rect2] covering all live shapes including broad-phase padding, plus [code]world_center[/code] at the center of mass. [code]min_extent[/code] is the minimum shape extent used by [method body_set_collision_tuning]. The radii [code]max_extent[/code] and [code]max_extent_origin[/code] describe maximum extents from the center of mass and the body origin respectively. The latter is conservative. All lengths are in pixels.
+				Returns an empty dictionary for static, detached, empty, unbounded or invalid bodies, locked spaces and calls outside the main thread.
+			</description>
+		</method>
+		<method name="body_get_motion_state" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<description>
+				Reads a snapshot of [param body] directly from Box2D. Call on the main thread outside a physics step. Returns an empty dictionary for a detached body, invalid RID or locked space.
+				The rigid [code]transform[/code] excludes scale and skew. [code]local_center[/code] and [code]world_center[/code] give the center of mass in local and world pixels. [code]linear_velocity[/code] is its world velocity in pixels per second. [code]angular_velocity[/code] is in radians per second.
+				The dictionary also includes [code]mass[/code], [code]inertia[/code] in mass units times squared pixels, [code]linear_damping[/code], [code]angular_damping[/code], [code]gravity_scale[/code], [code]fixed_rotation[/code], [code]sleep_enabled[/code] and [code]awake[/code]. These are the solver values, including any active overrides.
+			</description>
+		</method>
+		<method name="body_get_native_joints" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="body" type="RID" />
+			<description>
+				Returns the RIDs of live Box2D solver joints attached to [param body] in unspecified order. Internal collision filters are excluded. Call on the main thread outside a physics step. Returns an empty array for an unavailable or detached body or one without native joints. Use [method joint_get_native_state] to inspect each joint.
+			</description>
+		</method>
+		<method name="body_get_point_velocity" qualifiers="const">
+			<return type="Variant" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="point" type="Vector2" />
+			<param index="2" name="local" type="bool" />
+			<description>
+				Returns the world velocity of [param body] at [param point] in pixels per second, including rotational velocity. If [param local] is [code]true[/code], supply the point in pixels relative to the body origin along the rotating body axes. Otherwise supply a world position. A sleeping or static body returns zero. Invalid points and unavailable bodies return [code]null[/code]. Call on the main thread outside a physics step.
+			</description>
+		</method>
+		<method name="body_get_shape_events" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<description>
+				Returns the effective Boolean [code]contacts[/code], [code]hits[/code] and [code]sensors[/code] requests, plus [code]overridden[/code] indicating an explicit override. Disabled and detached attachments retain their settings. Returns an empty dictionary on failure.
+				Use the [param generation] from [method body_get_shape_generation] for [param body]. Separation rays are unsupported. Call on the main thread outside a physics step.
 			</description>
 		</method>
 		<method name="body_get_shape_generation" qualifiers="const">
@@ -44,12 +192,48 @@
 				Returns the generation id of the shape at index [param index] of [param body]. The id stays the same when other shapes are added or removed, so it identifies the shape reliably. Returns [code]0[/code] if the body or the index is invalid.
 			</description>
 		</method>
+		<method name="body_get_shape_geometry" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<description>
+				Returns the union of padded world [code]bounds[/code] in pixels and native [code]piece_count[/code]. The [code]mass[/code] in kilograms uses native fixture densities before any body mass override. The [code]center[/code] uses body-local pixels and [code]inertia[/code] uses kg·px² about the combined center. Massless attachments report a zero center and inertia. Unbounded world boundaries return an empty dictionary.
+				Use the [param generation] from [method body_get_shape_generation]. Call on the main thread with an unlocked space. Returns an empty dictionary for invalid inputs, disabled or stale attachments, or an unavailable space.
+			</description>
+		</method>
 		<method name="body_get_shape_instance_transform" qualifiers="const">
 			<return type="Variant" />
 			<param index="0" name="body" type="RID" />
 			<param index="1" name="generation" type="int" />
 			<description>
 				Returns the transform of the shape of [param body] that has the generation id [param generation], or [code]null[/code] if the shape does not exist or the space is being stepped.
+			</description>
+		</method>
+		<method name="body_get_shape_mass_data" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<description>
+				Returns the attachment's [code]density[/code] in kg/m², [code]mass[/code] in kg before body mass scaling, [code]center[/code] in body-local pixels and [code]inertia[/code] in kg·px² about that center. Disabled or detached attachments retain their density and report [code]live[/code] as [code]false[/code] with zero mass, center and inertia.
+				Use [param generation] from [method body_get_shape_generation]. Supports circles, capsules, rectangles and convex polygons. Returns an empty dictionary for unsupported shapes, stale handles, locked spaces or calls outside the main thread.
+			</description>
+		</method>
+		<method name="body_get_shape_material" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="segment" type="int" default="-1" />
+			<description>
+				Returns [code]friction[/code], [code]restitution[/code], [code]rolling_resistance[/code], [code]tangent_speed[/code] in pixels per second, [code]material_id[/code], [code]custom_color[/code] and [code]overridden[/code]. The last flag indicates a full override. Conveyor speed alone leaves it [code]false[/code]. An unavailable attachment returns an empty dictionary.
+				Use the generation from [method body_get_shape_generation] on the main thread with an unlocked space.
+				For a zero-based terrain [param segment], returns its effective material. The [code]overridden[/code] flag then indicates a segment-specific override. Use [code]-1[/code] for the attachment default. Changing the default preserves edge overrides. See [method terrain_chain_shape_create].
+			</description>
+		</method>
+		<method name="body_get_simulation_enabled" qualifiers="const">
+			<return type="Variant" />
+			<param index="0" name="body" type="RID" />
+			<description>
+				Returns the native enabled flag for [param body] or its stored setting when detached. The default is [code]true[/code]. Returns [code]null[/code] for invalid bodies, locked spaces and calls outside the main thread. See [method body_set_simulation_enabled].
 			</description>
 		</method>
 		<method name="body_get_sleep_threshold" qualifiers="const">
@@ -81,6 +265,110 @@
 				Returns [code]true[/code] if [param body] still has a shape with the generation id [param generation].
 			</description>
 		</method>
+		<method name="body_overlaps_shape_at_pose" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="pose" type="Transform2D" />
+			<param index="2" name="shape" type="RID" />
+			<param index="3" name="transform" type="Transform2D" />
+			<param index="4" name="mask" type="int" />
+			<param index="5" name="margin" type="float" />
+			<description>
+				Tests [param shape] at the rigid world [param transform] against [param body] at [param pose] without moving either. Uses the same probe types, mask, margin and thread restrictions as [method body_cast_shape_at_pose]. Returns [code]false[/code] for invalid input, detached bodies or no overlap.
+			</description>
+		</method>
+		<method name="body_query_shape_point" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="point" type="Vector2" />
+			<description>
+				Tests a world-space [param point] in pixels against this attachment alone. Returns [code]inside[/code], the world-space [code]closest_point[/code] and [code]distance[/code] in pixels across all native pieces. An interior point returns itself at zero distance. Segments have no interior.
+				Use the [param generation] from [method body_get_shape_generation]. Call on the main thread with an unlocked space. Returns an empty dictionary for invalid inputs, disabled or stale attachments, or an unavailable space.
+			</description>
+		</method>
+		<method name="body_reset_shape_events">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<description>
+				Restores contact and sensor detection and inherits the current [method body_enable_hit_events] setting. Returns [code]false[/code] on failure.
+				Use the [param generation] from [method body_get_shape_generation] for [param body]. Separation rays are unsupported. Call on the main thread outside a physics step.
+			</description>
+		</method>
+		<method name="body_predict_trajectory" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="steps" type="int" />
+			<param index="2" name="delta" type="float" />
+			<param index="3" name="impulse" type="Vector2" default="Vector2(0, 0)" />
+			<param index="4" name="offset" type="Vector2" default="Vector2(0, 0)" />
+			<param index="5" name="stop_on_contact" type="bool" default="false" />
+			<description>
+				Predicts the path of an enabled dynamic [param body] in an isolated snapshot of its entire space. Applies [param impulse] once in kg·px/s at [param offset] in world-axis pixels from the center of mass. The live world, callbacks and event buffers are unaffected. Use 1 to 600 [param steps] of [param delta] seconds each (0.00001 to 1). Set [param stop_on_contact] to include the first interacting sample and end there.
+				Each dictionary describes the end of one step. It contains elapsed [code]time[/code] in seconds, rigid [code]transform[/code], [code]linear_velocity[/code] in pixels per second, [code]angular_velocity[/code] in radians per second and [code]awake[/code]. When touching, the point with the largest total normal impulse also supplies the tracked attachment [code]generation[/code], opposing body RID [code]collider[/code], [code]collider_generation[/code] and opposing [code]material_id[/code], world [code]point[/code], [code]normal[/code] toward the tracked body and [code]normal_impulse[/code] in kg·px/s. Speculative gaps without impulse are skipped.
+				The preview simulates native bodies, joints and contacts with the space's substeps, current area forces and damping, constant body loads, materials and collision exceptions. It holds current area membership and one-way platform directions fixed. It does not run game code, update static body conveyor forces or emit events. Future scene changes can alter the actual path.
+				Call on the main thread between steps. This synchronous operation copies the entire space and runs a serial simulation. Returns an empty array on invalid input, an unavailable body, a locked space or snapshot failure.
+			</description>
+		</method>
+		<method name="body_reset_shape_material">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="segment" type="int" default="-1" />
+			<description>
+				Restores the current body material and clears conveyor speed on this attachment. Later changes to body friction and bounce apply again.
+				Use the generation from [method body_get_shape_generation] on the main thread with an unlocked space. Changes wake touching bodies. Returns [code]false[/code] for invalid input or an unavailable attachment.
+				Supply a zero-based terrain [param segment] to restore inheritance from the attachment on just that edge. Use [code]-1[/code] for the attachment default. Changing the default preserves edge overrides. See [method terrain_chain_shape_create].
+			</description>
+		</method>
+		<method name="body_set_collision_tuning">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="safety_factor" type="float" />
+			<param index="2" name="allow_fast_rotation" type="bool" />
+			<param index="3" name="enable_contact_recycling" type="bool" />
+			<description>
+				Configures three Box2D collision settings on [param body]. Call on the main thread outside a physics step. Settings persist when the body leaves a space and can be set before adding it to a space. Invalid input returns [code]false[/code] without changing any setting.
+				The finite nonnegative [param safety_factor] scales the minimum shape extent used to trigger continuous collision checks. Smaller values catch smaller motions and can cost more. Box2D recommends 0.01 to 0.5 and defaults to 0.5. The space must have continuous collision enabled. This setting leaves the bullet flag set by [method PhysicsServer2D.body_set_continuous_collision_detection_mode] unchanged.
+				Set [param allow_fast_rotation] to [code]true[/code] to bypass the angular speed cap for rotationally symmetric objects, such as vehicle wheels. The default [code]false[/code] limits angular travel to reduce tunneling.
+				Set [param enable_contact_recycling] to [code]false[/code] to recompute contacts more often, for example to reduce ghost contacts on a character. The default is [code]true[/code]. Only newly created contacts use the changed setting.
+			</description>
+		</method>
+		<method name="body_set_shape_conveyor_speed">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="speed" type="float" />
+			<description>
+				Sets the signed surface speed along the contact tangent in pixels per second. Positive speed on a horizontal floor moves objects left. Zero stops the conveyor. If only the speed is set, friction and bounce continue to follow the body. An existing material override keeps its other values.
+				Use the generation from [method body_get_shape_generation] on the main thread with an unlocked space. Changes wake touching bodies. Returns [code]false[/code] for invalid input or an unavailable attachment.
+			</description>
+		</method>
+		<method name="body_set_shape_density">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="density" type="float" />
+			<description>
+				Sets [param density] in kg/m² on every native piece of one circle, capsule, rectangle or convex polygon attachment. Use [param generation] from [method body_get_shape_generation]. The default is [code]1[/code]. Pass a value from [code]1e-9[/code] to [code]1e9[/code], or zero to omit the attachment from mass calculations while retaining collisions.
+				Changing a live attachment wakes its dynamic body and recomputes automatic center of mass and inertia. Relative densities determine mass distribution. The requested body mass and explicit center or inertia overrides are preserved. Density survives disabling, shape rebuilds and space changes without affecting other attachments sharing the resource.
+				Call on the main thread outside a physics step. Returns [code]false[/code] on failure. See [method body_get_shape_mass_data].
+			</description>
+		</method>
+		<method name="body_set_shape_events">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="contacts" type="bool" />
+			<param index="3" name="hits" type="bool" />
+			<param index="4" name="sensors" type="bool" />
+			<description>
+				Overrides event requests on one solid shape attachment. If either participant requests [param contacts] when Box2D creates a contact, the pair produces begin and end events and appears in [method space_get_touching_pairs] while touching. Existing contacts retain the original request until recreated. If either participant requests [param hits], qualifying impacts produce hit events.
+				Setting [param sensors] to [code]false[/code] hides this attachment from area sensors, including area effects. Hit and sensor changes apply on subsequent steps. These settings leave solid collision response and spatial queries intact. Overrides persist across rebuilds and space changes. Returns [code]false[/code] on failure.
+				Use the [param generation] from [method body_get_shape_generation] for [param body]. Separation rays are unsupported. Call on the main thread outside a physics step.
+			</description>
+		</method>
 		<method name="body_set_shape_instance_disabled">
 			<return type="bool" />
 			<param index="0" name="body" type="RID" />
@@ -99,12 +387,51 @@
 				Sets the transform of the shape of [param body] that has the generation id [param generation]. Returns [code]false[/code] if the transform is not finite or not invertible, if the shape does not exist, or if the space is being stepped.
 			</description>
 		</method>
+		<method name="body_set_shape_material">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="friction" type="float" />
+			<param index="3" name="restitution" type="float" />
+			<param index="4" name="rolling_resistance" type="float" />
+			<param index="5" name="tangent_speed" type="float" />
+			<param index="6" name="material_id" type="int" />
+			<param index="7" name="custom_color" type="int" />
+			<param index="8" name="segment" type="int" default="-1" />
+			<description>
+				Overrides the default for one attachment, leaving its shared shape resource and other attachments unchanged. Friction, restitution and rolling resistance must be finite and nonnegative. Tangent speed is signed in pixels per second. The full 64-bit material identifier appears in [method space_get_contact_hit_events]. The custom color is used for native debug drawing.
+				Overrides survive fixture rebuilds, temporary disabling, space changes and reindexing. Removing the attachment discards them. Use [method body_reset_shape_material] to restore body defaults.
+				Use the generation from [method body_get_shape_generation] on the main thread with an unlocked space. Changes wake touching bodies. Returns [code]false[/code] for invalid input or an unavailable attachment.
+				Supply a zero-based terrain [param segment] to override just that edge. Edge overrides take precedence over the attachment default. Use [code]-1[/code] for the attachment default. Changing the default preserves edge overrides. See [method terrain_chain_shape_create].
+			</description>
+		</method>
+		<method name="body_set_simulation_enabled">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+				Sets whether [param body] participates in the simulation. Disabling removes all its shapes from spatial queries, destroys its contacts and suspends its joints and force integration callbacks. Its space, shape attachments and joints are retained. The setting also survives detaching and reattaching the body.
+				Disabling clears dynamic velocity and accumulated forces. Enabling wakes nonstatic bodies at their current transform. Constant forces resume and joints resume once both endpoints are enabled. Set the desired velocity after enabling. Sensor changes are reported on the next physics step.
+				Call on the main thread outside a physics step. Returns [code]false[/code] on failure. See [method body_get_simulation_enabled].
+			</description>
+		</method>
 		<method name="body_set_sleep_threshold">
 			<return type="bool" />
 			<param index="0" name="body" type="RID" />
 			<param index="1" name="value" type="float" />
 			<description>
 				Sets the speed below which [param body] may fall asleep. It is only used if the body does not use the thresholds of its space, see [method body_set_use_world_sleep_thresholds]. Returns [code]false[/code] if the body is invalid.
+			</description>
+		</method>
+		<method name="body_set_target_transform">
+			<return type="bool" />
+			<param index="0" name="body" type="RID" />
+			<param index="1" name="target" type="Transform2D" />
+			<param index="2" name="time_step" type="float" />
+			<param index="3" name="wake" type="bool" />
+			<description>
+				Sets the linear and angular velocities of [param body] to approach the rigid world pose [param target] over the next [param time_step] seconds. This is useful for kinematic platforms. The body stays at its current pose until simulation advances. Velocities persist, so update the target each tick or stop the body explicitly. Fixed rotation ignores the target angle. Forces, damping, collisions and speed limits can prevent exact arrival.
+				If [param wake] is [code]false[/code], sleeping bodies remain asleep. Even with waking enabled, Box2D can ignore small motions below the sleep threshold. Returns [code]false[/code] if the body stays asleep, is static or unavailable, the time step is nonpositive or the input is invalid. Scale, skew and reflections are unsupported. Call on the main thread outside a physics step.
 			</description>
 		</method>
 		<method name="body_set_use_world_sleep_thresholds">
@@ -123,11 +450,379 @@
 				Stores [param data] on [param body]. It is returned with the body motion and move events, so that the owner of a body can be found without a lookup.
 			</description>
 		</method>
+		<method name="distance_joint_enable_spring">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+				Disabling the spring makes the distance constraint rigid, overriding its motor and limits.
+			</description>
+		</method>
+		<method name="distance_joint_get_drive" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns the current distance joint settings and drive state, or an empty dictionary for an unavailable joint.
+			</description>
+		</method>
+		<method name="distance_joint_set_length">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="length" type="float" />
+			<description>
+				Sets the positive rest length of a damped spring in pixels. Box2D clamps the length to its stable range. Read the actual value with [method distance_joint_get_drive]. Returns [code]false[/code] for invalid input or an unavailable joint.
+			</description>
+		</method>
+		<method name="distance_joint_set_limits">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="lower" type="float" />
+			<param index="3" name="upper" type="float" />
+			<description>
+				Configures length limits in pixels for a damped spring. Box2D clamps both bounds to its stable length range. When [param enabled], [param lower] must remain strictly below [param upper] after clamping. Returns [code]false[/code] without changing the drive for an invalid range. For a fixed length, set the rest length and disable the spring with [method distance_joint_enable_spring].
+			</description>
+		</method>
+		<method name="distance_joint_set_motor">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="speed" type="float" />
+			<param index="3" name="max_force" type="float" />
+			<description>
+				Configures a damped spring as a linear actuator. Speed uses pixels per second. Positive speed extends the joint. Motor and limits operate while the spring is enabled.
+			</description>
+		</method>
+		<method name="distance_joint_set_spring">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="hertz" type="float" />
+			<param index="3" name="damping_ratio" type="float" />
+			<description>
+				Sets spring frequency and damping ratio directly. Both must be finite and nonnegative. Frequency stays fixed as mass changes and [constant PhysicsServer2D.DAMPED_SPRING_STIFFNESS] reports the corresponding spring constant. Setting that parameter explicitly restores fixed stiffness.
+				Disabling the spring holds the joint at its rest length. An enabled spring with zero frequency permits motor and limit operation without a restoring force. Returns [code]false[/code] without changing the drive on invalid input or an unavailable joint.
+			</description>
+		</method>
+		<method name="distance_joint_set_spring_force_range">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="lower" type="float" />
+			<param index="2" name="upper" type="float" />
+			<description>
+				Sets signed minimum and maximum spring forces in mass times pixels per second squared. A negative force pulls the bodies together.
+			</description>
+		</method>
+		<method name="groove_joint_get_drive" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns Box2D wheel motor and suspension settings and the current motor torque. The keys [code]limits_enabled[/code], [code]lower_limit[/code] and [code]upper_limit[/code] report the travel stops in pixels even when disabled. Returns an empty dictionary for an unavailable groove joint.
+			</description>
+		</method>
+		<method name="groove_joint_set_limits">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="lower" type="float" />
+			<param index="3" name="upper" type="float" />
+			<description>
+				Sets signed wheel travel stops in pixels from the first groove endpoint toward the second and wakes both bodies. If [param enabled] is [code]false[/code], the wheel can travel freely along the axis. Recreating the groove restores its original range from zero to its length.
+				Returns [code]false[/code] for an unavailable groove, nonfinite inputs or [param lower] greater than [param upper]. See [method groove_joint_get_drive].
+			</description>
+		</method>
+		<method name="groove_joint_set_motor">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="speed" type="float" />
+			<param index="3" name="max_torque" type="float" />
+			<description>
+				Configures a groove joint as a powered wheel. Speed is in radians per second and maximum torque is in mass times pixels squared per second squared. Wakes the connected bodies.
+			</description>
+		</method>
+		<method name="groove_joint_set_spring">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="hertz" type="float" />
+			<param index="3" name="damping_ratio" type="float" />
+			<description>
+				Configures the suspension spring along the groove axis. Wakes the connected bodies.
+			</description>
+		</method>
+		<method name="joint_get_constraint_state" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns the current constraint force, torque, linear and angular separation and solver tuning. Returns an empty dictionary for an unavailable joint.
+			</description>
+		</method>
+		<method name="joint_get_event_thresholds" qualifiers="const">
+			<return type="Vector2" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns the force and torque thresholds, or [code]Vector2(-1, -1)[/code] if unavailable. The maximum float value denotes a disabled threshold.
+			</description>
+		</method>
+		<method name="joint_get_native_state" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Reads [param joint] from the Box2D solver. Call on the main thread outside a physics step. Returns an empty dictionary for unavailable, cleared or detached joints and internal collision filters.
+				The native [code]type[/code] is distance (0), motor (2), mover (3), pogo (4), prismatic (5), revolute (6), weld (7), wheel (8) or motion lock (9). Pin joints use the revolute solver and groove joints use the wheel solver.
+				The [code]body_a[/code] and [code]body_b[/code] RIDs correspond to local transforms [code]frame_a[/code] and [code]frame_b[/code]. An empty RID indicates a world frame. [code]awake[/code] is true if either endpoint is awake. [code]collide_connected[/code] reports whether the joint permits collisions between the endpoints.
+				Includes the fields from [method joint_get_constraint_state], with [code]linear_separation[/code] in pixels and [code]angular_separation[/code] in radians. These are solver errors and may be zero for unconstrained motion. [code]force_threshold[/code] and [code]torque_threshold[/code] match [method joint_get_event_thresholds], using pixels and squared pixels as their respective length units.
+			</description>
+		</method>
+		<method name="joint_make_motion_lock">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="anchor" type="Vector2" />
+			<param index="2" name="axis" type="Vector2" />
+			<param index="3" name="body_a" type="RID" />
+			<param index="4" name="body_b" type="RID" />
+			<param index="5" name="lock_x" type="bool" />
+			<param index="6" name="lock_y" type="bool" />
+			<param index="7" name="lock_rotation" type="bool" />
+			<description>
+				Replaces [param joint] with a motion lock at a world-space [param anchor] in pixels. The nonzero [param axis] sets the initial world direction of the frame's X axis. The frame follows [param body_a]. The X and Y flags independently constrain the anchor of [param body_b] along the frame axes. The rotation flag preserves the initial relative angle.
+				Pass an empty [RID] for either body to lock the other relative to the world. The standard bias, maximum bias speed and force cap apply to linear correction. Call on the main thread with bodies in the same space. Returns [code]false[/code] on failure and preserves the old joint. Use [method motion_lock_joint_get_state] to identify this native joint since [method PhysicsServer2D.joint_get_type] returns [constant PhysicsServer2D.JOINT_TYPE_MAX].
+			</description>
+		</method>
+		<method name="joint_make_motor">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="anchor" type="Vector2" />
+			<param index="2" name="body_a" type="RID" />
+			<param index="3" name="body_b" type="RID" />
+			<description>
+				Replaces [param joint] with a motor at a world-space [param anchor] in pixels. Body B moves relative to body A. Pass an empty [RID] for either body to drive the other relative to the world. The springs target the initial anchor and driven body orientation. All force and torque caps start at zero.
+				Call on the main thread with bodies in the same space. Returns [code]false[/code] on failure and preserves the old joint. Use [method motor_joint_get_drive] to identify a motor since [method PhysicsServer2D.joint_get_type] returns [constant PhysicsServer2D.JOINT_TYPE_MAX].
+			</description>
+		</method>
+		<method name="joint_make_mover">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="body_a" type="RID" />
+			<param index="2" name="body_b" type="RID" />
+			<description>
+				Replaces [param joint] with a mover that controls body B’s velocity relative to body A along each world axis without applying torque. Pass an empty [RID] for either body to drive the other relative to the world. Both axes start disabled. Use [method mover_joint_set_velocity] to set the dedicated force caps. Returns [code]false[/code] on failure and preserves the old joint.
+			</description>
+		</method>
+		<method name="joint_make_pogo">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="ground" type="RID" />
+			<param index="2" name="body" type="RID" />
+			<param index="3" name="contact" type="Vector2" />
+			<param index="4" name="anchor" type="Vector2" />
+			<param index="5" name="axis" type="Vector2" />
+			<param index="6" name="normal" type="Vector2" />
+			<param index="7" name="rest_length" type="float" />
+			<param index="8" name="hertz" type="float" />
+			<param index="9" name="damping_ratio" type="float" />
+			<param index="10" name="max_tension_force" type="float" />
+			<param index="11" name="max_compression_force" type="float" />
+			<param index="12" name="impulse" type="float" />
+			<param index="13" name="speed" type="float" />
+			<description>
+				Replaces [param joint] with a suspension spring between [param contact] on the ground and [param anchor] on the driven body. Both points use world coordinates in pixels. Pass an empty [RID] for fixed ground. The signed length is measured along [param axis], which starts in world space and follows the body. Force acts along the world-space contact [param normal]. Both directions must be nonzero.
+				Use nonnegative rest length in pixels, frequency in hertz, damping ratio and dedicated pulling and pushing force caps in kg·px/s². When rebuilding the ground contact, pass the previous internal [param impulse] in kg·px/s and [param speed] in px/s from [method pogo_joint_get_drive], or zero for a fresh spring. Returns [code]false[/code] on failure and preserves the old joint.
+			</description>
+		</method>
+		<method name="joint_make_prismatic">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="anchor" type="Vector2" />
+			<param index="2" name="axis" type="Vector2" />
+			<param index="3" name="body_a" type="RID" />
+			<param index="4" name="body_b" type="RID" />
+			<description>
+				Replaces [param joint] with a linear slide. Set [param anchor] and the nonzero direction [param axis] in world coordinates. The axis follows [param body_a]. Body B slides along it while preserving the initial relative angle. Pass an empty [RID] for either body to slide the other against the world. Call on the main thread with bodies in the same space. Returns [code]false[/code] on failure and preserves the old joint. Use [method prismatic_joint_get_drive] to identify this joint since [method PhysicsServer2D.joint_get_type] returns [constant PhysicsServer2D.JOINT_TYPE_MAX].
+			</description>
+		</method>
+		<method name="joint_make_weld">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="anchor" type="Vector2" />
+			<param index="2" name="body_a" type="RID" />
+			<param index="3" name="body_b" type="RID" />
+			<description>
+				Replaces [param joint] with a weld at a world-space [param anchor] in pixels. The weld preserves the initial relative position and angle. Pass an empty [RID] for either body to attach the other to the world. Call on the main thread with bodies in the same space. Returns [code]false[/code] on failure and preserves the old joint.
+				Welds start rigid. See [method weld_joint_set_tuning] for flexible welds. Use [method weld_joint_get_tuning] to identify a weld since [method PhysicsServer2D.joint_get_type] returns [constant PhysicsServer2D.JOINT_TYPE_MAX].
+			</description>
+		</method>
+		<method name="joint_set_constraint_tuning">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="hertz" type="float" />
+			<param index="2" name="damping_ratio" type="float" />
+			<description>
+				Sets per-joint constraint frequency and damping. Wakes the connected bodies.
+			</description>
+		</method>
+		<method name="joint_set_event_thresholds">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="force" type="float" />
+			<param index="2" name="torque" type="float" />
+			<description>
+				Enables events for an awake joint reaching either nonnegative threshold. Use the maximum finite float to disable either threshold. Settings apply to the current native joint and reset when the joint is remade.
+			</description>
+		</method>
+		<method name="joint_wake_bodies">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Asks Box2D to wake both endpoints of [param joint]. Returns [code]true[/code] when the request reaches a live joint, including when its bodies are already awake. The same availability and thread restrictions apply as for [method joint_get_native_state].
+			</description>
+		</method>
+		<method name="motion_lock_joint_get_state" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns [code]lock_x[/code], [code]lock_y[/code], [code]lock_rotation[/code], the current X direction [code]axis[/code] in world space, [code]translation[/code] along both frame axes in pixels and [code]angle[/code] in radians relative to the initial orientation. Includes motion along unlocked axes. Returns an empty dictionary for an unavailable motion lock. See [method joint_get_constraint_state] for net force, torque and separation on locked axes.
+			</description>
+		</method>
+		<method name="motion_lock_joint_set_locks">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="lock_x" type="bool" />
+			<param index="2" name="lock_y" type="bool" />
+			<param index="3" name="lock_rotation" type="bool" />
+			<description>
+				Enables or disables each constraint independently. Re-enabling a lock restores that component to its initial relative value. Returns [code]false[/code] for an unavailable motion lock.
+			</description>
+		</method>
+		<method name="motor_joint_get_drive" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns the world-space anchor [code]position[/code] and driven body [code]angle[/code], spring [code]target_position[/code] and [code]target_angle[/code], commanded [code]linear_velocity[/code] and [code]angular_velocity[/code], and [code]max_velocity_force[/code] and [code]max_velocity_torque[/code].
+				Spring settings include [code]linear_hertz[/code], [code]linear_damping_ratio[/code], [code]max_spring_force[/code], [code]angular_hertz[/code], [code]angular_damping_ratio[/code] and [code]max_spring_torque[/code]. Returns an empty dictionary for an unavailable motor. See [method joint_get_constraint_state] for net reaction force and torque.
+			</description>
+		</method>
+		<method name="motor_joint_set_spring">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="linear_hertz" type="float" />
+			<param index="2" name="linear_damping_ratio" type="float" />
+			<param index="3" name="max_force" type="float" />
+			<param index="4" name="angular_hertz" type="float" />
+			<param index="5" name="angular_damping_ratio" type="float" />
+			<param index="6" name="max_torque" type="float" />
+			<description>
+				Sets the linear and angular springs independently of velocity commands. Parameters must be finite and nonnegative. Zero frequency or zero cap disables the corresponding spring. Force uses kg·px/s² and torque uses kg·px²/s². The standard joint force limit caps the combined linear reaction. Returns [code]false[/code] on invalid input or an unavailable motor.
+			</description>
+		</method>
+		<method name="motor_joint_set_target">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="position" type="Vector2" />
+			<param index="2" name="angle" type="float" />
+			<description>
+				Sets the world-space spring target for the driven anchor in pixels and the driven body's orientation in radians. The target follows the reference body after this call. Returns [code]false[/code] on invalid input or an unavailable motor.
+			</description>
+		</method>
+		<method name="motor_joint_set_velocity">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="linear_velocity" type="Vector2" />
+			<param index="2" name="angular_velocity" type="float" />
+			<param index="3" name="max_force" type="float" />
+			<param index="4" name="max_torque" type="float" />
+			<description>
+				Commands relative anchor velocity in world axes in pixels per second and relative angular velocity in radians per second. A zero force or torque cap disables that drive. Force uses kg·px/s² and torque uses kg·px²/s². Returns [code]false[/code] on invalid input or an unavailable motor.
+			</description>
+		</method>
+		<method name="mover_joint_get_drive" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns commanded [code]velocity[/code], current relative [code]current_velocity[/code], per-axis [code]max_force[/code] and applied [code]force[/code]. Returns an empty dictionary if the mover is unavailable.
+			</description>
+		</method>
+		<method name="mover_joint_set_velocity">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="velocity" type="Vector2" />
+			<param index="2" name="max_force" type="Vector2" />
+			<description>
+				Sets desired relative velocity in pixels per second and independent world-axis force caps in kg·px/s². A zero cap disables the axis. Returns [code]false[/code] for invalid input or an unavailable mover.
+			</description>
+		</method>
+		<method name="mover_solve_planes" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="target_delta" type="Vector2" />
+			<param index="1" name="velocity" type="Vector2" />
+			<param index="2" name="planes" type="PackedVector3Array" />
+			<param index="3" name="push_limits" type="PackedFloat32Array" />
+			<param index="4" name="clip_velocity" type="PackedByteArray" />
+			<description>
+				Corrects [param target_delta] relative to the queried capsule origin. Supply up to 4096 [param planes] as (unit normal X, unit normal Y, offset in pixels), each with a nonnegative push limit in pixels and a velocity clipping flag. A nonzero flag removes inward velocity when the plane supplies a push. Returns [code]delta[/code], [code]velocity[/code], per-plane [code]pushes[/code] and [code]iterations[/code], or an empty dictionary on invalid input. Main thread only.
+			</description>
+		</method>
+		<method name="object_cast_shape_ray" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="object" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="from" type="Vector2" />
+			<param index="3" name="to" type="Vector2" />
+			<description>
+				Tests a world-space segment from [param from] to [param to] against one live attachment on a body or area [param object], ignoring collision masks and other shapes. Obtain [param generation] from [method object_get_shape_generation]. Call on the main thread outside a physics step.
+				Returns world [code]position[/code] in pixels, [code]normal[/code] and travel [code]fraction[/code] for the nearest hit across all pieces. Initial overlaps can produce zero fraction and a zero normal. Returns an empty dictionary for a miss, invalid segment or unavailable shape.
+			</description>
+		</method>
 		<method name="object_get_collision_filter" qualifiers="const">
 			<return type="Dictionary" />
 			<param index="0" name="object" type="RID" />
 			<description>
-				Returns the collision filter of [param object] as a dictionary with the keys [code]category[/code], [code]mask[/code] and [code]group[/code].
+				Returns the default collision filter of [param object] as a dictionary with the keys [code]category[/code], [code]mask[/code] and [code]group[/code].
+			</description>
+		</method>
+		<method name="object_get_shape_aabb" qualifiers="const">
+			<return type="Variant" />
+			<param index="0" name="object" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<description>
+				Returns the world [Rect2] in pixels covering all pieces of one live attachment, including native broad-phase padding. Obtain [param generation] from [method object_get_shape_generation]. Returns [code]null[/code] for an infinite boundary or unavailable shape. Call on the main thread outside a physics step.
+			</description>
+		</method>
+		<method name="object_get_shape_collision_filter" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="object" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<description>
+				Returns the effective 64-bit [code]category[/code] and [code]mask[/code], signed [code]group[/code] and a Boolean [code]overridden[/code] indicating whether the attachment has its own filter. Disabled and detached attachments retain their filters. Returns an empty dictionary on failure.
+				Use the [param generation] from [method object_get_shape_generation] for a body or area [param object]. Call on the main thread outside a physics step.
+			</description>
+		</method>
+		<method name="object_get_shape_generation" qualifiers="const">
+			<return type="int" />
+			<param index="0" name="object" type="RID" />
+			<param index="1" name="index" type="int" />
+			<description>
+				Returns the generation of the shape at [param index] on a body or area [param object], including disabled and detached attachments. Pair it with the object's [RID] for direct shape queries. The generation survives rebuilds and changes of index. Removing the attachment invalidates it. Returns zero if unavailable. Call on the main thread outside a physics step.
+			</description>
+		</method>
+		<method name="object_query_shape_point" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="object" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="point" type="Vector2" />
+			<description>
+				Finds the nearest point to world [param point] on one body or area attachment. Obtain [param generation] from [method object_get_shape_generation]. Call on the main thread outside a physics step.
+				Returns [code]closest_point[/code], [code]distance[/code] and [code]inside[/code]. For solid interiors, returns the input point at zero distance. Positions and distances are in pixels. Returns an empty dictionary for invalid input or an unavailable shape.
+			</description>
+		</method>
+		<method name="object_reset_shape_collision_filter">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<description>
+				Clears the attachment override and restores inheritance from the current [method object_get_collision_filter]. Returns [code]false[/code] on failure.
+				Use the [param generation] from [method object_get_shape_generation] for a body or area [param object]. Call on the main thread outside a physics step.
 			</description>
 		</method>
 		<method name="object_set_collision_filter">
@@ -137,7 +832,118 @@
 			<param index="2" name="mask" type="int" />
 			<param index="3" name="group" type="int" />
 			<description>
-				Sets the 64-bit collision [param category] and [param mask] and the signed [param group] index of [param object]. See [BoxPhysicsCollisionFilter]. Returns [code]false[/code] if the object is invalid.
+				Sets the 64-bit collision [param category] and [param mask] and the signed [param group] index of [param object]. Attachments with their own filter retain it. See [BoxPhysicsCollisionFilter]. Returns [code]false[/code] if the object is invalid.
+			</description>
+		</method>
+		<method name="object_set_shape_collision_filter">
+			<return type="bool" />
+			<param index="0" name="object" type="RID" />
+			<param index="1" name="generation" type="int" />
+			<param index="2" name="category" type="int" />
+			<param index="3" name="mask" type="int" />
+			<param index="4" name="group" type="int" />
+			<description>
+				Overrides collision filtering on every native piece of one attachment. The 64-bit [param category] and [param mask] and signed [param group] follow [BoxPhysicsCollisionFilter] for contacts and sensor overlaps. Spatial queries match categories against the query mask. Character motion uses the moving attachment's mask. Sensor overlap changes appear after the next physics step.
+				Overrides survive shape rebuilds, disabling, space changes and updates to the owner filter. Other attachments sharing the shape resource are unaffected. Use [method object_reset_shape_collision_filter] to resume inheritance. Returns [code]false[/code] on failure.
+				Use the [param generation] from [method object_get_shape_generation] for a body or area [param object]. Call on the main thread outside a physics step.
+			</description>
+		</method>
+		<method name="pin_joint_get_drive" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns the current pin joint settings and drive state, or an empty dictionary for an unavailable joint.
+			</description>
+		</method>
+		<method name="pin_joint_set_motor">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="speed" type="float" />
+			<param index="3" name="max_torque" type="float" />
+			<description>
+				Sets motor speed in radians per second and the maximum torque in mass times pixels squared per second squared. A single body rotates relative to the fixed world.
+			</description>
+		</method>
+		<method name="pin_joint_set_spring">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="target_angle" type="float" />
+			<param index="3" name="hertz" type="float" />
+			<param index="4" name="damping_ratio" type="float" />
+			<param index="5" name="max_torque" type="float" />
+			<description>
+				Configures a revolute spring. The target angle is in radians, frequency in Hz, and the torque cap uses pixels squared.
+			</description>
+		</method>
+		<method name="pogo_joint_get_drive" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns signed [code]length[/code], [code]rest_length[/code], [code]hertz[/code], [code]damping_ratio[/code], [code]normal[/code], [code]max_tension_force[/code], [code]max_compression_force[/code], applied [code]force[/code] and the internal spring [code]impulse[/code] and [code]speed[/code]. Speed is the spring’s internal correction speed in pixels per second. Returns an empty dictionary if the pogo joint is unavailable.
+			</description>
+		</method>
+		<method name="pogo_joint_set_spring">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="rest_length" type="float" />
+			<param index="2" name="hertz" type="float" />
+			<param index="3" name="damping_ratio" type="float" />
+			<description>
+				Sets a nonnegative rest length in pixels, frequency and damping ratio. Zero frequency disables the spring and clears its internal state. Returns [code]false[/code] for invalid input or an unavailable pogo joint.
+			</description>
+		</method>
+		<method name="prismatic_joint_get_drive" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns signed [code]translation[/code] in pixels, [code]speed[/code] in pixels per second and [code]motor_force[/code] in kg·px/s². Settings include [code]motor_enabled[/code], [code]motor_speed[/code], [code]max_motor_force[/code], [code]spring_enabled[/code], [code]target_translation[/code], [code]hertz[/code], [code]damping_ratio[/code], [code]limits_enabled[/code], [code]lower_limit[/code] and [code]upper_limit[/code]. Returns an empty dictionary for an unavailable prismatic joint.
+			</description>
+		</method>
+		<method name="prismatic_joint_set_limits">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="lower" type="float" />
+			<param index="3" name="upper" type="float" />
+			<description>
+				Sets signed travel stops in pixels from the initial anchor along the slide axis. Returns [code]false[/code] if [param lower] exceeds [param upper] or the joint is unavailable.
+			</description>
+		</method>
+		<method name="prismatic_joint_set_motor">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="speed" type="float" />
+			<param index="3" name="max_force" type="float" />
+			<description>
+				Sets target speed in pixels per second along the slide axis and a nonnegative force cap in kg·px/s². Returns [code]false[/code] for invalid input or an unavailable joint.
+			</description>
+		</method>
+		<method name="prismatic_joint_set_spring">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<param index="2" name="target" type="float" />
+			<param index="3" name="hertz" type="float" />
+			<param index="4" name="damping_ratio" type="float" />
+			<description>
+				Sets the signed target translation in pixels from the initial anchor. Frequency and damping ratio must be nonnegative. Returns [code]false[/code] for invalid input or an unavailable joint.
+			</description>
+		</method>
+		<method name="space_cast_mover" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="origin" type="Vector2" />
+			<param index="2" name="center_a" type="Vector2" />
+			<param index="3" name="center_b" type="Vector2" />
+			<param index="4" name="radius" type="float" />
+			<param index="5" name="translation" type="Vector2" />
+			<param index="6" name="mask" type="int" />
+			<param index="7" name="exclude" type="RID[]" />
+			<description>
+				Casts a capsule along [param translation] against solid bodies. Returns the safe travel fraction, [code]1[/code] for unobstructed travel, or [code]-1[/code] on invalid input. Use [method space_collide_mover] for existing contacts. The two centers are world-axis offsets from [param origin] in pixels. Separate them by at least one Box2D linear slop and set [param radius] greater than twice the slop. The 64-bit [param mask] selects body layers regardless of body masks. Add the character body to [param exclude]. Main thread only.
 			</description>
 		</method>
 		<method name="space_cast_shape64" qualifiers="const">
@@ -148,6 +954,42 @@
 			<param index="3" name="max_results" type="int" />
 			<description>
 				Sweeps the shape of [param parameters] along its motion and returns the objects it hits, up to [param max_results], nearest first, with a 64-bit collision [param mask]. Each entry is a dictionary with the identity of the hit object and shape, and the keys [code]position[/code], [code]normal[/code] and [code]fraction[/code] (how far along the motion the hit is, from [code]0.0[/code] to [code]1.0[/code]).
+				[code]segment_index[/code] is the zero-based terrain edge or [code]-1[/code] for other shapes. See [method terrain_chain_shape_create].
+			</description>
+		</method>
+		<method name="space_cast_shape_all64" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="parameters" type="PhysicsShapeQueryParameters2D" />
+			<param index="2" name="mask" type="int" />
+			<param index="3" name="max_results" type="int" />
+			<param index="4" name="static_tree_only" type="bool" />
+			<description>
+				Sweeps a circle, capsule, rectangle, segment or convex polygon through [param space] with the transform, motion, margin in pixels, body and area flags and exclusions from [param parameters]. Uses [param mask] as the 64-bit layer mask. Ignores attachments overlapping at the start.
+				Returns up to [param max_results] hits. Uses the same ordering, result fields, [param static_tree_only] scope and thread restrictions as [method space_intersect_ray_all64].
+			</description>
+		</method>
+		<method name="space_clear_material_pair">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="material_a" type="int" />
+			<param index="2" name="material_b" type="int" />
+			<description>
+				Restores the project mixing rules for this pair in either order. Returns [code]true[/code] only if an override was removed. Call on the main thread outside a physics step.
+			</description>
+		</method>
+		<method name="space_collide_mover" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="origin" type="Vector2" />
+			<param index="2" name="center_a" type="Vector2" />
+			<param index="3" name="center_b" type="Vector2" />
+			<param index="4" name="radius" type="float" />
+			<param index="5" name="mask" type="int" />
+			<param index="6" name="exclude" type="RID[]" />
+			<param index="7" name="max_results" type="int" />
+			<description>
+				Collects solid contacts for the capsule and filters described by [method space_cast_mover]. Each dictionary contains [code]rid[/code], [code]collider_id[/code], [code]shape[/code], [code]generation[/code], [code]material_id[/code], a world [code]point[/code], unit [code]normal[/code] and signed [code]offset[/code] relative to [param origin] in pixels. Request 1 to 4096 results. Returns an empty array for invalid input or no contacts. Main thread only.
 			</description>
 		</method>
 		<method name="space_enable_continuous">
@@ -156,6 +998,14 @@
 			<param index="1" name="enabled" type="bool" />
 			<description>
 				Enables or disables continuous collision detection for fast bodies in [param space].
+			</description>
+		</method>
+		<method name="space_enable_restitution_propagation">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+				Controls whether restitution impulses propagate through connected contacts. Returns false if the space is unavailable.
 			</description>
 		</method>
 		<method name="space_enable_sleeping">
@@ -207,11 +1057,28 @@
 				Returns the bodies that moved in the last step as a flat array of pairs: the user data of the body (see [method body_set_user_data]), then its transform.
 			</description>
 		</method>
+		<method name="space_get_bounds" qualifiers="const">
+			<return type="Variant" />
+			<param index="0" name="space" type="RID" />
+			<description>
+				Returns a [Rect2] in pixels enclosing broad-phase proxies, including padding. An empty space has zero bounds. Returns [code]null[/code] if unavailable.
+			</description>
+		</method>
+		<method name="space_get_contact_events" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="body" type="RID" default="RID()" />
+			<description>
+				Copies the solid fixture pairs that stopped or started touching during the last completed step of [param space]. Ends appear before begins. Pass a [param body] to select pairs involving that body on either side. Reads do not consume the events. Poll once per physics tick on the main thread. A locked or invalid space returns an empty array.
+				Each dictionary contains the pair fields described by [method space_get_touching_pairs], plus [code]step[/code] counting completed steps of this space from one and [code]began[/code] indicating a begin ([code]true[/code]) or end ([code]false[/code]). Removing a shape or freeing a body produces an end on the next step. Its identifiers come from the original begin, so a freed body's RID can still be used as a filter.
+				These transitions are independent of hit events and reported-contact limits. For impact speed and position see [method space_get_contact_hit_events]. For area sensors see [method area_get_shape_overlaps].
+			</description>
+		</method>
 		<method name="space_get_contact_hit_events" qualifiers="const">
 			<return type="Array" />
 			<param index="0" name="space" type="RID" />
 			<description>
-				Returns the hit events of the last step as an array of dictionaries with the keys [code]body_a[/code], [code]body_b[/code], [code]generation_a[/code], [code]generation_b[/code], [code]point[/code], [code]normal[/code], [code]approach_speed[/code], [code]material_a[/code] and [code]material_b[/code]. Only bodies with hit events enabled and contacts faster than the hit event threshold are reported.
+				Returns the hit events of the last step as an array of dictionaries with the keys [code]body_a[/code], [code]body_b[/code], [code]generation_a[/code], [code]generation_b[/code], [code]point[/code], [code]normal[/code], [code]approach_speed[/code], [code]material_a[/code] and [code]material_b[/code]. Both material fields preserve all 64 bits of the user material identifier. Only bodies with hit events enabled and contacts faster than the hit event threshold are reported.
 			</description>
 		</method>
 		<method name="space_get_contact_tuning" qualifiers="const">
@@ -225,7 +1092,9 @@
 			<return type="Dictionary" />
 			<param index="0" name="space" type="RID" />
 			<description>
-				Returns statistics of [param space] as a dictionary, for example the number of bodies, shapes, contacts, joints and islands.
+				Returns live solver statistics for [param space], including internal objects. [code]bodyCount[/code], [code]shapeCount[/code], [code]contactCount[/code], [code]jointCount[/code] and [code]islandCount[/code] are current totals. [code]awakeBodyCount[/code] and [code]awakeContactCount[/code] count awake bodies and contacts. [code]recycledContactCount[/code] counts contacts reused during the last step. Changing worker count resets this statistic.
+				[code]taskCount[/code] and [code]enqueueCount[/code] report tasks and submissions. [code]colorCounts[/code] gives the number of constraints in each graph color. [code]staticTreeHeight[/code] and [code]treeHeight[/code] report static and maximum nonstatic tree height. [code]stackUsed[/code] is peak temporary usage in bytes. [code]byteCount[/code] counts allocated bytes across all Box2D spaces.
+				Call on the main thread outside a physics step. Returns an empty dictionary when unavailable.
 			</description>
 		</method>
 		<method name="space_get_debug_contacts" qualifiers="const">
@@ -249,6 +1118,13 @@
 				Returns the approach speed above which contacts produce hit events.
 			</description>
 		</method>
+		<method name="space_get_joint_events" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<description>
+				Returns the previous step’s joint threshold events. Each dictionary contains the joint RID, force vector and signed torque at the end of the step. Removed or remade joints are skipped. Force uses pixels and torque uses pixels squared.
+			</description>
+		</method>
 		<method name="space_get_joint_tuning" qualifiers="const">
 			<return type="Vector2" />
 			<param index="0" name="space" type="RID" />
@@ -263,6 +1139,24 @@
 				Returns the id of the thread that ran the last step of [param space], or [code]0[/code] if unknown.
 			</description>
 		</method>
+		<method name="space_get_material_pair" qualifiers="const">
+			<return type="Variant" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="material_a" type="int" />
+			<param index="2" name="material_b" type="int" />
+			<description>
+				Returns a [Vector2] containing friction in X and restitution in Y for the pair in either order, or [code]null[/code] if no override exists or the space is unavailable. Call on the main thread outside a physics step.
+			</description>
+		</method>
+		<method name="space_get_max_capacity" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="space" type="RID" />
+			<description>
+				Peak counts sampled at the beginning of each step since space creation. Dynamic bodies include kinematic bodies. Dynamic shape counts cover the dynamic tree only.
+				Fields include [code]staticShapeCount[/code], [code]dynamicShapeCount[/code], [code]staticBodyCount[/code], [code]dynamicBodyCount[/code], [code]contactCount[/code]. [code]arenaByteCount[/code] gives the peak temporary arena allocation in bytes.
+				Call on the main thread outside a physics step. Returns an empty dictionary when [param space] is unavailable or locked.
+			</description>
+		</method>
 		<method name="space_get_maximum_linear_speed" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="space" type="RID" />
@@ -274,7 +1168,14 @@
 			<return type="Dictionary" />
 			<param index="0" name="space" type="RID" />
 			<description>
-				Returns the time spent in each stage of the last step of [param space] as a dictionary of milliseconds.
+				Returns the time spent in each stage of the last step of [param space] as a dictionary of milliseconds. Phases may overlap. Call on the main thread outside a physics step. Returns an empty dictionary when unavailable.
+			</description>
+		</method>
+		<method name="space_get_restitution_iterations" qualifiers="const">
+			<return type="int" />
+			<param index="0" name="space" type="RID" />
+			<description>
+				Returns the number of restitution iterations or -1 if unavailable.
 			</description>
 		</method>
 		<method name="space_get_restitution_threshold" qualifiers="const">
@@ -284,11 +1185,27 @@
 				Returns the approach speed below which restitution (bounce) is ignored.
 			</description>
 		</method>
+		<method name="space_get_sensor_events" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="object" type="RID" default="RID()" />
+			<description>
+				Copies area shape overlaps that began or ended in the last completed step of [param space]. A compound attachment produces one entry when its first piece overlaps and one exit when its last piece leaves. Entries precede exits. Each direction of area-to-area monitoring is independent. Only monitorable areas appear as visitors. Pass a body or area RID as [param object] to filter either side. No monitor callback is required. Read once per physics tick on the main thread. Repeated reads return the same events until the next step. A locked or invalid space returns an empty array.
+				Each dictionary contains [code]step[/code] counting completed steps from one, [code]began[/code] indicating entry or exit, and [code]begin_step[/code] identifying the initial step of that overlap. The [code]area[/code] and [code]visitor[/code] RIDs, [code]sensor_generation[/code] and [code]visitor_generation[/code] attachment identifiers, [code]area_instance_id[/code], [code]visitor_instance_id[/code] and [code]visitor_is_area[/code] flag are captured on entry. Reindexing an attachment alone does not trigger events. Removing an attachment or freeing its owner produces an exit on the next step. A freed RID still works as a filter.
+			</description>
+		</method>
 		<method name="space_get_sleep_thresholds" qualifiers="const">
 			<return type="Vector2" />
 			<param index="0" name="space" type="RID" />
 			<description>
 				Returns the linear and the angular speed below which bodies of [param space] may fall asleep, as a vector.
+			</description>
+		</method>
+		<method name="space_get_state_hash" qualifiers="const">
+			<return type="Variant" />
+			<param index="0" name="space" type="RID" />
+			<description>
+				Computes a 64-bit checksum of the current native simulation state of [param space], including body transforms and velocities, contact and joint impulses and solver bookkeeping. Compare corresponding ticks of matching builds to diagnose simulation divergence. This reads the world on demand and excludes game state and managed data. Call on the main thread outside a physics step. Returns [code]null[/code] when unavailable.
 			</description>
 		</method>
 		<method name="space_get_substeps" qualifiers="const">
@@ -303,6 +1220,22 @@
 			<param index="0" name="space" type="RID" />
 			<description>
 				Returns the time in seconds a body must be at rest before it falls asleep.
+			</description>
+		</method>
+		<method name="space_get_touching_pairs" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="body" type="RID" default="RID()" />
+			<description>
+				Copies solid fixture pairs touching at the last completed step in [param space]. An optional [param body] filters either side. Each contact appears once. Compound shape attachments can contribute multiple fixture pairs with different contact IDs. Changes between steps are reflected after the next step. Call on the main thread. A locked or invalid space returns an empty array.
+				Each dictionary contains [code]contact_id[/code] matching [method body_get_contact_manifolds] within this space, and [code]begin_step[/code] identifying when this touch started. The following values are captured at begin and can outlive their objects. [code]body_a[/code] and [code]body_b[/code] are body RIDs. [code]generation_a[/code] and [code]generation_b[/code] identify the shape attachments. [code]instance_id_a[/code] and [code]instance_id_b[/code] identify the attached objects, or zero if absent. [code]material_a[/code] and [code]material_b[/code] are the base surface material IDs. Check [method body_is_shape_generation_valid] before reusing a saved attachment.
+			</description>
+		</method>
+		<method name="space_get_worker_count" qualifiers="const">
+			<return type="int" />
+			<param index="0" name="space" type="RID" />
+			<description>
+				Returns the number of Box2D workers assigned to [param space], including the calling thread. Call on the main thread outside a physics step. Returns zero when unavailable.
 			</description>
 		</method>
 		<method name="space_intersect_point64" qualifiers="const">
@@ -330,6 +1263,24 @@
 			<param index="7" name="hit_from_inside" type="bool" />
 			<description>
 				Casts a ray from [param from] to [param to], like [method PhysicsDirectSpaceState2D.intersect_ray], but with a 64-bit collision [param mask]. Returns a dictionary with the hit, or an empty one if nothing was hit. If [param hit_from_inside] is [code]true[/code], shapes that contain [param from] are hit.
+				[code]segment_index[/code] is the zero-based terrain edge or [code]-1[/code] for other shapes. See [method terrain_chain_shape_create].
+			</description>
+		</method>
+		<method name="space_intersect_ray_all64" qualifiers="const">
+			<return type="Array" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="from" type="Vector2" />
+			<param index="2" name="to" type="Vector2" />
+			<param index="3" name="mask" type="int" />
+			<param index="4" name="bodies" type="bool" />
+			<param index="5" name="areas" type="bool" />
+			<param index="6" name="exclude" type="RID[]" />
+			<param index="7" name="max_results" type="int" />
+			<param index="8" name="static_tree_only" type="bool" />
+			<description>
+				Casts the segment from [param from] to [param to] through [param space] using the 64-bit layer [param mask]. Choose [param bodies] and [param areas] independently and pass unwanted RIDs in [param exclude]. Setting [param static_tree_only] filters results to finite static bodies, excluding areas, moving bodies and world boundaries.
+				Returns the nearest positive-fraction hit per attachment, nearest first, up to [param max_results] (0 to 65536). Each dictionary contains [code]rid[/code], [code]collider_id[/code], [code]shape[/code] (index), [code]generation[/code], [code]is_area[/code], [code]material_id[/code], [code]position[/code] in world pixels, world [code]normal[/code] and [code]fraction[/code] of the full segment. Call on the main thread outside a physics step. Invalid or unavailable queries return an empty array.
+				[code]segment_index[/code] is the zero-based terrain edge or [code]-1[/code] for other shapes. See [method terrain_chain_shape_create].
 			</description>
 		</method>
 		<method name="space_intersect_shape64" qualifiers="const">
@@ -340,6 +1291,7 @@
 			<param index="3" name="max_results" type="int" />
 			<description>
 				Returns the objects that overlap the shape of [param parameters], like [method PhysicsDirectSpaceState2D.intersect_shape], but with a 64-bit collision [param mask] and at most [param max_results] results.
+				[code]segment_index[/code] is the zero-based terrain edge or [code]-1[/code] for other shapes. See [method terrain_chain_shape_create].
 			</description>
 		</method>
 		<method name="space_is_continuous_enabled" qualifiers="const">
@@ -354,6 +1306,13 @@
 			<param index="0" name="space" type="RID" />
 			<description>
 				Returns [code]true[/code] if [param space] can be changed now: the call is made from the main thread and the space is not being stepped.
+			</description>
+		</method>
+		<method name="space_is_restitution_propagation_enabled" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<description>
+				Returns true if the space is available and restitution propagation is enabled.
 			</description>
 		</method>
 		<method name="space_is_sleeping_enabled" qualifiers="const">
@@ -418,12 +1377,31 @@
 				Sets the joint tuning of [param space]: [param value] is a vector of the joint stiffness in hertz and the damping ratio.
 			</description>
 		</method>
+		<method name="space_set_material_pair">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="material_a" type="int" />
+			<param index="2" name="material_b" type="int" />
+			<param index="3" name="friction" type="float" />
+			<param index="4" name="restitution" type="float" />
+			<description>
+				Overrides mixed friction and restitution for contacts between [param material_a] and [param material_b] in [param space]. Assign material IDs with [method body_set_shape_material]. Order is ignored, both IDs may be equal and zero is a valid ID. Both coefficients must be finite and nonnegative. Changes apply when contacts next update, including recycled contacts. This does not wake bodies or modify individual surfaces. Returns [code]false[/code] on failure. Call on the main thread outside a physics step.
+			</description>
+		</method>
 		<method name="space_set_maximum_linear_speed">
 			<return type="void" />
 			<param index="0" name="space" type="RID" />
 			<param index="1" name="value" type="float" />
 			<description>
 				Sets the maximum linear speed of bodies in [param space].
+			</description>
+		</method>
+		<method name="space_set_restitution_iterations">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="iterations" type="int" />
+			<description>
+				Sets the number of restitution solver iterations from 0 to 63. Returns false for out-of-range values and unavailable spaces.
 			</description>
 		</method>
 		<method name="space_set_restitution_threshold">
@@ -457,6 +1435,45 @@
 			<param index="1" name="seconds" type="float" />
 			<description>
 				Sets the time in seconds a body must be at rest before it falls asleep. Returns [code]false[/code] if the space is invalid or locked.
+			</description>
+		</method>
+		<method name="space_set_worker_count">
+			<return type="bool" />
+			<param index="0" name="space" type="RID" />
+			<param index="1" name="count" type="int" />
+			<description>
+				Sets the native Box2D worker [param count] for [param space] only. Use 1 for serial execution or up to 32 for parallel execution. Changing this count recreates worker contexts and resets per-worker counters. The project default and the thread used to start the step are unchanged. ManagedSerial steps still use one worker and preserve the configured count.
+				Call on the main thread outside a physics step. Returns [code]false[/code] for an invalid count or an unavailable space.
+			</description>
+		</method>
+		<method name="weld_joint_get_tuning" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="joint" type="RID" />
+			<description>
+				Returns [code]linear_hertz[/code], [code]linear_damping_ratio[/code], [code]angular_hertz[/code] and [code]angular_damping_ratio[/code], or an empty dictionary if the weld is unavailable. See [method joint_get_constraint_state] for reaction force, torque and separation.
+			</description>
+		</method>
+		<method name="weld_joint_set_tuning">
+			<return type="bool" />
+			<param index="0" name="joint" type="RID" />
+			<param index="1" name="linear_hertz" type="float" />
+			<param index="2" name="linear_damping_ratio" type="float" />
+			<param index="3" name="angular_hertz" type="float" />
+			<param index="4" name="angular_damping_ratio" type="float" />
+			<description>
+				Configures the linear and angular springs independently. A frequency of zero selects a rigid constraint. Frequencies and damping ratios must be finite and nonnegative. The standard joint bias, maximum bias speed and force cap apply to linear correction only. Returns [code]false[/code] for invalid input or an unavailable weld.
+			</description>
+		</method>
+		<method name="terrain_chain_shape_create">
+			<return type="RID" />
+			<param index="0" name="points" type="PackedVector2Array" />
+			<param index="1" name="loop" type="bool" default="false" />
+			<param index="2" name="ghosts" type="PackedVector2Array" default="PackedVector2Array()" />
+			<description>
+				Creates one immutable Box2D terrain chain in local pixels. Attach it with [method PhysicsServer2D.body_add_shape] to a static body. It has no mass or area sensor geometry. Each edge collides on one side. A left-to-right edge supports objects above it. Neighboring vertices smooth contacts across joins.
+				Supply 2 to 65536 [param points]. For a [param loop], supply at least 3 points and omit the repeated closing point. Avoid self-intersections. Open paths can use two [param ghosts], the preceding and following vertices from neighboring chunks. Omit them for straight extensions. Ghost edges do not collide. Each transformed edge including ghost edges must exceed Box2D linear slop.
+				The chain appears as a concave polygon with segment-pair data. To change the path replace the shape RID. Edge indices follow point order starting at zero. [method body_set_shape_material] overrides one edge or the attachment default. Space queries with 64-bit masks and body pose casts return [code]segment_index[/code] for terrain and [code]-1[/code] otherwise. Multi-hit casts still return one hit per attachment.
+				Call on the main thread. Invalid input returns an invalid RID. Call [method PhysicsServer2D.free_rid] after the last use to release the chain and remove all its attachments.
 			</description>
 		</method>
 	</methods>

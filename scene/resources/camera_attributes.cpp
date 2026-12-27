@@ -47,8 +47,11 @@ float CameraAttributes::get_exposure_multiplier() const {
 }
 
 void CameraAttributes::set_exposure_sensitivity(float p_sensitivity) {
+	ERR_FAIL_COND(!Math::is_finite(p_sensitivity) || p_sensitivity <= 0.0f);
 	exposure_sensitivity = p_sensitivity;
 	_update_exposure();
+	// Both practical ISO limits and physical EV limits depend on sensitivity.
+	_update_auto_exposure();
 	emit_changed();
 }
 
@@ -403,13 +406,6 @@ void CameraAttributesPhysical::_update_frustum() {
 
 	bool use_far = (depth_far < frustum_far) && (depth_far > 0.0);
 	bool use_near = depth_near > frustum_near;
-#ifdef DEBUG_ENABLED
-	if (OS::get_singleton()->get_current_rendering_method() == "gl_compatibility") {
-		// Force disable DoF in editor builds to suppress warnings.
-		use_far = false;
-		use_near = false;
-	}
-#endif
 	RS::get_singleton()->camera_attributes_set_dof_blur(
 			get_rid(),
 			use_far,

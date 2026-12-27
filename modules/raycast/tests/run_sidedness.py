@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix="iron-occluder-sidedness-") as temporary
     root = Path(temporary)
     shutil.copy2(Path(__file__).with_name("OccluderSidedness.cs"), root / "OccluderSidedness.cs")
     (root / "OccluderSidedness.csproj").write_text(
-        '<Project Sdk="Godot.NET.Sdk/4.8.0-rc"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'
+        '<Project Sdk="Godot.NET.Sdk/4.8.0-iron.0.2.0"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'
     )
     nupkgs = engine.parent / "GodotSharp/Tools/nupkgs"
     if not any(nupkgs.glob("Godot.NET.Sdk.*.nupkg")):

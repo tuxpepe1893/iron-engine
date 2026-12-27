@@ -1,0 +1,62 @@
+using Godot;
+using System.Threading.Tasks;
+using P3 = Godot.PhysicsServer3D;
+
+public partial class Stability
+{
+	private async Task AllCasts3D()
+	{
+		const ulong layer = 1UL << 58, material = 0xFEDCBA9876543210UL;
+		var space = Space();
+		var sphere = Sphere();
+		var start = new Vector3(10, 5, 1);
+		var motion = Vector3.Right * 20;
+		var end = start + motion;
+		var body = Body(space, sphere, start + Vector3.Right * 16);
+		P3.BodyAddShape(body, sphere, new Transform3D(Basis.Identity, Vector3.Left * 8));
+		P3.BodyAttachObjectInstanceId(body, GetInstanceId());
+		var near = Box3D.BodyGetShapeInstance(body, 1);
+		var moving = Body(space, sphere, start + Vector3.Right * 4);
+		P3.BodySetMode(moving, P3.BodyMode.Kinematic);
+		var area = Own(P3.AreaCreate());
+		P3.AreaAddShape(area, sphere);
+		P3.AreaSetTransform(area, new Transform3D(Basis.Identity, start + Vector3.Right * 12));
+		P3.AreaSetSpace(area, space);
+		foreach (var target in new[] { body, moving, area })
+			Require(Box3D.ObjectSetCollisionFilter(target, new(layer, 0)), "Cast layer");
+		Require(Box3D.TrySetShapeSurfaceMaterial(near, new(1, UserMaterialId: material)), "Cast material");
+		P3.SpaceSetActive(space, true);
+		await Frames(2);
+		var ray = Box3D.SpaceIntersectRayAll(space, start, end, layer, collideWithAreas: true);
+		Require(ray.Length == 4 && ray[0].Collider == moving && ray[1].Collider == body &&
+			ray[1].ColliderId == GetInstanceId() && ray[1].ShapeGeneration == near.Generation &&
+			ray[1].MaterialId == material && ray[1].Normal.X < -.99f &&
+			ray[2].IsArea && ray[2].Collider == area && ray[3].ShapeIndex == 0,
+			"Ray attachment ordering or identity");
+		for (int i = 0; i < ray.Length; ++i)
+			Require(Mathf.Abs(ray[i].Fraction - (3 + 4 * i) / 20f) < .001f, "Ray fraction");
+		var limited = Box3D.SpaceIntersectRayAll(space, start, end, layer, maxResults: 1);
+		Require(limited.Length == 1 && limited[0].Collider == moving, "Nearest hit after clipping");
+		var exclude = new Godot.Collections.Array<Rid> { body };
+		Require(Box3D.SpaceIntersectRayAll(space, start, end, layer, exclude: exclude).Length == 1 &&
+			Box3D.SpaceIntersectRayAll(space, start, end, layer, false, true).Length == 1 &&
+			Box3D.SpaceIntersectRayAll(space, start, end, 1).Length == 0 &&
+			Box3D.SpaceIntersectRayAll(space, start, end, layer, maxResults: 0).Length == 0, "Ray filters");
+
+		using var probe = new SphereShape3D { Radius = .5f };
+		var pose = new Transform3D(Basis.Identity, start);
+		var hits = Box3D.SpaceCastShapeAll(space, probe, pose, motion, layer, .25f, collideWithAreas: true);
+		Require(hits.Length == 4 && hits[0].Collider == moving && hits[1].MaterialId == material &&
+			hits[1].ShapeIndex == 1 && hits[2].IsArea && hits[3].Collider == body, "Shape cast attachment identity");
+		for (int i = 0; i < hits.Length; ++i)
+			Require(Mathf.Abs(hits[i].Fraction - (2.25f + 4 * i) / 20f) < .002f, "Shape margin or fraction");
+		var fixedRay = Box3D.SpaceIntersectRayAll(space, start, end, layer, collideWithAreas: true, staticTreeOnly: true);
+		var fixedSweep = Box3D.SpaceCastShapeAll(space, probe, pose, motion, layer, maxResults: 1, staticTreeOnly: true);
+		Require(fixedRay.Length == 2 && fixedRay[0].ShapeIndex == 1 && fixedSweep.Length == 1 &&
+			fixedSweep[0].ShapeGeneration == near.Generation, "Static-tree scope");
+		P3.BodyRemoveShape(body, 0);
+		var shifted = Box3D.SpaceCastShapeAll(space, probe, pose, motion, layer, staticTreeOnly: true);
+		Require(shifted.Length == 1 && shifted[0].ShapeIndex == 0 && shifted[0].ShapeGeneration == near.Generation,
+			"Shifted attachment identity");
+	}
+}

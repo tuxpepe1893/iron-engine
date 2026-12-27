@@ -4,7 +4,7 @@ using System.Threading;
 using Borealis;
 using Borealis.Backend;
 using Borealis.Gpu;
-using Borealis.Source2;
+using Borealis.Content;
 using Borealis.Vulkan;
 using Sandbox;
 
@@ -86,7 +86,7 @@ public sealed class BorealisDevice : IDisposable
 	public (int Buffers, int Textures, long BytesInUse) ResourceStats => (gpu.Buffers.Count, gpu.Textures.Count, (long)gpu.Allocator.Used);
 
 	/// <summary>The GPU's description, for logs.</summary>
-	public string Description => gpu.Capabilities.ToString();
+	public string Description => $"{gpu.Adapter}, driver {gpu.DriverInfo}, GPU-driven draws: {backend.GpuDriven}";
 
 	/// <summary>Whether shaders are still compiling in the background (Borealis draws stand-ins meanwhile).</summary>
 	public bool HasPendingShaderWork => backend.HasPendingShaderWork;
@@ -126,11 +126,24 @@ public sealed class BorealisDevice : IDisposable
 				Message = options.Message is { } log ? m => log( $"{m.Severity} {m.Id}: {m.Text}" ) : null,
 			} );
 			gpu.PipelinesOnBuilders = false;
+			// On Mesa 25 llvmpipe, anisotropic samples at constant UVs can return NaNs,
+			// and GPU-driven surface draws can lose the device. Mesa 26 passes both suites.
+			var legacyLavapipe = gpu.Adapter.Name.StartsWith( "llvmpipe", StringComparison.OrdinalIgnoreCase )
+				&& gpu.DriverInfo.StartsWith( "Mesa ", StringComparison.Ordinal )
+				&& int.TryParse( gpu.DriverInfo.Split( '.' )[0].AsSpan( 5 ), out var mesaMajor ) && mesaMajor < 26;
+			if ( legacyLavapipe ) gpu.SetAnisotropyLimit( 1 );
 
 			var content = ContentFiles.FindGame( contentDir );
 			content.Add( Path.Combine( contentDir, "iron" ) );
 			foreach ( var extra in options.ExtraContentDirs ?? [] ) content.Add( extra );
-			backend = new BackendDevice( gpu, content );
+			backend = new BackendDevice( gpu, content, allowGpuDriven: !legacyLavapipe );
+			// Borealis requires a complete archive set in offline mode. Source checkouts and
+			// interrupted or skipped precompiles use the bundled Slang compiler for both paths.
+			if ( !File.Exists( Path.Combine( contentDir, ShaderPrecompiler.CompletionFile ) ) )
+			{
+				backend.Passes.UseOffline = false;
+				backend.Surfaces.UseOffline = false;
+			}
 			// Shader and pipeline failures were silent: the surface draws a stand-in and nothing says why.
 			if ( options.Message is { } report ) backend.Surfaces.Error = m => report( $"surface: {m}" );
 			RenderHost.Current = new BackendRenderHost( backend );
@@ -192,11 +205,16 @@ public sealed class BorealisDevice : IDisposable
 	/// <summary>Render one frame of <paramref name="view"/> of <paramref name="world"/> into <paramref name="target"/> and wait for it.</summary>
 	public void Render( RenderWorld world, RenderView view, ViewTarget target )
 	{
+		SubmitFrame( world, view, target );
+		gpu.WaitIdle();
+	}
+
+	internal void SubmitFrame( RenderWorld world, RenderView view, ViewTarget target )
+	{
 		ObjectDisposedException.ThrowIf( disposed, this );
 		gpu.BeginFrame();
 		RenderHost.Current.NextFrame();
 		system.Render( world, view, target );
-		gpu.WaitIdle();
 	}
 
 	/// <summary>
@@ -218,32 +236,7 @@ public sealed class BorealisDevice : IDisposable
 
 	/// <summary>The colour target's pixels as RGBA16F (4 halves a pixel, linear, row 0 at the top), after the last <see cref="Render"/>.</summary>
 	public Half[] ReadRgba16F( ViewTarget target, out int width, out int height )
-	{
-		ObjectDisposedException.ThrowIf( disposed, this );
-		var (texture, layout) = BackendDevice.Unwrap( target.Color );
-		var info = gpu.InfoOf( texture );
-		width = info.Width;
-		height = info.Height;
-		if ( info.Format.BytesPerBlock() != 8 ) throw new InvalidOperationException( $"The target is {info.Format}, not RGBA16F." );
-
-		var buffer = gpu.CreateBuffer( new BufferInfo { Size = width * height * 8L, Memory = MemoryLocation.Readback, Name = "Iron.Borealis readback" } );
-		try
-		{
-			var list = gpu.BeginCommandList( QueueType.Graphics, "Iron.Borealis read back" );
-			list.Barrier( TextureBarrier.Transition( texture, layout, ImageLayout.CopySource, PipelineStage.AllCommands, MemoryAccess.MemoryWrite, PipelineStage.Transfer, MemoryAccess.TransferRead ) );
-			list.CopyTextureToBuffer( texture, 0, 0, buffer );
-			list.Barrier( new BufferBarrier { Buffer = buffer, SourceStage = PipelineStage.Transfer, SourceAccess = MemoryAccess.TransferWrite, DestinationStage = PipelineStage.Host, DestinationAccess = MemoryAccess.HostRead } );
-			gpu.Wait( gpu.Submit( list ) );
-			var bytes = gpu.Map( buffer );
-			var pixels = new Half[width * height * 4];
-			System.Runtime.InteropServices.MemoryMarshal.Cast<byte, Half>( bytes[..(pixels.Length * 2)] ).CopyTo( pixels );
-			return pixels;
-		}
-		finally
-		{
-			gpu.Destroy( buffer );
-		}
-	}
+		=> System.Runtime.InteropServices.MemoryMarshal.Cast<byte, Half>( ReadMappedRgba16F( target, out width, out height ) ).ToArray();
 
 	/// <summary>
 	/// Copies the colour target's RGBA16F pixels (4 halves a pixel, row 0 at the top) into <paramref name="destination"/>,
@@ -251,6 +244,10 @@ public sealed class BorealisDevice : IDisposable
 	/// it allocates nothing once the size has been seen.
 	/// </summary>
 	public void ReadRgba16F( ViewTarget target, Span<byte> destination, out int width, out int height )
+		=> ReadMappedRgba16F( target, out width, out height, destination.Length ).CopyTo( destination );
+
+	// The device owns this persistently mapped buffer. Consume it before another frame or readback.
+	internal ReadOnlySpan<byte> ReadMappedRgba16F( ViewTarget target, out int width, out int height, int capacity = int.MaxValue, bool depth = false )
 	{
 		ObjectDisposedException.ThrowIf( disposed, this );
 		var (texture, layout) = BackendDevice.Unwrap( target.Color );
@@ -258,24 +255,37 @@ public sealed class BorealisDevice : IDisposable
 		width = info.Width;
 		height = info.Height;
 		if ( info.Format.BytesPerBlock() != 8 ) throw new InvalidOperationException( $"The target is {info.Format}, not RGBA16F." );
-		var size = width * height * 8L;
-		if ( destination.Length < size ) throw new ArgumentException( "destination is too small", nameof( destination ) );
+		var size = checked( width * height * 8 );
+		var total = depth ? checked( size + width * height * 4 ) : size;
+		if ( capacity < total ) throw new ArgumentException( "destination is too small", "destination" );
 
-		if ( readbackSize < size )
+		if ( readbackSize < total )
 		{
 			if ( readbackSize > 0 ) gpu.Destroy( readback );
-			readback = gpu.CreateBuffer( new BufferInfo { Size = size, Memory = MemoryLocation.Readback, Name = "Iron.Borealis readback" } );
-			readbackSize = size;
+			readback = gpu.CreateBuffer( new BufferInfo { Size = total, Memory = MemoryLocation.Readback, Name = "Iron.Borealis readback" } );
+			readbackSize = total;
 		}
 
 		var list = gpu.BeginCommandList( QueueType.Graphics, "Iron.Borealis read back" );
 		list.Barrier( TextureBarrier.Transition( texture, layout, ImageLayout.CopySource, PipelineStage.AllCommands, MemoryAccess.MemoryWrite, PipelineStage.Transfer, MemoryAccess.TransferRead ) );
 		list.CopyTextureToBuffer( texture, 0, 0, readback );
+		// The single-sample D32FS8 view uses four bytes per depth texel when
+		// copying only the depth aspect. Both copies share the submission and fence.
+		if ( depth )
+		{
+			var (z, previous) = BackendDevice.Unwrap( target.Depth );
+			list.Barrier( TextureBarrier.Transition( z, previous, ImageLayout.CopySource, PipelineStage.AllCommands, MemoryAccess.MemoryWrite, PipelineStage.Transfer, MemoryAccess.TransferRead ) );
+			list.CopyTextureToBuffer( z, 0, 0, readback, size );
+			list.Barrier( TextureBarrier.Transition( z, ImageLayout.CopySource, previous, PipelineStage.Transfer, MemoryAccess.TransferRead, PipelineStage.AllCommands, MemoryAccess.MemoryRead | MemoryAccess.MemoryWrite ) );
+		}
 		// Back to the layout Borealis tracks, which the next frame starts from.
 		list.Barrier( TextureBarrier.Transition( texture, ImageLayout.CopySource, layout, PipelineStage.Transfer, MemoryAccess.TransferRead, PipelineStage.AllCommands, MemoryAccess.MemoryRead | MemoryAccess.MemoryWrite ) );
 		list.Barrier( new BufferBarrier { Buffer = readback, SourceStage = PipelineStage.Transfer, SourceAccess = MemoryAccess.TransferWrite, DestinationStage = PipelineStage.Host, DestinationAccess = MemoryAccess.HostRead } );
-		gpu.Wait( gpu.Submit( list ) );
-		gpu.Map( readback )[..(int)size].CopyTo( destination );
+		// The copy follows rendering on graphics. Join any asynchronous compute work on
+		// the GPU so waiting for this transfer also completes the frame.
+		gpu.Flush();
+		gpu.Wait( gpu.Submit( list, [gpu.LastFlushed( QueueType.Compute )] ) );
+		return gpu.Map( readback )[..total];
 	}
 
 	/// <summary>Free the renderer and the device.</summary>

@@ -22,7 +22,7 @@ exactly the three absolute level checks (player_0db, player_minus6db, player_bac
 panning and mirror checks still pass. It exits 0 when the test detects the wrong level.
 
 Needs dotnet and the engine's NuGet packages (bin/GodotSharp/Tools/nupkgs); skipped when they are missing. The
-project gets a NuGet.Config with the local feed and NUGET_PACKAGES points to a private folder (no stale 4.8.0-rc cache).
+project gets a NuGet.Config with the local feed and NUGET_PACKAGES points to a private folder (no stale 4.8.0 cache).
 """
 
 import argparse

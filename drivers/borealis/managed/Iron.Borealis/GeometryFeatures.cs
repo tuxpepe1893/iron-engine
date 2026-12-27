@@ -390,6 +390,7 @@ internal sealed class GeometryState : IDisposable
 				var id = MaterialId( d, mesh, s );
 				var variant = VariantFor( id, mesh.Data.Surfaces[s], d.Alpha, translucent );
 				var obj = new MeshObject( mesh.Surfaces[s], inst.Transform ) { MaterialOverride = variant ?? owner.Materials.Resolve( id ), CastShadows = inst.Casts };
+				obj.Attributes = owner.ReceiverLayers( d.Layers );
 				objects[k] = obj;
 				inst.Parts.Add( new InstanceTable.Part { Object = obj, Surface = s, Triangles = mesh.Triangles[s] } );
 				if ( inst.InWorld ) owner.World.Add( obj );

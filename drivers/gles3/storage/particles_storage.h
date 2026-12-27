@@ -53,6 +53,12 @@ private:
 
 	/* PARTICLES */
 
+	struct ParticleInstanceData3D {
+		float xform[12];
+		float color[2]; // Color and custom are packed together into one vec4;
+		float custom[2];
+	};
+
 	struct ParticleInstanceData2D {
 		float xform[8];
 		float color[2]; // Color and custom are packed together into one vec4;
@@ -61,15 +67,45 @@ private:
 
 	// Mirrors the FrameData uniform block of particles.glsl.
 	struct ParticlesFrameParams {
-		// Only the 2D canvas SDF collision is supported: 3D colliders and attractors are not simulated.
+		enum {
+			MAX_ATTRACTORS = 32,
+			MAX_COLLIDERS = 32,
+			MAX_3D_TEXTURES = 0 // GLES3 renderer doesn't support using 3D textures for flow field or collisions.
+		};
+
+		enum AttractorType {
+			ATTRACTOR_TYPE_SPHERE,
+			ATTRACTOR_TYPE_BOX,
+			ATTRACTOR_TYPE_VECTOR_FIELD,
+		};
+
+		struct Attractor {
+			float transform[16];
+			float extents[4]; // Extents or radius. w-channel is padding.
+
+			uint32_t type;
+			float strength;
+			float attenuation;
+			float directionality;
+		};
+
+		enum CollisionType {
+			COLLISION_TYPE_SPHERE,
+			COLLISION_TYPE_BOX,
+			COLLISION_TYPE_SDF,
+			COLLISION_TYPE_HEIGHT_FIELD,
+			COLLISION_TYPE_2D_SDF,
+
+		};
+
 		struct Collider {
 			float transform[16];
-			float extents[4]; // Screen transform of the SDF.
+			float extents[4]; // Extents or radius. w-channel is padding.
 
+			uint32_t type;
 			float scale;
 			float pad0;
 			float pad1;
-			float pad2;
 		};
 
 		uint32_t emitting;
@@ -88,21 +124,28 @@ private:
 		float pad2;
 
 		uint32_t random_seed;
+		uint32_t attractor_count;
 		uint32_t collider_count;
 		uint32_t frame;
-		uint32_t pad3;
 
 		float emission_transform[16];
 		float emitter_velocity[3];
 		float interp_to_end;
 
-		Collider collider;
+		Attractor attractors[MAX_ATTRACTORS];
+		Collider colliders[MAX_COLLIDERS];
 	};
 
 	static_assert(sizeof(ParticlesFrameParams) % 16 == 0, "ParticlesFrameParams size must be a multiple of 16 bytes");
 	static_assert(sizeof(ParticlesFrameParams) < 16384, "ParticlesFrameParams must be 16384 bytes or smaller");
 
 	struct Particles {
+		struct Field {
+			RID base;
+			uint32_t layers;
+		};
+		HashMap<RID, Field> fields;
+
 		RSE::ParticlesMode mode = RSE::PARTICLES_MODE_3D;
 		bool inactive = true;
 		double inactive_time = 0.0;
@@ -129,9 +172,25 @@ private:
 		RID process_material;
 		uint32_t frame_counter = 0;
 
+		RSE::ParticlesTransformAlign transform_align = RSE::PARTICLES_TRANSFORM_ALIGN_DISABLED;
+		RSE::ParticlesTransformAlignAxis transform_align_axis = RSE::PARTICLES_ALIGN_AXIS_Y;
+		RSE::ParticlesTransformAlignCustomSrc transform_align_channel_filter = RSE::PARTICLES_ALIGN_CHANNEL_FILTER_X;
 		RSE::ParticlesDrawOrder draw_order = RSE::PARTICLES_DRAW_ORDER_INDEX;
 
 		Vector<RID> draw_passes;
+
+		// First six vec4 attributes of a 3D process record, before optional USERDATA.
+		struct Emission {
+			float color[4];
+			float velocity[3];
+			uint32_t flags;
+			float custom[4];
+			float xform[12];
+		};
+		LocalVector<Emission> emissions;
+		RID sub_emitter;
+		bool capture_sub_emissions = false;
+		uint32_t next_emission = 0;
 
 		GLuint frame_params_ubo = 0;
 
@@ -206,11 +265,20 @@ private:
 		}
 	};
 
+	struct SubEmission {
+		Transform3D transform;
+		Vector3 velocity;
+		Color color;
+		Color custom;
+		uint32_t flags;
+	};
+	HashMap<RID, LocalVector<SubEmission>> pending_sub_emissions;
+	void _collect_sub_emissions(Particles *p_particles);
 	void _particles_process(Particles *p_particles, double p_delta);
 	void _particles_free_data(Particles *particles);
 	void _particles_update_buffers(Particles *particles);
 	void _particles_allocate_history_buffers(Particles *particles);
-	void _particles_update_instance_buffer(Particles *particles);
+	bool _particles_update_instance_buffer(Particles *particles, const Vector3 &p_axis = Vector3(), const Vector3 &p_up_axis = Vector3());
 	void _particles_reverse_lifetime_sort(Particles *particles);
 
 	struct ParticlesShader {
@@ -228,8 +296,16 @@ private:
 
 	/* Particles Collision */
 
-	// 3D particle colliders are not simulated: the RenderingServer calls that configure them are accepted and ignored.
+	HashMap<RID, Transform3D> collision_transforms;
+
 	struct ParticlesCollision {
+		RSE::ParticlesCollisionType type = RSE::PARTICLES_COLLISION_TYPE_SPHERE_ATTRACT;
+		uint32_t cull_mask = 0xFFFFFFFF;
+		float radius = 1.0;
+		Vector3 extents = Vector3(1, 1, 1);
+		float attractor_strength = 1.0;
+		float attractor_attenuation = 1.0;
+		float attractor_directionality = 0.0;
 		Dependency dependency;
 	};
 
@@ -303,6 +379,8 @@ public:
 
 	void particles_set_canvas_sdf_collision(RID p_particles, bool p_enable, const Transform2D &p_xform, const Rect2 &p_to_screen, GLuint p_texture);
 
+	// Compact active particles into Borealis multimesh rows for this camera.
+	PackedFloat32Array particles_get_instances_3d(RID p_particles, const Basis &p_camera, bool &r_local);
 	virtual void update_particles() override;
 	virtual bool particles_is_inactive(RID p_particles) const override;
 
@@ -340,17 +418,23 @@ public:
 	/* PARTICLES COLLISION */
 	bool owns_particles_collision(RID p_rid) { return particles_collision_owner.owns(p_rid); }
 
+	virtual AABB particles_collision_get_aabb(RID p_collision) const override;
+	virtual void particles_collision_set_instance_transform(RID p_instance, const Transform3D &p_transform) override;
+	virtual void particles_collision_remove_instance(RID p_instance) override;
+	virtual void particles_add_collision(RID p_particles, RID p_instance, RID p_collision, uint32_t p_layers) override;
+	virtual void particles_remove_collision(RID p_particles, RID p_instance) override;
+
 	virtual RID particles_collision_allocate() override;
 	virtual void particles_collision_initialize(RID p_rid) override;
 	virtual void particles_collision_free(RID p_rid) override;
 
-	virtual void particles_collision_set_collision_type(RID p_particles_collision, RSE::ParticlesCollisionType p_type) override {}
-	virtual void particles_collision_set_cull_mask(RID p_particles_collision, uint32_t p_cull_mask) override {}
-	virtual void particles_collision_set_sphere_radius(RID p_particles_collision, real_t p_radius) override {}
-	virtual void particles_collision_set_box_extents(RID p_particles_collision, const Vector3 &p_extents) override {}
-	virtual void particles_collision_set_attractor_strength(RID p_particles_collision, real_t p_strength) override {}
-	virtual void particles_collision_set_attractor_directionality(RID p_particles_collision, real_t p_directionality) override {}
-	virtual void particles_collision_set_attractor_attenuation(RID p_particles_collision, real_t p_curve) override {}
+	virtual void particles_collision_set_collision_type(RID p_particles_collision, RSE::ParticlesCollisionType p_type) override;
+	virtual void particles_collision_set_cull_mask(RID p_particles_collision, uint32_t p_cull_mask) override;
+	virtual void particles_collision_set_sphere_radius(RID p_particles_collision, real_t p_radius) override;
+	virtual void particles_collision_set_box_extents(RID p_particles_collision, const Vector3 &p_extents) override;
+	virtual void particles_collision_set_attractor_strength(RID p_particles_collision, real_t p_strength) override;
+	virtual void particles_collision_set_attractor_directionality(RID p_particles_collision, real_t p_directionality) override;
+	virtual void particles_collision_set_attractor_attenuation(RID p_particles_collision, real_t p_curve) override;
 	virtual void particles_collision_set_field_texture(RID p_particles_collision, RID p_texture) override;
 	virtual void particles_collision_height_field_update(RID p_particles_collision) override {}
 	virtual void particles_collision_set_height_field_resolution(RID p_particles_collision, RSE::ParticlesCollisionHeightfieldResolution p_resolution) override {}

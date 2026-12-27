@@ -6,12 +6,8 @@
 
 #include <box3d/types.h>
 
-// HeightMapShape3D -> a b3HeightFieldData* built via b3CreateHeightField() and shared by
-// every attaching Box3DShapeInstance3D. Static bodies only (matches Box3D's own
-// restriction). Box3D's height field places its local origin at grid corner (0,0); Godot
-// (and godot-jolt) center the grid on the shape origin instead, so the shape instance
-// applies a corner-centering offset when creating the b3ShapeId (see
-// Box3DShapeInstance3D::_create_shape).
+// One centered indexed mesh serves shared untransformed fixtures and contact queries.
+// Attachments with a local transform bake their own vertex positions.
 class Box3DHeightMapShapeImpl3D final : public Box3DShapeImpl3D {
 public:
 	~Box3DHeightMapShapeImpl3D() override;
@@ -24,13 +20,11 @@ public:
 
 	AABB get_aabb() const override { return aabb; }
 
-	const b3HeightFieldData* get_height_field() const { return height_field; }
-
-	PackedVector3Array get_faces() const;
-
-	int get_width() const { return width; }
-
-	int get_depth() const { return depth; }
+	const b3MeshData *get_mesh() const { return mesh; }
+	int64_t material_face_count() const {
+		return width > 1 && depth > 1 ? int64_t(width - 1) * (depth - 1) * 2 : 0;
+	}
+	b3MeshData *build_mesh(const Transform3D &p_transform, const uint8_t *p_slots = nullptr) const;
 
 private:
 	void _rebuild();
@@ -38,6 +32,6 @@ private:
 	PackedFloat32Array heights;
 	int width = 0;
 	int depth = 0;
-	b3HeightFieldData* height_field = nullptr;
+	b3MeshData *mesh = nullptr;
 	AABB aabb;
 };

@@ -1,0 +1,32 @@
+{
+  "GameObjects": [
+    {
+      "Name": "Manager",
+      "Components": [
+        {
+          "__type": "GridScene",
+          "TestName": "orbit",
+          "Size": 6,
+          "DoZAxis": true,
+          "Spacing": 26,
+          "Duration": 6,
+          "OrbitLoops": 1,
+          "Prefab": {"_type": "gameobject", "go": "0d400c12-b4bc-4c7b-ad75-c2be2f6e410b"}
+        }
+      ]
+    },
+    {
+      "Name": "Sphere",
+      "__guid": "0d400c12-b4bc-4c7b-ad75-c2be2f6e410b",
+      "Position": "0,0,-10000",
+      "Components": [
+        {"__type": "Sandbox.ModelRenderer", "Model": "ball.vmdl", "Tint": "0.92,0.95,1,1"},
+        {"__type": "ProceduralMove", "MoveVector": "0,0,12", "Speed": 3, "RandomizeMovement": true}
+      ]
+    },
+    {"Name":"Camera","Components":[{"__type":"Sandbox.CameraComponent","IsMainCamera":true,"FieldOfView":104,"ZNear":1,"ZFar":1000}]},
+    {"Name":"Mint","Position":"10,102,40","Components":[{"__type":"Sandbox.PointLight","LightColor":"0.08,0.92,1,1","Intensity":4,"Radius":250}]},
+    {"Name":"Coral","Position":"0,-115,60","Components":[{"__type":"Sandbox.PointLight","LightColor":"1,0.2,0.08,1","Intensity":5,"Radius":250}]},
+    {"Name":"Violet","Position":"-90,-20,-85","Components":[{"__type":"Sandbox.PointLight","LightColor":"0.3,0.1,1,1","Intensity":5,"Radius":220}]}
+  ]
+}

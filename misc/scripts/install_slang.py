@@ -34,8 +34,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../
 from misc.utility.color import Ansi, color_print
 
 # Check for the latest version: https://github.com/shader-slang/slang/releases/latest
-# Borealis is built against this one (the s&box pin, "2026.14"): do not bump it without testing the renderer.
-SLANG_VERSION = "2026.14.1"
+# Verify the Borealis renderer with a fresh shader cache before changing this pin.
+SLANG_VERSION = "2026.24.2"
 SLANG_URL = f"https://github.com/shader-slang/slang/releases/download/v{SLANG_VERSION}/"
 
 # Platform -> (archive name, SHA-256 of the archive). The folder Borealis looks in is
@@ -43,27 +43,27 @@ SLANG_URL = f"https://github.com/shader-slang/slang/releases/download/v{SLANG_VE
 ARCHIVES = {
     "linux-x86_64": (
         f"slang-{SLANG_VERSION}-linux-x86_64.tar.gz",
-        "21f2d7847385a770e569fb61b1507a7794d742d97850bce0432bff0032ca005f",
+        "3f44ec49175057f46ec4391d632c0ee32088e44c84b621694f744684cf39bafc",
     ),
     "linux-aarch64": (
         f"slang-{SLANG_VERSION}-linux-aarch64.tar.gz",
-        "438325c6529ba658f571614d9d551cdff09e730836d29c26c290afc8ed996985",
+        "baed51d976d78514d89d1715cc5a6420ac1b4374d909c3f4326558cd5dd3d830",
     ),
     "windows-x86_64": (
         f"slang-{SLANG_VERSION}-windows-x86_64.zip",
-        "5ed0a59d650a0af0aca45d5db4e083b3d8fb5cea05748747dd95dfbe9c580658",
+        "fb138ece3d9d67ecd34006a19cd08e60e089e3bbe2fab6949f6ae7f09bada757",
     ),
     "windows-aarch64": (
         f"slang-{SLANG_VERSION}-windows-aarch64.zip",
-        "5067047bb35ae5675b06a3467d0b302d9816727450a803cb3770660bef684f37",
+        "0f4e74481824491232c5c58b7c73a88893436747ff17436f89f7772686bea05c",
     ),
     "macos-aarch64": (
         f"slang-{SLANG_VERSION}-macos-aarch64.zip",
-        "2976c3a9a6f4d77b5734d00b5d841d1ff087d9965d9006b9b4d73edd0062cb7d",
+        "906075d0cf31aeb272399d423fe027d6743abe6419eab0edf1e7ce3b6f53871c",
     ),
     "macos-x86_64": (
         f"slang-{SLANG_VERSION}-macos-x86_64.zip",
-        "a3da109bfb732ab3f09beb6999f9831d9be440fa9a1843006b7ea56498f545d6",
+        "2bb3fa6651c2950994c568d6f3acc54bd9a059937e80092f4f1a6b4c28bb1dbe",
     ),
 }
 
@@ -212,7 +212,8 @@ def install(platform_name, archive=None):
             print(f"Removing existing Slang installation in {destination} ...")
             shutil.rmtree(destination)
         os.makedirs(destination)
-        for entry, out in sorted(selected, key=lambda s: s[1]):
+        # Extract link targets first so hosts without symlink privileges can copy the versioned libraries.
+        for entry, out in sorted(selected, key=lambda s: (s[0].link_target is not None, s[1])):
             target = os.path.join(destination, *out.split("/"))
             os.makedirs(os.path.dirname(target), exist_ok=True)
             if entry.link_target is not None:

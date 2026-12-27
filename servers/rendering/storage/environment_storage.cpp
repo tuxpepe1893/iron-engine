@@ -647,11 +647,6 @@ RID RendererEnvironmentStorage::environment_get_glow_map(RID p_env) const {
 void RendererEnvironmentStorage::environment_set_ssr(RID p_env, bool p_enable, int p_max_steps, float p_fade_int, float p_fade_out, float p_depth_tolerance) {
 	Environment *env = environment_owner.get_or_null(p_env);
 	ERR_FAIL_NULL(env);
-#ifdef DEBUG_ENABLED
-	if (p_enable) {
-		WARN_PRINT_ONCE_ED("Screen-space reflections (SSR) are not supported by the renderer.");
-	}
-#endif
 	env->ssr_enabled = p_enable;
 	env->ssr_max_steps = p_max_steps;
 	env->ssr_fade_in = p_fade_int;
@@ -694,11 +689,6 @@ float RendererEnvironmentStorage::environment_get_ssr_depth_tolerance(RID p_env)
 void RendererEnvironmentStorage::environment_set_ssao(RID p_env, bool p_enable, float p_radius, float p_intensity, float p_power, float p_detail, float p_horizon, float p_sharpness, float p_light_affect, float p_ao_channel_affect) {
 	Environment *env = environment_owner.get_or_null(p_env);
 	ERR_FAIL_NULL(env);
-#ifdef DEBUG_ENABLED
-	if (p_enable) {
-		WARN_PRINT_ONCE_ED("Screen-space ambient occlusion (SSAO) is not supported by the renderer.");
-	}
-#endif
 	env->ssao_enabled = p_enable;
 	env->ssao_radius = p_radius;
 	env->ssao_intensity = p_intensity;
@@ -769,11 +759,6 @@ float RendererEnvironmentStorage::environment_get_ssao_ao_channel_affect(RID p_e
 void RendererEnvironmentStorage::environment_set_ssil(RID p_env, bool p_enable, float p_radius, float p_intensity, float p_sharpness, float p_normal_rejection) {
 	Environment *env = environment_owner.get_or_null(p_env);
 	ERR_FAIL_NULL(env);
-#ifdef DEBUG_ENABLED
-	if (p_enable) {
-		WARN_PRINT_ONCE_ED("Screen-space indirect lighting (SSIL) is not supported by the renderer.");
-	}
-#endif
 	env->ssil_enabled = p_enable;
 	env->ssil_radius = p_radius;
 	env->ssil_intensity = p_intensity;

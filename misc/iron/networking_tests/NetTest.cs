@@ -122,7 +122,9 @@ public partial class NetTest : Node, INetworkListener
         }));
         Networking.UpdateRate = 30;
         // In --host-loss runs the host is killed instead of leaving; notice its silence quickly.
-        Networking.HostTimeout = 3;
+        if (_hostLoss)
+            Networking.HostTimeout = 3;
+        Log($"host timeout {Networking.HostTimeout:F1}s");
         LanDiscovery.Port = _port + 100;
         // Each client listens on its own port if it becomes host.
         Networking.HostMigrationPort = _role switch { "c1" => _port + 1, "c2" => _port + 2, "c3" => _port + 3, _ => 0 };
@@ -313,7 +315,7 @@ public partial class NetTest : Node, INetworkListener
         }
         if (_elapsed > 75)
         {
-            Fail("timeout");
+            Fail($"timeout phase={_ball?.Phase ?? 0} active={Networking.Connections.Count(c => c.IsActive)}");
             return;
         }
         if (_ball != null && !IsInstanceValid(_ball))

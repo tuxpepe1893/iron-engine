@@ -143,6 +143,23 @@ public partial class Runtime : Node
         Check(!Box2D.SpaceIsMutable(new Rid()), "Box2D.SpaceIsMutable accepts an invalid space");
         Check(Box3D.SpaceTryGetAllowedPenetration(space3, out float penetration) && penetration >= 0, "Box3D.SpaceTryGetAllowedPenetration");
         Check(Box2D.SpaceTryGetTimeToSleep(space2, out float timeToSleep) && timeToSleep >= 0, "Box2D.SpaceTryGetTimeToSleep");
+        var testSpace = PhysicsServer3D.SpaceCreate();
+        try
+        {
+            world3.ContactRecycleRadius = 0.023f;
+            world3.ContactMaxSeparation = 0.087f;
+            world3.ContactDefaultBias = 0.45f;
+            Check(world3.ApplyToSpace(testSpace), "Box3D contact settings apply");
+            using var captured = new Box3DWorldSettings();
+            Check(captured.CaptureFromSpace(testSpace), "Box3D contact settings capture");
+            Check(Mathf.IsEqualApprox(captured.ContactRecycleRadius, 0.023f), "Box3D contact recycle radius");
+            Check(Mathf.IsEqualApprox(captured.ContactMaxSeparation, 0.087f), "Box3D maximum separation");
+            Check(Mathf.IsEqualApprox(captured.ContactDefaultBias, 0.45f), "Box3D default bias");
+        }
+        finally
+        {
+            PhysicsServer3D.FreeRid(testSpace);
+        }
         var counters = Box2D.SpaceGetCounters(space2);
         var profile = Box2D.SpaceGetProfile(space2);
         GD.Print($"physics: Box2D substeps {Box2D.SpaceGetSubsteps(space2)} bodies {counters.BodyCount}, Box3D substeps {Box3D.SpaceGetSubsteps(space3)}");
@@ -175,6 +192,35 @@ public partial class Runtime : Node
         PhysicsServer3D.FreeRid(body);
         PhysicsServer3D.FreeRid(shape);
 
+        var sphere = PhysicsServer3D.SphereShapeCreate();
+        var floatingBody = PhysicsServer3D.BodyCreate();
+        try
+        {
+            PhysicsServer3D.ShapeSetData(sphere, 0.5f);
+            PhysicsServer3D.BodySetMode(floatingBody, PhysicsServer3D.BodyMode.Rigid);
+            PhysicsServer3D.BodySetSpace(floatingBody, space);
+            PhysicsServer3D.BodyAddShape(floatingBody, sphere);
+            PhysicsServer3D.BodySetParam(floatingBody, PhysicsServer3D.BodyParameter.Mass, 1f);
+            var attachment = Box3D.BodyGetShapeInstance(floatingBody, 0);
+            var wind = Vector3.Right * 20;
+            Check(!Box3D.TryApplyWind(attachment, wind, float.NaN, 0), "Box3D accepted nonfinite wind drag");
+            Check(!Box3D.TryApplyBuoyancy(attachment, Vector3.Zero, Vector3.Up, 10, Vector3.Zero, 0, 0), "Box3D accepted a zero water normal");
+            Check(!Box3D.TryApplyBuoyancy(attachment, Vector3.Up, Vector3.Up, -1, Vector3.Zero, 0, 0), "Box3D accepted negative density");
+            Check(Box3D.TryApplyWind(attachment, wind, 1, 0), "Box3D wind rejected");
+            Check(Box3D.TryApplyBuoyancy(attachment, Vector3.Up, Vector3.Up, 10, Vector3.Zero, 0, 0), "Box3D buoyancy rejected");
+            await PhysicsFrames(1);
+            var motion = PhysicsServer3D.BodyGetState(floatingBody, PhysicsServer3D.BodyState.LinearVelocity).AsVector3();
+            Check(motion.X > 0 && motion.Y > 0, $"Box3D wind and buoyancy velocity {motion}");
+            PhysicsServer3D.BodyRemoveShape(floatingBody, 0);
+            PhysicsServer3D.BodyAddShape(floatingBody, sphere);
+            Check(!Box3D.TryApplyWind(attachment, wind, 1, 0), "Box3D applied wind to a replacement shape");
+        }
+        finally
+        {
+            PhysicsServer3D.FreeRid(floatingBody);
+            PhysicsServer3D.FreeRid(sphere);
+        }
+
         // 2D through the nodes.
         var floor = new StaticBody2D { Position = new Vector2(0, 100) };
         floor.AddChild(new CollisionShape2D { Shape = new RectangleShape2D { Size = new Vector2(400, 20) } });
@@ -196,9 +242,9 @@ public partial class Runtime : Node
         Check(adapter != null, "RenderingServer.GetVideoAdapterName");
         var features = RenderingServer.GetRendererFeatures();
         Check(features.Count > 20, "RenderingServer.GetRendererFeatures returned " + features.Count + " entries");
-        foreach (string supported in new[] { "lights_directional", "shadows_directional", "mesh_skinning", "multimesh" })
+        foreach (string supported in new[] { "lights_directional", "area_lights", "shadows_directional", "mesh_skinning", "multimesh", "gpu_particles_3d", "decals", "glow", "ssao", "ssil", "ssr", "auto_exposure", "depth_of_field" })
             Check(features.ContainsKey(supported) && features[supported].AsBool() == render, "renderer feature " + supported);
-        foreach (string unsupported in new[] { "gpu_particles_3d", "sdfgi", "glow", "ssao", "decals", "shader_material_translation" })
+        foreach (string unsupported in new[] { "sdfgi", "shader_material_translation" })
             Check(features.ContainsKey(unsupported) && !features[unsupported].AsBool(), "renderer feature " + unsupported + " must be reported unsupported");
         GD.Print($"renderer: {method} / {driver} / {adapter}, {features.Count} features");
         var settings = new[] { "rendering/borealis/shadow_filter", "rendering/borealis/max_shadowed_directional_lights", "rendering/borealis/reflection_resolution" };

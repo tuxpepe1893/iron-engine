@@ -60,6 +60,8 @@ public:
 	bool _is_sleeping() const override;
 
 	int _get_contact_count() const override;
+	Vector2 _get_contact_local_velocity_at_position(int p_contact_idx) const override;
+	Object *_get_contact_collider_object(int p_contact_idx) const override;
 	Vector2 _get_contact_local_position(int p_contact_idx) const override;
 	Vector2 _get_contact_local_normal(int p_contact_idx) const override;
 	int _get_contact_local_shape(int p_contact_idx) const override;

@@ -34,7 +34,7 @@ def main():
             'config_version=5\n[application]\nconfig/name="Agent settings smoke"\n[dotnet]\nproject/assembly_name="AgentSettingsSmoke"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/agent-settings-smoke/plugin.cfg")\n'
         )
         (project / "AgentSettingsSmoke.csproj").write_text(
-            '<Project Sdk="Godot.NET.Sdk/4.8.0-rc"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>\n'
+            '<Project Sdk="Godot.NET.Sdk/4.8.0-iron.0.2.0"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>\n'
         )
         feed = escape(str(engine.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
         (project / "NuGet.Config").write_text(

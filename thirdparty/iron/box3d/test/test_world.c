@@ -502,6 +502,7 @@ static int TestHitEvents( void )
 	bodyDef.gravityScale = 0.0f;
 	bodyDef.position = (b3Pos){ 0.0f, 2.0f, 0.0f };
 	bodyDef.linearVelocity = (b3Vec3){ 0.0f, -30.0f, 0.0f };
+	bodyDef.angularVelocity = (b3Vec3){ 0.0f, 0.0f, 5.0f };
 	b3BodyId sphereBodyId = b3CreateBody( worldId, &bodyDef );
 	b3ShapeDef shapeDef = b3DefaultShapeDef();
 	shapeDef.density = 1.0f;
@@ -515,6 +516,9 @@ static int TestHitEvents( void )
 	uint64_t capturedMaterialA = 0;
 	uint64_t capturedMaterialB = 0;
 	b3Vec3 capturedNormal = { 0.0f, 0.0f, 0.0f };
+	b3Vec3 sphereLinearVelocity = { 0.0f, 0.0f, 0.0f };
+	b3Vec3 sphereAngularVelocity = { 0.0f, 0.0f, 0.0f };
+	b3Vec3 groundLinearVelocity = { 1.0f, 1.0f, 1.0f };
 
 	for ( int i = 0; i < 30; ++i )
 	{
@@ -528,6 +532,10 @@ static int TestHitEvents( void )
 			capturedNormal = hit.normal;
 			capturedMaterialA = hit.userMaterialIdA;
 			capturedMaterialB = hit.userMaterialIdB;
+			bool sphereIsA = B3_ID_EQUALS( b3Shape_GetBody( hit.shapeIdA ), sphereBodyId );
+			sphereLinearVelocity = sphereIsA ? hit.linearVelocityA : hit.linearVelocityB;
+			sphereAngularVelocity = sphereIsA ? hit.angularVelocityA : hit.angularVelocityB;
+			groundLinearVelocity = sphereIsA ? hit.linearVelocityB : hit.linearVelocityA;
 		}
 
 		hitCount += events.hitCount;
@@ -542,6 +550,10 @@ static int TestHitEvents( void )
 	ENSURE_SMALL( capturedNormal.z, 0.01f );
 	// One side of the contact carries the sphere's user material
 	ENSURE( capturedMaterialA == 7 || capturedMaterialB == 7 );
+	// The event carries the velocities from before the solver stopped the sphere
+	ENSURE_SMALL( sphereLinearVelocity.y + 30.0f, 0.01f );
+	ENSURE_SMALL( sphereAngularVelocity.z - 5.0f, 0.01f );
+	ENSURE( b3Length( groundLinearVelocity ) == 0.0f );
 
 	return 0;
 }
@@ -1850,7 +1862,7 @@ static int BodySimLocatorTest( void )
 
 	return LocatorFastFlagTest();
 }
-static void* SerialProbeEnqueue(b3TaskCallback* task, void* taskContext, void* userContext, const char* name) { (void)name; (*(int*)userContext)++; task(taskContext); return NULL; }
+static void* SerialProbeEnqueue(b3TaskCallback* task, void* taskContext, void* userContext, b3TaskType type) { (void)type; (*(int*)userContext)++; task(taskContext); return NULL; }
 static void SerialProbeFinish(void* task, void* context) { (void)task; (void)context; }
 static void SerialDrawPoint(b3Pos point, float size, b3HexColor color, void* context) { (void)point; (void)size; (void)color; (*(int*)context)++; }
 static void SerialDrawSegment(b3Pos a, b3Pos b, b3HexColor color, void* context) { (void)a; (void)b; (void)color; (*(int*)context)++; }

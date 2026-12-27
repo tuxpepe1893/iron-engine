@@ -41,9 +41,11 @@
 #include "drivers/gles3/storage/light_storage.h"
 #include "drivers/gles3/storage/material_storage.h"
 #include "drivers/gles3/storage/mesh_storage.h"
+#include "drivers/gles3/storage/particles_storage.h"
 #include "drivers/gles3/storage/render_scene_buffers_gles3.h"
 #include "drivers/gles3/storage/texture_storage.h"
 
+#include "servers/rendering/renderer_compositor.h"
 #include "servers/rendering/rendering_server.h"
 #include "servers/rendering/rendering_server_globals.h"
 
@@ -243,6 +245,12 @@ float RasterizerSceneBorealis::GeometryInstanceBorealis::get_alpha(const Vector3
 void RasterizerSceneBorealis::geometry_instance_free(RenderGeometryInstance *p_geometry_instance) {
 	GeometryInstanceBorealis *ginstance = static_cast<GeometryInstanceBorealis *>(p_geometry_instance);
 	ERR_FAIL_NULL(ginstance);
+	for (const auto &pass : ginstance->particle_passes) {
+		if (pass.instance) {
+			pending_freed_instances.push_back(pass.instance);
+			pending_freed_multimeshes.push_back(pass.multimesh);
+		}
+	}
 	if (ginstance->sent) {
 		pending_freed_instances.push_back(ginstance->id);
 	} else {
@@ -300,6 +308,14 @@ bool RasterizerSceneBorealis::free(RID p_rid) {
 			pending_freed_lights.push_back(it->value);
 			light_instance_ids.remove(it);
 		}
+		if (const AreaSamples *samples = area_samples.getptr(p_rid)) {
+			for (int32_t id : samples->ids) {
+				if (id != 0) {
+					pending_freed_lights.push_back(id);
+				}
+			}
+			area_samples.erase(p_rid);
+		}
 		GLES3::LightStorage::get_singleton()->light_instance_free(p_rid);
 	} else if (RSG::camera_attributes->owns_camera_attributes(p_rid)) {
 		RSG::camera_attributes->camera_attributes_free(p_rid);
@@ -346,7 +362,9 @@ bool RasterizerSceneBorealis::_initialize() {
 		const String test_value = OS::get_singleton()->get_environment("IRON_BOREALIS_TEST_BACKEND");
 		BorealisTestBackend::Mode mode;
 		float constant[3] = { 0, 0, 0 };
-		if (!test_value.is_empty() && BorealisTestBackend::parse_mode(test_value, mode, constant)) {
+		if (test_value == "none") {
+			functions = nullptr;
+		} else if (!test_value.is_empty() && BorealisTestBackend::parse_mode(test_value, mode, constant)) {
 			const BorealisBackendFunctions test_functions = BorealisTestBackend::make_functions(mode, constant);
 			borealis_backend_register(&test_functions);
 			functions = borealis_backend_get();
@@ -797,15 +815,94 @@ static PackedFloat32Array transform_to_array(const Transform3D &p_transform) {
 	return a;
 }
 
+// A particle draw pass is a multimesh in the Borealis frame protocol. Reuse its
+// IDs as particles move, and share the camera-specific data with all passes.
+void RasterizerSceneBorealis::_sync_particles(GeometryInstanceBorealis *p_instance) {
+	if (p_instance->particle_view == render_count) {
+		return; // Already submitted for this view, possibly by a shadow caster.
+	}
+	p_instance->particle_view = render_count;
+	auto &passes = p_instance->particle_passes;
+	for (auto &pass : passes) {
+		pass.visible = false;
+	}
+	GLES3::ParticlesStorage *storage = GLES3::ParticlesStorage::get_singleton();
+	const RID base = p_instance->data->base;
+	if (storage->particles_is_inactive(base)) {
+		return;
+	}
+	storage->particles_request_process(base);
+	bool local = false;
+	PackedFloat32Array rows = storage->particles_get_instances_3d(base, particle_camera, local);
+	const Transform3D transform = local ? p_instance->transform : Transform3D();
+	const int count = rows.size() / 16;
+	const int pass_count = storage->particles_get_draw_passes(base);
+	const float alpha = p_instance->get_alpha(camera_position);
+	const int32_t material = _sync_material(p_instance->data->material_override);
+	const int32_t overlay = _sync_material(p_instance->data->material_overlay);
+
+	if ((int)passes.size() < pass_count) {
+		passes.resize(pass_count);
+	}
+	for (int i = 0; i < (int)passes.size(); i++) {
+		auto &pass = passes[i];
+		const RID mesh = i < pass_count ? storage->particles_get_draw_pass_mesh(base, i) : RID();
+		if (!mesh.is_valid() || !GLES3::MeshStorage::get_singleton()->owns_mesh(mesh)) {
+			if (pass.instance) {
+				pending_freed_instances.push_back(pass.instance);
+				pending_freed_multimeshes.push_back(pass.multimesh);
+				pass = {};
+			}
+			continue;
+		}
+		const int32_t mesh_id = _sync_mesh(mesh);
+		if (!mesh_id || (!count && !pass.instance)) {
+			continue;
+		}
+		if (!pass.instance) {
+			pass.instance = instance_ids.allocate();
+			pass.multimesh = multimesh_ids.allocate();
+		}
+
+		Dictionary mm;
+		mm["id"] = pass.multimesh;
+		mm["mesh"] = mesh_id;
+		mm["count"] = count;
+		mm["capacity"] = count;
+		mm["stride"] = 16;
+		mm["hasColor"] = true;
+		mm["colorOffset"] = 12;
+		mm["data"] = rows;
+		frame_updates.multimeshes.push_back(mm);
+
+		if (pass.mesh != mesh_id || pass.material != material || pass.overlay != overlay || p_instance->sent_alpha != alpha || p_instance->sent_layers != p_instance->layer_mask) {
+			Dictionary d;
+			d["id"] = pass.instance;
+			d["mesh"] = mesh_id;
+			d["mm"] = pass.multimesh;
+			d["override"] = material;
+			d["overlay"] = overlay;
+			d["layers"] = (int64_t)p_instance->layer_mask;
+			d["alpha"] = alpha;
+			d["xform"] = transform_to_array(transform);
+			frame_updates.instances.push_back(d);
+			pass.mesh = mesh_id;
+			pass.material = material;
+			pass.overlay = overlay;
+		} else if (p_instance->sent_transform != transform) {
+			frame_updates.moved_ids.push_back(pass.instance);
+			frame_updates.moved_transforms.append_array(transform_to_array(transform));
+		}
+		pass.visible = count > 0;
+	}
+	p_instance->sent_alpha = alpha;
+	p_instance->sent_transform = transform;
+	p_instance->sent_layers = p_instance->layer_mask;
+}
+
 void RasterizerSceneBorealis::_sync_instance(GeometryInstanceBorealis *p_instance) {
 	GLES3::MeshStorage *mesh_storage = GLES3::MeshStorage::get_singleton();
 	GLES3::MaterialStorage *material_storage = GLES3::MaterialStorage::get_singleton();
-
-	if (p_instance->is_particles) {
-		// GPU particles are not supported.
-		p_instance->dirty = false;
-		return;
-	}
 
 	bool track = p_instance->data->dirty_dependencies;
 	if (track) {
@@ -965,7 +1062,6 @@ void RasterizerSceneBorealis::_sync_gc() {
 		}
 		for (const RID &rid : dead) {
 			pending_freed_multimeshes.push_back(synced_multimeshes[rid].id);
-			multimesh_ids.release(synced_multimeshes[rid].id);
 			synced_multimeshes.erase(rid);
 		}
 	}
@@ -1056,6 +1152,47 @@ Dictionary RasterizerSceneBorealis::_build_environment(RID p_env, const Color &p
 	return env;
 }
 
+// Downsample once per image revision. Reuse the same linear RGB emission
+// samples for every view until the texture changes or the light is freed.
+void RasterizerSceneBorealis::AreaSamples::update_texture(RID p_texture) {
+	GLES3::TextureStorage *storage = GLES3::TextureStorage::get_singleton();
+	const GLES3::Texture *source = p_texture.is_valid() ? storage->get_texture(p_texture) : nullptr;
+	if (!source || source->is_render_target || source->type != GLES3::Texture::TYPE_2D || !source->tex_id) {
+		if (texture.is_valid() || !ids[0]) {
+			for (Color &color : colors) {
+				color = Color(1, 1, 1);
+			}
+			texture = RID();
+		}
+		return;
+	}
+	if (texture == p_texture && version == source->version && gl_id == source->tex_id) {
+		return;
+	}
+	texture = p_texture;
+	version = source->version;
+	gl_id = source->tex_id;
+	Ref<Image> original = storage->texture_2d_get(p_texture);
+	Ref<Image> image;
+	if (original.is_valid() && !original->is_empty()) {
+		image = original->duplicate();
+		if (image->is_compressed() && image->decompress() != OK) {
+			image.unref();
+		}
+	}
+	if (image.is_valid()) {
+		const bool hdr = image->get_format() >= Image::FORMAT_RF && image->get_format() <= Image::FORMAT_RGBE9995;
+		image->convert(Image::FORMAT_RGBH);
+		if (!hdr) {
+			image->srgb_to_linear();
+		}
+		image->resize(SIDE, SIDE, Image::INTERPOLATE_TRILINEAR);
+	}
+	for (int i = 0; i < COUNT; i++) {
+		colors[i] = image.is_valid() ? image->get_pixel(i % SIDE, i / SIDE) : Color(1, 1, 1);
+	}
+}
+
 void RasterizerSceneBorealis::_build_lights(const PagedArray<RID> &p_lights, bool p_positional_shadows, const RenderShadowData *p_render_shadows, int p_render_shadow_count, Array &r_lights, Dictionary &r_shadow_casters) {
 	GLES3::LightStorage *light_storage = GLES3::LightStorage::get_singleton();
 
@@ -1067,17 +1204,7 @@ void RasterizerSceneBorealis::_build_lights(const PagedArray<RID> &p_lights, boo
 		}
 		RID base = li->light;
 		RSE::LightType type = light_storage->light_get_type(base);
-		if (type == RSE::LIGHT_AREA) {
-			continue;
-		}
-
-		int32_t &id = light_instance_ids[instance_rid];
-		if (id == 0) {
-			id = light_ids.allocate();
-		}
-
 		Dictionary l;
-		l["id"] = id;
 		l["type"] = (int)type;
 		l["xform"] = transform_to_array(li->transform);
 		l["color"] = color_to_array(light_storage->light_get_color(base));
@@ -1102,6 +1229,44 @@ void RasterizerSceneBorealis::_build_lights(const PagedArray<RID> &p_lights, boo
 		l["shadowBlur"] = light_storage->light_get_param(base, RSE::LIGHT_PARAM_SHADOW_BLUR);
 		l["shadowMaxDistance"] = light_storage->light_get_param(base, RSE::LIGHT_PARAM_SHADOW_MAX_DISTANCE);
 		l["skyMode"] = type == RSE::LIGHT_DIRECTIONAL ? (int)light_storage->light_directional_get_sky_mode(base) : 0;
+		if (type == RSE::LIGHT_AREA) {
+			const GLES3::Light *area = light_storage->get_light(base);
+			const Vector2 size = area->area_size;
+			if (size.x <= 0 || size.y <= 0 || energy == 0) {
+				continue;
+			}
+			AreaSamples &samples = area_samples[instance_rid];
+			samples.update_texture(area->area_texture);
+			const Color tint = area->color.srgb_to_linear();
+			// Integrate the emitting rectangle with one cosine lobe at each
+			// cell center. The backend bins these like other positional lights.
+			l["type"] = (int)RSE::LIGHT_SPOT;
+			l["spotAngle"] = 89.0;
+			l["spotAttenuation"] = 1.0;
+			l["shadow"] = false;
+			l["energy"] = energy * (area->area_normalize_energy ? 1.0 : size.x * size.y) / AreaSamples::COUNT;
+			for (int j = 0; j < AreaSamples::COUNT; j++) {
+				if (!samples.ids[j]) {
+					samples.ids[j] = light_ids.allocate();
+				}
+				const float u = (j % AreaSamples::SIDE + 0.5f) / AreaSamples::SIDE;
+				const float v = (j / AreaSamples::SIDE + 0.5f) / AreaSamples::SIDE;
+				Transform3D transform = li->transform;
+				transform.origin = li->transform.xform(Vector3((u - 0.5f) * size.x, (0.5f - v) * size.y, 0));
+				Dictionary sample = l.duplicate();
+				sample["id"] = samples.ids[j];
+				sample["xform"] = transform_to_array(transform);
+				sample["color"] = color_to_array((tint * samples.colors[j]).linear_to_srgb());
+				r_lights.push_back(sample);
+			}
+			continue;
+		}
+
+		int32_t &id = light_instance_ids[instance_rid];
+		if (id == 0) {
+			id = light_ids.allocate();
+		}
+		l["id"] = id;
 		r_lights.push_back(l);
 	}
 
@@ -1116,7 +1281,14 @@ void RasterizerSceneBorealis::_build_lights(const PagedArray<RID> &p_lights, boo
 		HashSet<int32_t> &set = casters[it->value];
 		for (uint32_t j = 0; j < sd.instances.size(); j++) {
 			GeometryInstanceBorealis *gi = static_cast<GeometryInstanceBorealis *>(sd.instances[j]);
-			if (gi && !gi->is_particles) {
+			if (gi && gi->is_particles) {
+				_sync_particles(gi);
+				for (const auto &pass : gi->particle_passes) {
+					if (pass.visible) {
+						set.insert(pass.instance);
+					}
+				}
+			} else if (gi) {
 				// Casters outside of the view are not in the list of visible instances: make sure the backend knows them.
 				_update_instance(gi);
 				set.insert(gi->id);
@@ -1134,11 +1306,62 @@ void RasterizerSceneBorealis::_build_lights(const PagedArray<RID> &p_lights, boo
 
 /* Rendering */
 
-void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_render_buffers, const CameraData *p_camera_data, const PagedArray<RenderGeometryInstance *> &p_instances, const PagedArray<RID> &p_lights, RID p_environment, RID p_camera_attributes, bool p_positional_shadows, RID p_occluder_debug_tex, float p_screen_mesh_lod_threshold, const RenderShadowData *p_render_shadows, int p_render_shadow_count, float p_window_output_max_value, RenderingServerTypes::RenderInfo *r_render_info) {
+// Meter the scene-referred readback, before tone mapping or glow. A fixed grid
+// bounds CPU cost and uses the same data as the composite, including row padding.
+static float meter_luminance(const BorealisRenderOutput &p_image) {
+	if (!p_image.pixels || p_image.format != 0 || p_image.width <= 0 || p_image.height <= 0) {
+		return 1.0f;
+	}
+	const int64_t tight = int64_t(p_image.width) * 8;
+	const int64_t stride = p_image.row_pitch ? p_image.row_pitch : tight;
+	if (stride < tight) {
+		return 1.0f;
+	}
+	const int nx = MIN(64, p_image.width);
+	const int ny = MIN(64, p_image.height);
+	double total = 0;
+	int samples = 0;
+	for (int y = 0; y < ny; y++) {
+		const int64_t row = (2 * y + 1) * int64_t(p_image.height) / (2 * ny);
+		const uint8_t *line = static_cast<const uint8_t *>(p_image.pixels) + row * stride;
+		for (int x = 0; x < nx; x++) {
+			const int64_t column = (2 * x + 1) * int64_t(p_image.width) / (2 * nx);
+			uint16_t rgb[3];
+			memcpy(rgb, line + column * 8, sizeof(rgb));
+			const float luma = Math::half_to_float(rgb[0]) * 0.2126f + Math::half_to_float(rgb[1]) * 0.7152f + Math::half_to_float(rgb[2]) * 0.0722f;
+			if (Math::is_finite(luma)) {
+				total += std::log(MAX(0.0001f, luma));
+				samples++;
+			}
+		}
+	}
+	return samples ? float(std::exp(total / samples)) : 1.0f;
+}
+
+void RasterizerSceneBorealis::environment_set_ssao_quality(RSE::EnvironmentSSAOQuality p_quality, bool p_half_size, float p_adaptive_target, int p_blur_passes, float p_fadeout_from, float p_fadeout_to) {
+	ERR_FAIL_COND(p_quality < RSE::ENV_SSAO_QUALITY_VERY_LOW || p_quality > RSE::ENV_SSAO_QUALITY_ULTRA);
+	const int samples[] = { 6, 10, 16, 24, 24 + int(16 * CLAMP(p_adaptive_target, 0.0f, 1.0f)) };
+	ao_samples = samples[p_quality];
+	ao_half = p_half_size;
+	ao_blur = CLAMP(p_blur_passes, 0, 6);
+	ao_fade = Vector2(p_fadeout_from, MAX(p_fadeout_to, p_fadeout_from + 0.001f));
+}
+
+void RasterizerSceneBorealis::environment_set_ssil_quality(RSE::EnvironmentSSILQuality p_quality, bool p_half_size, float p_adaptive_target, int p_blur_passes, float p_fadeout_from, float p_fadeout_to) {
+	ERR_FAIL_COND(p_quality < RSE::ENV_SSIL_QUALITY_VERY_LOW || p_quality > RSE::ENV_SSIL_QUALITY_ULTRA);
+	const int samples[] = { 6, 10, 16, 24, 24 + int(16 * CLAMP(p_adaptive_target, 0.0f, 1.0f)) };
+	il_samples = samples[p_quality];
+	il_half = p_half_size;
+	il_blur = CLAMP(p_blur_passes, 0, 6);
+	il_fade = Vector2(p_fadeout_from, MAX(p_fadeout_to, p_fadeout_from + 0.001f));
+}
+
+void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_render_buffers, const CameraData *p_camera_data, const PagedArray<RenderGeometryInstance *> &p_instances, const PagedArray<RID> &p_lights, const LocalVector<RenderDecalData> &p_decals, RID p_environment, RID p_camera_attributes, bool p_positional_shadows, RID p_occluder_debug_tex, float p_screen_mesh_lod_threshold, const RenderShadowData *p_render_shadows, int p_render_shadow_count, float p_window_output_max_value, RenderingServerTypes::RenderInfo *r_render_info) {
 	Ref<RenderSceneBuffersGLES3> rb = p_render_buffers;
 	ERR_FAIL_COND(rb.is_null());
 	ERR_FAIL_COND(rb->get_view_count() != p_camera_data->view_count);
 	camera_position = p_camera_data->main_transform.origin;
+	particle_camera = p_camera_data->main_transform.basis;
 
 	GLES3::TextureStorage *texture_storage = GLES3::TextureStorage::get_singleton();
 	GLES3::RenderTarget *rt = texture_storage->get_render_target(rb->render_target);
@@ -1170,6 +1393,17 @@ void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_rend
 		GLES3::MeshStorage *mesh_storage = GLES3::MeshStorage::get_singleton();
 		GLES3::MaterialStorage *material_storage = GLES3::MaterialStorage::get_singleton();
 		
+		// ImageTexture::update changes the texture without changing its materials.
+		// Poll the concrete RIDs already tracked by _sync_texture. Skip proxies
+		// here because resolving a new target could invalidate the iteration.
+		for (HashMap<RID, TextureSync> *map : { &synced_textures, &synced_textures_srgb }) {
+			for (const KeyValue<RID, TextureSync> &entry : *map) {
+				const GLES3::Texture *texture = texture_storage->get_texture(entry.key);
+				if (texture && !texture->is_proxy) {
+					_sync_texture(entry.key, map == &synced_textures_srgb);
+				}
+			}
+		}
 		for (KeyValue<RID, MeshSync> &E : synced_meshes) {
 			GLES3::Mesh *m = mesh_storage->get_mesh(E.key);
 			if (m && m->version != E.value.version) {
@@ -1197,17 +1431,23 @@ void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_rend
 	}
 
 	PackedInt32Array visible;
-	visible.resize(p_instances.size());
-	int visible_count = 0;
 	for (uint32_t i = 0; i < p_instances.size(); i++) {
 		GeometryInstanceBorealis *gi = static_cast<GeometryInstanceBorealis *>(p_instances[i]);
-		if (!gi || gi->is_particles) {
+		if (!gi) {
 			continue;
 		}
-		_update_instance(gi);
-		visible.write[visible_count++] = gi->id;
+		if (gi->is_particles) {
+			_sync_particles(gi);
+			for (const auto &pass : gi->particle_passes) {
+				if (pass.visible) {
+					visible.push_back(pass.instance);
+				}
+			}
+		} else {
+			_update_instance(gi);
+			visible.push_back(gi->id);
+		}
 	}
-	visible.resize(visible_count);
 
 	Dictionary frame;
 	{
@@ -1226,6 +1466,12 @@ void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_rend
 		frame["region"] = Variant();
 	}
 	frame["transparent"] = rt->is_transparent;
+	const RendererCameraAttributes::CameraAttributes *camera = p_camera_attributes.is_valid() ? RSG::camera_attributes->get_camera_attributes(p_camera_attributes) : nullptr;
+	const bool focus = camera && debug_draw == RSE::VIEWPORT_DEBUG_DRAW_DISABLED && camera->amount > 0.0f && (camera->blur_near || camera->blur_far);
+	const bool occlusion = (debug_draw == RSE::VIEWPORT_DEBUG_DRAW_DISABLED || debug_draw == RSE::VIEWPORT_DEBUG_DRAW_SSAO) && p_environment.is_valid() && environment_get_ssao_enabled(p_environment);
+	const bool indirect = (debug_draw == RSE::VIEWPORT_DEBUG_DRAW_DISABLED || debug_draw == RSE::VIEWPORT_DEBUG_DRAW_SSIL) && p_environment.is_valid() && environment_get_ssil_enabled(p_environment);
+	const bool reflections = debug_draw == RSE::VIEWPORT_DEBUG_DRAW_DISABLED && p_environment.is_valid() && environment_get_ssr_enabled(p_environment);
+	frame["readDepth"] = focus || occlusion || indirect || reflections;
 	frame["flipY"] = !rt->overridden.color.is_valid();
 	frame["time"] = (float)time;
 	frame["debug"] = (int)debug_draw;
@@ -1247,6 +1493,51 @@ void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_rend
 		_build_lights(p_lights, p_positional_shadows, p_render_shadows, p_render_shadow_count, lights, shadow_casters);
 	}
 	frame["lights"] = lights;
+
+	Array decals;
+	for (const RenderDecalData &entry : p_decals) {
+		const GLES3::Decal *decal = texture_storage->get_decal(entry.base);
+		if (!decal || !decal->cull_mask) {
+			continue;
+		}
+		Color tint = decal->modulate;
+		float coverage = 1.0f;
+		if (decal->distance_fade) {
+			const float beyond = p_camera_data->main_transform.origin.distance_to(entry.transform.origin) - decal->distance_fade_begin;
+			if (beyond > 0) {
+				if (beyond >= decal->distance_fade_length) {
+					continue;
+				}
+				coverage = 1.0f - beyond / decal->distance_fade_length;
+			}
+		}
+		tint.a *= coverage;
+		int32_t albedo = _sync_texture(decal->textures[RSE::DECAL_TEXTURE_ALBEDO], true);
+		int32_t emission = _sync_texture(decal->textures[RSE::DECAL_TEXTURE_EMISSION], true);
+		if (!albedo && !emission) {
+			continue;
+		}
+		// Borealis projects along +X with UV = 0.5 - local.yz. Rotate Godot's
+		// -Y projection and XZ footprint into that basis before space conversion.
+		const Basis box = entry.transform.basis.scaled_local(decal->size);
+		const Basis projection(box.get_column(0), -box.get_column(2), box.get_column(1));
+		Dictionary d;
+		d["xform"] = transform_to_array(Transform3D(projection, entry.transform.origin));
+		d["order"] = (int64_t)entry.instance_id;
+		d["albedo"] = albedo;
+		d["emission"] = emission;
+		d["normal"] = albedo ? _sync_texture(decal->textures[RSE::DECAL_TEXTURE_NORMAL], false) : 0;
+		d["orm"] = albedo ? _sync_texture(decal->textures[RSE::DECAL_TEXTURE_ORM], false) : 0;
+		d["color"] = color_to_array(tint);
+		d["energy"] = decal->emission_energy * coverage;
+		d["mix"] = decal->albedo_mix;
+		d["mask"] = (int64_t)decal->cull_mask;
+		d["above"] = decal->upper_fade;
+		d["below"] = decal->lower_fade;
+		d["normalFade"] = decal->normal_fade;
+		decals.push_back(d);
+	}
+	frame["decals"] = decals;
 	{
 		frame["settings"] = _settings_dictionary();
 	}
@@ -1279,6 +1570,9 @@ void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_rend
 		for (int32_t id : pending_freed_instances) {
 			instance_ids.release(id);
 		}
+		for (int32_t id : pending_freed_multimeshes) {
+			multimesh_ids.release(id);
+		}
 		freed["instances"] = to_array(pending_freed_instances);
 		freed["meshes"] = to_array(pending_freed_meshes);
 		freed["materials"] = to_array(pending_freed_materials);
@@ -1286,6 +1580,9 @@ void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_rend
 		freed["skeletons"] = to_array(pending_freed_skeletons);
 			freed["textures"] = to_array(pending_freed_textures);
 		freed["skies"] = to_array(pending_freed_skies);
+		for (int32_t id : pending_freed_lights) {
+			light_ids.release(id);
+		}
 		freed["lights"] = to_array(pending_freed_lights);
 		frame["freed"] = freed;
 	}
@@ -1317,11 +1614,85 @@ void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_rend
 		if (p_environment.is_valid() && debug_draw != RSE::VIEWPORT_DEBUG_DRAW_OVERDRAW) {
 			params.tone_mapper = (int)environment_get_tone_mapper(p_environment);
 			params.exposure = environment_get_exposure(p_environment);
+			if (environment_get_glow_enabled(p_environment)) {
+				params.glow_levels = environment_get_glow_levels(p_environment);
+				params.glow_bicubic = glow_bicubic;
+				const RID map = environment_get_glow_map(p_environment);
+				const GLES3::Texture *mask = map.is_valid() ? texture_storage->get_texture(map) : nullptr;
+				if (mask && mask->target == GL_TEXTURE_2D && !mask->is_render_target) {
+					params.glow_map = mask->tex_id;
+					params.glow_map_strength = environment_get_glow_map_strength(p_environment);
+				}
+				params.glow_strength = environment_get_glow_strength(p_environment);
+				params.glow_intensity = environment_get_glow_intensity(p_environment);
+				params.glow_mix = environment_get_glow_mix(p_environment);
+				params.glow_blend_mode = (int)environment_get_glow_blend_mode(p_environment);
+				params.glow_threshold = Vector4(environment_get_glow_hdr_bleed_threshold(p_environment), environment_get_glow_hdr_bleed_scale(p_environment), environment_get_glow_bloom(p_environment), environment_get_glow_hdr_luminance_cap(p_environment));
+			}
 			params.white = environment_get_white(p_environment, false, 1.0f);
 			params.adjustments_enabled = environment_get_adjustments_enabled(p_environment);
 			params.brightness = environment_get_adjustments_brightness(p_environment);
 			params.contrast = environment_get_adjustments_contrast(p_environment);
 			params.saturation = environment_get_adjustments_saturation(p_environment);
+			if (params.adjustments_enabled) {
+				const RID correction = environment_get_color_correction(p_environment);
+				const GLES3::Texture *lut = correction.is_valid() ? texture_storage->get_texture(correction) : nullptr;
+				params.lut_1d = environment_get_use_1d_color_correction(p_environment);
+				if (lut && !lut->is_render_target && lut->target == (params.lut_1d ? GL_TEXTURE_2D : GL_TEXTURE_3D)) {
+					params.color_lut = lut->tex_id;
+				}
+			}
+		}
+		if (camera && debug_draw != RSE::VIEWPORT_DEBUG_DRAW_OVERDRAW) {
+			params.exposure *= camera->multiplier * camera->normalization;
+			if (camera->automatic) {
+				const float target = CLAMP(meter_luminance(output), camera->min_luminance, camera->max_luminance);
+				if (rb->metered_attributes != p_camera_attributes || rb->exposure_revision != camera->revision) {
+					rb->adapted_luminance = target;
+					rb->metered_attributes = p_camera_attributes;
+					rb->exposure_revision = camera->revision;
+				} else {
+					const double dt = MAX(0.0, RSG::rasterizer->get_frame_delta_time());
+					const float weight = float(-std::expm1(-camera->speed * dt));
+					rb->adapted_luminance = CLAMP(Math::lerp(rb->adapted_luminance, target, weight), camera->min_luminance, camera->max_luminance);
+				}
+				params.exposure *= camera->scale / rb->adapted_luminance;
+			} else {
+				rb->metered_attributes = RID();
+			}
+		} else {
+			rb->metered_attributes = RID();
+		}
+		if ((occlusion || indirect || reflections) && (output.flags & BOREALIS_OUTPUT_FLAG_DEPTH)) {
+			const Projection &projection = p_camera_data->main_projection;
+			params.focus_camera = Vector4(projection.get_z_near(), projection.get_z_far(), p_camera_data->is_orthogonal ? 1.0f : 0.0f, 0.0f);
+			params.ao_projection = Vector4(projection[0][0], projection[1][1], p_camera_data->is_orthogonal ? -projection[3][0] : projection[2][0], p_camera_data->is_orthogonal ? -projection[3][1] : projection[2][1]);
+			if (reflections) {
+				params.ssr_settings = Vector4(CLAMP(environment_get_ssr_max_steps(p_environment), 1, 512), environment_get_ssr_depth_tolerance(p_environment), environment_get_ssr_fade_in(p_environment), environment_get_ssr_fade_out(p_environment));
+				params.ssr_half = ssr_half;
+			}
+			if (occlusion) {
+				params.ao_settings = Vector4(environment_get_ssao_radius(p_environment), environment_get_ssao_intensity(p_environment), environment_get_ssao_power(p_environment), environment_get_ssao_horizon(p_environment));
+				params.ao_filter = Vector4(environment_get_ssao_detail(p_environment), environment_get_ssao_sharpness(p_environment), ao_samples, ao_blur);
+				params.ao_fade = ao_fade;
+				params.ao_debug = debug_draw == RSE::VIEWPORT_DEBUG_DRAW_SSAO;
+				params.ao_half = ao_half;
+			}
+			if (indirect) {
+				params.il_settings = Vector4(environment_get_ssil_radius(p_environment), environment_get_ssil_intensity(p_environment), environment_get_ssil_normal_rejection(p_environment), 0);
+				params.il_filter = Vector4(0, environment_get_ssil_sharpness(p_environment), il_samples, il_blur);
+				params.il_fade = il_fade;
+				params.il_debug = debug_draw == RSE::VIEWPORT_DEBUG_DRAW_SSIL;
+				params.il_half = il_half;
+			}
+		}
+		if (focus && (output.flags & BOREALIS_OUTPUT_FLAG_DEPTH)) {
+			const Projection &projection = p_camera_data->main_projection;
+			params.focus_planes = Vector4(camera->blur_near ? camera->near_distance : -1.0f, camera->near_transition, camera->blur_far ? camera->far_distance : -1.0f, camera->far_transition);
+			params.focus_camera = Vector4(projection.get_z_near(), projection.get_z_far(), p_camera_data->is_orthogonal ? 1.0f : 0.0f, MIN(32.0f, 32.0f * camera->amount));
+			params.focus_quality = (int)RSG::camera_attributes->blur_quality;
+			params.focus_shape = (int)RSG::camera_attributes->bokeh_shape;
+			params.focus_jitter = RSG::camera_attributes->blur_jitter;
 		}
 		params.flip_y = !rt->overridden.color.is_valid();
 		params.output_srgb = params.flip_y && !rt->hdr;
@@ -1333,7 +1704,7 @@ void RasterizerSceneBorealis::render_scene(const Ref<RenderSceneBuffers> &p_rend
 		// The statistics of the last render of the viewport (RenderingServer.viewport_get_render_info).
 		int (&visible_info)[RSE::VIEWPORT_RENDER_INFO_MAX] = r_render_info->info[RSE::VIEWPORT_RENDER_INFO_TYPE_VISIBLE];
 		int (&shadow_info)[RSE::VIEWPORT_RENDER_INFO_MAX] = r_render_info->info[RSE::VIEWPORT_RENDER_INFO_TYPE_SHADOW];
-		visible_info[RSE::VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME] += visible_count;
+		visible_info[RSE::VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME] += (int)visible.size();
 		visible_info[RSE::VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME] += (int)stats.primitives;
 		visible_info[RSE::VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME] += (int)stats.calls;
 		shadow_info[RSE::VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME] += (int)stats.shadow_objects;

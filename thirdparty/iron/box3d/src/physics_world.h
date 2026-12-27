@@ -256,6 +256,7 @@ typedef struct b3World
 	void* restitutionContext;
 
 	uint16_t generation;
+	bool materialMixingChanged;
 
 	b3Profile profile;
 	int satCallCount;

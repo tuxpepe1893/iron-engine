@@ -40,6 +40,23 @@
 // J = [0 0 -E 0 0 E]
 // K = invIA + invIB
 
+void b3RevoluteJoint_SetTuning( b3JointId jointId, float frameBias, float limitBias, float stiffness, float relaxation )
+{
+	B3_CHECK_INPUT( b3IsValidFloat( frameBias ) && frameBias >= 0.0f );
+	B3_CHECK_INPUT( b3IsValidFloat( limitBias ) && limitBias >= 0.0f );
+	B3_CHECK_INPUT( b3IsValidFloat( stiffness ) && stiffness >= 0.0f && stiffness <= 18.0f );
+	B3_CHECK_INPUT( b3IsValidFloat( relaxation ) && relaxation >= 0.0f );
+	b3World* world = b3GetWorld( jointId.world0 );
+	B3_REC( world, RevoluteJointSetTuning, jointId, frameBias, limitBias, stiffness, relaxation );
+	b3RevoluteJoint* joint = &b3GetJointSimCheckType( jointId, b3_revoluteJoint )->revoluteJoint;
+	joint->hasTuning = frameBias != 1.0f || limitBias != 1.0f || stiffness != 1.0f || relaxation != 1.0f;
+	joint->frameBiasScale = frameBias;
+	joint->limitBiasScale = limitBias;
+	joint->limitStiffness = stiffness;
+	joint->limitRelaxation = relaxation;
+	b3Joint_WakeBodies( jointId );
+}
+
 void b3RevoluteJoint_EnableLimit( b3JointId jointId, bool enableLimit )
 {
 	b3World* world = b3GetWorld( jointId.world0 );
@@ -334,6 +351,20 @@ void b3PrepareRevoluteJoint( b3JointSim* base, b3StepContext* context )
 
 	joint->springSoftness = b3MakeSoft( joint->hertz, joint->dampingRatio, context->h );
 
+	// Use the same reference frequency as b3PrepareJoint. Changing the stop
+	// stiffness scales its natural frequency by sqrt(k), independent of the
+	// alignment constraints and the optional torsion spring.
+	joint->limitSoftness = base->constraintSoftness;
+	if ( joint->hasTuning )
+	{
+		float hertz = b3MinFloat( base->constraintHertz, 0.25f * context->inv_h );
+		float damping = base->constraintDampingRatio / b3MaxFloat( joint->limitRelaxation, 0.001f );
+		joint->limitSoftness = b3MakeSoft( hertz * sqrtf( joint->limitStiffness ), damping, context->h );
+		// Never request correction of more than one full error per substep.
+		joint->limitSoftness.biasRate = b3MinFloat( joint->limitSoftness.biasRate * joint->limitBiasScale, context->inv_h );
+		base->constraintSoftness.biasRate = b3MinFloat( base->constraintSoftness.biasRate * joint->frameBiasScale, context->inv_h );
+	}
+
 	if ( context->enableWarmStarting == false )
 	{
 		joint->linearImpulse = b3Vec3_zero;
@@ -501,9 +532,9 @@ void b3SolveRevoluteJoint( b3JointSim* base, b3StepContext* context, bool useBia
 				}
 				else if ( useBias )
 				{
-					bias = base->constraintSoftness.biasRate * c;
-					massScale = base->constraintSoftness.massScale;
-					impulseScale = base->constraintSoftness.impulseScale;
+					bias = joint->limitSoftness.biasRate * c;
+					massScale = joint->limitSoftness.massScale;
+					impulseScale = joint->limitSoftness.impulseScale;
 				}
 
 				float oldImpulse = joint->lowerImpulse;
@@ -528,9 +559,9 @@ void b3SolveRevoluteJoint( b3JointSim* base, b3StepContext* context, bool useBia
 				}
 				else if ( useBias )
 				{
-					bias = base->constraintSoftness.biasRate * c;
-					massScale = base->constraintSoftness.massScale;
-					impulseScale = base->constraintSoftness.impulseScale;
+					bias = joint->limitSoftness.biasRate * c;
+					massScale = joint->limitSoftness.massScale;
+					impulseScale = joint->limitSoftness.impulseScale;
 				}
 
 				// sign flipped on Cdot
